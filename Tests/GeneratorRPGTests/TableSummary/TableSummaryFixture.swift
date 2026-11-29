@@ -41,9 +41,20 @@ extension TableSummaryFixture {
     /// Original tables written for this evaluation: different genres and kinds of table, named and
     /// unnamed, German with German output and German with English output (the analyzer must write
     /// in the requested language regardless of the input).
-    static let all: [TableSummaryFixture] = [
+    static let all: [TableSummaryFixture] = original + failurePatterns
+
+    /// The first fixtures of the evaluation. Its pass rate is compared across prompt changes, so
+    /// new fixtures go into `failurePatterns`.
+    static let original: [TableSummaryFixture] = [
         forestEncounters, treasureHoard, docksideGossip, sanityBreakdowns,
         tavernenGeruechte, wildmagiePatzer, mountainWeatherFromGerman
+    ]
+
+    /// Patterns the model got wrong in the original fixtures, in new tables, so they stay covered
+    /// (see `Docu/TABLE_EVAL_REPORT.md`): an environment the entries never name, a genre that only
+    /// the content implies, and kinds of table outside the usual encounter, rumor and loot tables.
+    static let failurePatterns: [TableSummaryFixture] = [
+        desertTravelHazards, scrapHeapFinds, tavernPatronQuirks, kritischeTreffer
     ]
 
     static let forestEncounters = TableSummaryFixture(
@@ -238,6 +249,123 @@ extension TableSummaryFixture {
             titleConcepts: [["weather", "storm", "blizzard", "snow", "climate"]],
             descriptionConcepts: [["weather", "storm", "blizzard", "snow", "climate", "mountain", "atmospheric"]],
             forbiddenTerms: ["Wetter", "Schnee", "Gebirge", "Sturm", "Nebel"]
+        )
+    )
+
+    // MARK: - Failure patterns
+
+    /// Like the mountain weather: the entries never name the environment ("desert"), and the
+    /// tags should say where and when the table is rolled instead of listing entry details.
+    static let desertTravelHazards = TableSummaryFixture(
+        name: "Desert travel hazards",
+        outputLanguage: "English",
+        tableName: "",
+        entries: [
+            Entry(name: "1 Shifting dunes", content: "The trail vanishes under fresh sand; finding the way again costs half a day."),
+            Entry(name: "2 Sandstorm", content: "A brown wall of sand rolls in; everyone without a face cloth takes 1d4 damage per hour."),
+            Entry(name: "3 Dry oasis", content: "The palms are dead and the well holds only mud. Water rations run low."),
+            Entry(name: "4 Mirage", content: "A shimmering city appears on the horizon and leads the guide off course."),
+            Entry(name: "5 Scorpion nest", content: "Pale scorpions swarm out of a rock crevice where the camels rest."),
+            Entry(name: "6 Heatstroke", content: "The noon sun is merciless; each traveler must rest in the shade or suffer exhaustion."),
+            Entry(name: "7 Bleached bones", content: "The skeleton of a caravan beast lies half buried, its saddlebags still full.")
+        ],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["hazard", "danger", "complication", "travel", "journey", "survival", "exploration", "trek", "caravan"],
+                    ["desert", "sand", "dune", "arid", "wasteland"],
+                    ["heat", "sandstorm", "thirst", "water", "weather", "mirage", "scorpion", "oasis"]
+                ],
+                minimumMatchedGroups: 2
+            ),
+            titleConcepts: [["desert", "sand", "dune", "hazard", "travel", "journey", "survival", "danger", "complication", "trek", "caravan"]],
+            descriptionConcepts: [["desert", "sand", "dune", "arid", "hazard", "travel", "journey", "survival", "danger", "heat"]]
+        )
+    )
+
+    /// Like the starport rumors: a named table whose genre only the content implies (here
+    /// post-apocalyptic), and whose name does not say what kind of table it is.
+    static let scrapHeapFinds = TableSummaryFixture(
+        name: "Scrap heap finds (named)",
+        outputLanguage: "English",
+        tableName: "Scrap Heap",
+        entries: [
+            Entry(name: "1", content: "A gas mask with one cracked filter, still usable for an hour of fallout."),
+            Entry(name: "2", content: "Three cans of beans from before the bombs, dented but sealed."),
+            Entry(name: "3", content: "A Geiger counter that clicks wildly near the old reactor."),
+            Entry(name: "4", content: "A pre-war radio that picks up a looping distress signal."),
+            Entry(name: "5", content: "A rusty shotgun with two shells, traded for a week of water."),
+            Entry(name: "6", content: "A medkit with anti-radiation pills, half of them expired."),
+            Entry(name: "7", content: "A map of the ruined city with a vault entrance circled in red.")
+        ],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["loot", "salvage", "scaveng", "find", "treasure", "item", "gear", "supplies", "equipment"],
+                    ["post-apocalyptic", "postapocalyptic", "apocalypse", "wasteland", "fallout", "radiation", "nuclear", "ruins"],
+                    ["gas mask", "geiger", "radio", "shotgun", "medkit", "vault", "scrap"]
+                ],
+                minimumMatchedGroups: 2
+            ),
+            titleConcepts: [["scrap", "salvage", "scaveng", "loot", "find", "junk", "wasteland"]],
+            descriptionConcepts: [["salvage", "scaveng", "loot", "item", "find", "gear", "supplies", "equipment", "wasteland", "apocalyp", "scrap"]]
+        )
+    )
+
+    /// A kind of table outside the prompt's usual encounter, rumor and loot tables: the
+    /// baseline tagged a weather table "Encounter", the kind word it knew from the prompt.
+    static let tavernPatronQuirks = TableSummaryFixture(
+        name: "NPC quirks",
+        outputLanguage: "English",
+        tableName: "",
+        entries: [
+            Entry(name: "1", content: "Taps a coin on the table whenever someone lies."),
+            Entry(name: "2", content: "Speaks only in questions and gets angry when answered with one."),
+            Entry(name: "3", content: "Collects teeth and offers to buy yours."),
+            Entry(name: "4", content: "Laughs too loudly at their own jokes and slaps backs."),
+            Entry(name: "5", content: "Never sits with their back to a door and watches every newcomer."),
+            Entry(name: "6", content: "Hums the same hymn over and over, off key."),
+            Entry(name: "7", content: "Calls everyone by the wrong name, always the same wrong name.")
+        ],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["npc", "non-player", "character", "personality", "quirk", "trait", "mannerism", "habit", "behavior", "behaviour"],
+                    ["roleplay", "role-play", "social", "interaction", "tavern", "inn", "patron", "stranger", "villager"]
+                ],
+                minimumMatchedGroups: 1
+            ),
+            titleConcepts: [["npc", "quirk", "personality", "trait", "mannerism", "habit", "character", "behavior", "behaviour", "eccentric"]],
+            descriptionConcepts: [["npc", "non-player", "quirk", "personality", "trait", "mannerism", "habit", "character", "behavior", "behaviour"]]
+        )
+    )
+
+    /// German, a kind of table outside the usual three: the baseline gave the wild magic table the
+    /// vague kind "Ereignis" (event) instead of what the entries are.
+    static let kritischeTreffer = TableSummaryFixture(
+        name: "Kritische Treffer",
+        outputLanguage: "German",
+        tableName: "",
+        entries: [
+            Entry(name: "1", content: "Der Hieb trifft die Schwerthand; der Gegner lässt seine Waffe fallen."),
+            Entry(name: "2", content: "Ein Stich ins Bein halbiert die Bewegungsweite bis zum Ende des Kampfes."),
+            Entry(name: "3", content: "Ein Schlag gegen den Helm betäubt das Ziel für eine Runde."),
+            Entry(name: "4", content: "Die Rüstung reißt auf; ihr Schutz sinkt dauerhaft um zwei Punkte."),
+            Entry(name: "5", content: "Eine tiefe Wunde blutet jede Runde, bis jemand sie verbindet."),
+            Entry(name: "6", content: "Der Treffer wirft das Ziel zu Boden."),
+            Entry(name: "7", content: "Doppelter Schaden, und der Gegner muss eine Moralprobe ablegen.")
+        ],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["kritisch", "treffer", "verletzung", "wunde", "schaden"],
+                    ["kampf", "nahkampf", "waffe", "gefecht", "angriff"]
+                ],
+                minimumMatchedGroups: 1
+            ),
+            titleConcepts: [["kritisch", "treffer", "verletzung", "wunde", "kampf", "schaden"]],
+            descriptionConcepts: [["kritisch", "treffer", "verletzung", "wunde", "kampf", "schaden", "angriff"]],
+            forbiddenTerms: ["critical", "combat", "injury", "damage"]
         )
     )
 }

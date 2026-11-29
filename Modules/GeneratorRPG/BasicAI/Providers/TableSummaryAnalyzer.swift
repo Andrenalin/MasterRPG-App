@@ -1,7 +1,9 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 import FoundationModels
+import os.log
 
 /// Analyzes table entry text and extracts structured metadata using on-device AI.
 struct TableSummaryAnalyzer: Sendable {
@@ -9,6 +11,34 @@ struct TableSummaryAnalyzer: Sendable {
     static func storedTags(_ tags: [String], title: String) -> [String] {
         // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
         GeneratedTagRules.cleaned(tags, title: title)
+    }
+
+    /// A low temperature: at the default the same table got "Treasure Hoard" in one run and a
+    /// description of "valuable objects" without any treasure word in the next. Low, not greedy, so
+    /// analyzing again can still give another wording.
+    static let generationOptions = GenerationOptions(temperature: 0.3)
+
+    /// How many of the model's own tags stay in front of the use context: its first tags say what
+    /// kind of table it is and what the entries are about, the later ones list entry details.
+    static let leadingGeneratedTagCount = 2
+
+    /// The model's first `leadingGeneratedTagCount` tags, then the use context (purpose, place,
+    /// genre), then the model's remaining tags, cleaned and capped by `storedTags(_:title:)`. A tag
+    /// of the model with more words than `GeneratedTagRules.maximumWordsPerTag` goes too: the rules
+    /// allow three, but the model sometimes lists all places of the entries in one tag. Without a
+    /// context the model's tags are kept otherwise as they are.
+    static func storedTags(_ tags: [String], context: TableUseContext?, title: String, outputLanguage: String) -> [String] {
+        let generated = storedTags(
+            tags.filter { $0.split(whereSeparator: \.isWhitespace).count <= GeneratedTagRules.maximumWordsPerTag },
+            title: title
+        )
+        guard let context else {
+            return generated
+        }
+        let merged = generated.prefix(leadingGeneratedTagCount)
+            + context.tagCandidates(outputLanguage: outputLanguage)
+            + generated.dropFirst(leadingGeneratedTagCount)
+        return storedTags(Array(merged), title: title)
     }
 
     private let maxCharacters: Int
@@ -30,7 +60,8 @@ struct TableSummaryAnalyzer: Sendable {
 
         let stream = session.streamResponse(
             to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
-            generating: TableSummaryAnalysis.self
+            generating: TableSummaryAnalysis.self,
+            options: Self.generationOptions
         )
 
         var latestContent: TableSummaryAnalysis.PartiallyGenerated?
@@ -56,7 +87,43 @@ struct TableSummaryAnalyzer: Sendable {
             )
         }
 
-        return TableSummaryAnalysis(title: title, description: description, tags: Self.storedTags(tags, title: title))
+        let context = try await useContext(entriesText: truncated, outputLanguage: outputLanguage)
+        return TableSummaryAnalysis(
+            title: title,
+            description: description,
+            tags: Self.storedTags(tags, context: context, title: title, outputLanguage: outputLanguage)
+        )
+    }
+
+    /// Asks where and why the table is used (`TableUseContext`) in a fresh session with only the
+    /// untrusted-text instruction. Measured on a table about smugglers and illegal implants: as a
+    /// follow-up in the main session, or with instructions of its own ("You tell how a game master
+    /// uses an RPG table …"), the model refused every time; asking "what is it rolled for and where
+    /// is it used" without the genre, or ending the prompt with "Translate words from the entries
+    /// into English.", hit the guardrail every time. This wording answered every time. `nil`
+    /// when the model fails or declines: the tags of the main generation are good enough without
+    /// it, so a failure here never fails the analysis. Only a cancellation is thrown.
+    private func useContext(entriesText: String, outputLanguage: String) async throws -> TableUseContext? {
+        let session = LanguageModelSession(instructions: UntrustedPromptText.instruction)
+        let prompt = """
+        \(UntrustedPromptText.fenced(entriesText))
+
+        Answer in \(outputLanguage) and translate words from the entries. In \(outputLanguage), in \
+        one or two words each: what situation in play is the table rolled for, in what kind of \
+        landscape or place is it used (infer it from the entries when they do not name it), and \
+        what is the genre of the entries?
+        """
+        do {
+            let context = try await session.respond(
+                to: prompt, generating: TableUseContext.self, options: Self.generationOptions
+            ).content
+            Logger.generatorRPG.debug("Table use context: \(context.purpose, privacy: .private) | \(context.place, privacy: .private) | \(context.genre.rawValue, privacy: .public)")
+            return context
+        } catch {
+            try Task.checkCancellation()
+            Logger.generatorRPG.notice("Table use context failed, keeping the generated tags: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     private func buildPrompt(with text: String, outputLanguage: String) -> String {
