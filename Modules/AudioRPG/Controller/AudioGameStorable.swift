@@ -60,4 +60,11 @@ public protocol AudioGameStorable: Sendable {
     /// Registers what the game master does whenever a track starts on this device: it is told the
     /// playlist item and the track, to send the next track ahead. `nil` removes it.
     @MainActor func setTrackStartHandler(_ handler: (@MainActor (_ rootId: UUID, _ trackId: UUID) -> Void)?)
+    /// Whether `itemId` is a sound effect: a track (not a playlist) whose file is here and small
+    /// enough (`GameSoundEffect.maximumByteCount`) to play at once on every device.
+    func isSoundEffect(id itemId: UUID) async -> Bool
+    /// Plays the file of `itemId` as a sound effect, in its own player beside the playlist.
+    /// Returns `false` when the file is not here or is no sound effect.
+    @discardableResult
+    @MainActor func playSoundEffect(id itemId: UUID) async -> Bool
 }

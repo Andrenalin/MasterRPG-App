@@ -678,7 +678,8 @@ private final class AudioCommandRecorder {
     }
 }
 
-private extension MultiConnectionAudioTests {
+/// Also used by `SoundEffectTests`.
+extension MultiConnectionAudioTests {
     /// The loop hands the replay to a task, so the command is sent a moment after the loop ended.
     static func waitForPlayCommand(in env: MultiConnectionTestEnvironment, after baseline: Int) async throws {
         _ = await awaitCondition(pollInterval: .milliseconds(10)) {

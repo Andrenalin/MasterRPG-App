@@ -85,7 +85,21 @@ public final class SheetModel: Identifiable, Sendable, Equatable, Hashable {
     var isReviewPlaceholder: Bool = false
 
     public var canAdd: Bool
+    /// Whether the viewer shows the name row and the description. A linked Audio has none of its
+    /// own: the link that expanded it already names it.
     public var showHeader: Bool
+
+    /// The name row and the description: always in the editor, in the viewer only with a header.
+    func showsHeaderRows(isEditor: Bool) -> Bool {
+        showHeader || isEditor
+    }
+
+    /// The module's own inline rows (an audio's playback control, a photo, a PDF). They show
+    /// without the header too: a linked Audio in a game is viewed, not edited, and its play and
+    /// share controls are all it shows.
+    var showsInlineRows: Bool {
+        !isFolded && !inlineEntries.isEmpty
+    }
 
     func filter(searchText: String, shouldRestoreState: Bool = false) -> Bool {
         var hasResult: Bool = false

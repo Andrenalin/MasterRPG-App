@@ -51,40 +51,56 @@ struct SharingActionView: View, Equatable {
     @State private var waitForSharing: Bool = false
     /// The size of the track's file, shown on the game master's device during the game.
     @State private var fileByteCount: Int?
+    /// A short track the game master plays as a sound effect instead of sharing it.
+    @State private var isSoundEffect = false
 
     var body: some View {
         if appGameStateModel.isGameRunning {
-            PlayerReportRow(statuses: playerReportStatuses, transfer: transfer, fileByteCount: fileByteCount)
-                .shareListItem(isActive: canShare, allReported: allReported, feedBackEnabled: true, module: .audio, secondActionIcon: playIcon) {
-                    shareAudio()
-                } secondAction: {
-                    if allReported {
-                        waitForSharing = false
-                        networkActions?.game(root.gameController.requestPlay(id: itemId), .playAudio, nil)
-                    } else {
-                        waitForSharing = true
-                        shareAudio()
+            Group {
+                if isSoundEffect {
+                    HStack {
+                        SoundEffectButton(itemId: itemId)
+                        PlayerReportRow(statuses: playerReportStatuses, fileByteCount: fileByteCount)
                     }
+                } else {
+                    PlayerReportRow(statuses: playerReportStatuses, transfer: transfer, fileByteCount: fileByteCount)
+                        .shareListItem(isActive: canShare, allReported: allReported, feedBackEnabled: true, module: .audio, secondActionIcon: playIcon) {
+                            shareAudio()
+                        } secondAction: {
+                            if allReported {
+                                waitForSharing = false
+                                networkActions?.game(root.gameController.requestPlay(id: itemId), .playAudio, nil)
+                            } else {
+                                waitForSharing = true
+                                shareAudio()
+                            }
+                        }
                 }
-                .frame(maxWidth: showPlayerReport ? .infinity : nil, alignment: .leading)
-                .task(id: showsFileSize) {
-                    fileByteCount = showsFileSize ? await root.gameController.fileByteCount(for: itemId) : nil
-                }
-                // The wish to play after sharing expires; a play that fires long after the tap, when
-                // the last player finally reports, would surprise the table. The task is also
-                // cancelled when the row disappears. See CODE_AUDIT_26 §5.105.
-                .task(id: waitForSharing) {
-                    guard waitForSharing else { return }
-                    try? await Task.sleep(for: .seconds(30))
-                    guard !Task.isCancelled else { return }
+            }
+            .frame(maxWidth: showPlayerReport ? .infinity : nil, alignment: .leading)
+            .task(id: showsFileSize) {
+                fileByteCount = showsFileSize ? await root.gameController.fileByteCount(for: itemId) : nil
+            }
+            // Only the game master plays sound effects; on a player device a short track is
+            // shared and played like any other.
+            .task(id: checksSoundEffect) {
+                isSoundEffect = checksSoundEffect ? await root.gameController.isSoundEffect(id: itemId) : false
+            }
+            // The wish to play after sharing expires; a play that fires long after the tap, when
+            // the last player finally reports, would surprise the table. The task is also
+            // cancelled when the row disappears. See CODE_AUDIT_26 §5.105.
+            .task(id: waitForSharing) {
+                guard waitForSharing else { return }
+                try? await Task.sleep(for: .seconds(30))
+                guard !Task.isCancelled else { return }
+                waitForSharing = false
+            }
+            .onChange(of: allReported) { _, newValue in
+                if waitForSharing && newValue {
                     waitForSharing = false
+                    networkActions?.game(root.gameController.requestPlay(id: itemId), .playAudio, nil)
                 }
-                .onChange(of: allReported) { _, newValue in
-                    if waitForSharing && newValue {
-                        waitForSharing = false
-                        networkActions?.game(root.gameController.requestPlay(id: itemId), .playAudio, nil)
-                    }
-                }
+            }
         } else if showPlayControl {
             Button {
                 Task {
@@ -123,6 +139,10 @@ struct SharingActionView: View, Equatable {
     /// The game master sees the track's file size for the whole game, in the item row.
     private var showsFileSize: Bool {
         showPlayerReport && appGameStateModel.gameModus == .master
+    }
+
+    private var checksSoundEffect: Bool {
+        appGameStateModel.gameModus == .master
     }
 
     private var canShare: Bool {

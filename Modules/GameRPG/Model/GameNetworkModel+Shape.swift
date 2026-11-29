@@ -81,6 +81,20 @@ extension GameNetworkModel {
             data.data != nil
     }
 
+    /// The game master's sound effect: a short audio track every device plays at once, in its
+    /// own player and unsynchronized with the music. It carries the audio package only when a
+    /// player lacks the file, otherwise just the item id. Nobody answers it except a player that
+    /// received the package, with the normal receipt.
+    ///
+    /// Not a wire change: only players sent `.update/.generic/.audio` before (a shared audio),
+    /// and an older player's audio handling ignores this subtype from the game master.
+    var isSoundEffect: Bool {
+        sender.isMaster &&
+            type == .update &&
+            subType == .generic &&
+            data.type == .audio
+    }
+
     /// The small events a player publishes to the whole group.
     enum GroupEventKind: Sendable {
         case diceRoll
@@ -134,6 +148,8 @@ extension GameNetworkModel {
     var carriesAsset: Bool {
         guard data.carriesAsset else { return false }
         if type == .reveal || type == .store { return true }
+        // A sound effect's package travels inline with its play command, through Messenger.
+        guard !isSoundEffect else { return false }
         // A Weather's `.update/.generic` is a lightning strike: a small event, never a package.
         return type == .update && subType == .generic && data.type != .map && data.type != .weather
     }

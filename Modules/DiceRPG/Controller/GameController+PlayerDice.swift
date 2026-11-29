@@ -65,9 +65,9 @@ extension GameController {
     /// See CODE_AUDIT §9.14.
     private static let localRollStartDelay: Duration = .seconds(0.1)
 
-    /// Playback volume for the physical dice-roll sound effect.
-    /// See CODE_AUDIT_Game §9.14.
-    static let diceSoundVolume: Float = 0.33
+    /// Playback volume for the physical dice-roll sound effect: the one every game sound effect
+    /// uses. See CODE_AUDIT_Game §9.14.
+    static let diceSoundVolume: Float = GameSoundEffect.volume
 
     @MainActor
     func resetCompareValue(of itemId: UUID, value: Int) async {

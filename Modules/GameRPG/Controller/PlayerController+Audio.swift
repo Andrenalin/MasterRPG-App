@@ -63,11 +63,32 @@ extension PlayerController {
                     // participants only prepare for AVPlayerPlaybackCoordinator.
                     await root.audioRoot.audioGameControllable.loadPlaylist(with: model.data)
                 }
+            case .generic:
+                return try await handleSoundEffect(model)
             default:
                 break
             }
         }
         return nil
+    }
+
+    /// The game master's sound effect plays at once, in its own player beside the playlist; see
+    /// `GameNetworkModel.isSoundEffect`. Its package, when it carries one, is kept like a stored
+    /// audio and answered with the normal receipt, so the next effect needs only the id. Nothing
+    /// else is answered: a file that is not here is not asked for, the effect is just not heard.
+    func handleSoundEffect(_ model: GameNetworkModel) async throws -> GameNetworkModel? {
+        // The game master's device played it when it sent it.
+        guard model.isSoundEffect, !gameModel.asGameMaster else { return nil }
+        let carriesPackage = model.data.data != nil
+        if carriesPackage {
+            try await root.audioRoot.gameControllable.updateGame(data: model.data, hide: true, deep: true)
+        }
+        await root.audioRoot.audioGameControllable.playSoundEffect(id: model.data.id)
+        // The receipt names the file that arrived, whether or not this device could play it.
+        guard carriesPackage,
+              await holdsFile(of: model.data, in: root.audioRoot.gameControllable)
+        else { return nil }
+        return await acceptAudio(model)
     }
 
     /// The audio is readable here: the master learns it, and a track that belongs to the

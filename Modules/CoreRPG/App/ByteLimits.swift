@@ -7,6 +7,8 @@ import Foundation
 /// figure of an external system: the network limits use `megabyte`, the unit SharePlay's
 /// documented message limits are quoted in. See CODE_AUDIT_20 §9.14.
 public enum ByteUnit {
+    /// Decimal (SI) kilobyte: 1,000 bytes.
+    public static let kilobyte = 1_000
     /// Decimal (SI) megabyte: 1,000,000 bytes.
     public static let megabyte = 1_000_000
     public static let kibibyte = 1_024

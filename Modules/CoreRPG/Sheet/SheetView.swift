@@ -41,18 +41,20 @@ struct SheetView<LinkType: LinkDataTransferable>: View {
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
 
-        if sheetModel.showHeader || isEditor {
+        if sheetModel.showsHeaderRows(isEditor: isEditor) {
             GameShareView(root: root, itemId: sheetModel.source.itemId) {
                 SheetNameRowView(rootModel: rootModel, sheetModel: sheetModel, isEditor: isEditor, focusedEntryId: focusedEntryId, shareResult: shareResult)
             }
             .sheetBorderColor(level: sheetModel.level)
+        }
 
-            if !sheetModel.isFolded {
-                SheetInlineRowsView(sheetModel: sheetModel, rootModel: rootModel)
+        if sheetModel.showsInlineRows {
+            SheetInlineRowsView(sheetModel: sheetModel, rootModel: rootModel)
+        }
 
-                SheetSecondaryRowView(rootModel: rootModel, sheetModel: sheetModel, shareResult: shareResult)
-                    .sheetBorderColor(level: sheetModel.level)
-            }
+        if !sheetModel.isFolded, sheetModel.showsHeaderRows(isEditor: isEditor) {
+            SheetSecondaryRowView(rootModel: rootModel, sheetModel: sheetModel, shareResult: shareResult)
+                .sheetBorderColor(level: sheetModel.level)
         }
 
         if !sheetModel.isFolded {

@@ -13,6 +13,7 @@ struct GameController: Sendable {
         
         self.audioController = audioController
         self.gameModel = ItemGameModel(itemDataModel: itemController.itemDataModel)
+        self.soundEffectController = SoundEffectController()
     }
 
     let itemController: ItemController
@@ -20,6 +21,8 @@ struct GameController: Sendable {
 
     let audioController: AudioController
     let gameModel: ItemGameModel
+    /// The sound effects play here, beside the playlist of `audioController`.
+    let soundEffectController: SoundEffectController
 
 }
 

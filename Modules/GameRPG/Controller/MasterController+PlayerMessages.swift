@@ -43,6 +43,11 @@ extension MasterController {
             await requestAudioPlay(message)
             return
         }
+        // The game master's own `.generic` audio is a sound effect; a shared audio is a player's.
+        if message.type == .audio, actionType == .generic {
+            await sendSoundEffect(message)
+            return
+        }
         if message.type == .space, actionType == .spaceTransform {
             guard root.spaceRoot.spaceGameControllable.isValidSpaceTransform(message),
                   root.spaceRoot.gameControllable.gameModel.currentItemId == message.id

@@ -125,6 +125,10 @@ extension RPGSharePlayController {
             guard outcome == .retryableFailure,
                   deliveryAttempt + 1 < Self.maxChunkedDeliveryAttempts
             else { return }
+            guard Self.retainsUndeliveredMessage(model) else {
+                Logger.sharePlay.debug("Chunked retry skipped: message \(model.counter, privacy: .public) is a sound effect, which plays now or not at all")
+                return
+            }
             // A newer update of the same entity went out meanwhile: resending this one would
             // apply it after the newer one. See CODE_AUDIT_Game_Shareplay §5.18.
             guard !self.stateSupersession.isSuperseded(model, participantId: participantId) else {
@@ -149,6 +153,7 @@ extension RPGSharePlayController {
         }
         if !enqueued {
             if allowDeferral,
+               Self.retainsUndeliveredMessage(model),
                deferredDeliveryQueue.enqueue(
                     model,
                     sessionId: sessionId,
@@ -165,6 +170,12 @@ extension RPGSharePlayController {
             }
         }
         return enqueued
+    }
+
+    /// Whether a message that could not go out now is kept for a later send (the deferred queue,
+    /// a retry). A sound effect is not: one that plays seconds late is worse than none.
+    nonisolated static func retainsUndeliveredMessage(_ model: GameNetworkModel) -> Bool {
+        !model.isSoundEffect
     }
 
     /// Encoding can include multi-megabyte Base64 payloads and has no UI
