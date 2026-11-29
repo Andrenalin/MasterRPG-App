@@ -85,10 +85,10 @@ struct CodeAudit30CharacterTests {
 
         await root.checkFolders(reportModel: ValidateRepairModel())
 
-        let repairedVillain = try #require(root.itemController.itemSync(for: villainId) as? ValueModel)
+        let repairedVillain = try #require(root.itemController.itemSync(for: villainId))
         #expect(repairedVillain.displayState == DisplayStateMask.fullVisible.rawValue, "the Character stays visible")
         #expect(repairedVillain.groupId == nil)
-        let repairedGroup = try #require(root.itemController.itemSync(for: groupId) as? ValueModel)
+        let repairedGroup = try #require(root.itemController.itemSync(for: groupId))
         #expect(repairedGroup.entries.first?.valueId == nil, "the group item's link to a Character is cleared")
     }
 
@@ -96,7 +96,7 @@ struct CodeAudit30CharacterTests {
     func arrowKeysWalkNestedRows() throws {
         let fixture = fixture()
         let root = fixture.root
-        var character = try #require(root.itemController.itemSync(for: fixture.characterId) as? ValueModel)
+        let character = try #require(root.itemController.itemSync(for: fixture.characterId))
         character.entries.append(ValueEntryModel(id: UUID(), name: "Notes", type: .text, value: "Loot"))
         root.itemController.replace(model: character, isInsert: false)
         let sheet = SheetRootModel(

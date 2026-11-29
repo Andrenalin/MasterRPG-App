@@ -98,7 +98,7 @@ struct CodeAudit30DiceTests {
         let root = DiceRootModel.testRoot()
         let itemId = UUID()
         root.itemController.replace(model: dice(itemId, name: "Bag"), isInsert: true)
-        let library = try #require(root.itemController.itemSync(for: itemId) as? DiceModel)
+        let library = try #require(root.itemController.itemSync(for: itemId))
         let category = ResultCategory(id: UUID(), module: .table)
 
         _ = await root.gameController.createDiceResult(for: itemId, resultCategory: category)

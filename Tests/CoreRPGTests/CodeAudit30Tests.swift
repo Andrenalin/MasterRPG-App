@@ -68,12 +68,12 @@ struct CodeAudit30ConcurrencyTests {
         defer { controller.model.stop() }
         let container = try #require(controller.model.container)
         let context = container.newBackgroundContext()
-        let entity = try #require(container.managedObjectModel.entitiesByName["LinkReferenceDataModel"])
+        try #require(container.managedObjectModel.entitiesByName["LinkReferenceDataModel"] != nil)
         let source = ItemRowModel(itemId: UUID(), entryId: UUID(), typeId: .adventure)
         let destination = ItemRowModel(itemId: UUID(), typeId: .map)
         let link = LinkRegisterModel(name: "Map", source: source, destination: destination, linkNumber: 0)
         try await context.perform {
-            let row = NSManagedObject(entity: entity, insertInto: context)
+            let row = NSEntityDescription.insertNewObject(forEntityName: "LinkReferenceDataModel", into: context)
             row.setValue(link.id, forKey: "uuid")
             row.setValue("Map", forKey: "name")
             row.setValue(source.itemId, forKey: "sourceId")
