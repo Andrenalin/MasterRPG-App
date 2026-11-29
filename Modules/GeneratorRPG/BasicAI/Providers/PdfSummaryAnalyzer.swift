@@ -59,7 +59,7 @@ struct PdfSummaryAnalyzer: Sendable {
 
         await resultModel.setPageProgress(PdfAnalysisProgress(currentPage: pageLimit, totalPages: pageLimit))
 
-        return try await AnalyzerRunner.run(subject: .pdfAnalysis) {
+        return try await AnalyzerRunner.run(subject: .pdfAnalysis, retriesGuardrailOnce: true) {
             let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
             let session = LanguageModelSession(instructions: activeInstructions)
             session.prewarm()

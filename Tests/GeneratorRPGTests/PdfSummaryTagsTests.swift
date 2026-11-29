@@ -63,6 +63,21 @@ struct PdfSummaryTagsTests {
         #expect(kind == "Rulebook")
     }
 
+    @Test("A kind word taken from the title is replaced, a longer word that contains it is kept", arguments: [
+        ("Protocol", "Starlane Protocol", "Rulebook"),
+        ("protocol", "STARLANE PROTOCOL", "Rulebook"),
+        ("Core Rulebook", "Starlane Protocol", "Core Rulebook"),
+        ("Protocols", "Starlane Protocol", "Protocols")
+    ])
+    func titleWordFallsBack(documentKind: String, title: String, expected: String) {
+        let kind = PdfSummaryAnalysis.kindTag(
+            documentKind: documentKind, category: .rulebook, genre: "Science fiction",
+            title: title, outputLanguage: "English"
+        )
+
+        #expect(kind == expected)
+    }
+
     @Test("While streaming an unusable kind is left out")
     func streamingDropsUnusableKind() {
         let tags = PdfSummaryAnalysis.tags(
