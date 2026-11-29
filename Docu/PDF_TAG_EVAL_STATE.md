@@ -1,22 +1,31 @@
 # PDF tag extraction eval: work state
 
-Status 2026-11-28: **in progress**. The combined change is committed on branch
-`pdf-tag-eval-combined` (not merged into `develop`). Goal: raise the pass rate of
-`PdfTagEvaluationTests` to at least 95% with no regressions on passing fixtures.
+Status 2026-11-29: **90% goal reached** on `develop`. The final report with every change and
+its measured effect is `Docu/EVAL_REPORT.md`; this file keeps the history and how to run.
+The first goal of 95% was not reached.
 
 | | Runs passed | Fixtures passed (≥4/5 runs) |
 |---|---|---|
 | Baseline (`develop` 0790fdaeb) | 56/75 = 74.7% | 11/15 |
-| Combined (this branch) | **62/75 = 82.7%** | 11/15 |
-| Target | ≥72/75 = 95% | |
+| Combined (merged in f5b22c87f) | 62/75 = 82.7% | 11/15 |
+| Kind before category, title-word check | 68/75 = 90.7% | 13/15 |
+| + guardrail retry (final) | **69/75 = 92.0%** | 13/15 |
+| Final incl. 4 new fixtures | 87/95 = 91.6% | 16/19 |
 
-Remaining steps of the original task:
-1. One more iteration on the open failure causes below (category bias, kind word from the
-   title; decide on a guardrail retry).
-2. Add fixtures for the real-world failure patterns found (see "New fixture ideas").
-3. Build all platforms (only iOS and macOS were built so far) and run the full unit plan.
-4. Write `EVAL_REPORT.md` (baseline vs. final, each change and its effect, remaining
-   failures, untried ideas). This file has most of its content.
+Done on 2026-11-29 (on `develop`, uncommitted at the time of writing):
+- `documentKind` is generated before `category`; the category is only the fallback.
+- `kindTag` also rejects a kind word that is a word of the title.
+- `AnalyzerRunner.run(…, retriesGuardrailOnce:)`, used by the PDF analysis (user decision).
+- The eval report prints title, kind, category and genre of every run.
+- 4 new generated fixtures (character sheet, gourmet inn, rulebook after imprint pages,
+  one-word title), see `Docu/EVAL_REPORT.md`.
+- Builds: iOS, macOS, visionOS, tvOS. Tests: full `MasterRPG` plan on iOS passed;
+  `GeneratorRPGTests` (282) on macOS passed. `PdfRPGTests` cannot run on macOS here: it pulls
+  in `DiceRollerWidgetExtension`, whose Mac provisioning profile lacks the current
+  certificate (and without signing its module dependencies don't resolve).
+
+Next ideas, if the work continues: `Docu/EVAL_REPORT.md` "Suggestions not tried" (kind word
+checked against the category, a `mainSubject` field, guardrail errors reported separately).
 
 ## How to run
 

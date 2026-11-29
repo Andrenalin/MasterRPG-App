@@ -20,21 +20,23 @@ public struct PdfSummaryAnalysis: Equatable, Sendable, Identifiable {
     @Guide(description: "A concise summary of the PDF content (2-3 sentences)")
     public var summary: String
 
-    /// Decided before `documentKind`, so the model picks a kind from a fixed set instead of
-    /// answering "what kind" with a genre or a vague word ("Fantasy", "Erlebnis", "Game"). It is
-    /// also the fallback for the kind tag, see `kindTag(documentKind:category:genre:title:outputLanguage:)`.
+    /// Its own field, so the model answers "what kind" with a kind and not with a genre or a vague
+    /// word ("Fantasy", "Erlebnis", "Game"). Generated before `category`: deciding the category
+    /// first made the model call a core rulebook and a character sheet "Adventure".
     /// After `title` and `summary`: streaming other fields first trips the output guardrail.
-    public var category: PdfDocumentCategory
-
     @Guide(
         description: """
-        The kind of document in 1 or 2 words, written in the output language: the category made \
-        exact, preferably with the word the document uses for itself on its first page. A noun for \
-        the kind of document, never its genre, never its title or a name from it, never a generic \
-        word such as "Game" or "Role-playing game" (or their translations).
+        The kind of document in 1 or 2 words, written in the output language, preferably the word \
+        the document uses for itself on its first page. A noun for the kind of document, never its \
+        genre, never its title or a name from it, never a generic word such as "Game" or \
+        "Role-playing game" (or their translations).
         """
     )
     public var documentKind: String
+
+    /// Only the fallback for the kind tag when `documentKind` is unusable, see
+    /// `kindTag(documentKind:category:genre:title:outputLanguage:)`.
+    public var category: PdfDocumentCategory
 
     @Guide(
         description: """
@@ -110,8 +112,8 @@ extension PdfSummaryAnalysis {
 
     /// The model's own kind word ("Stadtbeschreibung", "Gasthaus" are more exact than a category),
     /// unless it is unusable: empty, a copied category value ("characterSheet", "adventure" in
-    /// German output), camel case, generic, too long, or the title or genre again. Then the
-    /// category's name in the output language.
+    /// German output), camel case, generic, too long, the genre again, or words of the title
+    /// ("Protocol" for "Starlane Protocol"). Then the category's name in the output language.
     static func kindTag(
         documentKind: String?,
         category: PdfDocumentCategory?,
@@ -130,9 +132,18 @@ extension PdfSummaryAnalysis {
             || categoryKeys.contains(key)
             || genericKeys.contains(key)
             || key.split(separator: " ").count > GeneratedTagRules.maximumWordsPerTag
-            || key == GeneratedTagRules.comparisonKey(title)
+            || isPart(key, of: GeneratedTagRules.comparisonKey(title))
             || key == GeneratedTagRules.comparisonKey(genre ?? "")
         return isUnusable ? fallback : kind
+    }
+
+    /// Whether the words of `key` appear in a row in `whole` ("protocol" in "starlane protocol"),
+    /// as whole words, so "regelwerk" is not part of "regelwerkstatt".
+    private static func isPart(_ key: String, of whole: String) -> Bool {
+        let words = key.split(separator: " ")
+        let wholeWords = whole.split(separator: " ")
+        guard !words.isEmpty else { return false }
+        return wholeWords.indices.contains { wholeWords[$0...].starts(with: words) }
     }
 
     /// "characterSheet": a lowercase letter directly followed by an uppercase one inside a word.
@@ -141,8 +152,8 @@ extension PdfSummaryAnalysis {
     }
 }
 
-/// What kind of RPG document a PDF is. Steers `PdfSummaryAnalysis.documentKind` and is its
-/// fallback, written in the output language by `name(in:)`.
+/// What kind of RPG document a PDF is. The fallback for `PdfSummaryAnalysis.documentKind`,
+/// written in the output language by `name(in:)`.
 @Generable(
     description: """
     The kind of RPG document: adventure (a scenario or dungeon to play through), rulebook (game \

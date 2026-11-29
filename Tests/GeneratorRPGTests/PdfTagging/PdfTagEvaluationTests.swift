@@ -101,7 +101,8 @@ struct PdfTagEvaluationTests {
                 outputLanguage: fixture.outputLanguage
             )
             return .evaluated(
-                evaluator.evaluate(tags: analysis.tags, title: analysis.title, expectation: fixture.expectation)
+                evaluator.evaluate(tags: analysis.tags, title: analysis.title, expectation: fixture.expectation),
+                generated: "title '\(analysis.title)', kind '\(analysis.documentKind)', category \(analysis.category.rawValue), genre '\(analysis.genre)'"
             )
         } catch {
             return .failed(error.localizedDescription)
@@ -113,12 +114,13 @@ struct PdfTagEvaluationTests {
 
 private extension PdfTagEvaluationTests {
     enum Outcome {
-        case evaluated(PdfTagEvaluation)
+        /// `generated` shows the raw fields the tags were built from, for the report only.
+        case evaluated(PdfTagEvaluation, generated: String)
         /// The analyzer threw, for example a guardrail violation. Counts as a failed run.
         case failed(String)
 
         var passed: Bool {
-            if case .evaluated(let evaluation) = self { evaluation.passed } else { false }
+            if case .evaluated(let evaluation, _) = self { evaluation.passed } else { false }
         }
     }
 
@@ -136,10 +138,11 @@ private extension PdfTagEvaluationTests {
             ]
             for (index, outcome) in outcomes.enumerated() {
                 switch outcome {
-                case .evaluated(let evaluation):
+                case .evaluated(let evaluation, let generated):
                     let status = evaluation.passed ? "pass" : "FAIL"
                     let recall = evaluation.recall.formatted(.percent.precision(.fractionLength(0)))
                     lines.append("  run \(index + 1) \(status), recall \(recall): \(evaluation.tags.joined(separator: ", "))")
+                    lines.append("    (\(generated))")
                     lines.append(contentsOf: evaluation.violations.map { "    - \($0)" })
                 case .failed(let message):
                     lines.append("  run \(index + 1) FAIL: analyzer error: \(message)")
