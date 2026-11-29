@@ -29,18 +29,21 @@ enum TableSeatAssignment {
         localParticipantId: UUID,
         participantIds: [UUID],
         masterParticipantId: UUID?,
+        tablelessParticipantIds: Set<UUID> = [],
         playerSeatCount: Int
     ) -> Result? {
         guard playerSeatCount > 0 else { return nil }
-        // Players rank by id so every device computes the same order.
+        // Players rank by id so every device computes the same order. A player without a table
+        // (iPhone, iPad, Mac) sits nowhere and takes no rank: ranked with the others, they pushed
+        // two table players onto one seat. See CODE_AUDIT_30 §5.40.
         let players = participantIds
-            .filter { $0 != masterParticipantId }
+            .filter { $0 != masterParticipantId && !tablelessParticipantIds.contains($0) }
             .sorted { $0.uuidString < $1.uuidString }
         guard let rank = players.firstIndex(of: localParticipantId) else { return nil }
 
         let seatIndex = (rank % playerSeatCount) + 1
         let mayShare = masterParticipantId == nil
-            ? participantIds.count > playerSeatCount
+            ? participantIds.count - tablelessParticipantIds.intersection(participantIds).count > playerSeatCount
             : players.count > playerSeatCount
         return Result(
             seatIndex: seatIndex,
@@ -54,6 +57,7 @@ enum TableSeatAssignment {
     static func seats(
         participantIds: [UUID],
         masterParticipantId: UUID?,
+        tablelessParticipantIds: Set<UUID> = [],
         playerSeatCount: Int
     ) -> [UUID: Int] {
         var seats: [UUID: Int] = [:]
@@ -64,6 +68,7 @@ enum TableSeatAssignment {
                 localParticipantId: participantId,
                 participantIds: participantIds,
                 masterParticipantId: masterParticipantId,
+                tablelessParticipantIds: tablelessParticipantIds,
                 playerSeatCount: playerSeatCount
             ) {
                 seats[participantId] = assignment.seatIndex

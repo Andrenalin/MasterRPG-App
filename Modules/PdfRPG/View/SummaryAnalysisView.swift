@@ -77,8 +77,10 @@ struct SummaryAnalysisView: View {
         }
 
         let document = loadedDocument
-        root.editController.applyExtractedContent(content, to: itemId, selection: propertySelection, forceSave: true) { position in
-            document?.page(at: position - 1)?.label
+        // Pages outside the document are left out. See CODE_AUDIT_30 §5.35.
+        let pageCount = document?.pageCount
+        root.editController.applyExtractedContent(content, to: itemId, selection: propertySelection, forceSave: true, pageCount: pageCount) { position in
+            pageCount.flatMap { PdfPageNumber.pageIndex(for: position, pageCount: $0) }.flatMap { document?.page(at: $0)?.label }
         }
         navigator.back()
     }

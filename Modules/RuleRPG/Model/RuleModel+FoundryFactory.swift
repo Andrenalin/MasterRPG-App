@@ -417,7 +417,9 @@ extension RuleModel {
         case .null: return "null"
         case .array(let values): return values.map(presentation).joined(separator: ", ")
         case .object:
-            guard let data = try? JSONCoding.encoder.encode(value),
+            // Sorted keys: the dictionary order changes per import, which churned re-imports
+            // and the version digest across devices. See CODE_AUDIT_30 §5.26.
+            guard let data = try? JSONCoding.sortedKeysEncoder.encode(value),
                   let text = String(data: data, encoding: .utf8) else { return "" }
             return text
         }

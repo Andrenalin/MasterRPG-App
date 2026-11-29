@@ -28,8 +28,10 @@ struct OrnamentsView: View {
                                 do {
                                     try await model.generateSpatial3DImage()
                                 } catch {
+                                    // `generateSpatial3DImage` resets the state itself, and only
+                                    // for the photo it converted: resetting here also reset the
+                                    // `.generating` state of the next photo. See CODE_AUDIT_30 §3.4.
                                     Logger.photoSpace.error("Spatial3DImage generation failed: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
-                                    model.spatial3DImageState = .notGenerated
                                 }
                             }
                         case .generating:

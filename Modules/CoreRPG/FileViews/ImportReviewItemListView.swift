@@ -4,10 +4,10 @@ import SwiftUI
 
 struct ImportReviewItemListView: View {
     let module: ImportReviewModule
-    @Binding var selectedID: ImportReviewItemModel.ID?
+    @Binding var selectedId: ImportReviewItemModel.ID?
 
     var body: some View {
-        List(selection: $selectedID) {
+        List(selection: $selectedId) {
             if !module.addedItems.isEmpty {
                 Section {
                     ForEach(module.addedItems) { item in
@@ -45,6 +45,6 @@ struct ImportReviewItemListView: View {
 }
 
 #Preview("Item List") {
-    @Previewable @State var selectedID: ImportReviewItemModel.ID?
-    ImportReviewItemListView(module: ImportReviewModel.preview.modules[0], selectedID: $selectedID)
+    @Previewable @State var selectedId: ImportReviewItemModel.ID?
+    ImportReviewItemListView(module: ImportReviewModel.preview.modules[0], selectedId: $selectedId)
 }

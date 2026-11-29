@@ -43,26 +43,13 @@ extension WeatherModel: ItemDiffComparable {
         )
         guard basicFieldsMatch else { return false }
 
+        // Values compared as the store keeps them (Float). See CODE_AUDIT_30 §5.19.
         let weatherConfigMatch: Bool = (
             weatherUpdate_.wrappedValue == other.weatherUpdate_.wrappedValue &&
-            time == other.time &&
             cloudThickness == other.cloudThickness &&
             stormType == other.stormType
         )
-        guard weatherConfigMatch else { return false }
-
-        let rainConfigMatch: Bool = (
-            rainAngle == other.rainAngle &&
-            rainIntensity == other.rainIntensity
-        )
-        guard rainConfigMatch else { return false }
-
-        let lightningConfigMatch: Bool = (
-            lightningFrequency == other.lightningFrequency &&
-            lightningMaxBolts == other.lightningMaxBolts &&
-            lightningForkProbability == other.lightningForkProbability
-        )
-        guard lightningConfigMatch else { return false }
+        guard weatherConfigMatch, !hasDifferentStoredValues(than: other) else { return false }
 
         return photoId == other.photoId &&
                entries_.update == other.entries_.update &&

@@ -31,7 +31,8 @@ extension FoundryMappingState {
         if pages.isEmpty {
             model.entries = [AdventureEntryModel(
                 id: stableId("\(document.id)#content"),
-                name: sanitizedFoundryText(document.name),
+                // Names are inert text, like Rule names. See CODE_AUDIT_30 §6.1.
+                name: inertText(document.name),
                 content: safeText(document.descriptionHTML)
             )]
         } else {
@@ -45,7 +46,7 @@ extension FoundryMappingState {
                 }
                 let entry = AdventureEntryModel(
                     id: stableId("\(page.id)#entry"),
-                    name: sanitizedFoundryText(page.name),
+                    name: inertText(page.name),
                     // `safeText` rewrote the links already. See CODE_AUDIT_29 §9.6.
                     content: content
                 )
@@ -68,7 +69,7 @@ extension FoundryMappingState {
             .filter { $0.documentType == .card }
             .map { card in
                 var entry = TableEntryModel.empty(stableId("\(card.id)#card-entry"))
-                entry.name = sanitizedFoundryText(card.name)
+                entry.name = inertText(card.name)
                 var content = safeText(card.descriptionHTML)
                 if let link = assetLink(path: card.imagePath) {
                     content += "\(content.isEmpty ? "" : "\n")\(link)"
@@ -97,7 +98,7 @@ extension FoundryMappingState {
             .map { combatant in
                 let entry = AdventureEntryModel(
                     id: stableId("\(combatant.id)#combat-entry"),
-                    name: sanitizedFoundryText(combatant.name),
+                    name: inertText(combatant.name),
                     content: combatantSummary(combatant)
                 )
                 recordMapping(sourceId: combatant.id, module: .adventure, itemId: id, entryId: entry.id)
@@ -128,7 +129,7 @@ extension FoundryMappingState {
         guard !messages.isEmpty else { return }
         let id = stableId("\(collection.id)#chat-transcript")
         let model = AdventureModel.empty(id)
-        model.name = "\(sanitizedFoundryText(collection.label)) – Chat transcript"
+        model.name = "\(inertText(collection.label)) – Chat transcript"
         model.description = "Foundry chat history. Review private, blind, and whispered messages before sharing."
         model.tags = ["Foundry VTT", "Private import"]
         model.category = .supplement

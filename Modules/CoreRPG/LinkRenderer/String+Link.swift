@@ -5,7 +5,9 @@ import SwiftUI
 
 extension String {
     public func toggleLink(url: String, with insertedText: String, replace: Bool = false, remove: Bool = false) -> String {
-        guard let urlRange = self.range(of: url) else { return self }
+        // The link is rebuilt from the target's current name: a label the user wrote differently
+        // (or a lowercase id) is found by its address. See CODE_AUDIT_30 §5.7.
+        guard let urlRange = self.range(of: url) ?? linkRange(likeMarkdown: url) else { return self }
         var updatedText = self
         let inserted = LinkExpandHighLightValues.begin.rawValue + insertedText + LinkExpandHighLightValues.end.rawValue
         
@@ -40,6 +42,43 @@ extension String {
         }
         guard let firstEnd = range(of: String(LinkExpandHighLightValues.end.rawValue), range: beginUpper..<endIndex) else { return nil }
         return afterRange.lowerBound..<firstEnd.upperBound
+    }
+
+    /// The ranges of the markdown links in the text that point at the same address as
+    /// `markDown` ("[label](address)"), whatever their label, the address compared without
+    /// case. Empty when `markDown` is no markdown link. See CODE_AUDIT_30 §5.7 and §5.15.
+    func linkRanges(likeMarkdown markDown: String) -> [Range<String.Index>] {
+        guard markDown.hasSuffix(")"),
+              let open = markDown.range(of: "](", options: .backwards) else { return [] }
+        let target = String(markDown[open.lowerBound...])
+        var result: [Range<String.Index>] = []
+        var searchStart = startIndex
+        while let found = range(of: target, options: .caseInsensitive, range: searchStart..<endIndex) {
+            searchStart = found.upperBound
+            guard let labelStart = unescapedLinkOpen(before: found.lowerBound) else { continue }
+            result.append(labelStart..<found.upperBound)
+        }
+        return result
+    }
+
+    /// The first link with the address of `markDown`, see `linkRanges(likeMarkdown:)`.
+    func linkRange(likeMarkdown markDown: String) -> Range<String.Index>? {
+        linkRanges(likeMarkdown: markDown).first
+    }
+
+    /// The "[" that opens a link label ending at `end`: the nearest one before it that is not
+    /// escaped with a backslash. `nil` when an unescaped "]" comes first.
+    private func unescapedLinkOpen(before end: String.Index) -> String.Index? {
+        var position = end
+        while position > startIndex {
+            position = index(before: position)
+            let character = self[position]
+            guard character == "[" || character == "]" else { continue }
+            let isEscaped = position > startIndex && self[index(before: position)] == "\\"
+            guard !isEscaped else { continue }
+            return character == "[" ? position : nil
+        }
+        return nil
     }
 
     /// The end marker that closes the begin marker just before `start`, honouring nested

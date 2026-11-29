@@ -206,6 +206,15 @@ public extension FileVersionGameControllable {
     }
 
     func rebuildFileReports(masterVersions: [UUID: Int], masterId: UUID, only itemId: UUID? = nil) {
+        for (itemId, baseline) in fileReportBaselines(masterVersions: masterVersions, masterId: masterId, only: itemId) {
+            setFileReport(itemId: itemId, baseline: baseline)
+        }
+    }
+
+    /// Each item to report on with the version every device has to agree on, `nil` while
+    /// there is none. Shared by the default `rebuildFileReports` and SpaceRPG's override,
+    /// which kept a copy of all of it. See CODE_AUDIT_30 §9.2.
+    func fileReportBaselines(masterVersions: [UUID: Int], masterId: UUID, only itemId: UUID?) -> [(itemId: UUID, baseline: Int?)] {
         let itemIds: Set<UUID>
         if let itemId {
             itemIds = [itemId]
@@ -214,15 +223,19 @@ public extension FileVersionGameControllable {
                 .union(versionLedger.playerVersions.keys)
                 .union(gameModel.playerReports.keys)
         }
-
-        for itemId in itemIds {
-            guard let baseline = masterVersions[itemId] ?? versionLedger.version(for: itemId, playerId: masterId) else {
-                gameModel.playerReports[itemId] = []
-                continue
-            }
-            gameModel.playerReports[itemId] = (versionLedger.playerVersions[itemId] ?? [:])
-                .compactMap { playerId, version in version == baseline ? playerId : nil }
-                .sorted()
+        return itemIds.map { itemId in
+            (itemId, masterVersions[itemId] ?? versionLedger.version(for: itemId, playerId: masterId))
         }
+    }
+
+    /// The players whose version of `itemId` is `baseline`; nobody without a baseline.
+    func setFileReport(itemId: UUID, baseline: Int?) {
+        guard let baseline else {
+            gameModel.playerReports[itemId] = []
+            return
+        }
+        gameModel.playerReports[itemId] = (versionLedger.playerVersions[itemId] ?? [:])
+            .compactMap { playerId, version in version == baseline ? playerId : nil }
+            .sorted()
     }
 }

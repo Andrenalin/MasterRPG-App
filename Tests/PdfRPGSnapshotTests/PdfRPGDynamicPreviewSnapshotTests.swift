@@ -29,7 +29,7 @@ struct PdfRPGDynamicPreviewSnapshotTests {
     func searchBar() async throws {
         let searchModel = PdfSearchModel()
         searchModel.selectedEntry = PdfEntryModel(
-            id: PdfRPGDynamicPreviewFixtures.entryID,
+            id: PdfRPGDynamicPreviewFixtures.entryId,
             name: "Forgotten Shrine",
             content: "This is the selected passage.",
             pageNumber: "2",
@@ -56,7 +56,7 @@ struct PdfRPGDynamicPreviewSnapshotTests {
         let root = PdfRootModel.preview
         let searchModel = PdfSearchModel()
         searchModel.selectedEntry = PdfEntryModel(
-            id: PdfRPGDynamicPreviewFixtures.entryID,
+            id: PdfRPGDynamicPreviewFixtures.entryId,
             name: "Forgotten Shrine",
             content: "This is the selected passage.",
             pageNumber: "2",
@@ -205,7 +205,7 @@ struct PdfRPGDynamicPreviewSnapshotTests {
 }
 
 private enum PdfRPGDynamicPreviewFixtures {
-    static let entryID = UUID(uuid: (0xB2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+    static let entryId = UUID(uuid: (0xB2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
 }
 
 @MainActor

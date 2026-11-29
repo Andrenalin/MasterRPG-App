@@ -13,6 +13,22 @@ enum ItemPrimaryAction {
                 || root.openFileWindowModel.enabled)
     }
 
+    /// Opens the header editor for `itemId` (the shown item when `nil`). The editor and the
+    /// detail edit the selected item, so a row's context menu selects its row first.
+    /// See CODE_AUDIT_30 §5.5.
+    static func editHeader(root: any ItemRootControllable, itemId: UUID? = nil) {
+        select(itemId, in: root)
+        root.navigationModel.openHeaderEditor = true
+    }
+
+    /// Selects `itemId` when another item is shown: the custom space action (Roll, Play) and
+    /// the header editor act on the selected item, so a row's context menu acted on the item
+    /// shown in the detail instead of its row. See CODE_AUDIT_30 §5.5.
+    private static func select(_ itemId: UUID?, in root: any ItemRootControllable) {
+        guard let itemId, root.currentSelectedItemId != itemId else { return }
+        root.folderListControllable.listModel.set(selectedItemId: itemId)
+    }
+
     static func perform(
         root: any ItemRootControllable,
         scenesManager: ScenesManager,
@@ -21,6 +37,7 @@ enum ItemPrimaryAction {
         guard let selectedItemId = itemId ?? root.currentSelectedItemId else { return }
 
         if root.viewControllable.hasCustomSpaceAction {
+            select(selectedItemId, in: root)
             root.navigationModel.triggerSpaceAction = true
             return
         }

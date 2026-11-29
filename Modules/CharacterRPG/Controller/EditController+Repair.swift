@@ -120,6 +120,22 @@ extension EditController {
         }
 
         // Repair 2: entry.valueId must only point to GroupItems (displayState == DisplayStateMask.groupHidden.rawValue)
+        if let cleanedEntries = entriesLinkingOnlyGroupItems(of: item, itemId: itemId) {
+            item.entries = cleanedEntries
+            changed = true
+        }
+
+        if changed {
+            save(updated: item, message: String(localized: "Repair character item", bundle: .module), forceSave: true)
+        }
+    }
+
+    /// `item`'s entries with every `valueId` cleared that does not point to a group item (or to
+    /// an item of this group whose display state is repaired here); `nil` when none changed.
+    /// A group item's entries need the check as much as a character's: `checkFolders` adopts
+    /// every `valueId` target as a group item, and a visible Character a group item linked to
+    /// was hidden and stripped. See CODE_AUDIT_30 §5.27.
+    @MainActor private func entriesLinkingOnlyGroupItems(of item: ValueModel, itemId: UUID) -> [ValueEntryModel]? {
         var entriesChanged = false
         let cleanedEntries: [ValueEntryModel] = item.entries.map { entry in
             guard let valueId = entry.valueId else { return entry }
@@ -152,20 +168,18 @@ extension EditController {
             }
             return entry
         }
-        if entriesChanged {
-            item.entries = cleanedEntries
-            changed = true
-        }
-
-        if changed {
-            save(updated: item, message: String(localized: "Repair character item", bundle: .module), forceSave: true)
-        }
+        return entriesChanged ? cleanedEntries : nil
     }
 
     @MainActor private func repairGroupItemConstraints(itemId: UUID, valueIdOwners: [UUID: [UUID]]) {
         guard let groupItem = editModel(for: itemId) else { return }
         let before = (groupItem.parentId, groupItem.groupId, groupItem.displayState)
         groupItem.parentId = nil // groups always on root level / no relationship to folders
+        // Its entries may only link group items, as a character's. See CODE_AUDIT_30 §5.27.
+        let cleanedEntries = entriesLinkingOnlyGroupItems(of: groupItem, itemId: itemId)
+        if let cleanedEntries {
+            groupItem.entries = cleanedEntries
+        }
 
         let owners = valueIdOwners[itemId] ?? []
         // The owner already recorded in `groupId` keeps the group when it still references it; the
@@ -187,7 +201,7 @@ extension EditController {
         }
         // Saved only when a field changed: every save moves the CRDT clocks and syncs through
         // CloudKit. See CODE_AUDIT_23 §5.21.
-        if (groupItem.parentId, groupItem.groupId, groupItem.displayState) != before {
+        if (groupItem.parentId, groupItem.groupId, groupItem.displayState) != before || cleanedEntries != nil {
             save(
                 updated: groupItem,
                 message: String(localized: "Repairing group item", bundle: .module),

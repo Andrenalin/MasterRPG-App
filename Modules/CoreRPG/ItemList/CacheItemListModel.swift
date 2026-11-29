@@ -33,6 +33,22 @@ public final class CacheItemListModel: Sendable {
         itemLinkCache[cacheId(for: cacheType, itemId: itemId)]
     }
 
+    /// The cached text model of an item, made on first use and following `text`. A row asks
+    /// for it while drawing; the cache is not observed, so the lookup invalidates nothing, and
+    /// the model is only reset when its text really changed. See CODE_AUDIT_30 §8.3.
+    func itemLink(cacheType: CacheType, itemId: UUID, text: String, highlightedText: String) -> LinkHighlightTextModel {
+        let key = cacheId(for: cacheType, itemId: itemId)
+        guard let linkModel = itemLinkCache[key] else {
+            let model = LinkHighlightTextModel(linkControllable: nil, text: text, highlightedText: highlightedText)
+            itemLinkCache[key] = model
+            return model
+        }
+        if linkModel.text != text {
+            linkModel.reset(text: text)
+        }
+        return linkModel
+    }
+
     public func setItemLink(cacheType: CacheType, itemId: UUID, linkModel: LinkHighlightTextModel) {
         itemLinkCache[cacheId(for: cacheType, itemId: itemId)] = linkModel
     }

@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-public enum AppThemeID: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
+public enum AppThemeId: String, Codable, CaseIterable, Hashable, Identifiable, Sendable {
     case standard
     case arcane
     case ember
@@ -60,7 +60,7 @@ public struct ResolvedAppTheme: Hashable, Sendable {
     /// than `panelCornerRadius`, so it nests inside the panel. See CODE_AUDIT_Since_3.0.1 §8.1.
     public static let elementCornerRadius: CGFloat = 12
 
-    public let id: AppThemeID
+    public let id: AppThemeId
     public let canvas: ThemeColorComponents
     public let canvasEnd: ThemeColorComponents
     public let panel: ThemeColorComponents
@@ -122,7 +122,7 @@ public struct ResolvedAppTheme: Hashable, Sendable {
 }
 
 public struct AppThemeDefinition: Hashable, Sendable {
-    public let id: AppThemeID
+    public let id: AppThemeId
     public let canvas: AdaptiveThemeColor
     public let canvasEnd: AdaptiveThemeColor
     public let panel: AdaptiveThemeColor
@@ -133,7 +133,7 @@ public struct AppThemeDefinition: Hashable, Sendable {
     public let moduleBackgrounds: [AdaptiveThemeColor]?
 
     public init(
-        id: AppThemeID,
+        id: AppThemeId,
         canvas: AdaptiveThemeColor,
         canvasEnd: AdaptiveThemeColor,
         panel: AdaptiveThemeColor,

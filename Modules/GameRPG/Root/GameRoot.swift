@@ -46,6 +46,10 @@ public final class GameRoot {
     var networkActionTail: Task<Void, Never>?
     var networkActionTailId: UUID?
     var demoTask: Task<Void, Never>?
+    /// The counter of the last demo message: the player drops a message whose counter is not
+    /// newer than the last one, so a fixed counter dropped every later demo round.
+    /// See CODE_AUDIT_30 §5.30.
+    var demoCounter = 0
 
     /// Tracks an in-flight `stopGame()` so a `startGame`/`startMaster` call racing an
     /// unstructured `Task { await root.stopGame() }` (fired from `endGame()`) can't have its
@@ -108,8 +112,9 @@ public final class GameRoot {
     }
 
     /// Created on first use: it needs `self`, which the force-unwrapped optional set at the end
-    /// of `init` used to work around. See CODE_AUDIT_29 §9.8.
-    @ObservationIgnored private(set) lazy var logGameController = LogGameController(root: self, gameModel: gameModel)
+    /// of `init` used to work around. See CODE_AUDIT_29 §9.8. No `@ObservationIgnored`:
+    /// `GameRoot` is not `@Observable`, so it did nothing. See CODE_AUDIT_30 §9.3.
+    private(set) lazy var logGameController = LogGameController(root: self, gameModel: gameModel)
 
     public func updateSupporterTier(_ supporterTier: SupporterTier) {
         gameModel.updateLocalSupporterTier(supporterTier)
@@ -275,6 +280,18 @@ public final class GameRoot {
         }
         self?.scheduleNetworkAction {
             await self?.gameModel.masterController?.resetPlayers()
+        }
+    }
+
+    /// Changes the player sharing options and sends them to the players, as a sharing control
+    /// change does: the toggles changed only the game master's copy, so a player's device kept
+    /// its old gates. See CODE_AUDIT_30 §5.28.
+    func setFeatures(_ features: GameFeatureModel) {
+        guard gameModel.gameControl.features != features else { return }
+        gameModel.gameControl.features = features
+        scheduleNetworkAction { [weak self] in
+            await self?.gameModel.masterController?.resetPlayers()
+            await self?.gameModel.masterController?.broadcastMasterState()
         }
     }
 

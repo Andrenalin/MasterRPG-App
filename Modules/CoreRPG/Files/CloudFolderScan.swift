@@ -170,7 +170,7 @@ enum CloudFolderScan {
             guard !Task.isCancelled else { return nil }
             guard let contents = try? FileManager.default.contentsOfDirectory(
                 at: folder,
-                includingPropertiesForKeys: [.isDirectoryKey],
+                includingPropertiesForKeys: [.isDirectoryKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey],
                 options: []
             ) else {
                 if folderComponents.isEmpty { return nil }
@@ -179,7 +179,8 @@ enum CloudFolderScan {
             }
             for url in contents {
                 let name = url.lastPathComponent
-                let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey])
+                let isDirectory = values?.isDirectory ?? false
                 if isDirectory {
                     if !name.hasPrefix(".") {
                         pending.append((url, folderComponents + [name]))
@@ -187,7 +188,13 @@ enum CloudFolderScan {
                     continue
                 }
                 guard let realName = realFileName(name), matches(realName, fileTypes: fileTypes) else { continue }
-                found.append(CloudScanFile(components: folderComponents + [realName], isPlaceholder: realName != name))
+                let isPlaceholder = isPlaceholder(
+                    fileName: name,
+                    realName: realName,
+                    isUbiquitous: values?.isUbiquitousItem ?? false,
+                    status: values?.ubiquitousItemDownloadingStatus
+                )
+                found.append(CloudScanFile(components: folderComponents + [realName], isPlaceholder: isPlaceholder))
             }
         }
         return CloudScanListing(
@@ -203,6 +210,15 @@ enum CloudFolderScan {
             let prefix = key(folder)
             return path == prefix || path.hasPrefix(prefix + "/")
         }
+    }
+
+    /// Whether a listed file has no local data. From OS 26 a dataless iCloud file is listed under
+    /// its own name, without the `.name.icloud` stub, so only its downloading status tells: the
+    /// scan took it for a local file and hashed it, which downloads it. See CODE_AUDIT_30 §5.39.
+    static func isPlaceholder(fileName: String, realName: String, isUbiquitous: Bool, status: URLUbiquitousItemDownloadingStatus?) -> Bool {
+        guard realName == fileName else { return true }
+        guard isUbiquitous, let status else { return false }
+        return status == .notDownloaded
     }
 
     /// `name` of a listed file, with the iCloud placeholder wrapping (`.name.icloud`) removed;

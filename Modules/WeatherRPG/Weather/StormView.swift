@@ -5,6 +5,7 @@
 //  Created by Paul Hudson on 03/02/2022.
 //
 
+import CoreRPG
 import SwiftUI
 
 struct StormView: View {

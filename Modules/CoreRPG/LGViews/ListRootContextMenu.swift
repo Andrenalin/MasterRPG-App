@@ -28,7 +28,7 @@ struct ListRootContextMenu: View {
 
     var body: some View {
         let parent = self.parent
-        EditItemView(root: root, title: title)
+        EditItemView(root: root, currentSelected: currentSelected, title: title)
         DuplicateItemView(controller: controller, currentSelected: currentSelected, title: title)
         if !listDisplayModel.isListMode {
             Divider()
@@ -47,8 +47,10 @@ struct ListRootContextMenu: View {
             title: title
         )
         Divider()
-        OpenFolderButton(listController: listController, itemId: currentSelected, title: title)
-        CloseFolderButton(listController: listController, itemId: currentSelected)
+        // The row the menu was opened on, as the menu bar's buttons use the selected row: a
+        // folder child's row id is not its item id. See CODE_AUDIT_30 §5.5.
+        OpenFolderButton(listController: listController, itemId: rowId ?? currentSelected, title: title)
+        CloseFolderButton(listController: listController, itemId: rowId ?? currentSelected)
         #if !os(tvOS)
         Divider()
         SelectListItemsView(listController: listController, parentItem: parentItem, anchorId: rowId ?? currentSelected)
@@ -230,11 +232,13 @@ private struct SpaceActionView: View {
 
 private struct EditItemView: View {
     let root: any ItemRootControllable
+    let currentSelected: UUID?
     let title: String
 
     var body: some View {
         Button {
-            root.navigationModel.openHeaderEditor = true
+            // The row's item, not the one shown in the detail. See CODE_AUDIT_30 §5.5.
+            ItemPrimaryAction.editHeader(root: root, itemId: currentSelected)
         } label: {
             Label {
                 Text("Edit \(title)", bundle: .module)

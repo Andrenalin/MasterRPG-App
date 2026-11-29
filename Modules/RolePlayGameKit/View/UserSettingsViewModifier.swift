@@ -21,7 +21,7 @@ public struct UserSettingsViewModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         let theme = AppThemeCatalog.resolve(
-            settingsModel.appThemeID,
+            settingsModel.appThemeId,
             colorScheme: effectiveColorScheme,
             contrast: colorSchemeContrast
         )

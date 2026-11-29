@@ -165,10 +165,13 @@ struct ListRootView: View {
                 }
 #endif
                 .onChange(of: root.navigationModel.triggerSpaceAction) {
-                    guard root.navigationModel.triggerSpaceAction else { return }
+                    // A custom space action (Roll, Play) belongs to the detail, which clears the
+                    // flag itself: cleared here first, the detail of a row the context menu just
+                    // selected never saw it. See CODE_AUDIT_30 §5.5.
+                    guard root.navigationModel.triggerSpaceAction,
+                          !root.viewControllable.hasCustomSpaceAction else { return }
                     root.navigationModel.triggerSpaceAction = false
-                    guard !root.viewControllable.hasCustomSpaceAction,
-                          root.openFileWindowModel.enabled else { return }
+                    guard root.openFileWindowModel.enabled else { return }
                     withAnimation(accessibilityReduceMotion ? nil : .default) { root.openFileWindowModel.showItem.toggle() }
                 }
         }

@@ -1,6 +1,8 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
+import os.log
 
 // MARK: - Add outcome
 
@@ -36,10 +38,14 @@ private struct SharePlayJournalAddAttemptKey<Key: Hashable & Sendable>: Hashable
 /// being committed as current state.
 @MainActor
 final class SharePlayJournalAddLimiter<Key: Hashable & Sendable, Value: Sendable> {
-    init(maxRetainedAttempts: Int = 16, maxObsoleteAttempts: Int = 8) {
+    init(maxRetainedAttempts: Int = 16, maxObsoleteAttempts: Int = 8, lateCleanupDeadline: Duration = .seconds(30)) {
         self.maxRetainedAttempts = max(1, maxRetainedAttempts)
         self.maxObsoleteAttempts = max(1, maxObsoleteAttempts)
+        self.lateCleanupDeadline = lateCleanupDeadline
     }
+
+    /// How long one removal of a late value may take before it is given up. See CODE_AUDIT_30 §3.2.
+    private let lateCleanupDeadline: Duration
 
     /// Cap for the attempts of the current session.
     private let maxRetainedAttempts: Int
@@ -197,12 +203,17 @@ final class SharePlayJournalAddLimiter<Key: Hashable & Sendable, Value: Sendable
             // own before/after `isObsolete` re-check (rather than only
             // checking once per iteration) is exactly this loop's original
             // double-check, preserved verbatim. See CODE_AUDIT §9.6.
+            // Each removal is bounded like the publication queue's (`removeBounded`): a
+            // `journal.remove` that never returns would otherwise hold this slot, and once
+            // `maxObsoleteAttempts` of them pile up every Journal add is refused until
+            // relaunch. A removal given up on ends the loop. See CODE_AUDIT_30 §3.2.
+            let deadline = lateCleanupDeadline
             let cleanupTask = Task { @MainActor in
                 await retryUntilRemoved(
                     delays: SharePlayAttachmentLoadRetry.cleanupRetryDelays,
                     isObsolete: { attempt.isObsolete },
                     sleep: lateCleanupSleep,
-                    remove: { await discardLateValue(value) },
+                    remove: { await Self.discardBounded(value, deadline: deadline, discard: discardLateValue) },
                     finish: {}
                 )
             }
@@ -213,5 +224,24 @@ final class SharePlayJournalAddLimiter<Key: Hashable & Sendable, Value: Sendable
             attempt.isCleaningLateValue = false
         }
         attempts[key] = nil
+    }
+
+    /// One removal of a late value, given up on after `deadline`. Returns `true` when it is done
+    /// *or given up*; `false` is a removal that failed and may be retried.
+    private static func discardBounded(
+        _ value: Value,
+        deadline: Duration,
+        discard: @escaping @MainActor (Value) async -> Bool
+    ) async -> Bool {
+        do {
+            return try await SharePlayAttachmentLoadRetry.load(deadline: deadline) {
+                await discard(value)
+            }
+        } catch is CancellationError {
+            return false
+        } catch {
+            Logger.sharePlay.error("Journal: gave up removing a late attachment that did not return within \(String(describing: deadline), privacy: .public)")
+            return true
+        }
     }
 }

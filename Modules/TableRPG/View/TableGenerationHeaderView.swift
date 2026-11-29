@@ -7,6 +7,8 @@ struct TableGenerationHeaderView: View {
     let model: TableGenerationModel
     let controller: TableGenerationController
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
@@ -24,7 +26,8 @@ struct TableGenerationHeaderView: View {
             Spacer()
 
             Button {
-                withAnimation {
+                // See CODE_AUDIT_30 §8.1.
+                withAnimation(Animation.default.reduced(if: reduceMotion)) {
                     controller.autoRoll(model: model)
                 }
             } label: {

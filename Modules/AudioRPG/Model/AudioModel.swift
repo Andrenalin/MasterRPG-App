@@ -222,7 +222,9 @@ extension AudioModel: nonisolated ItemDataAccessible {
     }
 
     public func urlName(entryId: UUID) -> String {
-        let index = entries.firstIndex(where: { $0.audioId == entryId }) ?? -1
+        // A link names the playlist entry by its own id, not the audio it plays: comparing with
+        // `audioId` never matched, so every track read "0: …". See CODE_AUDIT_30 §5.34.
+        let index = entries.firstIndex(where: { $0.id == entryId }) ?? -1
         return "\(index + 1): \(name.withoutLink())"
     }
 }

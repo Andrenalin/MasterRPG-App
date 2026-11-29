@@ -271,6 +271,16 @@ final class BattleRoundScreenModel {
     /// or later (`offset == 1`): the non-drag way to reorder, for VoiceOver
     /// and Switch Control. A no-op at either end of the list.
     func moveCard(_ cardId: UUID, by offset: Int, controller: BattleRoundController) {
+        // The neighbour is the one the list shows: with hidden attackers left out, a swap with
+        // the hidden card next to it in the turn order changed nothing visible.
+        // See CODE_AUDIT_30 §5.31.
+        let visible = model.cardPresentations(hidingPins: controller.hiddenPinIds).map(\.id)
+        if let visibleIndex = visible.firstIndex(of: cardId) {
+            let targetIndex = visibleIndex + offset
+            guard visible.indices.contains(targetIndex), targetIndex != visibleIndex else { return }
+            moveCard(cardId, onto: visible[targetIndex], controller: controller)
+            return
+        }
         guard let index = model.entries.firstIndex(where: { $0.id == cardId }) else { return }
         let targetIndex = index + offset
         guard model.entries.indices.contains(targetIndex), targetIndex != index else { return }

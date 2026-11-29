@@ -107,6 +107,9 @@ struct Die3: PoolDie {
         }
         self.entity = model
         self.entity.name = "D3"
+        // Spatial like every other die: without it the roll sound came from nowhere.
+        // See CODE_AUDIT_30 §5.48.
+        self.entity.spatialAudio = SpatialAudioComponent()
         do {
             let audioResource = try DieAssets.audio(named: "/Root/dieSoundShort_mp3")
             self.audioPlaybackController = self.entity.prepareAudio(audioResource)

@@ -123,8 +123,7 @@ private extension FoundrySystemPackageReader {
         
         var diagnostics: [FoundryImportDiagnostic] = []
         var compendiums: [FoundryCompendium] = []
-        var totalEncodedTableBytes = 0
-        var totalDecodedRecordBytes = 0
+        var budget = FoundryVTTReadBudget()
         var totalLevelDBRecords = 0
         var totalDocuments = 0
         
@@ -132,56 +131,20 @@ private extension FoundrySystemPackageReader {
             try Task.checkCancellation()
             let packPath = try FoundryPackagePath.join(basePath, pack.path)
             let packPrefix = packPath.hasSuffix("/") ? packPath : packPath + "/"
-            let packPaths = source.paths(withPrefix: packPrefix)
-            let tablePaths = packPaths
-                .filter { $0.hasPrefix(packPrefix) && $0.lowercased().hasSuffix(".ldb") }
-                .sorted()
-            guard !tablePaths.isEmpty else {
-                throw FoundryImportError.missingPack(pack.name)
+            // The world reader's live-file path: CURRENT, MANIFEST, every live table and log.
+            // See CODE_AUDIT_30 §5.38.
+            let records = try FoundryVTTDecoder(limits: limits).liveLevelDBRecords(
+                prefix: packPrefix,
+                packName: pack.name,
+                source: source,
+                budget: &budget
+            )
+            let (nextRecordCount, recordCountOverflow) = totalLevelDBRecords.addingReportingOverflow(records.count)
+            guard !recordCountOverflow, nextRecordCount <= limits.maximumDocumentCount else {
+                throw FoundryImportError.tooManyDocuments(recordCountOverflow ? Int.max : nextRecordCount)
             }
-            guard tablePaths.count == 1 else {
-                throw FoundryImportError.unsupportedLevelDBTableSet(pack: pack.name, tableCount: tablePaths.count)
-            }
-            
-            let logPaths = packPaths
-                .filter { path in
-                    guard path.hasPrefix(packPrefix), path.lowercased().hasSuffix(".log") else { return false }
-                    return URL(filePath: path).deletingPathExtension().lastPathComponent.allSatisfy(\.isNumber)
-                }
-                .sorted()
-            for logPath in logPaths {
-                guard let logData = try source.data(forPath: logPath) else { continue }
-                guard logData.isEmpty else {
-                    throw FoundryImportError.unsupportedLevelDBLog(logPath)
-                }
-            }
-            
-            var records: [FoundryLevelDBRecord] = []
-            for tablePath in tablePaths {
-                guard let data = try source.data(forPath: tablePath) else { continue }
-                let (nextSize, overflow) = totalEncodedTableBytes.addingReportingOverflow(data.count)
-                guard !overflow, nextSize <= limits.maximumRuleDataSize else {
-                    throw FoundryImportError.fileTooLarge(overflow ? Int.max : nextSize)
-                }
-                totalEncodedTableBytes = nextSize
-                
-                let tableRecords = try FoundryLevelDBTableReader(limits: limits).records(in: data)
-                let (nextRecordCount, recordCountOverflow) = totalLevelDBRecords.addingReportingOverflow(tableRecords.count)
-                guard !recordCountOverflow, nextRecordCount <= limits.maximumDocumentCount else {
-                    throw FoundryImportError.tooManyDocuments(recordCountOverflow ? Int.max : nextRecordCount)
-                }
-                totalLevelDBRecords = nextRecordCount
-                for record in tableRecords {
-                    let recordSize = record.key.utf8.count + record.value.count + MemoryLayout<UInt64>.size + 1
-                    let (nextDecodedSize, decodedOverflow) = totalDecodedRecordBytes.addingReportingOverflow(recordSize)
-                    guard !decodedOverflow, nextDecodedSize <= limits.maximumRuleDataSize else {
-                        throw FoundryImportError.fileTooLarge(decodedOverflow ? Int.max : nextDecodedSize)
-                    }
-                    totalDecodedRecordBytes = nextDecodedSize
-                }
-                records.append(contentsOf: tableRecords)
-            }
-            
+            totalLevelDBRecords = nextRecordCount
+
             let result = try FoundryCompendiumDecoder(
                 systemId: manifest.id,
                 pack: pack,
@@ -306,28 +269,12 @@ extension FoundryVTTDataSource {
     }
 }
 
-// MARK: - Localization Decoding
+// Moved out of this file: the path, JSON, asset and resource helpers
+// (`FoundryPackageResolution.swift`) and the compendium decoding
+// (`FoundrySystemCompendiumDecoding.swift`). The empty MARK sections that stood for them are
+// gone. See CODE_AUDIT_30 §9.3.
 
-// `FoundryPackagePath` (path utilities) now lives in the shared `FoundryPackageResolution.swift`,
-// used by both this reader and `FoundryVTTImportReader`. See CODE_AUDIT §9.2, §9.5.
-
-// MARK: - Manifest Decoding
-
-// `FoundryJSONDecoder` now lives in the shared `FoundryPackageResolution.swift` as
-// `FoundryJSONDecoding`, used by both this reader and `FoundryVTTImportReader`. See
-// CODE_AUDIT §9.3.
-
-// MARK: - Template Decoding
-
-// `FoundryCompendiumDecoder` and `FoundryCanonicalKey` now live in
-// `FoundrySystemCompendiumDecoding.swift`. See CODE_AUDIT §9.8.
-
-// MARK: - Reference Decoding
-
-// `FoundryAssetCollector` and `FoundryPackageResourceResolver` now live in the shared
-// `FoundryPackageResolution.swift` (as `FoundryAssetPathCollector` and
-// `FoundryPackageResourceResolver`), used by both this reader and `FoundryVTTImportReader`.
-// See CODE_AUDIT §9.1, §9.4, §6.1.
+// MARK: - Raw Values
 
 /// Gathers every raw JSON value under a system package's compendiums (rules, their effects,
 /// and embedded rules with their own effects) for `FoundryAssetPathCollector` to walk —
@@ -418,7 +365,7 @@ extension String {
         return String(dropFirst(prefix.count))
     }
 
-    func foundryIDComponents(expectedCount: Int) -> [String]? {
+    func foundryIdComponents(expectedCount: Int) -> [String]? {
         let components = split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         guard components.count == expectedCount, components.allSatisfy({ !$0.isEmpty }) else { return nil }
         return components

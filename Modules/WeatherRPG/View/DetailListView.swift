@@ -23,7 +23,7 @@ struct DetailListView: View {
         let _ = Self.printViewChangesOnlyInDebug()
         DetailFolderListView(root: root, model: model, folderListController: folderListController, animate: $animate)
             .toolbar {
-                toolbarContent
+                WeatherDetailToolbarContent(model: model, animate: $animate)
             }
             .moduleTint(root.configurable.module)
             .userActivity(UserActivity.bundleIdentifierType, isActive: true) { activity in
@@ -38,9 +38,15 @@ struct DetailListView: View {
             }
 #endif
     }
-    
-    @ToolbarContentBuilder
-    var toolbarContent: some ToolbarContent {
+}
+
+/// A `ToolbarContent` struct, like the Table twin, not a computed property of the view.
+/// See CODE_AUDIT_30 §8.7.
+private struct WeatherDetailToolbarContent: ToolbarContent {
+    let model: WeatherModel
+    @Binding var animate: Bool
+
+    var body: some ToolbarContent {
         ToolbarItem(placement: .secondaryActionAll) {
             if !model.specialCategory {
                 WeatherDetailAnimateButtonView(animate: $animate)

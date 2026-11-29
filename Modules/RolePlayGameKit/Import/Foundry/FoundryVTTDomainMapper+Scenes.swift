@@ -45,7 +45,8 @@ extension FoundryMappingState {
                 for: resource.logicalPath,
                 expectedKind: .audio
             )?.suggestedFilename
-            let documentName = sanitizedFoundryText(sound.name)
+            // Names are inert text. See CODE_AUDIT_30 §6.1.
+            let documentName = inertText(sound.name)
             let fallbackName = importedFilename
                 ?? URL(filePath: resource.logicalPath).lastPathComponent
             let name = documentName.isEmpty ? fallbackName : documentName
@@ -187,7 +188,8 @@ extension FoundryMappingState {
         }
         return MapPinModel(
             id: stableId("\(token.id)#map-pin"),
-            name: token.name,
+            // A pin name is inert text like every other name. See CODE_AUDIT_30 §6.1.
+            name: inertText(token.name),
             photoId: mediaId(path: texture, module: .photo),
             characterId: actorId,
             location: CGPoint(x: centerX, y: centerY),

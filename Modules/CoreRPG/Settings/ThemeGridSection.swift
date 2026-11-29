@@ -4,7 +4,7 @@ import SwiftUI
 
 struct ThemeGridSection: View {
     let title: LocalizedStringResource
-    let themeIDs: [AppThemeID]
+    let themeIds: [AppThemeId]
 
     @Environment(AppSettingsModel.self) private var settingsModel
 
@@ -19,25 +19,25 @@ struct ThemeGridSection: View {
                 .foregroundStyle(.secondary)
 
             LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(themeIDs) { themeID in
+                ForEach(themeIds) { themeId in
                     Button {
-                        settingsModel.appThemeID = themeID
+                        settingsModel.appThemeId = themeId
                     } label: {
                         ThemePreviewCard(
-                            themeID: themeID,
+                            themeId: themeId,
                             showsName: true,
-                            isSelected: settingsModel.appThemeID == themeID
+                            isSelected: settingsModel.appThemeId == themeId
                         )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(themeID.localizedName))
+                    .accessibilityLabel(Text(themeId.localizedName))
                     .accessibilityValue(
-                        settingsModel.appThemeID == themeID
+                        settingsModel.appThemeId == themeId
                             ? Text("Selected", bundle: .module)
                             : Text(verbatim: "")
                     )
                     .accessibilityAddTraits(
-                        settingsModel.appThemeID == themeID ? .isSelected : []
+                        settingsModel.appThemeId == themeId ? .isSelected : []
                     )
                 }
             }
@@ -49,9 +49,9 @@ struct ThemeGridSection: View {
     ScrollView {
         ThemeGridSection(
             title: "Themes",
-            themeIDs: AppThemeID.allCases
+            themeIds: AppThemeId.allCases
         )
         .padding()
     }
-    .environment(AppSettingsModel.previewFixture(appThemeID: .midnight))
+    .environment(AppSettingsModel.previewFixture(appThemeId: .midnight))
 }

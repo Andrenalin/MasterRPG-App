@@ -42,13 +42,13 @@ struct AppSettingsModelTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let firstModel = AppSettingsModel(defaults: defaults)
-        firstModel.appThemeID = .arcane
-        firstModel.appThemeID = .midnight
+        firstModel.appThemeId = .arcane
+        firstModel.appThemeId = .midnight
 
         let restoredModel = AppSettingsModel(defaults: defaults)
 
-        #expect(restoredModel.appThemeID == .midnight)
-        #expect(restoredModel.recentThemeIDs == [.midnight, .arcane, .standard])
+        #expect(restoredModel.appThemeId == .midnight)
+        #expect(restoredModel.recentThemeIds == [.midnight, .arcane, .standard])
     }
 
     @Test("Unknown stored theme falls back to Standard")
@@ -60,7 +60,7 @@ struct AppSettingsModelTests {
 
         let model = AppSettingsModel(defaults: defaults)
 
-        #expect(model.appThemeID == .standard)
-        #expect(model.recentThemeIDs.first == .standard)
+        #expect(model.appThemeId == .standard)
+        #expect(model.recentThemeIds.first == .standard)
     }
 }

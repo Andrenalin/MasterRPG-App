@@ -51,6 +51,12 @@ class Lightning {
 
     /// Points added per update tick, scaled by elapsed time. See CODE_AUDIT_Weather §9.14.
     private static let boltGrowthSpeed = 800.0
+    /// Growth steps per second: the five points per frame at 60 frames per second it grew with.
+    private static let stepsPerSecond = 300.0
+    /// The length of one step: one frame's growth at 60 frames per second.
+    private static let stepLength = boltGrowthSpeed / 60
+    /// A bolt may fork once per this many steps, once per frame at 60 frames per second as before.
+    private static let stepsPerForkCheck = 5
     /// Random horizontal/vertical wobble added to each growth step.
     private static let jitterRange = -10.0 ... 10.0
     /// Random spread applied around straight-down when a bolt forks.
@@ -84,6 +90,9 @@ class Lightning {
     /// The strike being prepared or drawn. Its seed drives the bolt's jitter and forks.
     private var spec = LightningBoltSpec.random()
     private var random = LightningRandom(seed: 0)
+    /// Steps owed by elapsed time, not yet grown (the fraction carries to the next frame).
+    private var pendingSteps = 0.0
+    private var stepIndex = 0
 
     var maximumBolts: Int
     var forkProbability: Int
@@ -109,29 +118,20 @@ class Lightning {
             state = .striking
 
         case .striking:
-            let speed = delta * Self.boltGrowthSpeed
-            var hasFinishedStriking = true
-
-            for bolt in bolts {
-                guard var lastPoint = bolt.points.last else { continue }
-
-                for _ in 0 ..< 5 {
-                    let endX = lastPoint.x + (speed * cos(bolt.angle) + Double.random(in: Self.jitterRange, using: &random))
-                    let endY = lastPoint.y - (speed * sin(bolt.angle) + Double.random(in: Self.jitterRange, using: &random))
-                    lastPoint = CGPoint(x: endX, y: endY)
-                    bolt.points.append(lastPoint)
-                }
-
-                if lastPoint.y < size.height {
-                    hasFinishedStriking = false
-
-                    if bolts.count < maximumBolts, Int.random(in: 0 ..< 100, using: &random) < forkProbability {
-                        let newAngle = Double.random(in: -Self.forkAngleSpread ... Self.forkAngleSpread, using: &random) - .pi / 2
-                        let newBolt = LightningBolt(start: lastPoint, width: bolt.width * 0.75, angle: newAngle)
-                        bolts.append(newBolt)
-                    }
-                }
+            // Fixed steps, one point per bolt each, instead of five points per frame whose length
+            // followed the frame time: the seeded jitter then drew a different bolt at another
+            // frame rate, so a shared strike looked different on every device.
+            // See CODE_AUDIT_30 §5.48.
+            // Capped like the storm: a long pause (the first frame after a while) only slows the
+            // strike, the shape stays the same.
+            pendingSteps += min(max(delta, 0), 0.1) * Self.stepsPerSecond
+            // The tolerance keeps a frame of exactly five steps from rounding down to four.
+            let steps = Int(pendingSteps + 1e-6)
+            pendingSteps = max(pendingSteps - Double(steps), 0)
+            for _ in 0 ..< steps {
+                growOneStep(height: size.height)
             }
+            let hasFinishedStriking = bolts.allSatisfy { ($0.points.last?.y ?? size.height) >= size.height }
 
             if hasFinishedStriking {
                 state = .fading
@@ -161,12 +161,34 @@ class Lightning {
         }
     }
 
+    /// One growth step of every bolt; every `stepsPerForkCheck` steps a bolt still above the
+    /// bottom may fork. Bolts forked in a step grow from the next one.
+    private func growOneStep(height: CGFloat) {
+        stepIndex += 1
+        let checksFork = stepIndex % Self.stepsPerForkCheck == 0
+        for bolt in bolts {
+            guard let lastPoint = bolt.points.last else { continue }
+            let endX = lastPoint.x + (Self.stepLength * cos(bolt.angle) + Double.random(in: Self.jitterRange, using: &random))
+            let endY = lastPoint.y - (Self.stepLength * sin(bolt.angle) + Double.random(in: Self.jitterRange, using: &random))
+            let point = CGPoint(x: endX, y: endY)
+            bolt.points.append(point)
+
+            guard checksFork, point.y < height else { continue }
+            if bolts.count < maximumBolts, Int.random(in: 0 ..< 100, using: &random) < forkProbability {
+                let newAngle = Double.random(in: -Self.forkAngleSpread ... Self.forkAngleSpread, using: &random) - .pi / 2
+                bolts.append(LightningBolt(start: point, width: bolt.width * 0.75, angle: newAngle))
+            }
+        }
+    }
+
     /// Starts a strike unless one is already running. Returns whether it started.
     @discardableResult
     func strike(_ spec: LightningBoltSpec = .random()) -> Bool {
         guard state == .waiting else { return false }
         self.spec = spec
         random = LightningRandom(seed: spec.seed)
+        pendingSteps = 0
+        stepIndex = 0
         state = .preparing
         return true
     }

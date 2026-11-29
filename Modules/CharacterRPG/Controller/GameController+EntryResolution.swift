@@ -311,4 +311,24 @@ extension GameController {
         }
         return nil
     }
+
+    /// The `ValueModel` holding the entry `entryId` and its index there, searched from
+    /// `rootCharacterId` through the linked groups, each visited once. For an update whose
+    /// path points at another entry on this device. See CODE_AUDIT_30 §5.24.
+    @MainActor
+    func findGroupedEntry(
+        rootCharacterId: UUID,
+        entryId: UUID
+    ) -> (owner: ValueModel, index: Int)? {
+        var pending = [rootCharacterId]
+        var visited: Set<UUID> = []
+        while let itemId = pending.popLast() {
+            guard visited.insert(itemId).inserted, let item = gameMemoryCopy(for: itemId) else { continue }
+            if let index = item.entries.firstIndex(where: { $0.id == entryId }) {
+                return (item, index)
+            }
+            pending.append(contentsOf: item.entries.compactMap(\.valueId).reversed())
+        }
+        return nil
+    }
 }

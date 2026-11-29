@@ -277,7 +277,8 @@ extension LinkController {
             } else {
                 markDown = newModel.url(linkNumber: link.linkNumber)
             }
-            result = result.replacing(link.markDown, with: markDown)
+            // The link as written: a stale stored number is not in the text. See CODE_AUDIT_30 §5.15.
+            result = result.replacing(link.originalMarkDown, with: markDown)
         }
         return result
     }

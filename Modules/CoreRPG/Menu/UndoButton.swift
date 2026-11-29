@@ -16,7 +16,9 @@ struct UndoButton: View {
             }
         }
 #if !os(tvOS)
-        .keyboardShortcut("Z", modifiers: [.command])
+        // Lowercase: an uppercase "Z" is Shift-Command-Z, the shortcut of Redo.
+        // See CODE_AUDIT_30 §5.46.
+        .keyboardShortcut("z", modifiers: [.command])
 #endif
         .disabled(!root.editControllable.canUndo)
     }

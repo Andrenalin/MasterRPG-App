@@ -192,8 +192,13 @@ struct TableGenerationController: Sendable {
     ) -> Int? {
         model.errorMessage = nil
         let result: Int
-        if let diceId = occurrence.diceId {
+        if let diceId = occurrence.diceId, diceRoot.canRoll(diceId: diceId) {
             result = diceRoot.roll(diceId: diceId)
+        } else if let span = rangeSpan(of: occurrence) {
+            // A dice table without a usable Dice (an import without a formula, a deleted Dice)
+            // rolls over the ranges its entries name, not 1...entries.count (or 0).
+            // See CODE_AUDIT_30 §5.20.
+            result = span.lowerBound + diceRoot.roll(number: span.count) - 1
         } else {
             guard !occurrence.entries.isEmpty else {
                 model.errorMessage = String(
@@ -225,14 +230,16 @@ struct TableGenerationController: Sendable {
             childId: occurrence.id,
             module: .table
         )
-        if let diceId = occurrence.diceId {
+        if let diceId = occurrence.diceId, diceRoot.canRoll(diceId: diceId) {
             return try await diceRoot.diceGameControllable.createGameData(
                 for: diceId,
                 resultCategory: category
             )
         }
+        // A player rolls a dice table without a usable Dice up to its highest range, as the
+        // master's roll does. See CODE_AUDIT_30 §5.20.
         return try await diceRoot.diceGameControllable.createVirtualGameData(
-            numberOfSides: max(occurrence.entries.count, 1),
+            numberOfSides: max(rangeSpan(of: occurrence)?.upperBound ?? occurrence.entries.count, 1),
             name: occurrence.tableName,
             resultCategory: category
         )
@@ -240,6 +247,22 @@ struct TableGenerationController: Sendable {
 
     func selectorRange(for name: String) -> ClosedRange<Int>? {
         TableRollRange.selectorRange(for: name)
+    }
+
+    /// The rolls a dice table's entries cover, lowest to highest range end; `nil` for a list
+    /// table or one whose entries name no range.
+    func rangeSpan(of occurrence: TableGenerationOccurrence) -> ClosedRange<Int>? {
+        guard occurrence.diceId != nil || occurrence.tableType == .dice else { return nil }
+        let ranges = occurrence.entries.compactMap { entryRange(of: $0) }
+        guard let lower = ranges.map(\.lowerBound).min(),
+              let upper = ranges.map(\.upperBound).max() else { return nil }
+        return lower...upper
+    }
+
+    /// The range an entry is rolled by: the one in its name, else the one the Foundry import
+    /// wrote into its content. See CODE_AUDIT_30 §5.8.
+    func entryRange(of entry: TableGenerationEntry) -> ClosedRange<Int>? {
+        selectorRange(for: entry.name) ?? TableRollRange.importedRange(inContent: entry.content)
     }
 
     @MainActor
@@ -252,9 +275,11 @@ struct TableGenerationController: Sendable {
         // imported one typed `.dice`. A table without a Dice is rolled by position, and a leading
         // number in an entry name ("2 Wolves") is not a range there: read as one, "5 Orcs" could
         // never be rolled. See CODE_AUDIT_21 §5.18 and CODE_AUDIT §5.3.
+        // An imported Foundry table keeps its ranges in the content, not the name: without
+        // them a roll picked the entry by position. See CODE_AUDIT_30 §5.8.
         let isDiceTable = occurrence.diceId != nil || occurrence.tableType == .dice
         if isDiceTable, let ranged = occurrence.entries.first(where: {
-            selectorRange(for: $0.name)?.contains(result) == true
+            entryRange(of: $0)?.contains(result) == true
         }) {
             return ranged
         }

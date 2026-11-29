@@ -46,6 +46,11 @@ public struct RuleEntryModel: Identifiable, Equatable, Hashable, Codable, Sendab
         parentId = try container.decodeIfPresent(UUID.self, forKey: .parentId)
     }
 
+    /// The same entry, registers included, under another id. See CODE_AUDIT_30 §5.25.
+    func withId(_ newId: UUID) -> RuleEntryModel {
+        RuleEntryModel(id: newId, name: _name, content: _content, kind: _kind, displayState: displayState, parentId: parentId)
+    }
+
     public let id: UUID
     @CRDT public var name: String
     @CRDT public var content: String

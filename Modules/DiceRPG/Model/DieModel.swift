@@ -175,7 +175,8 @@ extension DieModel {
     }
 
     func applyResult(values: [Int]) -> DieModel {
-        DieModel(id: id, die: die, color: color, rotation: RawDie.rollPercent() * 360, result: values)
+        // A die without a result (cleared by a single toss) does not spin. See CODE_AUDIT_30 §5.17.
+        DieModel(id: id, die: die, color: color, rotation: values.isEmpty ? 0 : RawDie.rollPercent() * 360, result: values)
     }
 
     public func roll(resetResults: Bool = false, rerollOptions: [DiceModel.RerollOption]) -> DieModel {

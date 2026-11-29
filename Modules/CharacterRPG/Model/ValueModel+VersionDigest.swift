@@ -46,6 +46,12 @@ private struct CanonicalValueContent: Codable, Sendable {
         diceId = model.diceId
     }
 
+    /// Every package category with its titles in every language, built once: the digest runs
+    /// for every Character and rebuilt them each time. See CODE_AUDIT_30 §7.9.
+    @MainActor
+    private static let packageCategoryTitles: [(ItemListCategory, Set<String>)] =
+        ItemListCategory.characterPackageCategories.map { ($0, Set($0.allLocalizedTitles)) }
+
     @MainActor
     private static func categoryAndTags(for model: ValueModel) -> (ItemListCategory, [String]) {
         var category = model.category
@@ -60,8 +66,7 @@ private struct CanonicalValueContent: Codable, Sendable {
         }
 
         if category == .entry {
-            for legacyCategory in ItemListCategory.characterPackageCategories {
-                let localizedTags = legacyCategory.allLocalizedTitles
+            for (legacyCategory, localizedTags) in packageCategoryTitles {
                 guard let index = tags.firstIndex(where: localizedTags.contains) else { continue }
                 category = legacyCategory
                 tags.remove(at: index)

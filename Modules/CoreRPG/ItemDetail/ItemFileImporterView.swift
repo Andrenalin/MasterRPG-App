@@ -100,7 +100,7 @@ private struct FilePathDisplayView: View {
     var body: some View {
         if !isInitial {
             HStack {
-                Text(displayedFileURL ??
+                Text(displayedFileUrl ??
                      String(localized: "No file is set", bundle: .module))
                     .font(.callout)
             }
@@ -111,7 +111,7 @@ private struct FilePathDisplayView: View {
         }
     }
 
-    private var displayedFileURL: String? {
+    private var displayedFileUrl: String? {
         guard let url = model.url else { return nil }
         switch model.fileUrl?.location {
         case .url:

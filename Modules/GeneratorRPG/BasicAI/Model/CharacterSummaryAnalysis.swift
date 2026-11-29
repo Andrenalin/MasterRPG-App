@@ -162,7 +162,9 @@ public struct CharacterSummaryAnalysis: Equatable, Sendable, Codable {
 
     static func tags(race: String?, occupation: String?, traits: [String]?, playerName: String?) -> [String] {
         let parts = [race, occupation].compactMap { $0 } + (traits ?? []).prefix(2) + [playerName].compactMap { $0 }
-        return GeneratedTagRules.cleaned(parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+        // The code-enforced rules of every generated tag list (the name is no tag source here,
+        // so there is no title to drop). See CODE_AUDIT_30 §5.42.
+        return GeneratedTagRules.cleaned(parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }, title: "")
     }
 }
 
@@ -177,7 +179,15 @@ extension CharacterSummaryGeneration {
         guard CharacterTermGlossary.isUnnamedCommonRace(race, in: sheetText) || CharacterTermGlossary.isClass(race) else {
             return race
         }
-        return outputLanguage == "German" ? "Mensch" : "Human"
+        return humanRace(in: outputLanguage)
+    }
+
+    /// "Human" in `outputLanguage` (the English name of an `OutputLanguage`): every language but
+    /// German got the English word. See CODE_AUDIT_30 §5.47.
+    static func humanRace(in outputLanguage: String) -> String {
+        let names = ["Human", "Mensch", "Humain", "Humano", "Umano", "Humano", "Mens", "Człowiek", "人間"]
+        let index = MapPlaceKind.languages.firstIndex(of: outputLanguage) ?? 0
+        return names[index]
     }
 }
 

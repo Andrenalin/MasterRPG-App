@@ -290,7 +290,7 @@ extension LinkHighlightTextModel {
     private func highlightComponent(text: String, range: Range<String.Index>, isBold: Bool, deep: Int, attributes: [any TextAttribute]) -> HighlightedTextComponent {
         var textUI = attributes.reduce(Text(text).bold(isBold)) { $0.customAttribute($1) }
         if deep > 0 {
-            textUI = textUI.customAttribute(LinkExpandedAttribute(deep: deep)).customAttribute(OnboardingEmphasisAttribute())
+            textUI = textUI.customAttribute(LinkExpandedAttribute(deep: deep))
         }
         return HighlightedTextComponent(text: textUI, string: text, range: range)
     }

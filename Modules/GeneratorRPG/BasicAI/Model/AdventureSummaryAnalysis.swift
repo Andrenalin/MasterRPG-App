@@ -192,8 +192,10 @@ struct AdventureSummaryGeneration: Equatable, Sendable {
                 return !key.isEmpty && key != titleKey && !kindKeys.contains(key)
                     && !isFormPhrase(tag) && !AdventurePartyFacts.isPartyTag(tag)
             }
+        // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
         return GeneratedTagRules.cleaned(
-            facts.tags(in: outputLanguage) + (kind.map { [$0.name(in: outputLanguage)] } ?? []) + content
+            facts.tags(in: outputLanguage) + (kind.map { [$0.name(in: outputLanguage)] } ?? []) + content,
+            title: title
         )
     }
 

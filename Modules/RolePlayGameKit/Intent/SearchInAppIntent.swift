@@ -24,6 +24,9 @@ public struct SearchInAppIntent: ShowInAppSearchResultsIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
+        // The search runs on a loaded library, as the other intents wait for it.
+        // See CODE_AUDIT_30 §5.45.
+        try await requireReadyDatabase()
         appModel.gameRoot.showSearchResults(for: criteria.term)
         appModel.routeToModule(.search)
         return .result()

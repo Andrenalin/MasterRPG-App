@@ -66,7 +66,10 @@ public struct TableRootSheet: View {
             }
         }
         .task(id: itemId) {
-            guard externalSheetRootModel == nil, ownedSheetRootModel == nil,
+            // Rebuilt when the item changes: the view is not `.id`-scoped by every caller, so a
+            // model built once kept showing the first item. See CODE_AUDIT_30 §5.36.
+            guard externalSheetRootModel == nil,
+                  ownedSheetRootModel?.sheetModel.source.itemId != itemId,
                   let rootManager = root.rootManager else { return }
             ownedSheetRootModel = SheetRootModel(
                 rootManager: rootManager,

@@ -12,7 +12,7 @@ enum SupporterProduct: String, CaseIterable, Sendable {
     case silver = "de.andretrettin.gamemaster.supporter.silver"
     case gold = "de.andretrettin.gamemaster.supporter.gold"
 
-    static var productIDs: [Product.ID] {
+    static var productIds: [Product.ID] {
         allCases.map(\.rawValue)
     }
 
@@ -24,14 +24,14 @@ enum SupporterProduct: String, CaseIterable, Sendable {
         }
     }
 
-    init?(productID: Product.ID) {
-        self.init(rawValue: productID)
+    init?(productId: Product.ID) {
+        self.init(rawValue: productId)
     }
 }
 
 @MainActor @Observable
 final class InAppModel {
-    var activeProductIDs: Set<Product.ID> = []
+    var activeProductIds: Set<Product.ID> = []
     var hasPrepared = false
     var isPreparing = false
     var isRestoring = false
@@ -43,8 +43,8 @@ final class InAppModel {
     }
 
     var supporterTier: SupporterTier {
-        activeProductIDs
-            .compactMap { SupporterProduct(productID: $0)?.tier }
+        activeProductIds
+            .compactMap { SupporterProduct(productId: $0)?.tier }
             .max() ?? .none
     }
 
@@ -55,20 +55,20 @@ final class InAppModel {
 
 @MainActor
 public struct InAppController {
-    typealias EntitlementProductIDs = @MainActor @Sendable () async -> Set<Product.ID>
+    typealias EntitlementProductIds = @MainActor @Sendable () async -> Set<Product.ID>
     typealias StoreSynchronizer = @MainActor @Sendable () async throws -> Void
 
     let model: InAppModel
-    private let entitlementProductIDs: EntitlementProductIDs
+    private let entitlementProductIds: EntitlementProductIds
     private let synchronizeStore: StoreSynchronizer
 
     init(
         model: InAppModel,
-        entitlementProductIDs: @escaping EntitlementProductIDs = Self.currentEntitlementProductIDs,
+        entitlementProductIds: @escaping EntitlementProductIds = Self.currentEntitlementProductIds,
         synchronizeStore: @escaping StoreSynchronizer = Self.synchronizeAppStore
     ) {
         self.model = model
-        self.entitlementProductIDs = entitlementProductIDs
+        self.entitlementProductIds = entitlementProductIds
         self.synchronizeStore = synchronizeStore
     }
 
@@ -96,7 +96,7 @@ public struct InAppController {
                 case .verified(let transaction):
                     await InAppController.fetchActiveTransactions(
                         in: model,
-                        entitlementProductIDs: InAppController.currentEntitlementProductIDs
+                        entitlementProductIds: InAppController.currentEntitlementProductIds
                     )
                     await transaction.finish()
                 case .unverified(let transaction, _):
@@ -112,18 +112,18 @@ public struct InAppController {
         }
     }
 
-    private static func currentEntitlementProductIDs() async -> Set<Product.ID> {
-        var productIDs: Set<Product.ID> = []
+    private static func currentEntitlementProductIds() async -> Set<Product.ID> {
+        var productIds: Set<Product.ID> = []
         for await entitlement in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let transaction) = entitlement,
-                  SupporterProduct(productID: transaction.productID) != nil
+                  SupporterProduct(productId: transaction.productID) != nil
             else { continue }
 
             if transaction.revocationDate == nil {
-                productIDs.insert(transaction.productID)
+                productIds.insert(transaction.productID)
             }
         }
-        return productIDs
+        return productIds
     }
 
     private static func synchronizeAppStore() async throws {
@@ -132,17 +132,17 @@ public struct InAppController {
 
     private static func fetchActiveTransactions(
         in model: InAppModel,
-        entitlementProductIDs: EntitlementProductIDs
+        entitlementProductIds: EntitlementProductIds
     ) async {
-        let productIDs = await entitlementProductIDs()
+        let productIds = await entitlementProductIds()
         guard !Task.isCancelled else { return }
-        model.activeProductIDs = productIDs
+        model.activeProductIds = productIds
     }
 
     public func fetchActiveTransactions() async {
         await InAppController.fetchActiveTransactions(
             in: model,
-            entitlementProductIDs: entitlementProductIDs
+            entitlementProductIds: entitlementProductIds
         )
     }
 

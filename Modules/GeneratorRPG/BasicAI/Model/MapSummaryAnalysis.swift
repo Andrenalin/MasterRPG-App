@@ -224,7 +224,8 @@ struct MapSummaryGeneration: Equatable, Sendable {
         let content = (contentTags ?? [])
             .map { withoutFormWords(GeneratedTagRules.withoutLabel($0), keepInnerFormWords: false) }
             .filter { !$0.isEmpty && normalized($0) != titleKey && !kindKeys.contains(normalized($0)) }
-        return GeneratedTagRules.cleaned((kind.map { [$0.name(in: outputLanguage)] } ?? []) + content)
+        // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
+        return GeneratedTagRules.cleaned((kind.map { [$0.name(in: outputLanguage)] } ?? []) + content, title: title)
     }
 
     private static func isFormWord(_ word: String) -> Bool {

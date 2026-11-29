@@ -111,6 +111,38 @@ import SwiftUI
         return hasher.finalize()
     }
 
+    /// What a sheet preview showing `itemIds` is rebuilt on: the decisions of those items only.
+    /// `sheetMemorySignature` rebuilt the shown sheet on a choice anywhere in the review.
+    /// See CODE_AUDIT_30 §7.5.
+    func sheetRebuildSignature(forItemIds itemIds: Set<UUID>) -> Int {
+        var hasher = Hasher()
+        for module in modules {
+            for item in module.reviewItems where itemIds.contains(item.id) {
+                hasher.combine(item.id)
+                item.itemModel.combineDecisions(into: &hasher)
+            }
+        }
+        return hasher.finalize()
+    }
+
+    /// The items a sheet preview of `itemId` shows: its own and every item a row links, at any
+    /// depth. A linked item renders from the review's memory, so its decisions change the
+    /// preview too. See CODE_AUDIT_30 §7.5.
+    static func shownItemIds(of sheetModel: SheetModel?, including itemId: UUID) -> Set<UUID> {
+        var itemIds: Set<UUID> = [itemId]
+        guard let sheetModel else { return itemIds }
+        var visited: Set<UUID> = []
+        var pending = [sheetModel]
+        while let model = pending.popLast() {
+            guard visited.insert(model.id).inserted else { continue }
+            itemIds.insert(model.source.itemId)
+            itemIds.insert(model.destination.itemId)
+            pending.append(contentsOf: model.entries)
+            pending.append(contentsOf: model.inlineEntries)
+        }
+        return itemIds
+    }
+
     func select(moduleId: ImportReviewModule.ID) {
         selectedModuleId = moduleId
         selectedItemId = modules.first { $0.id == moduleId }?.reviewItems.first?.id

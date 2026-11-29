@@ -18,7 +18,7 @@ struct SheetEntryQuickEditButton: View {
             }
         } label: {
             Label {
-                Text("Quick Editor for \(parentModel.name.withoutLink())", bundle: .module)
+                Text(Self.title(entry: entryModel, parent: parentModel))
             } icon: {
                 Image(systemName: "table.badge.more")
                     .imageScale(.large)
@@ -29,6 +29,13 @@ struct SheetEntryQuickEditButton: View {
             }
         }
         .borderLessTVButtonStyle()
+    }
+
+    /// The button's title, which VoiceOver reads for the icon-only button. It names the entry
+    /// the editor opens: every entry's button named the sheet, so a row of them all read the
+    /// same. See CODE_AUDIT_30 §8.5.
+    static func title(entry: SheetModel, parent: SheetModel) -> String {
+        String(localized: "Quick Editor for \(entry.name.withoutLink())", bundle: .module)
     }
 }
 

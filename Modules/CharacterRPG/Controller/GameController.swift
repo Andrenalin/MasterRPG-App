@@ -270,6 +270,9 @@ extension GameController: ValueGameStorable {
             result.formUnion(item.entries.map(\.id))
         }
         gameModel.items.removeAll { gameCharacterIds.contains($0) }
+        // The game dice made for a clone go with it: they stayed in the dice game memory for
+        // the rest of the session. See CODE_AUDIT_30 §5.44.
+        let cloneDiceIds = itemIds.union(entryIds).compactMap { gameDiceModel.gameDiceId[$0] }
         for characterId in itemIds {
             gameModel.itemData[characterId] = nil
             gameDiceModel.gameEntryDiceId[characterId] = nil
@@ -278,6 +281,10 @@ extension GameController: ValueGameStorable {
         for entryId in entryIds {
             gameDiceModel.gameEntryDiceId[entryId] = nil
             gameDiceModel.gameDiceId[entryId] = nil
+        }
+        let stillUsed = Set(gameDiceModel.gameDiceId.values)
+        for diceId in Set(cloneDiceIds) where !stillUsed.contains(diceId) {
+            diceRoot.diceGameControllable.removeGameDice(diceId)
         }
     }
 

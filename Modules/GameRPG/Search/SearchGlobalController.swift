@@ -24,6 +24,21 @@ struct SearchGlobalController {
     let root: GameRoot
     let model: GlobalSearchModel
 
+    /// The result sections, alphabetical by their titles in `locale`. Two hand-sorted lists, a
+    /// German and an English one, left every other language in English order.
+    /// See CODE_AUDIT_30 §8.4.
+    static func moduleOrder(locale: Locale) -> [NetworkModules] {
+        let modules: [NetworkModules] = [.adventure, .audio, .value, .dice, .map, .pdf, .photo, .rule, .space, .table, .weather]
+        let titles = Dictionary(uniqueKeysWithValues: modules.map { module in
+            var resource = module.localizedTitle
+            resource.locale = locale
+            return (module, String(localized: resource))
+        })
+        return modules.sorted { lhs, rhs in
+            titles[lhs, default: ""].compare(titles[rhs, default: ""], options: [.caseInsensitive], locale: locale) == .orderedAscending
+        }
+    }
+
     func performSearch() async {
         guard model.hasSearch else {
             // Assigning nil still cancels any in-flight search via `currentTask`'s `didSet`.

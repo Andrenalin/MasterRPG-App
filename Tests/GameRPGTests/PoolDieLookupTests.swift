@@ -11,12 +11,12 @@ import Testing
 struct PoolDieLookupTests {
     @Test("Every die kind has exactly one die type in the lookup table")
     func everyKindHasOneType() {
+        // The lookup order holds every kind once (CODE_AUDIT_30 §7.8 stores kinds, not types).
         for kind in TableDieKind.allCases {
-            let matching = PoolDieLookup.types.filter { $0.kind == kind }
-            #expect(matching.count == 1, "kind \(kind)")
+            #expect(PoolDieLookup.kinds.filter { $0 == kind }.count == 1, "kind \(kind)")
             #expect(PoolDieLookup.type(of: kind).kind == kind)
         }
-        #expect(PoolDieLookup.types.count == TableDieKind.allCases.count)
+        #expect(PoolDieLookup.kinds.count == TableDieKind.allCases.count)
     }
 }
 #endif

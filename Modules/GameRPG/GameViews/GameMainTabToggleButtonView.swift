@@ -28,11 +28,19 @@ struct GameMainTabToggleButtonView: View {
 #endif
         }
         .selectedBorderedStype(isSelected: isShown)
-        .accessibilityLabel(
-            isShown
-                ? Text("Hide game view", bundle: .module)
-                : Text("Show game view inline", bundle: .module)
-        )
+        .accessibilityLabel(Text(Self.accessibilityTitle(isMaster: isMaster, isShown: isShown)))
+    }
+
+    /// Names the side view the button shows: the Adventure for the master, the Character for a
+    /// player. "Show game view inline" named neither, and `isMaster` went unused.
+    /// See CODE_AUDIT_30 §8.5.
+    static func accessibilityTitle(isMaster: Bool, isShown: Bool) -> String {
+        switch (isMaster, isShown) {
+        case (true, true): String(localized: "Hide Adventure", bundle: .module)
+        case (true, false): String(localized: "Show Adventure", bundle: .module)
+        case (false, true): String(localized: "Hide Character", bundle: .module)
+        case (false, false): String(localized: "Show Character", bundle: .module)
+        }
     }
 }
 

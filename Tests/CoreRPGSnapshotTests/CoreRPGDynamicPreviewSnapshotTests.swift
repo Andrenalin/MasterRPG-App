@@ -150,7 +150,7 @@ struct CoreRPGDynamicPreviewSnapshotTests {
         let module = try #require(ImportReviewModel.preview.modules.first)
 
         assertCoreSnapshot("ImportReviewItemListView") {
-            ImportReviewItemListView(module: module, selectedID: .constant(nil))
+            ImportReviewItemListView(module: module, selectedId: .constant(nil))
         }
     }
 

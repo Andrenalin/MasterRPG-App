@@ -123,6 +123,9 @@ struct BrowserRowView: View, Equatable {
             // `startGame` awaits the actual handshake outcome, so landing back here not started
             // means the attempt failed: prompt again and say why.
             lastFailure = playerNetworkControllable.networkModel.joinFailure
+            if model.connectionMode == .observer {
+                root.gameJoinCodeModel.recordFailedJoin(code: joinCode, host: model.endpointName, failure: lastFailure)
+            }
             isEnteringCode = true
         }
     }

@@ -3,7 +3,7 @@
 import SwiftUI
 
 struct ThemePreviewCard: View {
-    let themeID: AppThemeID
+    let themeId: AppThemeId
     let showsName: Bool
     let isSelected: Bool
 
@@ -12,7 +12,7 @@ struct ThemePreviewCard: View {
 
     var body: some View {
         let theme = AppThemeCatalog.resolve(
-            themeID,
+            themeId,
             colorScheme: colorScheme,
             contrast: colorSchemeContrast
         )
@@ -37,7 +37,7 @@ struct ThemePreviewCard: View {
                 }
 
             if showsName {
-                Text(themeID.localizedName)
+                Text(themeId.localizedName)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
             }
@@ -46,7 +46,7 @@ struct ThemePreviewCard: View {
 }
 
 #Preview("Theme preview") {
-    ThemePreviewCard(themeID: .neonRealm, showsName: true, isSelected: true)
+    ThemePreviewCard(themeId: .neonRealm, showsName: true, isSelected: true)
         .frame(width: 180)
         .padding()
 }

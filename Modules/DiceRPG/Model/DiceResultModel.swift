@@ -52,6 +52,13 @@ public struct DiceResultModel: Equatable, Hashable, Codable, Sendable, Identifia
 }
 
 public extension DiceResultModel {
+    /// `values` as people read it: the dice that rolled, without the empty places of the dice
+    /// that did not ("|4|" after a single toss reads "4"). `values` keeps one place per die so a
+    /// receiver applies each result to its die. See CODE_AUDIT_30 §5.17.
+    var displayValues: String {
+        values.split(separator: "|").joined(separator: "|")
+    }
+
     /// The result as it is sent to the game: the same roll with a reduced snapshot. See
     /// `DiceSnapshot.reducedForRoll()`, CODE_AUDIT_26 §6.8.
     func reducedForSharing() -> DiceResultModel {

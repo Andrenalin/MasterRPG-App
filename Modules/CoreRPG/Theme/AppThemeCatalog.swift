@@ -13,12 +13,12 @@ public enum AppThemeCatalog {
         neonRealm
     ]
 
-    public static func definition(for id: AppThemeID) -> AppThemeDefinition {
+    public static func definition(for id: AppThemeId) -> AppThemeDefinition {
         all.first { $0.id == id } ?? standard
     }
 
     public static func resolve(
-        _ id: AppThemeID,
+        _ id: AppThemeId,
         colorScheme: ColorScheme,
         contrast: ColorSchemeContrast
     ) -> ResolvedAppTheme {
@@ -146,7 +146,7 @@ public enum AppThemeCatalog {
     )
 
     private static func theme(
-        id: AppThemeID,
+        id: AppThemeId,
         canvas: AdaptiveThemeColor,
         canvasEnd: AdaptiveThemeColor,
         panel: AdaptiveThemeColor,

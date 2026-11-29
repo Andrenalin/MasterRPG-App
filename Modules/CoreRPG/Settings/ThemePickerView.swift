@@ -12,16 +12,16 @@ public struct ThemePickerView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    if !settingsModel.recentThemeIDs.isEmpty {
+                    if !settingsModel.recentThemeIds.isEmpty {
                         ThemeGridSection(
                             title: LocalizedStringResource("Recent", bundle: .module),
-                            themeIDs: settingsModel.recentThemeIDs
+                            themeIds: settingsModel.recentThemeIds
                         )
                     }
 
                     ThemeGridSection(
                         title: LocalizedStringResource("Presets", bundle: .module),
-                        themeIDs: AppThemeID.allCases
+                        themeIds: AppThemeId.allCases
                     )
                 }
                 .padding()
@@ -44,5 +44,5 @@ public struct ThemePickerView: View {
 
 #Preview {
     ThemePickerView()
-        .environment(AppSettingsModel.previewFixture(appThemeID: .midnight))
+        .environment(AppSettingsModel.previewFixture(appThemeId: .midnight))
 }

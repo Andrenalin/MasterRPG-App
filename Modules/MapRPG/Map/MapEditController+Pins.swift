@@ -116,7 +116,8 @@ extension MapEditController {
         // Without a selected room, pins added by selection go into the first room.
         let targetEntryId = entryId ?? (location == nil ? copy.entries.first(where: { !$0.isHexGrid })?.id : nil)
         if let targetEntryId, location == nil {
-            pins = MapPinPlacement.cascade(pins: pins, in: copy[targetEntryId], pinScale: copy.pinScale)
+            // Around the pins already there. See CODE_AUDIT_30 §5.43.
+            pins = MapPinPlacement.cascade(pins: pins, into: targetEntryId, of: copy)
         }
 
         editorModel.pins.mapPins = copy.mapPins + pins

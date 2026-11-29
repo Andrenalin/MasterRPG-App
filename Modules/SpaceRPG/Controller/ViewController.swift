@@ -49,7 +49,7 @@ public extension ViewController {
             SpaceQuickLook(root: root, item: ItemSelection(itemId: currentItemId, entryId: nil), startLoading: true, gameMode: true, dismiss: nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 #else
-            SpaceViewer(root: root, id: currentItemId, isModal: false)
+            SpaceGameViewer(root: root, itemId: currentItemId)
                 .padding()
 #endif
         }

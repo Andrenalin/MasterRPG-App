@@ -286,8 +286,18 @@ struct SheetEntryEditTypeIndicatorView: View {
 
     @Environment(\.appTheme) private var theme
 
+    /// tvOS has no popover for the picker: the button opened nothing there, so it shows the
+    /// plain indicator. See CODE_AUDIT_30 §5.50.
+    private var offersPicker: Bool {
+#if os(tvOS)
+        false
+#else
+        isEditor && !supportedEditTypes.isEmpty
+#endif
+    }
+
     var body: some View {
-        if isEditor, !supportedEditTypes.isEmpty {
+        if offersPicker {
             Button {
                 isPickerPresented = true
             } label: {

@@ -12,7 +12,7 @@ import simd
 
 /// What the seven dice of a seat's pool share, so that "which die is this id" is asked once
 /// (`PoolDieLookup`) instead of in a chain of `if let … of: DieN.self` at every call site. A new
-/// die kind adds its struct, its `kind` and one entry in `PoolDieLookup.types`; per-kind geometry
+/// die kind adds its struct, its `kind` and its case in `PoolDieLookup.type(of:)`; per-kind geometry
 /// and atlas code stay with the kind. See CODE_AUDIT_28 §9.4.
 protocol PoolDie: EntityEquipment where State == DieState {
     /// The kind of the pool the die belongs to.
@@ -52,20 +52,26 @@ extension PoolDie {
 
 /// The one lookup of a pool die by its equipment id, whatever its kind.
 enum PoolDieLookup {
-    /// Every kind of pool die, in lookup order.
-    /// Computed, not stored: an array of existential metatypes is not `Sendable`, so a stored
-    /// `static let` fails Swift 6's global-state check.
-    static var types: [any PoolDie.Type] {
-        [Die20.self, Die3.self, Die4.self, Die12.self, Die10.self, Die8.self, Die6.self]
-    }
+    /// Every kind of pool die, in lookup order. Stored as kinds, which are `Sendable`: an array of
+    /// existential metatypes is not, and the computed array it replaced was built on every
+    /// lookup, several times per frame while dice roll. See CODE_AUDIT_30 §7.8.
+    static let kinds: [TableDieKind] = [.d20, .d3, .d4, .d12, .d10, .d8, .d6]
 
     static func type(of kind: TableDieKind) -> any PoolDie.Type {
-        types.first { $0.kind == kind } ?? Die20.self
+        switch kind {
+        case .d20: Die20.self
+        case .d12: Die12.self
+        case .d10: Die10.self
+        case .d8: Die8.self
+        case .d6: Die6.self
+        case .d4: Die4.self
+        case .d3: Die3.self
+        }
     }
 
     static func die(_ id: EquipmentIdentifier, in game: TabletopGame) -> (any PoolDie)? {
-        for type in types {
-            if let die = type.find(id, in: game) { return die }
+        for kind in kinds {
+            if let die = type(of: kind).find(id, in: game) { return die }
         }
         return nil
     }
@@ -76,8 +82,8 @@ enum PoolDieLookup {
 
     /// The die with its synced state.
     static func die(_ id: EquipmentIdentifier, in snapshot: TableSnapshot) -> (die: any PoolDie, state: DieState)? {
-        for type in types {
-            if let found = type.find(id, in: snapshot) { return found }
+        for kind in kinds {
+            if let found = type(of: kind).find(id, in: snapshot) { return found }
         }
         return nil
     }

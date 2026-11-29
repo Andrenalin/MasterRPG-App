@@ -115,7 +115,8 @@ extension GameTableModel {
     func assignSeatsForSharePlay(
         groupSession: GroupSession<RPGActivity>?,
         isMaster: Bool,
-        masterParticipantId: UUID? = nil
+        masterParticipantId: UUID? = nil,
+        tablelessParticipantIds: Set<UUID> = []
     ) {
         guard let groupSession else {
             Logger.sharePlay.debug("No active GroupSession — claiming any seat for single player")
@@ -139,6 +140,7 @@ extension GameTableModel {
             localParticipantId: groupSession.localParticipant.id,
             participantIds: groupSession.activeParticipants.map(\.id),
             masterParticipantId: masterParticipantId,
+            tablelessParticipantIds: tablelessParticipantIds,
             playerSeatCount: playerSeatCount
         ) else {
             Logger.sharePlay.debug("Could not find local participant — claiming any seat")
@@ -161,14 +163,16 @@ extension GameTableModel {
     func updateSeatsForParticipantChange(
         groupSession: GroupSession<RPGActivity>?,
         isMaster: Bool,
-        masterParticipantId: UUID? = nil
+        masterParticipantId: UUID? = nil,
+        tablelessParticipantIds: Set<UUID> = []
     ) {
         guard groupSession != nil else { return }
         Logger.sharePlay.debug("Participants changed — reassigning seats")
         assignSeatsForSharePlay(
             groupSession: groupSession,
             isMaster: isMaster,
-            masterParticipantId: masterParticipantId
+            masterParticipantId: masterParticipantId,
+            tablelessParticipantIds: tablelessParticipantIds
         )
     }
 }

@@ -108,7 +108,11 @@ struct AsyncImageViewer: View {
         
         // Perform image loading with structured concurrency
         _ = await editController.loadImage(cacheType: .image, item: model, itemId: itemId, fileUrl: fileUrl)
-        
+
+        // The view moved on to another photo (or file) during the load: that load owns the
+        // loading and error state now. See CODE_AUDIT_30 §3.4.
+        guard !Task.isCancelled, model.id == itemId, model.fileUrl == fileUrl else { return }
+
         // Check if image loaded successfully
         if cacheController.cachedImage(for: itemId) == nil {
             imageError = true

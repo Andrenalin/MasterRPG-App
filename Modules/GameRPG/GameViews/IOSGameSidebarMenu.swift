@@ -211,17 +211,10 @@ struct IOSGameSidebarMenu: View {
     }
 
     private func setSidebarVisible(_ isVisible: Bool) {
-        gameScreenModel.showMainTabIOS = isVisible
-
-        if isMaster {
-            appSettingsModel.autoShowMasterMainTab = isVisible
-        } else {
-            appSettingsModel.autoShowPlayerMainTab = isVisible
-        }
-
+        gameScreenModel.setSidebarVisible(isVisible, isMaster: isMaster, settings: appSettingsModel)
         withAnimation(accessibilityReduceMotion ? nil : .default) {
             if isVisible {
-                showSelectedSidebarView()
+                gameScreenModel.showSelectedSidebarView(primaryModule: primaryModule, allowsPrimaryView: allowsPrimaryView)
             } else {
                 gameScreenModel.hideInlineSidebar()
             }
@@ -229,11 +222,7 @@ struct IOSGameSidebarMenu: View {
     }
 
     private func setPlacement(_ placement: GameSidebarPlacement) {
-        if isMaster {
-            appSettingsModel.masterSidebarPlacement = placement.rawValue
-        } else {
-            appSettingsModel.playerSidebarPlacement = placement.rawValue
-        }
+        gameScreenModel.rememberSidebarPlacement(placement, isMaster: isMaster, settings: appSettingsModel)
         withAnimation(accessibilityReduceMotion ? nil : .default) {
             gameScreenModel.sidebarPlacement = placement
         }
@@ -243,18 +232,6 @@ struct IOSGameSidebarMenu: View {
         appSettingsModel.masterSidebarLayout = layout.rawValue
         withAnimation(accessibilityReduceMotion ? nil : .default) {
             gameScreenModel.sidebarLayout = layout
-        }
-    }
-
-    private func showSelectedSidebarView() {
-        if gameScreenModel.isSplitSidebar {
-            gameScreenModel.showMainTab = primaryModule
-        } else if allowsPrimaryView && gameScreenModel.iOSSidebarShowsPrimaryView {
-            gameScreenModel.showSettingTab = .none
-            gameScreenModel.showMainTab = primaryModule
-        } else {
-            gameScreenModel.showMainTab = .none
-            gameScreenModel.showSettingTab = .setting
         }
     }
 

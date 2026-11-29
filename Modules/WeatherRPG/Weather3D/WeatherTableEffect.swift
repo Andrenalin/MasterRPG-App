@@ -156,7 +156,8 @@ public final class WeatherTableEffect {
     static func strike(_ bolts: [LightningBoltPath.Bolt], in volume: WeatherVolume) -> Entity {
         let strike = Entity()
         strike.name = "Strike"
-        let material = UnlitMaterial(color: .white)
+        // One material for every strike, like the mesh. See CODE_AUDIT_30 §7.8.
+        let material = boltMaterial
         for bolt in bolts {
             for (start, end) in zip(bolt.points, bolt.points.dropFirst()) {
                 let segment = end - start
@@ -241,7 +242,9 @@ public final class WeatherTableEffect {
 
     static func clouds(_ configuration: WeatherSceneConfiguration, in volume: WeatherVolume) -> Entity {
         var emitter = ParticleEmitterComponent()
-        let lifeSpan = cloudLifeSpan
+        // Reduce Motion: a cloud also fading in and out every 24 s is motion; the 2D clouds
+        // pause. They stay far longer, so a fade is rare. See CODE_AUDIT_30 §8.1.
+        let lifeSpan = configuration.isAnimated ? cloudLifeSpan : cloudLifeSpan * Self.motionlessCloudLifeSpanFactor
         emitter.emitterShape = .box
         emitter.birthLocation = .volume
         emitter.birthDirection = .local
@@ -334,6 +337,7 @@ public final class WeatherTableEffect {
     /// Long enough that an emitter never stops while a weather is shown.
     private static let emitDuration: TimeInterval = 24 * 60 * 60
     private static let cloudLifeSpan: TimeInterval = 24
+    private static let motionlessCloudLifeSpanFactor: TimeInterval = 5
     private static let cloudSpeed: Float = 0.015
     private static let starTwinkle: TimeInterval = 4
     private static let starCount = 60
@@ -341,6 +345,7 @@ public final class WeatherTableEffect {
     private static let flashIntensity: Float = 12_000
     private static let strikeDuration: Duration = .milliseconds(150)
     private static let boltMesh = MeshResource.generateBox(size: 1)
+    private static let boltMaterial = UnlitMaterial(color: .white)
     /// The flash's tint and how far it reaches, in volume widths.
     private static let flashColor = CGColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
     private static let flashReach: Float = 1.5

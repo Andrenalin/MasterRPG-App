@@ -31,10 +31,11 @@ public extension MapModel {
         pin.isVisibleToPlayers(hiddenBy: entries)
     }
 
-    /// Whether `pin` stands in `room`. A pin without a location is drawn in the map's first room
-    /// (`MapPinPlacement.displayPins`), so it belongs there and nowhere else. See CODE_AUDIT_28 §5.6.
+    /// Whether `pin` stands in `room`. A pin without a location is drawn in
+    /// `MapPinPlacement.defaultRoom` (`displayPins`), so it belongs there and nowhere else.
+    /// See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.
     func isPin(_ pin: MapPinModel, in room: MapEntryModel) -> Bool {
-        if pin.location == .zero { return entries.first?.id == room.id }
+        if pin.location == .zero { return MapPinPlacement.defaultRoom(in: entries)?.id == room.id }
         return room.contains(pin.location)
     }
 }
@@ -63,9 +64,9 @@ public extension MapPinModel {
     func isVisibleToPlayers(hiddenBy entries: [MapEntryModel]) -> Bool {
         guard isShown else { return false }
         if isPlayer { return true }
-        // A pin without a location is drawn in the map's first room, so that room decides.
-        // See CODE_AUDIT_28 §5.6.
-        if location == .zero, let first = entries.first { return first.isShown }
+        // A pin without a location is drawn in `MapPinPlacement.defaultRoom`, so that room
+        // decides. See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.
+        if location == .zero, let room = MapPinPlacement.defaultRoom(in: entries) { return room.isShown }
         return !entries.contains { !$0.isShown && $0.contains(location) }
     }
 }

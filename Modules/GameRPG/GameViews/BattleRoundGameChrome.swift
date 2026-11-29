@@ -49,8 +49,8 @@ struct BattleRoundGameChrome: View {
             }
 
             // Read here, outside `body`, so the roster is not a dependency
-            // of this view.
-            announcedAttackerName = model.activeEntry.flatMap { model.attacker(for: $0) }?.name
+            // of this view. A hidden attacker is not named. See CODE_AUDIT_30 §6.2.
+            announcedAttackerName = root.battleRoundController.announcedAttackerName
 
             withAnimation(accessibilityReduceMotion ? nil : .spring(duration: 0.32)) {
                 gameScreenModel.showsBattleRoundAnnouncement = true

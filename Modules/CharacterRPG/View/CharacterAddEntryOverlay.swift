@@ -13,15 +13,26 @@ import SwiftUI
 /// tree never re-derives from domain changes on its own — see `addForcingPersistence(entry:)`.
 extension View {
     func characterAddEntryOverlay(root: CharacterRootModel, itemId: UUID) -> some View {
-        safeAreaInset(edge: .bottom, alignment: .center, spacing: 12) {
-            Color.clear
-                .frame(height: 80)
-                .allowsHitTesting(false)
-        }
+        modifier(CharacterAddEntryInset())
         .overlay(alignment: .bottomTrailing) {
             CharacterAddEntryOverlayContent(root: root, itemId: itemId)
                 .padding(.horizontal)
                 .padding(.bottom)
+        }
+    }
+}
+
+/// The room left below the list for the add-entry button. Scaled: a fixed 80 pt was too
+/// little for the button at large text sizes, which then covered the last entries.
+/// See CODE_AUDIT_30 §8.6.
+private struct CharacterAddEntryInset: ViewModifier {
+    @ScaledMetric private var reservedHeight: CGFloat = 80
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, alignment: .center, spacing: 12) {
+            Color.clear
+                .frame(height: reservedHeight)
+                .allowsHitTesting(false)
         }
     }
 }

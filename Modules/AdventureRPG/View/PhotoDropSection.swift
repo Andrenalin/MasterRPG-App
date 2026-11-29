@@ -9,17 +9,20 @@ struct PhotoDropSection: View {
     let model: AdventureModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// This editor's own selection, not one shared on the root that two open editors overwrite.
+    /// See CODE_AUDIT_30 §5.33.
+    @State private var selectionPhoto = ItemSelectionModel()
 
     var body: some View {
-        root.photoRoot.viewController.dropSelectionView(model: root.editController.adventureEditModel.selectionPhoto)
-            .onChange(of: root.editController.adventureEditModel.selectionPhoto.itemId) {
+        root.photoRoot.viewController.dropSelectionView(model: selectionPhoto)
+            .onChange(of: selectionPhoto.itemId) {
                 withAnimation(reduceMotion ? nil : .easeInOut) {
                     // The editor persists also during a game.
-                    root.editController.add(photoId: root.editController.adventureEditModel.selectionPhoto.itemId, itemId: model.id, forceSave: true)
+                    root.editController.add(photoId: selectionPhoto.itemId, itemId: model.id, forceSave: true)
                 }
             }
             .task(id: model.photoId) {
-                root.editController.adventureEditModel.selectionPhoto.resetSelection(itemId: model.photoId, entryId: nil)
+                selectionPhoto.resetSelection(itemId: model.photoId, entryId: nil)
             }
     }
 }

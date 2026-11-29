@@ -41,7 +41,8 @@ extension EditController {
         var pins = MapPinPlacement.spawnPins(monsters: monsters, count: number, location: location, characterRoot: root.characterRoot)
 
         if let entryId, location == nil {
-            pins = MapPinPlacement.cascade(pins: pins, in: model[entryId], pinScale: model.pinScale)
+            // Around the pins already there. See CODE_AUDIT_30 §5.43.
+            pins = MapPinPlacement.cascade(pins: pins, into: entryId, of: model)
         }
         // All pins are appended first and saved once: one save (and one broadcast) per pin
         // made adding a group of monsters N saves. See CODE_AUDIT_26 §7.56.
@@ -59,7 +60,8 @@ extension EditController {
         let photos = photoIds.map { (photoId: $0, name: root.photoRoot.itemControllable.nameSync(itemId: $0)) }
         var pins = MapPinPlacement.spawnPhotoPins(photos: photos, location: location)
         if let entryId, location == nil {
-            pins = MapPinPlacement.cascade(pins: pins, in: map[entryId], pinScale: map.pinScale)
+            // Around the pins already there. See CODE_AUDIT_30 §5.43.
+            pins = MapPinPlacement.cascade(pins: pins, into: entryId, of: map)
         }
         map.mapPins.append(contentsOf: pins)
         save(updated: map, message: String(localized: "Added pin", bundle: .module), forceSave: false)

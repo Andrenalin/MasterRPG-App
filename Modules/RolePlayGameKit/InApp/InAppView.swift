@@ -18,9 +18,9 @@ public struct InAppView: View {
             VStack {
                 SupporterStatusView(tier: inAppController.model.supporterTier)
 
-                StoreView(ids: SupporterProduct.productIDs) { product in
+                StoreView(ids: SupporterProduct.productIds) { product in
                     SupporterCrownView(
-                        tier: SupporterProduct(productID: product.id)?.tier ?? .none
+                        tier: SupporterProduct(productId: product.id)?.tier ?? .none
                     )
                     .font(.largeTitle)
                 }

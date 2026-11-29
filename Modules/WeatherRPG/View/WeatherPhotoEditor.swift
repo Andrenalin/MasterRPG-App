@@ -12,15 +12,21 @@ struct WeatherPhotoEditor: View {
     let model: WeatherModel
 
     @Environment(WeatherRootModel.self) private var root
+    /// This editor's own selection: one shared on the root let two open editors (two windows,
+    /// an editor and its window) write each other's photo into their weather.
+    /// See CODE_AUDIT_30 §5.33.
+    @State private var selectionPhoto = ItemSelectionModel()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Section {
-            root.viewController.photoSelection(root: root, selectionModel: root.editController.weatherEditModel.selectionPhoto)
-                .onChange(of: root.editController.weatherEditModel.selectionPhoto.selection) {
-                    withAnimation(.easeInOut) { root.editController.add(photoId: root.editController.weatherEditModel.selectionPhoto.itemId, itemId: model.id, forceSave: true) }
+            root.viewController.photoSelection(root: root, selectionModel: selectionPhoto)
+                // Both follow Reduce Motion. See CODE_AUDIT_30 §8.1.
+                .onChange(of: selectionPhoto.selection) {
+                    withAnimation(Animation.easeInOut.reduced(if: reduceMotion)) { root.editController.add(photoId: selectionPhoto.itemId, itemId: model.id, forceSave: true) }
                 }
                 .onChange(of: model.photoId, initial: true) {
-                    withAnimation(.easeInOut) { root.editController.weatherEditModel.selectionPhoto.resetSelection(itemId: model.photoId, entryId: nil) }
+                    withAnimation(Animation.easeInOut.reduced(if: reduceMotion)) { selectionPhoto.resetSelection(itemId: model.photoId, entryId: nil) }
                 }
         } header: {
             WeatherSectionHeader(titleKey: "Photo", bundle: .module)

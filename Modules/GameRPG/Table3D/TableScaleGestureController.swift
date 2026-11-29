@@ -50,13 +50,15 @@ final class TableScaleGestureController {
 
     // MARK: - Per-hand state (only mutated on @MainActor)
 
-    private var leftPinchCenter: SIMD3<Float>?
-    private var rightPinchCenter: SIMD3<Float>?
+    // Not observed: they change on every hand-tracking frame and no view reads them; only
+    // `tableScale` is shown. See CODE_AUDIT_30 §7.8.
+    @ObservationIgnored private var leftPinchCenter: SIMD3<Float>?
+    @ObservationIgnored private var rightPinchCenter: SIMD3<Float>?
 
     // MARK: - Two-hand gesture state
 
-    private var referenceDistance: Float?
-    private var referenceScale: Float = 1.0
+    @ObservationIgnored private var referenceDistance: Float?
+    @ObservationIgnored private var referenceScale: Float = 1.0
 
     // MARK: - Session
 

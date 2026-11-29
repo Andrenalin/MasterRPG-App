@@ -85,6 +85,17 @@ final class CoreDataModel: Sendable {
         unsavedInserts.withLock { _ = $0.remove(id) }
     }
 
+    /// Drops the queued edits of `id` that were made before its local deletion, but keeps the
+    /// deletion itself and every operation a flush already applied to the context. A rollback of
+    /// the shared context before the next commit puts the flushed deletion back in the queue;
+    /// `removePendingOperations(for:)` forgot it, so the deleted row came back. See CODE_AUDIT_30 §5.1.
+    func removeQueuedUpserts(for id: UUID) {
+        queue.withLock { queue in
+            queue.operations.removeAll { $0.id == id && !$0.isDeletion }
+        }
+        unsavedInserts.withLock { _ = $0.remove(id) }
+    }
+
     /// Whether a local edit of `id` is queued or flushed into the context but not committed.
     /// The sync merge must not overwrite such an item with the store row. See CODE_AUDIT_Edit_Save §3.1.
     func hasPendingOperation(for id: UUID) -> Bool {

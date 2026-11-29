@@ -6,6 +6,11 @@ import FoundationModels
 /// Analyzes table entry text and extracts structured metadata using on-device AI.
 struct TableSummaryAnalyzer: Sendable {
 
+    static func storedTags(_ tags: [String], title: String) -> [String] {
+        // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
+        GeneratedTagRules.cleaned(tags, title: title)
+    }
+
     private let maxCharacters: Int
     private let instructions: String
 
@@ -51,7 +56,7 @@ struct TableSummaryAnalyzer: Sendable {
             )
         }
 
-        return TableSummaryAnalysis(title: title, description: description, tags: GeneratedTagRules.cleaned(tags))
+        return TableSummaryAnalysis(title: title, description: description, tags: Self.storedTags(tags, title: title))
     }
 
     private func buildPrompt(with text: String, outputLanguage: String) -> String {

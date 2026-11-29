@@ -314,24 +314,13 @@ extension GameController: SpaceGameControllable {
     /// above.
     @MainActor
     func rebuildFileReports(masterVersions: [UUID: Int], masterId: UUID, only itemId: UUID? = nil) {
-        let itemIds: Set<UUID>
-        if let itemId {
-            itemIds = [itemId]
-        } else {
-            itemIds = Set(masterVersions.keys)
-                .union(versionLedger.playerVersions.keys)
-                .union(gameModel.playerReports.keys)
-        }
-
-        for itemId in itemIds {
-            guard let baseline = masterVersions[itemId] ?? versionLedger.version(for: itemId, playerId: masterId) else {
-                gameModel.playerReports[itemId] = []
-                continue
+        // The shared baselines and reports, plus the pruning; no copy of the rest.
+        // See CODE_AUDIT_30 §9.2.
+        for (itemId, baseline) in fileReportBaselines(masterVersions: masterVersions, masterId: masterId, only: itemId) {
+            if let baseline {
+                spaceGameModel.removeTransforms(for: itemId, exceptVersion: baseline)
             }
-            spaceGameModel.removeTransforms(for: itemId, exceptVersion: baseline)
-            gameModel.playerReports[itemId] = (versionLedger.playerVersions[itemId] ?? [:])
-                .compactMap { playerId, version in version == baseline ? playerId : nil }
-                .sorted()
+            setFileReport(itemId: itemId, baseline: baseline)
         }
     }
 }

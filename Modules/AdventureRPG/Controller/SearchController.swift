@@ -23,9 +23,12 @@ extension SearchController: SearchControllable {
             guard let item = await itemController.item(for: itemId),
                   item.displayState == DisplayStateMask.fullVisible.rawValue,
                   !item.specialCategory,
-                  itemMatchesFilter(item, searchText: query.text, displayMode: .regular),
-                  let levels = AdventurePartyFacts.adventureLevels(tags: item.tags, name: item.name, description: item.description),
-                  query.filter.matchesAdventure(levels: levels) else { continue }
+                  itemMatchesFilter(item, searchText: query.text, displayMode: .regular) else { continue }
+            // The band tag or the range the text names; the narrowest match ranks it.
+            // See CODE_AUDIT_30 §5.14.
+            let matching = AdventurePartyFacts.adventureLevelRanges(tags: item.tags, name: item.name, description: item.description)
+                .filter(query.filter.matchesAdventure(levels:))
+            guard let levels = matching.min(by: { $0.count < $1.count }) else { continue }
 
             let textScore = query.text.isEmpty ? 100 : calculateRelevance(
                 searchText: query.text,

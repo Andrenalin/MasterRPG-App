@@ -157,10 +157,13 @@ public extension SearchControllable {
         if searchText.isEmpty {
             if focusedItem.specialCategory {
                 var results: [SearchResult] = []
-                for entry in focusedItem.entries {
+                // The row ids the member list uses (`memberRowIds()`), not the entry ids: a
+                // member shown twice, or a child id that equals its entry id, made rows the
+                // other lists could not find. See CODE_AUDIT_30 §5.46.
+                for (entry, rowId) in zip(focusedItem.entries, focusedItem.memberRowIds()) {
                     guard let child = itemControllable.itemSync(for: entry.childId),
                           child.displayState == DisplayStateMask.fullVisible.rawValue else { continue }
-                    var result = makeResult(item: child, searchText: "", displayMode: displayMode, parentEntryId: entry.id)
+                    var result = makeResult(item: child, searchText: "", displayMode: displayMode, parentEntryId: rowId)
                     result.canOpen = !child.entries.isEmpty
                     results.append(result)
                 }

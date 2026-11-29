@@ -30,6 +30,18 @@ public enum TableRollRange {
         let last = values.dropFirst().first ?? first
         return min(first, last)...max(first, last)
     }
+
+    /// What the Foundry import writes before a result's range: it keeps the result text as the
+    /// entry name and puts "Range: 1–50; Weight: 50" on the last line of the content.
+    public static let importedRangePrefix = "Range: "
+
+    /// The range the Foundry import wrote into an entry's content (see `importedRangePrefix`),
+    /// `nil` when there is none. See CODE_AUDIT_30 §5.8.
+    public static func importedRange(inContent content: String) -> ClosedRange<Int>? {
+        guard let line = content.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix(importedRangePrefix) }) else { return nil }
+        let value = line.dropFirst(importedRangePrefix.count).prefix { $0 != ";" }
+        return selectorRange(for: String(value))
+    }
 }
 
 private extension Character {

@@ -23,6 +23,9 @@ public protocol DataPersistenceControllable: Sendable {
     /// (local or sync-reported) so a pending edit queued just before the deletion
     /// can't resurrect the item on the next flush. See CODE_AUDIT_17 §5.7.
     func removePendingOperations(for id: UUID) async
+    /// After a successful local delete: drops the edits queued for `id` but keeps its deletion,
+    /// so a rollback before the next commit re-queues it. See CODE_AUDIT_30 §5.1.
+    func removeQueuedUpserts(for id: UUID) async
     /// Marks `id` as an item created on this device whose insert is queued but not yet
     /// committed. See CODE_AUDIT_18 §5.2.
     @MainActor func markUnsavedInsert(id: UUID)
@@ -35,6 +38,10 @@ public protocol DataPersistenceControllable: Sendable {
 }
 
 public extension DataPersistenceControllable {
+    func removeQueuedUpserts(for id: UUID) async {
+        await removePendingOperations(for: id)
+    }
+
     @MainActor func markUnsavedInsert(id: UUID) {}
     func unsavedInsertIds() async -> Set<UUID> { [] }
     func hasPendingOperation(for id: UUID) async -> Bool { false }

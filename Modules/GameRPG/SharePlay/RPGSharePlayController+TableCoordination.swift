@@ -39,7 +39,8 @@ extension RPGSharePlayController {
         gameTableModel.assignSeatsForSharePlay(
             groupSession: groupSession,
             isMaster: isMaster,
-            masterParticipantId: masterId
+            masterParticipantId: masterId,
+            tablelessParticipantIds: tablelessParticipantIds
         )
         // The real, coordinated claim above has now been submitted (this method only
         // ever runs after `coordinateWithSession(_:)` has attached — see both call
@@ -58,7 +59,8 @@ extension RPGSharePlayController {
                 gameTableModel.updateSeatsForParticipantChange(
                     groupSession: self.groupSession,
                     isMaster: isMaster,
-                    masterParticipantId: masterId
+                    masterParticipantId: masterId,
+                    tablelessParticipantIds: self.tablelessParticipantIds
                 )
                 self.applySeatPlayerNames(
                     to: gameTableModel,
@@ -86,7 +88,8 @@ extension RPGSharePlayController {
             gameTableModel.updateSeatsForParticipantChange(
                 groupSession: groupSession,
                 isMaster: isMaster,
-                masterParticipantId: masterId
+                masterParticipantId: masterId,
+                tablelessParticipantIds: self.tablelessParticipantIds
             )
             self.applySeatPlayerNames(
                 to: gameTableModel,
@@ -97,7 +100,15 @@ extension RPGSharePlayController {
         trackSessionTask(task, key: Self.masterPinSeatTaskKey)
     }
 
-    /// A participant's player became known (or left): tell the table who sits where again.
+    /// The players whose messages said they play without a table: they take no seat rank.
+    /// A player not heard from yet counts as one with a table. See CODE_AUDIT_30 §5.40.
+    var tablelessParticipantIds: Set<UUID> {
+        Set(participantPlayers.compactMap { $0.value.hasTable ? nil : $0.key })
+    }
+
+    /// A participant's player became known (or left): tell the table who sits where again. The
+    /// seats are reassigned too: whether the player has a table decides whether they take a
+    /// seat rank. See CODE_AUDIT_30 §5.40.
     @MainActor
     func refreshSeatPlayerNames() {
         guard let groupSession, let gameTableModel = seatingGameTableModel else { return }
@@ -107,6 +118,12 @@ extension RPGSharePlayController {
             let isMaster = self.gameModel?.gameConfig.isMaster ?? false
             let masterId = await self.masterParticipantId(in: groupSession, isMaster: isMaster)
             guard !Task.isCancelled, self.groupSession?.id == sessionId else { return }
+            gameTableModel.updateSeatsForParticipantChange(
+                groupSession: groupSession,
+                isMaster: isMaster,
+                masterParticipantId: masterId,
+                tablelessParticipantIds: self.tablelessParticipantIds
+            )
             self.applySeatPlayerNames(
                 to: gameTableModel,
                 groupSession: groupSession,
@@ -119,8 +136,8 @@ extension RPGSharePlayController {
     /// Every device seats the participants the same way (`TableSeatAssignment`), so the seat of
     /// each participant whose player is known gives that seat its player. The master's seat
     /// carries the master's name; a player's, the name learned from their own messages. A
-    /// participant without a table is ranked like the others but sits nowhere: their dice are
-    /// shown at the guest seat.
+    /// participant without a table takes no rank and sits nowhere: their dice are shown at the
+    /// guest seat. See CODE_AUDIT_30 §5.40.
     @MainActor
     private func applySeatPlayerNames(
         to gameTableModel: GameTableModel,
@@ -130,6 +147,7 @@ extension RPGSharePlayController {
         let seats = TableSeatAssignment.seats(
             participantIds: groupSession.activeParticipants.map(\.id),
             masterParticipantId: masterParticipantId,
+            tablelessParticipantIds: tablelessParticipantIds,
             playerSeatCount: PlayerSeat.playerSeatCount
         )
         var players: [TableSeatIdentifier: [TableSeatPlayer]] = [:]

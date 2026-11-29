@@ -255,44 +255,9 @@ private extension FoundryVTTImportPackage {
     }
 }
 
-// MARK: - Package Decode Orchestration
-
-// MARK: - Manifest Selection & Decoding
-
-// MARK: - Collection Discovery
-
-// `FoundryLevelDBLiveFiles`, the LevelDB-specific `FoundryVTTDecoder` extension
-// (decodeLevelDBCollection/decodeLegacyDatabase/decodeJSONCollection), and
-// `FoundryLevelDBRecordMerger` now live in `FoundryVTTDecoder+CollectionDecoding.swift`.
-// See CODE_AUDIT §9.8.
-
-// MARK: - Document Tree Assembly
-
-// MARK: - LevelDB Key Parsing
-
-// MARK: - Document Type Inference
-
-// MARK: - Embedded Document Extraction
-
-// MARK: - Known Field Tracking
-
-// MARK: - Description Extraction
-
-// MARK: - Document Sorting
-
-// MARK: - JSON Value & Data Helpers
-//
-// `FoundryPackagePath` (path utilities) and `FoundryJSONDecoding` (JSON decoding) now live in
-// the shared `FoundryPackageResolution.swift`, used by both this reader and
-// `FoundrySystemPackageReader`. See CODE_AUDIT §9.2, §9.3.
-
-// MARK: - Document Identity Validation
-
-// MARK: - Import Statistics
-
-// `FoundryAssetPathCollector` (asset path collection) and `FoundryPackageResourceResolver`
-// (resource resolution) now live in the shared `FoundryPackageResolution.swift`, used by both
-// this reader and `FoundrySystemPackageReader`. See CODE_AUDIT §9.1, §9.4.
+// Moved out of this file: the collection decoding (`FoundryVTTDecoder+CollectionDecoding.swift`)
+// and the path, JSON, asset and resource helpers (`FoundryPackageResolution.swift`). The empty
+// MARK sections that stood for them are gone. See CODE_AUDIT_30 §9.3.
 
 /// A reader-scoped cache of the parsed `FoundryVTTDataSource` for a standard ZIP-backed source
 /// (system/module/world archives) — the ZIP-format counterpart to `FoundryBridgeResourceCache`

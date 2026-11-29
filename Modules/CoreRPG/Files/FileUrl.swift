@@ -328,15 +328,21 @@ public extension URL {
         }
         let bytes = [UInt8](address.rawValue)
         guard bytes.count == 16 else { return false }
-        // NAT64 64:ff9b::/96 embeds an IPv4 address that is not checked here; Teredo 2001::/32
-        // and documentation 2001:db8::/32 are never a public file host.
+        // NAT64 64:ff9b::/96 (what DNS64 hands out on an IPv6-only network) embeds the IPv4
+        // address in its last four bytes: that address decides. Refusing every NAT64 address
+        // discarded all downloads on such networks. See CODE_AUDIT_30 §5.11.
         let isNAT64 = bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xff && bytes[3] == 0x9b
             && bytes[4..<12].allSatisfy { $0 == 0 }
+        if isNAT64 {
+            guard let embedded = IPv4Address(Data(bytes[12..<16])) else { return false }
+            return isPublic(embedded)
+        }
+        // Teredo 2001::/32 and documentation 2001:db8::/32 are never a public file host.
         let isTeredo = bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00
         let isDocumentation = bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0d && bytes[3] == 0xb8
         return !(address.isAny || address.isLoopback || address.isLinkLocal || address.isUniqueLocal
             || address.isMulticast || address.isIPv4Compatabile || address.is6to4
-            || isNAT64 || isTeredo || isDocumentation
+            || isTeredo || isDocumentation
             // Site-local fec0::/10 (deprecated but still routed on some LANs).
             || (bytes[0] == 0xfe && bytes[1] & 0xc0 == 0xc0))
     }

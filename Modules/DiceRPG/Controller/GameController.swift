@@ -191,7 +191,9 @@ extension GameController: DiceGameStorable {
     @MainActor
     func createDiceResult(for itemId: UUID, resultCategory: ResultCategory? = nil) async -> NetworkCodableDataType {
         if gameModel.itemData[itemId] == nil, let model = await itemControllable.item(for: itemId) {
-            gameModel.itemData[model.id] = model
+            // A copy: the roll writes its result into the game item, and the library model must
+            // not change with it. See CODE_AUDIT_30 §5.4.
+            gameModel.itemData[model.id] = model.copy()
             gameModel.items.insert(model.id, at: 0)
         }
         let item = gameItem(for: itemId)

@@ -31,28 +31,37 @@ struct ImportRouteDestinationView: View {
         }
     }
 
-    // A save game's filename is "<adventure title>-<yyyyMMdd>.gms" (see ExportControllable.exportUrl).
-    // If exactly one local adventure's name matches, make it the starting adventure.
+    // If exactly one local adventure matches the save game's name, make it the starting adventure.
     private func selectAdventureIfMatched(fileUrl: URL) {
-        guard let title = adventureTitle(from: fileUrl), let adventureId = adventureId(named: title) else { return }
+        let itemControllable = root.itemControllable
+        let names = itemControllable.itemDataModel.items.map { ($0, itemControllable.nameSync(itemId: $0)) }
+        guard let adventureId = SaveGameImportController.adventureId(for: fileUrl, names: names) else { return }
         lastAdventureUUID = adventureId.uuidString
     }
+}
 
-    private func adventureTitle(from fileUrl: URL) -> String? {
+/// Finds the Adventure an imported save game was saved from, by its file name. Out of the view
+/// so it can be tested. See CODE_AUDIT_30 §8.2.
+struct SaveGameImportController {
+    /// A save game's filename is "<adventure title>-<yyyyMMdd>.gms" (see
+    /// `ExportControllable.exportUrl`). The only Adventure with that title, or `nil`.
+    static func adventureId(for fileUrl: URL, names: [(id: UUID, name: String)]) -> UUID? {
+        guard let title = adventureTitle(from: fileUrl) else { return nil }
+        // The file name holds the sanitized title ("Rise: Dawn" is saved as "Rise  Dawn"), so
+        // the names are compared sanitized too; the raw names never matched such a title.
+        let matches = names.filter {
+            $0.name.sanitizedFileNameComponent.localizedCaseInsensitiveCompare(title) == .orderedSame
+        }
+        return matches.count == 1 ? matches.first?.id : nil
+    }
+
+    static func adventureTitle(from fileUrl: URL) -> String? {
         let base = fileUrl.deletingPathExtension().lastPathComponent
         guard let separatorIndex = base.lastIndex(of: "-") else { return nil }
         let datePart = base[base.index(after: separatorIndex)...]
         guard datePart.count == 8, datePart.allSatisfy(\.isNumber) else { return nil }
         let title = base[base.startIndex..<separatorIndex]
         return title.isEmpty ? nil : String(title)
-    }
-
-    private func adventureId(named title: String) -> UUID? {
-        let itemControllable = root.itemControllable
-        let matches = itemControllable.itemDataModel.items.filter {
-            itemControllable.nameSync(itemId: $0).localizedCaseInsensitiveCompare(title) == .orderedSame
-        }
-        return matches.count == 1 ? matches.first : nil
     }
 }
 

@@ -311,9 +311,15 @@ extension GameController {
 
     static func libraryPins(of pins: [MapPinModel], sources: [UUID: UUID]) -> [MapPinModel] {
         pins.filter { !$0.isPlayer }.map { pin in
-            guard let characterId = pin.characterId, let source = sources[characterId] else { return pin }
             var restored = pin
-            restored.characterId = source
+            // Health and the highlight belong to the session: a saved game or the library kept
+            // them, so the next game started with a wounded, highlighted pin.
+            // See CODE_AUDIT_30 §5.43.
+            restored.healthPercent = nil
+            restored.isHighlighted = false
+            if let characterId = pin.characterId, let source = sources[characterId] {
+                restored.characterId = source
+            }
             return restored
         }
     }

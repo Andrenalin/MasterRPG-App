@@ -132,10 +132,13 @@ struct SharePlayJournalLedgerTests {
         #expect(ledger.shouldUpload(show(.photo, photoId, 3, 5), now: start))
     }
 
-    @Test("A Journal snapshot without the attachment forgets it; a running upload stays reserved")
-    func snapshotReconcilesPublications() {
+    @Test("A Journal snapshot without a listed attachment forgets it; a running upload stays reserved")
+    func snapshotReconcilesPublications() throws {
         // Given
         var finished = uploaded(counter: 5)
+        let attachmentId = try #require(finished.publication(in: SharePlayJournalSlot(.photo))?.attachmentId)
+        // Only an attachment a snapshot listed can leave. See CODE_AUDIT_30 §5.49.
+        finished.reconcile(attachmentIds: [attachmentId])
         var running = SharePlayJournalLedger()
         running.willUpload(show(.photo, photoId, 3, 5), now: start)
 

@@ -143,16 +143,33 @@ extension SheetRootModel {
     }
 
     func update(sheetModel: SheetModel, previousEntryId: UUID?, currentEntryId: UUID?) {
-        guard let previousEntryId, currentEntryId == nil, editorModel.itemId == sheetModel.source.itemId else { return }
+        // Every nested `SheetView` observes the editor's entry: only the root sheet reconciles,
+        // once, and the edited row is found at any depth, so a nested row's `isEditing` is
+        // cleared too. See CODE_AUDIT_30 §5.36.
+        guard let previousEntryId, currentEntryId == nil, sheetModel === self.sheetModel,
+              editorModel.itemId == sheetModel.source.itemId else { return }
 
         updateFromRoot()
 
-        guard let entryModel = sheetModel.entries.first(where: { $0.source.entryId == previousEntryId }) else { return }
+        guard let entryModel = Self.entry(withEntryId: previousEntryId, in: self.sheetModel) else { return }
         entryModel.isEditing = false
 
         let lookupId = entryModel.source.entryId ?? entryModel.source.itemId
         resetLinkText([.entry], sourceId: lookupId, text: entryModel.name)
         resetLinkText([.entryContent], sourceId: lookupId, text: entryModel.description)
+    }
+
+    /// The row of `entryId` at any depth, depth first; `nil` when the sheet has none.
+    static func entry(withEntryId entryId: UUID, in sheetModel: SheetModel) -> SheetModel? {
+        var visited: Set<UUID> = []
+        func find(_ model: SheetModel) -> SheetModel? {
+            for entry in model.entries where visited.insert(entry.id).inserted {
+                if entry.source.entryId == entryId { return entry }
+                if let found = find(entry) { return found }
+            }
+            return nil
+        }
+        return find(sheetModel)
     }
 
     /// Set the current item in the edit controller (keeps ItemEditorModel in sync for scroll/other consumers)

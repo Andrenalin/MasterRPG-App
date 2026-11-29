@@ -178,7 +178,10 @@ public extension LinkControllable {
     @MainActor
     func brokenTextLinkToggle(url: URL, itemId: UUID, entryId: UUID?, in text: String) -> String? {
         guard !validateLink(itemId: itemId, entryId: entryId) else { return nil }
-        return text.toggleLink(url: url.absoluteString, with: "🚨 \(String(localized: itemControllable.config.module.localizedTitle)) \(String(localized: "Link is broken", bundle: .module))")
+        // "(address)" with its parentheses: the bare address is a prefix of the item's entry
+        // links and sits inside the markdown, so the note landed inside a link.
+        // See CODE_AUDIT_30 §5.15.
+        return text.toggleLink(url: "(\(url.absoluteString))", with: "🚨 \(String(localized: itemControllable.config.module.localizedTitle)) \(String(localized: "Link is broken", bundle: .module))")
     }
 
     /// The `.remove`/`.show` command handling shared byte-for-byte by every module's
@@ -267,6 +270,8 @@ public extension LinkControllable {
 
         guard link.module == itemControllable.config.module else { return content }
         guard !validateLink(itemId: link.itemId, entryId: link.entryId) else { return content }
+        // Every replacement targets the link as the text holds it (`originalMarkDown`): with a
+        // stale stored number the renumbered `markDown` is not in the text. See CODE_AUDIT_30 §5.15.
 
         Logger.linkController.info("\(itemControllable.config.module.token, privacy: .public) \(link.markDown, privacy: .private) is gone")
 
@@ -276,20 +281,20 @@ public extension LinkControllable {
             if let owner = itemControllable.itemDataModel.items.lazy
                 .compactMap({ itemControllable.itemSync(for: $0) })
                 .first(where: { $0.entries.contains { $0.id == entryId } }) {
-                return content.replacing(link.markDown, with: owner.url(linkNumber: link.linkNumber, entryId: entryId))
+                return content.replacing(link.originalMarkDown, with: owner.url(linkNumber: link.linkNumber, entryId: entryId))
             }
 
             // Is item available for the entry? If not recovery not possible
             guard let model = itemControllable.itemSync(for: link.itemId) else {
                 Logger.linkController.warning("\(itemControllable.config.module.token, privacy: .public) \(link.markDown, privacy: .private) cannot recover entry because item is missing.")
-                return content.replacing(link.markDown, with: link.name)
+                return content.replacing(link.originalMarkDown, with: link.name)
             }
 
             guard let entry = model.entries.first(where: { model.urlName(entryId: $0.id) == link.name }) else {
                 Logger.linkController.warning("\(itemControllable.config.module.token, privacy: .public) \(link.markDown, privacy: .private) cannot recover entry because entry name is missing.")
-                return content.replacing(link.markDown, with: link.name)
+                return content.replacing(link.originalMarkDown, with: link.name)
             }
-            return content.replacing(link.markDown, with: model.url(linkNumber: link.linkNumber, entryId: entry.id))
+            return content.replacing(link.originalMarkDown, with: model.url(linkNumber: link.linkNumber, entryId: entry.id))
         } else {
             let all = categories.contains(.all)
             var items: [(any ItemDataAccessible, Int)] = []
@@ -302,10 +307,10 @@ public extension LinkControllable {
 
             guard let newItem = items.first(where: { $0.0.urlName() == link.name })?.0 else {
                 Logger.linkController.warning("\(itemControllable.config.module.token, privacy: .public) \(link.markDown, privacy: .private) cannot recover item because it is missing.")
-                return content.replacing(link.markDown, with: link.name)
+                return content.replacing(link.originalMarkDown, with: link.name)
             }
 
-            return content.replacing(link.markDown, with: newItem.url(linkNumber: link.linkNumber))
+            return content.replacing(link.originalMarkDown, with: newItem.url(linkNumber: link.linkNumber))
         }
     }
 }

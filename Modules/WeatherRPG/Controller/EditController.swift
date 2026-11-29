@@ -5,11 +5,6 @@ import Foundation
 import Observation
 import SwiftUI
 
-@MainActor @Observable
-final class WeatherEditModel: Sendable {
-    let selectionPhoto: ItemSelectionModel = ItemSelectionModel()
-}
-
 struct EditController: Sendable {
     @MainActor init(itemController: ItemController, tagController: TagController) {
         self.tagController = tagController
@@ -17,13 +12,11 @@ struct EditController: Sendable {
         let sheetEditorModel = SheetEditorModel(module: itemController.config.module)
         let editorModel = ItemEditorModel(sheetEditorModel: sheetEditorModel)
         self.editorModel = editorModel
-        self.weatherEditModel = WeatherEditModel()
     }
 
     let itemController: ItemController
     let tagController: TagController
     let editorModel: ItemEditorModel
-    let weatherEditModel: WeatherEditModel
 }
 
 extension EditController: EditControllable {

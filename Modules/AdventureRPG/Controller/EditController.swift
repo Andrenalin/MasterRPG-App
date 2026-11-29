@@ -25,7 +25,7 @@ final class AdventureEditModel: Sendable {
     // anywhere in the module. See CODE_AUDIT §9.3.
     let selectionDice: ItemSelectionModel = ItemSelectionModel()
     let selectionPdf: ItemSelectionModel = ItemSelectionModel()
-    let selectionPhoto: ItemSelectionModel = ItemSelectionModel()
+    // The photo selection lives in `PhotoDropSection`. See CODE_AUDIT_30 §5.33.
 }
 
 struct LinkAdventureModuleTransferable: LinkDataTransferable {

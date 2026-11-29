@@ -179,6 +179,13 @@ final class AppDataModel: Identifiable {
         scheduleStartNewCapture()
     }
 
+    /// Drops a scheduled capture start, so a scanner that closed before the camera-teardown delay
+    /// passed does not start a capture session with no UI. See CODE_AUDIT_30 §3.7.
+    func cancelPendingCaptureStart() {
+        pendingCaptureStartTask?.cancel()
+        pendingCaptureStartTask = nil
+    }
+
     /// Task started by the most recent `scheduleStartNewCapture()`, tracked so a rapid
     /// second call (e.g. `beginCaptureIfNeeded()` firing right after the `.ready` case
     /// in `performStateTransition` already scheduled one) cancels the first instead of
@@ -201,6 +208,9 @@ final class AppDataModel: Identifiable {
             guard !Task.isCancelled, let self, self.state == .ready, self.objectCaptureSession == nil else { return }
             guard self.startNewCapture() else {
                 Logger.scanner3D.error("Starting new capture failed!")
+                // The failed state shows the alert with a way out; only logging left an endless
+                // spinner. See CODE_AUDIT_30 §5.13.
+                self.switchToErrorState(error: CaptureStartError.cameraUnavailable)
                 return
             }
         }
@@ -354,6 +364,9 @@ final class AppDataModel: Identifiable {
         Logger.scanner3D.info("reset() called...")
         cleanupTask?.cancel()
         cleanupTask = nil
+        // A start scheduled for the session being reset must not claim the camera after it.
+        // `.ready` below schedules a fresh one when it should. See CODE_AUDIT_30 §3.7.
+        cancelPendingCaptureStart()
 
         // Removes the entire capture folder tree (Images/Snapshots/Models). By the time this
         // runs, any produced model has already been attached to its item — `onCaptureFinished`
@@ -504,5 +517,14 @@ final class AppDataModel: Identifiable {
     enum CaptureConstants {
         static let minNumImages = 10
     }
+
+/// Why a capture session did not start (no camera, no capture folder). See CODE_AUDIT_30 §5.13.
+enum CaptureStartError: LocalizedError {
+    case cameraUnavailable
+
+    var errorDescription: String? {
+        String(localized: "The 3D scanner could not start the camera.", bundle: .module)
+    }
+}
 
 #endif

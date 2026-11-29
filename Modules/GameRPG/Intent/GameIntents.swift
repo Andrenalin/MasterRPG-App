@@ -162,7 +162,9 @@ public struct JoinGameIntent: AppIntent {
         guard GameJoinCodeModel.isValidCode(joinCode) else {
             throw $code.needsValueError(.localized("The code has four digits. What is the game master's code?", bundle: .module))
         }
-        guard root.gameModel.gameConfig.state != .started else {
+        // A start already in flight (the join screen, another intent) counts as a running game,
+        // as `selectAdventureForGame` treats it. See CODE_AUDIT_30 §5.45.
+        guard root.gameModel.gameConfig.state != .started, !root.isStartingGame, !root.isStartingMaster else {
             return .result(dialog: .localized("A game is already running.", bundle: .module))
         }
         // The character check needs the loaded characters, and the saved choice on a cold launch.
@@ -199,10 +201,17 @@ public struct JoinGameIntent: AppIntent {
             target = masters[names.firstIndex(of: chosen) ?? 0]
         }
 
+        // Checked again: the search and the question above suspended, and a start from the
+        // join screen may have begun meanwhile. See CODE_AUDIT_30 §5.45.
+        guard root.gameModel.gameConfig.state != .started, !root.isStartingGame, !root.isStartingMaster else {
+            return .result(dialog: .localized("A game is already running.", bundle: .module))
+        }
         IntentGameContext.setGameState(false, .player)
         await root.startGame(to: target, mode: .player, supporterTier: IntentGameContext.supporterTier(), joinCode: joinCode)
         guard root.gameModel.gameConfig.state == .started else {
             IntentGameContext.setGameState(false, .edit)
+            // See CODE_AUDIT_30 §5.29.
+            root.gameJoinCodeModel.recordFailedJoin(code: joinCode, host: target.endpointName, failure: player.networkModel.joinFailure)
             switch player.networkModel.joinFailure {
             case .badCode:
                 throw $code.needsValueError(.localized("That code was not accepted. What is the game master's code?", bundle: .module))

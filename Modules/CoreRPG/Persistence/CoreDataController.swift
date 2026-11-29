@@ -165,8 +165,10 @@ public extension CoreDataController {
     }
 
     func fetchSnapshot<Snapshot: Sendable>(uuid: UUID, mapper: @escaping @Sendable (DataType) -> Snapshot) async throws -> Snapshot? {
-        await context.perform {
-            guard let data = fetchCoreData(uuid: uuid) else { return nil }
+        // A failed read throws: answering "no row" let the sync merge treat it as deleted and
+        // never reconcile. See CODE_AUDIT_30 §5.23.
+        try await context.perform {
+            guard let data = try fetchCoreDataThrowing(uuid: uuid) else { return nil }
             return mapper(data)
         }
     }
@@ -325,27 +327,33 @@ private extension CoreDataController {
     }
 
     func fetchCoreData(uuid: UUID) -> DataType? {
-        let fetchId = DataType.fetchRequest()
-        fetchId.predicate = NSPredicate(format: "uuid == %@", uuid as NSUUID)
         do {
-            guard let objects = try context.fetch(fetchId) as? [DataType] else {
-                Logger.coreDataController.error("fetch id \(uuid, privacy: .public) returned an unexpected object type; expected \(DataType.self)")
-                return nil
-            }
-            // The row the startup repair keeps, not whichever the fetch returned first.
-            // See CODE_AUDIT_29 §5.4.
-            let result = objects.count > 1 ? DuplicateRowOrder.sorted(objects).first : objects.first
-            if objects.count > 1 {
-                // Log only. This runs on every sync-triggered read — deleting here would
-                // turn reads into writes that re-export to CloudKit and can ping-pong
-                // between devices. Duplicates are repaired by the full fetch at startup.
-                Logger.coreDataController.warning("fetch id \(uuid, privacy: .public) has \(objects.count) objects")
-            }
-            return result
+            return try fetchCoreDataThrowing(uuid: uuid)
         } catch {
             Logger.coreDataController.error("fetch id \(uuid, privacy: .public) error \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
         }
         return nil
+    }
+
+    /// `fetchCoreData(uuid:)` that hands a failed fetch to the caller instead of answering "no
+    /// row": the sync merge then marks the item for reconciliation. See CODE_AUDIT_30 §5.23.
+    func fetchCoreDataThrowing(uuid: UUID) throws -> DataType? {
+        let fetchId = DataType.fetchRequest()
+        fetchId.predicate = NSPredicate(format: "uuid == %@", uuid as NSUUID)
+        guard let objects = try context.fetch(fetchId) as? [DataType] else {
+            Logger.coreDataController.error("fetch id \(uuid, privacy: .public) returned an unexpected object type; expected \(DataType.self)")
+            return nil
+        }
+        // The row the startup repair keeps, not whichever the fetch returned first.
+        // See CODE_AUDIT_29 §5.4.
+        let result = objects.count > 1 ? DuplicateRowOrder.sorted(objects).first : objects.first
+        if objects.count > 1 {
+            // Log only. This runs on every sync-triggered read — deleting here would
+            // turn reads into writes that re-export to CloudKit and can ping-pong
+            // between devices. Duplicates are repaired by the full fetch at startup.
+            Logger.coreDataController.warning("fetch id \(uuid, privacy: .public) has \(objects.count) objects")
+        }
+        return result
     }
 
     /// Saves the duplicate-row repair. A failure rolls back like every other save path (and puts

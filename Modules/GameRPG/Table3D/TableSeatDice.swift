@@ -117,12 +117,31 @@ enum TableSeatDice {
         // non-zero for a long-side seat sharing that side with another.
         let lateralOffset = seatPosition.x * lateral.x + seatPosition.z * lateral.z
 
-        let totalWidth = spacing * Double(count - 1)
+        // The stretch of the edge this seat's dice may use: the whole edge for an end seat, the
+        // seat's own half for a long-side seat that shares the side. A set longer than one row
+        // wraps into further rows towards the center: one endless row ran off the table from
+        // 14 dice. See CODE_AUDIT_30 §5.40.
+        let margin = spacing / 2
+        let lateralHalf = abs(lateral.x) * Double(GameMetrics.tableWidth / 2)
+            + abs(lateral.z) * Double(GameMetrics.tableLength / 2) - margin
+        // A tolerance, not 0: `sin(.pi)` is not exactly 0, which made the south end seat
+        // look like one half of a long side.
+        let sharesSide = abs(lateralOffset) > 0.000_1
+        let lowerBound = sharesSide && lateralOffset > 0 ? margin : -lateralHalf
+        let upperBound = sharesSide && lateralOffset < 0 ? -margin : lateralHalf
+        let perRow = max(1, Int(((upperBound - lowerBound) / spacing).rounded(.down)) + 1)
+
         return (0 ..< count).map { index in
-            let offset = lateralOffset + Double(index) * spacing - totalWidth / 2
+            let row = index / perRow
+            let column = index % perRow
+            let rowCount = min(perRow, count - row * perRow)
+            let rowWidth = spacing * Double(rowCount - 1)
+            let start = min(max(lateralOffset - rowWidth / 2, lowerBound), upperBound - rowWidth)
+            let offset = start + Double(column) * spacing
+            let rowRadius = radius - Double(row) * spacing
             return (
-                x: direction.x * radius + lateral.x * offset,
-                z: direction.z * radius + lateral.z * offset
+                x: direction.x * rowRadius + lateral.x * offset,
+                z: direction.z * rowRadius + lateral.z * offset
             )
         }
     }

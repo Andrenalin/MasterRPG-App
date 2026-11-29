@@ -20,7 +20,8 @@ struct DetailListView: View {
     let model: TableModel
     let folderListController: any FolderListControllable
 
-    @Environment(\.navigator) private var navigator    
+    @Environment(\.navigator) private var navigator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
@@ -41,7 +42,8 @@ struct DetailListView: View {
                 await root.donateSiriViewingIntent(for: model.id)
             }
             .onChange(of: model.diceId) {
-                withAnimation { root.editController.editorModel.sheetRootModel?.updateFromRoot() }
+                // See CODE_AUDIT_30 §8.1.
+                withAnimation(Animation.default.reduced(if: reduceMotion)) { root.editController.editorModel.sheetRootModel?.updateFromRoot() }
             }
             .sheetAIAssistant(
                 generatorRoot: root.generatorRoot,

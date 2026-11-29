@@ -41,7 +41,14 @@ extension GameController {
     /// CODE_AUDIT_23 §6.1.
     @MainActor
     static func pinsVisibleToPlayers(in model: MapModel) -> [MapPinModel] {
-        model.mapPins.filter { model.isPinVisibleToPlayers($0) }
+        // Without the memory-only `mapId`: it is no part of what players see, and comparing it
+        // made an unchanged live state look new. See CODE_AUDIT_30 §5.43.
+        model.mapPins.filter { model.isPinVisibleToPlayers($0) }.map { pin in
+            guard pin.mapId != nil else { return pin }
+            var visible = pin
+            visible.mapId = nil
+            return visible
+        }
     }
 
     /// The shared pointer as players may read it: a hidden pointer keeps no position, so players do

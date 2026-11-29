@@ -25,7 +25,9 @@ struct WeatherStormEditor: View {
             WeatherStormRainAngleEditor(editModel: angleEditModel)
             WeatherStormRainDirectionEditor(
                 model: directionEditModel,
-                icon: model.rainDirection ? "chevron.right" : "chevron.left"
+                // A positive angle drives the drops to the left (`Storm` moves them at the
+                // angle plus 90°): the arrow pointed the other way. See CODE_AUDIT_30 §5.48.
+                icon: model.rainDirection ? "chevron.left" : "chevron.right"
             )
         } header: {
             WeatherSectionHeader(titleKey: "Storm", bundle: .module)
@@ -103,9 +105,7 @@ private struct WeatherStormRainIntensityEditor: View {
 #if os(tvOS)
             Text(editModel.value, format: .number.precision(.fractionLength(0)))
 #else
-            Slider(value: $editModel.value, in: 0 ... 1000) { isEditing in
-                if !isEditing { editModel.save() }
-            }
+            WeatherSlider(editModel: editModel, range: WeatherLimits.rainIntensity)
                 .accessibilityLabel(Text("Intensity", bundle: .module))
                 .accessibilityValue(
                     Text(editModel.value, format: .number.precision(.fractionLength(0)))
@@ -125,9 +125,7 @@ private struct WeatherStormRainAngleEditor: View {
 #if os(tvOS)
             Text(editModel.value, format: .number.precision(.fractionLength(0)))
 #else
-            Slider(value: $editModel.value, in: -90 ... 90) { isEditing in
-                if !isEditing { editModel.save() }
-            }
+            WeatherSlider(editModel: editModel, range: WeatherLimits.rainAngle)
                 .accessibilityLabel(Text("Angle", bundle: .module))
                 .accessibilityValue(
                     Text(

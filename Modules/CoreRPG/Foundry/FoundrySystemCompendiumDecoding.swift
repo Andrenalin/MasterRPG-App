@@ -60,16 +60,16 @@ struct FoundryCompendiumDecoder {
             } else if let id = record.key.suffix(after: "!actors!") {
                 topDocuments[id] = ("Actor", raw)
             } else if let suffix = record.key.suffix(after: "!actors.items.effects!"),
-                      let parts = suffix.foundryIDComponents(expectedCount: 3) {
+                      let parts = suffix.foundryIdComponents(expectedCount: 3) {
                 embeddedItemEffects[parts[0], default: [:]][parts[1], default: [:]][parts[2]] = raw
             } else if let suffix = record.key.suffix(after: "!actors.items!"),
-                      let parts = suffix.foundryIDComponents(expectedCount: 2) {
+                      let parts = suffix.foundryIdComponents(expectedCount: 2) {
                 embeddedItems[parts[0], default: [:]][parts[1]] = raw
             } else if let suffix = record.key.suffix(after: "!actors.effects!"),
-                      let parts = suffix.foundryIDComponents(expectedCount: 2) {
+                      let parts = suffix.foundryIdComponents(expectedCount: 2) {
                 actorEffects[parts[0], default: [:]][parts[1]] = raw
             } else if let suffix = record.key.suffix(after: "!items.effects!"),
-                      let parts = suffix.foundryIDComponents(expectedCount: 2) {
+                      let parts = suffix.foundryIdComponents(expectedCount: 2) {
                 itemEffects[parts[0], default: [:]][parts[1]] = raw
             } else if let id = record.key.suffix(after: "!folders!") {
                 folders.append(decodeFolder(id: id, raw: raw))

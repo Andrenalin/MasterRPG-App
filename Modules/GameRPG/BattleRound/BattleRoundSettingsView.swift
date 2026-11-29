@@ -111,7 +111,7 @@ private struct BattleRoundPatternSection: View {
                 .font(.headline)
 
             ForEach(settings.names(for: kind), id: \.self) { name in
-                BattleRoundPatternRow(name: name, kind: kind, settings: settings)
+                BattleRoundPatternRow(name: name, kind: kind, settings: settings, controller: controller)
             }
 
             BattleRoundPatternAddRow(
@@ -170,6 +170,7 @@ private struct BattleRoundPatternRow: View {
     let name: String
     let kind: BattleValueKind
     let settings: BattleRoundSettingsModel
+    let controller: BattleRoundController
 
     var body: some View {
         HStack {
@@ -180,6 +181,9 @@ private struct BattleRoundPatternRow: View {
                 systemImage: "minus.circle.fill"
             ) {
                 settings.removeName(name, for: kind)
+                // Resolved again, as adding a pattern does: the values the removed pattern
+                // found stayed in use. See CODE_AUDIT_30 §5.46.
+                controller.refreshConfiguredValues()
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)

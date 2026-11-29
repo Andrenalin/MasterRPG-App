@@ -302,7 +302,7 @@ public final class ObservableImageCache: Sendable {
     private var imageCosts: [UUID: Int] = [:]
     private var imageBytes = 0
     /// When each full image was last set, in the budget's sequence across all caches.
-    private var imageUses: [UUID: UInt64] = [:]
+    @ObservationIgnored private var imageUses: [UUID: UInt64] = [:]
 
     /// The least recently used full image of this cache and when it was used.
     var oldestImageUse: (itemId: UUID, use: UInt64)? {
@@ -331,16 +331,24 @@ public final class ObservableImageCache: Sendable {
     private static let imageCountLimit = 120
 
     private var imageCache: [UUID: AKImage] = [:]
-    private var imageOrder: [UUID] = []
+    // The LRU bookkeeping is not observed: reads update it from view bodies, and no view shows it.
+    @ObservationIgnored private var imageOrder: [UUID] = []
     private var thumbnailCache: [UUID: AKImage] = [:]
-    private var thumbnailOrder: [UUID] = []
+    @ObservationIgnored private var thumbnailOrder: [UUID] = []
 
+    /// A read counts as a use: the image on screen is the last that should leave, and only
+    /// `setImage` used to count. See CODE_AUDIT_30 §7.9.
     public func image(for itemId: UUID) -> AKImage? {
-        imageCache[itemId]
+        guard let image = imageCache[itemId] else { return nil }
+        touch(itemId, in: &imageOrder, isNew: false)
+        imageUses[itemId] = budget.nextUse()
+        return image
     }
 
     public func thumbnail(for itemId: UUID) -> AKImage? {
-        thumbnailCache[itemId]
+        guard let image = thumbnailCache[itemId] else { return nil }
+        touch(itemId, in: &thumbnailOrder, isNew: false)
+        return image
     }
 
     public func setImage(_ image: AKImage?, for itemId: UUID) {

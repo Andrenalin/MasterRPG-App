@@ -37,8 +37,16 @@ extension ItemController: ItemControllable {
 
 extension ItemController {
 #if !os(tvOS)
-    func pdfDocument(for itemId: UUID) async -> PDFDocument? {
+    /// - Parameter downloadsPlaceholder: `false` for the batch extraction, which skips a PDF that
+    ///   is only an iCloud placeholder instead of downloading the whole selection, as the Photo
+    ///   batch does. See CODE_AUDIT_30 §7.4.
+    func pdfDocument(for itemId: UUID, downloadsPlaceholder: Bool = true) async -> PDFDocument? {
         guard let fileUrl = await self.item(for: itemId)?.fileUrl else { return nil }
+        if !downloadsPlaceholder,
+           let fileUrlDataController,
+           await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
+            return nil
+        }
         do {
             try await fileUrlDataController?.download(fileUrl: fileUrl)
         } catch is CancellationError {

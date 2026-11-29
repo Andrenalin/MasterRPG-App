@@ -74,8 +74,6 @@ public final class CoreDataInitModel {
     public internal(set) var container: NSPersistentContainer?
     public internal(set) var error: CoreDataInitError = .none
 
-    public internal(set) var privatePersistentStore: NSPersistentStore?
-
     public internal(set) var spotlightIndexer: RpgSpotlightIndexerDelegate?
     var persistentHistoryTracker: PersistentHistoryTrackerManager?
     var persistentHistoryCleaner: PersistentHistoryCleaner?

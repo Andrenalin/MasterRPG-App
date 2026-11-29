@@ -44,6 +44,27 @@ struct FoundryLevelDBWriteAheadLogReaderTests {
         ])
     }
 
+    @Test("A log whose last write was torn keeps the records before it (CODE_AUDIT_30 §5.38)")
+    func tornTailKeepsEarlierRecords() throws {
+        let first = WALFixture.writeBatch(sequence: 1, operations: [.put("!items!alpha", Data("one".utf8))])
+        let second = WALFixture.writeBatch(sequence: 2, operations: [.put("!items!beta", Data("two".utf8))])
+        let expected = [FoundryLevelDBRecord(key: "!items!alpha", sequence: 1, operation: .value, value: Data("one".utf8))]
+
+        // The second record's payload was cut off by a crash.
+        let cutPayload = WALFixture.log(logicalRecords: [first, second]).dropLast(3)
+        #expect(try FoundryLevelDBWriteAheadLogReader().records(in: Data(cutPayload), path: "000001.log") == expected)
+
+        // Only part of the next record's header was written.
+        var cutHeader = WALFixture.log(logicalRecords: [first])
+        cutHeader.append(contentsOf: [0x12, 0x34, 0x56])
+        #expect(try FoundryLevelDBWriteAheadLogReader().records(in: cutHeader, path: "000001.log") == expected)
+
+        // A record that spans blocks ends before its last fragment.
+        let large = WALFixture.writeBatch(sequence: 2, operations: [.put("!items!large", Data(repeating: 0x61, count: 40_000))])
+        let cutFragment = WALFixture.log(logicalRecords: [first, large]).prefix(34_000)
+        #expect(try FoundryLevelDBWriteAheadLogReader().records(in: Data(cutFragment), path: "000001.log") == expected)
+    }
+
     @Test("Rejects checksum corruption and incomplete WriteBatch counts")
     func rejectsCorruptRecords() {
         // Given

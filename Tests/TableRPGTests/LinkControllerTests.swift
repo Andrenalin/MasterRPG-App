@@ -145,7 +145,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let text = "**1-3**: [Axt](RPG://TABLES/0/307BF818-787A-41E2-91A7-7397AE9BB36F/E940E958-3152-41A3-9EF5-A456A5EE17C8)"
         let result = sut.handleTextLink(url: URL(string: "RPG://TABLES/0/307BF818-787A-41E2-91A7-7397AE9BB36F/E940E958-3152-41A3-9EF5-A456A5EE17C8")!, in: text, shareResult: nil, toggler: nil, editAction: nil)
-        #expect(result == "**1-3**: [Axt](RPG://TABLES/0/307BF818-787A-41E2-91A7-7397AE9BB36F/E940E958-3152-41A3-9EF5-A456A5EE17C8➡️🚨 Table Link is broken⬅️)")
+        #expect(result == "**1-3**: [Axt](RPG://TABLES/0/307BF818-787A-41E2-91A7-7397AE9BB36F/E940E958-3152-41A3-9EF5-A456A5EE17C8)➡️🚨 Table Link is broken⬅️", "after the link, not inside it (CODE_AUDIT_30 §5.15)")
     }
 
     @Test func handleLink() async throws {
@@ -153,7 +153,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let text = "**4**: [Dolch](RPG://TABLES/0/84087225-BF5D-4398-B5F3-FDE0A0B79250/EDB0E646-8F15-4D2B-A63C-B31C11E0F1E1)"
         let result = sut.handleTextLink(url: URL(string: "RPG://TABLES/0/84087225-BF5D-4398-B5F3-FDE0A0B79250/EDB0E646-8F15-4D2B-A63C-B31C11E0F1E1")!, in: text, shareResult: nil, toggler: nil, editAction: nil)
-        #expect(result == "**4**: [Dolch](RPG://TABLES/0/84087225-BF5D-4398-B5F3-FDE0A0B79250/EDB0E646-8F15-4D2B-A63C-B31C11E0F1E1➡️🚨 Table Link is broken⬅️)")
+        #expect(result == "**4**: [Dolch](RPG://TABLES/0/84087225-BF5D-4398-B5F3-FDE0A0B79250/EDB0E646-8F15-4D2B-A63C-B31C11E0F1E1)➡️🚨 Table Link is broken⬅️", "after the link, not inside it (CODE_AUDIT_30 §5.15)")
     }
 
     @MainActor

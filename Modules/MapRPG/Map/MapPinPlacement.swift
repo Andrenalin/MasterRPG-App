@@ -36,10 +36,16 @@ public enum MapPinPlacement {
     /// display, the player placement and the battle start all use it. See CODE_AUDIT_29 §5.15.
     @MainActor
     public static func defaultRoom(in map: MapModel) -> MapEntryModel? {
-        map.entries.first { $0.isShown && !$0.isHexGrid && !$0.coordinates.isEmpty }
-            ?? map.entries.first { $0.isShown && !$0.coordinates.isEmpty }
-            ?? map.entries.first { !$0.isHexGrid && !$0.coordinates.isEmpty }
-            ?? map.entries.first { !$0.coordinates.isEmpty }
+        defaultRoom(in: map.entries)
+    }
+
+    /// `defaultRoom(in:)` for the rooms alone, so the pin visibility and room rules use the room
+    /// the pin is drawn in, not the first entry. See CODE_AUDIT_30 §5.3.
+    public static func defaultRoom(in entries: [MapEntryModel]) -> MapEntryModel? {
+        entries.first { $0.isShown && !$0.isHexGrid && !$0.coordinates.isEmpty }
+            ?? entries.first { $0.isShown && !$0.coordinates.isEmpty }
+            ?? entries.first { !$0.isHexGrid && !$0.coordinates.isEmpty }
+            ?? entries.first { !$0.coordinates.isEmpty }
     }
 
     @MainActor
@@ -97,6 +103,14 @@ public enum MapPinPlacement {
     /// is skipped, and a diagonal that would leave the entry starts again one step further
     /// right, so many pins stay inside the room. When the room has no free spot left a pin takes
     /// the last candidate rather than being dropped.
+    @MainActor
+    /// The pins placed into the room `entryId` of `model`, around the pins already standing on
+    /// the map: without them every added pin landed on the first one. See CODE_AUDIT_30 §5.43.
+    static func cascade(pins: [MapPinModel], into entryId: UUID, of model: MapModel) -> [MapPinModel] {
+        let occupied = model.mapPins.map(\.location).filter { $0 != .zero }
+        return cascade(pins: pins, in: model[entryId], pinScale: model.pinScale, occupied: occupied)
+    }
+
     static func cascade(
         pins: [MapPinModel],
         in entry: MapEntryModel,

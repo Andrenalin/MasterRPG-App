@@ -42,7 +42,8 @@ struct GameControllerTests {
         let reusedEntryDice = try #require(sut.focusDice(for: characterId))
         #expect(reusedEntryDice == firstEntryDice)
 
-        sut.resetGameDiceId(entryId: entryId)
+        // The controller's test-only wrapper is gone (CODE_AUDIT_30 §9.1); the model clears it.
+        sut.gameDiceModel.resetGameDiceId(entryId: entryId)
         let resetEntryDice = try #require(sut.focusDice(for: characterId))
         #expect(resetEntryDice != firstEntryDice)
 

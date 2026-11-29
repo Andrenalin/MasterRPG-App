@@ -210,7 +210,8 @@ extension DiceModel {
     }
     
     func applyResult(text: String) {
-        let diceResult = text.split(separator: "|")
+        // Empty places are dice without a result (a single toss). See CODE_AUDIT_30 §5.17.
+        let diceResult = text.split(separator: "|", omittingEmptySubsequences: false)
         guard diceResult.count == dice.count else { return }
         for index in 0 ..< dice.count {
             let dieResult = diceResult[index]

@@ -123,6 +123,18 @@ struct FoundryVTTDecoder {
     }
 }
 
+extension FoundryVTTDecoder {
+    static func manifestKind(forPath path: String) -> FoundryVTTPackageKind? {
+        let names: [(String, FoundryVTTPackageKind)] = [
+            ("system.json", .system), ("module.json", .module), ("world.json", .world),
+        ]
+        // The whole file name: a suffix match took `underworld.json` or `mymodule.json` for a
+        // manifest. See CODE_AUDIT_30 §5.38.
+        let fileName = (path as NSString).lastPathComponent.lowercased()
+        return names.first(where: { fileName == $0.0 })?.1
+    }
+}
+
 private extension FoundryVTTDecoder {
     struct ManifestSelection {
         let path: String
@@ -134,8 +146,10 @@ private extension FoundryVTTDecoder {
         let names: [(String, FoundryVTTPackageKind)] = [
             ("system.json", .system), ("module.json", .module), ("world.json", .world),
         ]
+        // The whole file name, as `manifestKind`. See CODE_AUDIT_30 §5.38.
         if let selected = source.selectedPath,
-           let pair = names.first(where: { selected.lowercased().hasSuffix($0.0) }) {
+           let kind = FoundryVTTDecoder.manifestKind(forPath: selected),
+           let pair = names.first(where: { $0.1 == kind }) {
             return ManifestSelection(path: selected, filename: pair.0, kind: pair.1)
         }
         let candidates = source.paths.compactMap { path -> ManifestSelection? in
@@ -355,6 +369,9 @@ private extension FoundryVTTDecoder {
                     declaredType: .inferred(fromCollectionName: name),
                     rawData: nil
                 ))
+                // Bounded like the declared and LevelDB collections: the file listing only
+                // caps the document count. See CODE_AUDIT_30 §6.3.
+                try checkSpecCount(specs.count)
             }
         }
         var seen = Set<String>()

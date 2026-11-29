@@ -75,9 +75,11 @@ import GeneratorRPG
 public extension PhotoRootModel {
     /// The photo of `id` as a bounded, upright image for the Apple Intelligence analysis, or `nil`
     /// when it is not downloaded or cannot be decoded.
+    /// The single analysis of one photo the user opened downloads an evicted photo; only the
+    /// batch skips placeholders. See CODE_AUDIT_30 §5.47.
     @MainActor
     func fetchPhotoAnalysisImage(for id: UUID) async -> CGImage? {
-        await itemController.analysisImage(for: id)
+        await itemController.analysisImage(for: id, downloadsPlaceholder: true)
     }
 }
 
@@ -85,13 +87,22 @@ extension ItemController {
     /// The photo of `id` as a bounded, upright image for the Apple Intelligence analysis, or `nil`
     /// when it is not downloaded or cannot be decoded. Used by the single photo analysis and the
     /// batch "Extract Information".
+    /// - Parameter downloadsPlaceholder: `true` for the single analysis, which downloads an
+    ///   evicted photo; the batch passes `false`. See CODE_AUDIT_30 §5.47.
     @MainActor
-    func analysisImage(for id: UUID) async -> CGImage? {
+    func analysisImage(for id: UUID, downloadsPlaceholder: Bool = false) async -> CGImage? {
         guard let item = await item(for: id), let fileUrl = item.fileUrl,
               let fileUrlDataController else { return nil }
         // A dataless iCloud placeholder is skipped, not downloaded: a batch extraction over many
         // photos must not fetch the whole selection. See CODE_AUDIT_29 §5.23.
-        guard await fileUrlDataController.isAvailableWithoutDownloading(fileUrl) else { return nil }
+        if await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
+            guard downloadsPlaceholder else { return nil }
+            do {
+                try await fileUrlDataController.download(fileUrl: fileUrl)
+            } catch {
+                return nil
+            }
+        }
         return await fileUrlDataController.resolvedImage(
             for: fileUrl,
             decodeData: { PhotoAnalysisImage.decode(data: $0) },

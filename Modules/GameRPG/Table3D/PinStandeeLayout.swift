@@ -15,8 +15,9 @@ struct PinStandeeLayout: Equatable {
     static let bottomY: Float = 0.004
     /// Local Y of the lying (dead) standee, above the disc and below the death-mark bars.
     static let fallenY: Float = 0.0046
-    /// Collision height of a token without a standee (and of a fallen one).
-    static let flatCollisionHeight: Float = 0.02
+    /// Collision height of a token without a standee (and of a fallen one): the pin's hit box
+    /// when it is built, defined once. See CODE_AUDIT_30 §9.2.
+    static let flatCollisionHeight: Float = GameMetrics.Pin.collisionHeight
 
     let width: Float
     let height: Float

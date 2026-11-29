@@ -99,7 +99,7 @@ extension GameTableModel {
         }
         currentMapId = currentItemId
 
-        if mapChanged || photoChanged || currentMapImage == nil {
+        if mapChanged || photoChanged || (currentMapImage == nil && !showsPhotoLessBoard(for: mapModel)) {
             await loadMapPhoto(mapModel: mapModel)
         } else {
             await replaceFogOfWarTask().value
@@ -159,6 +159,14 @@ extension GameTableModel {
         return task
     }
 
+    /// Whether the board already shows `mapModel` without a photo: an empty board for exactly
+    /// these rooms. A photo-less map then has nothing to load; it went through `loadMapPhoto`
+    /// (and cleared the board) on every update. See CODE_AUDIT_30 §7.9.
+    private func showsPhotoLessBoard(for mapModel: MapModel) -> Bool {
+        mapModel.photoId == nil && currentPhotoId == nil && currentMapImage == nil
+            && fogSignature == Self.renderSignature(of: mapModel, degrees: 0, isGameMaster: renderIsGameMaster)
+    }
+
     /// Rebuilds fog only when a value that affects the rendered board changed. Checks cancellation
     /// after every suspension point so a recomposite superseded by a newer one can't apply its
     /// now-stale result on top.
@@ -181,6 +189,7 @@ extension GameTableModel {
         }
         guard let mapImage = currentMapImage,
               currentPhotoId == mapModel.photoId else {
+            guard !showsPhotoLessBoard(for: mapModel) else { return }
             await loadMapPhoto(mapModel: mapModel)
             return
         }

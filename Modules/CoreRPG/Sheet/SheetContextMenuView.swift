@@ -182,7 +182,7 @@ private struct SheetContextMenuMoveUpButton: View {
                 Image(systemName: "arrow.up")
             }
         }
-        .disabled(parentModel.entries.first?.id == entryModel.id)
+        .disabled(!rootModel.canMoveEntry(entryModel, in: parentModel, up: true))
         .keyboardShortcutAll(.upArrow, modifiers: [.command, .option])
     }
 }
@@ -204,7 +204,7 @@ private struct SheetContextMenuMoveDownButton: View {
                 Image(systemName: "arrow.down")
             }
         }
-        .disabled(parentModel.entries.last?.id == entryModel.id)
+        .disabled(!rootModel.canMoveEntry(entryModel, in: parentModel, up: false))
         .keyboardShortcutAll(.downArrow, modifiers: [.command, .option])
     }
 }

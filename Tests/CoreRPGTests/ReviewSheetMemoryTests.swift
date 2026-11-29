@@ -177,9 +177,9 @@ struct ReviewSheetMemoryTests {
 
         // When
         let identities = SingleReviewDecision.allCases.map {
-            SheetReviewVersionID(itemId: itemId, entryID: entryId, decision: $0)
+            SheetReviewVersionId(itemId: itemId, entryId: entryId, decision: $0)
         }
-        let repeated = SheetReviewVersionID(itemId: itemId, entryID: entryId, decision: .merge)
+        let repeated = SheetReviewVersionId(itemId: itemId, entryId: entryId, decision: .merge)
 
         // Then
         #expect(Set(identities).count == SingleReviewDecision.allCases.count)

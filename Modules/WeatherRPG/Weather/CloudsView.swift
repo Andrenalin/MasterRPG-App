@@ -5,6 +5,7 @@
 //  Created by Paul Hudson on 12/11/2021.
 //
 
+import CoreRPG
 import SwiftUI
 
 struct CloudsView: View {
@@ -43,7 +44,9 @@ struct CloudsView: View {
                 // Using colorMultiply on symbols instead (see line 45).
 
                 for cloud in cloudGroup.clouds {
-                    guard let cloudImage = context.resolveSymbol(id: "cloud\(cloud.imageNumber)") else {
+                    // Tagged by number: building a string per cloud ran on every frame.
+                    // See CODE_AUDIT_30 §7.8.
+                    guard let cloudImage = context.resolveSymbol(id: cloud.imageNumber) else {
                         continue
                     }
 
@@ -56,7 +59,7 @@ struct CloudsView: View {
                 ForEach(0..<CloudGroup.cloudImageCount, id: \.self) {
                     Image.bundleImage(name: "cloud\($0)")
                         .colorMultiply(topTint.interpolated(to: bottomTint, amount: 0.3))
-                        .tag("cloud\($0)")
+                        .tag($0)
                 }
             }
 

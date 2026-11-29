@@ -22,6 +22,21 @@ final class TableGenerationSessionStore {
         sessions[model.id] = nil
     }
 
+    /// The value a player's roll picks the entry with: the sum of a roll that has one (also a
+    /// sum of 0 or below, which a modifier can give), the first face of a fumble, which carries
+    /// no sum. Taking the first face whenever the sum was not positive picked a wrong entry.
+    /// See CODE_AUDIT_30 §5.20.
+    nonisolated static func rollValue(of diceResult: DiceResultModel) -> Int? {
+        switch diceResult.result {
+        case .rolled, .coup:
+            return diceResult.sum
+        case .fumble, .notRolled:
+            return diceResult.values.split(whereSeparator: { !$0.isNumber })
+                .compactMap { Int($0) }
+                .first
+        }
+    }
+
     /// Whether a dice result may be applied to an occurrence: only while it waits for a player's
     /// roll, and, when the roll was handed to one player, only from that player. Any other roll
     /// that carries the occurrence's category (a stale roll, another player, the table rolled
@@ -55,12 +70,7 @@ final class TableGenerationSessionStore {
             return false
         }
 
-        let result = diceResult.sum > 0
-            ? diceResult.sum
-            : diceResult.values.split(whereSeparator: { !$0.isNumber })
-                .compactMap { Int($0) }
-                .first
-        guard let result else {
+        guard let result = Self.rollValue(of: diceResult) else {
             model.errorMessage = String(
                 localized: "The player dice result could not be read.",
                 bundle: .module

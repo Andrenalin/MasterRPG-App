@@ -98,7 +98,9 @@ struct ViewerRootView: View {
             guard model.url != nil else {
 #if !os(tvOS)
                 searchModel.pdfDoc = nil
-                searchModel.pdfUnavailable = false
+                // No file is no load in progress: the spinner turned forever.
+                // See CODE_AUDIT_30 §5.47.
+                searchModel.pdfUnavailable = true
 #endif
                 searchModel.pdfId = model.id
                 searchModel.pdfVersion = version

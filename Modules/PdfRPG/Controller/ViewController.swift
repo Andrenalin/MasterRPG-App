@@ -40,11 +40,13 @@ extension ViewController {
                 itemController: itemController,
                 editController: editController,
                 loadDocument: { itemId in
-                    await itemController.pdfDocument(for: itemId)
+                    // An evicted PDF is skipped, not downloaded. See CODE_AUDIT_30 §7.4.
+                    await itemController.pdfDocument(for: itemId, downloadsPlaceholder: false)
                 },
                 addBookmarks: { sections, itemId, document in
-                    editController.addExtractedBookmarks(sections, to: itemId) { position in
-                        position > 0 ? document.page(at: position - 1)?.label : nil
+                    // One page check for both extractions. See CODE_AUDIT_30 §5.35.
+                    editController.addExtractedBookmarks(sections, to: itemId, pageCount: document.pageCount) { position in
+                        PdfPageNumber.pageIndex(for: position, pageCount: document.pageCount).flatMap { document.page(at: $0)?.label }
                     }
                 }
             )

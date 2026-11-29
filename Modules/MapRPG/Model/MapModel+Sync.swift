@@ -37,7 +37,9 @@ extension MapModel: nonisolated ItemLinkRegistrable {
         let newPinIds = Set(mapPins.compactMap(\.photoId))
 
         if oldPinIds != newPinIds {
-            let modelSource = ItemRowModel(itemId: id, typeId: .value)
+            // The map links the photo: registered as a `.value` item, "Used by" never listed the
+            // map and repair never found the pin photo. See CODE_AUDIT_30 §5.41.
+            let modelSource = ItemRowModel(itemId: id, typeId: .map)
             let addedPhotos = newPinIds.subtracting(oldPinIds)
             let removedPhotos = oldPinIds.subtracting(newPinIds)
             addedPhotos.forEach {

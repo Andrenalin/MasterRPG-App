@@ -59,7 +59,7 @@ struct GameStatisticsController: Sendable {
             outcome: outcome,
             quantity: 1,
             numericValue: Double(diceResult?.sum ?? 0),
-            resultValues: diceResult?.values ?? "",
+            resultValues: diceResult?.displayValues ?? "",
             checked: diceResult?.checked ?? false,
             payloadByteCount: Int64(model.data.data?.count ?? 0),
             messageCounter: Int64(model.counter),

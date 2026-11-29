@@ -65,7 +65,9 @@ extension FoundryMappingState {
         warnings: [String] = []
     ) where Model: ItemDataAccessible & Observable {
         var model = model
-        model.name = sanitizedFoundryText(model.name)
+        // Every item name is inert text, not only Rule names: a name renders through markdown.
+        // See CODE_AUDIT_30 §6.1.
+        model.name = inertText(model.name)
         let key = DestinationKey(module: module, id: model.id)
         recordMapping(sourceId: sourceId, module: module, itemId: model.id)
         guard emittedItems.insert(key).inserted else { return }

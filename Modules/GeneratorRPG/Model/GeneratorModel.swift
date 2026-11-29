@@ -173,6 +173,8 @@ extension GeneratorModel: nonisolated ItemDataAccessible {
     }
     
     public func filter(filter: String, includeEntries: Bool) -> Bool {
+        // The entries are folder members (`ChildEntryModel`) without text of their own, so they
+        // have nothing to match. See CODE_AUDIT_30 §5.47 (no change needed).
         (filter.isEmpty || name.localizedStandardContains(filter) || description.localizedStandardContains(filter))
     }
     

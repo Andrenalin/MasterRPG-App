@@ -19,8 +19,8 @@ public final class AppSettingsModel: Sendable {
         self.defaults = nil
         firstLaunch = previewValues.firstLaunch
         appColorScheme = previewValues.appColorScheme
-        appThemeID = previewValues.appThemeID
-        recentThemeIDs = [previewValues.appThemeID]
+        appThemeId = previewValues.appThemeId
+        recentThemeIds = [previewValues.appThemeId]
         autoShowMasterMainTab = previewValues.autoShowMasterMainTab
         autoShowPlayerMainTab = previewValues.autoShowPlayerMainTab
         masterMainTabDisplayMode = previewValues.masterMainTabDisplayMode
@@ -72,15 +72,15 @@ public final class AppSettingsModel: Sendable {
         }
     }
 
-    public var appThemeID: AppThemeID = .standard {
+    public var appThemeId: AppThemeId = .standard {
         didSet {
-            guard oldValue != appThemeID else { return }
-            defaults?.set(appThemeID.rawValue, forKey: AppSettingsModel.appThemeIDKey)
-            recordRecentTheme(appThemeID)
+            guard oldValue != appThemeId else { return }
+            defaults?.set(appThemeId.rawValue, forKey: AppSettingsModel.appThemeIdKey)
+            recordRecentTheme(appThemeId)
         }
     }
 
-    public private(set) var recentThemeIDs: [AppThemeID] = []
+    public private(set) var recentThemeIds: [AppThemeId] = []
     
     public var autoShowMasterMainTab: Bool = true {
         didSet {
@@ -207,11 +207,11 @@ public final class AppSettingsModel: Sendable {
     private func initSettings(from defaults: UserDefaults) {
         firstLaunch = defaults.value(forKey: AppSettingsModel.firstLaunchKey) as? Bool ?? true
         appColorScheme = AppColorScheme(rawValue: defaults.integer(forKey: AppSettingsModel.appColorSchemeKey)) ?? .system
-        recentThemeIDs = defaults.stringArray(forKey: AppSettingsModel.recentThemeIDsKey)?
-            .compactMap(AppThemeID.init(rawValue:)) ?? []
-        appThemeID = defaults.string(forKey: AppSettingsModel.appThemeIDKey)
-            .flatMap(AppThemeID.init(rawValue:)) ?? .standard
-        recordRecentTheme(appThemeID)
+        recentThemeIds = defaults.stringArray(forKey: AppSettingsModel.recentThemeIdsKey)?
+            .compactMap(AppThemeId.init(rawValue:)) ?? []
+        appThemeId = defaults.string(forKey: AppSettingsModel.appThemeIdKey)
+            .flatMap(AppThemeId.init(rawValue:)) ?? .standard
+        recordRecentTheme(appThemeId)
         
         autoShowMasterMainTab = defaults.value(forKey: AppSettingsModel.autoShowMasterMainTabKey) as? Bool ?? true
         autoShowPlayerMainTab = defaults.value(forKey: AppSettingsModel.autoShowPlayerMainTabKey) as? Bool ?? true
@@ -237,7 +237,7 @@ public final class AppSettingsModel: Sendable {
     public static func previewFixture(
         firstLaunch: Bool = false,
         appColorScheme: AppColorScheme = .system,
-        appThemeID: AppThemeID = .standard,
+        appThemeId: AppThemeId = .standard,
         showGameDice: Bool = true,
         showGamePlayerDice: Bool = true,
         useCloudKit: Bool = false
@@ -246,7 +246,7 @@ public final class AppSettingsModel: Sendable {
             previewValues: PreviewValues(
                 firstLaunch: firstLaunch,
                 appColorScheme: appColorScheme,
-                appThemeID: appThemeID,
+                appThemeId: appThemeId,
                 showGameDice: showGameDice,
                 showGamePlayerDice: showGamePlayerDice,
                 useCloudKit: useCloudKit
@@ -257,7 +257,7 @@ public final class AppSettingsModel: Sendable {
     private struct PreviewValues {
         var firstLaunch = false
         var appColorScheme: AppColorScheme = .system
-        var appThemeID: AppThemeID = .standard
+        var appThemeId: AppThemeId = .standard
         var autoShowMasterMainTab = true
         var autoShowPlayerMainTab = true
         var masterMainTabDisplayMode = 0
@@ -276,8 +276,9 @@ public final class AppSettingsModel: Sendable {
     /// installed device. See CODE_AUDIT_21 §9.9.
     private static let firstLaunchKey = "FirstLunchMasterRPG"
     private static let appColorSchemeKey = "appColorScheme"
-    private static let appThemeIDKey = "appThemeID"
-    private static let recentThemeIDsKey = "recentThemeIDs"
+    // The stored keys keep their original spelling, so saved settings are still found.
+    private static let appThemeIdKey = "appThemeID"
+    private static let recentThemeIdsKey = "recentThemeIDs"
     private static let autoShowMasterMainTabKey = "autoShowMasterMainTab"
     private static let autoShowPlayerMainTabKey = "autoShowPlayerMainTab"
     private static let masterMainTabDisplayModeKey = "masterMainTabDisplayMode"
@@ -293,10 +294,10 @@ public final class AppSettingsModel: Sendable {
 
     private static let useCloudKitKey = "MasterRPGuseCloudKit"
 
-    private func recordRecentTheme(_ themeID: AppThemeID) {
-        let updatedThemes = [themeID] + recentThemeIDs.filter { $0 != themeID }
-        recentThemeIDs = Array(updatedThemes.prefix(3))
-        defaults?.set(recentThemeIDs.map(\.rawValue), forKey: AppSettingsModel.recentThemeIDsKey)
+    private func recordRecentTheme(_ themeId: AppThemeId) {
+        let updatedThemes = [themeId] + recentThemeIds.filter { $0 != themeId }
+        recentThemeIds = Array(updatedThemes.prefix(3))
+        defaults?.set(recentThemeIds.map(\.rawValue), forKey: AppSettingsModel.recentThemeIdsKey)
     }
 }
 

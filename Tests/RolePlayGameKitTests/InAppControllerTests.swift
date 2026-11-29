@@ -12,14 +12,14 @@ import Testing
 
 @MainActor
 private final class SupporterEntitlementFixture {
-    var productIDs: Set<Product.ID> = []
+    var productIds: Set<Product.ID> = []
     var fetchCount = 0
     var syncCount = 0
 
-    func fetchProductIDs() async -> Set<Product.ID> {
+    func fetchProductIds() async -> Set<Product.ID> {
         fetchCount += 1
         await Task.yield()
-        return productIDs
+        return productIds
     }
 
     func synchronize() async throws {
@@ -43,11 +43,11 @@ struct InAppControllerTests {
     @Test("Preparation is single-flight across windows")
     func preparationIsSingleFlight() async {
         let fixture = SupporterEntitlementFixture()
-        fixture.productIDs = [SupporterProduct.silver.rawValue]
+        fixture.productIds = [SupporterProduct.silver.rawValue]
         let model = InAppModel()
         let controller = InAppController(
             model: model,
-            entitlementProductIDs: fixture.fetchProductIDs
+            entitlementProductIds: fixture.fetchProductIds
         )
 
         async let first: Void = controller.prepare()
@@ -64,11 +64,11 @@ struct InAppControllerTests {
     @Test("Restore is single-flight and refreshes the entitlement")
     func restoreIsSingleFlight() async {
         let fixture = SupporterEntitlementFixture()
-        fixture.productIDs = [SupporterProduct.gold.rawValue]
+        fixture.productIds = [SupporterProduct.gold.rawValue]
         let model = InAppModel()
         let controller = InAppController(
             model: model,
-            entitlementProductIDs: fixture.fetchProductIDs,
+            entitlementProductIds: fixture.fetchProductIds,
             synchronizeStore: fixture.synchronize
         )
 
@@ -103,21 +103,21 @@ struct InAppControllerTests {
         let model = InAppModel()
         let controller = InAppController(
             model: model,
-            entitlementProductIDs: fixture.fetchProductIDs
+            entitlementProductIds: fixture.fetchProductIds
         )
 
-        fixture.productIDs = [SupporterProduct.bronze.rawValue]
+        fixture.productIds = [SupporterProduct.bronze.rawValue]
         await controller.fetchActiveTransactions()
         #expect(model.supporterTier == .bronze)
 
-        fixture.productIDs = [
+        fixture.productIds = [
             SupporterProduct.bronze.rawValue,
             SupporterProduct.gold.rawValue,
         ]
         await controller.fetchActiveTransactions()
         #expect(model.supporterTier == .gold)
 
-        fixture.productIDs = [SupporterProduct.bronze.rawValue]
+        fixture.productIds = [SupporterProduct.bronze.rawValue]
         await controller.fetchActiveTransactions()
         #expect(model.supporterTier == .bronze)
     }
@@ -135,7 +135,7 @@ struct InAppControllerTests {
             from: data
         )
 
-        #expect(Set(configuration.products.map(\.productID)) == Set(SupporterProduct.productIDs))
+        #expect(Set(configuration.products.map(\.productID)) == Set(SupporterProduct.productIds))
         #expect(configuration.products.allSatisfy { $0.type == "NonConsumable" })
     }
 }

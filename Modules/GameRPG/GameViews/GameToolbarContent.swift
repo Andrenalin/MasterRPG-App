@@ -44,8 +44,7 @@ struct GameToolbarContent: ToolbarContent {
             if role == .master,
                root.mapRoot.mapGameControllable.battleRoundModel.isRunning {
                 BattleRoundCounterView(
-                    model: root.mapRoot.mapGameControllable.battleRoundModel,
-                    style: .compact
+                    model: root.mapRoot.mapGameControllable.battleRoundModel
                 )
                 .allowsHitTesting(false)
             }

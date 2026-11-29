@@ -281,14 +281,23 @@ extension WeatherModel: nonisolated ItemDataAccessible {
     /// by a device that kept its old value. See CODE_AUDIT_28 §5.8.
     @MainActor func hasDifferentWeather(than other: WeatherModel) -> Bool {
         photoId != other.photoId
-            || time != other.time
             || cloudThickness != other.cloudThickness
             || stormType != other.stormType
-            || rainAngle != other.rainAngle
-            || rainIntensity != other.rainIntensity
-            || lightningFrequency != other.lightningFrequency
-            || lightningMaxBolts != other.lightningMaxBolts
-            || lightningForkProbability != other.lightningForkProbability
+            || hasDifferentStoredValues(than: other)
+    }
+
+    /// Whether a slider value differs as the store keeps it (Float): a weather and its copy
+    /// reloaded from the store are the same weather. See CODE_AUDIT_30 §5.19.
+    @MainActor func hasDifferentStoredValues(than other: WeatherModel) -> Bool {
+        let values: [(Double, Double)] = [
+            (time, other.time),
+            (rainAngle, other.rainAngle),
+            (rainIntensity, other.rainIntensity),
+            (lightningFrequency, other.lightningFrequency),
+            (lightningMaxBolts, other.lightningMaxBolts),
+            (lightningForkProbability, other.lightningForkProbability)
+        ]
+        return values.contains { WeatherLimits.stored($0.0) != WeatherLimits.stored($0.1) }
     }
 
     @MainActor public func replace(with model: WeatherModel) -> Bool {

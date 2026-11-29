@@ -132,6 +132,10 @@ extension GameController {
     func rollDie(_ dieId: UUID, of diceId: UUID, networkActions: NetworkActions?) -> Int? {
         guard gameModel.itemData[diceId] is DiceModel,
               let die = gameItem(for: diceId).dice.first(where: { $0.id == dieId }) else { return nil }
+        // A single tossed die is the whole result: the other dice's earlier results were summed
+        // into it. See CODE_AUDIT_30 §5.17.
+        let item = gameItem(for: diceId)
+        item.setRolledDice(item.dice.map { $0.id == dieId ? $0 : $0.resetResults() })
         roll(die: die.resetResults(), for: diceId, playsSound: false)
         shareRoll(of: diceId, networkActions: networkActions)
         return gameItem(for: diceId).dice.first(where: { $0.id == dieId })?.result.last

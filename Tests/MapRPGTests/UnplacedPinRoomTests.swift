@@ -20,11 +20,14 @@ struct UnplacedPinRoomTests {
         return (MapModel(id: UUID(), name: "Dungeon", entries: [first, second], mapPins: [pin]), first, second, pin)
     }
 
-    @Test("An unplaced pin in a hidden first room is not sent to players")
-    func hiddenFirstRoomHidesUnplacedPin() {
+    // Since CODE_AUDIT_29 §5.15 the pin is drawn in the default room, which prefers a revealed
+    // one: with the first room hidden it stands in the revealed second room. CODE_AUDIT_30 §5.3.
+    @Test("An unplaced pin is drawn in the revealed room when the first room is hidden, and sent")
+    func hiddenFirstRoomDrawsUnplacedPinInRevealedRoom() {
         let fixture = map(firstRoomShown: false)
 
-        #expect(!fixture.map.isPinVisibleToPlayers(fixture.pin))
+        #expect(fixture.map.isPinVisibleToPlayers(fixture.pin))
+        #expect(fixture.map.isPin(fixture.pin, in: fixture.second))
     }
 
     @Test("An unplaced pin in a revealed first room is sent")

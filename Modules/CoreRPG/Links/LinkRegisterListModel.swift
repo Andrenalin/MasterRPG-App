@@ -141,7 +141,12 @@ public final class LinkRegisterListModel: Sendable {
     /// The persisted rows could not be fetched, so the register is not what is stored. Nothing is
     /// saved or deleted from it until a fetch succeeds. See CODE_AUDIT_23 §5.12.
     var hydrationFailed = false
-    
+    /// How many fetches of the stored rows are running.
+    var runningHydrations = 0
+    /// Links removed while a fetch was running. Its batch does not append them again.
+    /// See CODE_AUDIT_30 §3.5.
+    var removedDuringHydration: [LinkRegisterModel] = []
+
     /// The registered occurrences per destination item, so `append` checks for a duplicate in
     /// constant time instead of scanning a destination's whole list. Kept in step with `items`
     /// by every mutation below. See CODE_AUDIT_26 §7.29.

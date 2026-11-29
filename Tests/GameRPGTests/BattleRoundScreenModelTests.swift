@@ -335,6 +335,10 @@ struct BattleScreenFixture {
         )
         root.mapRoot.gameController.setGame(item: map, itemId: map.id)
         try #require(root.mapRoot.gameController.startBattle(itemId: map.id))
+        // The setting is read from the shared defaults when the root is made, and parallel
+        // tests turn it on: the moves follow the visible list (CODE_AUDIT_30 §5.31), so each
+        // fixture starts from "show every attacker". Tests that hide set it themselves.
+        root.mapRoot.mapGameControllable.battleRoundSettings.hidesHiddenAttackers = false
 
         let model = root.battleRoundController.model
         return BattleScreenFixture(

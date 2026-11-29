@@ -34,17 +34,10 @@ extension PlayerNetworkController {
 
     func checkForRemoval() async {
         guard networkModel.model != nil else { return }
-        // Re-arm `withObservationTracking` before processing the current
-        // batch, not after. `onChange` fires once and must be re-registered
-        // before the next mutation to be seen at all; the async teardown
-        // below (`removedConnection` → `lostConnection` → several actor hops
-        // and `stop()`'s own connection teardown) can take long enough that a
-        // second Bonjour-removal change lands while still in flight — arming
-        // late meant that change was missed until some later, unrelated
-        // mutation happened to re-trigger observation. A second
-        // `checkForRemoval()` scheduled by that re-registration racing this
-        // one's own loop is safe: `lostConnection(for:)` is already
-        // idempotent via `markLostIfCurrent`. See CODE_AUDIT_Reconnect §3.5.
+        // Called by the `Observations` loop above for every change, so nothing is re-armed
+        // here. A removal that lands while this batch is torn down comes in as the next
+        // change; `lostConnection(for:)` is idempotent via `markLostIfCurrent`.
+        // See CODE_AUDIT_30 §9.3 (the comment described the old `withObservationTracking`).
         let removedGames = browserManager.takeRemoved()
         for game in removedGames {
             let endpoint = browserManager.nwEndpoint(for: game)

@@ -65,15 +65,46 @@ public extension AKImage {
             }
         }
         
-        let rect = CGRect(origin: .zero, size: targetSize)
-        let newImage = NSImage(size: rect.size)
-        newImage.lockFocus()
-        let ctx = NSGraphicsContext.current
-        ctx?.imageInterpolation = .high
-        draw(in: rect, from: sourceRect, operation: .copy, fraction: 1)
-        newImage.unlockFocus()
-        
-        return newImage
+        // A bitmap context of its own instead of `lockFocus()`: deprecated, and drawing into the
+        // shared current graphics context is not thread-safe off the main thread, where this
+        // `@concurrent` function runs. 2× pixels, like the Retina backing `lockFocus` made.
+        // See CODE_AUDIT_30 §4.1.
+        let pixelScale: CGFloat = 2
+        var proposedRect = CGRect(origin: .zero, size: size)
+        guard size.width > 0, size.height > 0,
+              let cgImage = cgImage(forProposedRect: &proposedRect, context: nil, hints: nil) else { return nil }
+        var source = cgImage
+        if sourceRect != .zero {
+            // `sourceRect` is in the image's points with the origin at the bottom left; a
+            // `CGImage` crops in pixels from the top left.
+            let scaleX = CGFloat(cgImage.width) / size.width
+            let scaleY = CGFloat(cgImage.height) / size.height
+            let cropRect = CGRect(
+                x: sourceRect.minX * scaleX,
+                y: (size.height - sourceRect.maxY) * scaleY,
+                width: sourceRect.width * scaleX,
+                height: sourceRect.height * scaleY
+            ).integral
+            guard let cropped = cgImage.cropping(to: cropRect) else { return nil }
+            source = cropped
+        }
+        let width = Int((targetSize.width * pixelScale).rounded())
+        let height = Int((targetSize.height * pixelScale).rounded())
+        guard width > 0, height > 0,
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let output = context.makeImage() else { return nil }
+        return NSImage(cgImage: output, size: targetSize)
     }
     
     var fixedSize: CGSize {

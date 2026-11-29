@@ -33,13 +33,20 @@ public struct AdventurePartyFacts: Equatable, Sendable {
         characters = Self.firstCharacters(in: prepared)
     }
 
+    /// The first levels `text` names, without looking for a character count: the level search
+    /// reads every adventure and needs only these. See CODE_AUDIT_30 §7.2.
+    public static func levels(inText text: String) -> ClosedRange<Int>? {
+        firstLevels(in: prepared(text))
+    }
+
     /// The level band, "1-4", "5-8", …: the band that holds the middle of the named levels, so
-    /// "levels 3-5" is "1-4" and "levels 4-6" is "5-8".
+    /// "levels 3-5" is "1-4" and "levels 4-6" is "5-8". The top band ends at `maximumLevel`
+    /// ("29-30"), so the tag can be read back. See CODE_AUDIT_30 §5.6.
     public var levelBand: String? {
         guard let levels else { return nil }
         let middle = (levels.lowerBound + levels.upperBound) / 2
         let start = (middle - 1) / Self.bandWidth * Self.bandWidth + 1
-        return "\(start)-\(start + Self.bandWidth - 1)"
+        return "\(start)-\(min(start + Self.bandWidth - 1, Self.maximumLevel))"
     }
 
     /// The levels a tag names: the band the extraction writes ("1-4") or a level phrase ("Level 4",
@@ -47,7 +54,7 @@ public struct AdventurePartyFacts: Equatable, Sendable {
     /// unlike in running text, where "level 2" may be a floor.
     public static func levels(inTag tag: String) -> ClosedRange<Int>? {
         let prepared = prepared(tag)
-        if let band = try? Regex(#"^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$"#),
+        if let band = bandRegex,
            let match = prepared.wholeMatch(of: band),
            let low = number(match.output[1].substring) {
             return levelRange(low, number(match.output[2].substring))
@@ -82,13 +89,30 @@ public struct AdventurePartyFacts: Equatable, Sendable {
     private static func prepared(_ text: String) -> String {
         let dashes: ClosedRange<Character> = "\u{2010}"..."\u{2015}"
         var result = String(text.lowercased().map { dashes.contains($0) || $0 == "\u{2212}" ? "-" : $0 })
-        for (word, digit) in numberWords {
-            if let regex = try? Regex("\\b\(word)\\b") {
-                result = result.replacing(regex, with: "\(digit)")
-            }
+        for (regex, digit) in numberWordRegexes {
+            result = result.replacing(regex, with: "\(digit)")
         }
         return result
     }
+
+    // The patterns are compiled once, not on every call: the level search parses every
+    // adventure, and each parse compiled some thirty regexes. See CODE_AUDIT_30 §7.2.
+    // `nonisolated(unsafe)`: a `Regex` is never mutated after it is built and is `Sendable` for
+    // any `Sendable` output; only `AnyRegexOutput` is not marked so.
+    nonisolated(unsafe) private static let numberWordRegexes: [(Regex<AnyRegexOutput>, Int)] = numberWords.compactMap { word, digit in
+        (try? Regex("\\b\(word)\\b")).map { ($0, digit) }
+    }
+    nonisolated(unsafe) private static let bandRegex = try? Regex(#"^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$"#)
+    /// "level 3", "levels 3-5", "Stufe 1 bis 4", "niveau 5"
+    nonisolated(unsafe) private static let wordFirstLevelRegex = try? Regex("\\b(\(levelWord))\\s*(:)?\\s*(\\d{1,2})\\.?(?:\(rangeSeparator)(\\d{1,2})\\b)?")
+    /// "3rd-level", "1st to 4th level", "3.-5. Stufe", "5th level characters"
+    nonisolated(unsafe) private static let numberFirstLevelRegex = try? Regex("\\b(\\d{1,2})(st|nd|rd|th|\\.)?(?:\(rangeSeparator)(\\d{1,2})(?:st|nd|rd|th|\\.)?)?[\\s-]*(\(levelWord))\\b")
+    /// "3-5 characters", "4 PCs", "für 3 bis 5 Helden"
+    nonisolated(unsafe) private static let countFirstRegex = try? Regex("\\b(\\d{1,2})(?:\(rangeSeparator)(\\d{1,2}))?\\s*(\(characterWord))\\b")
+    /// "a party of 4"
+    nonisolated(unsafe) private static let partyOfRegex = try? Regex("\\b(?:party|group|gruppe|groupe|grupo|gruppo)\\s+(?:of|von|de|di)\\s+(\\d{1,2})(?:\(rangeSeparator)(\\d{1,2}))?\\b")
+    nonisolated(unsafe) private static let levelWordRegex = try? Regex("^(?:\(levelWord))$")
+    nonisolated(unsafe) private static let characterWordRegex = try? Regex("\\b(\(characterWord))\\b")
 
     /// Whole-word number words up to ten. "ein"/"a"/"un" are left out: they are articles far
     /// more often than counts.
@@ -109,10 +133,8 @@ public struct AdventurePartyFacts: Equatable, Sendable {
     /// `requiresContext`: a match needs a range, a colon, an unambiguous word, a "for" before it or
     /// a character noun after it, so "the 2nd level of the tower" is no character level.
     private static func firstLevels(in text: String, requiresContext: Bool = true) -> ClosedRange<Int>? {
-        // "level 3", "levels 3-5", "Stufe 1 bis 4", "niveau 5"
-        let wordFirst = try? Regex("\\b(\(levelWord))\\s*(:)?\\s*(\\d{1,2})\\.?(?:\(rangeSeparator)(\\d{1,2})\\b)?")
-        // "3rd-level", "1st to 4th level", "3.-5. Stufe", "5th level characters"
-        let numberFirst = try? Regex("\\b(\\d{1,2})(st|nd|rd|th|\\.)?(?:\(rangeSeparator)(\\d{1,2})(?:st|nd|rd|th|\\.)?)?[\\s-]*(\(levelWord))\\b")
+        let wordFirst = wordFirstLevelRegex
+        let numberFirst = numberFirstLevelRegex
         var candidates: [(position: String.Index, range: ClosedRange<Int>)] = []
 
         if let wordFirst {
@@ -148,14 +170,13 @@ public struct AdventurePartyFacts: Equatable, Sendable {
     }
 
     private static func firstCharacters(in text: String) -> ClosedRange<Int>? {
-        // "3-5 characters", "4 PCs", "für 3 bis 5 Helden", "a party of 4"
-        guard let countFirst = try? Regex("\\b(\\d{1,2})(?:\(rangeSeparator)(\\d{1,2}))?\\s*(\(characterWord))\\b"),
-              let partyOf = try? Regex("\\b(?:party|group|gruppe|groupe|grupo|gruppo)\\s+(?:of|von|de|di)\\s+(\\d{1,2})(?:\(rangeSeparator)(\\d{1,2}))?\\b")
-        else { return nil }
+        guard let countFirst = countFirstRegex, let partyOf = partyOfRegex else { return nil }
         var candidates: [(position: String.Index, range: ClosedRange<Int>)] = []
         for match in text.matches(of: countFirst) {
             let noun = String(match.output[3].substring ?? "")
-            guard noun != "party", let low = number(match.output[1].substring) else { continue }
+            // "level 1-4 PCs": the numbers are the levels, not a count. See CODE_AUDIT_30 §5.6.
+            guard noun != "party", !hasLevelWordBefore(match.range.lowerBound, in: text),
+                  let low = number(match.output[1].substring) else { continue }
             let high = number(match.output[2].substring)
             let accepted = high != nil || unambiguousCharacterWords.contains(noun)
                 || hasForBefore(match.range.lowerBound, in: text)
@@ -194,15 +215,23 @@ public struct AdventurePartyFacts: Equatable, Sendable {
         lastWord(before: index, in: text).map { ["for", "für", "fur", "pour", "para", "per", "ab", "from", "von"].contains($0) } ?? false
     }
 
+    /// A level word right before the match ("level 1-4 PCs", "Stufe: 3 Helden").
+    private static func hasLevelWordBefore(_ index: String.Index, in text: String) -> Bool {
+        guard let word = lastWord(before: index, in: text),
+              let regex = levelWordRegex else { return false }
+        return word.wholeMatch(of: regex) != nil
+    }
+
     /// A character noun within a few words after the match: "level 3 characters", "Stufe 5 für 4 Spieler".
     private static func hasCharacterWordAfter(_ index: String.Index, in text: String) -> Bool {
         let following = text[index...].prefix(32)
-        guard let regex = try? Regex("\\b(\(characterWord))\\b") else { return false }
+        guard let regex = characterWordRegex else { return false }
         return following.contains(regex)
     }
 
     private static func lastWord(before index: String.Index, in text: String) -> String? {
-        let preceding = text[..<index].suffix(12)
+        // Long enough for the longest level word, "charakterstufen".
+        let preceding = text[..<index].suffix(24)
         return preceding.split { !$0.isLetter }.last.map(String.init)
     }
 }

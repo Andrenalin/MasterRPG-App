@@ -70,9 +70,4 @@ extension GameController {
         gameDiceModel.gameDiceId[key] = newDiceId
         return newDiceId
     }
-
-    @MainActor
-    func resetGameDiceId(entryId: UUID) {
-        gameDiceModel.resetGameDiceId(entryId: entryId)
-    }
 }

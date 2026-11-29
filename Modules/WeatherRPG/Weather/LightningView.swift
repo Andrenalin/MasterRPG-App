@@ -163,13 +163,18 @@ private struct PeriodicStrikeTrigger: View {
     let interval: TimeInterval
     let action: () -> Void
 
+    /// A sleeping task keyed on the interval: `.periodic(from: .now, …)` was a new schedule at
+    /// every body evaluation, so a view redrawn more often than the interval never struck.
+    /// See CODE_AUDIT_30 §5.48.
     var body: some View {
-        TimelineView(.periodic(from: .now, by: interval)) { timeline in
-            Color.clear
-                .onChange(of: timeline.date, initial: false) { _, _ in
+        Color.clear
+            .task(id: interval) {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(interval))
+                    guard !Task.isCancelled else { return }
                     action()
                 }
-        }
+            }
     }
 }
 

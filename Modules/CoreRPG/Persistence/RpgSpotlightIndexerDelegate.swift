@@ -61,7 +61,8 @@ public final class RpgSpotlightIndexerDelegate: NSCoreDataCoreSpotlightDelegate 
     /// Bump when `attributeSet()` changes what the rows carry. The delegate re-donates only the
     /// objects that changed in the persistent history, so rows that are never saved again keep the
     /// attribute set they were first donated with.
-    private static let indexVersion = 2
+    /// 3: every row is donated again with its tags as keywords. See CODE_AUDIT_30 §5.18.
+    private static let indexVersion = 3
     private static let indexVersionKey = "spotlightCoreDataIndexVersion"
 
     /// Starts indexing; first deletes the index once per `indexVersion`, so every row is donated

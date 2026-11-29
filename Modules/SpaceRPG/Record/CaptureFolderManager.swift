@@ -6,7 +6,6 @@ A class that supports the creation, listing, and filename support of a capture f
 */
 
 import CoreRPG
-import Dispatch
 import Foundation
 import os
 
@@ -56,13 +55,7 @@ final class CaptureFolderManager {
 
         var newShots: [ShotFileInfo] = []
 
-        let imgUrls = try FileManager.default
-            .contentsOfDirectory(at: imagesFolder,
-                                 includingPropertiesForKeys: [],
-                                 options: [.skipsHiddenFiles])
-            .filter { $0.isFileURL
-                && $0.lastPathComponent.hasSuffix(CaptureFolderManager.heicImageExtension)
-            }
+        let imgUrls = try await Self.files(in: imagesFolder, withSuffix: CaptureFolderManager.heicImageExtension)
         for imgUrl in imgUrls {
             guard let shotFileInfo = ShotFileInfo(url: imgUrl) else {
                 Logger.scanner3D.error("Can't get shotId from url: \"\(imgUrl)\")")
@@ -75,6 +68,15 @@ final class CaptureFolderManager {
         // Sorts and then makes the final replacement in the published array.
         newShots.sort(by: { $0.id < $1.id })
         shots = newShots
+    }
+
+    /// The listing of a scan's folder (hundreds of photos) runs off the main actor.
+    /// See CODE_AUDIT_30 §3.7.
+    @concurrent
+    nonisolated private static func files(in folder: URL, withSuffix suffix: String) async throws -> [URL] {
+        try FileManager.default
+            .contentsOfDirectory(at: folder, includingPropertiesForKeys: [], options: [.skipsHiddenFiles])
+            .filter { $0.isFileURL && $0.lastPathComponent.hasSuffix(suffix) }
     }
 
     /// Retrieves the image id from of an existing file at a URL.\

@@ -66,10 +66,9 @@ struct DieViewerView: View {
                     resetTask = Task { @MainActor in
                         try? await Task.sleep(for: Self.rotationResetDelay)
                         guard !Task.isCancelled else { return }
-                        var die = gameController.gameItem(for: diceId).die(for: die.id)
-                        die.rotation = 0
+                        // Through the roll's marker-preserving write. See CODE_AUDIT_30 §5.16.
                         withAnimation(Animation.default.reduced(if: reduceMotion)) {
-                            gameController.gameItem(for: diceId).resetDie(die)
+                            gameController.gameItem(for: diceId).resetRotation(of: die.id)
                         }
                     }
                 }

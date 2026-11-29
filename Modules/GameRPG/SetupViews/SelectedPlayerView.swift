@@ -73,7 +73,9 @@ struct SelectedPlayerView: View {
             selection.resetSelection(itemId: root.gameModel.selectedCharacter, entryId: nil)
             updateTipSelection(root.gameModel.selectedCharacter)
         }
-        .onChange(of: playerUUID, initial: true) {
+        // Not `initial`: at mount the selection is still empty, and the initial run wrote that
+        // over the character `.task` restores. See CODE_AUDIT_30 §5.45.
+        .onChange(of: playerUUID) {
             root.gameModel.selectedCharacter <=> selection.itemId
         }
         .onChange(of: selection.itemId) {

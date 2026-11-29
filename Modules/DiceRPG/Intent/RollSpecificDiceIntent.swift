@@ -90,6 +90,9 @@ struct RollDiceAgainIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // Waits for the library as `RollSpecificDiceIntent` does: the card can outlive a
+        // relaunch, and the dice is not loaded yet then. See CODE_AUDIT_30 §5.45.
+        try await requireReadyDatabase()
         try requiredIntentTarget(root.itemController.itemSync(for: dice.id), parameter: $dice, prompt: .localized("Which dice do you want to roll?", bundle: .module))
         root.rollFromIntent(diceId: dice.id)
         return .result()

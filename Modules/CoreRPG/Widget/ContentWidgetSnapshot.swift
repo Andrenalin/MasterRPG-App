@@ -49,6 +49,19 @@ public struct ContentWidgetSnapshot: Codable, Equatable, Sendable {
     /// who does not want names on the Home Screen does not add the widget. See CODE_AUDIT_26 §6.17.
     @MainActor
     public static func publish(module: NetworkModules, from dataModel: ItemDataModel) {
+        publish(module: module, from: dataModel, defaults: UserDefaults.appGroupDefaults) { kind in
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
+    }
+
+    /// `publish(module:from:)` with the store and the timeline reload passed in, for tests.
+    @MainActor
+    static func publish(
+        module: NetworkModules,
+        from dataModel: ItemDataModel,
+        defaults: UserDefaults?,
+        reloadTimelines: (String) -> Void
+    ) {
         let visibleItems = dataModel.items.compactMap { itemId -> ContentWidgetItem? in
             guard let item = dataModel.itemData[itemId] as? any ItemDataAccessible,
                   item.displayState == DisplayStateMask.fullVisible.rawValue,
@@ -61,10 +74,17 @@ public struct ContentWidgetSnapshot: Codable, Equatable, Sendable {
             totalCount: visibleItems.count,
             items: Array(visibleItems.prefix(4))
         )
+        // Every save publishes: an unchanged snapshot is neither written nor reloaded, which
+        // spent the widgets' reload budget for nothing. Compared as values: the plain encoder's
+        // bytes are not stable across encodings. See CODE_AUDIT_30 §7.7.
+        let key = storageKey(for: module)
+        if let stored = defaults?.data(forKey: key),
+           (try? JSONCoding.decoder.decode(Self.self, from: stored)) == snapshot {
+            return
+        }
         guard let data = try? JSONCoding.encoder.encode(snapshot) else { return }
-        UserDefaults.appGroupDefaults?
-            .set(data, forKey: storageKey(for: module))
-        WidgetCenter.shared.reloadTimelines(ofKind: widgetKind(for: module))
+        defaults?.set(data, forKey: key)
+        reloadTimelines(widgetKind(for: module))
     }
 
     public var rootURL: URL? {

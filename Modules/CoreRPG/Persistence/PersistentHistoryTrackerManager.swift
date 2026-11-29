@@ -105,6 +105,13 @@ enum PersistentHistoryTimestamps {
         if let current, current >= timestamp { return nil }
         return timestamp
     }
+
+    /// The position to store after a pass that found nothing to merge: up to the pass's start,
+    /// never rewound. Only the first pass moved it, so without widget or extension writes the
+    /// main app stayed at its first launch and the cleanup never passed it. See CODE_AUDIT_30 §5.22.
+    static func positionAfterEmptyPass(current: Date?, passStart: Date) -> Date? {
+        advanced(current: current, to: passStart)
+    }
 }
 
 private actor PersistentHistoryTimestampUpdater {
@@ -232,6 +239,9 @@ private actor PersistentHistoryProcessor {
     }
 
     private func processPass() async {
+        // Taken before the fetch: a transaction committed during the pass is newer and is
+        // fetched by the next one.
+        let passStart = Date()
         let fromDate = loadDate()
         // The token of the last merged transaction: transactions with the same timestamp as it
         // were skipped or merged twice by the date cursor. The date stays the fallback (first
@@ -260,10 +270,11 @@ private actor PersistentHistoryProcessor {
                 throw error
             }
             if transactions.isEmpty {
-                // Update timestamp to now even when empty, so we don't keep checking from distantPast
-                if fromDate == Date.distantPast {
-                    userDefaults.updateLastHistoryTransactionTimestamp(for: currentActor, to: Date())
-                    Logger.persistentHistory.info("Initialized history timestamp for \(currentActor.rawValue)")
+                // Nothing to merge up to the pass's start: the position moves there, so the
+                // cleanup can pass it. See CODE_AUDIT_30 §5.22.
+                let current = fromDate == Date.distantPast ? nil : fromDate
+                if let advanced = PersistentHistoryTimestamps.positionAfterEmptyPass(current: current, passStart: passStart) {
+                    userDefaults.updateLastHistoryTransactionTimestamp(for: currentActor, to: advanced)
                 }
                 // Don't log when empty - reduces noise
             } else {

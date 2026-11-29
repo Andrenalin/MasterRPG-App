@@ -522,21 +522,4 @@ public extension FileUrlDataController {
             _ = try await ensureRemoteCache(for: fileUrl)
         }
     }
-
-    func duplicate(fileUrl: FileUrl?, for fileId: UUID) async throws -> FileUrl? {
-        CloudKitOperationCounter.shared.recordOperation(function: "FileUrlDataController.duplicate(fileUrl:for:)")
-        
-        do {
-            guard var unconverted = fileUrl, let data = try await loadData(for: unconverted) else { return nil }
-            unconverted.resetData(data)
-            return try await createNewFileUrl(fileId: fileId, unconvertedFileUrl: unconverted, pathExtension: filenameExtension)
-        } catch {
-            let nsError = error as NSError
-            let missingFileCodes = [NSFileNoSuchFileError, NSFileReadNoSuchFileError]
-            guard nsError.domain == NSCocoaErrorDomain && missingFileCodes.contains(nsError.code) else {
-                throw error
-            }
-            return nil
-        }
-    }
 }

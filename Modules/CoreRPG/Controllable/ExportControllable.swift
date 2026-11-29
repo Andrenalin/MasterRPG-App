@@ -3,11 +3,6 @@
 import Foundation
 import os.log
 import Observation
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
 
 /// Who an export is for. A package for the other players of a running game must not carry the game
 /// master's hidden content or the items a room only links to; a Save Game or library export must.
@@ -503,10 +498,11 @@ public extension ExportControllable {
     }
 }
 
-private extension String {
+extension String {
     /// A version of the string safe to use as a single path component, for filenames
-    /// built from user-entered titles (e.g. an adventure name).
-    var sanitizedFileNameComponent: String {
+    /// built from user-entered titles (e.g. an adventure name). Public so a save game's import
+    /// can compare an Adventure's name the way its file name was built. See CODE_AUDIT_30 §8.2.
+    public var sanitizedFileNameComponent: String {
         let invalidCharacters: Set<Character> = ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]
         let cleaned = String(map { invalidCharacters.contains($0) ? " " : $0 })
             .trimmingCharacters(in: .whitespacesAndNewlines)

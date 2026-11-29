@@ -494,47 +494,8 @@ private struct ManagedFileImageCacheController: ImageCacheControllable {
     ) async {}
 }
 
-@Suite("File Duplication Tests")
-struct FileDuplicationTests {
-    
-    @Test("duplicate creates new FileUrl with different fileId")
-    func duplicateCreatesNewFileUrl() async throws {
-        let module = uniqueModuleName()
-        let sut = await FileUrlDataController(moduleFolder: module, fileTypes: [.data], filenameExtension: "test")
-        
-        // Create original file
-        let originalFileId = UUID()
-        let testData = "Original data".data(using: .utf8)!
-        let testUrl = try uniqueRelativeTestURL(prefix: "original")
-        
-        var originalFileUrl = FileUrl(fileId: originalFileId, url: testUrl, location: .newCloud, module: module, relativeUrl: nil)
-        originalFileUrl.resetData(testData)
-        
-        let created = try await sut.createNewFileUrl(fileId: originalFileId, unconvertedFileUrl: originalFileUrl, pathExtension: "test")
-        
-        // Duplicate it
-        let newFileId = UUID()
-        let duplicated = try await sut.duplicate(fileUrl: created, for: newFileId)
-        
-        #expect(duplicated != nil)
-        #expect(duplicated?.fileId == newFileId)
-        #expect(duplicated?.fileId != originalFileId)
-    }
-    
-    @Test("duplicate returns nil when original has no data")
-    func duplicateReturnsNilWhenNoData() async throws {
-        let module = uniqueModuleName()
-        let sut = await FileUrlDataController(moduleFolder: module, fileTypes: [.data], filenameExtension: "test")
-        
-        // Create a FileUrl without data (file doesn't exist)
-        let fileUrl = FileUrl(fileId: UUID(), url: try uniqueRelativeTestURL(prefix: "nonexistent"), location: .newCloud, module: module, relativeUrl: nil)
-        
-        // duplicate should return nil because there's no data to load
-        let duplicated = try await sut.duplicate(fileUrl: fileUrl, for: UUID())
-        
-        #expect(duplicated == nil, "Should return nil when file doesn't exist and has no data")
-    }
-}
+// The "File Duplication Tests" went with `duplicate(fileUrl:for:)`, which only they called.
+// See CODE_AUDIT_30 §9.1.
 
 @Suite("File Deletion Tests")
 struct FileDeletionTests {

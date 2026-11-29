@@ -73,7 +73,12 @@ public final class LinkReplaceController: Sendable {
         }
 
         return zip(numbered, ranges).map { link, range in
-            LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, command: link.command, range: range ?? text.startIndex..<text.endIndex)
+            // After a repair the text holds the renumbered markdown.
+            let written = repairs ? link.markDown : link.original
+            if let range {
+                return LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, originalMarkDown: String(text[range]), command: link.command, range: range)
+            }
+            return LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, originalMarkDown: written, command: link.command, range: text.startIndex..<text.endIndex)
         }
     }
 
@@ -115,7 +120,11 @@ struct MarkDownOccurrences {
         if let cached = ranges[markDown] {
             occurrences = cached
         } else {
-            occurrences = text.ranges(of: markDown)
+            // The markdown is rebuilt with an upper-case id: a link written with a lower-case
+            // id (or another label case) is found by its address instead of falling back to
+            // the whole text. See CODE_AUDIT_30 §5.15.
+            let exact = text.ranges(of: markDown)
+            occurrences = exact.isEmpty ? text.linkRanges(likeMarkdown: markDown) : exact
             ranges[markDown] = occurrences
         }
         let index = handedOut[markDown, default: 0]

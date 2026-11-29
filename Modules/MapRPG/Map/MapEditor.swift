@@ -319,21 +319,25 @@ private extension MapEditor {
             let characters = dropPinModel.items.filter { $0.typeId != .photo }
             let photoIds = dropPinModel.items.filter { $0.typeId == .photo }.map(\.itemId)
             withAnimation(.bouncy) {
-                if !characters.isEmpty {
-                    root.editController.addMonsters(
+                // A drop of characters and photos is one user action: one undo step for both
+                // saves. See CODE_AUDIT_30 §5.43.
+                root.editController.asOneUndoStep(String(localized: "Added pin", bundle: .module)) {
+                    if !characters.isEmpty {
+                        root.editController.addMonsters(
+                            map: map,
+                            entryId: entry?.id,
+                            location: location,
+                            monsters: characters,
+                            number: 1
+                        )
+                    }
+                    root.editController.addPhotoPins(
                         map: map,
                         entryId: entry?.id,
                         location: location,
-                        monsters: characters,
-                        number: 1
+                        photoIds: photoIds
                     )
                 }
-                root.editController.addPhotoPins(
-                    map: map,
-                    entryId: entry?.id,
-                    location: location,
-                    photoIds: photoIds
-                )
             }
             session.broadcastMapEdit()
         }

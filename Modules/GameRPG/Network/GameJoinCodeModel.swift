@@ -134,6 +134,15 @@ public final class GameJoinCodeModel: Sendable {
         return lastUsedMasterJoinCode
     }
 
+    /// A join with `code` to `host` failed. A remembered code the host rejected (a new code since
+    /// the last game) is forgotten, so a tap does not replay it every time; an unreachable host
+    /// or a timeout may still accept it later. See CODE_AUDIT_30 §5.29.
+    func recordFailedJoin(code: String, host: String, failure: PlayerJoinFailure?) {
+        guard failure == .badCode, lastUsedMasterHost == host, lastUsedMasterJoinCode == code else { return }
+        lastUsedMasterJoinCode = nil
+        lastUsedMasterHost = nil
+    }
+
     public func rememberMasterJoinCode(_ code: String, forHost host: String) {
         guard Self.isValidCode(code) else { return }
         lastUsedMasterHost = host

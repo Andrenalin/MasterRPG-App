@@ -24,7 +24,10 @@ struct AdditionalEntryRow: View, Equatable {
         self.entry = entry
         self.textModel = textModel
         self.resolvedModel = resolvedModel
-        self.entryId = source.entryId ?? UUID()
+        // The shown entry's own id, not a new `UUID()`: a fresh fallback per init made two
+        // otherwise equal rows unequal, so the row redrew on every parent render, and looked up
+        // an entry that does not exist. See CODE_AUDIT_30 §8.3.
+        self.entryId = source.entryId ?? entry.id
     }
 
     @Environment(CharacterRootModel.self) private var root

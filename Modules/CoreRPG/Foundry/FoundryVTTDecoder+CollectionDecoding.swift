@@ -26,6 +26,27 @@ extension FoundryVTTDecoder {
         budget: inout FoundryVTTReadBudget
     ) throws -> (collection: FoundryDocumentCollection, diagnostics: [FoundryImportDiagnostic]) {
         let prefix = spec.path.isEmpty ? "" : (spec.path.hasSuffix("/") ? spec.path : spec.path + "/")
+        let records = try liveLevelDBRecords(prefix: prefix, packName: spec.name, source: source, budget: &budget)
+        let current = try FoundryLevelDBRecordMerger.currentRecords(records)
+        return try FoundryVTTDocumentDecoder(
+            packageKind: packageKind,
+            packageId: packageId,
+            spec: spec,
+            limits: limits
+        ).decodeLevelDB(current, budget: &budget)
+    }
+
+    /// The records of the live files of the LevelDB directory at `prefix`: the SSTables and
+    /// write-ahead logs CURRENT and its MANIFEST name, or the one table of a compacted pack.
+    /// Not merged: a key can appear more than once. Shared by world and system packages; the
+    /// system reader refused every pack with a live log or more than one table.
+    /// See CODE_AUDIT_30 §5.38.
+    func liveLevelDBRecords(
+        prefix: String,
+        packName: String,
+        source: FoundryVTTDataSource,
+        budget: inout FoundryVTTReadBudget
+    ) throws -> [FoundryLevelDBRecord] {
         let candidatePaths = source.paths(withPrefix: prefix)
         let discoveredTablePaths = candidatePaths.filter { path in
             let lowercased = path.lowercased()
@@ -37,13 +58,13 @@ extension FoundryVTTDecoder {
             return URL(filePath: path).deletingPathExtension().lastPathComponent.allSatisfy(\.isNumber)
         }.sorted()
         guard !discoveredTablePaths.isEmpty || !discoveredLogPaths.isEmpty else {
-            throw FoundryImportError.missingPack(spec.name)
+            throw FoundryImportError.missingPack(packName)
         }
         let liveFiles = try liveLevelDBPaths(
             discoveredTables: discoveredTablePaths,
             discoveredLogs: discoveredLogPaths,
             prefix: prefix,
-            packName: spec.name,
+            packName: packName,
             source: source,
             budget: &budget
         )
@@ -77,13 +98,7 @@ extension FoundryVTTDecoder {
             }
             records.append(contentsOf: decoded)
         }
-        let current = try FoundryLevelDBRecordMerger.currentRecords(records)
-        return try FoundryVTTDocumentDecoder(
-            packageKind: packageKind,
-            packageId: packageId,
-            spec: spec,
-            limits: limits
-        ).decodeLevelDB(current, budget: &budget)
+        return records
     }
 
     private func liveLevelDBPaths(

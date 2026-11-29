@@ -23,8 +23,8 @@ extension RPGRule: SpotlightIndexerAttribute {
         attributes.displayName = CRDT(wrappedValue: name ?? "").wrappedValue
         attributes.title = CRDT(wrappedValue: name ?? "").wrappedValue
         attributes.textContent = CRDT(wrappedValue: information ?? "").wrappedValue
-        let convertedTags = CRDT(string: tags ?? "", defaultValue: [String]())
-        attributes.keywords = convertedTags.wrappedValue
+        // One decoder for every module's stored tags. See CODE_AUDIT_30 §5.18.
+        attributes.keywords = StoredTags.keywords(tags)
         return attributes
     }
 #endif

@@ -197,6 +197,20 @@ struct ImageCacheTests {
         #expect(cache.image(for: ids[1]) == nil, "the least recently used one left instead")
     }
 
+    @Test("Reading an image keeps it from being the next to leave (CODE_AUDIT_30 §7.9)")
+    @MainActor
+    func observableImageReadProtects() {
+        let cache = ObservableImageCache()
+        let ids = (0..<120).map { _ in UUID() }
+        for id in ids { cache.setImage(Self.image(side: 2), for: id) }
+
+        _ = cache.image(for: ids[0])
+        cache.setImage(Self.image(side: 2), for: UUID())
+
+        #expect(cache.image(for: ids[0]) != nil, "the image on screen was read last")
+        #expect(cache.image(for: ids[1]) == nil, "the least recently used one left instead")
+    }
+
     // CODE_AUDIT_28 §7.1
     @Test("The observable image cache is bounded by bytes, keeps the newest image and trims on demand")
     @MainActor

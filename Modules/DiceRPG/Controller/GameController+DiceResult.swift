@@ -20,9 +20,11 @@ extension GameController {
         guard item.dice.reduce(0, { $0 + $1.result.count }) > 0 else { return result }
         
         result.result = .rolled
-        let text = item.dice.compactMap {
-            guard !$0.result.isEmpty else { return nil }
-            return $0.result.map { "\($0)" }.joined(separator: ",")
+        // One place per die, empty for a die without a result: a receiver applies the values
+        // by position, and refused a single toss whose text had fewer places than dice.
+        // See CODE_AUDIT_30 §5.17.
+        let text = item.dice.map {
+            $0.result.map { "\($0)" }.joined(separator: ",")
         }.joined(separator: "|")
         result.values = text
         
@@ -201,7 +203,7 @@ extension GameController {
         if item.compareOption != .off {
             compareText = "\(item.compareOption.rawText)\(item.compareValue.saturatingInt)"
         }
-        var text = "\(diceResult.values)\(compareText)"
+        var text = "\(diceResult.displayValues)\(compareText)"
         var specialText = ""
         if diceResult.result == .coup || diceResult.result == .fumble {
             specialText = " \(String(localized: diceResult.result.localizedTitle))"
@@ -224,7 +226,9 @@ extension GameController {
 
     @MainActor
     func reorder(_ item: DiceModel) -> [DieModel] {
-        guard item.reorderDice else { return item.dice }
+        // Percent dice keep their places: the first is the tens die, the second the ones die,
+        // and sorting by result swapped them (2 and 7 read 72). See CODE_AUDIT_30 §5.44.
+        guard item.reorderDice, !(item.canPercentDice && item.percentDice) else { return item.dice }
         let dice = item.dice.sorted {
             var first = $0.result.first ?? 0
             var second = $1.result.first ?? 0

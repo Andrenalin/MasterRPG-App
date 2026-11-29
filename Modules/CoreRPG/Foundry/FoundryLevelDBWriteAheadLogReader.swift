@@ -9,10 +9,15 @@ struct FoundryLevelDBPhysicalLogReader: Sendable {
 
     let limits: FoundryImportLimits
     let context: String
+    /// A live write-ahead log ends where the last write stopped: a crash leaves a cut header,
+    /// a cut payload or a record without its last fragment at the end, and LevelDB drops that
+    /// tail. With `false` (MANIFEST) such a tail stays an error. See CODE_AUDIT_30 §5.38.
+    let toleratesTornTail: Bool
 
-    init(limits: FoundryImportLimits = .default, context: String) {
+    init(limits: FoundryImportLimits = .default, context: String, toleratesTornTail: Bool = false) {
         self.limits = limits
         self.context = context
+        self.toleratesTornTail = toleratesTornTail
     }
 
     func logicalRecords(in data: Data) throws -> [[UInt8]] {
@@ -40,7 +45,7 @@ struct FoundryLevelDBPhysicalLogReader: Sendable {
             }
 
             guard Self.headerSize <= bytes.count - cursor else {
-                guard bytes[cursor...].allSatisfy({ $0 == 0 }) else {
+                guard toleratesTornTail || bytes[cursor...].allSatisfy({ $0 == 0 }) else {
                     throw corrupt("has a truncated physical-record header")
                 }
                 break
@@ -61,6 +66,12 @@ struct FoundryLevelDBPhysicalLogReader: Sendable {
                 continue
             }
 
+            if toleratesTornTail, length > bytes.count - cursor - Self.headerSize,
+               length <= remainingInBlock - Self.headerSize {
+                // The payload was cut off by the end of the file.
+                fragmented = nil
+                break
+            }
             guard let type = RecordType(rawValue: rawType),
                   length <= remainingInBlock - Self.headerSize,
                   length <= bytes.count - cursor - Self.headerSize else {
@@ -106,7 +117,7 @@ struct FoundryLevelDBPhysicalLogReader: Sendable {
             }
         }
 
-        guard fragmented == nil else {
+        guard fragmented == nil || toleratesTornTail else {
             throw corrupt("ends inside a fragmented record")
         }
         return result
@@ -165,7 +176,8 @@ struct FoundryLevelDBWriteAheadLogReader: Sendable {
     func records(in data: Data, path: String = "write-ahead log") throws -> [FoundryLevelDBRecord] {
         let batches = try FoundryLevelDBPhysicalLogReader(
             limits: limits,
-            context: "LevelDB WAL \(path)"
+            context: "LevelDB WAL \(path)",
+            toleratesTornTail: true
         ).logicalRecords(in: data)
         var records: [FoundryLevelDBRecord] = []
         for batch in batches {

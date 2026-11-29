@@ -118,6 +118,15 @@ extension MasterController {
         root.audioRoot.audioGameControllable.setLoopReplayHandler(nil)
     }
 
+    /// Sends every player the current master state (controls, features): every master message
+    /// carries it, and the authoritative audio list is one a player applies without side
+    /// effects. A feature toggle otherwise reached the players only with the next unrelated
+    /// message. See CODE_AUDIT_30 §5.28.
+    func broadcastMasterState() async {
+        guard !asProxy else { return }
+        await broadcastAudioList()
+    }
+
     /// Sends every player the authoritative report list: who has which audio.
     private func broadcastAudioList() async {
         let audioList = await root.audioRoot.audioGameControllable.audioList(allPlayers: true, with: root.gameModel.gameConfig.id)
@@ -268,6 +277,8 @@ extension MasterController {
         audioPlayDeadlineTasks[id] = nil
         audioPlayRetryTasks[id]?.cancel()
         audioPlayRetryTasks[id] = nil
+        // A cancelled retry returns before its own cleanup. See CODE_AUDIT_30 §3.7.
+        audioPlayRetryTokens[id] = nil
         gameModel.audioPlayRetryAttempts[id] = nil
         gameModel.pendingAudioPlays[id] = nil
     }
@@ -287,6 +298,7 @@ extension MasterController {
             task.cancel()
         }
         audioPlayRetryTasks.removeAll()
+        audioPlayRetryTokens.removeAll()
         for task in audioPlayDeadlineTasks.values {
             task.cancel()
         }
@@ -477,7 +489,11 @@ extension MasterController {
     private func broadcastAudioPlay(_ data: NetworkCodableDataType, plays: Bool = true) async {
         // A pause ends the music a late player could still join.
         runningAudioPlay = plays ? data : nil
+        let generation = audioPlayGeneration
         await send(type: .update, subtype: .playAudio, updated: data)
+        // A newer play or pause processed during the send owns local playback now.
+        // See CODE_AUDIT_30 §3.7.
+        guard generation == audioPlayGeneration else { return }
         let hasLocalPlayer = root.networkStore.model.hasLocalPlayer
         if !hasLocalPlayer {
             // A failed playlist load/playback start used to be silently

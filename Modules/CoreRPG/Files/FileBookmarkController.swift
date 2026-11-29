@@ -2,6 +2,7 @@
 
 import Foundation
 import os.log
+import Synchronization
 
 actor FileBookmarkModel {
     init(name: String, priority: TaskPriority) {
@@ -35,14 +36,44 @@ actor FileBookmarkModel {
     private var changedFileBookmarks: [UUID: Data] = [:]
     private var changedFolderBookmarks: [UUID: Data] = [:]
     private var removedSinceSave: Set<UUID> = []
+    /// Numbers each change and removal in the order it was asked for, before it reaches the
+    /// actor: a removal runs on a task of its own and can arrive after a later save for the same
+    /// file id. See CODE_AUDIT_30 §3.6.
+    private let sequenceCounter = Mutex<UInt64>(0)
+    /// The sequence of the last change or removal applied per file id.
+    private var appliedSequence: [UUID: UInt64] = [:]
+
+    nonisolated func nextSequence() -> UInt64 {
+        sequenceCounter.withLock { value in
+            value += 1
+            return value
+        }
+    }
+
+    /// Records `sequence` as the newest operation on `fileId`, or returns `false` when a later
+    /// one already ran. An operation without a sequence always runs.
+    private func claim(_ sequence: UInt64?, for fileId: UUID) -> Bool {
+        guard let sequence else { return true }
+        if let applied = appliedSequence[fileId], applied > sequence { return false }
+        appliedSequence[fileId] = sequence
+        return true
+    }
+
+    /// Whether no later operation on `fileId` claimed it during an await.
+    private func isCurrent(_ sequence: UInt64?, for fileId: UUID) -> Bool {
+        guard let sequence else { return true }
+        return appliedSequence[fileId] == sequence
+    }
 
     func bookmarkData(for fileId: UUID, folder: Bool) async -> Data? {
         _ = await fetchIfNeeded()
         return folder ? folderBookmarks[fileId] : fileBookmarks[fileId]
     }
 
-    func changeBookmarks(fileId: UUID, data: Data, folder: Bool) async {
+    func changeBookmarks(fileId: UUID, data: Data, folder: Bool, sequence: UInt64? = nil) async {
+        guard claim(sequence, for: fileId) else { return }
         let isFetched = await fetchIfNeeded()
+        guard isCurrent(sequence, for: fileId) else { return }
         pendingRemovals.remove(fileId)
         removedSinceSave.remove(fileId)
         if folder {
@@ -64,8 +95,10 @@ actor FileBookmarkModel {
         return Array(folderBookmarks.keys)
     }
 
-    func removeBookmark(fileId: UUID) async {
+    func removeBookmark(fileId: UUID, sequence: UInt64? = nil) async {
+        guard claim(sequence, for: fileId) else { return }
         let isFetched = await fetchIfNeeded()
+        guard isCurrent(sequence, for: fileId) else { return }
         fileBookmarks.removeValue(forKey: fileId)
         folderBookmarks.removeValue(forKey: fileId)
         changedFileBookmarks.removeValue(forKey: fileId)
@@ -140,9 +173,15 @@ actor FileBookmarkModel {
             }
             let storedFiles = await itemController.read(id: Self.deviceId)?.bookmarks ?? [:]
             let storedFolders = await itemController.read(id: Self.folderId)?.bookmarks ?? [:]
-            var file = storedFiles.merging(changedFileBookmarks) { _, new in new }
-            var folder = storedFolders.merging(changedFolderBookmarks) { _, new in new }
-            for fileId in removedSinceSave {
+            // What this write carries. A change or removal that arrives during the awaits below
+            // stays in the change sets for the follow-up write instead of being cleared
+            // unwritten. See CODE_AUDIT_30 §3.1.
+            let writtenFiles = changedFileBookmarks
+            let writtenFolders = changedFolderBookmarks
+            let writtenRemovals = removedSinceSave
+            var file = storedFiles.merging(writtenFiles) { _, new in new }
+            var folder = storedFolders.merging(writtenFolders) { _, new in new }
+            for fileId in writtenRemovals {
                 file.removeValue(forKey: fileId)
                 folder.removeValue(forKey: fileId)
             }
@@ -150,10 +189,24 @@ actor FileBookmarkModel {
             folderBookmarks = folder
             await itemController.replace(data: Bookmarks(id: Self.deviceId, bookmarks: file))
             await itemController.replace(data: Bookmarks(id: Self.folderId, bookmarks: folder))
-            if await itemController.save() {
-                changedFileBookmarks = [:]
-                changedFolderBookmarks = [:]
-                removedSinceSave = []
+            let isWritten = await itemController.save()
+            // The in-memory bookmarks keep what changed during the write.
+            fileBookmarks.merge(changedFileBookmarks) { _, new in new }
+            folderBookmarks.merge(changedFolderBookmarks) { _, new in new }
+            for fileId in removedSinceSave {
+                fileBookmarks.removeValue(forKey: fileId)
+                folderBookmarks.removeValue(forKey: fileId)
+            }
+            if isWritten {
+                for (fileId, data) in writtenFiles where changedFileBookmarks[fileId] == data {
+                    changedFileBookmarks.removeValue(forKey: fileId)
+                }
+                for (fileId, data) in writtenFolders where changedFolderBookmarks[fileId] == data {
+                    changedFolderBookmarks.removeValue(forKey: fileId)
+                }
+                // A file id changed again during the write left `removedSinceSave` then; one
+                // removed again during it is still pending, but the written file lacks it too.
+                removedSinceSave.subtract(writtenRemovals)
             } else {
                 // A failed write keeps the changes to be written with the next one.
                 Logger.bookmarkStore.error("The bookmark store could not be written; the changes stay pending")
@@ -226,6 +279,8 @@ extension FileBookmarkController {
     
     @concurrent
     func saveBookmark(fileId: UUID, fileUrl: URL, folder: Bool = false) async throws {
+        // Numbered when asked for, so a removal asked for later wins. See CODE_AUDIT_30 §3.6.
+        let sequence = fileBookmarkModel.nextSequence()
 #if os(macOS)
         let options = URL.BookmarkCreationOptions.withSecurityScope
 #else
@@ -236,20 +291,23 @@ extension FileBookmarkController {
             includingResourceValuesForKeys: nil,
             relativeTo: nil
         )
-        await changeBookmark(fileId: fileId, data: data, folder: folder)
+        await changeBookmark(fileId: fileId, data: data, folder: folder, sequence: sequence)
     }
 
+    /// The removal runs on a task of its own; its sequence is taken now, so a save for the same
+    /// file id that is asked for later is never removed by it. See CODE_AUDIT_30 §3.6.
     func removeBookmark(fileId: UUID) {
         let model = fileBookmarkModel
+        let sequence = model.nextSequence()
         Task(priority: priority) {
-            await model.removeBookmark(fileId: fileId)
+            await model.removeBookmark(fileId: fileId, sequence: sequence)
         }
     }
 }
 
 private extension FileBookmarkController {
-    func changeBookmark(fileId: UUID, data: Data, folder: Bool) async {
+    func changeBookmark(fileId: UUID, data: Data, folder: Bool, sequence: UInt64) async {
         let model = fileBookmarkModel
-        await model.changeBookmarks(fileId: fileId, data: data, folder: folder)
+        await model.changeBookmarks(fileId: fileId, data: data, folder: folder, sequence: sequence)
     }
 }

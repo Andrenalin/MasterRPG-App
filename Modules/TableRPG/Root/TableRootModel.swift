@@ -51,7 +51,7 @@ public final class TableRootModel {
         self.generationViewController = generationViewController
         let sheetController = SheetController(itemController: itemController)
         self.sheetController = sheetController
-        let exportController = ExportController(diceRoot: diceRoot, pdfRoot: pdfRoot, itemController: itemController)
+        let exportController = ExportController(diceRoot: diceRoot, pdfRoot: pdfRoot, itemController: itemController, rootManagerBox: generationRootManagerBox)
         self.exportController = exportController
         let gameController = GameController(
             diceRoot: diceRoot,

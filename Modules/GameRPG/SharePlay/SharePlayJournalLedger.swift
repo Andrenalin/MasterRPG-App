@@ -57,6 +57,10 @@ struct SharePlayJournalLedger: Sendable {
     /// The latest upload of every item that another item pushed out of its module's slot.
     private var displaced: [Key: Publication] = [:]
     private var processedAttachmentIds: Set<UUID> = []
+    /// The attachments the last snapshot of `journal.attachments` listed. An attachment left
+    /// the Journal only when a snapshot listed it and a later one does not: a snapshot taken
+    /// before an upload committed does not list it yet. See CODE_AUDIT_30 §5.49.
+    private var seenAttachmentIds: Set<UUID> = []
 
     /// One show of an item: the slot it takes, the item and version it delivers and the counter
     /// of the message that shows it.
@@ -141,16 +145,21 @@ struct SharePlayJournalLedger: Sendable {
     }
 
     /// Forgets attachments that left the Journal. `journal.attachments` always reports the full
-    /// current set.
+    /// current set, but a snapshot can be older than an upload that just committed: only an
+    /// attachment an earlier snapshot listed counts as gone. Dropping every unlisted one
+    /// forgot the new upload, and the same show was uploaded again. See CODE_AUDIT_30 §5.49.
     mutating func reconcile(attachmentIds: Set<UUID>) {
-        processedAttachmentIds.formIntersection(attachmentIds)
+        let left = seenAttachmentIds.subtracting(attachmentIds)
+        seenAttachmentIds = attachmentIds
+        processedAttachmentIds.subtract(left)
         publications = publications.filter { _, publication in
             guard let attachmentId = publication.attachmentId else { return true }
-            return attachmentIds.contains(attachmentId)
+            return !left.contains(attachmentId)
         }
     }
 
     mutating func didRemove(attachmentId: UUID) {
+        seenAttachmentIds.remove(attachmentId)
         processedAttachmentIds.remove(attachmentId)
         publications = publications.filter { $0.value.attachmentId != attachmentId }
     }
@@ -168,5 +177,6 @@ struct SharePlayJournalLedger: Sendable {
         publications = [:]
         displaced = [:]
         processedAttachmentIds = []
+        seenAttachmentIds = []
     }
 }

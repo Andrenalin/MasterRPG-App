@@ -26,16 +26,15 @@ struct DescriptionItemNewRow: View, Equatable {
         }
     }
 
+    /// The lookup lives in the cache model; this converted the Markdown twice per draw.
+    /// See CODE_AUDIT_30 §8.3.
     private var linkTextModel: LinkHighlightTextModel {
-        guard let linkModel = cacheItemListModel.itemLink(cacheType: .description, itemId: itemId) else {
-            let model = LinkHighlightTextModel(linkControllable: nil, text: description.markDownText(), highlightedText: searchModel.searchText)
-            cacheItemListModel.setItemLink(cacheType: .description, itemId: itemId, linkModel: model)
-            return model
-        }
-        if description.markDownText() != linkModel.text  {
-            linkModel.reset(text: description.markDownText())
-        }
-        return linkModel
+        cacheItemListModel.itemLink(
+            cacheType: .description,
+            itemId: itemId,
+            text: description.markDownText(),
+            highlightedText: searchModel.searchText
+        )
     }
 }
 

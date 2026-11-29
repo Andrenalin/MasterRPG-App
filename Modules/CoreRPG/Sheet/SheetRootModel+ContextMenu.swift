@@ -36,6 +36,16 @@ extension SheetRootModel {
         updateParent(parentModel)
     }
 
+    /// Whether `moveEntry` can move the entry: only rows that are entries move, so the first or
+    /// last movable entry is the end, not the first or last row. The menu compared with the
+    /// first/last row and offered a move that did nothing. See CODE_AUDIT_30 §5.36.
+    func canMoveEntry(_ entryModel: SheetModel, in parentModel: SheetModel, up: Bool) -> Bool {
+        let movable = parentModel.entries.filter { $0.source.entryId != nil }
+        guard entryModel.source.entryId != nil else { return false }
+        let end = up ? movable.first : movable.last
+        return end.map { $0.source.entryId != entryModel.source.entryId || $0.source.itemId != entryModel.source.itemId } ?? false
+    }
+
     func reorderEntry(from sourceIndex: Int, to targetIndex: Int, in parentModel: SheetModel) {
         guard sourceIndex != targetIndex,
               let editable = entryDataEditable(for: parentModel.source),

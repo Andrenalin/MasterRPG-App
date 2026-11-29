@@ -132,27 +132,44 @@ extension SheetRootModel {
     /// `SheetRootView` syncs `focusedEntryId` to the new selection, and that focus activation
     /// is what triggers the scroll, in the row's own `onChange`.
     func selectNextEntry() {
-        let entries = sheetModel.entries.filter { !$0.isHidden && !$0.isGeneratedHidden }
-        guard !entries.isEmpty else { return }
+        let rows = visibleRows()
+        guard !rows.isEmpty else { return }
         guard let currentId = selectedEntryId,
-              let currentIndex = entries.firstIndex(where: { $0.id == currentId }) else {
-            if let first = entries.first { setSelected(first, parent: sheetModel) }
+              let currentIndex = rows.firstIndex(where: { $0.entry.id == currentId }) else {
+            if let first = rows.first { setSelected(first.entry, parent: first.parent) }
             return
         }
         let nextIndex = currentIndex + 1
-        guard nextIndex < entries.count else { return }
-        setSelected(entries[nextIndex], parent: sheetModel)
+        guard nextIndex < rows.count else { return }
+        setSelected(rows[nextIndex].entry, parent: rows[nextIndex].parent)
     }
 
-    /// Selects the previous visible top-level entry before the current selection. Doesn't
+    /// Selects the previous visible row before the current selection. Doesn't
     /// scroll itself — see `selectNextEntry`.
     func selectPreviousEntry() {
-        let entries = sheetModel.entries.filter { !$0.isHidden && !$0.isGeneratedHidden }
-        guard !entries.isEmpty,
+        let rows = visibleRows()
+        guard !rows.isEmpty,
               let currentId = selectedEntryId,
-              let currentIndex = entries.firstIndex(where: { $0.id == currentId }),
+              let currentIndex = rows.firstIndex(where: { $0.entry.id == currentId }),
               currentIndex > 0 else { return }
-        setSelected(entries[currentIndex - 1], parent: sheetModel)
+        setSelected(rows[currentIndex - 1].entry, parent: rows[currentIndex - 1].parent)
+    }
+
+    /// The rows the sheet shows, in order, with the nested rows of unfolded entries: the arrow
+    /// keys knew only the top-level entries, so a selected nested row could not be left by key
+    /// and the nested rows could not be reached. See CODE_AUDIT_30 §5.36.
+    func visibleRows() -> [(entry: SheetModel, parent: SheetModel)] {
+        var rows: [(entry: SheetModel, parent: SheetModel)] = []
+        var visited: Set<UUID> = []
+        func walk(_ parent: SheetModel) {
+            for entry in parent.entries where !entry.isHidden && !entry.isGeneratedHidden {
+                guard visited.insert(entry.id).inserted else { continue }
+                rows.append((entry, parent))
+                if !entry.isFolded { walk(entry) }
+            }
+        }
+        walk(sheetModel)
+        return rows
     }
 
     /// (parent, entry) pair for menu-bar/Commands consumers — see SelectedSheetEntry.

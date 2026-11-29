@@ -293,8 +293,15 @@ enum FoundryPackageResourceResolver {
                     )
                 }
                 guard let resolvedData = try data(candidate) else { continue }
+                // Preflight only hashes an asset and drops its bytes: one asset must fit the
+                // memory budget, all of them only the archive limit. Summing against the batch
+                // limit refused ordinary worlds with large scene art off the Mac.
+                // See CODE_AUDIT_30 §5.10.
+                guard resolvedData.count <= limits.maximumResourceBatchSize else {
+                    throw FoundryImportError.fileTooLarge(resolvedData.count)
+                }
                 let (next, overflow) = packagedBytes.addingReportingOverflow(resolvedData.count)
-                guard !overflow, next <= limits.maximumResourceBatchSize else {
+                guard !overflow, next <= limits.maximumArchiveSize else {
                     throw FoundryImportError.fileTooLarge(overflow ? Int.max : next)
                 }
                 packagedBytes = next

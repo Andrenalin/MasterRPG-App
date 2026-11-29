@@ -131,13 +131,9 @@ extension EditController {
     }
         
     func resetPhoto(image: AKImage?, itemId: UUID, replaced: ReplacedFileDisposal = .delete) async throws {
-#if os(macOS)
-        let data = image?.jpegData(compressionQuality: JPEGQuality.export)
-#else
-        // Encoded off the main actor: a 48 MP camera photo hitched the UI.
-        // See CODE_AUDIT_21 §7.10.
+        // Encoded off the main actor: a 48 MP camera photo hitched the UI. macOS too, which
+        // encoded on the main actor. See CODE_AUDIT_21 §7.10, CODE_AUDIT_30 §7.3.
         let data = await Self.encodedJPEG(image)
-#endif
         // The editor stores the photo on the library item also during a game: the replaced file
         // is deleted. See CODE_AUDIT_26 §5.1.
         try await resetFile(data: data, itemId: itemId, path: "", replaced: replaced, forceSave: true)

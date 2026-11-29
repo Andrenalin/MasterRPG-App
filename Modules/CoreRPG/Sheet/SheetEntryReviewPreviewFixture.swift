@@ -50,9 +50,9 @@ struct SheetEntryReviewPreviewFixture {
         )
         let versions = SingleReviewDecision.allCases.map { decision in
             SheetReviewVersion(
-                id: SheetReviewVersionID(
+                id: SheetReviewVersionId(
                     itemId: itemId,
-                    entryID: existingEntry.id,
+                    entryId: existingEntry.id,
                     decision: decision
                 ),
                 decision: decision,
@@ -70,9 +70,9 @@ struct SheetEntryReviewPreviewFixture {
             isExpanded: isExpanded
         )
         version = SheetReviewVersion(
-            id: SheetReviewVersionID(
+            id: SheetReviewVersionId(
                 itemId: itemId,
-                entryID: existingEntry.id,
+                entryId: existingEntry.id,
                 decision: .merge
             ),
             decision: .merge,

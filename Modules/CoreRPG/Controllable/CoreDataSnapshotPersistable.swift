@@ -41,6 +41,10 @@ public extension CoreDataSnapshotPersistable {
         dataController.model.removePendingOperations(for: id)
     }
 
+    func removeQueuedUpserts(for id: UUID) async {
+        dataController.model.removeQueuedUpserts(for: id)
+    }
+
     func hasPendingOperation(for id: UUID) async -> Bool {
         dataController.model.hasPendingOperation(for: id)
     }

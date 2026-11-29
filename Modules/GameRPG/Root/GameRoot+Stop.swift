@@ -72,6 +72,7 @@ extension GameRoot {
         // Guests of the 3D table belong to the game that ends here. See CODE_AUDIT_21 §5.12.
         gameModel.tableGuests = [:]
         gameModel.tableGuestMasterId = nil
+        let hostedGame = gameModel.masterController != nil
         await gameModel.masterController?.stop()
         gameModel.masterController = nil
         await gameModel.playerController?.stop()
@@ -81,7 +82,14 @@ extension GameRoot {
         // Only now: a message built while the controllers were stopping (a pending receipt, a
         // debounced value update) must not go out under the empty config's random master id.
         // See CODE_AUDIT_Game_Shareplay §5.25.
-        gameModel.gameConfig = .empty
+        // The roster, the per-player controls and, on a player's device, the other master's
+        // feature toggles belong to the game that ends here: a later game hosted on this device
+        // started with them. The game master keeps their own feature choices. See CODE_AUDIT_30 §5.2.
+        var control = GameControlModel.empty
+        if hostedGame {
+            control.features = gameModel.gameControl.features
+        }
+        gameModel.reset(gameConfig: .empty, gameControl: control)
         await adventureRoot.adventureGameControllable.resetGame()
         // Bytes peers sent for files not downloaded here are only for the running game.
         FileUrlDataController.releaseHeldPeerData()

@@ -88,7 +88,8 @@ extension FoundryMappingState {
             )
             entries.append(ValueEntryModel(
                 id: stableId("\(document.id)#embedded-item#\(child.id)"),
-                name: sanitizedFoundryText(child.name),
+                // Names are inert text, like Rule names. See CODE_AUDIT_30 §6.1.
+                name: inertText(child.name),
                 type: .text,
                 value: "",
                 valueId: childId
@@ -169,7 +170,7 @@ extension FoundryMappingState {
             .filter { $0.documentType == .tableResult }
             .map { result in
                 var entry = TableEntryModel.empty(stableId("\(result.id)#table-entry"))
-                entry.name = sanitizedFoundryText(result.name)
+                entry.name = inertText(result.name)
                 let range = result.rawData["range"]?.arrayValue?.compactMap(number).map(FoundryStoredText.number).joined(separator: "–")
                 let weight = number(result.rawData["weight"])
                 var details = safeText(result.descriptionHTML)
@@ -178,7 +179,8 @@ extension FoundryMappingState {
                     details += "\(details.isEmpty ? "" : "\n")\(link)"
                 }
                 let metadata = [
-                    range.map { "Range: \($0)" },
+                    // Read back by the roll: `TableRollRange.importedRange(inContent:)`.
+                    range.map { "\(TableRollRange.importedRangePrefix)\($0)" },
                     weight.map { "Weight: \(FoundryStoredText.number($0))" }
                 ].compactMap { $0 }.joined(separator: "; ")
                 entry.content = [details, metadata].filter { !$0.isEmpty }.joined(separator: "\n")
@@ -242,13 +244,16 @@ extension FoundryMappingState {
         // models, and an Item is a Value and a Rule. The references are a `Set`, so taking all
         // of them linked the helpers and ordered the entries by the per-process hash seed.
         // See CODE_AUDIT §5.4.
+        // Built once, not for every child: it walks every item mapped so far.
+        // See CODE_AUDIT_30 §7.6.
+        let auxiliaryIds = Set(items.filter(\.isAuxiliary).map(\.id))
         model.entries = document.embeddedDocuments.compactMap { child in
-            guard let reference = adventureLinkReference(for: child) else { return nil }
+            guard let reference = adventureLinkReference(for: child, auxiliaryIds: auxiliaryIds) else { return nil }
             return AdventureEntryModel(
                 id: stableId("\(document.id)#link#\(child.id)#\(reference.module.token)#\(reference.itemId)"),
-                name: sanitizedFoundryText(child.name),
+                name: inertText(child.name),
                 content: markdownLink(
-                    name: sanitizedFoundryText(child.name),
+                    name: inertText(child.name),
                     module: reference.module,
                     itemId: reference.itemId
                 )
@@ -261,13 +266,12 @@ extension FoundryMappingState {
     /// predicts for it (the one links inside imported text resolve to), else the first
     /// non-auxiliary mapping in a fixed order. Auxiliary items follow their owner and are never
     /// linked on their own.
-    func adventureLinkReference(for child: FoundryDocument) -> FoundryImportMappingReference? {
+    func adventureLinkReference(for child: FoundryDocument, auxiliaryIds: Set<UUID>) -> FoundryImportMappingReference? {
         let references = mappingReferences[child.id] ?? []
         if let destination = predictedDestination(for: child),
            let predicted = references.first(where: { $0.module == destination.module && $0.itemId == destination.itemId }) {
             return predicted
         }
-        let auxiliaryIds = Set(items.filter(\.isAuxiliary).map(\.id))
         return references
             .filter { !auxiliaryIds.contains($0.itemId) }
             .min(by: mappingOrder)

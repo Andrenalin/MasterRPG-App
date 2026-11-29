@@ -24,6 +24,9 @@ public struct SearchAdventuresIntent: ShowInAppSearchResultsIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
+        // The search runs on a loaded library, as the other intents wait for it.
+        // See CODE_AUDIT_30 §5.45.
+        try await requireReadyDatabase()
         root.searchModel.searchText = criteria.term
         await navigator.perform(route: KnownRoutes.adventures(nil, nil))
         return .result()

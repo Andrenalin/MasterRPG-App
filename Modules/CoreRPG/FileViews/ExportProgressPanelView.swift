@@ -156,6 +156,12 @@ public struct ExportProgressPanelView: View {
 
 private extension ExportProgressPanelView {
     func startExport() async {
+#if os(tvOS)
+        // tvOS has no file mover: the export ended in a cache file nobody could reach, and OK
+        // stayed disabled. Say so instead of exporting. See CODE_AUDIT_30 §5.50.
+        outcome = .failed(String(localized: "Apple TV cannot save files. Export on iPhone, iPad, Mac or Apple Vision Pro.", bundle: .module))
+        return
+#else
         do {
             try await Task.sleep(for: Self.exportStartPresentationDelay)
             if isSaveGame {
@@ -175,6 +181,7 @@ private extension ExportProgressPanelView {
         } catch {
             outcome = .failed(error.localizedDescription)
         }
+#endif
     }
 }
 

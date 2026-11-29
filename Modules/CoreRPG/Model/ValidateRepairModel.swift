@@ -7,11 +7,13 @@ public enum ValidatePhase: String, Sendable {
     case validateLinks
     case saveChanges
 
+    /// Localized: shown as plain text, these were English in every language.
+    /// See CODE_AUDIT_30 §8.4.
     public var title: String {
         switch self {
-        case .repairFolders: "Repair Folders"
-        case .validateLinks: "Validate Links"
-        case .saveChanges: "Saving Changes"
+        case .repairFolders: String(localized: "Repair Folders", bundle: .module, comment: "Phase of Validate & Repair.")
+        case .validateLinks: String(localized: "Validate Links", bundle: .module, comment: "Phase of Validate & Repair.")
+        case .saveChanges: String(localized: "Saving Changes", bundle: .module, comment: "Phase of Validate & Repair.")
         }
     }
 }

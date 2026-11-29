@@ -182,6 +182,13 @@ public extension DiceRootModel {
 #endif
     }
 
+    /// Whether `diceId` is a stored Dice with at least one die: a deleted or empty Dice rolls 0.
+    /// See CODE_AUDIT_30 §5.20.
+    @MainActor
+    func canRoll(diceId: UUID) -> Bool {
+        itemController.itemSync(for: diceId).map { !$0.dice.isEmpty } ?? false
+    }
+
     @MainActor
     func roll(diceId: UUID) -> Int {
         // Rolled on a copy and counted like a player's roll (reroll options, percent dice, the

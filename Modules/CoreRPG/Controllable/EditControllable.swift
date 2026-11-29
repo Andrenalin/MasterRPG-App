@@ -101,12 +101,14 @@ public extension EditControllable {
             item.category = category
             changed = true
         }
-        if let name, let trimmedName, item.name != name || library.map({ $0.name != trimmedName }) == true {
+        // Compared trimmed, as stored: "Orc " is no edit of "Orc", and made a save and an undo
+        // step that changed nothing. See CODE_AUDIT_30 §5.46.
+        if name != nil, let trimmedName, item.name != trimmedName || library.map({ $0.name != trimmedName }) == true {
             item.name = trimmedName
             editorModel.cacheItemListModel.reset(cacheType: .name, itemId: item.id, text: item.name.markDownText())
             changed = true
         }
-        if let description, let trimmedDescription, item.description != description || library.map({ $0.description != trimmedDescription }) == true {
+        if description != nil, let trimmedDescription, item.description != trimmedDescription || library.map({ $0.description != trimmedDescription }) == true {
             item.description = trimmedDescription
             editorModel.cacheItemListModel.reset(cacheType: .description, itemId: item.id, text: item.description.markDownText())
             changed = true

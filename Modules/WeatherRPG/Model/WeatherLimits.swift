@@ -20,6 +20,14 @@ enum WeatherLimits {
         return min(max(value, range.lowerBound), range.upperBound)
     }
 
+    /// `value` as the store keeps it: the Core Data attributes are Float, so a reloaded weather
+    /// has every value rounded to Float precision. Comparisons and the content version use this
+    /// form, or a weather and its reloaded copy differ (a needless save, a new weather stamp,
+    /// another wire version on each device). See CODE_AUDIT_30 §5.19.
+    static func stored(_ value: Double) -> Double {
+        Double(Float(value))
+    }
+
     /// `clamped(_:to:)` as a whole number, for the animation counts.
     static func count(_ value: Double, in range: ClosedRange<Double>) -> Int {
         Int(clamped(value, to: range))

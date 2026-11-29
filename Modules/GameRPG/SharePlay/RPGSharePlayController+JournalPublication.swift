@@ -193,6 +193,9 @@ extension RPGSharePlayController {
         return true
     }
 
+    /// How long one removal (with its own retries) may take before it is given up.
+    static let journalRemovalDeadline: Duration = .seconds(30)
+
     @discardableResult
     func removeJournalAttachment(
         _ attachment: GroupSessionJournal.Attachment,
@@ -202,8 +205,12 @@ extension RPGSharePlayController {
         reason: String
     ) async -> Bool {
         do {
-            let _: Void = try await SharePlayAttachmentLoadRetry.load {
-                try await journal.remove(attachment: attachment)
+            // `journal.remove` can stay suspended for ever and ignores cancellation; the
+            // obsolete-session path awaited it inline without a bound. See CODE_AUDIT_30 §3.2.
+            let _: Void = try await SharePlayAttachmentLoadRetry.load(deadline: Self.journalRemovalDeadline) {
+                try await SharePlayAttachmentLoadRetry.load {
+                    try await journal.remove(attachment: attachment)
+                }
             }
             if sessionLifecycle.isCurrent(sessionId: sessionId) {
                 journalLedger.didRemove(attachmentId: attachment.id)

@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 
 /// Projects the persisted flat rule-entry collection into a safe hierarchy.
@@ -63,11 +64,35 @@ struct RuleEntryTree: Sendable {
     }
 
     static func normalized(_ entries: [RuleEntryModel]) -> [RuleEntryModel] {
+        let entries = uniqueIds(entries)
         let hierarchy = RuleEntryTree(entries: entries)
         return entries.map { entry in
             var normalizedEntry = entry
             normalizedEntry.parentId = hierarchy.parentId(for: entry.id)
             return normalizedEntry
+        }
+    }
+
+    /// `entries` with every repeated id replaced: the first entry keeps it (links and children
+    /// point at it), a later one gets an id derived from it and its occurrence, the same on
+    /// every device. Imported rules can share ids, and the store keeps one row per id, so the
+    /// second save merged both entries onto one row. See CODE_AUDIT_30 §5.25.
+    static func uniqueIds(_ entries: [RuleEntryModel]) -> [RuleEntryModel] {
+        var seen: Set<UUID> = []
+        var repeats: [UUID: Int] = [:]
+        guard Set(entries.map(\.id)).count != entries.count else { return entries }
+        let allIds = Set(entries.map(\.id))
+        return entries.map { entry in
+            guard !seen.insert(entry.id).inserted else { return entry }
+            var occurrence = repeats[entry.id, default: 0]
+            var uniqueId: UUID
+            repeat {
+                occurrence += 1
+                uniqueId = DeterministicUUID.uuid(hashing: "\(entry.id.uuidString)#rule-entry-\(occurrence)", version: .v5)
+            } while allIds.contains(uniqueId) || seen.contains(uniqueId)
+            repeats[entry.id] = occurrence
+            seen.insert(uniqueId)
+            return entry.withId(uniqueId)
         }
     }
 

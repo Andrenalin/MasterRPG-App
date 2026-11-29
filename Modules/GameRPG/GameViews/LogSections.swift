@@ -10,8 +10,18 @@ struct LogSections: View {
     @State private var showAttachments = true
 
     var body: some View {
-        @Bindable var gameModel = logController.gameModel
-        SharingOptionsSection(features: $gameModel.gameControl.features)
+        // Through `GameRoot.setFeatures`, which sends the change to the players.
+        // See CODE_AUDIT_30 §5.28.
+        SharingOptionsSection(features: Binding(
+            get: { logController.gameModel.gameControl.features },
+            set: { features in
+                if let root = logController.root {
+                    root.setFeatures(features)
+                } else {
+                    logController.gameModel.gameControl.features = features
+                }
+            }
+        ))
         AttachmentSection(logController: logController, isExpanded: $showAttachments)
         LogRowsSection(logController: logController)
     }

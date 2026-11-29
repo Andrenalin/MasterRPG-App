@@ -231,8 +231,12 @@ import OSLog
 #if os(visionOS)
         guard scene == .spaceViewer else { return }
         switch state {
-        case .opened, .opening:
-            pendingSpaceViewerSelection = nil
+        case .opening:
+            // A selection made while the space opens waits for `.opened`: cleared here, a GM
+            // reveal that arrived during the opening was dropped. See CODE_AUDIT_30 §5.46.
+            break
+        case .opened:
+            applyPendingSpaceViewerSelection()
         case .closed:
             resumePendingSpaceViewerIfNeeded()
         case .closing:
@@ -362,7 +366,12 @@ import OSLog
             immersiveSpaceState = .inTransition
             switch await openImmersiveSpace(id: SceneId.spaceViewer.rawValue, value: selection ?? ItemSelection(itemId: UUID(), entryId: nil)) {
             case .opened:
-                currentSpaceViewerItemId = selection?.itemId
+                // The scene may have reported `.opened` already and shown a selection made
+                // while it opened; that one stays. See CODE_AUDIT_30 §5.46.
+                if currentSpaceViewerItemId == nil {
+                    currentSpaceViewerItemId = selection?.itemId
+                }
+                applyPendingSpaceViewerSelection()
             case .userCancelled, .error:
                 Logger.scenesManager.error("Failed to open the Space viewer immersive space (SceneId.spaceViewer).")
                 immersiveSpaceState = .closed
@@ -472,6 +481,16 @@ import OSLog
     /// later re-reveal of that same item isn't permanently suppressed.
     public func clearExplicitlyDismissedSpaceItem() {
         explicitlyDismissedSpaceItemId = nil
+    }
+
+    /// Shows the selection made while the space was opening, once it is open.
+    /// See CODE_AUDIT_30 §5.46.
+    private func applyPendingSpaceViewerSelection() {
+        guard let pending = pendingSpaceViewerSelection else { return }
+        pendingSpaceViewerSelection = nil
+        guard pending.itemId != currentSpaceViewerItemId else { return }
+        explicitlyDismissedSpaceItemId = nil
+        currentSpaceViewerItemId = pending.itemId
     }
 
     private func resumePendingSpaceViewerIfNeeded() {

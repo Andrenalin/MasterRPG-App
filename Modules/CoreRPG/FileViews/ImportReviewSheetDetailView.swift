@@ -11,6 +11,9 @@ struct ImportReviewSheetDetailView: View {
     let reviewModel: ImportReviewModel
 
     @State private var sheetRootModel: SheetRootModel?
+    /// The rebuild signature the shown sheet was built for. Building it adds its linked items
+    /// to the signature, which must not trigger a second build. See CODE_AUDIT_30 §7.5.
+    @State private var builtSignature: Int?
     @State private var showsChoices = false
 
     var body: some View {
@@ -57,8 +60,12 @@ struct ImportReviewSheetDetailView: View {
                     .padding()
                 }
             }
-            .onChange(of: reviewModel.sheetMemorySignature, initial: true) { _, _ in
+            // Rebuilt on the decisions of the items the sheet shows, not on every choice in the
+            // review. See CODE_AUDIT_30 §7.5.
+            .onChange(of: rebuildSignature, initial: true) { _, signature in
+                guard signature != builtSignature else { return }
                 rebuildSheetRootModel(rootController: rootController, rootManager: rootManager)
+                builtSignature = rebuildSignature
             }
             .themedSurface()
         } else {
@@ -98,6 +105,12 @@ struct ImportReviewSheetDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
         }
+    }
+
+    private var rebuildSignature: Int {
+        reviewModel.sheetRebuildSignature(
+            forItemIds: ImportReviewModel.shownItemIds(of: sheetRootModel?.sheetModel, including: item.id)
+        )
     }
 
     private func rebuildSheetRootModel(rootController: ItemRootController, rootManager: RootManager) {

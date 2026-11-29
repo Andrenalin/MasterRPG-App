@@ -64,8 +64,10 @@ extension DataController: CoreDataSnapshotPersistable {
         // diff + delete-orphans pattern (CODE_AUDIT §9.3) — the same duplicated block that
         // GeneratorRPG's copy silently lost the delete step from (see CODE_AUDIT §5.4).
         unequalSet(lhs: &model.entriesUpdate, rhs: snapshot.entries.$update.rawValue) {
+            // One row per entry id: repeated ids (imported rules) get stable unique ones, or the
+            // second save merged them onto one row. See CODE_AUDIT_30 §5.25.
             model.entriesModel = model.syncEntries(
-                incoming: snapshot.entries.wrappedValue,
+                incoming: RuleEntryTree.uniqueIds(snapshot.entries.wrappedValue),
                 current: model.entriesModel,
                 childId: { $0.id },
                 map: { self.map($0, into: $1, index: $2) }

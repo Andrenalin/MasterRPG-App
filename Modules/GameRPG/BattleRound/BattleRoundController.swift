@@ -35,6 +35,13 @@ struct BattleRoundController: Sendable {
         root.mapRoot.mapGameControllable.battleHiddenPinIds()
     }
 
+    /// The attacker the round announcement names: none while "Hide Hidden Attackers" hides it,
+    /// as the header and Siri leave it out, because the table can see the game master's screen.
+    /// See CODE_AUDIT_30 §6.2.
+    var announcedAttackerName: String? {
+        model.activeAttackerName(hidingPins: hiddenPinIds)
+    }
+
     /// The running battle's map id, but only while this device is the game
     /// master — every mutating method below collapses its own
     /// `isMaster`/`mapId` guard to this single computed property so a future
@@ -331,7 +338,7 @@ struct BattleRoundController: Sendable {
         _ = addRoll(
             combatantId: combatantId,
             total: diceResult.sum,
-            expression: diceResult.values,
+            expression: diceResult.displayValues,
             outcome: Self.battleOutcome(of: diceResult)
         )
     }

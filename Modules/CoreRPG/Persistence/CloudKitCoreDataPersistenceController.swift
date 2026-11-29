@@ -89,21 +89,16 @@ public struct CloudKitCoreDataPersistenceController {
         container.loadPersistentStores { storeDescription, error in
             let initError: CoreDataInitError
             let storeUrl: URL?
-            var privateStore: NSPersistentStore?
+            // The private store is no longer kept: nothing read it. See CODE_AUDIT_30 §9.1.
             if let error = error as NSError?, let url = storeDescription.url {
                 initError = .loadFailure(error)
                 storeUrl = initError == .creation(message: error.localizedDescription) ? nil : url
             } else {
                 initError = .none
                 storeUrl = nil
-                // Always capture the private store reference
-                if let url = storeDescription.url {
-                    privateStore = container.persistentStoreCoordinator.persistentStore(for: url)
-                }
             }
             runOnMainActor {
                 model.containerStoreUrl = storeUrl
-                model.privatePersistentStore = privateStore
                 model.error = initError
 
                 // `InitializeCloudKitSchema` is a manual, local-only developer escape hatch —
@@ -158,7 +153,10 @@ public struct CloudKitCoreDataPersistenceController {
 
         let localModel = model
 
-        if allowCloudKitSync {
+        // An in-memory store (tests, previews) records no history: the store options above leave
+        // tracking off for it, so the tracker and the cleaner had nothing to do.
+        // See CODE_AUDIT_30 §7.9.
+        if allowCloudKitSync && !localModel.inMemory {
             let persistentHistoryTracker = PersistentHistoryTrackerManager(container: container, currentActor: currentActor, viewBackupContext: localContext)
             localModel.persistentHistoryTracker = persistentHistoryTracker
 

@@ -76,19 +76,21 @@ extension DiceModel {
         tags_ <=> model.tags_
         category_ <=> model.category_
         displayState <=> model.displayState
+        // The counters first: their `didSet` regenerates the dice, which must not replace the
+        // incoming ones. See CODE_AUDIT_30 §5.16.
+        compareValue <=> model.compareValue
+        addDiceEvery <=> model.addDiceEvery
         dice_ = model.dice_
         sumUp <=> model.sumUp
         modifier <=> model.modifier
         percentDice <=> model.percentDice
         compareOption <=> model.compareOption
-        compareValue <=> model.compareValue
         coupValues <=> model.coupValues
         coupOnlyOnFirstDie <=> model.coupOnlyOnFirstDie
         fumbleValues <=> model.fumbleValues
         fumbleOnlyOnFirstDie <=> model.fumbleOnlyOnFirstDie
         rerollOptions <=> model.rerollOptions
         reorderDice <=> model.reorderDice
-        addDiceEvery <=> model.addDiceEvery
         resultCategory <=> model.resultCategory
         entries_ <=> model.entries_
         parentId <=> model.parentId
@@ -111,6 +113,16 @@ extension DiceModel {
         return dice[index]
     }
     
+    /// Turns a die back after the roll animation. Display state, not an edit: written like the
+    /// roll itself, without moving the dice's update marker. See CODE_AUDIT_30 §5.16.
+    @MainActor
+    func resetRotation(of dieId: UUID) {
+        guard let index = dice.firstIndex(where: { $0.id == dieId }) else { return }
+        var rolled = dice
+        rolled[index].rotation = 0
+        setRolledDice(rolled)
+    }
+
     public func resetDie(_ die: DieModel) {
         guard let index = dice.firstIndex(where: { $0.id == die.id }) else { return }
         dice[index] = die

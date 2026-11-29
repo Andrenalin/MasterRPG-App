@@ -39,14 +39,14 @@ public struct ThemeSettingsView: View {
             Button(action: presentPicker) {
                 HStack {
                     ThemePreviewCard(
-                        themeID: settingsModel.appThemeID,
+                        themeId: settingsModel.appThemeId,
                         showsName: false,
                         isSelected: false
                     )
                     .frame(width: 104)
 
                     VStack(alignment: .leading) {
-                        Text(settingsModel.appThemeID.localizedName)
+                        Text(settingsModel.appThemeId.localizedName)
                             .foregroundStyle(.primary)
                         Text("Choose a color theme", bundle: .module)
                             .font(.caption)
@@ -64,7 +64,7 @@ public struct ThemeSettingsView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.theme.choose")
             .accessibilityLabel(Text("Theme", bundle: .module))
-            .accessibilityValue(Text(settingsModel.appThemeID.localizedName))
+            .accessibilityValue(Text(settingsModel.appThemeId.localizedName))
         } header: {
             Text("Theme", bundle: .module)
         } footer: {
@@ -83,5 +83,5 @@ public struct ThemeSettingsView: View {
     List {
         ThemeSettingsView(isPickerPresented: $isPickerPresented)
     }
-    .environment(AppSettingsModel.previewFixture(appThemeID: .arcane))
+    .environment(AppSettingsModel.previewFixture(appThemeId: .arcane))
 }

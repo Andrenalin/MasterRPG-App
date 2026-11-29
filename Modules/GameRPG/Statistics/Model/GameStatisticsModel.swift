@@ -53,6 +53,18 @@ final class GameStatisticsModel: Sendable {
     private static let maximumBufferedEvents = 100
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var achievementReporter: (@MainActor @Sendable (GameStatisticsSummary) async -> Void)?
+    /// Bumped by every reload: only the latest one publishes its summary. A slow "All time" load
+    /// landed after a quick "Last 30 days" one and showed the wrong numbers. See CODE_AUDIT_30 §3.4.
+    @ObservationIgnored private var summaryGeneration = 0
+
+    private func beginSummaryReload() -> Int {
+        summaryGeneration += 1
+        return summaryGeneration
+    }
+#if DEBUG
+    /// A test affordance: runs after a reload computed its summary, before it publishes it.
+    @ObservationIgnored var willPublishSummary: (@MainActor () async -> Void)?
+#endif
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -315,10 +327,13 @@ final class GameStatisticsModel: Sendable {
 
     func reload(now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async {
         guard let context else { return }
+        let generation = beginSummaryReload()
         await flushPendingEvents()
         isLoading = true
         defer { isLoading = false }
         do {
+            // One configuration for the fetch and the summary: it can change during the awaits.
+            let configuration = configuration
             let interval = configuration.dateRange.interval(endingAt: now, calendar: calendar)
             let dataSet = try await dataController.fetchDataSet(
                 interval: interval,
@@ -330,6 +345,11 @@ final class GameStatisticsModel: Sendable {
                 configuration: configuration,
                 calendar: calendar
             )
+#if DEBUG
+            await willPublishSummary?()
+#endif
+            // A newer reload (another filter) owns the summary. See CODE_AUDIT_30 §3.4.
+            guard generation == summaryGeneration else { return }
             // Published only when something changed, so the charts do not redraw for a reload
             // that found the same data.
             if summary != newSummary {
@@ -469,21 +489,30 @@ final class GameStatisticsModel: Sendable {
     /// (the dashboard range is cut from it in memory) instead of two. See CODE_AUDIT_28 §7.3.
     func reloadAndReportAchievements(now: Date = .now, calendar: Calendar = .autoupdatingCurrent) async {
         guard let context else { return }
+        let generation = beginSummaryReload()
         await flushPendingEvents()
         isLoading = true
         defer { isLoading = false }
         do {
             let everything = try await dataController.fetchDataSet(interval: nil, direction: nil, in: context)
+            let configuration = configuration
             let interval = configuration.dateRange.interval(endingAt: now, calendar: calendar)
             let newSummary = await statisticsController.summaryOffMainActor(
                 from: everything.filtered(interval: interval, direction: configuration.direction),
                 configuration: configuration,
                 calendar: calendar
             )
-            if summary != newSummary {
-                summary = newSummary
+#if DEBUG
+            await willPublishSummary?()
+#endif
+            // A newer reload owns the dashboard; the achievements below count either way.
+            // See CODE_AUDIT_30 §3.4.
+            if generation == summaryGeneration {
+                if summary != newSummary {
+                    summary = newSummary
+                }
+                errorMessage = nil
             }
-            errorMessage = nil
             await reportAchievements(from: everything)
         } catch is CancellationError {
             return

@@ -315,7 +315,7 @@ extension SingleItemImportModel {
         for property in properties {
             property.apply(&result, item.item(for: property.decision))
         }
-        result.replaceEntries(with: entries.compactMap { $0.materializedEntry() })
+        result.replaceEntries(with: orderedEntries(entries.compactMap { $0.materializedEntry() }, for: decision))
         return result
     }
 
@@ -326,8 +326,23 @@ extension SingleItemImportModel {
             let propertyDecision = defaultDecision(for: property, given: decision)
             property.apply(&result, item.item(for: propertyDecision))
         }
-        result.replaceEntries(with: entries.compactMap { $0.materializedEntry(for: decision) })
+        result.replaceEntries(with: orderedEntries(entries.compactMap { $0.materializedEntry(for: decision) }, for: decision))
         return result
+    }
+
+    /// The entries in the order of the chosen version: the review lists them existing first, so
+    /// choosing "Imported" dropped the imported entry order. Entries the imported version does
+    /// not have keep their place after the imported ones. See CODE_AUDIT_30 §5.37.
+    func orderedEntries(_ entries: [any EntryDataAccessible], for decision: SingleReviewDecision) -> [any EntryDataAccessible] {
+        guard decision == .imported, let imported = item.imported?.entries, !imported.isEmpty else { return entries }
+        let position = Dictionary(imported.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return entries.enumerated()
+            .sorted { lhs, rhs in
+                let left = position[lhs.element.id] ?? imported.count + lhs.offset
+                let right = position[rhs.element.id] ?? imported.count + rhs.offset
+                return left < right
+            }
+            .map(\.element)
     }
 }
 

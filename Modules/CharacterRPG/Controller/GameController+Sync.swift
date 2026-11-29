@@ -23,10 +23,18 @@ extension GameController {
         // instead of only ever checking characterId's own top-level entries.
         // See CODE_AUDIT_Game §5.3.
         if let path = update.path, !path.isEmpty {
-            guard let resolved = resolveGroupedEntry(rootCharacterId: update.characterId, path: path) else {
+            // The path is the player's layout: it only counts where it reaches the entry with
+            // the update's id. Otherwise the entry is looked up by id, and an update for an
+            // entry the master does not have is dropped, instead of overwriting whichever entry
+            // sits at that index. See CODE_AUDIT_30 §5.24.
+            if let resolved = resolveGroupedEntry(rootCharacterId: update.characterId, path: path),
+               resolved.owner.entries[resolved.index].id == update.entryId {
+                (owner, index) = resolved
+            } else if let found = findGroupedEntry(rootCharacterId: update.characterId, entryId: update.entryId) {
+                (owner, index) = found
+            } else {
                 return false
             }
-            (owner, index) = resolved
         } else {
             guard let character = gameMemoryCopy(for: update.characterId),
                   let topLevelIndex = character.entries.firstIndex(where: { $0.id == update.entryId }) else {

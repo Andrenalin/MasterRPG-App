@@ -25,7 +25,16 @@ struct ViewerRootView: View {
         .ignoresSafeArea(.container, edges: [.top, .bottom])
         .applyIf(!configuration.isGame) {
             $0.toolbar {
-                toolbarContent
+                WeatherViewerToolbarContent(
+                    showsCloseButton: valueFor(
+                        iOS: appSizeModel.mode == .compact || dismissAction != nil,
+                        macOS: false,
+                        tvOS: dismissAction != nil,
+                        visionOS: dismissAction != nil
+                    ),
+                    dismissAction: dismissAction,
+                    isAnimating: $isAnimating
+                )
             }
             .navigationTitle(Text(model.name))
             .navigationBarTitleDisplayModeAll(.inline)
@@ -43,10 +52,15 @@ struct ViewerRootView: View {
     }
 }
 
-private extension ViewerRootView {
-    @ToolbarContentBuilder
-    var toolbarContent: some ToolbarContent {
-        if shouldShowCloseButton {
+/// A `ToolbarContent` struct, like the Table twin, not a computed property of the view.
+/// See CODE_AUDIT_30 §8.7.
+private struct WeatherViewerToolbarContent: ToolbarContent {
+    let showsCloseButton: Bool
+    let dismissAction: (() -> Void)?
+    @Binding var isAnimating: Bool
+
+    var body: some ToolbarContent {
+        if showsCloseButton {
             ToolbarItem(placement: .cancellationAction) {
                 WeatherCloseButtonView(dismissAction: dismissAction)
             }
@@ -55,10 +69,6 @@ private extension ViewerRootView {
         ToolbarItem(placement: .primaryAction) {
             WeatherAnimateButtonView(isAnimating: $isAnimating)
         }
-    }
-
-    var shouldShowCloseButton: Bool {
-        valueFor(iOS: appSizeModel.mode == .compact || dismissAction != nil, macOS: false, tvOS: dismissAction != nil, visionOS: dismissAction != nil)
     }
 }
 

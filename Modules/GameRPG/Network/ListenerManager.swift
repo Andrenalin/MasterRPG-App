@@ -178,12 +178,14 @@ actor ListenerServerController {
         if let sessionId {
             txtEntries[NWTXTRecord.sessionKey] = sessionId
         }
+        // Finished on every exit, also when creating the listener throws: the manager's monitor
+        // task waited on the events stream for ever then. See CODE_AUDIT_30 §3.7.
+        let continuation = continuation
+        defer { continuation.finish() }
         let listener = try GameListener(
             for: .bonjour(name: Self.advertisedName(from: name), type: serviceType.serviceName, txtRecord: NWTXTRecord(txtEntries)),
             using: GameNetworkParameters.builder(passcode: passcode)
         )
-        let continuation = continuation
-        defer { continuation.finish() }
 
         // Yield straight into the ordered event stream: one `Task` per callback gave no ordering
         // guarantee (`.ready` could be handled after `.failed`/`.cancelled`, a connection before

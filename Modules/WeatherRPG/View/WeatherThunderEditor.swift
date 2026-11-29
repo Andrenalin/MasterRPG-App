@@ -79,9 +79,7 @@ private struct WeatherLightningFrequencyEditor: View {
 #if os(tvOS)
             Text(model.lightningFrequency, format: .number.precision(.fractionLength(0)))
 #else
-            Slider(value: $editModel.value, in: 0 ... 100) { isEditing in
-                if !isEditing { editModel.save() }
-            }
+            WeatherSlider(editModel: editModel, range: WeatherLimits.lightningFrequency)
                 .accessibilityLabel(Text("Frequency", bundle: .module))
                 .accessibilityValue(
                     Text(editModel.value, format: .number.precision(.fractionLength(0)))
@@ -102,9 +100,7 @@ private struct WeatherLightningMaxBoltsEditor: View {
 #if os(tvOS)
             Text(model.lightningMaxBolts, format: .number.precision(.fractionLength(0)))
 #else
-            Slider(value: $editModel.value, in: 0 ... 10, step: 1) { isEditing in
-                if !isEditing { editModel.save() }
-            }
+            WeatherSlider(editModel: editModel, range: WeatherLimits.lightningMaxBolts, step: 1)
                 .accessibilityLabel(Text("Max Bolts", bundle: .module))
                 .accessibilityValue(
                     Text(editModel.value, format: .number.precision(.fractionLength(0)))
@@ -125,9 +121,7 @@ private struct WeatherLightningForkEditor: View {
 #if os(tvOS)
             Text(model.lightningForkProbability, format: .number.precision(.fractionLength(0)))
 #else
-            Slider(value: $editModel.value, in: 0 ... 100) { isEditing in
-                if !isEditing { editModel.save() }
-            }
+            WeatherSlider(editModel: editModel, range: WeatherLimits.lightningForkProbability)
                 .accessibilityLabel(Text("Fork %", bundle: .module))
                 .accessibilityValue(
                     Text(editModel.value / 100, format: .percent.precision(.fractionLength(0)))

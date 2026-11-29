@@ -8,7 +8,6 @@ struct OnlyPlayerGameView: View {
     let root: GameRoot
 
     @Environment(GameScreenModel.self) private var gameScreenModel
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
@@ -19,21 +18,13 @@ struct OnlyPlayerGameView: View {
                     select: root.gameModel.selectedCharacter
                 )
             }
-            .frame(maxWidth: gameScreenModel.sideBarWidth, maxHeight: .infinity, alignment: .trailing)
-            .background(.ultraThinMaterial, in: .rect(cornerRadius: ResolvedAppTheme.panelCornerRadius))
-            .padding(.bottom, gameScreenModel.quickDiceBottomReservation)
-            .offset(x: gameScreenModel.showMainTab == .none ? gameScreenModel.sideBarWidth : 0)
-            .opacity(gameScreenModel.showMainTab == .none ? 0 : 1)
-            .allowsHitTesting(gameScreenModel.showMainTab != .none)
-            .accessibilityHidden(gameScreenModel.showMainTab == .none)
-            .disabled(gameScreenModel.showMainTab == .none)
-            .shadow(radius: 8)
-            .animation(accessibilityReduceMotion ? nil : .bouncy, value: gameScreenModel.showMainTab)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { width in
-                gameScreenModel.updateInlineMainOverlayWidth(width)
-            }
+            // The shared side panel instead of a copy of it. See CODE_AUDIT_30 §9.2.
+            .gameSidePanel(
+                isShown: gameScreenModel.showMainTab != .none,
+                width: gameScreenModel.sideBarWidth,
+                animationValue: gameScreenModel.showMainTab,
+                onWidthChange: gameScreenModel.updateInlineMainOverlayWidth
+            )
         }
     }
 }

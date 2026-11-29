@@ -5,6 +5,7 @@
 //  Created by Paul Hudson on 09/01/2022.
 //
 
+import CoreRPG
 import SwiftUI
 
 struct StarsView: View {

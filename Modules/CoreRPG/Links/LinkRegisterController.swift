@@ -25,8 +25,15 @@ import os.log
     @MainActor public func setup(context: NSManagedObjectContext?) -> Task<Void, Never>? {
         guard let context else { return nil }
         model.context = context
+        model.runningHydrations += 1
 
         return Task(priority: .userInitiated) {
+            defer {
+                model.runningHydrations -= 1
+                if model.runningHydrations == 0 {
+                    model.removedDuringHydration = []
+                }
+            }
             let parsedModels: [LinkRegisterModel]? = await context.perform {
                 do {
                     let request: NSFetchRequest<NSFetchRequestResult> = LinkReferenceDataModel.fetchRequest()
@@ -80,7 +87,8 @@ import os.log
             // finished, so an edit made right after launch could run its synchronous
             // dedup check against a partially-populated register and register a
             // duplicate link. See CODE_AUDIT_EditItem §3.1.
-            for parsedModel in parsedModels {
+            let removed = model.removedDuringHydration
+            for parsedModel in parsedModels where !removed.contains(where: { $0.isSameOccurrence(as: parsedModel) }) {
                 model.append(parsedModel)
             }
         }
@@ -186,6 +194,9 @@ public extension LinkRegisterController {
     /// Call from the periodic `save()` on `AdventureRootModel`.
     @MainActor func savePendingLinks() async throws {
         guard !model.pendingAffectedSourceIds.isEmpty, let context = model.context else { return }
+        // A source saved while the stored rows are still loading would be replaced by its
+        // partly loaded links. The changes wait for the next save. See CODE_AUDIT_30 §3.5.
+        guard model.runningHydrations == 0 else { return }
         // An empty register that stands for an unread table would delete the stored rows of every
         // affected source. Retry the fetch; the changes wait until it succeeds.
         if model.hydrationFailed {
@@ -326,6 +337,11 @@ private extension LinkRegisterController {
 
     @MainActor func updateLinkSync(removedModel: LinkRegisterModel) {
         if model.remove(removedModel) {
+            model.pendingAffectedSourceIds.insert(removedModel.source.itemId)
+        } else if model.runningHydrations > 0 {
+            // The stored row may not be loaded yet: keep it out of the batch and delete it with
+            // the next save. See CODE_AUDIT_30 §3.5.
+            model.removedDuringHydration.append(removedModel)
             model.pendingAffectedSourceIds.insert(removedModel.source.itemId)
         }
     }

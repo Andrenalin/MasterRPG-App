@@ -86,6 +86,7 @@ extension EditController {
         to itemId: UUID,
         selection: PdfPropertySelection,
         forceSave: Bool,
+        pageCount: Int? = nil,
         pageLabel: (Int) -> String? = { _ in nil }
     ) {
         // One save for the selected title, description and tags, and one undo step with the
@@ -101,15 +102,15 @@ extension EditController {
                 )
             }
             if selection.applySections && !content.sections.isEmpty {
-                appendSectionsAsEntries(content.sections, to: itemId, forceSave: forceSave, pageLabel: pageLabel)
+                appendSectionsAsEntries(content.sections, to: itemId, forceSave: forceSave, pageCount: pageCount, pageLabel: pageLabel)
             }
         }
     }
 
-    @MainActor private func appendSectionsAsEntries(_ sections: [PdfSection], to itemId: UUID, forceSave: Bool, pageLabel: (Int) -> String?) {
+    @MainActor private func appendSectionsAsEntries(_ sections: [PdfSection], to itemId: UUID, forceSave: Bool, pageCount: Int?, pageLabel: (Int) -> String?) {
         guard let item = editModel(for: itemId) else { return }
 
-        let newEntries = sections.map { PdfBookmarkMerge.entry(for: $0, pageLabel: pageLabel) }
+        let newEntries = sections.map { PdfBookmarkMerge.entry(for: $0, pageLabel: pageLabel, pageCount: pageCount) }
         item.entries.append(contentsOf: newEntries)
         
         save(
@@ -124,9 +125,9 @@ extension EditController {
     /// - Returns: the number of bookmarks added.
     /// Forced: batch extraction is an explicit library save, also during a game, like the
     /// description and tags it writes with. See CODE_AUDIT_Edit_Save §5.19.
-    @MainActor func addExtractedBookmarks(_ sections: [PdfSection], to itemId: UUID, pageLabel: (Int) -> String?) -> Int {
+    @MainActor func addExtractedBookmarks(_ sections: [PdfSection], to itemId: UUID, pageCount: Int? = nil, pageLabel: (Int) -> String?) -> Int {
         guard let item = editModel(for: itemId) else { return 0 }
-        let newEntries = PdfBookmarkMerge.newEntries(for: sections, existing: item.entries, pageLabel: pageLabel)
+        let newEntries = PdfBookmarkMerge.newEntries(for: sections, existing: item.entries, pageLabel: pageLabel, pageCount: pageCount)
         guard !newEntries.isEmpty else { return 0 }
         item.entries.append(contentsOf: newEntries)
         save(
@@ -135,6 +136,17 @@ extension EditController {
             forceSave: true
         )
         return newEntries.count
+    }
+}
+
+/// Page numbers the model writes into a summary: a 1-based position it read off the text, which
+/// can be one the document does not have (0, a printed page number past the end).
+/// See CODE_AUDIT_30 §5.35.
+enum PdfPageNumber {
+    /// The 0-based page index of `position`, `nil` when the document has no such page.
+    static func pageIndex(for position: Int, pageCount: Int) -> Int? {
+        guard pageCount > 0, (1...pageCount).contains(position) else { return nil }
+        return position - 1
     }
 }
 
@@ -147,12 +159,22 @@ enum PdfBookmarkMerge {
 
     /// The bookmark for one section. The summary names pages by 1-based position, the bookmark
     /// stores the page label (see CODE_AUDIT_22 §5.8).
-    static func entry(for section: PdfSection, pageLabel: (Int) -> String?) -> PdfEntryModel {
-        PdfEntryModel(
+    /// - Parameter pageCount: the document's page count when known: a page outside it is left
+    ///   out instead of stored as a bookmark page the viewer cannot open. See CODE_AUDIT_30 §5.35.
+    static func entry(for section: PdfSection, pageLabel: (Int) -> String?, pageCount: Int? = nil) -> PdfEntryModel {
+        let page = section.pageNumber.flatMap { position -> Int? in
+            let exists = if let pageCount {
+                PdfPageNumber.pageIndex(for: position, pageCount: pageCount) != nil
+            } else {
+                position > 0
+            }
+            return exists ? position : nil
+        }
+        return PdfEntryModel(
             id: UUID(),
             name: section.heading,
             content: section.summary,
-            pageNumber: section.pageNumber.map { pageLabel($0) ?? String($0) } ?? "",
+            pageNumber: page.map { pageLabel($0) ?? String($0) } ?? "",
             bounds: .zero,
             displayState: DisplayStateMask.fullVisible.rawValue
         )
@@ -161,7 +183,7 @@ enum PdfBookmarkMerge {
     /// The bookmarks to add for the batch: bounded, without an empty name, and without a section
     /// whose name and page match an existing bookmark or an earlier section, so running the
     /// batch again adds nothing twice. Existing bookmarks are never changed.
-    static func newEntries(for sections: [PdfSection], existing: [PdfEntryModel], pageLabel: (Int) -> String?) -> [PdfEntryModel] {
+    static func newEntries(for sections: [PdfSection], existing: [PdfEntryModel], pageLabel: (Int) -> String?, pageCount: Int? = nil) -> [PdfEntryModel] {
         var seen = Set(existing.map { key(name: $0.name, page: $0.pageLabel) })
         var result: [PdfEntryModel] = []
         for section in sections {
@@ -170,7 +192,8 @@ enum PdfBookmarkMerge {
             let summary = String(section.summary.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maximumContentLength))
             let entry = entry(
                 for: PdfSection(heading: heading, summary: summary, pageNumber: section.pageNumber),
-                pageLabel: pageLabel
+                pageLabel: pageLabel,
+                pageCount: pageCount
             )
             guard seen.insert(key(name: entry.name, page: entry.pageLabel)).inserted else { continue }
             result.append(entry)

@@ -62,7 +62,18 @@ struct AttributedTextEditorSurface: View {
 
     var body: some View {
 #if os(tvOS)
-        EmptyView()
+        // tvOS has no attributed TextEditor: a plain field, so the header and entry names can
+        // be typed at all. See CODE_AUDIT_30 §5.12.
+        TextField(
+            text: Binding(
+                get: { String(text.characters) },
+                set: { text = AttributedString($0) }
+            ),
+            axis: layout == .multiline ? .vertical : .horizontal
+        ) {
+            EmptyView()
+        }
+        .frame(minHeight: minHeight, maxHeight: layout == .multiline ? maxHeight : nil)
 #else
         TextEditor(text: $text)
 #if os(macOS)

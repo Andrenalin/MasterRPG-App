@@ -65,9 +65,7 @@ private struct WeatherTimeEditor: View {
             HStack {
                 // Edits a draft, saved when the drag ends: the model itself is only written through
                 // the edit controller. See CODE_AUDIT_26 §5.7.
-                Slider(value: $editModel.value) { isEditing in
-                    if !isEditing { editModel.save() }
-                }
+                WeatherSlider(editModel: editModel, range: WeatherLimits.time)
                     .accessibilityLabel(Text("Time", bundle: .module))
                     .accessibilityValue(Text(verbatim: formattedTime))
                 Text(formattedTime)

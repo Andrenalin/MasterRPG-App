@@ -13,17 +13,29 @@ public enum LevelSearchKind: String, Hashable, Sendable, CaseIterable {
 /// The level part of a global search: "level 4 adventures", "monsters for level 9 characters".
 /// Shown as a search token; the rest of the search text still narrows the results.
 public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
-    public init(level: Int, kind: LevelSearchKind? = nil) {
+    public init(level: Int, upperLevel: Int? = nil, kind: LevelSearchKind? = nil) {
         self.level = level
+        // A range of one level is a single level; a reversed range is put in order.
+        self.upperLevel = upperLevel.flatMap { $0 == level ? nil : $0 }
+        if let upper = self.upperLevel, upper < level {
+            self.level = upper
+            self.upperLevel = level
+        }
         self.kind = kind
     }
 
-    /// The character level, 1 to `AdventurePartyFacts.maximumLevel`.
+    /// The character level, 1 to `AdventurePartyFacts.maximumLevel`. The lower end of a range.
     public var level: Int
+    /// The upper end of a searched range ("level 3-5"), `nil` for a single level.
+    /// See CODE_AUDIT_30 §5.6.
+    public var upperLevel: Int?
     /// `nil` looks for adventures and monsters.
     public var kind: LevelSearchKind?
 
-    public var id: String { "\(kind?.rawValue ?? "all")-\(level)" }
+    public var id: String { "\(kind?.rawValue ?? "all")-\(level)-\(upperLevel ?? level)" }
+
+    /// The searched levels: one level or a range.
+    public var levels: ClosedRange<Int> { level...(upperLevel ?? level) }
 
     /// How far a monster's level or challenge rating may be from the searched level.
     public static let monsterTolerance = 1.0
@@ -32,15 +44,24 @@ public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
         self.kind == nil || self.kind == kind
     }
 
-    /// An adventure matches when the levels it is written for hold the searched level.
+    /// An adventure matches when the levels it is written for share a level with the searched
+    /// ones. See CODE_AUDIT_30 §5.6.
     public func matchesAdventure(levels: ClosedRange<Int>) -> Bool {
-        levels.contains(level)
+        levels.overlaps(self.levels)
     }
 
-    /// How far `rating` is from the searched level, `nil` when it is further than
-    /// `monsterTolerance`. A smaller distance is a better match.
+    /// An adventure matches when any of the ranges it names matches: its band tag or the range
+    /// its text names. See CODE_AUDIT_30 §5.14.
+    public func matchesAdventure(anyOf ranges: [ClosedRange<Int>]) -> Bool {
+        ranges.contains(where: matchesAdventure(levels:))
+    }
+
+    /// How far `rating` is from the searched levels, `nil` when it is further than
+    /// `monsterTolerance`. A smaller distance is a better match; inside a searched range it is 0.
     public func monsterDistance(rating: Double) -> Double? {
-        let distance = abs(rating - Double(level))
+        let lower = Double(level)
+        let upper = Double(upperLevel ?? level)
+        let distance = rating < lower ? lower - rating : max(0, rating - upper)
         return distance <= Self.monsterTolerance ? distance : nil
     }
 }
@@ -59,9 +80,10 @@ public struct LevelSearchQuery: Hashable, Sendable {
     public var text: String
 
     public init?(parsing searchText: String) {
-        let words = searchText.split { !$0.isLetter && !$0.isNumber && $0 != "/" }.map(String.init)
+        let words = Self.withSpokenRanges(searchText).split { !$0.isLetter && !$0.isNumber && $0 != "/" }.map(String.init)
         let folded = words.map(Self.fold)
         guard let found = Self.firstLevel(in: folded) else { return nil }
+        let partySize = Self.partySizeIndices(in: folded)
 
         let wantsAdventure = folded.contains { Self.adventureWords.contains($0) }
         let wantsMonster = found.isRating || folded.contains { Self.monsterWords.contains($0) }
@@ -74,6 +96,8 @@ public struct LevelSearchQuery: Hashable, Sendable {
         let remaining = words.indices.filter { index in
             let word = folded[index]
             return !found.indices.contains(index)
+                && !partySize.contains(index)
+                && !Self.isNumberWordBeforeLevelOrKind(at: index, in: folded)
                 && !Self.adventureWords.contains(word)
                 && !Self.monsterWords.contains(word)
                 && !Self.levelWords.contains(word)
@@ -81,7 +105,7 @@ public struct LevelSearchQuery: Hashable, Sendable {
                 && !Self.fillerWords.contains(word)
         }
         self.init(
-            filter: LevelSearchFilter(level: found.level, kind: kind),
+            filter: LevelSearchFilter(level: found.level, upperLevel: found.upperLevel, kind: kind),
             text: remaining.map { words[$0] }.joined(separator: " ")
         )
     }
@@ -96,11 +120,16 @@ public struct LevelSearchQuery: Hashable, Sendable {
         return levelWords.contains(folded) || ratingWords.contains(folded) || ratingEntryNames.contains(folded)
     }
 
+    // Compiled once: the monster search reads a rating per character. See CODE_AUDIT_30 §7.2.
+    // `nonisolated(unsafe)`: never mutated, see `AdventurePartyFacts`.
+    nonisolated(unsafe) private static let ratingRegex = try? Regex(#"^(\d{1,2})(?:\s*/\s*(\d{1,2})|[.,](\d{1,3}))?(?!\d)"#)
+    nonisolated(unsafe) private static let spokenRangeRegex = try? Regex(#"(\d)\s*[-\u{2010}-\u{2015}\u{2212}]\s*(\d)"#)
+
     /// The number a level or challenge rating value starts with: "9", "1/4", "0.5", "2,5", "9 (5000 XP)".
     public static func rating(from value: String) -> Double? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         // The lookahead keeps "100" from reading as 10.
-        guard let regex = try? Regex(#"^(\d{1,2})(?:\s*/\s*(\d{1,2})|[.,](\d{1,3}))?(?!\d)"#),
+        guard let regex = ratingRegex,
               let match = trimmed.prefixMatch(of: regex),
               let whole = match.output[1].substring.flatMap({ Double($0) }) else { return nil }
         var rating = whole
@@ -117,27 +146,103 @@ public struct LevelSearchQuery: Hashable, Sendable {
 
     private struct FoundLevel {
         let level: Int
-        let indices: Set<Int>
+        var upperLevel: Int?
+        var indices: Set<Int>
         /// "CR 9", "HG 9": a challenge rating, which only monsters have.
         let isRating: Bool
     }
 
-    /// The first "level 4", "4th level", "level4", "CR 9" or "Stufe 9" in the words.
+    /// The first "level 4", "level4", "4th level", "CR 9" or "Stufe 9" in the words, with the
+    /// range it opens or closes ("level 3 to 5", "level between 3 and 5", "3 to 5th level").
+    /// A level word followed by its number wins over a number before a level word, so "one
+    /// level 5 adventure" is level 5. See CODE_AUDIT_30 §5.6.
     private static func firstLevel(in words: [String]) -> FoundLevel? {
         for index in words.indices {
             let word = words[index]
-            let isLevelWord = levelWords.contains(word) || ratingWords.contains(word)
-            if isLevelWord, index + 1 < words.count, let level = levelNumber(words[index + 1]) {
-                return FoundLevel(level: level, indices: [index, index + 1], isRating: ratingWords.contains(word))
+            guard levelWords.contains(word) || ratingWords.contains(word) else { continue }
+            let isRating = ratingWords.contains(word)
+            if index + 1 < words.count, let level = levelNumber(words[index + 1]) {
+                var found = FoundLevel(level: level, indices: [index, index + 1], isRating: isRating)
+                if let (upper, indices) = rangeEnd(after: index + 1, in: words) {
+                    found.upperLevel = upper
+                    found.indices.formUnion(indices)
+                }
+                return found
             }
-            if let (prefix, level) = attachedLevel(word) {
-                return FoundLevel(level: level, indices: [index], isRating: ratingWords.contains(prefix))
-            }
-            if let level = levelNumber(word), index + 1 < words.count, levelWords.contains(words[index + 1]) {
-                return FoundLevel(level: level, indices: [index, index + 1], isRating: false)
+            // "level between 3 and 5", "Stufe zwischen 3 und 5"
+            if index + 4 < words.count, betweenWords.contains(words[index + 1]),
+               let level = levelNumber(words[index + 2]), andWords.contains(words[index + 3]),
+               let upper = levelNumber(words[index + 4]) {
+                return FoundLevel(level: level, upperLevel: upper, indices: Set(index...(index + 4)), isRating: isRating)
             }
         }
+        for index in words.indices {
+            if let (prefix, level) = attachedLevel(words[index]) {
+                var found = FoundLevel(level: level, indices: [index], isRating: ratingWords.contains(prefix))
+                if let (upper, indices) = rangeEnd(after: index, in: words) {
+                    found.upperLevel = upper
+                    found.indices.formUnion(indices)
+                }
+                return found
+            }
+        }
+        for index in words.indices {
+            guard let level = levelNumber(words[index]), index + 1 < words.count, levelWords.contains(words[index + 1]) else { continue }
+            // "3 to 5th level": the range starts before the number.
+            if index >= 2, rangeWords.contains(words[index - 1]), let lower = levelNumber(words[index - 2]) {
+                return FoundLevel(level: lower, upperLevel: level, indices: Set((index - 2)...(index + 1)), isRating: false)
+            }
+            return FoundLevel(level: level, indices: [index, index + 1], isRating: false)
+        }
         return nil
+    }
+
+    /// "to 5", "bis 5", "through 5" right after the number at `index`: the upper end of a range.
+    private static func rangeEnd(after index: Int, in words: [String]) -> (Int, Set<Int>)? {
+        guard index + 2 < words.count, rangeWords.contains(words[index + 1]),
+              let upper = levelNumber(words[index + 2]) else { return nil }
+        return (upper, [index + 1, index + 2])
+    }
+
+    /// The indices of a party size: numbers (and the range words between them) that lead to a
+    /// party noun, "for 4 players", "für 3 bis 5 Spieler". They are no search text.
+    /// See CODE_AUDIT_30 §5.6.
+    private static func partySizeIndices(in words: [String]) -> Set<Int> {
+        var result: Set<Int> = []
+        for index in words.indices where partyWords.contains(words[index]) {
+            var cursor = index - 1
+            var run: Set<Int> = []
+            while cursor >= 0, isNumber(words[cursor]) || (rangeWords.contains(words[cursor]) && !run.isEmpty) {
+                run.insert(cursor)
+                cursor -= 1
+            }
+            // A range word before the first number belongs to the text, not to the party size.
+            while let lowest = run.min(), !isNumber(words[lowest]) {
+                run.remove(lowest)
+            }
+            result.formUnion(run)
+        }
+        return result
+    }
+
+    /// "one" in "one level 5 adventure": a number word right before a level or kind word.
+    private static func isNumberWordBeforeLevelOrKind(at index: Int, in words: [String]) -> Bool {
+        guard numberWords[words[index]] != nil, index + 1 < words.count else { return false }
+        let next = words[index + 1]
+        return levelWords.contains(next) || adventureWords.contains(next) || monsterWords.contains(next)
+    }
+
+    private static func isNumber(_ word: String) -> Bool {
+        Int(word) != nil || numberWords[word] != nil
+    }
+
+    /// "3-5", "3 – 5" with the dash spelled as a range word, because splitting the text into
+    /// words drops the dash. See CODE_AUDIT_30 §5.6.
+    private static func withSpokenRanges(_ text: String) -> String {
+        guard let regex = spokenRangeRegex else { return text }
+        return text.replacing(regex) { match in
+            "\(match.output[1].substring ?? "") to \(match.output[2].substring ?? "")"
+        }
     }
 
     /// "level4", "lvl4", "cr9": a level word and the number written together.
@@ -169,6 +274,18 @@ public struct LevelSearchQuery: Hashable, Sendable {
     private static let levelWords: Set<String> = [
         "level", "levels", "lvl", "lv", "stufe", "stufen", "charakterstufe", "heldenstufe", "erfahrungsstufe",
         "niveau", "niveaux", "nivel", "livello", "poziom", "poziomu"
+    ]
+
+    /// Words between the two ends of a range: "level 3 to 5", "Stufe 3 bis 5". A dash is spelled
+    /// "to" before the text is split (`withSpokenRanges`).
+    private static let rangeWords: Set<String> = ["to", "bis", "through", "thru", "until", "till"]
+    private static let betweenWords: Set<String> = ["between", "zwischen"]
+    private static let andWords: Set<String> = ["and", "und"]
+
+    /// The party nouns a number before them makes a party size: "4 players", "5 Spieler".
+    private static let partyWords: Set<String> = [
+        "character", "characters", "player", "players", "pc", "pcs", "hero", "heroes", "adventurer", "adventurers",
+        "charakter", "charaktere", "charakteren", "spieler", "spielerinnen", "helden", "sc", "scs"
     ]
 
     /// Words for a challenge rating, which only monsters have.
@@ -229,6 +346,19 @@ public extension AdventurePartyFacts {
         for tag in tags {
             if let levels = levels(inTag: tag) { return levels }
         }
-        return AdventurePartyFacts(text: "\(name)\n\(description)").levels
+        // Levels only: the character count is not needed. See CODE_AUDIT_30 §7.2.
+        return AdventurePartyFacts.levels(inText: "\(name)\n\(description)")
+    }
+
+    /// Every level range an adventure names: its level tags (the bands the extraction writes)
+    /// and the range its name or description names. The band "1-4" of an adventure "for levels
+    /// 3-5" does not hold level 5, so the search matches either. See CODE_AUDIT_30 §5.14.
+    static func adventureLevelRanges(tags: [String], name: String, description: String) -> [ClosedRange<Int>] {
+        var ranges = tags.compactMap { levels(inTag: $0) }
+        if let textLevels = AdventurePartyFacts.levels(inText: "\(name)\n\(description)") {
+            ranges.append(textLevels)
+        }
+        var seen: Set<ClosedRange<Int>> = []
+        return ranges.filter { seen.insert($0).inserted }
     }
 }

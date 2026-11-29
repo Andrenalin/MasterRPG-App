@@ -3010,6 +3010,23 @@
         }
       }
     },
+    "The 3D scanner could not start the camera." : {
+      "comment" : "Error shown when the 3D object scanner fails to start a capture session.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der 3D-Scanner konnte die Kamera nicht starten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เครื่องสแกน 3D ไม่สามารถเริ่มกล้องได้"
+          }
+        }
+      }
+    },
     "The Game Master revealed a 3D object. Open it on an iPhone, iPad, Mac or Apple Vision Pro." : {
       "localizations" : {
         "de" : {

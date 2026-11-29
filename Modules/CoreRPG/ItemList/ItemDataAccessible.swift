@@ -147,10 +147,6 @@ public extension ItemDataAccessible {
         category == .folder || category.isCollection
     }
 
-    func hasEntry(entryId: UUID) -> Bool {
-        entries.contains(where: { $0.childId == entryId })
-    }
-
     func urlAdr(linkNumber: Int) -> String {
         LinkBuilder.address(module: Self.typeId, linkNumber: linkNumber, itemId: id)
     }

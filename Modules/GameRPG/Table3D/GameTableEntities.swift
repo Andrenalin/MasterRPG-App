@@ -81,7 +81,9 @@ enum GameTableImage {
         // board and the map's stored size use) is the oriented size. A sideways-stored photo — common
         // for high-resolution camera images — would otherwise render rotated and letterboxed, so
         // bake the orientation in.
-        guard image.imageOrientation != .up else { return image.cgImage }
+        // A `CIImage`-backed image has no `cgImage`: it goes through the renderer below instead
+        // of leaving the board without a map. See CODE_AUDIT_30 §5.48.
+        if image.imageOrientation == .up, let cgImage = image.cgImage { return cgImage }
         let format = UIGraphicsImageRendererFormat.preferred()
         // Capped like the macOS bitmap: an oriented camera photo of 100+ megapixels would
         // otherwise be baked at full size. See CODE_AUDIT_26 §7.46.

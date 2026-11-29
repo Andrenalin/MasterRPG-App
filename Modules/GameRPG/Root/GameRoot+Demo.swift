@@ -79,6 +79,12 @@ extension GameRoot {
         return photos + weathers + maps
     }
 
+    /// A new counter for every demo message. See CODE_AUDIT_30 §5.30.
+    func nextDemoCounter() -> Int {
+        demoCounter += 1
+        return demoCounter
+    }
+
     /// Sends one demo step and returns the steps that must follow it right away (a revealed
     /// map's state updates).
     private func performDemoStep(_ step: DemoStep, playerController: PlayerController) async -> [DemoStep] {
@@ -87,16 +93,16 @@ extension GameRoot {
         switch step {
         case .photo(let id):
             let data = await photoRoot.gameControllable.share(id: id)
-            gameNetworkModel = gameModel.outgoingMessage(counter: 1, type: .reveal, subType: .show, asMaster: true, data: data)
+            gameNetworkModel = gameModel.outgoingMessage(counter: nextDemoCounter(), type: .reveal, subType: .show, asMaster: true, data: data)
         case .weather(let id):
             let data = await weatherRoot.gameControllable.share(id: id)
-            gameNetworkModel = gameModel.outgoingMessage(counter: 2, type: .reveal, subType: .show, asMaster: true, data: data)
+            gameNetworkModel = gameModel.outgoingMessage(counter: nextDemoCounter(), type: .reveal, subType: .show, asMaster: true, data: data)
         case .map(let id):
             let data = await mapRoot.mapGameControllable.shareMap(id: id)
-            gameNetworkModel = gameModel.outgoingMessage(counter: 2, type: .reveal, subType: .show, asMaster: true, data: data)
+            gameNetworkModel = gameModel.outgoingMessage(counter: nextDemoCounter(), type: .reveal, subType: .show, asMaster: true, data: data)
             followUp = nextDemoMapState(for: id)
         case .mapState(let id, let data, let isLast):
-            gameNetworkModel = gameModel.outgoingMessage(counter: 2, type: .update, subType: .mapState, asMaster: true, data: data)
+            gameNetworkModel = gameModel.outgoingMessage(counter: nextDemoCounter(), type: .update, subType: .mapState, asMaster: true, data: data)
             if !isLast {
                 followUp = nextDemoMapState(for: id)
             }

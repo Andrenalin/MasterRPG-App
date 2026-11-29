@@ -54,15 +54,20 @@ struct PlayerStartView: View {
                         .bold()
                         .accessibilityAddTraits(.isHeader)
                     Button {
-                        appGameStateModel.gameModus = .player
-
                         Task {
                             await root.startGame(
                                 to: nil,
                                 mode: .player,
                                 supporterTier: supporterTier
                             )
-                            guard root.gameModel.gameConfig.state == .started else { return }
+                            // The mode follows the outcome, as `MasterStartView` sets it: set
+                            // before the start, a failed join left the app in player mode.
+                            // See CODE_AUDIT_30 §5.45.
+                            guard root.gameModel.gameConfig.state == .started else {
+                                appGameStateModel.gameModus = .edit
+                                return
+                            }
+                            appGameStateModel.gameModus = .player
                             await MasterRPGTips.donateGameStartedOrJoined()
                         }
                     } label: {
@@ -101,11 +106,16 @@ struct PlayerStartView: View {
                         .onChange(of: playerNetworkController.networkModel.isConnected) {
                             if playerNetworkController.networkModel.isConnected {
                                 appGameStateModel.gameModus = .player
-                                Task {
-                                    await MasterRPGTips.donateGameStartedOrJoined()
-                                }
                             } else {
                                 appGameStateModel.gameModus = .edit
+                            }
+                        }
+                        // The tip counts a game the player joined: a connection whose code is
+                        // then rejected is none. See CODE_AUDIT_30 §5.45.
+                        .onChange(of: root.gameModel.gameConfig.state == .started) { _, isStarted in
+                            guard isStarted, playerNetworkController.networkModel.isConnected else { return }
+                            Task {
+                                await MasterRPGTips.donateGameStartedOrJoined()
                             }
                         }
                 }

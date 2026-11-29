@@ -29,9 +29,10 @@ struct GameControllerTests {
         let rolled = sut.gameItem(for: dice.id).dice
         #expect(rolled[0].result.last == face)
         #expect((1...rolled[0].die.max).contains(face))
-        // The other dice keep their results.
-        #expect(rolled[1].result == [4])
-        #expect(rolled[2].result == [5])
+        // A single toss is the whole result: the other dice are cleared (user decision,
+        // CODE_AUDIT_30 §5.17).
+        #expect(rolled[1].result.isEmpty)
+        #expect(rolled[2].result.isEmpty)
         #expect(sut.rollDie(UUID(), of: dice.id, networkActions: nil) == nil)
         #expect(sut.rollDie(tossed.id, of: UUID(), networkActions: nil) == nil)
     }

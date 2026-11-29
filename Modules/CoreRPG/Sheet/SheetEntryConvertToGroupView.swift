@@ -15,8 +15,9 @@ struct SheetEntryConvertToGroupView: View {
 
 
 struct SheetEntryConvertToGroupModalView: View {
+    /// No "already a group" step: nothing ever set it, and its view showed a "Not yet found"
+    /// placeholder instead of the entry's name. See CODE_AUDIT_30 §8.4.
     enum Step {
-        case alreadyGroup
         case choosing([FolderRepresentable])
         case result(name: String, description: String)
     }
@@ -80,8 +81,6 @@ private struct SheetEntryConvertToGroupContentView: View {
 
     var body: some View {
         switch step {
-        case .alreadyGroup:
-            SheetEntryConvertToGroupAlreadyGroupView()
         case .choosing(let candidates):
             if isConverting {
                 ProgressView()
@@ -146,26 +145,6 @@ private struct SheetEntryConvertToGroupContentView: View {
                 navigator.back()
             } label: {
                 Text("Done", bundle: .module)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding()
-    }
-}
-
-private struct SheetEntryConvertToGroupAlreadyGroupView: View {
-    @Environment(\.navigator) private var navigator
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            let name = "Not yet found" // entryModel.name.withoutLink()
-            Text("\(name) is already a group.", bundle: .module)
-            Spacer()
-            Button {
-                navigator.back()
-            } label: {
-                Text("OK", bundle: .module)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

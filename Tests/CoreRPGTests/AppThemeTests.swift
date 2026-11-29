@@ -11,22 +11,22 @@ struct AppThemeTests {
         let catalogIDs = AppThemeCatalog.all.map(\.id)
 
         #expect(Set(catalogIDs).count == catalogIDs.count)
-        #expect(Set(catalogIDs) == Set(AppThemeID.allCases))
+        #expect(Set(catalogIDs) == Set(AppThemeId.allCases))
     }
 
     @Test("Theme text and module colors meet contrast targets")
     func contrast() {
-        for themeID in AppThemeID.allCases {
+        for themeId in AppThemeId.allCases {
             for colorScheme in [ColorScheme.light, .dark] {
                 for contrast in [ColorSchemeContrast.standard, .increased] {
                     let theme = AppThemeCatalog.resolve(
-                        themeID,
+                        themeId,
                         colorScheme: colorScheme,
                         contrast: contrast
                     )
                     let moduleMinimum = contrast == .increased ? 7.0 : 4.5
                     let accentMinimum = contrast == .increased ? 4.5 : 3.0
-                    let context = "\(themeID.rawValue) \(colorScheme) \(contrast)"
+                    let context = "\(themeId.rawValue) \(colorScheme) \(contrast)"
 
                     #expect(
                         theme.foreground.contrastRatio(with: theme.canvas) >= 4.5,

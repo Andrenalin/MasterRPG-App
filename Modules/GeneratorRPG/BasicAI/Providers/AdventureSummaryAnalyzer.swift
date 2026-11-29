@@ -19,6 +19,11 @@ struct AdventureSummaryAnalyzer: Sendable {
         self.instructions = instructions ?? Self.defaultInstructions
     }
 
+    @concurrent
+    private static func partyFacts(in text: String) async -> AdventurePartyFacts {
+        AdventurePartyFacts(text: text)
+    }
+
     func analyzeAdventure(
         adventureText: String,
         resultModel: TableSummaryAnalyzerResultModel,
@@ -27,7 +32,8 @@ struct AdventureSummaryAnalyzer: Sendable {
         try AnalyzerRunner.requireModel()
 
         // The whole text, not the truncated one: the level is often named only once.
-        let facts = AdventurePartyFacts(text: adventureText)
+        // Parsed off the caller's actor: the whole text of a long adventure. See CODE_AUDIT_30 §7.2.
+        let facts = await Self.partyFacts(in: adventureText)
         let truncated = FoundationModelInputLimiter.limitedText(adventureText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction

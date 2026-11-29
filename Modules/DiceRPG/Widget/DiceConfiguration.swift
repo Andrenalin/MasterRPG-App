@@ -114,7 +114,7 @@ public struct DiceWidgetRoll: Codable, Identifiable, Equatable, Hashable, Sendab
             id: diceResult.id,
             dice: DiceWidgetDice(diceResult.diceModel),
             result: diceResult.result,
-            values: diceResult.values,
+            values: diceResult.displayValues,
             sum: diceResult.sum,
             checked: diceResult.checked,
             timestamp: diceResult.timestamp

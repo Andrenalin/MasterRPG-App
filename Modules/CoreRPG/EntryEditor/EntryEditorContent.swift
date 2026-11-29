@@ -23,7 +23,8 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var editModel: TextEditModel
-    
+    @State private var isConfirmingDiscard = false
+
     var body: some View {
         GlassEffectContainerAll {
             EntryEditorContentEditorCardView(editController: editController, editorModel: editorModel, itemId: itemId, editModel: editModel, entry: entry, linkTypes: linkTypes, currentFocus: $currentFocus)
@@ -41,8 +42,12 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
         }
         .background {
             Button {
-                withAnimation(reduceMotion ? nil : .default) {
-                    editorModel.entryId = nil
+                // A tap outside the card closed the editor and lost what was typed: ask first.
+                // See CODE_AUDIT_30 §5.46.
+                if editModel.hasUnsavedChanges() {
+                    isConfirmingDiscard = true
+                } else {
+                    close()
                 }
             } label: {
                 Color.black.opacity(0.4)
@@ -50,6 +55,20 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
+        }
+        .confirmationDialog(
+            Text("Discard your changes to this entry?", bundle: .module),
+            isPresented: $isConfirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                close()
+            } label: {
+                Text("Discard Changes", bundle: .module)
+            }
+            Button(role: .cancel) {} label: {
+                Text("Keep Editing", bundle: .module)
+            }
         }
         .task {
 #if !os(tvOS)
@@ -60,6 +79,12 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
         }
     }
     
+    private func close() {
+        withAnimation(reduceMotion ? nil : .default) {
+            editorModel.entryId = nil
+        }
+    }
+
     private func syncEditModel() {
         editModel.sync(entry: entry, source: ItemRowModel(itemId: itemId, entryId: entry.id, typeId: editorModel.module))
     }

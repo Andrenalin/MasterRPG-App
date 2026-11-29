@@ -43,6 +43,14 @@ struct Scanner3DRootView: View {
                     .equatable()
             }
         }
+        // Cancel only lived in the capturing overlay: a capture that never started had no way
+        // out. See CODE_AUDIT_30 §5.13.
+        .overlay(alignment: .topLeading) {
+            if appModel.state != .capturing && !showReconstructionView {
+                CaptureOverlayView.CaptureCancelButton()
+                    .padding()
+            }
+        }
         // Apple's sample never needs this: `ContentView` there *is* the app's only
         // `WindowGroup` root, so `ObjectCaptureView` is proposed the screen's own bounds
         // directly. Here it's several layers deeper — `fullScreenCover` →
@@ -62,6 +70,10 @@ struct Scanner3DRootView: View {
             // session — see `AppDataModel.cancelAndDismiss()` — so kick off a fresh one.
             // No-op on first launch / while a session is already running.
             appModel.beginCaptureIfNeeded()
+        }
+        .onDisappear {
+            // See CODE_AUDIT_30 §3.7.
+            appModel.cancelPendingCaptureStart()
         }
         .onChange(of: appModel.state) { _, newState in
             if newState == .failed {
@@ -95,6 +107,13 @@ struct Scanner3DRootView: View {
             isPresented: $showErrorAlert,
             actions: {
                 Button { appModel.state = .restart; Logger.scanner3D.log("Calling restart...") } label: { Text("OK", bundle: .module) }
+                // A persistent error looped Failed → restart → Failed. See CODE_AUDIT_30 §5.13.
+                Button(role: .cancel) {
+                    appModel.cancelAndDismiss()
+                    dismiss()
+                } label: {
+                    Text("Close", bundle: .module)
+                }
             },
             message: {}
         )

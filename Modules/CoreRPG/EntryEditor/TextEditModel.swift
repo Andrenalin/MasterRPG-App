@@ -13,6 +13,13 @@ import SwiftUI
     
     public var name: String = ""
     public var text: String = ""
+    /// Whether the editor types into `text` directly (tvOS, which has no attributed text
+    /// editor): `attributedText` is then stale and must not overwrite it. See CODE_AUDIT_30 §5.12.
+#if os(tvOS)
+    public var isPlainTextSource = true
+#else
+    public var isPlainTextSource = false
+#endif
     
     public var attributedName: AttributedString = AttributedString("")
     public var attributedText: AttributedString = AttributedString("")
@@ -33,6 +40,15 @@ import SwiftUI
 
     /// Whether the user typed something the stored entry does not have yet.
     var isDirty: Bool { name != storedName || text != storedText }
+
+    /// Takes what is in the editor fields into `name` and `text`, as a save does first, and
+    /// tells whether it differs from the stored entry. The entry editor asks before a tap
+    /// outside closes it with such changes. See CODE_AUDIT_30 §5.46.
+    func hasUnsavedChanges() -> Bool {
+        resetNameText()
+        resetText()
+        return isDirty
+    }
     
     public func reset(text: String, source: ItemRowModel) {
         // Cancel any pending updates
@@ -132,7 +148,10 @@ import SwiftUI
     }
     
     public func resetText() {
-        text <=> plainText(from: attributedText, links: links)
+        // Typed text is the source where the plain text is edited (tvOS). See CODE_AUDIT_30 §5.12.
+        if !isPlainTextSource {
+            text <=> plainText(from: attributedText, links: links)
+        }
         lastProcessedText = ""
     }
 

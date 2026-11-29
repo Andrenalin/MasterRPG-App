@@ -257,9 +257,17 @@ private extension AudioPlayerSession {
         } else if let optionsRaw,
                   AVAudioSession.InterruptionOptions(rawValue: optionsRaw).contains(.shouldResume) {
             let wasPlaying = model.wasPlaying
+            // Nothing played: an active, non-mixable session would stop other apps' audio
+            // after the call although this app plays nothing. The next play activates it.
+            // See CODE_AUDIT_30 §3.3.
+            guard wasPlaying else {
+                model.delegate?.endInterruption(wasPlaying: false)
+                return
+            }
             let generation = model.interruptionGeneration
             Task { [weak self] in
-                await self?.setActive()
+                // Queued behind any pending (de)activation, like every other session change.
+                await self?.enqueueSessionChange(active: true).value
                 guard let self, self.model.interruptionGeneration == generation else { return }
                 self.model.reset(isActive: true)
                 self.model.delegate?.endInterruption(wasPlaying: wasPlaying)

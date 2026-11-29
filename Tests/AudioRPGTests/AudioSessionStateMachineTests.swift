@@ -109,6 +109,23 @@ struct AudioSessionStateMachineTests {
         _ = session
     }
 
+    // CODE_AUDIT_30 §3.3: an active session stops other apps' audio although nothing plays.
+    @Test("An interruption that ends with shouldResume while nothing played does not activate the session")
+    func endedWithResumeWhileNotPlayingStaysInactive() async {
+        let spy = DelegateSpy()
+        spy.wasPlayingOnBegin = false
+        let session = makeSession(spy)
+        await session.waitUntilConfigured()
+
+        post(interruption: .began)
+        #expect(await waitUntil { spy.beginCalls == 1 })
+        post(interruption: .ended, options: .shouldResume)
+
+        #expect(await waitUntil { !spy.ended.isEmpty })
+        #expect(spy.ended == [false])
+        #expect(session.needsActivation, "the session stays given back")
+    }
+
     @Test("An interruption that ends without shouldResume leaves everything paused")
     func endedWithoutResume() async {
         let spy = DelegateSpy()

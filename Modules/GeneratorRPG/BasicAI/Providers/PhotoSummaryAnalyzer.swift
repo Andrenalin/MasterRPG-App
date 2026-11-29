@@ -171,12 +171,17 @@ public struct PhotoSummaryAnalyzer: Sendable {
         return PhotoSummaryAnalysis(
             title: analysis.title,
             summary: analysis.summary,
-            tags: Self.tags(GeneratedTagRules.cleaned(analysis.tags), withoutTitle: analysis.title)
+            tags: Self.storedTags(analysis.tags, title: analysis.title)
         )
     }
 
     /// `tags` without the one that only repeats a one-word title ("Magier" titled "Magier"), as
     /// long as the minimum count remains.
+    static func storedTags(_ tags: [String], title: String) -> [String] {
+        // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
+        Self.tags(GeneratedTagRules.cleaned(tags, title: title), withoutTitle: title)
+    }
+
     static func tags(_ tags: [String], withoutTitle title: String) -> [String] {
         let key = { (text: String) in
             text.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
@@ -199,7 +204,7 @@ public struct PhotoSummaryAnalyzer: Sendable {
         return PhotoSummaryAnalysis(
             title: analysis.title,
             summary: analysis.summary,
-            tags: GeneratedTagRules.cleaned(analysis.tags)
+            tags: Self.storedTags(analysis.tags, title: analysis.title)
         )
     }
 

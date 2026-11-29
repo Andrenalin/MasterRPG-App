@@ -59,9 +59,7 @@ struct SearchListView: View {
     }
     
     private func updateModulesOrder() {
-        modules = locale.identifier.hasPrefix("de")
-        ? [.space, .adventure, .value, .photo, .map, .audio, .pdf, .rule, .table, .weather, .dice]
-        : [.adventure, .audio, .value, .dice, .map, .pdf, .photo, .rule, .space, .table, .weather]
+        modules = SearchGlobalController.moduleOrder(locale: locale)
     }
 }
 
@@ -155,15 +153,24 @@ private struct SearchListUnavailableSearchView: View {
     }
 }
 
-/// The level token in the search field: "Level 4", "Level 4 Adventures", "Level 9 Monsters".
+/// The level token in the search field: "Level 4", "Level 4 Adventures", "Level 9 Monsters",
+/// and for a range "Level 3-5 Adventures". See CODE_AUDIT_30 §5.6.
 private struct LevelSearchTokenText: View {
     let filter: LevelSearchFilter
 
     var body: some View {
-        switch filter.kind {
-        case .adventure: Text("Level \(filter.level) Adventures", bundle: .module)
-        case .monster: Text("Level \(filter.level) Monsters", bundle: .module)
-        case nil: Text("Level \(filter.level)", bundle: .module)
+        if let upper = filter.upperLevel {
+            switch filter.kind {
+            case .adventure: Text("Level \(filter.level)-\(upper) Adventures", bundle: .module)
+            case .monster: Text("Level \(filter.level)-\(upper) Monsters", bundle: .module)
+            case nil: Text("Level \(filter.level)-\(upper)", bundle: .module)
+            }
+        } else {
+            switch filter.kind {
+            case .adventure: Text("Level \(filter.level) Adventures", bundle: .module)
+            case .monster: Text("Level \(filter.level) Monsters", bundle: .module)
+            case nil: Text("Level \(filter.level)", bundle: .module)
+            }
         }
     }
 }

@@ -67,7 +67,9 @@ extension SheetController: SheetControllable {
 
     @MainActor func update(root: RootManager, sheetModel: SheetModel, isEditor: Bool) {
         let startTime = ContinuousClock.now
-        Logger.sheetController.info("🔄 [Update] Starting update \(itemController.config.module.token) for itemId: \(sheetModel.source.itemId.uuidString), level: \(sheetModel.level)")
+        // Debug, not info: these run on every sheet refresh and info messages are persisted.
+        // See CODE_AUDIT_30 §7.9.
+        Logger.sheetController.debug("🔄 [Update] Starting update \(itemController.config.module.token) for itemId: \(sheetModel.source.itemId.uuidString), level: \(sheetModel.level)")
         
         let model = itemController.reviewAwareItemOrEmpty(root: root, for: sheetModel.source.itemId)
 
@@ -92,7 +94,7 @@ extension SheetController: SheetControllable {
 
         guard !sheetModel.isFolded else {
             let duration = ContinuousClock.now - startTime
-            Logger.sheetController.info("✅ [Update] Completed (folded) - Duration: \(duration), Changes: \(changeCount)")
+            Logger.sheetController.debug("✅ [Update] Completed (folded) - Duration: \(duration), Changes: \(changeCount)")
             return
         }
         
@@ -142,7 +144,7 @@ extension SheetController: SheetControllable {
         sheetModel.entries = updatedEntries
         
         let duration = ContinuousClock.now - startTime
-        Logger.sheetController.info("✅ [Update] Completed - Duration: \(duration), Changed fields: \(changeCount), Removed: \(removedCount), Updated: \(updatedCount), Created: \(createdCount), Total entries: \(updatedEntries.count)")
+        Logger.sheetController.debug("✅ [Update] Completed - Duration: \(duration), Changed fields: \(changeCount), Removed: \(removedCount), Updated: \(updatedCount), Created: \(createdCount), Total entries: \(updatedEntries.count)")
     }
     
 }

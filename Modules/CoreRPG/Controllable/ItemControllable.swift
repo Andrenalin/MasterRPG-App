@@ -225,8 +225,9 @@ public extension ItemControllable {
                 return
             }
             // An upsert queued while the delete above was suspended would recreate the row on
-            // the next flush. See CODE_AUDIT_Folder §3.9.
-            await dataControllable?.removePendingOperations(for: itemId)
+            // the next flush. See CODE_AUDIT_Folder §3.9. The deletion itself stays, so a
+            // rollback before the commit re-queues it. See CODE_AUDIT_30 §5.1.
+            await dataControllable?.removeQueuedUpserts(for: itemId)
         }
         if let fileUrlDataController, let fileUrl = item.fileUrl {
             await cacheControllable?.remove(itemId: itemId)

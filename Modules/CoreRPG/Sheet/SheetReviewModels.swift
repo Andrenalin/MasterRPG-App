@@ -3,20 +3,20 @@
 import Foundation
 import SwiftUI
 
-struct SheetReviewEntryID: Hashable {
+struct SheetReviewEntryId: Hashable {
     let itemId: UUID
-    let entryID: UUID
+    let entryId: UUID
 }
 
-struct SheetReviewVersionID: Hashable {
+struct SheetReviewVersionId: Hashable {
     let itemId: UUID
-    let entryID: UUID
+    let entryId: UUID
     let decision: SingleReviewDecision
 }
 
 @MainActor
 struct SheetReviewVersion: Identifiable {
-    let id: SheetReviewVersionID
+    let id: SheetReviewVersionId
     let decision: SingleReviewDecision
     let sheetModel: SheetModel?
     let entry: (any EntryDataAccessible)?
@@ -34,13 +34,13 @@ final class SheetEntryReviewModel: Identifiable {
         versions: [SheetReviewVersion],
         isExpanded: Bool = false
     ) {
-        id = SheetReviewEntryID(itemId: itemId, entryID: entryModel.id)
+        id = SheetReviewEntryId(itemId: itemId, entryId: entryModel.id)
         self.entryModel = entryModel
         self.versions = versions
         self.isExpanded = isExpanded
     }
 
-    let id: SheetReviewEntryID
+    let id: SheetReviewEntryId
     let entryModel: SingleEntryImportModel
     let versions: [SheetReviewVersion]
     var isExpanded: Bool
@@ -89,7 +89,7 @@ enum SheetReviewTreeBuilder {
         let candidates = reviewItem.itemModel.entries.compactMap { entryModel -> ReviewCandidate? in
             let versions = SingleReviewDecision.allCases.map { decision in
                 SheetReviewVersion(
-                    id: SheetReviewVersionID(itemId: itemId, entryID: entryModel.id, decision: decision),
+                    id: SheetReviewVersionId(itemId: itemId, entryId: entryModel.id, decision: decision),
                     decision: decision,
                     sheetModel: versionRows[decision]?[entryModel.id],
                     entry: entryModel.materializedEntry(for: decision)

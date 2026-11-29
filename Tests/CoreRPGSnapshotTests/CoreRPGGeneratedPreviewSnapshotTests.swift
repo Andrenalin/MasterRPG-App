@@ -1371,7 +1371,7 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
     func snapshotThemePickerView() async throws {
         try await assertPreviewSnapshot("ThemePickerView") {
             CoreRPG.ThemePickerView()
-                .environment(AppSettingsModel.previewFixture(appThemeID: .midnight))
+                .environment(AppSettingsModel.previewFixture(appThemeId: .midnight))
         }
     }
 
@@ -1379,7 +1379,7 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
     @Test("ThemePreviewCard")
     func snapshotThemePreviewCard() async throws {
         try await assertPreviewSnapshot("ThemePreviewCard") {
-            CoreRPG.ThemePreviewCard(themeID: .neonRealm, showsName: true, isSelected: true)
+            CoreRPG.ThemePreviewCard(themeId: .neonRealm, showsName: true, isSelected: true)
                 .frame(width: 180)
                 .padding()
         }
@@ -1392,7 +1392,7 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
             List {
                 CoreRPG.ThemeSettingsView()
             }
-            .environment(AppSettingsModel.previewFixture(appThemeID: .arcane))
+            .environment(AppSettingsModel.previewFixture(appThemeId: .arcane))
         }
     }
 

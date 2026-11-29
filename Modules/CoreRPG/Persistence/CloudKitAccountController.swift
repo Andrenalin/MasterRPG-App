@@ -19,20 +19,22 @@ public enum CloudKitAccountStatus: Sendable {
     case temporarilyUnavailable
     case unavailable
 
+    /// Literal keys, so the catalog extracts and translates them; the `localizedString` lookup
+    /// of a plain string was never extracted. See CODE_AUDIT_30 §8.4.
     public var title: String {
         switch self {
         case .notChecked:
-            return "Not checked".localizedString
+            String(localized: "Not checked", bundle: .module, comment: "iCloud account status before the first check.")
         case .noAccount:
-            return "No Account".localizedString
+            String(localized: "No Account", bundle: .module, comment: "iCloud account status: no account is signed in.")
         case .available:
-            return "Available".localizedString
+            String(localized: "Available", bundle: .module, comment: "iCloud account status: iCloud can be used.")
         case .restricted:
-            return "Restricted by Device Settings".localizedString
+            String(localized: "Restricted by Device Settings", bundle: .module, comment: "iCloud account status: Screen Time or a device profile blocks iCloud.")
         case .temporarilyUnavailable:
-            return "Temporarily Unavailable".localizedString
+            String(localized: "Temporarily Unavailable", bundle: .module, comment: "iCloud account status: iCloud cannot be used right now.")
         case .unavailable:
-            return "Unavailable".localizedString
+            String(localized: "Unavailable", bundle: .module, comment: "iCloud account status: iCloud cannot be used.")
         }
     }
 }

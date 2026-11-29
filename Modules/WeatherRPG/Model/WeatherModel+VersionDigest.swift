@@ -26,14 +26,15 @@ private struct CanonicalWeatherContent: Codable, Sendable {
 
     @MainActor
     init(_ model: WeatherModel, photoVersion: Int) {
+        // As the store keeps them, so every device digests the same values. See CODE_AUDIT_30 §5.19.
         self.photoVersion = photoVersion
-        time = model.time
+        time = WeatherLimits.stored(model.time)
         cloudThickness = model.cloudThickness.rawValue
         stormType = model.stormType.rawValue
-        rainAngle = model.rainAngle
-        rainIntensity = model.rainIntensity
-        lightningFrequency = model.lightningFrequency
-        lightningMaxBolts = model.lightningMaxBolts
-        lightningForkProbability = model.lightningForkProbability
+        rainAngle = WeatherLimits.stored(model.rainAngle)
+        rainIntensity = WeatherLimits.stored(model.rainIntensity)
+        lightningFrequency = WeatherLimits.stored(model.lightningFrequency)
+        lightningMaxBolts = WeatherLimits.stored(model.lightningMaxBolts)
+        lightningForkProbability = WeatherLimits.stored(model.lightningForkProbability)
     }
 }

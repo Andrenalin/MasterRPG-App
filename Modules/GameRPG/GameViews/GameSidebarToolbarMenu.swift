@@ -103,15 +103,7 @@ struct GameSidebarToolbarMenu: View {
         }
 
         withAnimation(accessibilityReduceMotion ? nil : .default) {
-            gameScreenModel.showMainTab = nextMode == .inline ? inlineModule : .none
-            gameScreenModel.gameMainTabDisplayMode = nextMode
-        }
-
-        switch role {
-        case .master:
-            appSettingsModel.masterMainTabDisplayMode = nextMode.rawValue
-        case .player:
-            appSettingsModel.playerMainTabDisplayMode = nextMode.rawValue
+            gameScreenModel.setGameSidebarDisplayMode(nextMode, inlineModule: inlineModule, role: role, settings: appSettingsModel)
         }
     }
 
