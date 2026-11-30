@@ -13,12 +13,16 @@ struct GameStatisticsCategoryBarChart: View {
             if points.isEmpty {
                 GameStatisticsNoChartDataView()
             } else {
-                Chart(points.prefix(8)) { point in
+                let shown = Array(points.prefix(8))
+                // By key, labelled with the title: two Characters with one name merged into
+                // one bar. See CODE_AUDIT_31 §8.7.
+                let titles = Dictionary(shown.map { ($0.key, $0.title) }, uniquingKeysWith: { first, _ in first })
+                Chart(shown) { point in
                     BarMark(
                         x: .value(metric.title, point.value(for: metric)),
-                        y: .value(String(localized: "Category", bundle: .module), point.title)
+                        y: .value(String(localized: "Category", bundle: .module), point.key)
                     )
-                    .foregroundStyle(by: .value(String(localized: "Category", bundle: .module), point.title))
+                    .foregroundStyle(by: .value(String(localized: "Category", bundle: .module), point.key))
                     .accessibilityLabel(point.title)
                     .accessibilityValue(
                         metric == .duration
@@ -27,6 +31,15 @@ struct GameStatisticsCategoryBarChart: View {
                     )
                 }
                 .chartLegend(.hidden)
+                .chartYAxis {
+                    AxisMarks { value in
+                        AxisValueLabel {
+                            if let key = value.as(String.self) {
+                                Text(verbatim: titles[key] ?? key)
+                            }
+                        }
+                    }
+                }
                 .chartXAxisLabel(metric.title)
                 .chartXScale(domain: .automatic(includesZero: true))
                 .frame(minHeight: 260, maxHeight: 460)

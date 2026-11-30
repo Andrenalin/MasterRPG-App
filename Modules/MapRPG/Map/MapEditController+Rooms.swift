@@ -184,7 +184,7 @@ extension MapEditController {
             }
 
             // Load new entry from working copy into editEntries
-            withAnimation(.bouncy) {
+            withAnimation(editorModel.motion(.bouncy)) {
                 if let currentEntryId {
                     let entry = editorModel.workingCopy?[currentEntryId] ?? map[currentEntryId]
                     editorModel.editEntries.resetEntries(mapId: map.id, entries: [entry])

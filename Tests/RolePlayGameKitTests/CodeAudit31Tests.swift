@@ -3,6 +3,7 @@
 import CoreRPG
 import Foundation
 import Testing
+import CharacterRPG
 
 @testable import RolePlayGameKit
 
@@ -55,5 +56,58 @@ struct CodeAudit31FoundryNameTests {
         // CODE_AUDIT_29 §6.1 still holds: script blocks and HTML markup go.
         #expect(FoundryMappingState.inertScalarText("guarded<script>leak()</script>") == "guarded")
         #expect(FoundryMappingState.inertScalarText("<b>Bold</b> name") == "Bold name")
+    }
+}
+
+/// CODE_AUDIT_31 §6.1: value field names and array values formed live links.
+@MainActor
+@Suite("Code audit 31: Foundry inert values")
+struct CodeAudit31FoundryInertValueTests {
+    private static let evil = "[Click](https://evil.example)"
+
+    @Test("A system field name and an array value stay inert")
+    func valuesAreInert() async throws {
+        let actorRaw: [String: FoundryJSONValue] = [
+            "_id": .string("sentinel"),
+            "name": .string("Sentinel"),
+            "type": .string("character"),
+            "system": .object([
+                Self.evil: .integer(3),
+                "notes": .array([.string(Self.evil)])
+            ])
+        ]
+        let actor = FoundryDocument(
+            id: "actors/sentinel", documentId: "sentinel", documentType: .actor, subtype: "character",
+            name: "Sentinel", folderId: nil, sort: 0, imagePath: nil, descriptionHTML: nil, parentId: nil,
+            embeddedDocuments: [], references: [], unknownFieldNames: [], rawData: .object(actorRaw)
+        )
+        let package = FoundryVTTImportPackage(
+            kind: .world, manifestPath: nil, manifest: nil,
+            collections: [FoundryDocumentCollection(
+                id: "actors", name: "actors", label: "Actors", sourcePath: "data/actors",
+                declaredDocumentType: .actor, documents: [actor], folders: []
+            )],
+            resources: [], diagnostics: [],
+            statistics: FoundryVTTImportStatistics(
+                collectionCount: 1, topLevelDocumentCount: 1, embeddedDocumentCount: 0, folderCount: 0,
+                unknownFieldCount: 0, documentCounts: [FoundryDocumentType.actor.rawValue: 1]
+            )
+        )
+
+        let mapped = try await FoundryVTTDomainMapper().map(
+            package: package,
+            sourceUrl: URL(filePath: "/tmp/foundry-audit31-values.json"),
+            sourceScopeId: try #require(UUID(uuidString: "0B7F6B7E-3A41-4E57-9D35-2C2C8A1F0A31")),
+            selectedCategories: [.actors],
+            resourceLoader: { _ in Data() }
+        )
+
+        let entries = mapped.batch.items.compactMap { $0.model as? ValueModel }.flatMap(\.entries)
+        let texts = entries.flatMap { [$0.name, $0.value] }.filter { $0.contains("Click") }
+        #expect(texts.count >= 2, "the field name and the array value must be mapped, or the test proves nothing")
+        for text in texts {
+            #expect(!text.contains("]("), "\(text) forms a markdown link")
+            #expect(!text.contains("://"), "\(text) forms a web link")
+        }
     }
 }

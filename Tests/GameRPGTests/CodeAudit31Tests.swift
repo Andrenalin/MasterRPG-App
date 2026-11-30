@@ -225,3 +225,19 @@ struct CodeAudit31GameLowTests {
         #expect(text.contains(GameStatisticsDateRange.lastThirtyDays.title))
     }
 }
+
+/// CODE_AUDIT_31 §8.5: the play-time heat map started every week on Sunday.
+@Suite("Code audit 31: heat map weekdays")
+struct CodeAudit31HeatMapWeekdayTests {
+    @Test("The weekdays start on the calendar's first weekday")
+    func weekdaysFollowFirstWeekday() {
+        var german = Calendar(identifier: .gregorian)
+        german.locale = Locale(identifier: "de_DE")
+        german.firstWeekday = 2
+        var american = Calendar(identifier: .gregorian)
+        american.firstWeekday = 1
+
+        #expect(GameStatisticsFormat.weekdayOrder(calendar: german) == [2, 3, 4, 5, 6, 7, 1])
+        #expect(GameStatisticsFormat.weekdayOrder(calendar: american) == [1, 2, 3, 4, 5, 6, 7])
+    }
+}

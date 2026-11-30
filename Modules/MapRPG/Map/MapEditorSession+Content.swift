@@ -15,7 +15,7 @@ extension MapEditorSession {
         if mapMode == .edit {
             pins.mapPins = modified
         } else {
-            withAnimation(.bouncy) {
+            withAnimation(motion(.bouncy)) {
                 pins.mapPins = modified
             }
         }
@@ -90,7 +90,7 @@ extension MapEditorSession {
         }
 
         if entries.entries != final {
-            withAnimation(.bouncy) {
+            withAnimation(motion(.bouncy)) {
                 entries.resetEntries(mapId: map.id, entries: final)
             }
         }
@@ -176,7 +176,7 @@ extension MapEditorSession {
     func resetPointer(map: MapModel) {
         guard pins.pointer != map.pointer else { return }
         if appeared {
-            withAnimation(.bouncy) { pins.pointer = map.pointer }
+            withAnimation(motion(.bouncy)) { pins.pointer = map.pointer }
         } else {
             pins.pointer = map.pointer
         }

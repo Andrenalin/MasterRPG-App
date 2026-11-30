@@ -15,6 +15,7 @@ struct GameStatisticsScheduleChart: View {
                 GameStatisticsNoChartDataView()
             } else {
                 let weekdaySymbols = Calendar.autoupdatingCurrent.shortWeekdaySymbols
+                let weekdayOrder = GameStatisticsFormat.weekdayOrder(calendar: .autoupdatingCurrent)
                 Chart(points) { point in
                     // An explicit hour interval gives the cell its width; a plain numeric `x` has no
                     // unit, so Charts falls back to a fixed size and logs an invalid configuration.
@@ -33,6 +34,8 @@ struct GameStatisticsScheduleChart: View {
                     .accessibilityValue(GameStatisticsFormat.duration(point.duration))
                 }
                 .chartXScale(domain: 0...24)
+                // The locale's week order; the rows followed the order of the data. See CODE_AUDIT_31 §8.5.
+                .chartYScale(domain: weekdayOrder.map { weekdayTitle(for: $0, symbols: weekdaySymbols) })
                 .chartXAxis {
                     AxisMarks(values: [0, 4, 8, 12, 16, 20, 24])
                 }

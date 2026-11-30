@@ -79,6 +79,8 @@ private struct ImporterFanContent: View {
     let items: [ImporterFanItem]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Follows Dynamic Type like the fan's buttons. See CODE_AUDIT_31 §8.4.
+    @ScaledMetric private var buttonSize = ImporterFanLayout.buttonSize
     @State private var isExpanded: Bool
 
     var body: some View {
@@ -99,7 +101,7 @@ private struct ImporterFanContent: View {
                 }
             } label: {
                 Label { Text(title) } icon: { Image(systemName: systemImage) }
-                    .frame(width: ImporterFanLayout.buttonSize, height: ImporterFanLayout.buttonSize)
+                    .frame(width: buttonSize, height: buttonSize)
             }
             .selectedRoundButton(title: title, module: module, isSelected: isExpanded)
         }

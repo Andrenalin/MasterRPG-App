@@ -92,6 +92,8 @@ private struct DiceBagRow: View {
     let playerId: UUID
 
     @Environment(DiceRootModel.self) private var root
+    /// The Dynamic Type factor of the die in `DieViewerView`. See CODE_AUDIT_31 §8.4.
+    @ScaledMetric(relativeTo: .title) private var dieScale: CGFloat = 1
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -101,7 +103,7 @@ private struct DiceBagRow: View {
                         .padding(4)
                     Spacer()
                 }
-                .frame(height: root.viewController.height(for: root.gameController.gameItem(for: playerId)))
+                .frame(height: root.viewController.height(for: root.gameController.gameItem(for: playerId), scale: dieScale))
             }
         }
     }

@@ -97,7 +97,7 @@ extension MapEditorSession {
         let sh = containerSize.height / (bounds.height + 50)
         let newScale = min(sw, sh)
 
-        withAnimation {
+        withAnimation(motion(.default)) {
             let scale = viewport.geometry.clampedScale(newScale)
             viewport.commit(ViewportTransform(
                 scale: scale,

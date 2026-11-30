@@ -68,7 +68,7 @@ private struct DropHereView: View {
                 .padding()
                 .dropDestination(for: root.configurable.module, isEnabled: true, handler: addLink)
 
-            Text("Drag items from the list or the inspector on this drop field to add the item to the folder or collection. After the first item is added you can add more items by dropping it on the exisiting items in this detail list.", bundle: .module)
+            Text("Drag items from the list or the inspector on this drop field to add the item to the folder or collection. After the first item is added you can add more items by dropping it on the existing items in this detail list.", bundle: .module)
                 .padding()
                 .lineLimit(5)
                 .font(.footnote)

@@ -21,7 +21,9 @@ struct ThumbnailPhotoRow: View, Equatable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.itemId == rhs.itemId && lhs.item == rhs.item
+        // The row shows only the photo: comparing whole maps (every room of a hex grid) on each
+        // list update was the cost. See CODE_AUDIT_31 §7.4.
+        lhs.itemId == rhs.itemId && lhs.item?.photoId == rhs.item?.photoId && (lhs.item == nil) == (rhs.item == nil)
     }
 }
 

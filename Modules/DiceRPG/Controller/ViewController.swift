@@ -145,10 +145,12 @@ extension ViewController {
     private static let baseGameDiceHeight: CGFloat = 82.0
     /// Extra height contributed by each additional stacked result row.
     private static let perResultRowHeight: CGFloat = 36.0
+    /// - Parameter scale: the Dynamic Type factor of `DieViewerView`'s die, so the row grows
+    ///   with it. See CODE_AUDIT_31 §8.4.
     @MainActor
-    func height(for dice: DiceModel, minResult: Int = 0, maxResult: Int = 25) -> CGFloat {
+    func height(for dice: DiceModel, scale: CGFloat = 1, minResult: Int = 0, maxResult: Int = 25) -> CGFloat {
         var values = dice.dice.reduce(0) { $1.result.count > $0 ? $1.result.count : $0 } - 1
         values = min(max(minResult, values), maxResult)
-        return CGFloat(values) * Self.perResultRowHeight + Self.baseGameDiceHeight
+        return (CGFloat(values) * Self.perResultRowHeight + Self.baseGameDiceHeight) * scale
     }
 }

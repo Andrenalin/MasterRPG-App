@@ -30,7 +30,7 @@ public struct FileDropDelegate: DropDelegate {
 
     /// Whether a dropped file is of one of the accepted types. `validateDrop` only checks that
     /// one item conforms; a multi-file drop handed every file on. See CODE_AUDIT_31 §5.46.
-    static func accepts(_ url: URL, types: [UTType]) -> Bool {
+    nonisolated static func accepts(_ url: URL, types: [UTType]) -> Bool {
         let fileType = (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
             ?? UTType(filenameExtension: url.pathExtension)
         guard let fileType else { return false }

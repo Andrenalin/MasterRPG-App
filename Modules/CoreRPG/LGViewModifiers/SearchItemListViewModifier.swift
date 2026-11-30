@@ -18,7 +18,9 @@ struct SearchItemListViewModifier: ViewModifier {
             .searchable(text: $searchModel.searchFieldText, placement: .automatic, prompt: Text("Search for items", bundle: .module))
 #else
             .searchable(text: $searchModel.searchFieldText, tokens: $searchModel.selectedTokens, placement: searchPlacement, prompt: Text("Search or use @ for tags", bundle: .module), token: { token in
-                Label(token.tag.prefix(3), systemImage: "tag")
+                // The whole tag: three letters told similar tags apart for nobody, VoiceOver
+                // included. The token field truncates a long one. See CODE_AUDIT_31 §8.4.
+                Label(token.tag, systemImage: "tag")
             })
             .searchSuggestions {
                 ForEach(searchModel.searchTags) { suggestion in

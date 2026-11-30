@@ -30,6 +30,9 @@ final class GeneratorSessionModel: ConversationSessionModel {
     var lastItemId: UUID?
 
     var isLoading: Bool = false
+    /// The overlay's Reduce Motion setting, for the preview and merge animations the controller
+    /// starts. See CODE_AUDIT_31 §8.3.
+    var reduceMotion = false
     var generationSettings = GenerationSettings()
     var conversationState = ConversationState()
 
@@ -247,11 +250,11 @@ struct GeneratorController: Sendable {
                 // request by now, whose placeholder this used to remove until its first
                 // partial arrived. See CODE_AUDIT_21 §3.10.
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
-                withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
                 return
             } catch {
                 guard reportsFailure(of: generation), owns(generation, itemId: itemId, in: rootModel) else { return }
-                withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
                 // Both model error types (`LanguageModelError` on iOS 27). See CODE_AUDIT_29 §4.1.
                 model.responseErrorContent = FoundationModelsErrorHandler.handleError(error)
                 model.showError = true
@@ -334,7 +337,7 @@ struct GeneratorController: Sendable {
 
                     if isFirstPartial {
                         isFirstPartial = false
-                        withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                        withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
                     }
 
                     let completedSnapshot = snapshot.dropLast()
@@ -348,7 +351,7 @@ struct GeneratorController: Sendable {
                         if !newEntries.isEmpty {
                             stableCompletedEntries.append(contentsOf: newEntries)
                             // Merged by position: drafts taken over meanwhile stay out. See CODE_AUDIT_31 §5.29.
-                            withAnimation(.smooth) { rootModel.mergeAIGenerated(stableCompletedEntries) }
+                            withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(stableCompletedEntries) }
                         }
                     }
 
@@ -369,19 +372,19 @@ struct GeneratorController: Sendable {
                     guard let name = partial.title, let content = partial.content else { return nil }
                     return makeSheetEntry(name: name, content: content, typeId: typeId)
                 }
-                withAnimation(.smooth) { rootModel.mergeAIGenerated(finalEntries) }
-                withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(finalEntries) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
 
             } catch is CancellationError {
                 // Torn down or superseded, not a failure. The preview is only this task's to
                 // clear while no newer request owns it. See CODE_AUDIT_21 §3.10.
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
-                withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
             } catch {
                 guard reportsFailure(of: generation), owns(generation, itemId: itemId, in: rootModel) else { return }
                 // The shared handler `request()`'s catch block uses, for both model error types
                 // (`LanguageModelError` on iOS 27). See CODE_AUDIT §5.15, CODE_AUDIT_29 §4.1.
-                withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
                 model.responseErrorContent = FoundationModelsErrorHandler.handleError(error)
                 model.showError = true
             }
@@ -457,6 +460,21 @@ private extension GeneratorController {
     
     func cleaned(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension GeneratorController {
+    static let refineRequest = "Refine and expand the story around the entry in the material block."
+
+    /// The "Refine and expand" request for a focused entry: a fixed sentence, then the entry's
+    /// name and text in the fenced material block, bounded so the block's end marker survives
+    /// the request limit of `prompt(for:)`. The imported text went into the request as plain
+    /// text, where it could pose as instructions. See CODE_AUDIT_31 §6.3.
+    nonisolated static func refineMessage(name: String, content: String, maxCharacters: Int = 2_800) -> String {
+        let overhead = refineRequest.count + UntrustedPromptText.start.count + UntrustedPromptText.end.count + 3
+        let material = content.isEmpty ? name : "\(name): \(content)"
+        let bounded = String(UntrustedPromptText.withoutMarkers(material).prefix(max(0, maxCharacters - overhead)))
+        return refineRequest + "\n" + UntrustedPromptText.fenced(bounded)
     }
 }
 

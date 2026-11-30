@@ -11,6 +11,8 @@ struct DiceRoll: View {
     let itemId: UUID
 
     @Environment(DiceRootModel.self) private var root
+    /// The Dynamic Type factor of the die in `DieViewerView`. See CODE_AUDIT_31 §8.4.
+    @ScaledMetric(relativeTo: .title) private var dieScale: CGFloat = 1
 
     @Environment(\.networkActions) var networkActions
 
@@ -30,7 +32,7 @@ struct DiceRoll: View {
 
                             Spacer()
                         }
-                        .frame(height: root.viewController.height(for: root.gameController.gameItem(for: itemId)))
+                        .frame(height: root.viewController.height(for: root.gameController.gameItem(for: itemId), scale: dieScale))
                     }
                     .accessibilityLabel(Text("Roll \(die.die.text) die", bundle: .module))
                     .frame(minWidth: 44, minHeight: 44)

@@ -74,6 +74,8 @@ struct GameStatisticsActivityChart: View {
                 .chartXSelection(value: $selectedDate)
                 .chartScrollableAxes(.horizontal)
                 .chartXVisibleDomain(length: 60 * 60 * 24 * 90)
+                // Opens on the latest 90 days; it opened on the oldest. See CODE_AUDIT_31 §8.7.
+                .chartScrollPosition(initialX: (points.map(\.date).max() ?? .now).addingTimeInterval(-60 * 60 * 24 * 90))
                 .chartYAxisLabel(metric.title)
                 .chartYAxis {
                     AxisMarks(position: .leading)

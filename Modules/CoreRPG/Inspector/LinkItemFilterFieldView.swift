@@ -9,6 +9,8 @@ struct LinkItemFilterFieldView: View {
     let prompt: Text
     let onSearchChange: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "magnifyingglass")
@@ -30,7 +32,8 @@ struct LinkItemFilterFieldView: View {
         }
         .padding(.horizontal)
         .onChange(of: searchModel.searchText) {
-            withAnimation {
+            // Reduce Motion. See CODE_AUDIT_31 §8.3.
+            withAnimation(.default.reduced(if: reduceMotion)) {
                 onSearchChange()
             }
         }

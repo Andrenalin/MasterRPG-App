@@ -13,6 +13,7 @@ struct InspectorRowView: View {
     @Binding var showDetailsView: (any NavigationDestination)?
 
     @Environment(ScenesManager.self) private var scenesManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.itemGenerationAction) private var itemGenerationAction
     @Environment(\.generateFromPhotoAction) private var generateFromPhotoAction
 
@@ -183,7 +184,8 @@ struct InspectorRowView: View {
 
         if item.source.entryId != nil {
             Button {
-                withAnimation { root.folderLinkControllable.toggleParentFolder(item: item) }
+                // Reduce Motion. See CODE_AUDIT_31 §8.3.
+                withAnimation(.default.reduced(if: reduceMotion)) { root.folderLinkControllable.toggleParentFolder(item: item) }
             } label: {
                 Label {
                     Text("Close Parent Folder", bundle: .module)

@@ -47,7 +47,12 @@ struct MasterStartView: View {
                 MasterStartViewOverlayAnimationView(startSharePlayAnimation: startSharePlayAnimation, accessibilityReduceMotion: accessibilityReduceMotion)
             }
             .animation(
-                accessibilityReduceMotion ? nil : .easeOut(duration: 0.6).delay(1).repeatForever(autoreverses: false),
+                // Repeats only while SharePlay can start: the repeating animation also drove the
+                // change back to false, so the ring kept pulsing after SharePlay ended.
+                // See CODE_AUDIT_31 §8.3.
+                startSharePlayAnimation && !accessibilityReduceMotion
+                    ? .easeOut(duration: 0.6).delay(1).repeatForever(autoreverses: false)
+                    : nil,
                 value: startSharePlayAnimation
             )
             .onChange(of: sharePlayStore.canActivateSharePlay, initial: true) {

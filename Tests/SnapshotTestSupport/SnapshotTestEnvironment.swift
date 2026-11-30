@@ -69,7 +69,9 @@ enum SnapshotReferenceLocation {
         // that has no repository checkout, so the reviewed references also ship inside the
         // test bundle. The repository copy stays authoritative whenever it exists: local
         // runs and the recording script read and write it.
-        if !FileManager.default.fileExists(atPath: repositoryDirectory.path()),
+        // Only without a checkout: a recording run writes into a fresh staging tree
+        // (`Xcode27Recording`) that does not exist yet, and fell back into the bundle.
+        if !FileManager.default.fileExists(atPath: repositoryRoot.appending(path: "Snapshots").path()),
            let bundledDirectory = bundledDirectory(forSuite: suiteName)
         {
             return bundledDirectory.path()

@@ -142,7 +142,9 @@ extension FoundryMappingState {
                 id: stableId("\(message.id)#chat-entry"),
                 name: [speaker, dateText]
                     .compactMap { $0 }
-                    .map(sanitizedFoundryText)
+                    // The speaker alias is a name: inert, so it cannot form a link.
+                    // See CODE_AUDIT_31 §6.1.
+                    .map(inertText)
                     .filter { !$0.isEmpty }
                     .joined(separator: " – "),
                 content: safeText(content)

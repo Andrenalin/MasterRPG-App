@@ -210,11 +210,9 @@ final class FoundryMappingState {
         self.sourceScopeId = sourceScopeId
         self.selectedCategories = selectedCategories
         self.resourceLoader = resourceLoader
-        privacyFilteredPackage = FoundryVTTArchiveSanitizer.sanitize(
-            package,
-            includingChat: selectedCategories.contains(.chat),
-            includingUsers: selectedCategories.contains(.users)
-        )
+        // Replaced by the sanitized package at the start of `build()`, off the caller's actor:
+        // the rebuild of a large world froze "Preparing import review". See CODE_AUDIT_31 §7.1.
+        privacyFilteredPackage = package
         let fallback = sourceUrl.deletingPathExtension().lastPathComponent
         packageName = FoundryTextDecoder.plainText(fromHTML: package.manifest?.title ?? fallback)
         // Scope identity must survive content edits so repeated imports update the same records.
@@ -231,7 +229,7 @@ final class FoundryMappingState {
     }
 
     let package: FoundryVTTImportPackage
-    let privacyFilteredPackage: FoundryVTTImportPackage
+    private(set) var privacyFilteredPackage: FoundryVTTImportPackage
     let sourceUrl: URL
     let sourceScopeId: UUID
     let selectedCategories: Set<FoundryImportCategory>
@@ -279,6 +277,11 @@ final class FoundryMappingState {
     private static let cooperativeYieldInterval = 16
 
     func build() async throws -> FoundryMappedImport {
+        privacyFilteredPackage = await Self.sanitized(
+            package,
+            includingChat: selectedCategories.contains(.chat),
+            includingUsers: selectedCategories.contains(.users)
+        )
         try await cooperativeCheckpoint()
         try await indexResources()
         try await cooperativeCheckpoint()
@@ -368,6 +371,15 @@ final class FoundryMappingState {
     /// Chat can contain private, blind, or whispered messages. When the user leaves the Chat
     /// category disabled, remove those documents from the durable RuleRPG source archive as well
     /// as from the display projection.
+    @concurrent
+    nonisolated static func sanitized(
+        _ package: FoundryVTTImportPackage,
+        includingChat: Bool,
+        includingUsers: Bool
+    ) async -> FoundryVTTImportPackage {
+        FoundryVTTArchiveSanitizer.sanitize(package, includingChat: includingChat, includingUsers: includingUsers)
+    }
+
     func packageForArchive() -> FoundryVTTImportPackage {
         privacyFilteredPackage
     }

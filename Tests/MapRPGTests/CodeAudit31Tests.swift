@@ -182,4 +182,23 @@ struct CodeAudit31MapLowTests {
         #expect(locations.count == 2, "the character and the photo lie side by side")
     }
 }
+
+/// CODE_AUDIT_31 §7.2: focusing a room wrote the CRDT entries array once per cell.
+@MainActor
+@Suite("Code audit 31: map performance")
+struct CodeAudit31MapPerformanceTests {
+    @Test("Focusing a room on a 20,000-cell map is one write, well inside a second")
+    func focusOnLargeMapIsFast() {
+        let cells = (0..<20_000).map { index in
+            MapEntryModel(id: UUID(), name: "Cell \(index)", content: "", coordinates: [], isShown: false)
+        }
+        let map = MapModel(id: UUID(), name: "Hex", entries: cells)
+        let target = cells[10_000]
+
+        let elapsed = ContinuousClock().measure { map.focused(target) }
+
+        #expect(map.entries.filter(\.focused).map(\.id) == [target.id])
+        #expect(elapsed < .seconds(1), "took \(elapsed)")
+    }
+}
 #endif

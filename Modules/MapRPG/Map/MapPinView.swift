@@ -257,10 +257,11 @@ private struct MapPinContentView: View {
         // The ring color is also the only signal for the remaining hit points: announce the
         // broadcast percent too. See CODE_AUDIT_20 §8.1.
         if let healthPercent = pin.healthPercent {
-            value = Text("\(value), \(Text("Health: \(Int(healthPercent.rounded())) percent", bundle: .module))")
+            // The list pattern from the module's catalog. See CODE_AUDIT_31 §8.5.
+            value = Text("\(value), \(Text("Health: \(Int(healthPercent.rounded())) percent", bundle: .module))", bundle: .module)
         }
         guard isActiveBattleAttacker else { return value }
-        return Text("\(value), \(Text("Active Battle Attacker", bundle: .module))")
+        return Text("\(value), \(Text("Active Battle Attacker", bundle: .module))", bundle: .module)
     }
 
     private var pinAccessibilityValueResource: LocalizedStringResource {

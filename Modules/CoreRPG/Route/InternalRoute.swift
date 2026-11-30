@@ -28,7 +28,8 @@ struct InternalRouteDestinationView: View {
             ExportProgressPanelView(exportController: root.exportControllable) {
                 root.exportControllable.exporting(ids: Set(ids))
             }
-            .presentationDetents([.height(160)])
+            // A fitted height clipped the panel at large Dynamic Type sizes. See CODE_AUDIT_31 §8.4.
+            .presentationDetents([.medium])
         case .groupEditor(let ids):
             GroupEditorRouteView(itemController: root.itemControllable, editController: root.editControllable, ids: ids)
                 .presentationDetents([.medium])

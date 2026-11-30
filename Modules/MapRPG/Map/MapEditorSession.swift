@@ -28,6 +28,14 @@ final class MapEditorSession {
     var editEntries: MapEntryViewerModel { rooms.active }
     var focusId: MapEntryModel.ID?
     var appeared = false
+    /// The view's Reduce Motion setting, for the animations the session and the edit controller
+    /// start outside a view. See CODE_AUDIT_31 §8.3.
+    var reduceMotion = false
+
+    /// `animation`, or none with Reduce Motion on.
+    func motion(_ animation: Animation) -> Animation? {
+        animation.reduced(if: reduceMotion)
+    }
     var mapId: UUID
 
     // Working copy of MapModel — owned here, mutated by MapEditController

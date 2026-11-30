@@ -20,6 +20,8 @@ struct DetailListView: View {
     let model: ValueModel
     let folderListController: any FolderListControllable
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
 
@@ -42,7 +44,8 @@ struct DetailListView: View {
                 await root.donateSiriViewingIntent(for: model.id)
             }
             .onChange(of: model.photoId) {
-                withAnimation { root.editController.editorModel.sheetRootModel?.updateFromRoot() }
+                // Reduce Motion. See CODE_AUDIT_31 §8.3.
+                withAnimation(.default.reduced(if: reduceMotion)) { root.editController.editorModel.sheetRootModel?.updateFromRoot() }
             }
             .sheetAIAssistant(
                 generatorRoot: root.generatorRoot,

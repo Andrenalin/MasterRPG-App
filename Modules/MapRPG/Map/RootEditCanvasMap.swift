@@ -24,6 +24,7 @@ struct RootEditCanvasMap: View {
     private let loadsImage: Bool
 
     @Environment(MapRootModel.self) private var root
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var image: AKImage?
     @State private var degrees: Double = 0
@@ -92,7 +93,7 @@ struct RootEditCanvasMap: View {
     func updateModel() {
         let updatedModel = root.itemController.itemOrEmpty(for: itemId)
         if model.id != updatedModel.id || !model.isSame(updatedModel) {
-            withAnimation {
+            withAnimation(.default.reduced(if: reduceMotion)) {
                 model = updatedModel
             }
         }

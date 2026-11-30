@@ -163,11 +163,12 @@ struct Die6: PoolDie {
         self.entity.components.set(accessibility)
     }
 
-    /// Seat 0 is always the game master (see `GameTableModel.assignSeatsForSharePlay`).
+    /// Seat 0 is always the game master (see `GameTableModel.assignSeatsForSharePlay`). Names the
+    /// kind like the other dice; it said only "die". See CODE_AUDIT_31 §8.4.
     private static func accessibilityLabel(seatIndex: Int, dieNumber: Int) -> LocalizedStringResource {
         seatIndex == 0
-            ? LocalizedStringResource("Game master's die \(dieNumber)", bundle: .module)
-            : LocalizedStringResource("Player seat \(seatIndex) die \(dieNumber)", bundle: .module)
+            ? LocalizedStringResource("Game master's D6 die \(dieNumber)", bundle: .module)
+            : LocalizedStringResource("Player seat \(seatIndex) D6 die \(dieNumber)", bundle: .module)
     }
 
     /// Shows the die in the material `Die6Assets.material(for:)` made for a dice color.

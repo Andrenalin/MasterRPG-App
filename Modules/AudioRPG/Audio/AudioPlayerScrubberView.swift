@@ -32,7 +32,12 @@ struct AudioPlayerScrubberView: View {
             Slider(
                 value: Binding(
                     get: { isEditing ? editingValue : clampedCurrentTime },
-                    set: { editingValue = $0 }
+                    set: { value in
+                        editingValue = value
+                        // VoiceOver adjust and keyboard arrows change the value without a drag:
+                        // the thumb snapped back and nothing seeked. See CODE_AUDIT_31 §8.2.
+                        if !isEditing { onSeek(value) }
+                    }
                 ),
                 in: sliderRange
             ) { editing in

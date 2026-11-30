@@ -2,6 +2,7 @@
 
 #if canImport(Testing)
 import CoreData
+import CoreGraphics
 import Foundation
 import Testing
 import UniformTypeIdentifiers
@@ -439,6 +440,23 @@ struct CodeAudit31FoundryTests {
 
         #expect(package.folders.map(\.name) == ["Heroes"])
         #expect(package.documents.map(\.name) == ["Hero"])
+    }
+}
+
+/// CODE_AUDIT_31 §8.4: a chip wider than the container overflowed it.
+@Suite("Code audit 31: flow layout")
+struct CodeAudit31FlowLayoutTests {
+    @Test("A chip wider than the container is narrowed to it")
+    func longChipFitsContainer() {
+        let result = FlowLayout.FlowResult(
+            in: 100,
+            sizes: [CGSize(width: 40, height: 20), CGSize(width: 300, height: 20)],
+            spacing: 8
+        )
+
+        #expect(result.frames.map(\.maxX).allSatisfy { $0 <= 100 })
+        #expect(result.frames[1].minX == 0)
+        #expect(result.size.width <= 100)
     }
 }
 #endif

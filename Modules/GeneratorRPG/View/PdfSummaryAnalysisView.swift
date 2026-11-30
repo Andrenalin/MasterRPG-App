@@ -112,8 +112,9 @@ private struct AnalyzingView: View {
                     }
 
                     HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(progress.summary == nil ? .red : .green)
+                        // A pending summary showed a (red) check mark. See CODE_AUDIT_31 §8.7.
+                        Image(systemName: progress.summary == nil ? "clock" : "checkmark.circle.fill")
+                            .foregroundStyle(progress.summary == nil ? .secondary : Color.green)
                             .contentTransition(.symbolEffect(.automatic))
                         if progress.summary == nil {
                             Text("Summary pending", bundle: .module)

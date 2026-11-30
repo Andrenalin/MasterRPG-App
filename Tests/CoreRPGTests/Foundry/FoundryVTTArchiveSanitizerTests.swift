@@ -577,3 +577,41 @@ private extension FoundryVTTArchiveSanitizerTests {
         )
     }
 }
+
+/// CODE_AUDIT_31 §6.2: an asset only an excluded chat message referenced stayed in the package.
+@Suite("Code audit 31: privacy-filtered Foundry resources")
+struct CodeAudit31FoundryResourceTests {
+    private func document(_ id: String, type: FoundryDocumentType, image: String) -> FoundryDocument {
+        FoundryDocument(
+            id: "\(type.rawValue)/\(id)", documentId: id, documentType: type, subtype: nil, name: id,
+            folderId: nil, sort: 0, imagePath: image, descriptionHTML: nil, parentId: nil,
+            embeddedDocuments: [], references: [], unknownFieldNames: [],
+            rawData: .object(["_id": .string(id), "img": .string(image)])
+        )
+    }
+
+    private func resource(_ path: String) -> FoundryPackageResource {
+        FoundryPackageResource(logicalPath: path, packagePath: path, location: .packaged, byteCount: 1, sha256: nil)
+    }
+
+    @Test("A chat-only image leaves with the chat; a kept document's image stays")
+    func chatOnlyResourceIsRemoved() {
+        let package = FoundryVTTImportPackage(
+            kind: .world, manifestPath: nil, manifest: nil,
+            collections: [
+                FoundryDocumentCollection(id: "actors", name: "actors", label: "Actors", sourcePath: "data/actors",
+                                          declaredDocumentType: .actor, documents: [document("hero", type: .actor, image: "art/hero.png")], folders: []),
+                FoundryDocumentCollection(id: "messages", name: "messages", label: "Messages", sourcePath: "data/messages",
+                                          declaredDocumentType: .chatMessage, documents: [document("whisper", type: .chatMessage, image: "chat/secret.png")], folders: [])
+            ],
+            resources: [resource("art/hero.png"), resource("chat/secret.png")],
+            diagnostics: [],
+            statistics: .init(collectionCount: 2, topLevelDocumentCount: 2, embeddedDocumentCount: 0, folderCount: 0, unknownFieldCount: 0, documentCounts: [:])
+        )
+
+        let sanitized = FoundryVTTArchiveSanitizer.sanitize(package, includingChat: false, includingUsers: true)
+
+        #expect(sanitized.resources.map(\.logicalPath) == ["art/hero.png"])
+        #expect(FoundryVTTArchiveSanitizer.sanitize(package, includingChat: true, includingUsers: true).resources.count == 2)
+    }
+}

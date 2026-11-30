@@ -41,6 +41,7 @@ struct MapEditor: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(MapRootModel.self) private var root
     @Environment(DropPinModel.self) private var dropPinModel
 
@@ -117,6 +118,9 @@ struct MapEditor: View {
         }
         .onChange(of: map.mapPins) {
             handleExternalPinChange()
+        }
+        .onChange(of: reduceMotion, initial: true) {
+            session.reduceMotion = reduceMotion
         }
         .onChange(of: map.entries) {
             handleExternalEntryChange()
@@ -326,7 +330,7 @@ private extension MapEditor {
             let entry = session.entry(for: location, in: map)
             let characters = dropPinModel.items.filter { $0.typeId != .photo }
             let photoIds = dropPinModel.items.filter { $0.typeId == .photo }.map(\.itemId)
-            withAnimation(.bouncy) {
+            withAnimation(session.motion(.bouncy)) {
                 // A drop of characters and photos is one user action: one undo step for both
                 // saves. See CODE_AUDIT_30 §5.43.
                 root.editController.asOneUndoStep(String(localized: "Added pin", bundle: .module)) {

@@ -59,6 +59,9 @@ struct SheetAIAssistantOverlayView: View {
             guard !Task.isCancelled, rootModel.isAIModeActive else { return }
             isTextFieldFocused = true
         }
+        .onChange(of: reduceMotion, initial: true) {
+            generatorController.model.reduceMotion = reduceMotion
+        }
         .onChange(of: rootModel.focusAISheetModel) { _, focused in
             guard let focused else { return }
             if !rootModel.isAIModeActive {
@@ -121,12 +124,9 @@ struct SheetAIAssistantOverlayView: View {
     private func submitFocusedEntry(_ entry: SheetModel) {
         rootModel.focusAISheetModel = nil
         let name = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Bounded here, like `GeneratorController.prompt(for:)` bounds the request later, so the
-        // text counted for progress is the text that is sent.
-        let content = String(entry.description.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2_800))
-        let message = content.isEmpty
-            ? "Refine and expand the story around '\(name)'"
-            : "Refine and expand the story around '\(name)': \(content)"
+        // Bounded and fenced there, so the text counted for progress is the text that is sent.
+        let content = entry.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let message = GeneratorController.refineMessage(name: name, content: content)
         generatorController.request(message: message, rootModel: rootModel)
         withAnimation(reduceMotion ? nil : .smooth) {
             generatorController.model.dismissError()

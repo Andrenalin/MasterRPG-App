@@ -78,8 +78,12 @@ private struct SpecialValueEditorValuesView: View {
                                 Image(systemName: "x.circle.fill")
                                     .foregroundStyle(Color.red)
                                     .offset(y: -8)
+                                    .accessibilityHidden(true)
                             }
                         }
+                        // Says what the button does; VoiceOver read only the value.
+                        // See CODE_AUDIT_31 §8.4.
+                        .accessibilityHint(Text("Removes this value", bundle: .module))
                         .borderLessTVButtonStyle()
                         .padding(4)
                     }

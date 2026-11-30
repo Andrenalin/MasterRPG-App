@@ -170,7 +170,7 @@ public extension ItemControllable {
         }
         itemDataModel.resetItems(updatedItems)
         for id in keptLocalIds {
-            if let model = itemSync(for: id, noGame: true) as? Model {
+            if let model = itemSync(for: id, noGame: true) {
                 insertIntoItems(model: model)
             } else {
                 itemDataModel.insert(itemId: id, at: nil)

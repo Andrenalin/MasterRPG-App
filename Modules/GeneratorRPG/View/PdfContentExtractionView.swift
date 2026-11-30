@@ -101,7 +101,9 @@ private struct ExtractingView: View {
                             .font(.subheadline)
                     }
 
-                    ForEach(model.resultModel.extractionProgress.prefix(3), id: \.stableId) { block in
+                    // By position: two blocks with the same text had the same `stableId`.
+                    // See CODE_AUDIT_31 §8.7.
+                    ForEach(Array(model.resultModel.extractionProgress.prefix(3).enumerated()), id: \.offset) { _, block in
                         HStack {
                             Image(systemName: "doc.text.fill")
                                 .foregroundStyle(.blue)

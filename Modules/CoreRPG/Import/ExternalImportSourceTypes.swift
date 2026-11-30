@@ -136,7 +136,8 @@ public enum ExternalImportSourceRegistryError: LocalizedError, Equatable, Sendab
     public var errorDescription: String? {
         switch self {
         case .unsupportedIndexVersion(let version):
-            "External import source index version \(version) is not supported."
+            // Localized like the other import errors. See CODE_AUDIT_31 §8.5.
+            String(localized: "External import source index version \(version) is not supported.", bundle: .module)
         }
     }
 }

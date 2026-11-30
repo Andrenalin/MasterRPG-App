@@ -53,7 +53,7 @@ extension OnboardingTutorialView {
 
         static let firstSegmentCompleteDetailText = String(
             localized: "For best quality, capture three segments. (Review, Object Capture, 1st Segment)",
-            defaultValue: "For best quality, caputure three segments.",
+            defaultValue: "For best quality, capture three segments.",
             bundle: .module,
             comment: "Feedback for when user has finished capturing first segment."
         )

@@ -33,7 +33,9 @@ public struct FlowLayout: Layout {
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
         let result = FlowResult(in: bounds.width, sizes: cache.sizes, spacing: spacing)
         for (index, subview) in subviews.enumerated() {
-            subview.place(at: CGPoint(x: bounds.minX + result.frames[index].minX, y: bounds.minY + result.frames[index].minY), proposal: .unspecified)
+            let frame = result.frames[index]
+            // Proposed its frame, so a narrowed chip truncates inside the container.
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
     }
 
@@ -47,7 +49,10 @@ public struct FlowLayout: Layout {
             var lineHeight: CGFloat = 0
             var usedWidth: CGFloat = 0
 
-            for size in sizes {
+            for idealSize in sizes {
+                // A chip wider than the container is narrowed to it: it overflowed the
+                // container. See CODE_AUDIT_31 §8.4.
+                let size = CGSize(width: min(idealSize.width, maxWidth), height: idealSize.height)
                 if x + size.width > maxWidth && x > 0 {
                     x = 0
                     y += lineHeight + spacing

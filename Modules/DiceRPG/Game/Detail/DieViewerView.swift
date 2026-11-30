@@ -48,7 +48,9 @@ struct DieViewerView: View {
                             .background(.ultraThinMaterial)
                             .clipShape(.circle)
                             .overlay(Circle().stroke(lineWidth: 4).foregroundStyle(.white))
-                            .offset(x: 0, y: -10 + CGFloat((index + 1) * 36))
+                            // Spaced with the die size, so stacked results don't overlap at large
+                            // Dynamic Type sizes. See CODE_AUDIT_31 §8.4.
+                            .offset(x: 0, y: -10 + CGFloat(index + 1) * 36 * dieSize / 44)
                             .opacity(index == 0 ? 0 : 1)
                             .accessibilityHidden(index == 0)
                     }

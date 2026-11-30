@@ -20,7 +20,9 @@ import UniformTypeIdentifiers
 
 extension FoundryMappingState {
     func createPackagedAssets() async throws {
-        for resource in package.resources where resource.location == .packaged {
+        // The privacy-filtered resources: no asset of an excluded chat message or user.
+        // See CODE_AUDIT_31 §6.2.
+        for resource in privacyFilteredPackage.resources where resource.location == .packaged {
             try await cooperativeCheckpoint()
             guard let module = module(for: resource.logicalPath) else { continue }
             createAsset(resource, module: module)

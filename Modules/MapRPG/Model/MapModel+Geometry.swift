@@ -285,6 +285,14 @@ extension MapModel {
     }
 
     func toggle(_ entryId: UUID) {
+        var updated = entries
+        Self.toggle(entryId, in: &updated)
+        entries = updated
+    }
+
+    /// Toggles a room on a local copy of the entries, so a batch writes the CRDT array once.
+    /// See CODE_AUDIT_31 §7.2.
+    nonisolated static func toggle(_ entryId: UUID, in entries: inout [MapEntryModel]) {
         guard let index = entries.firstIndex(where: { $0.id == entryId }) else {
             return
         }
@@ -292,24 +300,26 @@ extension MapModel {
         if entry.isHexGrid && !entry.isShown {
             // The room polygon must share an area with the cell, not only its bounding box: a hex
             // next to an L-shaped room revealed its name, text and pins. See CODE_AUDIT_29 §6.2.
-            let others = entries.filter { !$0.isHexGrid && !$0.isShown }
-            let stories = others.filter { $0.overlaps(entry) }
-            stories.forEach { story in
-                guard let storyIndex = entries.firstIndex(where: { $0.id == story.id }) else { return }
+            for storyIndex in entries.indices
+            where !entries[storyIndex].isHexGrid && !entries[storyIndex].isShown && entries[storyIndex].overlaps(entry) {
                 entries[storyIndex].isShown = true
             }
         }
         entries[index].isShown.toggle()
     }
 
+    /// Changed on a local copy and written once: each element write copied and compared the
+    /// whole CRDT array and bumped its update id, quadratic on a hex map of 20,000 cells.
+    /// See CODE_AUDIT_31 §7.2.
     func focused(_ entry: MapEntryModel) {
-        entries.enumerated().forEach { index, sub in
-            if entry.id == sub.id {
-                entries[index].focused = !entries[index].focused
-            } else {
-                entries[index].focused = false
+        var updated = entries
+        for index in updated.indices {
+            let isFocused = updated[index].id == entry.id ? !updated[index].focused : false
+            if updated[index].focused != isFocused {
+                updated[index].focused = isFocused
             }
         }
+        entries = updated
     }
 
     var children: [MapModel] {
@@ -319,10 +329,13 @@ extension MapModel {
     func resetEntries() {
         // Inline isHidden: the protocol convenience is @MainActor; this nonisolated
         // model reads its concrete stored property directly (called from didSet).
+        // One write, like `focused(_:)`. See CODE_AUDIT_31 §7.2.
         if isHidden {
-            entries.enumerated().forEach { index, _ in
-                entries[index].isShown = false
+            var updated = entries
+            for index in updated.indices where updated[index].isShown {
+                updated[index].isShown = false
             }
+            entries = updated
         }
     }
 }

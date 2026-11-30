@@ -79,7 +79,7 @@ public extension ViewController {
     }
 
     @ViewBuilder @MainActor func carouselPhotos(root: PhotoRootModel, photoSelection: ItemSelectionModel) -> some View {
-        CarouselPhotoView(photoIds: photoSelection, selection: GroupItemSelectionModel(selectedItem: nil))
+        CarouselPhotoView(photoIds: photoSelection)
     }
 }
 

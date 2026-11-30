@@ -63,7 +63,7 @@ private struct AudioPlayerBarContentView: View {
         // a row of its own under the controls, as in the Music app, so it can always be pinched
         // and dragged to move forward or backward in the song.
         VStack(spacing: 4) {
-            controlsRow
+            AudioPlayerControlsRowView(viewModel: viewModel)
 
             HStack(spacing: 8) {
                 AudioPlayerPersistentScrubberView(audioPlayerModel: root.audioPlayerModel)
@@ -83,11 +83,18 @@ private struct AudioPlayerBarContentView: View {
             .padding(.horizontal, 8)
         }
 #else
-        controlsRow
+        AudioPlayerControlsRowView(viewModel: viewModel)
 #endif
     }
+}
 
-    private var controlsRow: some View {
+/// The bar's controls, a view of its own instead of a computed property. See CODE_AUDIT_31 §8.7.
+private struct AudioPlayerControlsRowView: View {
+    @Bindable var viewModel: AudioPlayerBarViewModel
+
+    @Environment(AudioRootModel.self) private var root
+
+    var body: some View {
         HStack(alignment: .center, spacing: 8) {
             AudioPlayerPlaybackControls(audioPlayerModel: root.audioPlayerModel)
             .padding(.horizontal, 8)

@@ -56,7 +56,7 @@ extension MapEditController {
         // Characters and photos are one drop: one undo step, laid side by side.
         // See CODE_AUDIT_31 §5.49.
         let existingIds = Set(editorModel.pins.mapPins.map(\.id))
-        withAnimation(.bouncy) {
+        withAnimation(editorModel.motion(.bouncy)) {
             if !characters.isEmpty {
                 addMonsters(entryId: entry?.id, location: location, monsters: characters, number: 1, editorModel: editorModel, records: false)
             }

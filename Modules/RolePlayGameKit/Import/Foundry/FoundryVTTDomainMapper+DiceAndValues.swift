@@ -128,9 +128,10 @@ extension FoundryMappingState {
                 guard let value = node.value else { continue }
                 remainingValues -= 1
                 let presentation = valuePresentation(value)
+                // Imported names are inert, values too. See CODE_AUDIT_31 §6.1.
                 entries.append(ValueEntryModel(
                     id: node.fieldId,
-                    name: node.name,
+                    name: inertText(node.name),
                     type: presentation.type,
                     value: presentation.value
                 ))
@@ -159,7 +160,7 @@ extension FoundryMappingState {
 
             let groupModel = ValueModel(
                 id: groupIds.group,
-                name: node.name,
+                name: inertText(node.name),
                 category: .item,
                 displayState: DisplayStateMask.groupHidden.rawValue,
                 entries: childEntries,
@@ -173,7 +174,7 @@ extension FoundryMappingState {
             )
             entries.append(ValueEntryModel(
                 id: groupIds.link,
-                name: node.name,
+                name: inertText(node.name),
                 type: .text,
                 value: "",
                 valueId: groupIds.group
@@ -189,7 +190,9 @@ extension FoundryMappingState {
         case .number(let value): (.decimal, String(value))
         case .bool(let value): (.selection, value ? "I" : "")
         case .string(let value): (.text, decodedFoundryText(value))
-        case .array, .object: (.text, displayString(value))
+        // Neutralised like every other imported value: `displayString` kept links in arrays and
+        // objects live. See CODE_AUDIT_31 §6.1.
+        case .array, .object: (.text, presentedFoundryValue(value))
         case .null: (.text, "")
         }
     }

@@ -27,10 +27,9 @@ struct PinScaleView: View {
             ) {
                 Text("Pin Scale", bundle: .module)
             }
+            // A localized phrase, not a "×" glued to the number. See CODE_AUDIT_31 §8.5.
             .accessibilityValue(
-                Double(model.pinScale).formatted(
-                    FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
-                ) + "×"
+                Text("\(Double(model.pinScale).formatted(.number.precision(.fractionLength(1)))) times", bundle: .module)
             )
             .labelsHidden()
 #endif

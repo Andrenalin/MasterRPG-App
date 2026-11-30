@@ -180,7 +180,9 @@ extension MapEditController {
         _ snapshot: MapEditorSnapshot,
         editorModel: MapEditorSession
     ) {
-        let copy = snapshot.map.copy()
+        // `undo()`/`redo()` hand out a new snapshot whose init already copied the map; a second
+        // copy here duplicated the whole map again. See CODE_AUDIT_31 §7.4.
+        let copy = snapshot.map
         editorModel.workingCopy = copy
         editorModel.pinScale = copy.pinScale
         editorModel.hexScale = copy.hexMapScale

@@ -106,15 +106,21 @@ extension GameController {
     @MainActor
     func setRoomsShown(itemId: UUID, roomIds: [UUID], isShown: Bool) -> Bool {
         let item = gameItem(for: itemId)
+        // Toggled on a local copy and written once: one write per room was quadratic when a
+        // hex map revealed thousands of cells. See CODE_AUDIT_31 §7.2.
+        var entries = item.entries
         var didChange = false
         for roomId in roomIds {
-            guard let room = item.entries.first(where: { $0.id == roomId }),
+            guard let room = entries.first(where: { $0.id == roomId }),
                   room.isShown != isShown else { continue }
-            item.toggle(roomId)
+            MapModel.toggle(roomId, in: &entries)
             didChange = true
             if isShown {
                 mapGameModel.recordOpenedRoom(roomId, for: itemId)
             }
+        }
+        if didChange {
+            item.entries = entries
         }
         return didChange
     }

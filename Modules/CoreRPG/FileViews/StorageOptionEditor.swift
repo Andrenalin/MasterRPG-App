@@ -24,6 +24,7 @@ public struct StorageOptionEditor<Sync: View>: View {
     @Environment(AppSettingsModel.self) private var appSettings
     @Environment(\.cloudKitAccountChecksEnabled) private var cloudKitAccountChecksEnabled
     @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @State private var showExitAlert = false
     @State private var useCloudKit = false
@@ -45,10 +46,13 @@ public struct StorageOptionEditor<Sync: View>: View {
             }
             .onChange(of: useCloudKit, initial: false) {
                 guard useCloudKit != appSettings.useCloudKit else { return }
-                withAnimation { showExitAlert.toggle() }
+                // An alert brings its own presentation; the animation ignored Reduce Motion.
+                // See CODE_AUDIT_31 §8.3.
+                showExitAlert = true
             }
             .alert(Text("Change Database?", bundle: .module), isPresented: $showExitAlert) {
-                Button {
+                // Quitting is the destructive choice, Cancel the default. See CODE_AUDIT_31 §8.7.
+                Button(role: .destructive) {
                     appSettings.resetCloudKit(to: useCloudKit)
                     Task {
                         try? await Task.sleep(for: quitAfterAlertDismissDelay)
@@ -58,8 +62,8 @@ public struct StorageOptionEditor<Sync: View>: View {
                 } label: {
                     Text("Change Database and quit the app", bundle: .module)
                 }
-                Button {
-                    withAnimation { useCloudKit = appSettings.useCloudKit }
+                Button(role: .cancel) {
+                    withAnimation(.default.reduced(if: reduceMotion)) { useCloudKit = appSettings.useCloudKit }
                 } label: {
                     Text("Cancel", bundle: .module)
                 }

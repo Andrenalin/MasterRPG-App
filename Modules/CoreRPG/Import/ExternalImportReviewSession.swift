@@ -325,7 +325,8 @@ public final class ExternalImportReviewSession {
                     do {
                         try await consolidatedSave()
                     } catch {
-                        errors.append("Could not persist restored models: \(error.localizedDescription)")
+                        // Localized like the other rollback errors. See CODE_AUDIT_31 §8.5.
+                        errors.append(String(localized: "Could not persist restored models: \(error.localizedDescription)", bundle: .module))
                     }
                 }
                 return errors

@@ -142,12 +142,7 @@ private struct DescriptionSectionView: View {
             Text("Description", bundle: .module)
         }
         .frame(minHeight: 120, maxHeight: 200)
-        .overlay {
-            if model.description.isEmpty && currentFocus.wrappedValue != .information {
-                Text(model.descriptionPlaceHolder)
-                    .foregroundStyle(.secondary)
-            }
-        }
+        // The prompt is the placeholder; an overlay drew it a second time. See CODE_AUDIT_31 §8.7.
         .padding(4)
         .border(Color.accentColor.secondary)
         .padding(.bottom, 6)

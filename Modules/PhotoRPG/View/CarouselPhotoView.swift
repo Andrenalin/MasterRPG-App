@@ -5,7 +5,8 @@ import SwiftUI
 
 struct CarouselPhotoView: View {
     let photoIds: ItemSelectionModel
-    let selection: GroupItemSelectionModel
+    /// Owned here: the controller built a new one on every render. See CODE_AUDIT_31 §8.7.
+    @State private var selection = GroupItemSelectionModel(selectedItem: nil)
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -33,5 +34,5 @@ struct CarouselPhotoView: View {
 #Preview(traits: .mockData) {
     @Previewable @Environment(PhotoRootModel.self) var root
 
-    CarouselPhotoView(photoIds: ItemSelectionModel(selection: root.itemController.itemDataModel.items.map { WindowItemSelection(itemId: $0) }, isSingleSelection: false), selection: GroupItemSelectionModel())
+    CarouselPhotoView(photoIds: ItemSelectionModel(selection: root.itemController.itemDataModel.items.map { WindowItemSelection(itemId: $0) }, isSingleSelection: false))
 }

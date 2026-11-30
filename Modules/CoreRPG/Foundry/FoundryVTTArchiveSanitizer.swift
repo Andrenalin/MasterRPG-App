@@ -43,7 +43,7 @@ private struct State {
             manifestPath: package.manifestPath,
             manifest: package.manifest.map(manifest),
             collections: collections,
-            resources: package.resources,
+            resources: retainedResources(of: package, keptDocuments: allDocuments),
             textResources: package.textResources,
             diagnostics: package.diagnostics,
             statistics: statistics,
@@ -125,6 +125,19 @@ private struct State {
         if type == .chatMessage { return includingChat }
         if type == .user { return includingUsers }
         return true
+    }
+
+    /// The resources without those only the removed chat messages and users referenced: a
+    /// whispered chat image or a user avatar was still imported as a Photo and kept in the
+    /// archive with Chat and Users off. See CODE_AUDIT_31 §6.2.
+    func retainedResources(of package: FoundryVTTImportPackage, keptDocuments: [FoundryDocument]) -> [FoundryPackageResource] {
+        guard !includingChat || !includingUsers else { return package.resources }
+        let before = FoundryAssetPathCollector.paths(
+            in: package.collections.flatMap(\.documents).flatMap(flatten).map(\.rawData)
+        )
+        let removed = before.subtracting(FoundryAssetPathCollector.paths(in: keptDocuments.map(\.rawData)))
+        guard !removed.isEmpty else { return package.resources }
+        return package.resources.filter { !removed.contains($0.logicalPath) }
     }
 
     func flatten(_ document: FoundryDocument) -> [FoundryDocument] {

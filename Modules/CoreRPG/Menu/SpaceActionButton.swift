@@ -31,7 +31,9 @@ struct SpaceActionButton: View {
             return .itemMenuTitle(
                 name: name,
                 plain: isAudio ? "Play" : "Roll",
-                named: "\(isAudio ? "Play" : "Roll") \(name)"
+                // Whole phrases: the verb was interpolated into "%@ %@" and stayed English.
+                // See CODE_AUDIT_31 §8.5.
+                named: isAudio ? "Play \(name)" : "Roll \(name)"
             )
         }
         // "Show", not "View": "View" is the noun ("Ansicht") without a name.
