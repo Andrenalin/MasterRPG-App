@@ -14,7 +14,7 @@ import Testing
 /// master and for a player (who also gets the repeated fog tile). It takes 0.03 s alone and
 /// up to 10 s while the whole plan runs in parallel, so the budget is 30 s: it catches a change to
 /// quadratic work per room, not a slow machine.
-@Suite("Performance budgets: fog render")
+@Suite("Performance budgets: fog render", .tags(.table3D))
 @MainActor
 struct FogRenderPerformanceTests {
     /// A 3 000 × 3 000 photo, larger than the 2 048 texture cap, so the downscale is part of the work.

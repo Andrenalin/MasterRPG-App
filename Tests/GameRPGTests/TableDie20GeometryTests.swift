@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Geometry of the generated d20")
+@Suite("Geometry of the generated d20", .tags(.table3D))
 struct TableDie20GeometryTests {
     @Test("There is one face for each number from 1 to 20")
     func twentyNumberedFaces() {

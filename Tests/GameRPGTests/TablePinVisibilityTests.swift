@@ -11,7 +11,7 @@ import Testing
 
 /// CODE_AUDIT_26 §10.3: who sees which pin on the table, and the map-change state machine.
 @MainActor
-@Suite("Table pin visibility and map change")
+@Suite("Table pin visibility and map change", .tags(.table3D))
 struct TablePinVisibilityTests {
     private static let square = [
         CGPoint(x: 0, y: 0),

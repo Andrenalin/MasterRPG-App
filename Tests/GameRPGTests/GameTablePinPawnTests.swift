@@ -12,7 +12,7 @@ import Testing
 @testable import MapRPG
 
 @MainActor
-@Suite("visionOS map pin pawns", .serialized)
+@Suite("visionOS map pin pawns", .serialized, .tags(.table3D))
 struct GameTablePinPawnTests {
     private static let pointsToMeters = MapTableProjection.fallbackPointsToMeters
 

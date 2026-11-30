@@ -50,6 +50,9 @@
          <TestPlanReference
             reference = "container:TestPlans/MasterEvaluations.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/MasterVisionOS.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

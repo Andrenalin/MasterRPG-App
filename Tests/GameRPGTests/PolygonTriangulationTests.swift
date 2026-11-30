@@ -8,7 +8,7 @@ import Testing
 @testable import GameRPG
 
 /// The concave room collision of the 3D table. See CODE_AUDIT_29 §5.25.
-@Suite("Polygon triangulation")
+@Suite("Polygon triangulation", .tags(.table3D))
 struct PolygonTriangulationTests {
     private static let square = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 10), CGPoint(x: 0, y: 10)]
     /// An L-shaped room: the notch at the top right makes it concave.

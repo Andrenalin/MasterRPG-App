@@ -9,7 +9,7 @@ import Testing
 /// CODE_AUDIT_28 §5.16: the table joined SharePlay when its RealityView scene was not attached
 /// yet, because the wait for the first frame returned at once without a scene.
 @MainActor
-@Suite("Scene attachment wait")
+@Suite("Scene attachment wait", .tags(.table3D))
 struct SceneAttachmentWaitTests {
     @Test("Waits until the scene is attached")
     func waitsForAttachment() async {

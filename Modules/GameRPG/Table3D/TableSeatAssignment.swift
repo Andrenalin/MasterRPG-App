@@ -76,4 +76,15 @@ enum TableSeatAssignment {
         }
         return seats
     }
+
+    /// The seat whose dice a device leaves behind when its own dice move from `previous` to
+    /// `current`. A player's seat can change during a game: until its table knows the master and
+    /// the players without a table, they take ranks, so the player sits further along and moves
+    /// once they are known. The dice it laid out at the old seat stayed there, in the fallback
+    /// green and without a result. `nil` when the dice did not move, and for the master's seat 0
+    /// and the guest seat, whose dice other devices lay out.
+    static func seatLeftWithDice(previous: Int?, current: Int, guestSeat: Int) -> Int? {
+        guard let previous, previous != current, previous != 0, previous != guestSeat else { return nil }
+        return previous
+    }
 }

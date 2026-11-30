@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Bevel of the generated dice")
+@Suite("Bevel of the generated dice", .tags(.table3D))
 struct TableDieBevelTests {
     private static func faces(of kind: String) -> [TableDieBevel.Face] {
         switch kind {

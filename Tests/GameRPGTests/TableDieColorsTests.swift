@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Colors of the d6 on the 3D table")
+@Suite("Colors of the d6 on the 3D table", .tags(.table3D))
 struct TableDieColorsTests {
     @Test("Each d6 slot gets the color of the die of the set that lies in it")
     func slotsFollowTheSet() {

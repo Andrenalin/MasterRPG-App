@@ -50,6 +50,15 @@ enum TableGuestDice {
         let name: String
         let dice: [Die]
         var isGameMaster = false
+        /// The roll's sender, see `TableGuestRoll.senderId`.
+        var senderId: UUID?
+
+        /// Whose dice these are, for the result popover. With the sender: the master stores
+        /// every player's roll with its sender, and a lookup by the name alone skips those dice
+        /// (CODE_AUDIT_29 §5.7), so a guest's popover never found them.
+        var player: TableSeatPlayer {
+            TableSeatPlayer(id: senderId, name: name)
+        }
     }
 
     /// Hands the guest seat's dice pool out to the guests, in the order of their names so the
@@ -67,7 +76,7 @@ enum TableGuestDice {
                     dice.append(Die(kind: die.kind, slot: slot, value: die.value, colorCode: die.colorCode))
                     next[die.kind] = slot + 1
                 }
-                return dice.isEmpty ? nil : Group(name: roll.name, dice: dice, isGameMaster: roll.isGameMaster)
+                return dice.isEmpty ? nil : Group(name: roll.name, dice: dice, isGameMaster: roll.isGameMaster, senderId: roll.senderId)
             }
     }
 

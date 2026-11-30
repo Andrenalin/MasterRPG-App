@@ -87,7 +87,7 @@ struct CodeAudit30LightningTests {
 import RealityKit
 
 @MainActor
-@Suite("Code audit 30 – WeatherRPG UI")
+@Suite("Code audit 30 – WeatherRPG UI", .tags(.table3D))
 struct CodeAudit30WeatherUITests {
     private static func configuration(reduceMotion: Bool) -> WeatherSceneConfiguration {
         WeatherSceneConfiguration(

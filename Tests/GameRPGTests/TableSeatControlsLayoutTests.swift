@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Seat control panel layout")
+@Suite("Seat control panel layout", .tags(.table3D))
 struct TableSeatControlsLayoutTests {
     /// Every seat's rotation, as in `PlayerSeat.seatPoses` (the master's, then the two near and two
     /// far side seats, then the guest's).

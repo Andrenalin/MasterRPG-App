@@ -132,6 +132,10 @@ final class GameTableModel: Sendable {
     /// The local seat the last frame's snapshot had, to find its changes. See `turnTableWhenLocalSeatChanged(to:)`.
     @ObservationIgnored
     var lastSnapshotLocalSeat: TableSeatIdentifier?
+    /// The seat `applyDiceRoll` last laid this device's dice out at, so a seat change clears
+    /// the old one. See `TableSeatAssignment.seatLeftWithDice(previous:current:guestSeat:)`.
+    @ObservationIgnored
+    var ownDiceSeat: TableSeatIdentifier?
     /// Asks the SharePlay session live whether the system seats the local participant; set by
     /// `RPGSharePlayController` once seating is set up. It must capture the controller weakly.
     @ObservationIgnored

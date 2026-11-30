@@ -49,14 +49,14 @@ struct GameDiceResultPopover: View {
             var seated = game.seatPlayers[seat] ?? []
             // A master without a table has its dice at its own seat, named by its roll: the seat's
             // players only know it once this device has learned which participant is the master.
-            if seat == Self.masterSeat, let name = game.masterGuestGroup?.name, !seated.contains(where: { $0.name == name }) {
-                seated.insert(TableSeatPlayer(id: nil, name: name), at: 0)
+            if seat == Self.masterSeat, let master = game.masterGuestGroup?.player, !seated.contains(where: { $0.name == master.name }) {
+                seated.insert(master, at: 0)
             }
             players = seated
         case .guest(let index):
             guard game.guestGroups.indices.contains(index),
                   isVisible(isMasterSeat: game.guestGroups[index].isGameMaster) else { return nil }
-            players = [TableSeatPlayer(id: nil, name: game.guestGroups[index].name)]
+            players = [game.guestGroups[index].player]
         }
         return players.lazy
             .compactMap { dice.playerDiceId(senderId: $0.id, named: $0.name) }

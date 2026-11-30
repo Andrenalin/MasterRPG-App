@@ -7,7 +7,7 @@ import Testing
 
 /// CODE_AUDIT_28 §9.4: the pool dice are looked up through one table, so a kind missing from it
 /// would be a die that can be placed but not tossed.
-@Suite("Pool die lookup")
+@Suite("Pool die lookup", .tags(.table3D))
 struct PoolDieLookupTests {
     @Test("Every die kind has exactly one die type in the lookup table")
     func everyKindHasOneType() {

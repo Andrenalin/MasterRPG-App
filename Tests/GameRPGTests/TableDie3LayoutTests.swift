@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Layout of the d3 on the d6 cube")
+@Suite("Layout of the d3 on the d6 cube", .tags(.table3D))
 struct TableDie3LayoutTests {
     @Test("Opposite faces of the cube show the same number, and 1, 2 and 3 each appear twice")
     func numbers() {

@@ -3,8 +3,9 @@
 import Foundation
 
 /// A player sitting at a seat of the 3D table: the player id their game messages carry, which the
-/// dice are looked up by, and the name shown. `id` is `nil` only for a group known by its roll's
-/// name alone (a guest, a master without a table). See CODE_AUDIT_29 §5.7.
+/// dice are looked up by, and the name shown. A guest or a master without a table carries the
+/// sender of its roll (`TableGuestDice.Group.player`); `id` is `nil` only while nothing is known
+/// but the name. See CODE_AUDIT_29 §5.7.
 struct TableSeatPlayer: Equatable, Sendable {
     let id: UUID?
     let name: String

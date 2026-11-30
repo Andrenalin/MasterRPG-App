@@ -7,9 +7,14 @@ import Testing
 
 @testable import WeatherRPG
 
+extension Tag {
+    /// Selects the 3D game table tests for the visionOS test plan (`MasterVisionOS`).
+    @Tag static var table3D: Self
+}
+
 /// The 3D weather on the game table: how a weather maps to its rain or snow, clouds, stars and
 /// lightning, and how the entities follow.
-@Suite("3D table weather")
+@Suite("3D table weather", .tags(.table3D))
 @MainActor
 struct WeatherSceneConfigurationTests {
     private static let midnight = 0.0

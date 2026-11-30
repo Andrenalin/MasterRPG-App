@@ -49,10 +49,12 @@ xcodebuild test -workspace MasterRPG.xcworkspace -scheme MasterRPG -destination 
 - Flaky tests: look for main-actor starvation, timing thresholds, machine-dependent paths and time-zone dependence.
 
 ### visionOS-only suites
-Suites under `#if os(visionOS)` (e.g. `GameTablePinPawnTests`) need the visionOS simulator by id. The `MasterRPG` scheme's visionOS `build-for-testing` fails inside `swift-snapshot-testing` (`cannot find 'Image' in scope`). Workaround:
-1. Copy `MasterRPG.xcodeproj/xcshareddata/xcschemes/GameRPGTests.xcscheme` to a temporary scheme and remove its `GameRPGSnapshotTests` `<TestableReference>`.
-2. `xcodebuild build-for-testing`, then `test-without-building` with that scheme, `-destination 'platform=visionOS Simulator,id=<UDID>'` and `-only-testing:GameRPGTests/<Suite>`.
-3. Delete the temporary scheme afterwards; never commit it.
+Suites under `#if os(visionOS)` (e.g. `GameTablePinPawnTests`) need the visionOS simulator by id. The default `MasterRPG` plan fails to build for visionOS inside `swift-snapshot-testing` (`cannot find 'Image' in scope`). Use the `MasterVisionOS` plan instead: it builds only GameRPGTests and WeatherRPGTests and runs the suites tagged `.table3D` (3D table, dice and table weather, including the visionOS-only ones).
+```bash
+xcodebuild test -workspace MasterRPG.xcworkspace -scheme MasterRPG -testPlan MasterVisionOS -destination 'platform=visionOS Simulator,id=<UDID>'
+```
+- A new 3D table suite needs `.tags(.table3D)` to be in the plan. `Tag.table3D` is declared in `GameTableProjectionTests.swift` and `WeatherSceneConfigurationTests.swift`.
+- Plan `selectedTests` / `skippedTests` don't apply to Swift Testing suites (0 tests run, or every test runs). Select with tags (`"selectedTags": {"tags": [...]}` per test target), or `-only-testing:GameRPGTests/<Suite>` on the command line.
 
 ## Runtime verification
 - A successful build is NOT proof that a UI or interaction change works. For any UI, gesture, menu, focus, hover or keyboard-shortcut change: launch the app in the simulator with the Xcode MCP tools, exercise the change with `DeviceInteractionSynthesize`, take a screenshot, and only then report it done.

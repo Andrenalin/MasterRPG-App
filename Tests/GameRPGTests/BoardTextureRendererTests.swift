@@ -10,7 +10,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Board texture fog of war")
+@Suite("Board texture fog of war", .tags(.table3D))
 @MainActor
 struct BoardTextureRendererTests {
     /// A 100×100 photo: the top-left quadrant is red, everything else blue.

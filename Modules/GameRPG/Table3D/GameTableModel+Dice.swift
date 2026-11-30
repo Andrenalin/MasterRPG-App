@@ -38,6 +38,7 @@ extension GameTableModel {
         guard let seat = localSeat,
               let seatPose = setup.seats.first(where: { $0.id == seat })?.initialState.pose
         else { return }
+        clearDiceOfLeftSeat(movingTo: seat)
         var sheetDieIds: [EquipmentIdentifier: UUID] = [:]
 
         // The dice lie in the order of the set, which is the order its result reads in — not
@@ -65,6 +66,25 @@ extension GameTableModel {
             Logger.gameTable.warning(
                 "Focused dice set had \(overflowCount, privacy: .public) dice this table couldn't represent (unsupported sides, or more than \(GameSetup.maxDicePerType, privacy: .public) of one type at this seat); those results were not mirrored onto the table"
             )
+        }
+    }
+
+    /// Parks the dice this device laid out at its previous seat when its dice move to `seat`,
+    /// unless someone sits there now: that device lays out its own. See
+    /// `TableSeatAssignment.seatLeftWithDice(previous:current:guestSeat:)`.
+    private func clearDiceOfLeftSeat(movingTo seat: TableSeatIdentifier) {
+        defer { ownDiceSeat = seat }
+        guard let left = TableSeatAssignment.seatLeftWithDice(
+            previous: ownDiceSeat?.rawValue,
+            current: seat.rawValue,
+            guestSeat: PlayerSeat.guestSeat.rawValue
+        ) else { return }
+        let leftSeat = TableSeatIdentifier(left)
+        guard isSeatFree(leftSeat) else { return }
+        Logger.gameTable.debug("Clearing the dice left at seat \(left, privacy: .public) after moving to seat \(seat.rawValue, privacy: .public)")
+        for kind in TableDieKind.allCases {
+            guard let dieIds = setup.dieIds(kind, seat: leftSeat) else { continue }
+            updateDiePool(kind, ids: dieIds, targets: [:])
         }
     }
 

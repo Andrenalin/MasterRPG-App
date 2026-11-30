@@ -1,0 +1,57 @@
+{
+  "configurations": [
+    {
+      "id": "D28D9282-66C8-490C-AFD9-5B756776DBA7",
+      "name": "Default",
+      "options": {
+      }
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": {
+      "targets": [
+        {
+          "name": "GameRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "59CE1E9B2E84F011009C6CB5"
+        },
+        {
+          "name": "WeatherRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EF512862E5E03C200B4CE44"
+        }
+      ]
+    },
+    "language": "en",
+    "region": "US",
+    "testExecutionOrdering": "random",
+    "testTimeoutsEnabled": true
+  },
+  "testTargets": [
+    {
+      "selectedTags": {
+        "tags": [
+          "table3D"
+        ]
+      },
+      "target": {
+        "containerPath": "container:MasterRPG.xcodeproj",
+        "identifier": "8EBED0B52CD8EF94004E7103",
+        "name": "GameRPGTests"
+      }
+    },
+    {
+      "selectedTags": {
+        "tags": [
+          "table3D"
+        ]
+      },
+      "target": {
+        "containerPath": "container:MasterRPG.xcodeproj",
+        "identifier": "8EBECE852CD8EEA9004E7103",
+        "name": "WeatherRPGTests"
+      }
+    }
+  ],
+  "version": 1
+}

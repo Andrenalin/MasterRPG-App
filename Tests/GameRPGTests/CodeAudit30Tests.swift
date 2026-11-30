@@ -271,7 +271,7 @@ struct CodeAudit30JournalLedgerTests {
 }
 
 #if os(iOS) || os(macOS) || os(visionOS)
-@Suite("Code audit 30 – 3D table seats")
+@Suite("Code audit 30 – 3D table seats", .tags(.table3D))
 struct CodeAudit30TableSeatTests {
     @Test("Players without a table take no seat rank, so two table players never share a seat (§5.40)")
     func tablelessPlayersTakeNoRank() throws {

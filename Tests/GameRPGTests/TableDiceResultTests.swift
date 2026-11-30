@@ -9,7 +9,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Dice result popovers on the 3D table")
+@Suite("Dice result popovers on the 3D table", .tags(.table3D))
 struct TableDiceResultTests {
     @Test("A parked or unrolled die is not rolled; an unrolled die lies with its 1 up")
     func dieValueEncoding() {

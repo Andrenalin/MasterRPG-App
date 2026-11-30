@@ -11,7 +11,7 @@ import Testing
 @testable import MapRPG
 
 @MainActor
-@Suite("Pin pawn photo standee")
+@Suite("Pin pawn photo standee", .tags(.table3D))
 struct PinPawnStandeeTests {
     private static let pointsToMeters = MapTableProjection.fallbackPointsToMeters
 

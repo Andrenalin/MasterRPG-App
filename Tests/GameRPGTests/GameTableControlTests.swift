@@ -11,7 +11,7 @@ import Testing
 @testable import MapRPG
 
 @MainActor
-@Suite("Standalone tabletop controls")
+@Suite("Standalone tabletop controls", .tags(.table3D))
 struct GameTableControlTests {
     @Test("Game master toggles one room and broadcasts one map state")
     func gameMasterTogglesRoomOnce() async throws {

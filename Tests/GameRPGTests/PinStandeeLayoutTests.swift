@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Pin standee layout")
+@Suite("Pin standee layout", .tags(.table3D))
 struct PinStandeeLayoutTests {
     private let diameter: Float = 0.04
 

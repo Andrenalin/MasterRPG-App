@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Geometry of the generated d4")
+@Suite("Geometry of the generated d4", .tags(.table3D))
 struct TableDie4GeometryTests {
     @Test("Corner 1 points up, and the four corners are a regular tetrahedron around the origin")
     func regularTetrahedron() {

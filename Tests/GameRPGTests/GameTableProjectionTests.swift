@@ -7,7 +7,12 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Map-to-table projection")
+extension Tag {
+    /// Selects the 3D game table tests for the visionOS test plan (`MasterVisionOS`).
+    @Tag static var table3D: Self
+}
+
+@Suite("Map-to-table projection", .tags(.table3D))
 struct GameTableProjectionTests {
     @Test("The map's stored size wins; otherwise the rotated photo size is used")
     func coordinateSizeSelection() {

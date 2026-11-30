@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Pin action popover source on the 3D table")
+@Suite("Pin action popover source on the 3D table", .tags(.table3D))
 struct TablePopoverSourceTests {
     @Test("A box has eight distinct corners spanning its bounds")
     func boxCorners() {

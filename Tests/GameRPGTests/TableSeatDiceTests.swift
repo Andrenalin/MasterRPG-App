@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Dice of a seat on the 3D table")
+@Suite("Dice of a seat on the 3D table", .tags(.table3D))
 struct TableSeatDiceTests {
     @Test("The dice take the pool's slots in the order of the dice set, d20 and d6 mixed")
     func slotsFollowTheSet() {

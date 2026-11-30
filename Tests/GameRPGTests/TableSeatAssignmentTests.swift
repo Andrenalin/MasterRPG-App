@@ -79,5 +79,23 @@ struct TableSeatAssignmentTests {
             localParticipantId: UUID(), participantIds: ids, masterParticipantId: nil, playerSeatCount: seatCount
         ) == nil)
     }
+
+    /// Until a player's table knows the master (an iPhone, without a table), the master takes a
+    /// player rank, so the player can sit at seat 2 first and move to seat 1. The dice it laid
+    /// out at seat 2 stayed there, green and without a result.
+    @Test("A player that moves seats clears the dice it left at the old seat")
+    func movedPlayerClearsTheOldSeat() {
+        let guestSeat = 5
+        #expect(TableSeatAssignment.seatLeftWithDice(previous: 2, current: 1, guestSeat: guestSeat) == 2)
+        #expect(TableSeatAssignment.seatLeftWithDice(previous: 1, current: 1, guestSeat: guestSeat) == nil)
+        #expect(TableSeatAssignment.seatLeftWithDice(previous: nil, current: 1, guestSeat: guestSeat) == nil)
+    }
+
+    @Test("The master's seat and the guest seat are never cleared: other devices lay out their dice")
+    func sharedSeatsAreNotCleared() {
+        let guestSeat = 5
+        #expect(TableSeatAssignment.seatLeftWithDice(previous: 0, current: 1, guestSeat: guestSeat) == nil)
+        #expect(TableSeatAssignment.seatLeftWithDice(previous: guestSeat, current: 1, guestSeat: guestSeat) == nil)
+    }
 }
 #endif

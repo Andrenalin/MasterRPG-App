@@ -7,7 +7,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Dice of the players without a table")
+@Suite("Dice of the players without a table", .tags(.table3D))
 struct TableGuestDiceTests {
     @Test("Guests get the guest seat's dice in the order of their names")
     func groupsFollowNames() {
@@ -66,6 +66,27 @@ struct TableGuestDiceTests {
         #expect(groups.map(\.name) == ["Anna", "Master"])
         #expect(groups.map(\.isGameMaster) == [false, true])
         #expect(groups[1].dice == [.init(kind: .d20, slot: 1, value: 9)])
+    }
+
+    /// The result popover looks a guest's dice up as this player. The master stores every
+    /// player's roll with its sender, and a lookup by the name alone skips such dice
+    /// (CODE_AUDIT_29 §5.7), so a group without its sender lost its popover.
+    @Test("A guest's group looks its dice up by the sender of the roll")
+    func groupKeepsSender() {
+        let annaId = UUID()
+        let masterId = UUID()
+        let groups = TableGuestDice.groups(
+            for: [
+                TableGuestRoll(name: "Master", dice: [.init(kind: .d20, value: 9)], isGameMaster: true, senderId: masterId),
+                TableGuestRoll(name: "Anna", dice: [.init(kind: .d20, value: 12)], senderId: annaId)
+            ],
+            poolSize: 6
+        )
+
+        #expect(groups.map(\.player) == [
+            TableSeatPlayer(id: annaId, name: "Anna"),
+            TableSeatPlayer(id: masterId, name: "Master")
+        ])
     }
 
     @Test("Dice beyond the pool are left out, and so is a guest without any die on the table")
