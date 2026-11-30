@@ -69,6 +69,12 @@ struct BattleRoundAttackerActions: View {
             }
         }
 
+        if controller.model.canMarkOpponent(combatant.id) {
+            Button(BattleOpponentAction.mark.title, systemImage: BattleOpponentAction.mark.systemImage) {
+                controller.markOpponent(combatant.id)
+            }
+        }
+
         Button(deadToggle.title, systemImage: deadToggle.systemImage, role: deadToggle.role) {
             controller.setDead(combatant.id, !combatant.isDead)
         }

@@ -4,11 +4,13 @@ import MapRPG
 import SwiftUI
 
 /// The name line of a battle participant: the name runs to the end of the
-/// row, with the alive/dead toggle at its trailing edge.
+/// row, with the alive/dead toggle at its trailing edge. A target of the
+/// active attacker also gets "Remove Opponent" before the toggle.
 struct BattleParticipantNameRow: View {
     let combatant: BattleCombatant
     let role: BattleRoundParticipantRole
     let toggleDead: @MainActor () -> Void
+    var removeOpponent: (@MainActor () -> Void)? = nil
 
     var body: some View {
         HStack(spacing: BattleRoundSpacing.extraTight) {
@@ -19,6 +21,9 @@ struct BattleParticipantNameRow: View {
                     .padding(.leading, BattleRoundSpacing.tight)
             }
             Spacer(minLength: BattleRoundSpacing.tight)
+            if let removeOpponent {
+                BattleOpponentButton(kind: .remove, action: removeOpponent)
+            }
             BattleDeadToggleButton(toggle: BattleDeadToggle(isDead: combatant.isDead), action: toggleDead)
         }
     }

@@ -11,13 +11,14 @@ enum PinTubeMesh {
     /// A closed cylinder without `innerRadius`, otherwise a tube with that hole. Centred on the
     /// origin like `MeshResource.generateCylinder`. Falls back to the closed cylinder if the tube
     /// cannot be generated.
+    @MainActor
     static func make(height: Float, outerRadius: Float, innerRadius: Float?) -> MeshResource {
         guard let innerRadius, innerRadius > 0, innerRadius < outerRadius,
               let tube = try? MeshResource.generate(from: [descriptor(height: height, outerRadius: outerRadius, innerRadius: innerRadius)])
         else {
             return .generateCylinder(height: height, radius: outerRadius)
         }
-        return tube
+        return tube 
     }
 
     /// Four vertex circles (outer top, outer bottom, inner top, inner bottom), joined by the top

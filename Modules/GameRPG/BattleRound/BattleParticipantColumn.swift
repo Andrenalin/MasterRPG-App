@@ -19,6 +19,9 @@ struct BattleParticipantColumn: View {
     let tint: Color
     let controller: BattleRoundController
     let screenModel: BattleRoundScreenModel
+    /// Only an attacker's column offers "Mark as Opponent"; `nil` leaves the
+    /// button out (every defender column).
+    var canMarkOpponent: Bool? = nil
 
     /// The square avatar's side — one value for both the requested image size
     /// and the displayed frame. Scales with Dynamic Type like the text next
@@ -33,7 +36,10 @@ struct BattleParticipantColumn: View {
             BattleParticipantNameRow(
                 combatant: combatant,
                 role: role,
-                toggleDead: toggleDead
+                toggleDead: toggleDead,
+                // A defender of the active card is a target of the attacker
+                // whose turn it is: the target list follows the highlights.
+                removeOpponent: role == .defender && isActive ? removeOpponent : nil
             )
 
             HStack(alignment: .center, spacing: BattleRoundSpacing.standard) {
@@ -141,6 +147,12 @@ struct BattleParticipantColumn: View {
                             BattleValueRowRevealButton(kind: .hitPoints, state: state)
                         }
                     }
+                }
+
+                // At the trailing edge, below the name row's dead toggle.
+                if let canMarkOpponent {
+                    Spacer(minLength: BattleRoundSpacing.tight)
+                    BattleOpponentButton(kind: .mark, isEnabled: canMarkOpponent, action: markOpponent)
                 }
             }
 
@@ -250,6 +262,14 @@ struct BattleParticipantColumn: View {
         controller.setDead(combatant.id, !combatant.isDead)
     }
 
+    private func markOpponent() {
+        controller.markOpponent(combatant.id)
+    }
+
+    private func removeOpponent() {
+        controller.removeOpponent(combatant.id)
+    }
+
     /// Shared by the Initiative and Hit Points drop targets — the two differ
     /// only in `kind`. Goes through the screen model, so a pending "choose
     /// this value" flow for the combatant ends with the drop.
@@ -302,6 +322,7 @@ extension BattleParticipantColumn: Equatable {
             && lhs.tint == rhs.tint
             && lhs.controller.root === rhs.controller.root
             && lhs.screenModel === rhs.screenModel
+            && lhs.canMarkOpponent == rhs.canMarkOpponent
     }
 }
 

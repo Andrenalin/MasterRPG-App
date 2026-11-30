@@ -2,6 +2,27 @@
 
 import Foundation
 
+// MARK: - Opponents
+
+public extension BattleRoundModel {
+    /// Whether the game master can make this combatant a target of the
+    /// active attacker: someone has the turn, it is not this combatant, the
+    /// combatant is alive and not a target already.
+    func canMarkOpponent(_ combatantId: UUID) -> Bool {
+        guard let combatant = combatant(id: combatantId) else { return false }
+        return Self.canMarkOpponent(combatant, activeEntry: activeEntry)
+    }
+
+    /// `canMarkOpponent(_:)` for callers that already hold the active entry,
+    /// like `cardPresentations`, which checks every card in one pass.
+    internal static func canMarkOpponent(_ combatant: BattleCombatant, activeEntry: BattleRoundEntry?) -> Bool {
+        guard let activeEntry else { return false }
+        return activeEntry.attackerId != combatant.id
+            && !combatant.isDead
+            && !activeEntry.defenderIds.contains(combatant.id)
+    }
+}
+
 // MARK: - Roster mutation
 
 extension BattleRoundModel {

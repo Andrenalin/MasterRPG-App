@@ -186,6 +186,47 @@ struct GameTablePinPawnTests {
         #expect(photoPlane.isEnabled == false)
     }
 
+    @Test("A hidden pin without a photo shows its colour half transparent over an open token")
+    func hiddenPinWithoutPhotoIsTranslucent() throws {
+        // Given
+        let pin = MapPinModel(id: PinPawnTestID.firstPin, name: "Goblin")
+        let pawn = PinPawn(pin: pin, pointsToMeters: Self.pointsToMeters)
+        let photoPlane = try #require(pawn.entity.findEntity(named: "PinPhotoPlane") as? ModelEntity)
+        let base = try #require(pawn.entity.findEntity(named: "PinBase") as? ModelEntity)
+        let photoRadius = photoPlane.visualBounds(relativeTo: pawn.entity).extents.x / 2
+
+        // When: hidden
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: true, pointsToMeters: Self.pointsToMeters)
+
+        // Then
+        let hiddenFace = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
+        guard case .transparent(let opacity) = hiddenFace.blending else {
+            Issue.record("A hidden pin's colour must be transparent")
+            return
+        }
+        #expect(opacity.scale == PinPawn.hiddenColorOpacity)
+        #expect(try Self.innermostRadius(of: base) >= photoRadius * 0.99)
+        #expect(pawn.entity.components.has(OpacityComponent.self) == false)
+
+        // When: shown again
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+
+        // Then: opaque on a closed token
+        let shownFace = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
+        if case .transparent = shownFace.blending {
+            Issue.record("A shown pin's colour must be opaque")
+        }
+        #expect(try Self.innermostRadius(of: base) < photoRadius / 2)
+
+        // When: hidden with a photo, the photo is opaque
+        #expect(pawn.setPhotoTexture(try Self.platformImage()))
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: true, pointsToMeters: Self.pointsToMeters)
+        let photoFace = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
+        if case .transparent = photoFace.blending {
+            Issue.record("A hidden pin's photo must be opaque")
+        }
+    }
+
     @Test("The open token's tube faces outward on every side, so none of it is culled")
     func tubeMeshFacesOutward() throws {
         // Given

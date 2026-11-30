@@ -278,6 +278,56 @@ struct BattleRoundController: Sendable {
         return true
     }
 
+    /// Makes the combatant a target of the active attacker. Targets are the
+    /// highlighted pins (`synchronizeBattleDefenders`), so this highlights
+    /// the combatant's pin, as highlighting it on the map would.
+    @discardableResult
+    func markOpponent(_ combatantId: UUID) -> Bool {
+        guard let mapId = authorizedMapId,
+              model.canMarkOpponent(combatantId),
+              let combatant = model.combatant(id: combatantId) else {
+            return false
+        }
+        // A pin that is highlighted already only needs the defender sync of
+        // `broadcast(mapId:)`; toggling it would take the highlight away.
+        if !combatant.isHighlighted {
+            guard root.mapRoot.mapGameControllable.toggleHighlightPin(
+                itemId: mapId,
+                pinId: combatant.pinId,
+                isGameMaster: true
+            ) else {
+                return false
+            }
+        }
+        broadcast(mapId: mapId)
+        return true
+    }
+
+    /// Takes a target off the active attacker: the reverse of
+    /// `markOpponent(_:)`, so it removes the pin's highlight. The combatant
+    /// stays in the battle and keeps its own turn.
+    @discardableResult
+    func removeOpponent(_ combatantId: UUID) -> Bool {
+        guard let mapId = authorizedMapId,
+              model.activeEntry?.defenderIds.contains(combatantId) == true,
+              let combatant = model.combatant(id: combatantId) else {
+            return false
+        }
+        // A target whose pin lost its highlight already only needs the
+        // defender sync of `broadcast(mapId:)`; toggling would highlight it.
+        if combatant.isHighlighted {
+            guard root.mapRoot.mapGameControllable.toggleHighlightPin(
+                itemId: mapId,
+                pinId: combatant.pinId,
+                isGameMaster: true
+            ) else {
+                return false
+            }
+        }
+        broadcast(mapId: mapId)
+        return true
+    }
+
     @discardableResult
     func assignCharacter(_ combatantId: UUID, _ characterId: UUID) -> Bool {
         guard let mapId = authorizedMapId,

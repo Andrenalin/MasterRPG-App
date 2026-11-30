@@ -68,7 +68,8 @@ private struct BattleRoundFullCardLayout: View {
                     isActive: context.presentation.isActive,
                     tint: context.presentation.isActive ? BattleRoundPalette.attacker : BattleRoundPalette.inactive,
                     controller: context.controller,
-                    screenModel: context.screenModel
+                    screenModel: context.screenModel,
+                    canMarkOpponent: context.presentation.canMarkOpponent
                 )
                 .equatable()
                 .frame(maxWidth: .infinity, alignment: .leading)

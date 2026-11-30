@@ -45,7 +45,8 @@ final class PinPawn {
     private var isHiddenForMaster = false
     /// The photo on the token face, kept while a standee replaces the face so it can come back.
     private var photoMaterial: UnlitMaterial?
-    /// Whether the base and ring are open in the middle, under a standee. See `applyTokenMeshes()`.
+    /// Whether the base and ring are open in the middle, under a standee or a hidden pin's
+    /// half-transparent colour. See `applyTokenMeshes()`.
     private var isTokenOpen = false
     /// Whether the cutout stands on the token: there is one and the pin is not hidden.
     private var showsStandee: Bool {
@@ -181,7 +182,7 @@ final class PinPawn {
         pinEntity.components.set(CollisionComponent(shapes: [.generateBox(width: diameter, height: GameMetrics.Pin.collisionHeight, depth: diameter)]))
         // Looking at or touching the pin only triggers the group: the pawn itself is not tinted,
         // because a glow over the whole pawn hid the difference between a normal pin and a
-        // half-transparent hidden one. The outline in the same group shows the hover instead.
+        // hidden one. The outline in the same group shows the hover instead.
         pinEntity.components.set(HoverEffectComponent(.highlight(
             HoverEffectComponent.HighlightHoverEffectStyle(color: .white, strength: 0),
             groupID: hoverGroupId
@@ -312,11 +313,7 @@ final class PinPawn {
         applyFace()
         highlightModel.isEnabled = true
         deathMarkModels.forEach { $0.isEnabled = pin.isDead }
-        if hiddenForMaster {
-            entity.components.set(OpacityComponent(opacity: 0.5))
-        } else {
-            entity.components.remove(OpacityComponent.self)
-        }
+        // A hidden pin stays fully opaque: its flat photo instead of the standee marks it.
         updateAccessibility(for: pin)
     }
 
@@ -370,9 +367,11 @@ final class PinPawn {
 
     /// Shows the standee on the open token, or the flat face: the photo, or without one the
     /// pin's own colour, which can be edited after the token was created (CODE_AUDIT_26 §5.81).
-    /// A hidden pin always shows the flat face, so the game master tells it apart at a glance.
+    /// A hidden pin always shows the flat face, so the game master tells it apart at a glance;
+    /// without a photo its colour is half transparent over the open token, showing the map.
     private func applyFace() {
         let standing = showsStandee
+        let translucentColor = !standing && photoMaterial == nil && isHiddenForMaster
         standeeRoot.isEnabled = standing
         photoPlane.isEnabled = !standing
         if !standing {
@@ -381,17 +380,25 @@ final class PinPawn {
             } else if let color = appliedVisual?.color {
                 var faceMaterial = UnlitMaterial()
                 faceMaterial.color = .init(tint: GameTablePlatformColor(color))
+                if translucentColor {
+                    faceMaterial.blending = .transparent(opacity: .init(scale: Self.hiddenColorOpacity))
+                }
                 photoPlane.model?.materials = [faceMaterial]
             }
         }
-        if isTokenOpen != standing {
-            isTokenOpen = standing
+        let open = standing || translucentColor
+        if isTokenOpen != open {
+            isTokenOpen = open
             applyTokenMeshes()
         }
         refreshCollision()
     }
 
-    /// The base and the ring, open in the middle (the photo disc's radius) under a standee.
+    /// The opacity of a hidden pin's colour face when it has no photo.
+    static let hiddenColorOpacity: Float = 0.5
+
+    /// The base and the ring, open in the middle (the photo disc's radius) under a standee or a
+    /// half-transparent colour face.
     private func applyTokenMeshes() {
         let radius = Self.radius(for: currentSize, pointsToMeters: currentPointsToMeters)
         let hole: Float? = isTokenOpen ? diameter / 2 : nil

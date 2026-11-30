@@ -17,6 +17,9 @@ public struct BattleRoundCardPresentation: Identifiable, Equatable {
     public let attacker: BattleRoundParticipantPresentation
     public let defenders: [BattleRoundParticipantPresentation]
     public let isActive: Bool
+    /// The attacker of this card can become a target of the active attacker.
+    /// See `BattleRoundModel.canMarkOpponent(_:)`.
+    public let canMarkOpponent: Bool
 
     /// A fallen attacker's card shrinks to one row (avatar, name, "Mark Alive"):
     /// it never gets a turn, so its values, rolls and targets only take space.
@@ -66,6 +69,7 @@ public extension BattleRoundModel {
         for combatant in combatants {
             combatantsById[combatant.id] = combatant
         }
+        let activeEntry = activeEntry
 
         let value = entries.enumerated().compactMap { index, entry -> BattleRoundCardPresentation? in
             guard let attacker = combatantsById[entry.attackerId] else { return nil }
@@ -94,7 +98,8 @@ public extension BattleRoundModel {
                 rank: index + 1,
                 attacker: attackerPresentation,
                 defenders: defenderPresentations,
-                isActive: isActive
+                isActive: isActive,
+                canMarkOpponent: Self.canMarkOpponent(attacker, activeEntry: activeEntry)
             )
         }
 
@@ -121,7 +126,8 @@ public extension BattleRoundModel {
                     rank: index + 1,
                     attacker: card.attacker,
                     defenders: card.defenders.filter { !hiddenPinIds.contains($0.combatant.pinId) },
-                    isActive: card.isActive
+                    isActive: card.isActive,
+                    canMarkOpponent: card.canMarkOpponent
                 )
             }
     }
