@@ -1,0 +1,91 @@
+{
+  "configurations": [
+    {
+      "id": "EE2B1241-4D94-4E53-B70A-380339298F49",
+      "name": "Table Summary",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "TABLE_SUMMARY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "8056783A-B388-4DC6-B53B-C5395E227A83",
+      "name": "Map Summary",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "MAP_SUMMARY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2181E0A6-36B2-4AE3-9D57-7B3EA6871410",
+      "name": "Adventure Summary",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "ADVENTURE_SUMMARY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "DC1B81A2-84C0-4B6A-94BC-F5AB767047D3",
+      "name": "Photo Tags",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "PHOTO_TAG_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "BC93A46A-8CBF-419F-85C8-0D750B028BE7",
+      "name": "Character Summary",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "CHARACTER_SUMMARY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "13820DF7-675B-4031-85E8-C08F4779632E",
+      "name": "PDF Tags",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "PDF_TAG_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    }
+  ],
+  "defaultOptions": {
+    "language": "en",
+    "region": "US"
+  },
+  "testTargets": [
+    {
+      "parallelizable": false,
+      "target": {
+        "containerPath": "container:MasterRPG.xcodeproj",
+        "identifier": "599DCAD72E8E30C00056E46C",
+        "name": "GeneratorRPGTests"
+      }
+    }
+  ],
+  "version": 1
+}

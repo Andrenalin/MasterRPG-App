@@ -47,6 +47,9 @@
          <TestPlanReference
             reference = "container:TestPlans/MasterRPGAndSnapshot.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/MasterEvaluations.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction
