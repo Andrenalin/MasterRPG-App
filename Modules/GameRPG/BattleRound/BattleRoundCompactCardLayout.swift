@@ -12,6 +12,27 @@ struct BattleRoundCompactCardLayout: View {
     @ScaledMetric(relativeTo: .caption2) private var targetArrowTopInset: CGFloat = 18
 
     var body: some View {
+        if context.presentation.isCollapsed {
+            BattleDeadAttackerRow(
+                combatant: context.presentation.attacker.combatant,
+                controller: context.controller
+            )
+        } else {
+            BattleRoundFullCardLayout(
+                context: context,
+                targetArrowTopInset: targetArrowTopInset
+            )
+        }
+    }
+}
+
+/// The card of an attacker that is alive: activate button, rank and drag
+/// handle, its values and rolls, the config rows and the targets.
+private struct BattleRoundFullCardLayout: View {
+    let context: BattleRoundCardLayoutContext
+    let targetArrowTopInset: CGFloat
+
+    var body: some View {
         VStack(alignment: .leading, spacing: BattleRoundSpacing.standard) {
             HStack(alignment: .top, spacing: BattleRoundSpacing.relaxed) {
                 // The badge brings its own top padding, which is the gap to

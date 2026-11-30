@@ -129,7 +129,7 @@ struct BattleRoundCard: View {
                 )
             }
 
-            if let sheet = cardState.characterSheet {
+            if let sheet = cardState.characterSheet, !presentation.isCollapsed {
                 SheetRootView(root: sheet.root, rootModel: sheet.sheet)
             }
         }

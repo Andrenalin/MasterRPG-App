@@ -185,6 +185,29 @@ struct BattleRoundModelTests {
         #expect(sut.rollRecipientCombatantId == second.id)
     }
 
+    @Test("A fallen attacker's card is collapsed but stays in the list, monster or player")
+    func deadAttackerCardIsCollapsed() {
+        // Given
+        let sut = BattleRoundModel()
+        let alive = combatant(name: "Alive", initiative: 18)
+        let deadMonster = combatant(name: "Dead Monster", initiative: 12, isDead: true)
+        let deadPlayer = combatant(name: "Dead Player", initiative: 4, isPlayer: true, isDead: true)
+        sut.begin(
+            mapId: UUID(),
+            players: [deadPlayer],
+            roomCombatants: [alive, deadMonster],
+            initiativeOrder: .descending
+        )
+
+        // When
+        let cards = sut.cardPresentations
+
+        // Then
+        #expect(cards.map(\.attacker.combatant.id) == [alive.id, deadMonster.id, deadPlayer.id])
+        #expect(cards.map(\.isCollapsed) == [false, true, true])
+        #expect(sut.cardPresentations(hidingPins: []).map(\.isCollapsed) == [false, true, true])
+    }
+
     /// CODE_AUDIT_19 §5.8: a fallen combatant leaves every attacker's target list, not only the
     /// active one's.
     @Test("Removing a fallen defender clears it from every entry")

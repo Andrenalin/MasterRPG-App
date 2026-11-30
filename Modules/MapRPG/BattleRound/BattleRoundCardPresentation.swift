@@ -17,6 +17,11 @@ public struct BattleRoundCardPresentation: Identifiable, Equatable {
     public let attacker: BattleRoundParticipantPresentation
     public let defenders: [BattleRoundParticipantPresentation]
     public let isActive: Bool
+
+    /// A fallen attacker's card shrinks to one row (avatar, name, "Mark Alive"):
+    /// it never gets a turn, so its values, rolls and targets only take space.
+    /// It stays in the list, so the game master can revive it from there.
+    public var isCollapsed: Bool { attacker.combatant.isDead }
 }
 
 /// Every input `cardPresentations` derives from, snapshotted so it can be

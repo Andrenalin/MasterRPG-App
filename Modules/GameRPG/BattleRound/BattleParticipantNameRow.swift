@@ -35,7 +35,9 @@ private struct BattleParticipantName: View {
     }
 }
 
-private struct BattleDeadToggleButton: View {
+/// The "Mark Dead" / "Mark Alive" button of a name row and of a collapsed
+/// dead attacker's card.
+struct BattleDeadToggleButton: View {
     let toggle: BattleDeadToggle
     let action: @MainActor () -> Void
 
