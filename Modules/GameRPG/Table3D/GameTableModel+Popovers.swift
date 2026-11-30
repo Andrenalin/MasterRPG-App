@@ -80,19 +80,22 @@ extension GameTableModel {
 
     /// Stands the popover's anchor on its target, or hides it when it has none.
     func updateAttachmentPosition(for kind: TablePopoverKind, cachedPawn: PinPawn? = nil) {
-        guard let position = popoverAnchorPosition(for: kind, cachedPawn: cachedPawn) else {
+        guard let tip = popoverArrowTip(for: kind, cachedPawn: cachedPawn) else {
             popoverAnchors[kind].hide()
             return
         }
-        popoverAnchors[kind].show(at: SIMD3<Float>(
-            position.x,
-            position.y + Self.pinMenuArrowTipHeight,
-            position.z
-        ))
+        popoverAnchors[kind].show(at: tip)
     }
 
-    /// How far above a pin's base the popover's arrow ends: just clear of the token's top.
+    /// How far above a pin's base the popover's arrow ends at least: just clear of a flat token.
     static let pinMenuArrowTipHeight: Float = 0.03
+    /// The gap between the top of a pin's standee and the popover's arrow tip.
+    static let pinPopoverClearance: Float = 0.01
+
+    /// The arrow tip above a pawn: clear of its standee's head when the photo stands upright.
+    static func pinPopoverArrowTipHeight(pawnTopHeight: Float) -> Float {
+        max(pinMenuArrowTipHeight, pawnTopHeight + pinPopoverClearance)
+    }
 
     /// The pin a popover of `kind` is open on, `nil` for one that is not open or belongs to no
     /// pin.
@@ -107,11 +110,14 @@ extension GameTableModel {
         }
     }
 
-    private func popoverAnchorPosition(for kind: TablePopoverKind, cachedPawn: PinPawn?) -> SIMD3<Float>? {
-        if kind == .mapPhoto { return mapPhotoPosition }
+    private func popoverArrowTip(for kind: TablePopoverKind, cachedPawn: PinPawn?) -> SIMD3<Float>? {
+        if kind == .mapPhoto {
+            return mapPhotoPosition.map { $0 + SIMD3<Float>(0, Self.pinMenuArrowTipHeight, 0) }
+        }
         guard let pinId = popoverPinId(for: kind),
               let pawn = cachedPawn ?? setup.pinPawns.first(where: { $0.pinId == pinId }) else { return nil }
-        return pawn.entity.position
+        let tipHeight = Self.pinPopoverArrowTipHeight(pawnTopHeight: pawn.topHeight)
+        return pawn.entity.position + SIMD3<Float>(0, tipHeight, 0)
     }
 
 #if !os(visionOS)

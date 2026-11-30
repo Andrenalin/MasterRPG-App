@@ -41,6 +41,10 @@ enum GameMetrics {
         /// The pawn's diameter relative to the radius derived from the pin size.
         static let diameterPerRadius: Float = 1.8
         static let baseHeight: Float = 0.005
+        /// The hover outline: a disk under the base that sticks out around it as a rim. Its top face
+        /// stays below the base's top (+0.0025) so the two never z-fight.
+        static let hoverOutlineRadiusPerRadius: Float = 1.36
+        static let hoverOutlineHeight: Float = 0.004
         /// The photo disk's height above the pin origin, above the base and the highlight ring.
         static let photoPlaneY: Float = 0.004
         /// The death-mark cross: its bars lie just above the photo disk.

@@ -29,6 +29,8 @@ final class PinPawn {
     private let baseModel: ModelEntity
     private let photoPlane: ModelEntity
     private let highlightModel: ModelEntity
+    /// The rim shown while the pin is looked at or hovered, see `makeHoverOutline(radius:groupId:)`.
+    private let hoverOutline: ModelEntity
     private let deathMarkModels: [ModelEntity]
     /// The upright photo cutout on the base, see `setStandee(_:)`. Its `BillboardComponent` turns
     /// the figure toward the camera of each device while the pin is alive.
@@ -38,6 +40,17 @@ final class PinPawn {
     private var standeeAspect: Float?
     /// Whether a shown standee lies down because the pin is dead.
     private var isStandeeFallen = false
+    /// Whether the pin is hidden from the players. The game master then sees its photo flat on
+    /// the token instead of the standee, see `applyFace()`.
+    private var isHiddenForMaster = false
+    /// The photo on the token face, kept while a standee replaces the face so it can come back.
+    private var photoMaterial: UnlitMaterial?
+    /// Whether the base and ring are open in the middle, under a standee. See `applyTokenMeshes()`.
+    private var isTokenOpen = false
+    /// Whether the cutout stands on the token: there is one and the pin is not hidden.
+    private var showsStandee: Bool {
+        standeeAspect != nil && !isHiddenForMaster
+    }
     /// Whether the pin's action menu is open. The menu stands over the figure, so the hit-test
     /// box then covers only the base: a look or pinch at a button must not land on the standee
     /// behind it. Closing the menu gives the whole figure back.
@@ -151,8 +164,12 @@ final class PinPawn {
         standeeRoot = standee
         standeeFront = front
 
+        let hoverGroupId = HoverEffectComponent.GroupID()
+        hoverOutline = Self.makeHoverOutline(radius: radius, groupId: hoverGroupId)
+
         let pinEntity = Entity()
         pinEntity.name = "Pin-\(pin.name)"
+        pinEntity.addChild(hoverOutline)
         pinEntity.addChild(highlight)
         pinEntity.addChild(baseModel)
         pinEntity.addChild(photoPlane)
@@ -162,10 +179,12 @@ final class PinPawn {
         pinEntity.components.set(PinComponent(pinId: pin.id))
         pinEntity.components.set(InputTargetComponent())
         pinEntity.components.set(CollisionComponent(shapes: [.generateBox(width: diameter, height: GameMetrics.Pin.collisionHeight, depth: diameter)]))
-        // A uniform glow over the whole pawn while it is looked at or touched. The default
-        // spotlight is a faint feathered spot that disappears on these unlit materials.
+        // Looking at or touching the pin only triggers the group: the pawn itself is not tinted,
+        // because a glow over the whole pawn hid the difference between a normal pin and a
+        // half-transparent hidden one. The outline in the same group shows the hover instead.
         pinEntity.components.set(HoverEffectComponent(.highlight(
-            HoverEffectComponent.HighlightHoverEffectStyle(color: .white, strength: 1.5)
+            HoverEffectComponent.HighlightHoverEffectStyle(color: .white, strength: 0),
+            groupID: hoverGroupId
         )))
         var accessibility = AccessibilityComponent()
         accessibility.isAccessibilityElement = true
@@ -183,6 +202,31 @@ final class PinPawn {
     /// fraction of the table that its pin covers of the map image.
     static func radius(for size: MapPinModel.MapPinSize, pointsToMeters: Float) -> Float {
         Float(size.size.width) * pointsToMeters / 2
+    }
+
+    /// A ring slightly wider than the base and lower than its top, so only a rim around the base
+    /// can show. Open in the middle, so it does not fill the open token under a standee. Its material is fully transparent; the highlight hover effect, drawn with
+    /// `.full` opacity, paints it opaque white while the pin's hover group is active.
+    private static func makeHoverOutline(radius: Float, groupId: HoverEffectComponent.GroupID) -> ModelEntity {
+        var material = UnlitMaterial()
+        material.color = .init(tint: .white)
+        material.blending = .transparent(opacity: .init(scale: 0))
+        let outline = ModelEntity(mesh: hoverOutlineMesh(radius: radius), materials: [material])
+        outline.name = "PinHoverOutline"
+        outline.components.set(HoverEffectComponent(.highlight(
+            HoverEffectComponent.HighlightHoverEffectStyle(color: .white, strength: 1, opacityFunction: .full),
+            groupID: groupId
+        )))
+        return outline
+    }
+
+    private static func hoverOutlineMesh(radius: Float) -> MeshResource {
+        // The hole is a little narrower than the base, so no gap shows between the two.
+        PinTubeMesh.make(
+            height: GameMetrics.Pin.hoverOutlineHeight,
+            outerRadius: radius * GameMetrics.Pin.hoverOutlineRadiusPerRadius,
+            innerRadius: radius * 0.98
+        )
     }
 
     /// Narrower than `baseModel`'s own radius (1.0×) so the base's identity
@@ -260,19 +304,12 @@ final class PinPawn {
         var highlightMaterial = UnlitMaterial()
         highlightMaterial.color = .init(tint: GameTablePlatformColor(ringColor))
         highlightModel.model?.materials = [highlightMaterial]
-        // Without a photo the face shows the pin's own colour, which can be edited after the
-        // token was created. See CODE_AUDIT_26 §5.81.
-        // A standee stands on that colour as its plinth.
-        if loadedPhotoId == nil || standeeAspect != nil {
-            var faceMaterial = UnlitMaterial()
-            faceMaterial.color = .init(tint: GameTablePlatformColor(pin.color))
-            photoPlane.model?.materials = [faceMaterial]
-        }
+        isHiddenForMaster = hiddenForMaster
         if isStandeeFallen != pin.isDead {
             isStandeeFallen = pin.isDead
             applyStandeePose()
-            refreshCollision()
         }
+        applyFace()
         highlightModel.isEnabled = true
         deathMarkModels.forEach { $0.isEnabled = pin.isDead }
         if hiddenForMaster {
@@ -292,14 +329,16 @@ final class PinPawn {
               let texture = try? TextureResource(image: cgImage, options: .init(semantic: .color)) else { return false }
         var material = UnlitMaterial()
         material.color = .init(texture: .init(texture))
-        photoPlane.model?.materials = [material]
+        photoMaterial = material
         // A new photo: the standee of the previous one must not stay until its own cutout is made.
-        clearStandee()
+        standeeAspect = nil
+        applyFace()
         return true
     }
 
     /// Stands the photo's subject (`cutout`, with a transparent background) upright on the base,
-    /// like an acrylic miniature. The disc below turns into a plain plinth in the pin's color.
+    /// like an acrylic miniature. The disc below disappears, so the figure stands on the open
+    /// base and ring with the map showing through. A hidden pin keeps the flat photo.
     /// - Returns: whether the texture was made; on failure the token stays as it was.
     @discardableResult
     func setStandee(_ cutout: CGImage) -> Bool {
@@ -314,29 +353,63 @@ final class PinPawn {
         standeeAspect = Float(cutout.width) / Float(cutout.height)
         applyStandeeLayout()
         applyStandeePose()
-        standeeRoot.isEnabled = true
-        refreshCollision()
-        var plinth = UnlitMaterial()
-        plinth.color = .init(tint: GameTablePlatformColor(appliedVisual?.color ?? .gray))
-        photoPlane.model?.materials = [plinth]
+        applyFace()
         return true
-    }
-
-    /// Removes the standee. The disc keeps the face it has; callers set that themselves.
-    func clearStandee() {
-        guard standeeAspect != nil else { return }
-        standeeAspect = nil
-        standeeRoot.isEnabled = false
-        refreshCollision()
     }
 
     /// Back to the pin's color after its photo was removed.
     func clearPhotoTexture(for pin: MapPinModel) {
+        photoMaterial = nil
+        standeeAspect = nil
+        loadedPhotoId = nil
         var material = UnlitMaterial()
         material.color = .init(tint: GameTablePlatformColor(pin.color))
         photoPlane.model?.materials = [material]
-        clearStandee()
-        loadedPhotoId = nil
+        applyFace()
+    }
+
+    /// Shows the standee on the open token, or the flat face: the photo, or without one the
+    /// pin's own colour, which can be edited after the token was created (CODE_AUDIT_26 §5.81).
+    /// A hidden pin always shows the flat face, so the game master tells it apart at a glance.
+    private func applyFace() {
+        let standing = showsStandee
+        standeeRoot.isEnabled = standing
+        photoPlane.isEnabled = !standing
+        if !standing {
+            if let photoMaterial {
+                photoPlane.model?.materials = [photoMaterial]
+            } else if let color = appliedVisual?.color {
+                var faceMaterial = UnlitMaterial()
+                faceMaterial.color = .init(tint: GameTablePlatformColor(color))
+                photoPlane.model?.materials = [faceMaterial]
+            }
+        }
+        if isTokenOpen != standing {
+            isTokenOpen = standing
+            applyTokenMeshes()
+        }
+        refreshCollision()
+    }
+
+    /// The base and the ring, open in the middle (the photo disc's radius) under a standee.
+    private func applyTokenMeshes() {
+        let radius = Self.radius(for: currentSize, pointsToMeters: currentPointsToMeters)
+        let hole: Float? = isTokenOpen ? diameter / 2 : nil
+        baseModel.model?.mesh = PinTubeMesh.make(height: GameMetrics.Pin.baseHeight, outerRadius: radius, innerRadius: hole)
+        highlightModel.model?.mesh = PinTubeMesh.make(
+            height: Self.ringHeight,
+            outerRadius: radius * Self.ringRadiusMultiplier,
+            innerRadius: hole
+        )
+    }
+
+    /// The height of the pawn's top above its origin: the head of an upright standee, otherwise
+    /// the death-mark bars on the flat token. Popovers over the pin start above it.
+    var topHeight: Float {
+        if let aspect = standeeAspect, showsStandee, !isStandeeFallen {
+            return PinStandeeLayout.bottomY + PinStandeeLayout(aspect: aspect, diameter: diameter).height
+        }
+        return GameMetrics.Pin.deathBarY + GameMetrics.Pin.deathBarHeight / 2
     }
 
     private var diameter: Float {
@@ -374,7 +447,7 @@ final class PinPawn {
     private func refreshCollision() {
         let diameter = diameter
         let shape: ShapeResource
-        if let aspect = standeeAspect, !isStandeeFallen, !isMenuOpen {
+        if let aspect = standeeAspect, showsStandee, !isStandeeFallen, !isMenuOpen {
             let layout = PinStandeeLayout(aspect: aspect, diameter: diameter)
             let size = layout.collisionSize(diameter: diameter)
             shape = .generateBox(size: size).offsetBy(translation: SIMD3(0, layout.collisionCenterY(), 0))
@@ -387,8 +460,8 @@ final class PinPawn {
     private func applySize(_ size: MapPinModel.MapPinSize, pointsToMeters: Float) {
         let radius = Self.radius(for: size, pointsToMeters: pointsToMeters)
         let diameter = radius * GameMetrics.Pin.diameterPerRadius
-        baseModel.model?.mesh = .generateCylinder(height: GameMetrics.Pin.baseHeight, radius: radius)
-        highlightModel.model?.mesh = .generateCylinder(height: Self.ringHeight, radius: radius * Self.ringRadiusMultiplier)
+        applyTokenMeshes()
+        hoverOutline.model?.mesh = Self.hoverOutlineMesh(radius: radius)
         photoPlane.model?.mesh = .generatePlane(width: diameter, depth: diameter, cornerRadius: diameter / 2)
         let deathBarLength = diameter * GameMetrics.Pin.deathBarLengthRatio
         let deathBarThickness = max(diameter * GameMetrics.Pin.deathBarThicknessRatio, GameMetrics.Pin.deathBarMinimumThickness)

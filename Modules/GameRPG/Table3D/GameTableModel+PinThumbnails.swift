@@ -126,7 +126,10 @@ extension GameTableModel {
         guard currentPhotoId == photoId,
               let pawn = setup.pinPawns.first(where: { $0.pinId == pinId }),
               pawn.loadedPhotoId == photoId else { return }
-        pawn.setStandee(cutout)
+        // An open popover on this pin moves up above the figure that now stands on it.
+        if pawn.setStandee(cutout) {
+            updateAttachmentPositions()
+        }
     }
 
     /// Starts the bookkeeping of a thumbnail load and returns the token that load must present to

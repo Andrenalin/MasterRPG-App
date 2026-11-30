@@ -101,6 +101,142 @@ struct GameTablePinPawnTests {
         #expect(secondDeathBar.isEnabled)
     }
 
+    @Test("Hover shows an outline around the base instead of tinting the pawn")
+    func hoverShowsOutlineAroundBase() throws {
+        // Given
+        let pin = MapPinModel(id: PinPawnTestID.firstPin, name: "Goblin")
+        let pawn = PinPawn(pin: pin, pointsToMeters: Self.pointsToMeters)
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: true, pointsToMeters: Self.pointsToMeters)
+
+        // Then: the outline carries the hover effect and stays invisible until it is hovered
+        let outline = try #require(pawn.entity.findEntity(named: "PinHoverOutline") as? ModelEntity)
+        let material = try #require(outline.model?.materials.first as? UnlitMaterial)
+        guard case .transparent(let opacity) = material.blending else {
+            Issue.record("The hover outline must be transparent until it is hovered")
+            return
+        }
+        #expect(opacity.scale == 0)
+        #expect(outline.components.has(HoverEffectComponent.self))
+        #expect(outline.components.has(CollisionComponent.self) == false)
+        // The pin keeps its own hover trigger, so looking at it still activates the group
+        #expect(pawn.entity.components.has(HoverEffectComponent.self))
+        let base = try #require(pawn.entity.findEntity(named: "PinBase") as? ModelEntity)
+        #expect(base.components.has(HoverEffectComponent.self) == false)
+    }
+
+    @Test("Pin popovers start above an upright standee and go back down when it falls")
+    func pinPopoverClearsStandee() throws {
+        // Given
+        var pin = MapPinModel(id: PinPawnTestID.firstPin, name: "Goblin")
+        let pawn = PinPawn(pin: pin, pointsToMeters: Self.pointsToMeters)
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+        let flatTop = pawn.topHeight
+        #expect(GameTableModel.pinPopoverArrowTipHeight(pawnTopHeight: flatTop) == GameTableModel.pinMenuArrowTipHeight)
+
+        // When: a tall cutout stands on the token
+        #expect(pawn.setStandee(try Self.solidImage(width: 10, height: 40)))
+
+        // Then: the arrow ends above the figure's head
+        let figure = try #require(pawn.entity.findEntity(named: "PinStandeeFront") as? ModelEntity)
+        let figureTop = PinStandeeLayout.bottomY + figure.visualBounds(relativeTo: figure.parent).max.y
+        #expect(abs(pawn.topHeight - figureTop) < 0.0001)
+        #expect(GameTableModel.pinPopoverArrowTipHeight(pawnTopHeight: pawn.topHeight) > figureTop)
+
+        // When: the pin dies, the figure lies down
+        pin.isDead = true
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+
+        // Then
+        #expect(pawn.topHeight == flatTop)
+    }
+
+    @Test("A standee stands on an open token; a hidden pin shows its photo flat instead")
+    func standeeOpenTokenAndHiddenFlatPhoto() throws {
+        // Given: a pin with a photo and its cutout
+        let pin = MapPinModel(id: PinPawnTestID.firstPin, name: "Goblin")
+        let pawn = PinPawn(pin: pin, pointsToMeters: Self.pointsToMeters)
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+        #expect(pawn.setPhotoTexture(try Self.platformImage()))
+        #expect(pawn.setStandee(try Self.solidImage(width: 10, height: 40)))
+        let photoPlane = try #require(pawn.entity.findEntity(named: "PinPhotoPlane") as? ModelEntity)
+        let standee = try #require(pawn.entity.findEntity(named: "PinStandee"))
+        let base = try #require(pawn.entity.findEntity(named: "PinBase") as? ModelEntity)
+        let ring = try #require(pawn.entity.findEntity(named: "PinHighlightRing") as? ModelEntity)
+        let photoRadius = photoPlane.visualBounds(relativeTo: pawn.entity).extents.x / 2
+
+        // Then: the figure stands, the colour disc is gone and the base and ring are open
+        #expect(standee.isEnabled)
+        #expect(photoPlane.isEnabled == false)
+        #expect(try Self.innermostRadius(of: base) >= photoRadius * 0.99)
+        #expect(try Self.innermostRadius(of: ring) >= photoRadius * 0.99)
+
+        // When: the game master hides the pin
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: true, pointsToMeters: Self.pointsToMeters)
+
+        // Then: the photo lies flat on a closed token, as a texture
+        #expect(standee.isEnabled == false)
+        #expect(photoPlane.isEnabled)
+        let face = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
+        #expect(face.color.texture != nil)
+        #expect(try Self.innermostRadius(of: base) < photoRadius / 2)
+
+        // When: shown again, the figure comes back
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+        #expect(standee.isEnabled)
+        #expect(photoPlane.isEnabled == false)
+    }
+
+    @Test("The open token's tube faces outward on every side, so none of it is culled")
+    func tubeMeshFacesOutward() throws {
+        // Given
+        let outer: Float = 0.02, inner: Float = 0.015, height: Float = 0.004
+        let descriptor = PinTubeMesh.descriptor(height: height, outerRadius: outer, innerRadius: inner)
+        let positions = descriptor.positions.elements
+        guard case .triangles(let indices) = descriptor.primitives else {
+            Issue.record("The tube must be made of triangles")
+            return
+        }
+
+        // Then: each counter-clockwise triangle's normal points away from the solid
+        #expect(indices.count % 3 == 0)
+        for start in stride(from: 0, to: indices.count, by: 3) {
+            let a = positions[Int(indices[start])], b = positions[Int(indices[start + 1])], c = positions[Int(indices[start + 2])]
+            let normal = simd_cross(b - a, c - a)
+            let centre = (a + b + c) / 3
+            let outward: SIMD3<Float>
+            if a.y == b.y, b.y == c.y {
+                outward = SIMD3(0, a.y > 0 ? 1 : -1, 0)
+            } else {
+                let radial = simd_normalize(SIMD3(centre.x, 0, centre.z))
+                outward = simd_length(SIMD2(centre.x, centre.z)) > (outer + inner) / 2 ? radial : -radial
+            }
+            #expect(simd_dot(normal, outward) > 0)
+        }
+    }
+
+    /// The smallest distance of a mesh vertex from the pawn's vertical axis.
+    private static func innermostRadius(of model: ModelEntity) throws -> Float {
+        let mesh = try #require(model.model?.mesh)
+        let radii = mesh.contents.models.flatMap { $0.parts.flatMap { part in
+            part.positions.elements.map { simd_length(SIMD2($0.x, $0.z)) }
+        } }
+        return try #require(radii.min())
+    }
+
+    private static func solidImage(width: Int, height: Int) throws -> CGImage {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return try #require(context.makeImage())
+    }
+
+    private static func platformImage() throws -> UIImage {
+        UIImage(cgImage: try solidImage(width: 16, height: 16))
+    }
+
     @Test("Size update keeps an existing pawn and the shared photo flag does not scale it")
     func sizeUpdatesExistingPawnWithoutZoomScale() throws {
         var pin = MapPinModel(id: UUID(), name: "Player")
