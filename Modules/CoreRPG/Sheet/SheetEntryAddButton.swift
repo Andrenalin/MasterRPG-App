@@ -20,7 +20,10 @@ struct SheetEntryAddButton: View {
                 } completion: {
                     rootModel.setScrollEntryId(source: parentModel.source, entryId: entryId)
                 }
-                if entryId != nil {
+                // Only where the entry reaches the library: a sheet editing session that keeps its
+                // edits in memory counted from data that did not have it and wrote those counts over
+                // the persisted tip state. See CODE_AUDIT_31 §5.46.
+                if entryId != nil, rootModel.persistsEdits {
                     MasterRPGTips.refreshEligibility(rootManager: rootModel.rootManager)
                 }
             } label: {

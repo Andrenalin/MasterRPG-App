@@ -50,9 +50,15 @@ struct ListRootView: View {
 #endif
 #if os(macOS)
                 .onDeleteCommand {
-                    guard let sel = listModel.selected,
-                          let index = listModel.list.firstIndex(where: { $0.id == sel }) else { return }
-                    deleteItems(offsets: IndexSet(integer: index))
+                    // The checked rows in selection mode, as the Edit menu's Delete. See CODE_AUDIT_31 §5.9.
+                    let offsets = ModuleMenuPolicy.deleteOffsets(
+                        isSelectionMode: listController.listDisplayModel.isSelectionMode,
+                        selection: listModel.selection,
+                        selected: listModel.selected,
+                        in: listModel.list.map(\.id)
+                    )
+                    guard !offsets.isEmpty else { return }
+                    deleteItems(offsets: offsets)
                 }
 #endif
 #if !os(tvOS)
@@ -154,12 +160,12 @@ struct ListRootView: View {
                     guard root.navigationModel.triggerDelete else { return }
                     root.navigationModel.triggerDelete = false
                     // The checked rows in selection mode, the selected row otherwise.
-                    let rowIds = ModuleMenuPolicy.deleteRowIds(
+                    let offsets = ModuleMenuPolicy.deleteOffsets(
                         isSelectionMode: listController.listDisplayModel.isSelectionMode,
                         selection: listModel.selection,
-                        selected: listModel.selected
+                        selected: listModel.selected,
+                        in: listModel.list.map(\.id)
                     )
-                    let offsets = IndexSet(rowIds.compactMap { rowId in listModel.list.firstIndex { $0.id == rowId } })
                     guard !offsets.isEmpty else { return }
                     deleteItems(offsets: offsets)
                 }
@@ -472,7 +478,11 @@ private struct ListView: View {
         } ?? listModel.list.first?.id
         guard let target else { return }
         listModel.selected = target
-        listModel.listSelection = [target]
+        // A multi-selection that holds the row stays; only a lost or single selection is
+        // replaced. Focus moving back into the list collapsed it. See CODE_AUDIT_31 §5.44.
+        if !listModel.listSelection.contains(target) {
+            listModel.listSelection = [target]
+        }
         listModel.scrollId = target
         listModel.recordVisibleScrollPosition(target)
         // Deferred: the target row's Button may not exist in the LazyVStack's hierarchy yet

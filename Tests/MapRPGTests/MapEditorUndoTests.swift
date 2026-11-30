@@ -63,7 +63,8 @@ struct MapEditorUndoTests {
         #expect(context.controller.undo(editorModel: context.session))
         #expect(context.session.pins.mapPins.first?.isShown == true)
         #expect(context.controller.undo(editorModel: context.session))
-        #expect(context.session.pins.mapPins.first?.location == .zero)
+        // Back to unplaced: stored at .zero, shown at its display spot (CODE_AUDIT_31 §5.21).
+        #expect(context.session.workingCopy?.mapPins.first?.location == .zero)
 
         // Then: redo the complete sequence
         for _ in 0..<7 {

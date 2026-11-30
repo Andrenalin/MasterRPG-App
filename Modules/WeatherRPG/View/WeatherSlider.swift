@@ -24,7 +24,8 @@ struct WeatherSlider: View {
             }
         }
         .onChange(of: editModel.value) {
-            if !isSliding { editModel.save() }
+            // Not the editor's own resets. See CODE_AUDIT_31 §5.43.
+            if !isSliding { editModel.saveUserChange() }
         }
     }
 

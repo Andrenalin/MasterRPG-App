@@ -61,6 +61,10 @@ extension SpaceViewer {
     @MainActor
     func moveToImmersiveSpace() {
         guard !isImmersiveSpace, let objectEntity else { return }
+        // The space already shows this object: a handoff would toggle it closed.
+        // See CODE_AUDIT_31 §5.39.
+        guard scenesManager.getSceneState(for: .spaceViewer) != .opened
+                || scenesManager.currentSpaceViewerItemId != id else { return }
         root.handoffModel.handOff(itemId: id, entity: objectEntity)
         self.objectEntity = nil
         self.rootEntity = nil
@@ -76,7 +80,8 @@ extension SpaceViewer {
             // for what should be a smooth in-place swap, and could lose unbroadcast local pose
             // changes to the previously-displayed entity since it was torn down immediately.
             // See CODE_AUDIT §5.19.
-            await scenesManager.openSpaceViewer(selection: ItemSelection(itemId: id, entryId: nil))
+            // Idempotent, never closes the space. See CODE_AUDIT_31 §5.39.
+            await scenesManager.showSpaceViewer(selection: ItemSelection(itemId: id, entryId: nil))
             // The open can fail; the window must not stay on "Moved to Immersive Space" with its
             // object gone. See CODE_AUDIT_26 §5.136.
             if scenesManager.getSceneState(for: .spaceViewer) == .closed {
@@ -97,6 +102,11 @@ extension SpaceViewer {
         // enough to a no-op that it's safe to apply again rather than special-
         // cased away.
         placeUnderHeadAnchor(entity, into: content)
+#if os(visionOS)
+        // The window's subscriptions belong to its own content; this instance broadcasts and
+        // must see the gestures. See CODE_AUDIT_31 §5.40.
+        subscribeToManipulation(of: entity, in: content)
+#endif
 
         self.loadedItemId = id
         apply(

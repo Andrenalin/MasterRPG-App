@@ -144,10 +144,13 @@ extension LinkController: LinkControllable {
                     if parentId != item.id {
                         Logger.linkController.info("Value: \(child.name, privacy: .private) has a different parentId. It has \(itemController.itemOrEmpty(for: parentId).name) and now \(item.name) claim to be the parent")
                     }
-                } else {
+                } else if child.displayState == DisplayStateMask.groupHidden.rawValue {
+                    // A group item that lost its owner gets it back as `groupId`, the field
+                    // groups use. It was written into the legacy `parentId`, and a visible
+                    // Character a value linked to was hidden; the repair clears such a link
+                    // instead (CODE_AUDIT_30 §5.27). See CODE_AUDIT_31 §5.51.
                     let updateChild = child.copy()
-                    updateChild.parentId = item.id
-                    updateChild.displayState = DisplayStateMask.groupHidden.rawValue
+                    updateChild.groupId = item.id
                     itemController.replace(model: updateChild, isInsert: false)
                 }
             }

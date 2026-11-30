@@ -47,6 +47,21 @@ struct FailedDeleteQueuedDeletionTests {
         #expect(persistence.events.last == "remove", "the queued deletion would remove the row at the next save: \(persistence.events)")
     }
 
+    /// CODE_AUDIT_31 §5.46: the game copy came back neither.
+    @Test("A failed delete during a game restores the game copy")
+    func failedDeleteRestoresGameCopy() async {
+        let persistence = RecordingPersistence()
+        let (root, itemId) = rootWithItem(persistence)
+        let gameCopy = FakeItemModel(id: itemId, name: "In game", category: .entry)
+        root.itemControllable.itemDataModel.gameItemData[itemId] = gameCopy
+        root.itemControllable.itemDataModel.gameItems = [itemId]
+
+        await root.itemControllable.delete(itemId: itemId)
+
+        #expect(root.itemControllable.itemSync(for: itemId)?.name == "In game")
+        #expect(root.itemControllable.itemDataModel.gameItems == [itemId])
+    }
+
     @Test("A failed import rollback drops the queued deletion as well")
     func failedExternalImportDeleteDropsQueuedDeletion() async {
         let persistence = RecordingPersistence()

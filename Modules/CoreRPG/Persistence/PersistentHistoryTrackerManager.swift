@@ -98,6 +98,21 @@ enum PersistentHistoryTimestamps {
         return min(actorTimestamps.min() ?? floor, floor)
     }
 
+    /// The actors whose position holds the cleanup back. The share extension and the widget run
+    /// only now and then, so their positions stay where their last run left them: after one share
+    /// no history was ever deleted again, and the next run fetched every transaction since then
+    /// inside the extension's memory budget. They read the store fresh on every run and fall back
+    /// to the retention floor. See CODE_AUDIT_31 §5.8.
+    static let cleanupActors: Set<AppPersistentActor> = [.mainApp]
+
+    /// `safeCleanupTimestamp(actorTimestamps:now:)` over the positions of `cleanupActors` only.
+    static func safeCleanupTimestamp(positions: [AppPersistentActor: Date], now: Date) -> Date {
+        safeCleanupTimestamp(
+            actorTimestamps: positions.compactMap { cleanupActors.contains($0.key) ? $0.value : nil },
+            now: now
+        )
+    }
+
     /// The position to store after a cleanup to `timestamp`, or `nil` when the actor is already
     /// there or further: a position is never rewound, that would make the actor reprocess history
     /// it has already merged.
@@ -258,10 +273,17 @@ private actor PersistentHistoryProcessor {
             // `NSPersistentHistoryTransaction` objects themselves must not cross into the view
             // context's queue. See CODE_AUDIT_18 §3.18.
             let transactions: [HistoryChanges]
+            // The store's position before the fetch: an empty pass moves the token there. It kept
+            // the old token, which the cleanup then expired, so the next pass failed.
+            // See CODE_AUDIT_31 §5.46.
+            let tokenBeforeFetch: Data?
             do {
-                transactions = try await backgroundContext.perform {
-                    try Self.fetcher(date: fromDate, token: fromToken, currentActor: currentActor, backgroundContext: backgroundContext)
+                (transactions, tokenBeforeFetch) = try await backgroundContext.perform {
+                    let token = backgroundContext.persistentStoreCoordinator?.currentPersistentHistoryToken(fromStores: nil)
+                    let tokenData = token.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
+                    let changes = try Self.fetcher(date: fromDate, token: fromToken, currentActor: currentActor, backgroundContext: backgroundContext)
                         .map(HistoryChanges.init)
+                    return (changes, tokenData)
                 }
             } catch where fromToken != nil {
                 // A token of another store (local and iCloud swap) is not valid here: the
@@ -275,6 +297,9 @@ private actor PersistentHistoryProcessor {
                 let current = fromDate == Date.distantPast ? nil : fromDate
                 if let advanced = PersistentHistoryTimestamps.positionAfterEmptyPass(current: current, passStart: passStart) {
                     userDefaults.updateLastHistoryTransactionTimestamp(for: currentActor, to: advanced)
+                }
+                if let tokenBeforeFetch {
+                    userDefaults.updateLastHistoryToken(for: currentActor, to: tokenBeforeFetch)
                 }
                 // Don't log when empty - reduces noise
             } else {
@@ -374,10 +399,11 @@ private actor PersistentHistoryProcessor {
 
 fileprivate extension UserDefaults {
     func lastCommonTransactionTimestamp(in appActors: [AppPersistentActor]) -> Date? {
-        PersistentHistoryTimestamps.safeCleanupTimestamp(
-            actorTimestamps: appActors.compactMap { lastHistoryTransactionTimestamp(for: $0) },
-            now: Date()
-        )
+        var positions: [AppPersistentActor: Date] = [:]
+        for actor in appActors {
+            positions[actor] = lastHistoryTransactionTimestamp(for: actor)
+        }
+        return PersistentHistoryTimestamps.safeCleanupTimestamp(positions: positions, now: Date())
     }
 
     func lastHistoryTransactionTimestamp(for appActor: AppPersistentActor) -> Date? {

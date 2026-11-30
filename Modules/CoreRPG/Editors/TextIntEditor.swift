@@ -47,7 +47,7 @@ public struct TextIntEditor: View {
         }
         .onChange(of: focusState, initial: false) {
             guard focusState == false else { return }
-            model.save()
+            model.commit(text: text, range: range, wholeNumbers: true)
         }
         .onChange(of: model.valueId, initial: true) {
             text = model.value.formatted(.number.precision(.fractionLength(0)))
@@ -87,10 +87,7 @@ private struct TextIntEditorTextField: View {
             .focused(focusState)
             .onSubmit {
                 // A typed value stays inside the editor's range, like the slider. See CODE_AUDIT_26 §5.111.
-                if let value = Int(text), let clamped = EditorValueClamp.clamped(value, to: range) {
-                    model.value <=> clamped
-                }
-                model.save()
+                model.commit(text: text, range: range, wholeNumbers: true)
             }
     }
 }

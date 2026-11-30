@@ -27,7 +27,12 @@ enum PhotoSummaryTextFormat {
         ("title", .title), ("titel", .title), ("titre", .title), ("título", .title), ("titolo", .title),
         ("description", .summary), ("beschreibung", .summary), ("descripción", .summary), ("descrizione", .summary),
         ("tags", .tags), ("schlagwörter", .tags), ("schlagworte", .tags), ("stichwörter", .tags),
-        ("étiquettes", .tags), ("etiquetas", .tags), ("keywords", .tags)
+        ("étiquettes", .tags), ("etiquetas", .tags), ("keywords", .tags),
+        // Portuguese, Dutch, Polish and Japanese answers went unparsed. See CODE_AUDIT_31 §5.50.
+        ("descrição", .summary), ("palavras-chave", .tags),
+        ("beschrijving", .summary), ("trefwoorden", .tags),
+        ("tytuł", .title), ("opis", .summary), ("tagi", .tags), ("słowa kluczowe", .tags),
+        ("タイトル", .title), ("説明", .summary), ("タグ", .tags), ("キーワード", .tags)
     ]
 
     /// The analysis in `text`, or `nil` when the description or the tags are missing, which is
@@ -72,7 +77,8 @@ enum PhotoSummaryTextFormat {
     }
 
     private static func labelled(_ line: String) -> (Field, String)? {
-        guard let colon = line.firstIndex(of: ":") else {
+        // The full-width colon of a Japanese answer counts too.
+        guard let colon = line.firstIndex(where: { $0 == ":" || $0 == "：" }) else {
             return nil
         }
         let label = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
@@ -83,7 +89,7 @@ enum PhotoSummaryTextFormat {
     }
 
     private static func splitTags(_ value: String) -> [String] {
-        value.split(whereSeparator: { $0 == "," || $0 == ";" })
+        value.split(whereSeparator: { $0 == "," || $0 == ";" || $0 == "、" || $0 == "，" })
             .map { unquoted(String($0)).trimmingCharacters(in: CharacterSet(charactersIn: ".#")) }
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

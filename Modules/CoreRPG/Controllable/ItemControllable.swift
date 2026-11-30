@@ -181,6 +181,9 @@ public extension ItemControllable {
     /// only game memory holds is deleted as that copy. See CODE_AUDIT_Edit_Save §5.25.
     @MainActor func delete(itemId: UUID, withFileData: Bool = true, withDatabase: Bool = true) async {
         guard let item = itemSync(for: itemId, noGame: true) ?? itemSync(for: itemId) else { return }
+        // A failed delete restores the game copy too. See CODE_AUDIT_31 §5.46.
+        let gameCopy = itemDataModel.gameItemData[itemId]
+        let gameIndex = itemDataModel.gameItems.firstIndex(of: itemId)
 
         // Leave memory before the first suspension: from here on no editor, import or sync
         // can find the item and queue a fresh upsert for it while the deletion below awaits.
@@ -222,6 +225,12 @@ public extension ItemControllable {
                 // remove the row the item was just restored for. See CODE_AUDIT_28 §5.5.
                 await dataControllable?.removePendingOperations(for: itemId)
                 resetModel(with: item)
+                if let gameCopy {
+                    itemDataModel.gameItemData[itemId] = gameCopy
+                    if !itemDataModel.gameItems.contains(itemId) {
+                        itemDataModel.gameItems.insert(itemId, at: min(gameIndex ?? itemDataModel.gameItems.count, itemDataModel.gameItems.count))
+                    }
+                }
                 return
             }
             // An upsert queued while the delete above was suspended would recreate the row on

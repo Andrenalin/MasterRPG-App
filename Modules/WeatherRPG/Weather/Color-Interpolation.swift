@@ -45,6 +45,8 @@ extension Color {
         let newBlue = (1 - amount) * componentsFrom.blue + (amount * componentsTo.blue)
         let newOpacity = (1 - amount) * componentsFrom.alpha + (amount * componentsTo.alpha)
 
-        return Color(.displayP3, red: newRed, green: newGreen, blue: newBlue, opacity: newOpacity)
+        // In the space the components were read in: rebuilt as Display P3, every color came out
+        // more saturated than either end. See CODE_AUDIT_31 §5.55.
+        return Color(.sRGB, red: newRed, green: newGreen, blue: newBlue, opacity: newOpacity)
     }
 }

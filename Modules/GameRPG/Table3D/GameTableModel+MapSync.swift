@@ -49,6 +49,9 @@ extension GameTableModel {
     /// route through, so a slower, stale request can't overwrite a newer one's state.
     private func replaceMapChangeTask(isGameMaster: Bool) -> Task<Void, Never> {
         mapChangeTask?.cancel()
+        // A recomposite started for the previous map must not finish after this one: its photo
+        // load would render the old map under the new map's pins (CODE_AUDIT_31 §3.1).
+        fogOfWarTask?.cancel()
         let task = Task { await performMapChange(isGameMaster: isGameMaster) }
         mapChangeTask = task
         return task
@@ -81,9 +84,14 @@ extension GameTableModel {
 
         let mapChanged = currentItemId != currentMapId
         let photoMetadata = mapModel.photoId.flatMap(photoMetadata(for:))
-        let photoChanged = mapModel.photoId != currentPhotoId
-            || photoMetadata?.version != currentPhotoVersion
-            || photoMetadata?.degrees != currentMapDegrees
+        let photoChanged = Self.photoDiffers(
+            photoId: mapModel.photoId,
+            metadataVersion: photoMetadata?.version,
+            metadataDegrees: photoMetadata?.degrees,
+            currentPhotoId: currentPhotoId,
+            currentVersion: currentPhotoVersion,
+            currentDegrees: currentMapDegrees
+        )
         if mapChanged {
             clearPinSelection()
             clearPinPhoto()
@@ -98,6 +106,12 @@ extension GameTableModel {
             fogSignature = nil
         }
         currentMapId = currentItemId
+        if mapChanged {
+            // The reshare baseline follows the shown map on both platforms. Only the flat table
+            // set it, once at load: visionOS never had one, and a map change kept the old map's.
+            // See CODE_AUDIT_31 §5.48.
+            resetReshare()
+        }
 
         if mapChanged || photoChanged || (currentMapImage == nil && !showsPhotoLessBoard(for: mapModel)) {
             await loadMapPhoto(mapModel: mapModel)
@@ -125,7 +139,7 @@ extension GameTableModel {
 
         let metadata = photoMetadata(for: photoId)
         let (image, degrees) = await photoRoot.fetchPhotoImage(for: photoId, useGame: true) ?? (nil, 0)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, currentMapId == mapModel.id else { return }
         guard let image else {
             // Deliberately remembers nothing about the failed photo: the board stays empty
             // (`currentMapImage == nil`), and every later sync retries the load. That retry is how a
@@ -137,7 +151,8 @@ extension GameTableModel {
         }
 
         let signature = Self.renderSignature(of: mapModel, degrees: degrees, isGameMaster: renderIsGameMaster)
-        guard await renderBoard(image: image, degrees: degrees, mapModel: mapModel) else { return }
+        guard await renderBoard(image: image, degrees: degrees, mapModel: mapModel),
+              currentMapId == mapModel.id else { return }
         currentPhotoId = photoId
         currentMapImage = image
         currentMapDegrees = degrees
@@ -157,6 +172,22 @@ extension GameTableModel {
         let task = Task { await updateFogOfWar() }
         fogOfWarTask = task
         return task
+    }
+
+    /// Whether the board shows another photo than the map names. A photo-less map has no
+    /// metadata: `nil` degrees compared unequal to the stored 0, so every sync reloaded it and the
+    /// CODE_AUDIT_30 §7.9 no-reload path never ran. See CODE_AUDIT_31 §5.48.
+    nonisolated static func photoDiffers(
+        photoId: UUID?,
+        metadataVersion: Int?,
+        metadataDegrees: Double?,
+        currentPhotoId: UUID?,
+        currentVersion: Int?,
+        currentDegrees: Double
+    ) -> Bool {
+        guard photoId == currentPhotoId else { return true }
+        guard photoId != nil else { return false }
+        return metadataVersion != currentVersion || (metadataDegrees ?? currentDegrees) != currentDegrees
     }
 
     /// Whether the board already shows `mapModel` without a photo: an empty board for exactly
@@ -182,8 +213,14 @@ extension GameTableModel {
         }
         guard !Task.isCancelled else { return }
         let metadata = mapModel.photoId.flatMap(photoMetadata(for:))
-        if metadata?.version != currentPhotoVersion
-            || metadata?.degrees != currentMapDegrees {
+        if Self.photoDiffers(
+            photoId: mapModel.photoId,
+            metadataVersion: metadata?.version,
+            metadataDegrees: metadata?.degrees,
+            currentPhotoId: mapModel.photoId,
+            currentVersion: currentPhotoVersion,
+            currentDegrees: currentMapDegrees
+        ) {
             await loadMapPhoto(mapModel: mapModel)
             return
         }

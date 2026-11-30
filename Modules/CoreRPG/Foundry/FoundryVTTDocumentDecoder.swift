@@ -1,6 +1,5 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
 
 // The document tree decoding and LevelDB keys, split out of FoundryVTTImportReader.swift. See CODE_AUDIT_29 §9.9.

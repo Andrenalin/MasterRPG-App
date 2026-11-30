@@ -71,6 +71,12 @@ public class Storm {
                 drop.x = Double.random(in: -0.2 ... 1.2)
                 drop.y -= 1.4
             }
+            // Snow's jitter can point a flake upward at a near-horizontal wind: it left at the top
+            // and never came back. See CODE_AUDIT_31 §5.55.
+            if drop.y < -0.21 {
+                drop.x = Double.random(in: -0.2 ... 1.2)
+                drop.y += 1.4
+            }
         }
 
         lastUpdate = date

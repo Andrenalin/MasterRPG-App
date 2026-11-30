@@ -158,7 +158,11 @@ public final class MapRootModel {
         )
         editorLinkModel.rootManager = rootManager
 
+        // Both dropped first, like Weather: a call without a context kept the old sync
+        // controller. See CODE_AUDIT_31 §5.55 (CODE_AUDIT_26 §5.133).
         syncTask?.cancel()
+        syncTask = nil
+        syncDataController = nil
         if let dataControllable = itemController.itemDataModel.dataController, let context {
             let controller = EntitySyncDataController(context: context, dataControllable: dataControllable, itemController: itemController, entity: RPGMap.entity())
             syncDataController = controller
@@ -322,10 +326,19 @@ public extension MapRootModel {
         let map = gameController.gameItem(for: itemId)
         let characters = items.filter { $0.typeId != .photo }
         let photoIds = items.filter { $0.typeId == .photo }.map(\.itemId)
-        if !characters.isEmpty {
-            editController.addMonsters(map: map, entryId: nil, location: location, monsters: characters, number: 1)
-        }
-        editController.addPhotoPins(map: map, entryId: nil, location: location, photoIds: photoIds)
+        // One save (one undo step) for the whole drop, the pins side by side.
+        // See CODE_AUDIT_31 §5.49.
+        let existingIds = Set(map.mapPins.map(\.id))
+        let addedCharacters = !characters.isEmpty
+            && editController.appendMonsters(to: map, entryId: nil, location: location, monsters: characters, number: 1)
+        let addedPhotos = editController.appendPhotoPins(to: map, entryId: nil, location: location, photoIds: photoIds)
+        guard addedCharacters || addedPhotos else { return }
+        let dropped = map.mapPins.filter { !existingIds.contains($0.id) }
+        let spread = Dictionary(
+            uniqueKeysWithValues: MapPinPlacement.spread(dropped, around: location, pinScale: map.pinScale).map { ($0.id, $0) }
+        )
+        map.mapPins = map.mapPins.map { spread[$0.id] ?? $0 }
+        editController.save(updated: map, message: String(localized: "Added pin", bundle: .module), forceSave: false)
     }
 
     /// Rebuilds the hex grid of the game map `itemId` for `scale`, keeping the revealed area.

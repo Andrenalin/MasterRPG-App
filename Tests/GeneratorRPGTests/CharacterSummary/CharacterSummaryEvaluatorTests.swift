@@ -262,9 +262,10 @@ struct CharacterSummaryEvaluatorTests {
     func portraitText() {
         let text = CharacterSummaryFixture.freighterPilot.entriesText
 
-        #expect(text.hasPrefix("Character: Rook Vashti\n\n- Role: "))
-        #expect(text.contains("- Blaster: 2d6\n\nPortrait: A woman in her thirties"))
-        #expect(text.hasSuffix("\nPortrait tags: Pilot, Spaceport, Cyberpunk"))
+        // The portrait first, so a cut of a long sheet keeps it. See CODE_AUDIT_31 §5.50.
+        #expect(text.hasPrefix("Character: Rook Vashti\nPortrait: A woman in her thirties"))
+        #expect(text.contains("\nPortrait tags: Pilot, Spaceport, Cyberpunk\n\n- Role: "))
+        #expect(text.hasSuffix("- Blaster: 2d6"))
         #expect(!fixture.entriesText.contains("Portrait"))
     }
 
@@ -278,7 +279,7 @@ struct CharacterSummaryEvaluatorTests {
             portraitTags: [" ", ""]
         )
 
-        #expect(text == "- Class: Bard\n\nPortrait: " + String(repeating: "a", count: TextSummaryExtractionFormatter.maximumPhotoDescriptionLength))
+        #expect(text == "Portrait: " + String(repeating: "a", count: TextSummaryExtractionFormatter.maximumPhotoDescriptionLength) + "\n\n- Class: Bard")
     }
 
     // MARK: - Fixtures
@@ -307,8 +308,8 @@ struct CharacterSummaryEvaluatorTests {
     func realExampleText() {
         let text = CharacterSummaryFixture.adalbertUnheil.entriesText
 
-        #expect(text.hasPrefix("Charakter: Adalbert Unheil\n\n- Basiswerte\n- Spieler: Torben Albrecht\n- Volk (Narrländer): Gnom\n"))
-        #expect(text.hasSuffix("- Zauber: Feuerstrahl\n\nPortrait: Charakterbild von Adalbert\nPortrait tags: Character, CHARAKTER, DS"))
+        #expect(text.hasPrefix("Charakter: Adalbert Unheil\nPortrait: Charakterbild von Adalbert\nPortrait tags: Character, CHARAKTER, DS\n\n- Basiswerte\n- Spieler: Torben Albrecht\n- Volk (Narrländer): Gnom\n"))
+        #expect(text.hasSuffix("- Zauber: Feuerstrahl"))
         #expect(!text.contains("Karsten"))
     }
 

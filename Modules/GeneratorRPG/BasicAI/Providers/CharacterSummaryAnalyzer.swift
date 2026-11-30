@@ -33,17 +33,20 @@ struct CharacterSummaryAnalyzer: Sendable {
         let truncated = FoundationModelInputLimiter.limitedText(sheetText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-        let session = LanguageModelSession(instructions: activeInstructions)
-        session.prewarm()
-
-        let stream = session.streamResponse(
-            to: buildPrompt(with: truncated, existingName: existingName, outputLanguage: outputLanguage),
-            generating: CharacterSummaryGeneration.self
-        )
-
         var latestContent: CharacterSummaryGeneration.PartiallyGenerated?
 
-        try await AnalyzerRunner.run(subject: .character) {
+        // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
+        // See CODE_AUDIT_31 §5.50.
+        try await AnalyzerRunner.run(subject: .character, retriesGuardrailOnce: true) {
+            latestContent = nil
+            let session = LanguageModelSession(instructions: activeInstructions)
+            session.prewarm()
+
+            let stream = session.streamResponse(
+                to: buildPrompt(with: truncated, existingName: existingName, outputLanguage: outputLanguage),
+                generating: CharacterSummaryGeneration.self
+            )
+
             for try await snapshot in stream {
                 let content = snapshot.content
                 latestContent = content

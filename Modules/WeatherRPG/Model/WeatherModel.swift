@@ -309,8 +309,15 @@ extension WeatherModel: nonisolated ItemDataAccessible {
         displayState <=> model.displayState
         // The stamp says "weather settings changed now": only a changed weather value moves it,
         // not a rename, a tag or a move into a folder. See CODE_AUDIT_26 §5.42.
+        // A synced model brings its own stamp, which is adopted: minting one on this device's
+        // clock kept the stamps from converging, and a later real edit could lose to the phantom
+        // stamp. A local edit is a copy with this stamp, so only it mints. See CODE_AUDIT_31 §5.42.
         if hasDifferentWeather(than: model) {
-            weatherUpdate_.wrappedValue = UUID()
+            if weatherUpdate_.wrappedValue != model.weatherUpdate_.wrappedValue {
+                weatherUpdate_ = model.weatherUpdate_
+            } else {
+                weatherUpdate_.wrappedValue = UUID()
+            }
         }
         time <=> model.time
         cloudThickness <=> model.cloudThickness

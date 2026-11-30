@@ -213,6 +213,9 @@ extension GameController {
     @MainActor
     func resetBattleRound() {
         releaseBattleCharacters()
+        // The scrub maps clone pins back to their source Characters: it needs the sources, which
+        // the clear below drops before the game-end scrub ran. See CODE_AUDIT_31 §5.49.
+        scrubLibraryMapsOfSessionContent()
         mapGameModel.clearBattleCharacterCopies()
         battleRoundModel.reset()
     }

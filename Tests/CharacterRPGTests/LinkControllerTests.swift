@@ -258,9 +258,10 @@ struct LinkControllerTests {
         #expect(groupAfter.parentId == s.folderId)
     }
 
-    /// A group with neither groupId nor parentId set and displayState == 0 (visible):
-    /// validateParentId must set parentId to the owning item and reset displayState to 1 (hidden).
-    @Test func validateParentIdHidesAndRepairsGroupWithNoRelationships() async throws {
+    /// A visible item with neither groupId nor parentId set that a value links to: it may be a
+    /// Character at the root, so validateParentId leaves it visible and unparented (the repair
+    /// clears such a link). It used to hide it. See CODE_AUDIT_31 §5.51.
+    @Test func validateParentIdLeavesVisibleLinkTargetAlone() async throws {
         let root = try await MockRoot.importTestData()
         let sut = root.linkController
         let s = try await buildGroupStructure(root: root)
@@ -281,11 +282,31 @@ struct LinkControllerTests {
 
         sut.validateParentId()
 
-        // validateParentId sets parentId to the owning item and hides the group
         let groupAfter = root.itemController.itemOrEmpty(for: targetGroupId)
-        #expect(groupAfter.parentId == targetItemId)
+        #expect(groupAfter.parentId == nil)
         #expect(groupAfter.groupId == nil)
-        #expect(groupAfter.displayState == 1)
+        #expect(groupAfter.displayState == 0)
+    }
+
+    /// CODE_AUDIT_31 §5.51: a group item that lost both relationships gets its owner back as
+    /// `groupId`, not the legacy `parentId`.
+    @Test func validateParentIdRepairsDetachedGroupIntoGroupId() async throws {
+        let root = try await MockRoot.importTestData()
+        let sut = root.linkController
+        let s = try await buildGroupStructure(root: root)
+        let targetItemId = s.itemIds[0]
+        let targetGroupId = try #require(s.groupsByItem[targetItemId]?.first)
+        let brokenGroup = root.itemController.itemOrEmpty(for: targetGroupId)
+        brokenGroup.groupId = nil
+        brokenGroup.parentId = nil
+        brokenGroup.displayState = DisplayStateMask.groupHidden.rawValue
+        root.itemController.replace(model: brokenGroup, isInsert: false)
+
+        sut.validateParentId()
+
+        let groupAfter = root.itemController.itemOrEmpty(for: targetGroupId)
+        #expect(groupAfter.groupId == targetItemId)
+        #expect(groupAfter.parentId == nil)
     }
 
     @Test func toggleTextLinkCommandsExpandEntryValuesAndRemoveLinks() async throws {

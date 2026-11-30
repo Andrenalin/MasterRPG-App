@@ -155,6 +155,7 @@ extension SpaceViewer {
             duration: Self.remoteTransformEaseDuration,
             timingFunction: .linear
         )
+        remoteEaseGate.noteRemoteEase(at: .now, duration: .seconds(Self.remoteTransformEaseDuration))
         tablePlacement.markMoved()
         lastAcknowledgedTransform = transform
         unacknowledgedTransformTicks = 0
@@ -192,7 +193,8 @@ extension SpaceViewer {
 
     @MainActor
     func sendTransformIfChanged() {
-        guard let objectEntity else { return }
+        guard let objectEntity,
+              !remoteEaseGate.suppressesSend(at: .now, isManipulating: isManipulating) else { return }
         let current = SpaceTransformModel(
             position: objectEntity.position,
             scale: objectEntity.scale,

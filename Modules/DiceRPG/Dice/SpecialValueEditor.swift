@@ -124,7 +124,7 @@ private struct SpecialValueEditorEditorView: View {
                 // result, not the pool's summed range — `minValue`/`maxValue`
                 // made "fumble on a natural 1" unreachable for any multi-die
                 // pool. See CODE_AUDIT §5.3.
-                TextIntEditor(value: $value, title: valueFieldTitle, icon: "plus", prompt: valueFieldPrompt, bundle: .module, range: model.minFirstValue...model.maxFirstValue)
+                TextIntEditor(value: $value, title: valueFieldTitle, icon: "plus", prompt: valueFieldPrompt, bundle: .module, range: model.specialValueRange(isDiceValueMatch: isDiceValueMatch))
             }
             .labelsHidden()
         } label: {

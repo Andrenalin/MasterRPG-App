@@ -25,7 +25,10 @@ final class LinkHighLightLocations {
             } else {
                 updatedLocations.append(
                     LinkHighLightLocation(
-                        id: measurement.link.markDown,
+                        // Two links with the same markdown (a repeated command link) are two
+                        // rows of one `ForEach`: the markdown alone gave them one id.
+                        // See CODE_AUDIT_31 §5.47.
+                        id: "\(measurement.link.markDown)#\(updatedLocations.count)",
                         link: measurement.link,
                         locations: [
                             LinkLocationCoordinate(

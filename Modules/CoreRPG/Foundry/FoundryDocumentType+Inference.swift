@@ -1,6 +1,5 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
 
 // The document type inference tables, split out of FoundryVTTImportReader.swift. See CODE_AUDIT_29 §9.9.
@@ -42,9 +41,12 @@ extension FoundryDocumentType {
             let type = inferred(from: candidate)
             if type != .unknown { return type }
         }
+        // The collection's declared type comes before the raw `type`: a Folder's `type` names the
+        // kind of document it holds ("Actor"), and a system subtype can be a document name
+        // ("note", "card", "token"). Both were decoded as the wrong document. See CODE_AUDIT_31 §5.2.
+        if fallback != .unknown { return fallback }
         let explicitType = inferred(from: raw["type"]?.stringValue)
         if explicitType != .unknown { return explicitType }
-        if fallback != .unknown { return fallback }
         guard let object = raw.objectValue else { return .unknown }
         if object["tokens"] != nil || object["walls"] != nil || object["background"] != nil { return .scene }
         if object["pages"] != nil { return .journalEntry }

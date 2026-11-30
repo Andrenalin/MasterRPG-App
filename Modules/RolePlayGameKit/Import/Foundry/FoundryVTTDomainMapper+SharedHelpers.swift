@@ -295,8 +295,26 @@ extension FoundryMappingState {
     /// Decoded package text that may not form a link and is not searched for Foundry links: names,
     /// reference targets, pack and document ids, effect statuses and change paths. Only the links
     /// the mapper writes itself (`markdownLink`) stay live. See CODE_AUDIT_29 §6.1.
-    func inertText(_ optionalHTML: String?) -> String {
-        Self.neutralizingLinks(sanitizedFoundryText(optionalHTML))
+    /// Scalar text is decoded, not HTML-stripped: "Potion <Greater>" lost "<Greater>" to the
+    /// tag stripper (regression from CODE_AUDIT_30 §6.1). See CODE_AUDIT_31 §5.47.
+    func inertText(_ optionalText: String?) -> String {
+        Self.inertScalarText(optionalText)
+    }
+
+    /// Script and style blocks still go with their contents, and the markup of real HTML tags
+    /// is dropped (CODE_AUDIT_29 §6.1); other angle-bracket text such as "<Greater>" stays.
+    nonisolated static func inertScalarText(_ optionalText: String?) -> String {
+        // Decoded first, so an encoded `&lt;script&gt;` is stripped too.
+        var text = FoundryTextDecoder.decodedText(optionalText ?? "")
+        if text.contains("<") {
+            if let blocks = try? Regex(#"(?is)<(script|style)\b[^>]*>.*?(</\1\s*>|$)"#) {
+                text.replace(blocks, with: "")
+            }
+            if let markup = try? Regex(#"(?i)</?(a|b|i|u|s|em|strong|span|p|div|br|hr|img|ul|ol|li|h[1-6]|table|tr|td|th|section|blockquote|code|pre|sup|sub|iframe|object|embed|svg|link|meta)\b[^>]*>"#) {
+                text.replace(markup, with: "")
+            }
+        }
+        return neutralizingLinks(text)
     }
 
     func safeText(_ optionalHTML: String?) -> String {

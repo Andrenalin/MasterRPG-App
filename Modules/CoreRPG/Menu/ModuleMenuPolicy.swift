@@ -27,6 +27,14 @@ enum ModuleMenuPolicy {
         return selected.map { [$0] } ?? []
     }
 
+    /// The list offsets of `deleteRowIds`. Shared by the Edit menu's Delete and the macOS Delete
+    /// key: the key deleted the row opened before selection mode instead of the checked rows.
+    /// See CODE_AUDIT_31 §5.9.
+    static func deleteOffsets(isSelectionMode: Bool, selection: [UUID], selected: UUID?, in listIds: [UUID]) -> IndexSet {
+        let rowIds = deleteRowIds(isSelectionMode: isSelectionMode, selection: selection, selected: selected)
+        return IndexSet(rowIds.compactMap { rowId in listIds.firstIndex(of: rowId) })
+    }
+
     static func isDeleteEnabled(rowIds: [UUID]) -> Bool {
         !rowIds.isEmpty
     }

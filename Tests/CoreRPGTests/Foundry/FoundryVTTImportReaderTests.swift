@@ -783,6 +783,54 @@ struct FoundryVTTImportReaderTests {
     }
 }
 
+/// Uses this file's private ZIP writer.
+@Suite("Code audit 31: Foundry archives")
+struct CodeAudit31FoundryArchiveTests {
+    /// §5.6: Finder's Compress adds `__MACOSX/…/._*` AppleDouble entries. They were taken as a
+    /// LevelDB folder with one table, whose footer check aborted the whole import.
+    @Test("A ZIP made with Finder's Compress reads like one without the metadata")
+    func finderAppleDoubleEntriesAreIgnored() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let actor = Data(#"{"_id":"hero","name":"Hero","type":"character","system":{},"items":[]}"#.utf8)
+        let table = FoundryLevelDBFixture.table(records: [
+            FoundryLevelDBRecord(key: "!actors!hero", sequence: 1, operation: .value, value: actor),
+        ])
+        let zipURL = directory.appending(path: "actors.zip")
+        try makeFoundryZIPArchive(entries: [
+            (path: "actors/000001.ldb", data: table),
+            (path: "__MACOSX/actors/._000001.ldb", data: Data("AppleDouble".utf8)),
+        ]).write(to: zipURL)
+
+        let package = try await FoundryVTTImportReader().read(from: zipURL)
+
+        #expect(package.documents.map(\.name) == ["Hero"])
+    }
+
+    /// §5.7: a system that declares a pack it does not ship still imports its other packs.
+    @Test("A system with one missing pack keeps its rule package")
+    func systemWithMissingPackKeepsRulePackage() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manifest = #"{"id":"ds4","title":"Synthetic DS4","version":"1.0.0","packs":[{"name":"spells","label":"Spells","path":"./packs/spells","type":"Item","system":"ds4"},{"name":"monsters","label":"Monsters","path":"./packs/monsters","type":"Actor","system":"ds4"}]}"#
+        let rule = #"{"_id":"spell001","name":"Spark","type":"spell","system":{"description":""}}"#
+        let table = FoundryLevelDBFixture.table(records: [
+            FoundryLevelDBRecord(key: "!items!spell001", sequence: 1, operation: .value, value: Data(rule.utf8)),
+        ])
+        let zipURL = directory.appending(path: "ds4.zip")
+        try makeFoundryZIPArchive(entries: [
+            (path: "system.json", data: Data(manifest.utf8)),
+            (path: "packs/spells/000005.ldb", data: table),
+        ]).write(to: zipURL)
+
+        let package = try await FoundryVTTImportReader().read(from: zipURL)
+
+        let rulePackage = try #require(package.rulePackage)
+        #expect(rulePackage.rules.map(\.name) == ["Spark"])
+        #expect(rulePackage.diagnostics.contains { $0.code == "missing-pack" && $0.packName == "monsters" })
+    }
+}
+
 struct BridgeContractTestCase: Sendable, CustomTestStringConvertible {
     let name: String
     let lines: [String]

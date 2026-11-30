@@ -34,6 +34,9 @@ final class PdfSummaryAnalysisModel {
 
         do {
             return try await analyzer.analyzeWithProgress(from: pdfDocument, resultModel: resultModel, outputLanguage: outputLanguage)
+        } catch where error is CancellationError || Task.isCancelled {
+            // A cancelled analysis is no error. See CODE_AUDIT_31 §5.50.
+            return nil
         } catch {
             lastError = error.localizedDescription
             return nil

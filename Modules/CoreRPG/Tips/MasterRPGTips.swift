@@ -346,6 +346,12 @@ public enum MasterRPGTips {
         await StartOrJoinGameTip.gameStartedOrJoined.donate()
     }
 
+    /// Ends the Ask AI tip once generated content was taken over. Its event was never donated,
+    /// so the tip kept showing after the user used the feature. See CODE_AUDIT_31 §5.46.
+    public static func donateGeneratedContentAccepted() async {
+        await AskAITip.generatedContentAccepted.donate()
+    }
+
     public static func donateMapEditorOpened() async {
         await OpenMapEditorTip.mapEditorOpened.donate()
     }
@@ -379,6 +385,13 @@ public enum MasterRPGTips {
         MasterRPGTipState.linkCount = max(MasterRPGTipState.linkCount, 1)
         Task {
             await donateContentLinked()
+        }
+    }
+
+    @MainActor
+    public static func recordGeneratedContentAccepted() {
+        Task {
+            await donateGeneratedContentAccepted()
         }
     }
 

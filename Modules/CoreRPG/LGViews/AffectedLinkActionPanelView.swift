@@ -87,7 +87,10 @@ public struct AffectedLinkActionPanelView: View {
         // order — `Task { }` inside `.onChange` had no such cancellation. See
         // CODE_AUDIT_EditItem §3.6.
         .task(id: removeEntryList.removeItems) {
-            removeEntryList.linkTree = await AffectedLinkActionPanelView.linkTree(itemControllable: root.itemControllable, removeItems: removeEntryList.removeItems)
+            let items = removeEntryList.removeItems
+            await removeEntryList.updateLinkTree(for: items) {
+                await AffectedLinkActionPanelView.linkTree(itemControllable: root.itemControllable, removeItems: items)
+            }
         }
         .onAppear {
             presentation = removeEntryList.presentation

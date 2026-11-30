@@ -152,10 +152,18 @@ struct MapEditor: View {
         // See CODE_AUDIT_21 §5.19.
         .onChange(of: session.hexScaleCommit) {
             guard session.mapMode != .edit,
-                  session.isHexMap,
                   session.hexScale != 0,
                   session.hexScale != map.hexMapScale else { return }
+            // Without a grid the scale is kept for the next one, like the 3D table's
+            // `commitHexScale`; it was thrown away. See CODE_AUDIT_31 §5.49.
+            guard session.isHexMap else {
+                map.hexMapScale = session.hexScale
+                return
+            }
             editController.createHexMap(model: map, hexMapScale: session.hexScale)
+            if session.mapMode == .gameMaster {
+                MapEditorActionRouter.shareStructureEdit(of: session.mapId, root: root, session: session)
+            }
         }
         .focusedSceneValue(\.editorUndoActions, focusedUndoActions)
 #if os(macOS)

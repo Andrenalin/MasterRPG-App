@@ -246,7 +246,9 @@ extension GameController: TableGameStorable {
             let merged = persistentTables[id].map { imported.merge($0) } ?? imported
             gameModel.itemData[id] = merged
             if makeCurrent {
-                itemController.replaceForGame(model: merged, isInsert: true, policy: .persist)
+                // Like `persistCurrentTable`: a copy that keeps the library folder. The game
+                // instance itself was written into the library. See CODE_AUDIT_31 §5.55.
+                itemController.persistFromGame(model: merged, authoritative: false)
             }
         }
     }

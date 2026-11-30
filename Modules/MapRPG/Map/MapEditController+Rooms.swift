@@ -173,9 +173,14 @@ extension MapEditController {
         if currentEntryId != editorModel.editEntries.entries.first?.id {
             // Flush current edit entry into working copy and display entries
             for entry in editorModel.editEntries.entries {
-                editorModel.workingCopy?[entry.id] = entry
-                // Also update the display entries so the edited shape stays visible
-                editorModel.entries.setEntry(entry: entry)
+                // Outline and visibility only; see `flush(_:into:)`, CODE_AUDIT_31 §5.23.
+                if let copy = editorModel.workingCopy {
+                    Self.flush(entry, into: copy)
+                    // Also update the display entries so the edited shape stays visible
+                    editorModel.entries.setEntry(entry: copy[entry.id])
+                } else {
+                    editorModel.entries.setEntry(entry: entry)
+                }
             }
 
             // Load new entry from working copy into editEntries

@@ -92,7 +92,8 @@ final class MapEditorActionRouter {
     private func setSharedPinPhoto(pinId: UUID, shown: Bool) {
         guard session.mapMode == .gameMaster,
               root.gameController.setPinPhotoShown(itemId: session.mapId, pinId: pinId, shown: shown) else { return }
-        session.pins.mapPins = interactionMap.mapPins
+        let liveMap = interactionMap
+        session.pins.mapPins = MapPinPlacement.displayPins(liveMap.mapPins, in: liveMap, pinScale: session.pinScale)
         session.broadcastMapEdit()
     }
 
@@ -123,6 +124,16 @@ final class MapEditorActionRouter {
         _ = editController.toggleHexMap(for: liveMap)
         session.hexScale = liveMap.hexMapScale
         session.resetEntries(newEntries: liveMap.entries, map: liveMap, appliesFocus: false)
+        Self.shareStructureEdit(of: session.mapId, root: root, session: session)
+    }
+
+    /// A structural edit (the hex grid) goes out as a content update before the next map state,
+    /// like the 3D table's `broadcastMapContentEdit`: marked unshared, then sent now unless
+    /// sharing is paused. Nothing was sent or marked, so players never got the grid and later
+    /// map states named cells they lacked. See CODE_AUDIT_31 §5.20.
+    static func shareStructureEdit(of mapId: UUID, root: MapRootModel, session: MapEditorSession) {
+        root.rootModel.mapsWithUnsharedStructure.insert(mapId)
+        session.broadcastMapEdit()
     }
 
     private func toggleRoomVisibility(_ entryId: UUID) {

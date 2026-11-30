@@ -167,6 +167,8 @@ public extension SearchControllable {
                     result.canOpen = !child.entries.isEmpty
                     results.append(result)
                 }
+                // A collection is ordered by its members, a folder by name. See CODE_AUDIT_31 §5.44.
+                guard !focusedItem.category.isCollection else { return results }
                 return results.sorted { $0.itemName.localizedCompare($1.itemName) == .orderedAscending }
             } else {
                 var result = makeResult(item: focusedItem, searchText: "", displayMode: displayMode)

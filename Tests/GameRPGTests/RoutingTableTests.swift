@@ -132,6 +132,11 @@ struct RoutingTableTests {
             let withItem = actions(module.route(item), role: .game, compact: false, appModel: appModel)
             let without = actions(module.route(nil), role: .game, compact: false, appModel: appModel)
 
+            // The split layout has no generator tab: nothing receives it. See CODE_AUDIT_31 §5.27.
+            if module.module == .generator {
+                #expect(withItem.isEmpty && without.isEmpty, "generator has no tab in the split layout")
+                continue
+            }
             #expect(withItem == [described(module.root), "reset", described(module.detail(item))], "\(module.name) with an item")
             #expect(without == [described(module.root)], "\(module.name) without an item keeps the selection")
         }
@@ -165,8 +170,9 @@ struct RoutingTableTests {
             #expect(actions(.values(nil, nil), role: .game, compact: compact, appModel: appModel) == [described(RootRoute.values)])
             #expect(actions(.game, role: .game, compact: compact, appModel: appModel) == [described(RootRoute.game)])
             #expect(actions(.search, role: .game, compact: compact, appModel: appModel) == [described(RootRoute.search)])
+            // The split layout has its own Settings tab. See CODE_AUDIT_31 §5.27.
             #expect(actions(.settings, role: .game, compact: compact, appModel: appModel)
-                == [described(RootRoute.editors), "reset", described(ExtendedTabRoute.settings)])
+                == (compact ? [described(RootRoute.editors), "reset", described(ExtendedTabRoute.settings)] : [described(RootRoute.settings)]))
         }
     }
 

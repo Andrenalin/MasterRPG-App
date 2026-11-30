@@ -53,6 +53,12 @@ struct ExtendedTabBar: View {
                 tabSelectedModule: $tabSelectedModule
             ))
         }
+        // The menu commands (Cmd+N, Delete) act on the module open in the grid; the value was
+        // set once on appear and never followed the grid. See CODE_AUDIT_31 §5.28.
+        .onChange(of: appModel.selectedExtendedModule, initial: true) {
+            guard let module = appModel.selectedExtendedModule?.module else { return }
+            tabSelectedModule <=> module
+        }
         .focusedSceneValue(\.selectedModule, $tabSelectedModule)
     }
 }

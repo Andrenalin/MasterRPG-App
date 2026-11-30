@@ -490,7 +490,8 @@ struct MapEditorInteractionModelTests {
         #expect(model.mapId == secondMap.id)
         #expect(model.workingCopy == nil)
         #expect(model.focusId == nil)
-        #expect(model.pins.mapPins == [secondPin])
+        // The unplaced pin is shown at its display spot (CODE_AUDIT_31 §5.21); it is the same pin.
+        #expect(model.pins.mapPins.map(\.id) == [secondPin.id])
         #expect(model.pins.pointer == secondMap.pointer)
         #expect(model.pins.isExpandedId == nil)
         #expect(model.entries.mapId == secondMap.id)

@@ -25,6 +25,8 @@ final class GameStatisticsModel: Sendable {
     private(set) var isCollectionEnabled: Bool
     private(set) var isLoading = false
     private(set) var errorMessage: String?
+    /// `errorMessage` comes from a failed event flush, which a later successful flush clears.
+    @ObservationIgnored private var isFlushErrorShown = false
 
     @ObservationIgnored private var context: NSManagedObjectContext?
     @ObservationIgnored private var setupTask: Task<Void, Never>?
@@ -56,6 +58,9 @@ final class GameStatisticsModel: Sendable {
     /// Bumped by every reload: only the latest one publishes its summary. A slow "All time" load
     /// landed after a quick "Last 30 days" one and showed the wrong numbers. See CODE_AUDIT_30 §3.4.
     @ObservationIgnored private var summaryGeneration = 0
+    /// Bumped by every session-list load and by Delete All, so a load that was running during a
+    /// delete does not bring the deleted games back. See CODE_AUDIT_31 §3.5.
+    @ObservationIgnored private var sessionsGeneration = 0
 
     private func beginSummaryReload() -> Int {
         summaryGeneration += 1
@@ -240,8 +245,14 @@ final class GameStatisticsModel: Sendable {
                 lastCheckpointedRosterIds = Set(roster.map(\.participantId))
             }
             failedFlushAttempts = 0
+            // The retry that succeeds ends the failure it reported. See CODE_AUDIT_31 §5.48.
+            if isFlushErrorShown {
+                errorMessage = nil
+                isFlushErrorShown = false
+            }
         } catch {
             errorMessage = error.localizedDescription
+            isFlushErrorShown = true
             // The shared context can fail because of another module's object; put the batch
             // back (in front of newer events) and retry, instead of losing it, up to a cap.
             // See CODE_AUDIT_18 §3.10.
@@ -423,6 +434,9 @@ final class GameStatisticsModel: Sendable {
             // Events still queued belong to the running game and must not be flushed into nothing.
             await flushPendingEvents()
             try await dataController.deleteAll(keeping: activeSessionId, in: context)
+            // A reload or session-list load still running counted the deleted games.
+            _ = beginSummaryReload()
+            sessionsGeneration += 1
             summary = .empty
             allSessions = []
             errorMessage = nil
@@ -436,11 +450,14 @@ final class GameStatisticsModel: Sendable {
 
     /// Repairs the stored statistics (removes games under `GameStatisticsController.minimumCountedSessionDuration` and observer/proxy games) and
     /// reloads the dashboard. Run by the pull-to-refresh of the report pages.
-    func repair() async {
+    /// - Parameter includingAllSessions: The All Games page refreshes its list even when it is
+    ///   empty; it only reloaded a list that had rows, so an empty one never loaded.
+    ///   See CODE_AUDIT_31 §5.48.
+    func repair(includingAllSessions: Bool = false) async {
         await flushPendingEvents()
         await pruneShortSessions()
         await reload()
-        if !allSessions.isEmpty { await loadAllSessions() }
+        if includingAllSessions || !allSessions.isEmpty { await loadAllSessions() }
     }
 
     private func pruneShortSessions() async {
@@ -459,8 +476,12 @@ final class GameStatisticsModel: Sendable {
     func loadAllSessions() async {
         guard let context else { return }
         await flushPendingEvents()
+        sessionsGeneration += 1
+        let generation = sessionsGeneration
         do {
-            allSessions = try await dataController.fetchSessions(in: context)
+            let sessions = try await dataController.fetchSessions(in: context)
+            guard generation == sessionsGeneration else { return }
+            allSessions = sessions
             errorMessage = nil
         } catch is CancellationError {
             return

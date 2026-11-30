@@ -223,11 +223,18 @@ public struct AdventurePartyFacts: Equatable, Sendable {
     }
 
     /// A character noun within a few words after the match: "level 3 characters", "Stufe 5 für 4 Spieler".
+    /// The look-ahead ends at a preposition or the end of a phrase: "the 2nd level of the
+    /// tower … the party" read as character level 2. See CODE_AUDIT_31 §5.46.
     private static func hasCharacterWordAfter(_ index: String.Index, in text: String) -> Bool {
-        let following = text[index...].prefix(32)
+        var following = text[index...].prefix(32)
+        if let phraseEnd = phraseEndRegex, let end = following.firstMatch(of: phraseEnd) {
+            following = following[..<end.range.lowerBound]
+        }
         guard let regex = characterWordRegex else { return false }
         return following.contains(regex)
     }
+
+    nonisolated(unsafe) private static let phraseEndRegex = try? Regex(#"[.;…!?]|\b(?:of|in|on|at|des|du|del|della|im)\b"#).ignoresCase()
 
     private static func lastWord(before index: String.Index, in text: String) -> String? {
         // Long enough for the longest level word, "charakterstufen".

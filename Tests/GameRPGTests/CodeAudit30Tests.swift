@@ -11,7 +11,7 @@ import Testing
 
 /// A main-actor gate a test opens by hand.
 @MainActor
-private final class Audit30Gate {
+final class Audit30Gate {
     private var continuations: [CheckedContinuation<Void, Never>] = []
     private(set) var waiting = 0
 
@@ -325,7 +325,7 @@ struct CodeAudit30TableSeatTests {
 #endif
 
 /// An in-memory statistics store.
-private struct Audit30StatisticsStore {
+struct Audit30StatisticsStore {
     let container: NSPersistentContainer
     let context: NSManagedObjectContext
 

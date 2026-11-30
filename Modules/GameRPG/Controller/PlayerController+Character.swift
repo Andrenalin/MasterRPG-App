@@ -79,7 +79,7 @@ extension PlayerController {
                 try Task.checkCancellation()
                 // A version the master already rejected several times is not announced again;
                 // the companions are. See CODE_AUDIT_21 §5.5.
-                if gameModel.mayAnnounceCharacter(version: reference.version) {
+                if gameModel.mayAnnounceCharacter(characterId: characterId, version: reference.version) {
                     await announce(reference)
                 } else {
                     isOwnAnnounced = false
@@ -115,6 +115,9 @@ extension PlayerController {
             guard root.characterRoot.valueGameControllable.playerPinName(for: companion.characterId) != nil else { continue }
             let reference = await root.characterRoot.gameControllable.share(id: companion.characterId)
             try Task.checkCancellation()
+            // A companion the master keeps rejecting is gated like the own Character: it was
+            // uploaded again every minute for the whole session. See CODE_AUDIT_31 §5.16.
+            guard gameModel.mayAnnounceCharacter(characterId: companion.characterId, version: reference.version) else { continue }
             await announce(reference)
         }
     }

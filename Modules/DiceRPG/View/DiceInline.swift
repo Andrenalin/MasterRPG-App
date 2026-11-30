@@ -110,8 +110,9 @@ struct DiceInline: View {
         playerSharingActions.control?() ?? []
     }
 
+    /// In a game the roll is shared. The two titles were the wrong way round. See CODE_AUDIT_31 §5.51.
     private var rollShareTitle: LocalizedStringKey {
-        networkActions != nil ? "Roll" : "Roll & Share"
+        networkActions != nil ? "Roll & Share" : "Roll"
     }
 
     /// Sends the dice result to one player (or everyone for `nil`); a failure is logged, as the link

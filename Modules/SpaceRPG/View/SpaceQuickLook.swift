@@ -37,7 +37,9 @@ struct SpaceQuickLook: View {
                 // A network reveal is an idempotent presentation request.
                 // SharePlay may already be opening or displaying this same
                 // immersive scene, so toggling here would close it again.
-                await scenesManager.openSpaceViewer(selection: item)
+                // `openSpaceViewer` toggles too: a repeat for the shown item dismissed the space
+                // and marked it user-dismissed. See CODE_AUDIT_31 §5.39.
+                await scenesManager.showSpaceViewer(selection: item)
             } else {
                 await scenesManager.toggleSpaceViewer(selection: item)
             }

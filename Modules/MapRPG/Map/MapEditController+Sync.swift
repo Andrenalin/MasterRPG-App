@@ -20,13 +20,13 @@ extension MapEditController {
         guard let copy = editorModel.workingCopy else { return }
         let activeEntryId = editorModel.editEntries.entries.first?.id
         let baseline = editorModel.externalEntryIds
-        // Merge each entry from the external map into the working copy,
-        // skipping the entry currently being edited by the user.
+        // Merge each entry from the external map into the working copy. The room being edited
+        // is merged too: its outline and visibility come from the editor on the next flush, its
+        // name and text from here. See CODE_AUDIT_31 §5.23.
         for externalEntry in newMap.entries {
-            guard externalEntry.id != activeEntryId else { continue }
             if let index = copy.entries.firstIndex(where: { $0.id == externalEntry.id }) {
                 copy.entries[index] = copy.entries[index].merge(externalEntry)
-            } else if !baseline.contains(externalEntry.id) {
+            } else if externalEntry.id != activeEntryId, !baseline.contains(externalEntry.id) {
                 // A room the external map held before and the working copy lacks was deleted
                 // locally; only a room that is new there is added. See CODE_AUDIT_23 §5.11.
                 copy.entries.append(externalEntry)

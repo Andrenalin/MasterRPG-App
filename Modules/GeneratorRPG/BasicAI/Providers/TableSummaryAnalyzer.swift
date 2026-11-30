@@ -55,18 +55,21 @@ struct TableSummaryAnalyzer: Sendable {
         let truncated = FoundationModelInputLimiter.limitedText(entriesText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-        let session = LanguageModelSession(instructions: activeInstructions)
-        session.prewarm()
-
-        let stream = session.streamResponse(
-            to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
-            generating: TableSummaryAnalysis.self,
-            options: Self.generationOptions
-        )
-
         var latestContent: TableSummaryAnalysis.PartiallyGenerated?
 
-        try await AnalyzerRunner.run(subject: .table) {
+        // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
+        // See CODE_AUDIT_31 §5.50.
+        try await AnalyzerRunner.run(subject: .table, retriesGuardrailOnce: true) {
+            latestContent = nil
+            let session = LanguageModelSession(instructions: activeInstructions)
+            session.prewarm()
+
+            let stream = session.streamResponse(
+                to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
+                generating: TableSummaryAnalysis.self,
+                options: Self.generationOptions
+            )
+
             for try await snapshot in stream {
                 let content = snapshot.content
                 latestContent = content

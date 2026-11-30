@@ -168,6 +168,12 @@ extension GameController: DiceGameStorable {
         // sender found nothing, so every roll added an item and never removed the old one.
         // See CODE_AUDIT_29 §5.11.
         if let replacedId {
+            // Without a sender id the hidden mark is keyed by the dice id, which every roll
+            // replaces: carry it over, or the next roll showed the hidden player again.
+            // See CODE_AUDIT_31 §5.51.
+            if diceGameModel.hiddenPlayers.remove(replacedId) != nil {
+                diceGameModel.hiddenPlayers.insert(dice.id)
+            }
             diceGameModel.playerSupporterTiers[replacedId] = nil
             diceGameModel.playerDiceSenders[replacedId] = nil
             gameModel.items.removeAll { $0 == replacedId }

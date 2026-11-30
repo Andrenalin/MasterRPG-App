@@ -69,8 +69,21 @@ struct DetailListView: View {
 
     @ViewBuilder
     func detailEditorView(model: GeneratorModel) -> some View {
-        @Bindable var model = model
-        Picker(selection: $model.genType) {
+        // Saved like every other edit: the picker wrote into the stored model, which was never
+        // saved, so the choice was lost on relaunch and never synced. See CODE_AUDIT_31 §5.50.
+        let genType = Binding {
+            model.genType
+        } set: { newValue in
+            guard newValue != model.genType else { return }
+            let updated = model.copy()
+            updated.genType = newValue
+            root.editController.save(
+                updated: updated,
+                message: String(localized: "Generation Type", bundle: .module),
+                forceSave: true
+            )
+        }
+        Picker(selection: genType) {
             ForEach(GeneratorModel.GenType.allCases) { genType in
                 Text(genType.title)
                     .tag(genType)

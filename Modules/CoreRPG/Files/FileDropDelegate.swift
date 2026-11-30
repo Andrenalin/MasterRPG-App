@@ -28,11 +28,29 @@ public struct FileDropDelegate: DropDelegate {
         receiveDrop(itemProviders: info.itemProviders(for: [.fileURL]))
     }
 
+    /// Whether a dropped file is of one of the accepted types. `validateDrop` only checks that
+    /// one item conforms; a multi-file drop handed every file on. See CODE_AUDIT_31 §5.46.
+    static func accepts(_ url: URL, types: [UTType]) -> Bool {
+        let fileType = (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+            ?? UTType(filenameExtension: url.pathExtension)
+        guard let fileType else { return false }
+        return types.contains { fileType.conforms(to: $0) }
+    }
+
+    /// - Returns: Whether any item can be loaded as a file. It returned `true` for a drop with
+    ///   none. See CODE_AUDIT_31 §5.46.
     func receiveDrop(itemProviders: [NSItemProvider]) -> Bool {
+        var isAccepted = false
+        let types = types
         for provider in itemProviders {
             guard provider.canLoadObject(ofClass: URL.self) else { continue }
+            isAccepted = true
             let _ = provider.loadObject(ofClass: URL.self) { object, error in
                 if let url = object {
+                    guard Self.accepts(url, types: types) else {
+                        Logger.fileStore.info("FileDropDelegate: skipped a dropped file of another type")
+                        return
+                    }
                     Task { @MainActor in
                         updateFile(url)
                     }
@@ -43,7 +61,7 @@ public struct FileDropDelegate: DropDelegate {
                 }
             }
         }
-        return true
+        return isAccepted
     }
 
     public func dropUpdated(info _: DropInfo) -> DropProposal? {

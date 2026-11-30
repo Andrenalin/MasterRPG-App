@@ -124,8 +124,13 @@ struct ListRowItemView: View, Equatable {
         )
 #endif
 #if !os(tvOS)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .listRows) } action: { frame in
-            if listController.listDisplayModel.isSelectionMode {
+        // The selection mode is part of the observed value: a row that did not move when the mode
+        // turned on never reported its frame, and a drag range found no rows.
+        // See CODE_AUDIT_31 §5.44.
+        .onGeometryChange(for: CGRect?.self) { proxy in
+            listController.listDisplayModel.isSelectionMode ? proxy.frame(in: .listRows) : nil
+        } action: { frame in
+            if let frame {
                 listModel.rowFrames[item.id] = frame
             }
         }

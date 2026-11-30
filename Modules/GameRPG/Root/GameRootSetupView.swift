@@ -64,7 +64,10 @@ struct GameRootSetupView: View {
             root.networkStore.setup(gameModel: root.gameModel)
         }
         .onChange(of: root.gameModel.gameConfig.state, initial: true) { _, newState in
-            appGameStateModel.update(isRunning: newState == .started, isMaster: root.gameModel.gameConfig.isMaster)
+            // The game view's guard: mounted while a quit still tears down (the state is still
+            // `.started`), this view turned the game back on, and the route went back and forth
+            // between setup and game until the stop finished. See CODE_AUDIT_31 §5.17.
+            appGameStateModel.update(isRunning: newState == .started && !root.isStopping, isMaster: root.gameModel.gameConfig.isMaster)
         }
     }
 }

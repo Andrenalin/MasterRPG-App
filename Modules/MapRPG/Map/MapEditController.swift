@@ -27,12 +27,13 @@ extension MapEditController {
         guard editorModel.workingCopy?.id != map.id else { return }
         editorModel.workingCopy = map.copy()
         editorModel.externalEntryIds = Set(map.entries.map(\.id))
-        editorModel.undoDepthAtOpen = editController.editorModel.undoManaged.undoDepth
+        editorModel.mapAtOpen = map.copy()
         if let copy = editorModel.workingCopy {
             editorModel.pinScale = copy.pinScale
             editorModel.hexScale = copy.hexMapScale
             editorModel.isHexMap = copy.entries.contains(where: { $0.isHexGrid })
-            editorModel.pins.mapPins = copy.mapPins
+            // Placed like `resetPlayerAndPins`. See CODE_AUDIT_31 §5.21.
+            editorModel.pins.mapPins = MapPinPlacement.displayPins(copy.mapPins, in: copy, pinScale: copy.pinScale)
             editorModel.maxWidthRatio = editController.maxWidthRatio(for: copy)
             editorModel.maxHeightRatio = editController.maxHeightRatio(for: copy)
             editorModel.isMapSizeOutOfSync = editController.isMapSizeOutOfSync(for: copy)
@@ -55,11 +56,7 @@ extension MapEditController {
         // working copy opened before a photo/cache update cannot clear the
         // map's photo metadata when the editor is dismissed.
         let updated = editController.itemController.itemSync(for: copy.id)?.copy() ?? copy.copy()
-        updated.entries = copy.entries
-        updated.displayConfig = copy.displayConfig
-        updated.pinScale = copy.pinScale
-        updated.hexMapScale = copy.hexMapScale
-        updated.mapPins = copy.mapPins
+        Self.applyEditorFields(of: copy, to: updated)
         // Map content stays in game memory while a game runs (user decision; CODE_AUDIT_Edit_Save §5.13).
         editController.save(
             updated: updated,
@@ -68,14 +65,58 @@ extension MapEditController {
         )
     }
 
+    /// Writes the editor-owned fields of the map as it was opened back, undoing the editor's
+    /// auto-commits. It used to undo as many steps of the shared item undo stack as were added
+    /// while the editor was open: that also undid edits of the same map made in the main window,
+    /// and once the stack dropped old steps some editor changes stayed. See CODE_AUDIT_31 §5.22.
     @MainActor
     func discardChanges(editorModel: MapEditorSession) {
-        // Unwind any controller-side saves that occurred while this editor was open.
-        let currentDepth = editController.editorModel.undoManaged.undoDepth
-        let stepsToUndo = currentDepth - editorModel.undoDepthAtOpen
-        for _ in 0..<max(0, stepsToUndo) {
-            editController.undo()
-        }
+        guard let original = editorModel.mapAtOpen,
+              let current = editController.itemController.itemSync(for: original.id)?.copy(),
+              !Self.hasSameEditorFields(original, current)
+        else { return }
+        Self.applyEditorFields(of: original, to: current)
+        editController.save(
+            updated: current,
+            message: String(localized: "map updated", bundle: .module),
+            forceSave: false
+        )
+    }
+
+    /// Writes the room being edited into the working copy. The editor owns its outline and
+    /// visibility; its name and text come from the working copy, which takes external changes.
+    /// The whole stale editor copy used to be written, so a description typed in the entry
+    /// editor while the room was selected here was lost on the next commit. See CODE_AUDIT_31 §5.23.
+    @MainActor
+    static func flush(_ entry: MapEntryModel, into copy: MapModel) {
+        guard copy.entries.contains(where: { $0.id == entry.id }) else { return }
+        var merged = copy[entry.id]
+        if merged.coordinates != entry.coordinates { merged.coordinates = entry.coordinates }
+        merged.isHexGrid = entry.isHexGrid
+        merged.isShown = entry.isShown
+        merged.focused = entry.focused
+        merged.displayState = entry.displayState
+        copy[entry.id] = merged
+    }
+
+    /// The fields the editor owns: rooms, tile coordinates, pins and the presentation scales.
+    /// Other fields (the photo and its metadata) come from the stored model.
+    @MainActor
+    static func applyEditorFields(of source: MapModel, to target: MapModel) {
+        target.entries = source.entries
+        target.displayConfig = source.displayConfig
+        target.pinScale = source.pinScale
+        target.hexMapScale = source.hexMapScale
+        target.mapPins = source.mapPins
+    }
+
+    @MainActor
+    private static func hasSameEditorFields(_ lhs: MapModel, _ rhs: MapModel) -> Bool {
+        lhs.entries == rhs.entries
+            && lhs.displayConfig == rhs.displayConfig
+            && lhs.pinScale == rhs.pinScale
+            && lhs.hexMapScale == rhs.hexMapScale
+            && lhs.mapPins == rhs.mapPins
     }
 }
 
@@ -124,10 +165,12 @@ extension MapEditController {
             }
         } else {
             for entry in editorModel.editEntries.entries {
-                copy[entry.id] = entry
+                Self.flush(entry, into: copy)
             }
         }
-        copy.mapPins = editorModel.pins.mapPins
+        // The session shows unplaced pins at their display location; they stay unplaced.
+        // See CODE_AUDIT_31 §5.21.
+        copy.mapPins = MapPinPlacement.storedPins(editorModel.pins.mapPins, stored: copy.mapPins, in: copy, pinScale: copy.pinScale)
         copy.pinScale = editorModel.pinScale
         copy.hexMapScale = editorModel.hexScale
     }
@@ -145,7 +188,7 @@ extension MapEditController {
         editorModel.maxWidthRatio = editController.maxWidthRatio(for: copy)
         editorModel.maxHeightRatio = editController.maxHeightRatio(for: copy)
         editorModel.isMapSizeOutOfSync = editController.isMapSizeOutOfSync(for: copy)
-        editorModel.pins.mapPins = copy.mapPins
+        editorModel.pins.mapPins = MapPinPlacement.displayPins(copy.mapPins, in: copy, pinScale: copy.pinScale)
         editorModel.clearSelections()
 
         if editorModel.configuration.isTileEditor {

@@ -155,10 +155,19 @@ private extension FoundryValueHierarchy {
         }
     }
 
+    /// Numbers first in numeric order, then text. Comparing a number with text as strings was no
+    /// strict order ("10" < "1a" < "9" < "10"), so mixed keys sorted differently per run.
+    /// See CODE_AUDIT_31 §5.47.
     static func componentSort(_ lhs: String, _ rhs: String) -> Bool {
-        if let lhsNumber = UInt(lhs), let rhsNumber = UInt(rhs) {
-            return lhsNumber < rhsNumber
+        switch (UInt(lhs), UInt(rhs)) {
+        case let (lhsNumber?, rhsNumber?):
+            lhsNumber != rhsNumber ? lhsNumber < rhsNumber : lhs < rhs
+        case (.some, nil):
+            true
+        case (nil, .some):
+            false
+        case (nil, nil):
+            lhs < rhs
         }
-        return lhs < rhs
     }
 }

@@ -171,9 +171,17 @@ struct GeneratorController: Sendable {
         let previousTask = model.currentTask
         model.cancel()
         let generation = model.startNewGeneration()
+        // The previous request's extraction is superseded: it writes nothing more, and its own
+        // cleanup skips the flag. Left set, a failing request kept the controller from ever
+        // being evicted. See CODE_AUDIT_31 §3.5.
+        model.cancelExtraction()
+        model.isExtracting = false
         model.isLoading = true
 
         let rootSheetModel = rootModel.sheetModel
+        // The editor reuses `rootModel` for the next item; this request only writes while it
+        // still shows the item it was started for (CODE_AUDIT_31 §3.3).
+        let itemId = rootSheetModel.source.itemId
         let prompt = prompt(for: message, module: rootSheetModel.source.typeId, rootSheetModel: rootSheetModel, focusedContent: nil)
 
         PerformanceTrace.event("FoundationRequest", source: "conversation", count: message.count)
@@ -211,14 +219,14 @@ struct GeneratorController: Sendable {
             if let previousTask {
                 await GeneratorTaskWait.end(of: previousTask, timeout: GeneratorTaskWait.predecessorTimeout)
             }
-            guard !Task.isCancelled, model.currentGeneration == generation else { return }
+            guard !Task.isCancelled, owns(generation, itemId: itemId, in: rootModel) else { return }
             do {
                 let typeId = rootSheetModel.source.typeId
                 let response = try await model.conversationEngine.sendStreamingMessage(
                     prompt,
                     generationOptions: model.generationSettings.options()
                 ) { @MainActor partialText in
-                    guard model.currentGeneration == generation else { return }
+                    guard owns(generation, itemId: itemId, in: rootModel) else { return }
                     let updated = SheetModel(
                         source: ItemRowModel(itemId: UUID(), typeId: typeId),
                         name: "",
@@ -229,7 +237,7 @@ struct GeneratorController: Sendable {
                     rootModel.updateAIPreview(updated)
                     model.streamingResponse = partialText
                 }
-                guard model.currentGeneration == generation else { return }
+                guard owns(generation, itemId: itemId, in: rootModel) else { return }
                 model.syncConversationState()
                 model.responseErrorContent = ""
                 model.chatResponse = response
@@ -238,11 +246,11 @@ struct GeneratorController: Sendable {
                 // A superseded request must not touch the preview: it belongs to the newer
                 // request by now, whose placeholder this used to remove until its first
                 // partial arrived. See CODE_AUDIT_21 §3.10.
-                guard model.currentGeneration == generation else { return }
+                guard owns(generation, itemId: itemId, in: rootModel) else { return }
                 withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
                 return
             } catch {
-                guard reportsFailure(of: generation) else { return }
+                guard reportsFailure(of: generation), owns(generation, itemId: itemId, in: rootModel) else { return }
                 withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
                 // Both model error types (`LanguageModelError` on iOS 27). See CODE_AUDIT_29 §4.1.
                 model.responseErrorContent = FoundationModelsErrorHandler.handleError(error)
@@ -257,6 +265,12 @@ struct GeneratorController: Sendable {
     /// that is reused after the assistant was closed. See CODE_AUDIT_21 §3.10.
     @MainActor private func reportsFailure(of generation: Int) -> Bool {
         !Task.isCancelled && model.currentGeneration == generation
+    }
+
+    /// Whether a task of `generation` may still write into `rootModel`: it is the newest one, and
+    /// the reused sheet root still shows the item the task was started for (CODE_AUDIT_31 §3.3).
+    @MainActor private func owns(_ generation: Int, itemId: UUID, in rootModel: SheetRootModel) -> Bool {
+        model.currentGeneration == generation && rootModel.sheetModel.source.itemId == itemId
     }
         
     // MARK: - Extraction
@@ -279,6 +293,8 @@ struct GeneratorController: Sendable {
         let generation = generation ?? model.startNewGeneration()
         model.isExtracting = true
         let typeId = rootModel.sheetModel.source.typeId
+        let itemId = rootModel.sheetModel.source.itemId
+        rootModel.beginAIDrafts()
         // Bounds the text fed into the extraction prompt. Unlike `prompt(for:...)`'s
         // `maxCharacters` cap on the GM's free-text request, the upstream conversational
         // generation itself has no `maximumResponseTokens` limit — an unusually long reply,
@@ -311,7 +327,7 @@ struct GeneratorController: Sendable {
                 )
 
                 for try await partialResponse in stream {
-                    guard model.currentGeneration == generation else { return }
+                    guard owns(generation, itemId: itemId, in: rootModel) else { return }
                     let snapshot = partialResponse.content
                     self.model.blockResponse = snapshot
                     guard !snapshot.isEmpty else { continue }
@@ -331,7 +347,8 @@ struct GeneratorController: Sendable {
                             }
                         if !newEntries.isEmpty {
                             stableCompletedEntries.append(contentsOf: newEntries)
-                            withAnimation(.smooth) { rootModel.updateAIGenerated(stableCompletedEntries) }
+                            // Merged by position: drafts taken over meanwhile stay out. See CODE_AUDIT_31 §5.29.
+                            withAnimation(.smooth) { rootModel.mergeAIGenerated(stableCompletedEntries) }
                         }
                     }
 
@@ -347,21 +364,21 @@ struct GeneratorController: Sendable {
                     }
                 }
 
-                guard model.currentGeneration == generation else { return }
+                guard owns(generation, itemId: itemId, in: rootModel) else { return }
                 let finalEntries = self.model.blockResponse.compactMap { partial -> SheetModel? in
                     guard let name = partial.title, let content = partial.content else { return nil }
                     return makeSheetEntry(name: name, content: content, typeId: typeId)
                 }
-                withAnimation(.smooth) { rootModel.updateAIGenerated(finalEntries) }
+                withAnimation(.smooth) { rootModel.mergeAIGenerated(finalEntries) }
                 withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
 
             } catch is CancellationError {
                 // Torn down or superseded, not a failure. The preview is only this task's to
                 // clear while no newer request owns it. See CODE_AUDIT_21 §3.10.
-                guard model.currentGeneration == generation else { return }
+                guard owns(generation, itemId: itemId, in: rootModel) else { return }
                 withAnimation(.smooth) { rootModel.updateAIPreview(nil) }
             } catch {
-                guard reportsFailure(of: generation) else { return }
+                guard reportsFailure(of: generation), owns(generation, itemId: itemId, in: rootModel) else { return }
                 // The shared handler `request()`'s catch block uses, for both model error types
                 // (`LanguageModelError` on iOS 27). See CODE_AUDIT §5.15, CODE_AUDIT_29 §4.1.
                 withAnimation(.smooth) { rootModel.updateAIPreview(nil) }

@@ -78,6 +78,9 @@ struct LevelSearchQueryTests {
         #expect(AdventurePartyFacts.adventureLevels(tags: ["Stufe 3-5"], name: "", description: "") == 3...5)
         #expect(AdventurePartyFacts.adventureLevels(tags: ["Ghosts"], name: "Crypt", description: "An adventure for level 3 characters.") == 3...3)
         #expect(AdventurePartyFacts.adventureLevels(tags: ["4 PC"], name: "Tower", description: "The 2nd level of the tower") == nil)
+        // CODE_AUDIT_31 §5.46: a character noun later in the sentence is no context.
+        #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "The 2nd level of the tower holds the party") == nil)
+        #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "A 2nd-level party") == 2...2)
     }
 
     // MARK: - Monster ratings

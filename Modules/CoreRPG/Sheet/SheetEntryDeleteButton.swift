@@ -29,7 +29,10 @@ struct SheetEntryDeleteButton: View {
         }
         .foregroundStyle(.white, .red, .red)
         .borderLessTVButtonStyle()
-        .keyboardShortcutAll("r", modifiers: .shift)
+        // Not on the inline icon button of every row. See CODE_AUDIT_31 §5.45.
+        .applyIf(!onlyIcon) {
+            $0.keyboardShortcutAll("r", modifiers: .shift)
+        }
     }
 }
 

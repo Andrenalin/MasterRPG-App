@@ -150,6 +150,13 @@ public final class SimpleSheetEditingSession {
 
     private let itemController: SimpleItemController
 
+    /// The session root's `rootManager` fans the root out to every module slot, so the root holds
+    /// itself through it. The session is outside that cycle; breaking it here frees the root, its
+    /// controllers and models with the session. See CODE_AUDIT_31 §3.6.
+    isolated deinit {
+        rootController.rootManager = nil
+    }
+
     /// The wrapping root's current state — `entries.first?.name` is the
     /// real, editable title for the whole outcome (see the type-level doc
     /// comment).

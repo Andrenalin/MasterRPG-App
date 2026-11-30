@@ -78,11 +78,10 @@ private extension ToolbarItemListViewModifier {
 @MainActor
 @ViewBuilder
 private func toggleFolder(listController: any FolderListControllable) -> some View {
+    // `selected` is a row id; the row lookup also finds nested folder rows, whose id is not
+    // the item id. Disabled without a folder row selected. See CODE_AUDIT_31 §5.44.
     Button {
-        if let selected = listController.listModel.selected,
-           let item = listController.listModel.list.first(where: { $0.source.itemId == selected }) {
-            listController.toggleFolder(item: item)
-        }
+        listController.toggleFolder(itemId: listController.listModel.selected)
     } label: {
         Label {
             Text("Toggle Folder", bundle: .module)
@@ -90,6 +89,7 @@ private func toggleFolder(listController: any FolderListControllable) -> some Vi
             Image(systemName: "list.bullet.indent")
         }
     }
+    .disabled(!listController.canToggleFolder(itemId: listController.listModel.selected))
 }
 
 @MainActor

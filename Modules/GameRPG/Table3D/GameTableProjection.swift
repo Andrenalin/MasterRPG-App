@@ -225,17 +225,7 @@ extension TableGameSetup {
     /// Shared by `syncPins` and `syncRooms`: the map/image → table-plane
     /// coordinate conversion, authoritative from `MapModel` when available.
     private func projection(mapModel: MapModel?, mapImage: AKImage?, degrees: Double) -> MapTableProjection? {
-        guard let imageSize = MapTableProjection.canvasSize(map: mapModel, image: mapImage, degrees: degrees) else {
-            return nil
-        }
-        return MapTableProjection(
-            imageSize: imageSize,
-            planeAspectRatio: MapTableProjection.planeAspectRatio(
-                photoSize: mapImage?.size,
-                degrees: degrees,
-                canvasSize: imageSize
-            )
-        )
+        MapTableProjection.make(mapModel: mapModel, mapImage: mapImage, degrees: degrees)
     }
 }
 
@@ -311,6 +301,24 @@ extension GameTableModel {
 /// coordinates a second time. Shared by every platform's `GameSetup` and by
 /// `Board`.
 struct MapTableProjection: Equatable {
+    /// The projection of a map, with or without a photo. Pins and rooms are placed with it, and
+    /// pin drags and drops must use the same one: they required a photo, so a pin on a photo-less
+    /// map snapped back and a dropped Character did nothing. See CODE_AUDIT_31 §5.15.
+    @MainActor
+    static func make(mapModel: MapModel?, mapImage: AKImage?, degrees: Double) -> MapTableProjection? {
+        guard let imageSize = canvasSize(map: mapModel, image: mapImage, degrees: degrees) else {
+            return nil
+        }
+        return MapTableProjection(
+            imageSize: imageSize,
+            planeAspectRatio: planeAspectRatio(
+                photoSize: mapImage?.size,
+                degrees: degrees,
+                canvasSize: imageSize
+            )
+        )
+    }
+
     /// The bounding box the map fits into on the board — the table's own
     /// extents inset by `GameMetrics.mapMargin` on every side, leaving that
     /// margin free for each seat's dice (see `PlayerSeat.diceLayout`). The

@@ -89,6 +89,37 @@ struct BattleRoundDiceAttributionTests {
         #expect(updatedMonsterEntry.rolls.filter { $0.combatantId == monster.id }.map(\.total) == [11, 8])
     }
 
+    /// CODE_AUDIT_31 §5.48: two monsters of one Character; the selected target gets the roll.
+    @Test("A roll from a shared Character goes to the selected roll target")
+    func sharedCharacterRollGoesToSelectedTarget() async throws {
+        let root = try await MockRoot.createGameRoot()
+        let masterId = UUID()
+        let monsterCharacterId = UUID()
+        root.gameModel.gameConfig = GameConfigModel(
+            id: masterId,
+            state: .started,
+            master: MasterGameModel(id: masterId, type: .master, name: "Master")
+        )
+        let room = MapEntryModel(
+            id: UUID(), name: "Room", content: "",
+            coordinates: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 100), CGPoint(x: 0, y: 100)],
+            focused: true
+        )
+        let first = MapPinModel(id: UUID(), name: "Goblin 1", characterId: monsterCharacterId, location: CGPoint(x: 20, y: 20))
+        let second = MapPinModel(id: UUID(), name: "Goblin 2", characterId: monsterCharacterId, location: CGPoint(x: 60, y: 60))
+        let map = MapModel(id: UUID(), name: "Battle map", entries: [room], mapPins: [first, second])
+        root.mapRoot.gameController.setGame(item: map, itemId: map.id)
+        #expect(root.mapRoot.gameController.startBattle(itemId: map.id))
+        let battle = root.battleRoundController.model
+        let secondCombatant = try #require(battle.combatant(pinId: second.id))
+        #expect(root.battleRoundController.selectRollRecipient(secondCombatant.id))
+
+        root.battleRoundController.recordDiceResult(result(characterId: monsterCharacterId, total: 13), senderId: masterId, isMaster: true)
+
+        let rolls = battle.entries.flatMap(\.rolls)
+        #expect(rolls.map(\.combatantId) == [secondCombatant.id])
+    }
+
     @Test("A coup is stored as a critical roll and a fumble as a fumble")
     func diceResultMapsToBattleOutcome() {
         #expect(BattleRoundController.battleOutcome(of: result(characterId: nil, total: 20, result: .coup)) == .critical)

@@ -297,10 +297,14 @@ extension GameController: ValueGameStorable {
 
     @MainActor
     public func addItem(sheet: SheetModel, characterId: UUID, forceSave: Bool) async -> UUID? {
-        guard let newValueId = await root.editController.addItem(sheet: sheet, forceSave: forceSave) else { return nil }
-        let entryId = await root.editController.addItemAsGroup(itemId: characterId, groupId: newValueId, forceSave: forceSave)
+        // The documented result: the new value's id, and `nil` for a Character that doesn't
+        // resolve, checked before anything is created. It returned the entry id, and created a
+        // disconnected value for a missing Character. See CODE_AUDIT_31 §5.51.
+        guard itemController.itemSync(for: characterId) != nil,
+              let newValueId = await root.editController.addItem(sheet: sheet, forceSave: forceSave) else { return nil }
+        _ = await root.editController.addItemAsGroup(itemId: characterId, groupId: newValueId, forceSave: forceSave)
         root.editController.editorModel.gameSheetRootModel?.updateFromRoot()
-        return entryId
+        return newValueId
     }
 }
 

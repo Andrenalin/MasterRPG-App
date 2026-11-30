@@ -22,7 +22,10 @@ struct SheetContextMenuView: View {
         SheetContextMenuMoveUpButton(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel)
         SheetContextMenuMoveDownButton(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel)
         Divider()
-        SheetContextMenuDuplicateButton(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel)
+        // The title row is no entry: Duplicate did nothing there. See CODE_AUDIT_31 §5.45.
+        if entryModel.source.entryId != nil {
+            SheetContextMenuDuplicateButton(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel)
+        }
 #if os(iOS)
         if isEditor {
             SheetContextMenuLinkButton(rootModel: rootModel, entryModel: entryModel)
@@ -57,7 +60,9 @@ private struct SheetContextMenuConvertToGroupButton: View {
 
     var body: some View {
 #if !os(tvOS)
-        if entryModel.source.entryId != nil, let editable = rootModel.entryDataEditable(for: entryModel.source), editable.canConvertGroups {
+        // A group row is a group already. See CODE_AUDIT_31 §5.10.
+        if entryModel.source.entryId != nil, entryModel.sheetType != .group,
+           let editable = rootModel.entryDataEditable(for: entryModel.source), editable.canConvertGroups {
             SheetEntryConvertToGroupButton(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel, onlyIcon: false)
         }
 #endif

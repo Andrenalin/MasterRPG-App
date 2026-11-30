@@ -163,10 +163,19 @@ public extension ItemControllable {
         }
         // Unsaved local inserts are kept in `itemData` above; keep them listed too, or they
         // vanish from lists, exports and link lookups until relaunch. See CODE_AUDIT_19 §5.12.
-        updatedItems += itemDataModel.items.filter {
+        // Inserted by name: `items` stays sorted, which `insertIntoItems` binary-searches. They
+        // were appended at the end. See CODE_AUDIT_31 §5.46.
+        let keptLocalIds = itemDataModel.items.filter {
             !sortedModelIds.contains($0) && (unsavedInsertIds.contains($0) || !idsBeforeAwait.contains($0))
         }
         itemDataModel.resetItems(updatedItems)
+        for id in keptLocalIds {
+            if let model = itemSync(for: id, noGame: true) as? Model {
+                insertIntoItems(model: model)
+            } else {
+                itemDataModel.insert(itemId: id, at: nil)
+            }
+        }
         itemDataModel.publishContentWidgetSnapshot()
         // The initial load and a reconciliation change items without a save. See CODE_AUDIT_AppIntents §7.1.
         AppIntentContentInvalidator.invalidate()

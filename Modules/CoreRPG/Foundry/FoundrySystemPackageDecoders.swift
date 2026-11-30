@@ -1,6 +1,5 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
 
 // The manifest, localization, template and reference decoders, split out of FoundrySystemPackageReader.swift. See CODE_AUDIT_29 §9.9.

@@ -165,8 +165,11 @@ extension SheetRootModel {
         }
     }
 
+    /// Nil for the sheet's title row (no entry id): it offered "Move out", which moved nothing.
+    /// See CODE_AUDIT_31 §5.45.
     func parentGroup(for entryModel: SheetModel) -> FolderRepresentable? {
-        entryDataEditable(for: entryModel.source)?.parentFolder(itemId: entryModel.source.itemId)
+        guard entryModel.source.entryId != nil else { return nil }
+        return entryDataEditable(for: entryModel.source)?.parentFolder(itemId: entryModel.source.itemId)
     }
 
     /// Whether `parentGroup(for:)`'s result is a true value-group parent this

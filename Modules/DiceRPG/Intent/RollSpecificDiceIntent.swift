@@ -65,7 +65,9 @@ struct DiceRollSnippetIntent: SnippetIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ShowsSnippetView {
-        .result(view: RollResultSnippetView(
+        // The library first, like the other dice intents. See CODE_AUDIT_31 §5.52.
+        try await requireReadyDatabase()
+        return .result(view: RollResultSnippetView(
             result: root.gameController.result(itemId: dice.id),
             rollAgain: RollDiceAgainIntent(dice: dice)
         ))

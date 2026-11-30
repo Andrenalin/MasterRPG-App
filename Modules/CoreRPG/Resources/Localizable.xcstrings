@@ -2576,6 +2576,16 @@
         }
       }
     },
+    "Discard your changes to this item?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen an diesem Objekt verwerfen?"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "de" : {

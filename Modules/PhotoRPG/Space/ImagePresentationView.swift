@@ -105,7 +105,9 @@ struct ImagePresentationView<Foreground: View>: View {
                 },
                 including: onForegroundTap == nil ? .subviews : .all
             )
-            .task(id: model.selectedItemId) {
+            // Keyed on the presentation too: the same photo shown again is loaded again.
+            // See CODE_AUDIT_31 §5.38.
+            .task(id: model.loadKey) {
                 await model.createAndShowSpatial3DImage(root: root)
             }
             .onAppear {

@@ -42,7 +42,8 @@ struct CreateRuleIntent: AppIntent {
         let model = RuleModel(
             id: UUID(),
             name: trimmedName,
-            description: details.map { String($0.characters) } ?? ""
+            // Keeps bold, italics and links, like the Character twin. See CODE_AUDIT_31 §5.52.
+            description: intentMarkdown(from: details)
         )
         // Saved to the library also during a game. See CODE_AUDIT_Since_3.0.1 §5.2.
         root.itemController.replace(model: model, isInsert: true, forceSave: true)

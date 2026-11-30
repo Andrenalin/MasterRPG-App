@@ -46,14 +46,48 @@ public final class EditIdentifierModel<Value: Equatable> {
         }
     }
 
+    /// The value the stored item has as far as this model knows: the last reset or save.
+    @ObservationIgnored private var storedValue: Value?
+
     public func reset(valueId: UUID, value: Value, saveHandler: ((UUID, Value) -> Void)?) {
         self.valueId = valueId
+        storedValue = value
         self.value = value
         self._save = saveHandler
     }
 
     public func save() {
+        storedValue = value
         _save?(valueId, value)
+    }
+
+    /// Saves only a value the user set: an editor that saves on every change of `value` also saw
+    /// its own resets, and wrote a game copy's value over the library when selecting an item.
+    /// See CODE_AUDIT_31 §5.43.
+    public func saveUserChange() {
+        guard value != storedValue else { return }
+        save()
+    }
+}
+
+extension EditIdentifierModel where Value == Double {
+    /// Takes over the typed `text`, kept inside `range`, and saves once. Run on Return and when
+    /// the field loses focus: only Return parsed the text, so leaving the field saved the old value
+    /// while the field still showed the typed one. Text that is not a number keeps the value.
+    /// See CODE_AUDIT_31 §5.11.
+    public func commit(text: String, range: ClosedRange<Double>, wholeNumbers: Bool = false) {
+        let typed: Double? = if wholeNumbers {
+            Int(text).flatMap { EditorValueClamp.clamped($0, to: range) }
+        } else {
+            // `wholeMatch(of:)` requires the entire string to match, unlike `Double(_:format:)`'s
+            // prefix-matching parse — see Calculator.swift's fix for the same issue.
+            (text.wholeMatch(of: FloatingPointFormatStyle<Double>(locale: Locale.current))?.output)
+                .flatMap { EditorValueClamp.clamped($0, to: range) }
+        }
+        if let typed {
+            value <=> typed
+        }
+        save()
     }
 }
 
@@ -96,7 +130,7 @@ public struct TextDoubleEditor: View {
         }
         .onChange(of: focusState, initial: false) {
             guard focusState == false else { return }
-            model.save()
+            model.commit(text: text, range: range)
         }
         .onChange(of: model.valueId, initial: true) {
             text = Self.format(number: model.value)
@@ -147,14 +181,7 @@ private struct TextDoubleEditorTextField: View {
         .submitLabel(.next)
         .focused(focusState)
         .onSubmit {
-            // `wholeMatch(of:)` requires the entire string to match, unlike
-            // `Double(_:format:)`'s prefix-matching parse — see Calculator.swift's
-            // fix for the same issue.
-            if let value = text.wholeMatch(of: FloatingPointFormatStyle<Double>(locale: Locale.current))?.output,
-               let clamped = EditorValueClamp.clamped(value, to: range) {
-                model.value <=> clamped
-            }
-            model.save()
+            model.commit(text: text, range: range)
         }
     }
 }

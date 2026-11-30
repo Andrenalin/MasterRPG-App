@@ -53,11 +53,20 @@ extension MapEditController {
         let characters = monsters.filter { $0.typeId != .photo }
         let photoIds = monsters.filter { $0.typeId == .photo }.map(\.itemId)
 
+        // Characters and photos are one drop: one undo step, laid side by side.
+        // See CODE_AUDIT_31 §5.49.
+        let existingIds = Set(editorModel.pins.mapPins.map(\.id))
         withAnimation(.bouncy) {
             if !characters.isEmpty {
-                addMonsters(entryId: entry?.id, location: location, monsters: characters, number: 1, editorModel: editorModel)
+                addMonsters(entryId: entry?.id, location: location, monsters: characters, number: 1, editorModel: editorModel, records: false)
             }
-            addPhotoPins(entryId: entry?.id, location: location, photoIds: photoIds, editorModel: editorModel)
+            addPhotoPins(entryId: entry?.id, location: location, photoIds: photoIds, editorModel: editorModel, records: false)
+            let dropped = editorModel.pins.mapPins.filter { !existingIds.contains($0.id) }
+            let spread = Dictionary(
+                uniqueKeysWithValues: MapPinPlacement.spread(dropped, around: location, pinScale: editorModel.pinScale).map { ($0.id, $0) }
+            )
+            editorModel.pins.mapPins = editorModel.pins.mapPins.map { spread[$0.id] ?? $0 }
+            commitPinMutation(editorModel: editorModel)
         }
     }
 }
@@ -73,7 +82,8 @@ extension MapEditController {
         entryId: UUID? = nil,
         location: CGPoint? = nil,
         photoIds: [UUID],
-        editorModel: MapEditorSession
+        editorModel: MapEditorSession,
+        records: Bool = true
     ) {
         guard let copy = editorModel.workingCopy, !photoIds.isEmpty else { return }
 
@@ -95,7 +105,18 @@ extension MapEditController {
         }
 
         editorModel.pins.mapPins = copy.mapPins + pins
-        commitPinMutation(editorModel: editorModel)
+        recordPins(records, editorModel: editorModel)
+    }
+
+    /// Records the pin change as an undo step, or only writes it into the working copy for a
+    /// caller that records several changes as one. See CODE_AUDIT_31 §5.49.
+    @MainActor
+    private func recordPins(_ records: Bool, editorModel: MapEditorSession) {
+        if records {
+            commitPinMutation(editorModel: editorModel)
+        } else {
+            editorModel.workingCopy?.mapPins = editorModel.pins.mapPins
+        }
     }
 }
 
@@ -103,7 +124,7 @@ extension MapEditController {
 
 extension MapEditController {
     @MainActor
-    func addMonsters(entryId: UUID?, location: CGPoint?, monsters: [ItemRowModel], number: Int, editorModel: MapEditorSession) {
+    func addMonsters(entryId: UUID?, location: CGPoint?, monsters: [ItemRowModel], number: Int, editorModel: MapEditorSession, records: Bool = true) {
         guard let copy = editorModel.workingCopy else { return }
 
         var pins = MapPinPlacement.spawnPins(
@@ -122,6 +143,6 @@ extension MapEditController {
 
         editorModel.pins.mapPins = copy.mapPins + pins
         appendCharacterLinks(monsters.map(\.itemId), to: targetEntryId, editorModel: editorModel)
-        commitPinMutation(editorModel: editorModel)
+        recordPins(records, editorModel: editorModel)
     }
 }

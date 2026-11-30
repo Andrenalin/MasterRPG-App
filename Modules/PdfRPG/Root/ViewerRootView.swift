@@ -95,6 +95,7 @@ struct ViewerRootView: View {
         .task(id: PdfViewerLoadKey(id: model.id, version: model.version)) {
             let id = model.id
             let version = model.version
+            searchModel.switchDocument(to: id)
             guard model.url != nil else {
 #if !os(tvOS)
                 searchModel.pdfDoc = nil

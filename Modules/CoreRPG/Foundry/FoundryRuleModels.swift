@@ -1,8 +1,6 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
-import Synchronization
 
 /// A lossless rule document with a small amount of system-independent interpretation.
 public struct FoundryRuleDefinition: Codable, Equatable, Identifiable, Sendable {

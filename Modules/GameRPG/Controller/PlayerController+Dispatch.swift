@@ -19,6 +19,12 @@ extension PlayerController {
            model.type == .reveal || model.type == .store,
            model.data.type != .value {
             Logger.networking.error("PlayerController: The game master cannot deliver \(model.data.type.token, privacy: .public) \(model.data.id, privacy: .public)")
+            // A refused pin photo may be asked for again on the next map presentation; it stayed
+            // "requested" for the whole connection. Only a new presentation asks, so this does
+            // not loop. See CODE_AUDIT_31 §5.48.
+            if model.data.type == .photo {
+                gameModel.removeRequestedPinPhotoId(model.data.id)
+            }
             return nil
         }
         switch model.data.type {

@@ -31,8 +31,10 @@ extension DiceModel {
         options.count > maximumDecodedOptionCount ? Array(options.prefix(maximumDecodedOptionCount)) : options
     }
 
+    /// The store keeps the value as Int16: a larger one was clamped only on save, so the dice
+    /// rolled with one value and synced with another. See CODE_AUDIT_31 §5.51.
     nonisolated static func boundedDiceEvery(_ value: Int) -> Int {
-        min(max(value, 0), DiceValueLimit.maximumMagnitude)
+        min(max(value, 0), Int(Int16.max))
     }
 }
 

@@ -42,12 +42,10 @@ struct ContextMenuMultiController {
         editController.duplicateIgnoringRepeats(itemIds: selection(currentSelected: currentSelected))
     }
     
+    /// Editor state is cleared when the delete is confirmed (`confirmRemoval`).
+    /// See CODE_AUDIT_31 §5.44.
     func deleteItem(currentSelected: UUID?) -> [ItemRowModel] {
-        let removed = listModel.deleteItems(ids: selection(currentSelected: currentSelected))
-        for item in removed {
-            editController.removeFromEditors(itemId: item.itemId)
-        }
-        return removed
+        listModel.deleteItems(ids: selection(currentSelected: currentSelected))
     }
     
     func exportItem(currentSelected: UUID?) -> any NavigationDestination {

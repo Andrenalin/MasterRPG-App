@@ -149,6 +149,18 @@ private struct AddTagInputView: View {
     }
 }
 
+extension AddTagsEditor {
+    /// The tags with `input` added (trimmed, uppercased, sorted), or nil when it is blank or
+    /// already there. The duplicate check ignores case: an AI tag "Lebensmittel" got a twin
+    /// "LEBENSMITTEL". See CODE_AUDIT_31 §5.45.
+    static func addingTag(_ input: String, to tags: [String]) -> [String]? {
+        let tag = input.trimmingCharacters(in: .whitespacesAndNewlines).localizedUppercase
+        guard !tag.isEmpty,
+              !tags.contains(where: { $0.localizedCaseInsensitiveCompare(tag) == .orderedSame }) else { return nil }
+        return (tags + [tag]).sorted(by: { $0.localizedCompare($1) == .orderedAscending })
+    }
+}
+
 private extension AddTagsEditor {
     /// Takes the suggestion over as the typed text and adds it like Return would.
     func addSuggestion(_ title: String) {
@@ -160,18 +172,10 @@ private extension AddTagsEditor {
     func addCurrentTag() {
         // Trimmed before the empty and duplicate checks, so " dungeon" and "DUNGEON" are one tag and
         // blank input adds nothing. See CODE_AUDIT_26 §5.77.
-        let tag = currentTag.trimmingCharacters(in: .whitespacesAndNewlines).localizedUppercase
-        guard !tag.isEmpty else {
+        guard let updatedTags = Self.addingTag(currentTag, to: tags) else {
             currentTag = ""
             return
         }
-        guard !tags.contains(where: { $0 == tag }) else {
-            currentTag = ""
-            return
-        }
-        var updatedTags = tags
-        updatedTags.append(tag)
-        updatedTags = updatedTags.sorted(by: { $0.localizedCompare($1) == .orderedAscending })
         withAnimation(accessibilityReduceMotion ? nil : .bouncy(duration: 0.5, extraBounce: 0.4)) {
             tags = updatedTags
             currentTag = ""

@@ -17,6 +17,26 @@ public enum MapPinPlacement {
     private static let entryInsetFractionY: CGFloat = 0.5
     private static let interPinGap: CGFloat = 5
 
+    /// The inverse of `displayPins` for a write back: a pin stored without a location that is
+    /// still shown at its display location keeps `.zero`, so the editor seeding pins with
+    /// `displayPins` does not store the cascade on commit. A pin the user moved keeps its new
+    /// location. See CODE_AUDIT_31 §5.21.
+    @MainActor
+    static func storedPins(_ shown: [MapPinModel], stored: [MapPinModel], in map: MapModel, pinScale: CGFloat) -> [MapPinModel] {
+        let unplacedIds = Set(stored.lazy.filter { $0.location == .zero }.map(\.id))
+        guard !unplacedIds.isEmpty else { return shown }
+        let displayLocations = Dictionary(
+            displayPins(stored, in: map, pinScale: pinScale).map { ($0.id, $0.location) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return shown.map { pin in
+            guard unplacedIds.contains(pin.id), displayLocations[pin.id] == pin.location else { return pin }
+            var pin = pin
+            pin.location = .zero
+            return pin
+        }
+    }
+
     /// The pins as every map renderer shows them: a pin without a location (`.zero`) is cascaded
     /// into the map's first entry, the others stay where they are. Nothing is stored. The 2D
     /// canvas and the 3D table both draw their pins through this, so a pin added without a
@@ -72,6 +92,22 @@ public enum MapPinPlacement {
             })
         }
         return pins
+    }
+
+    /// Lays several pins dropped together side by side in a row centered on `location`; they all
+    /// landed on the drop point, one on top of the other. A single pin stays where it was
+    /// dropped. See CODE_AUDIT_31 §5.49.
+    static func spread(_ pins: [MapPinModel], around location: CGPoint, pinScale: CGFloat) -> [MapPinModel] {
+        guard pins.count > 1 else { return pins }
+        let steps = pins.map { $0.size.size.width * pinScale + interPinGap }
+        let rowWidth = steps.dropLast().reduce(0, +)
+        var x = location.x - rowWidth / 2
+        return zip(pins, steps).map { pin, step in
+            var placed = pin
+            placed.location = CGPoint(x: x, y: location.y)
+            x += step
+            return placed
+        }
     }
 
     /// One pin per photo, showing that photo. Unlike a monster pin it is linked to no character:

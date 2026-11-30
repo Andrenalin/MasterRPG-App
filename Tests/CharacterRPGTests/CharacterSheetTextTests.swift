@@ -62,7 +62,7 @@ struct CharacterSheetTextTests {
 
         setPortrait(photoId, description: "", tags: ["Dwarf", "Warhammer"], in: root)
         #expect(CharacterSheetText.hasPortraitText(for: model, photoRoot: root.photoRoot))
-        #expect(CharacterSheetText.text(for: model, photoRoot: root.photoRoot, resolve: { _ in nil }).hasSuffix("\nPortrait tags: Dwarf, Warhammer"))
+        #expect(CharacterSheetText.text(for: model, photoRoot: root.photoRoot, resolve: { _ in nil }).contains("\nPortrait tags: Dwarf, Warhammer\n\n- "))
     }
 
     // MARK: - Groups

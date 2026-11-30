@@ -14,9 +14,14 @@ public final class PhotoGamePresentationModel {
     public init() {}
 
     public private(set) var presentedItemId: UUID?
+    /// Counts the show-photo events. Showing the same photo again changes it, so the viewer
+    /// reopens a closed window and loads a replaced file; following only the id did neither.
+    /// See CODE_AUDIT_31 §5.38.
+    public private(set) var presentationCount = 0
 
     public func present(itemId: UUID) {
         presentedItemId = itemId
+        presentationCount &+= 1
     }
 
     public func reset() {

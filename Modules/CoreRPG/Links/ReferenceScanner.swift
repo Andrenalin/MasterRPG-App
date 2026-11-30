@@ -25,8 +25,9 @@ public enum ReferenceScanner {
 
 private extension ReferenceScanner {
     /// A label with backslash escapes (`LinkBuilder.escapedLabel`): `\x` or any character that is
-    /// neither `]` nor `\`.
-    static let namePattern = "(?:\\\\.|[^\\]\\\\])*"
+    /// not a bracket or `\`, as in `LinkBuilder.markdownLinkPattern`. An unescaped `[` was taken
+    /// into the label, and every settle of the editor grew the text again. See CODE_AUDIT_31 §5.4.
+    static let namePattern = "(?:\\\\.|[^\\[\\]\\\\])*"
     static let uuidPattern = "[a-zA-Z0-9\\-]+"
     static let modulePattern = "[a-zA-Z]+"
     static let numberPattern = "[0-9]+"

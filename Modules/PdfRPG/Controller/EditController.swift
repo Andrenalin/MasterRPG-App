@@ -110,7 +110,10 @@ extension EditController {
     @MainActor private func appendSectionsAsEntries(_ sections: [PdfSection], to itemId: UUID, forceSave: Bool, pageCount: Int?, pageLabel: (Int) -> String?) {
         guard let item = editModel(for: itemId) else { return }
 
-        let newEntries = sections.map { PdfBookmarkMerge.entry(for: $0, pageLabel: pageLabel, pageCount: pageCount) }
+        // Bounded and deduplicated like the batch path: the same extraction applied twice added
+        // every section again, blank headings included. See CODE_AUDIT_31 §5.37.
+        let newEntries = PdfBookmarkMerge.newEntries(for: sections, existing: item.entries, pageLabel: pageLabel, pageCount: pageCount)
+        guard !newEntries.isEmpty else { return }
         item.entries.append(contentsOf: newEntries)
         
         save(

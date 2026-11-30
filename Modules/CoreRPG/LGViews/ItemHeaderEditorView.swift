@@ -24,11 +24,19 @@ public struct ItemHeaderEditorView: View {
 
     /// The fields as the editor opened them. Only the ones the user changed are saved, so a sync
     /// that changed another field meanwhile is not reverted. See CODE_AUDIT_29 §5.5.
-    private struct InitialValues {
+    struct InitialValues {
         let name: String
         let description: String
         let category: ItemListCategory
         let tags: [String]
+
+        /// Whether the fields differ from these, as saving would see them (trimmed name).
+        func hasChanges(name: String, description: String, category: ItemListCategory, tags: [String]) -> Bool {
+            name.trimmingCharacters(in: .whitespacesAndNewlines) != self.name
+                || description != self.description
+                || category != self.category
+                || tags != self.tags
+        }
     }
     private let initialValues: InitialValues
 
@@ -51,6 +59,7 @@ public struct ItemHeaderEditorView: View {
     @State private var saveCount = 0
     /// A second tap (or Return) during the settle delay before the dismissal would save again. See CODE_AUDIT_28 §8.4.
     @State private var hasSaved = false
+    @State private var isConfirmingDiscard = false
 
     private var isNameValid: Bool {
         !String(attributedName.characters).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -73,7 +82,21 @@ public struct ItemHeaderEditorView: View {
         }
         .frame(maxWidth: 800)
         .padding()
-        .modifier(ItemHeaderEditorPlacement(dismissAction: dismissAction))
+        .modifier(ItemHeaderEditorPlacement(dismissAction: requestDismiss))
+        .confirmationDialog(
+            Text("Discard your changes to this item?", bundle: .module),
+            isPresented: $isConfirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                dismissAction()
+            } label: {
+                Text("Discard Changes", bundle: .module)
+            }
+            Button(role: .cancel) {} label: {
+                Text("Keep Editing", bundle: .module)
+            }
+        }
         .preference(key: EditorOverlayPresentedPreferenceKey.self, value: true)
         .sensoryFeedback(.success, trigger: saveCount)
         .task {
@@ -86,10 +109,26 @@ public struct ItemHeaderEditorView: View {
         }
 #if os(macOS)
         .onKeyPress(.escape) {
-            dismissAction()
+            requestDismiss()
             return .handled
         }
 #endif
+    }
+
+    /// A backdrop tap or Escape closed the editor and lost what was typed: ask first, like the
+    /// entry editor (CODE_AUDIT_30 §5.46). See CODE_AUDIT_31 §5.45.
+    private func requestDismiss() {
+        let hasChanges = initialValues.hasChanges(
+            name: String(attributedName.characters),
+            description: String(attributedInformation.characters),
+            category: category,
+            tags: tags
+        )
+        if hasChanges && !hasSaved {
+            isConfirmingDiscard = true
+        } else {
+            dismissAction()
+        }
     }
 
     private func saveChanges() {

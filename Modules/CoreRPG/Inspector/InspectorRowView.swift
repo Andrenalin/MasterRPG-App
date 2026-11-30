@@ -131,7 +131,13 @@ struct InspectorRowView: View {
 
     private func openDetail(model: (any ItemDataAccessible)?) {
 #if os(macOS)
-        guard model?.specialCategory != true else { return }
+        // A folder has no viewer window: its details are pushed like on the other platforms.
+        // It did nothing. See CODE_AUDIT_31 §5.44.
+        guard model?.specialCategory != true else {
+            showDetailsView = root.folderLinkControllable.detailDestination(for: item.source.itemId)
+            detailsRequest += 1
+            return
+        }
         scenesManager.openWindow(
             SceneId.viewerId(for: root.configurable.module),
             selection: WindowItemSelection(itemId: item.source.itemId)

@@ -1,6 +1,5 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
 
 // The decode orchestration and discovery, split out of FoundryVTTImportReader.swift. See CODE_AUDIT_29 §9.9.
@@ -67,7 +66,15 @@ struct FoundryVTTDecoder {
         }
         try FoundryVTTDocumentIdentityValidator.validate(collections)
 
-        let assetPaths = FoundryAssetPathCollector.paths(in: collections.flatMap(\.documents).map(\.rawData)).sorted()
+        // The whole document tree: a LevelDB child (journal page, playlist sound, tile, owned item)
+        // is its own record, and its raw data is only in `embeddedDocuments`. Walking the top-level
+        // documents lost every asset of a v11+ world's children. See CODE_AUDIT_31 §5.1.
+        func documentTree(_ document: FoundryDocument) -> [FoundryDocument] {
+            [document] + document.embeddedDocuments.flatMap(documentTree)
+        }
+        let assetPaths = FoundryAssetPathCollector.paths(
+            in: collections.flatMap(\.documents).flatMap(documentTree).map(\.rawData)
+        ).sorted()
         let packageDirectory: String? = switch kind {
         case .system: "systems"
         case .module: "modules"

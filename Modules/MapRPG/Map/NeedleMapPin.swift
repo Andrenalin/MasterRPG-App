@@ -84,6 +84,13 @@ struct NeedleMapPin: View {
         }
         .shadow(radius: 4)
         .offset(previewOffset)
+        // A cancelled drag never reaches `onEnded`; the gesture state resets on its own, the loupe
+        // state did not and stayed on screen. See CODE_AUDIT_31 §5.49.
+        .onChange(of: previewCoordinate == nil) { _, isIdle in
+            guard isIdle, entries.needleInteraction.dragPointId == point.id else { return }
+            entries.needleInteraction.dragCoordinate = nil
+            entries.needleInteraction.dragPointId = nil
+        }
     }
 
     private var combinedGesture: some Gesture {

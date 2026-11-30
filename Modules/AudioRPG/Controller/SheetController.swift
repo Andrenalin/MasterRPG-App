@@ -109,8 +109,14 @@ extension SheetController: SheetControllable {
                 unequalSet(lhs: &existingSheetModel.name, rhs: name) { changed in
                     existingSheetModel.hasChanged = changed
                 }
+                var descriptionChanged = false
                 unequalSet(lhs: &existingSheetModel.description, rhs: description) { changed in
                     existingSheetModel.hasChanged = existingSheetModel.hasChanged || changed
+                    descriptionChanged = changed
+                }
+                // A link added to or removed from the text. See CODE_AUDIT_31 §5.53.
+                if descriptionChanged {
+                    existingSheetModel.adoptLinkedSheets(of: sheetEntry(entry: entry, root: root, itemId: model.id, level: sheetModel.level, moduleDepth: 0, isEditor: isEditor))
                 }
                 existingSheetModel.entries.forEach { subSheetModel in
                     root.rootModel(for: subSheetModel.source.typeId)?.sheetControllable.update(root: root, sheetModel: subSheetModel, isEditor: isEditor)

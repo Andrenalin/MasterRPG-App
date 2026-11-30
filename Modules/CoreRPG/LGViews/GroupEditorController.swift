@@ -115,8 +115,12 @@ struct GroupEditorController {
         // wipe out every selected item's original tags the moment the user added just one
         // new tag. See CODE_AUDIT_EditItem §5.6.
         let tagsChanged = model.tags != model.originalTags
-        guard !model.name.isEmpty && model.name != model.namePlaceHolder ||
-                !model.description.isEmpty && model.description != model.descriptionPlaceHolder ||
+        // Whitespace is no name or description: it blanked every selected item.
+        // See CODE_AUDIT_31 §5.44.
+        let name = model.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : model.name
+        let description = model.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : model.description
+        guard !name.isEmpty && name != model.namePlaceHolder ||
+                !description.isEmpty && description != model.descriptionPlaceHolder ||
                 tagsChanged else { return }
         // One save per item and one undo step for the whole group edit; it saved up to three
         // times per item. See CODE_AUDIT_Edit_Save §7.1.
@@ -125,8 +129,8 @@ struct GroupEditorController {
                 // The standalone item editor always persists, even while a game is
                 // running — unlike in-game quick-edit surfaces, which stay memory-only.
                 editController.reset(
-                    name: model.name.isEmpty ? nil : model.name,
-                    description: model.description.isEmpty ? nil : model.description,
+                    name: name.isEmpty ? nil : name,
+                    description: description.isEmpty ? nil : description,
                     tags: tagsChanged ? tagsToSave(for: itemId) : nil,
                     itemId: itemId,
                     forceSave: true

@@ -56,6 +56,13 @@ public extension EditControllable {
     ///   so the items came back after the game with their tags uncounted.
     ///   See CODE_AUDIT_Edit_Save §5.17.
     @MainActor func confirmRemoval(of candidates: [ItemRowModel], keeping kept: [ItemRowModel], forceSave: Bool) {
+        // Editor and undo state of the deleted items goes once the delete is confirmed, before
+        // its own undo step. The context menu cleared it when the panel opened, so a cancelled
+        // delete had lost the editor and the undo history. See CODE_AUDIT_31 §5.44.
+        let keptIds = Set(kept.map(\.itemId))
+        for candidate in candidates where !keptIds.contains(candidate.itemId) {
+            removeFromEditors(itemId: candidate.itemId)
+        }
         asOneUndoStep(String(localized: "Delete", bundle: .module)) {
             candidates.forEach {
                 markForDeletion(itemId: $0.itemId, forceSave: forceSave)

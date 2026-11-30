@@ -56,7 +56,14 @@ extension EditController {
     /// Adds one pin per photo to a game map, named after the photo and linked to no character.
     /// At `location` when given, otherwise cascaded in `entryId`'s room.
     @MainActor func addPhotoPins(map: MapModel, entryId: UUID?, location: CGPoint?, photoIds: [UUID]) {
-        guard !photoIds.isEmpty else { return }
+        guard appendPhotoPins(to: map, entryId: entryId, location: location, photoIds: photoIds) else { return }
+        save(updated: map, message: String(localized: "Added pin", bundle: .module), forceSave: false)
+    }
+
+    /// Adds the photo pins without saving. `false` when there were none.
+    @discardableResult
+    @MainActor func appendPhotoPins(to map: MapModel, entryId: UUID?, location: CGPoint?, photoIds: [UUID]) -> Bool {
+        guard !photoIds.isEmpty else { return false }
         let photos = photoIds.map { (photoId: $0, name: root.photoRoot.itemControllable.nameSync(itemId: $0)) }
         var pins = MapPinPlacement.spawnPhotoPins(photos: photos, location: location)
         if let entryId, location == nil {
@@ -64,6 +71,6 @@ extension EditController {
             pins = MapPinPlacement.cascade(pins: pins, into: entryId, of: map)
         }
         map.mapPins.append(contentsOf: pins)
-        save(updated: map, message: String(localized: "Added pin", bundle: .module), forceSave: false)
+        return true
     }
 }

@@ -32,7 +32,10 @@ final class GameObserver: TabletopGame.Observer {
         guard let action = action as? UpdateEquipmentAction<DieState> else { return }
 
         // A value of 0 is the table's "parked, unused slot" sentinel (see `Die20.init`), not a roll.
-        if let (die, state) = PoolDieLookup.die(action.equipmentID, in: newSnapshot), state.value != TableDieValue.parked {
+        // An unrolled die is only laid out in front of the seat (`applyDiceRoll`): no toss.
+        // See CODE_AUDIT_31 §5.48.
+        if let (die, state) = PoolDieLookup.die(action.equipmentID, in: newSnapshot),
+           state.value != TableDieValue.parked, state.value != TableDieValue.unrolled {
             die.playTossSound()
         }
     }

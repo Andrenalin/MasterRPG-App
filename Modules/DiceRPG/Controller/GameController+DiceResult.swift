@@ -114,7 +114,7 @@ extension GameController {
     @MainActor
     func coup(for itemId: UUID) -> Bool {
         let item = gameItem(for: itemId)
-        return matchesSpecialValue(onlyFirstDie: item.coupOnlyOnFirstDie, values: item.coupValues, dice: item.dice)
+        return matchesSpecialValue(onlyFirstDie: item.coupOnlyOnFirstDie, values: item.coupValues, dice: item.dice, percent: percentRoll(of: item))
     }
 
     // Shared by `DiceRoll`/`DicePlayer`, which previously each implemented
@@ -148,17 +148,31 @@ extension GameController {
     @MainActor
     func fumble(for itemId: UUID) -> Bool {
         let item = gameItem(for: itemId)
-        return matchesSpecialValue(onlyFirstDie: item.fumbleOnlyOnFirstDie, values: item.fumbleValues, dice: item.dice)
+        return matchesSpecialValue(onlyFirstDie: item.fumbleOnlyOnFirstDie, values: item.fumbleValues, dice: item.dice, percent: percentRoll(of: item))
+    }
+
+    /// The rolled percentage (1…100, 00 is 100) of a percent set, without the modifier; `nil`
+    /// for other sets or before both dice rolled. A result coup/fumble of a percent set compares
+    /// this: the sum of the two raw d10 faces made 100 never fumble, 01 never coup and 14 a coup.
+    /// See CODE_AUDIT_31 §5.31.
+    @MainActor
+    private func percentRoll(of item: DiceModel) -> Int? {
+        guard item.canPercentDice, item.percentDice else { return nil }
+        let orderedDice = reorder(item)
+        guard orderedDice.count == 2, orderedDice.allSatisfy({ !$0.result.isEmpty }) else { return nil }
+        let percent = percentDigit(of: orderedDice[0], index: 1, item: item) * 10
+            + percentDigit(of: orderedDice[1], index: 2, item: item)
+        return percent == 0 ? 100 : percent
     }
 
     /// Shared by `coup(for:)`/`fumble(for:)`: both check whether the rolled dice match a
     /// special value, either on an individual die (respecting `onlyFirstDie`) or on their sum.
     @MainActor
-    private func matchesSpecialValue(onlyFirstDie: Bool, values: [DiceModel.CoupFumbleOption], dice: [DieModel]) -> Bool {
+    private func matchesSpecialValue(onlyFirstDie: Bool, values: [DiceModel.CoupFumbleOption], dice: [DieModel], percent: Int?) -> Bool {
         let allResults = onlyFirstDie ? [dice.first?.result.first ?? 0] : dice.compactMap { $0.result.first }
         let matchesDiceValue = allResults.contains(where: { value in values.contains(where: { $0.isDiceValue(value) }) })
         if matchesDiceValue { return true }
-        let result = allResults.reduce(0) { $0.saturatingSum($1) }
+        let result = percent ?? allResults.reduce(0) { $0.saturatingSum($1) }
         return values.contains(where: { $0.isResultValue(result) })
     }
 

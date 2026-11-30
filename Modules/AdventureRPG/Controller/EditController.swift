@@ -23,9 +23,9 @@ final class AdventureEditModel: Sendable {
     // QuickEntryEditor); the other 6 module selections this type used to carry
     // (audio/character/map/space/table/weather) were dead state with no consumer
     // anywhere in the module. See CODE_AUDIT §9.3.
-    let selectionDice: ItemSelectionModel = ItemSelectionModel()
     let selectionPdf: ItemSelectionModel = ItemSelectionModel()
-    // The photo selection lives in `PhotoDropSection`. See CODE_AUDIT_30 §5.33.
+    // The photo selection lives in `PhotoDropSection` (CODE_AUDIT_30 §5.33), the dice selection
+    // in `DiceDropSelectionEditor` (CODE_AUDIT_31 §5.35).
 }
 
 struct LinkAdventureModuleTransferable: LinkDataTransferable {

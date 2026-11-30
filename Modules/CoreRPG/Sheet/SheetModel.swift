@@ -66,6 +66,9 @@ public final class SheetModel: Identifiable, Sendable, Equatable, Hashable {
     // MARK: - AI streaming generation
     public var aiPreviewEntry: SheetModel?
     public var aiGeneratedEntries: [SheetModel] = []
+    /// The running extraction's drafts by position; `nil` where the user took a draft over or
+    /// deleted it, so a later snapshot does not bring it back. See CODE_AUDIT_31 §5.29.
+    @ObservationIgnored public var aiDraftSlots: [SheetModel?] = []
 
     // MARK: Generated answer preview
     public var isGeneratedAnswer: Bool = false
@@ -190,4 +193,20 @@ public enum SheetModelType: Equatable, Hashable, Sendable {
 public enum SheetInsertionPosition: Equatable, Hashable, Sendable {
     case end
     case after(UUID)
+}
+
+public extension SheetModel {
+    /// Takes the linked sheets of `fresh`, built from the entry's current text, when the links
+    /// changed; `false` when they are the same, and the open sheets are kept. An entry's update
+    /// refreshed only the sheets it had, so a link added to or removed from its text never
+    /// showed or left. See CODE_AUDIT_31 §5.53.
+    @discardableResult
+    func adoptLinkedSheets(of fresh: SheetModel) -> Bool {
+        func keys(_ sheets: [SheetModel]) -> [String] {
+            sheets.map { "\($0.source.typeId.rawValue)|\($0.source.itemId)|\($0.source.entryId?.uuidString ?? "")|\($0.linkNumber ?? -1)" }
+        }
+        guard keys(entries) != keys(fresh.entries) else { return false }
+        entries = fresh.entries
+        return true
+    }
 }

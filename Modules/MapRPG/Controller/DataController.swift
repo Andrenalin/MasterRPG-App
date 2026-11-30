@@ -33,15 +33,16 @@ extension DataController: CoreDataSnapshotPersistable {
 
     @Sendable
     func mapSnapshot(_ model: RPGMap, token: String) -> MapSnapshot {
-        MapSnapshot(
-            id: repairedUuid(of: model, at: \.uuid),
+        let mapId = repairedUuid(of: model, at: \.uuid)
+        return MapSnapshot(
+            id: mapId,
             name: CRDT(wrappedValue: model.name ?? ""),
             description: CRDT(wrappedValue: model.information ?? ""),
             tags: CRDT(string: model.tags ?? "", defaultValue: tags(from: model.tags)),
             category: CRDT(string: model.mapCategory ?? "", defaultValue: ItemListCategory.dungeon),
             displayState: Int(model.displayState),
             entries: CRDTDataUpdate(wrappedValue: map(model.entryModels), update: CRDT(string: model.entriesUpdate ?? "", defaultValue: UUID())),
-            displayConfig: CRDTDataUpdate(wrappedValue: map(model.displayConfig), update: CRDT(string: model.displayConfigUpdate ?? "", defaultValue: UUID())),
+            displayConfig: CRDTDataUpdate(wrappedValue: map(model.displayConfig, mapId: mapId), update: CRDT(string: model.displayConfigUpdate ?? "", defaultValue: UUID())),
             photoId: CRDTDataUpdate(wrappedValue: model.photoUUID, update: CRDT(string: model.mapUpdate ?? "", defaultValue: UUID())),
             width: model.width,
             height: model.height,
@@ -140,24 +141,29 @@ extension DataController: CoreDataSnapshotPersistable {
         models.sorted { $0.index < $1.index }.map { CGPoint(x: $0.xPos, y: $0.yPos) }
     }
 
-    private func map(_ model: RPGDisplayConfig?) -> DisplayConfigModel {
+    /// The config id without a stored row and the border id (never stored) are derived from the
+    /// map id. Random ids feed `isSame` and the content digest, so the same map got a new content
+    /// version on every read: resent after a master restart, replaced on every CloudKit sync and
+    /// reported as changed by import review. See CODE_AUDIT_31 §5.25.
+    private func map(_ model: RPGDisplayConfig?, mapId: UUID) -> DisplayConfigModel {
         let color: CodableColor? = JSONString.decode(text: model?.color)
         return DisplayConfigModel(
-            id: model?.uuid ?? UUID(),
+            id: model?.uuid ?? DeterministicUUID.uuid(hashing: "map-display-config:\(mapId.uuidString)", version: .v8),
             tileCoordinates: map(
                 model?.tileCoordinateModels ?? []),
             color: color?.color ?? .black,
-            border: map(border: model?.borderColor, thickness: model?.borderThickness ?? 0)
+            border: map(border: model?.borderColor, thickness: model?.borderThickness ?? 0, mapId: mapId)
         )
     }
 
-    private func map(border colorText: String?, thickness: CGFloat) -> DisplayBorderViewModel {
+    private func map(border colorText: String?, thickness: CGFloat, mapId: UUID) -> DisplayBorderViewModel {
+        let id = DeterministicUUID.uuid(hashing: "map-display-border:\(mapId.uuidString)", version: .v8)
         guard let colorText else {
-            return DisplayBorderViewModel(id: UUID(), thickness: 0)
+            return DisplayBorderViewModel(id: id, thickness: 0)
         }
         let color: CodableColor? = JSONString.decode(text: colorText)
 
-        return DisplayBorderViewModel(id: UUID(), thickness: thickness, color: color?.color ?? .clear)
+        return DisplayBorderViewModel(id: id, thickness: thickness, color: color?.color ?? .clear)
     }
 
     private func map(_ model: [RPGMapPin]) -> [MapPinModel] {

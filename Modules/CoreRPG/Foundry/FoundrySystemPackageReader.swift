@@ -133,12 +133,27 @@ private extension FoundrySystemPackageReader {
             let packPrefix = packPath.hasSuffix("/") ? packPath : packPath + "/"
             // The world reader's live-file path: CURRENT, MANIFEST, every live table and log.
             // See CODE_AUDIT_30 §5.38.
-            let records = try FoundryVTTDecoder(limits: limits).liveLevelDBRecords(
-                prefix: packPrefix,
-                packName: pack.name,
-                source: source,
-                budget: &budget
-            )
+            let records: [FoundryLevelDBRecord]
+            do {
+                records = try FoundryVTTDecoder(limits: limits).liveLevelDBRecords(
+                    prefix: packPrefix,
+                    packName: pack.name,
+                    source: source,
+                    budget: &budget
+                )
+            } catch FoundryImportError.missingPack(let name) {
+                // One pack that was not shipped (or is an old NeDB `.db` file) fails that pack,
+                // not the whole rule package, as in the world reader. Without a rule package the
+                // import fell back to collection ids, and a later import created duplicate rules.
+                // See CODE_AUDIT_31 §5.7.
+                diagnostics.append(FoundryImportDiagnostic(
+                    severity: .warning,
+                    code: "missing-pack",
+                    message: "The pack \(name) was not found and is skipped.",
+                    packName: name
+                ))
+                continue
+            }
             let (nextRecordCount, recordCountOverflow) = totalLevelDBRecords.addingReportingOverflow(records.count)
             guard !recordCountOverflow, nextRecordCount <= limits.maximumDocumentCount else {
                 throw FoundryImportError.tooManyDocuments(recordCountOverflow ? Int.max : nextRecordCount)

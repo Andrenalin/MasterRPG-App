@@ -104,6 +104,15 @@ import SwiftUI
     /// stored value. While the user is typing, a change from elsewhere (a sync merge, a game
     /// update, a menu Undo) no longer replaces the typing and cancels its save: the typing stays
     /// and is what the editor saves. See CODE_AUDIT_Edit_Save §8.1.
+    /// Records that the editor's current name and text were just written to the entry, by a
+    /// path other than the editor's own save (a link drop saves the typing first). Without it the
+    /// next `sync` kept the editor dirty, showed the text without the dropped link, and the next
+    /// Save wrote that text and deleted the link. See CODE_AUDIT_31 §5.12.
+    func markSaved() {
+        storedName = name
+        storedText = text
+    }
+
     func sync(entry: any EntryDataAccessible, source: ItemRowModel) {
         guard source == self.source else {
             reset(entry: entry, source: source)
@@ -177,6 +186,15 @@ import SwiftUI
         updateTask = delayedTask(.settleDelay) { [self] in
             settleLinks()
         }
+    }
+
+    /// Brings `text` up to the typing now instead of after the `updateLinks()` debounce. An
+    /// action that reads `text` right after a keystroke (Apply, Quick Link, Remove Line Breaks)
+    /// used the text from before it. See CODE_AUDIT_31 §5.45.
+    public func flushPendingText() {
+        updateTask?.cancel()
+        updateTask = nil
+        settleLinks()
     }
 
     /// Parses the links again when the words changed. A selection change, or an attribute-only

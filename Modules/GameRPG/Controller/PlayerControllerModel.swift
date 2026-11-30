@@ -44,12 +44,14 @@ final class PlayerControllerModel {
     private var sharePlayMasterParticipantLeft = false
     var lostMaster: Bool = true
     var hasSentPlayer = false
-    /// How often the master rejected this player's Character package, and when the next
-    /// announcement may go out. See `CharacterRejectionPolicy`.
-    private var characterRejectionPolicy = CharacterRejectionPolicy()
+    /// How often the master rejected each of this player's Characters (the own one and the
+    /// companions), and when the next announcement may go out. One shared policy reset its count
+    /// on every rejection of the other Character, so the cap never applied, and companions were
+    /// never gated at all. See `CharacterRejectionPolicy`, CODE_AUDIT_31 §5.16.
+    private var characterRejectionPolicies: [UUID: CharacterRejectionPolicy] = [:]
 #if DEBUG
     /// A test affordance.
-    var characterRejections: Int { characterRejectionPolicy.rejections }
+    var characterRejections: Int { characterRejectionPolicies.values.reduce(0) { $0 + $1.rejections } }
 #endif
     var asGameMaster = false
     /// Counts the changes of the companion list. A send that ran while it changed has announced
@@ -230,26 +232,27 @@ final class PlayerControllerModel {
     /// writer can't be observed between them. See CODE_AUDIT §3.1.
     var canSendCharacter: Bool {
         guard !hasSentPlayer, !lostMaster else { return false }
-        if characterRejectionPolicy.isDelayed() { return false }
+        if characterRejectionPolicies.values.contains(where: { $0.isDelayed() }) { return false }
         return true
     }
 
     /// Records the master's `.failed` answer for the Character package of `version`. Returns
     /// `true` when that was the rejection after which the Character is no longer sent, so the
     /// caller tells the player once. See CODE_AUDIT_21 §5.5.
-    func recordCharacterRejection(version: Int, now: ContinuousClock.Instant = .now) -> Bool {
+    func recordCharacterRejection(characterId: UUID, version: Int, now: ContinuousClock.Instant = .now) -> Bool {
         hasSentPlayer = false
-        return characterRejectionPolicy.record(version: version, now: now)
+        return characterRejectionPolicies[characterId, default: CharacterRejectionPolicy()].record(version: version, now: now)
     }
 
     /// Whether the Character of `version` may be announced. See `CharacterRejectionPolicy`.
-    func mayAnnounceCharacter(version: Int, now: ContinuousClock.Instant = .now) -> Bool {
-        characterRejectionPolicy.mayAnnounce(version: version, now: now)
+    func mayAnnounceCharacter(characterId: UUID, version: Int, now: ContinuousClock.Instant = .now) -> Bool {
+        guard characterRejectionPolicies[characterId] != nil else { return true }
+        return characterRejectionPolicies[characterId, default: CharacterRejectionPolicy()].mayAnnounce(version: version, now: now)
     }
 
     /// A new connection, or an edited Character: earlier rejections no longer count.
     func resetCharacterRejections() {
-        characterRejectionPolicy.reset()
+        characterRejectionPolicies = [:]
     }
 
     /// The read-then-conditionally-write needs to stay one @MainActor call so a

@@ -94,7 +94,9 @@ extension EditController {
     @MainActor
     func generateQuickCharacter(name: String, photoId: UUID) async -> UUID? {
         let character = ValueModel(id: UUID(), name: name, category: .item, photoId: photoId, photos: [photoId])
-        itemController.replace(model: character, isInsert: true)
+        // Like `cloneCharacter`: saved to the library also during a game, its photo link
+        // registered. A plain replace kept it in game memory only. See CODE_AUDIT_31 §5.34.
+        itemController.replaceImportedModel(model: character, isInsert: true, forceSave: true)
         return character.id
     }
 

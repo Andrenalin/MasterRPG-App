@@ -96,6 +96,9 @@ private extension WindowRouter {
             return [.send(RootRoute.game)]
         case .generators(let itemId, _):
 #if !os(tvOS)
+            // The split layout has no generator tab: the selection was lost and stored.
+            // See CODE_AUDIT_31 §5.27.
+            guard isCompactLayout else { return [] }
             return editorTabActions(rootRoute: .generator, extendedTab: .generator, detail: itemId.map { GeneratorRoute.detail($0) })
 #else
             return [.send(RootRoute.editors), .reset, .send(ExtendedTabRoute.generator)]
@@ -113,6 +116,8 @@ private extension WindowRouter {
         case .search:
             return [.send(RootRoute.search)]
         case .settings:
+            // The split layout has a Settings tab but no Editors tab. See CODE_AUDIT_31 §5.27.
+            guard isCompactLayout else { return [.send(RootRoute.settings)] }
             return [.send(RootRoute.editors), .reset, .send(ExtendedTabRoute.settings)]
         case .tables(let itemId, _):
             return editorTabActions(rootRoute: .tables, extendedTab: .tables, detail: itemId.map { TableRoute.detail($0) })

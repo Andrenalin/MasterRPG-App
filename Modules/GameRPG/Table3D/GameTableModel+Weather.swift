@@ -48,21 +48,12 @@ extension GameTableModel {
 
     /// The map's plane on the table, or the largest map's before one is loaded.
     var mapFootprint: (width: Float, depth: Float) {
-        guard let mapImage = currentMapImage,
-              let canvasSize = MapTableProjection.canvasSize(
-                  map: currentMapModel(),
-                  image: mapImage,
-                  degrees: currentMapDegrees
-              )
-        else { return (MapTableProjection.maxPlaneWidth, MapTableProjection.maxPlaneDepth) }
-        let projection = MapTableProjection(
-            imageSize: canvasSize,
-            planeAspectRatio: MapTableProjection.planeAspectRatio(
-                photoSize: mapImage.size,
-                degrees: currentMapDegrees,
-                canvasSize: canvasSize
-            )
-        )
+        // The plane the pins use, also for a map without a photo. See CODE_AUDIT_31 §5.15.
+        guard let projection = MapTableProjection.make(
+            mapModel: currentMapModel(),
+            mapImage: currentMapImage,
+            degrees: currentMapDegrees
+        ) else { return (MapTableProjection.maxPlaneWidth, MapTableProjection.maxPlaneDepth) }
         return (projection.planeWidth, projection.planeDepth)
     }
 

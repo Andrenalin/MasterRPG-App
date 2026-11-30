@@ -65,7 +65,10 @@ public extension EntryDataEditable where Model: GroupableModel, Model.Entry: Gro
     /// copy. The rest is one undo step, and a folder the existing item leaves follows the write
     /// policy (memory-only during a game unless forced). See CODE_AUDIT_Edit_Save §3.2, §5.5, §5.8.
     @MainActor func convertToGroup(itemId: UUID, entryId: UUID, existingItemId: UUID?, forceSave: Bool) async -> UUID {
-        guard editModel(for: itemId)?.entries.contains(where: { $0.id == entryId }) == true else { return UUID() }
+        // An entry that already is a group keeps it: overwriting its id orphaned the old group,
+        // which was then no longer deleted with its host. See CODE_AUDIT_31 §5.10.
+        guard let entry = editModel(for: itemId)?.entries.first(where: { $0.id == entryId }),
+              entry.groupItemId == nil else { return UUID() }
         let existingGroupId = existingItemId.flatMap { editModel(for: $0) != nil ? $0 : nil }
         // The same rules as the candidate list, so a stale or crafted request cannot turn an
         // item into a group of itself or of its own group. See CODE_AUDIT §5.17.

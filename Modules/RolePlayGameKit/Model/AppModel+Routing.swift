@@ -78,7 +78,33 @@ extension AppModel {
             pendingExternalRoute = PendingExternalRoute(module: module, itemId: itemId, entryId: entryId)
             return
         }
+        // External routes reset the navigation, which dismissed a running import's cover, and
+        // its `onDisappear` rolled the import back. They wait until the import ends.
+        // See CODE_AUDIT_31 §5.26.
+        guard !DataMutationCoordinator.shared.isActive else {
+            pendingExternalRoute = PendingExternalRoute(module: module, itemId: itemId, entryId: entryId)
+            replayPendingExternalRouteWhenIdle()
+            return
+        }
         routeToModule(module, itemId: itemId, entryId: entryId)
+    }
+
+    /// Routes `pendingExternalRoute` once no bulk data mutation holds the lock.
+    func replayPendingExternalRouteWhenIdle() {
+        guard pendingRouteReplayTask == nil else { return }
+        pendingRouteReplayTask = Task { @MainActor [weak self] in
+            await DataMutationCoordinator.shared.waitUntilIdle()
+            guard let self else { return }
+            self.pendingRouteReplayTask = nil
+            guard self.appNavigationModel.initialRouteType == .ready,
+                  let route = self.pendingExternalRoute else { return }
+            guard !DataMutationCoordinator.shared.isActive else {
+                self.replayPendingExternalRouteWhenIdle()
+                return
+            }
+            self.pendingExternalRoute = nil
+            self.routeToModule(route.module, itemId: route.itemId, entryId: route.entryId)
+        }
     }
 
     /// Whether a route that came from outside the app (a link, a widget, a continued activity)
@@ -107,7 +133,9 @@ extension AppModel {
             pendingVTTImportNavigator = nil
             presentVTTImport(with: navigator)
         }
-        if let route = pendingExternalRoute {
+        if pendingExternalRoute != nil, DataMutationCoordinator.shared.isActive {
+            replayPendingExternalRouteWhenIdle()
+        } else if let route = pendingExternalRoute {
             pendingExternalRoute = nil
             routeToModule(route.module, itemId: route.itemId, entryId: route.entryId)
         }

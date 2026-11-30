@@ -72,6 +72,14 @@ struct FoundryZIPArchive: Sendable {
         entries.map(\.path)
     }
 
+    /// Finder's Compress adds `__MACOSX/…/._name` AppleDouble entries; other tools leave hidden
+    /// files such as `.DS_Store`. They were read as a LevelDB folder or a NeDB collection, and a
+    /// bogus table aborted the import. Validated like every entry, then left out of the listing,
+    /// as the directory reader skips hidden files. See CODE_AUDIT_31 §5.6.
+    static func isFinderMetadata(_ path: String) -> Bool {
+        path.split(separator: "/").contains { $0 == "__MACOSX" || $0.hasPrefix(".") }
+    }
+
     init(data: Data, limits: FoundryImportLimits = .default, sourceStamp: SourceStamp? = nil) throws {
         self.sourceStamp = sourceStamp
         guard data.count <= limits.maximumArchiveSize else {
@@ -202,7 +210,9 @@ struct FoundryZIPArchive: Sendable {
                 localHeaderOffset: Int(localHeaderOffsetValue)
             )
             try Self.validateLocalHeader(for: entry, in: data, centralDirectoryOffset: centralDirectoryOffset)
-            parsedEntries.append(entry)
+            if !Self.isFinderMetadata(path) {
+                parsedEntries.append(entry)
+            }
             cursor += entryLength
         }
 

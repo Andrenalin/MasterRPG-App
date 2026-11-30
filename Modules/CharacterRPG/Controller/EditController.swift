@@ -15,7 +15,7 @@ import TableRPG
 
 @MainActor @Observable
 final class ValueEditModel: Sendable {
-    let selectionDice: ItemSelectionModel = ItemSelectionModel()
+    // The dice selection lives in `DiceDropSelectionEditor`. See CODE_AUDIT_31 §5.35.
     let selectionPdf: ItemSelectionModel = ItemSelectionModel()
     let selectionPhoto: ItemSelectionModel = ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: false)
 }

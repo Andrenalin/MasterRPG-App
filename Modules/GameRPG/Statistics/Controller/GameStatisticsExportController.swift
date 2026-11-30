@@ -3,10 +3,13 @@
 import Foundation
 
 struct GameStatisticsExportController: Sendable {
-    func text(from summary: GameStatisticsSummary, generatedAt: Date = .now) -> String {
+    /// - Parameter dateRange: The dashboard's filter, which the summary covers. The export left
+    ///   it out, so its numbers read as all-time totals. See CODE_AUDIT_31 §5.48.
+    func text(from summary: GameStatisticsSummary, dateRange: GameStatisticsDateRange, generatedAt: Date = .now) -> String {
         var lines = [
             String(localized: "MasterRPG Game Statistics", bundle: .module),
             generatedAt.formatted(date: .long, time: .shortened),
+            "\(String(localized: "Date Range", bundle: .module)): \(dateRange.title)",
             "",
             "\(String(localized: "Games", bundle: .module)): \(summary.sessionCount.formatted())",
             "\(String(localized: "Play Time", bundle: .module)): \(GameStatisticsFormat.duration(summary.totalDuration))",

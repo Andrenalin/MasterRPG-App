@@ -49,6 +49,9 @@ public struct FindByLevelIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
+        // Like Siri's level search: a cold launch otherwise searched the empty library.
+        // See CODE_AUDIT_31 §5.52 (CODE_AUDIT_30 §5.45 twin).
+        try await requireReadyDatabase()
         let filter = LevelSearchFilter(level: level, kind: kind.searchKind)
         appModel.gameRoot.showLevelSearch(LevelSearchQuery(filter: filter, text: term ?? ""))
         appModel.routeToModuleWhenReady(.search)

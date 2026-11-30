@@ -160,6 +160,7 @@ private extension QuickEntryEditorView {
     /// The picker, the alert and their state are in `QuickEntryEditorQuickLinkModifier`.
     func applyQuickLink(tableId: UUID) -> QuickLinkScanner.Outcome? {
         guard let table = tableRootController?.itemControllable.itemDataModel.item(for: tableId) as? any ItemDataAccessible else { return nil }
+        textEditModel.flushPendingText()
         let outcome = QuickLinkScanner.scan(table, editedItemId: model.id, text: textEditModel.text)
         guard case .linked(let result) = outcome, result.count > 0 else { return outcome }
         let referenceText = referenceText
@@ -179,6 +180,7 @@ private extension QuickEntryEditorView {
     /// wrote only `referenceText`, so the editor kept showing the old text and Apply saved
     /// something else. See CODE_AUDIT_Edit_Save §8.3.
     func applyRemoveLineBreaks() {
+        textEditModel.flushPendingText()
         let referenceText = referenceText
         textEditModel.replaceText(
             removeLineBreak(textEditModel.text),
@@ -226,6 +228,10 @@ private extension QuickEntryEditorView {
         ToolbarItem(placement: .confirmationAction) {
             ControlGroup {
                 Button(role: applyRole) {
+                    // The last keystrokes, not the text from before the debounce.
+                    // See CODE_AUDIT_31 §5.45.
+                    textEditModel.flushPendingText()
+                    referenceText.input = textEditModel.text
                     let parsedEntries = createMultiLineEntries(referenceText.input)
                     let entries = editController.merge(itemId: model.id, entries: parsedEntries)
                     model.entries = entries

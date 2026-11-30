@@ -86,6 +86,16 @@ extension RPGSharePlayController {
                     show: show,
                     sessionId: sessionId
                 ) {
+                    self.journalPublicationQueue.adopt(lateAttachment, for: slot, priority: .userInitiated) { [weak self] previous in
+                        guard let self else { return false }
+                        return await self.removeJournalAttachment(
+                            previous,
+                            from: journal,
+                            module: moduleKey,
+                            sessionId: sessionId,
+                            reason: "replaced by a late add"
+                        )
+                    }
                     return true
                 }
                 return await self.removeJournalAttachment(

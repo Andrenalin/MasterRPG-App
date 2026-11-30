@@ -75,7 +75,7 @@ struct GameStatisticsAllSessionsView: View {
             }
         }
         .refreshable {
-            await model.repair()
+            await model.repair(includingAllSessions: true)
         }
         .task {
             await model.loadAllSessions()

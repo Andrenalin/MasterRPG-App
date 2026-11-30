@@ -35,7 +35,9 @@ final class MapEditorSession {
     /// Entry ids the external map held when the working copy was last aligned with it.
     /// Only these may be removed by an external merge; other entries are uncommitted local additions.
     var externalEntryIds: Set<UUID> = []
-    var undoDepthAtOpen: Int = 0
+    /// The map as the editor opened it. Cancel writes its editor-owned fields back.
+    /// See CODE_AUDIT_31 §5.22.
+    var mapAtOpen: MapModel?
     let history: MapEditorHistory
 
     // MARK: - Toolbar State (merged from EditToolBarModel)
@@ -213,7 +215,12 @@ final class MapEditorSession {
         )
         let viewportModel = ViewportModel(configuration: viewportConfiguration)
         self.viewport = viewportModel
-        self.pins = MapPinViewModel(mapPins: map.mapPins, pointer: map.pointer)
+        // Placed like every later reset: unplaced (`.zero`) pins were drawn at the top-left
+        // corner until the next change. See CODE_AUDIT_31 §5.21.
+        self.pins = MapPinViewModel(
+            mapPins: MapPinPlacement.displayPins(map.mapPins, in: map, pinScale: map.pinScale),
+            pointer: map.pointer
+        )
         // Game mode seeds entries immediately (no working-copy merge needed); edit mode
         // starts empty and lets firstAppear/resetEntries do the merge against the working copy.
         self.rooms = MapRoomStore(

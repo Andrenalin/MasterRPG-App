@@ -415,8 +415,10 @@ private extension FoundryTextDecoder {
             let bodyStart = source.index(after: current)
             let body = String(source[bodyStart..<semicolon])
             guard let replacement = decodedEntityBody(body) else {
-                output.append(contentsOf: source[current...semicolon])
-                current = source.index(after: semicolon)
+                // Only the `&` is literal: skipping to the semicolon left a real entity after a
+                // bare `&` ("Salt & Pepper &amp; more") undecoded. See CODE_AUDIT_31 §5.47.
+                output.append(source[current])
+                current = source.index(after: current)
                 continue
             }
             output.append(replacement)

@@ -73,6 +73,20 @@ struct EditToolBarViewModifier: ViewModifier {
                 .toolbarBackground(.windowBackground, for: .windowToolbar)
                 .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
 #endif
+                // Like the room editor below: closing the tile editor's window kept no edit, it
+                // committed only on its checkmark. See CODE_AUDIT_31 §5.49.
+                .task(id: editorModel.workingCopy?.id) {
+                    guard editorModel.workingCopy != nil else { return }
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: EditToolBarViewModifier.autoCommitInterval)
+                        guard !Task.isCancelled else { return }
+                        mapEditController.commitChanges(editorModel: editorModel)
+                    }
+                }
+                .onDisappear() {
+                    guard !exitReady else { return }
+                    mapEditController.commitChanges(editorModel: editorModel)
+                }
         } else {
             // Normal Edit Mode
             content

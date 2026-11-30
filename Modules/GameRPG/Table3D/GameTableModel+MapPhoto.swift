@@ -34,22 +34,14 @@ extension GameTableModel {
 
     /// The anchor in the pin container's space, raised like a pin token.
     private func mapPhotoTablePosition() -> SIMD3<Float>? {
+        // The projection the pins use, also for a map without a photo. See CODE_AUDIT_31 §5.15.
         guard let photo = mapPhoto,
-              let mapImage = currentMapImage,
-              let canvasSize = MapTableProjection.canvasSize(
-                  map: currentMapModel(),
-                  image: mapImage,
+              let projection = MapTableProjection.make(
+                  mapModel: currentMapModel(),
+                  mapImage: currentMapImage,
                   degrees: currentMapDegrees
               )
         else { return nil }
-        let projection = MapTableProjection(
-            imageSize: canvasSize,
-            planeAspectRatio: MapTableProjection.planeAspectRatio(
-                photoSize: mapImage.size,
-                degrees: currentMapDegrees,
-                canvasSize: canvasSize
-            )
-        )
         return projection.tablePosition(for: photo.anchor)
     }
 }

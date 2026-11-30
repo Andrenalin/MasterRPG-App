@@ -30,7 +30,9 @@ import os.log
         return Task(priority: .userInitiated) {
             defer {
                 model.runningHydrations -= 1
-                if model.runningHydrations == 0 {
+                // A failed fetch keeps the removals: the retry loads the stored rows again, and
+                // they must not come back. See CODE_AUDIT_31 §3.5.
+                if model.runningHydrations == 0, !model.hydrationFailed {
                     model.removedDuringHydration = []
                 }
             }
@@ -338,7 +340,7 @@ private extension LinkRegisterController {
     @MainActor func updateLinkSync(removedModel: LinkRegisterModel) {
         if model.remove(removedModel) {
             model.pendingAffectedSourceIds.insert(removedModel.source.itemId)
-        } else if model.runningHydrations > 0 {
+        } else if model.runningHydrations > 0 || model.hydrationFailed {
             // The stored row may not be loaded yet: keep it out of the batch and delete it with
             // the next save. See CODE_AUDIT_30 §3.5.
             model.removedDuringHydration.append(removedModel)

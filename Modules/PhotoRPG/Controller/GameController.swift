@@ -15,6 +15,8 @@ public protocol PhotoGameControllable: Sendable {
     @MainActor func removePhotoReports(for playerId: UUID)
     /// The photo a show-photo event presented, `nil` until one arrives. See `PhotoGamePresentationModel`.
     @MainActor var presentedPhotoId: UUID? { get }
+    /// Changes on every show-photo event, also for the same photo. See CODE_AUDIT_31 §5.38.
+    @MainActor var photoPresentationCount: Int { get }
     @MainActor func presentPhoto(itemId: UUID)
 }
 
@@ -85,6 +87,7 @@ extension GameController: FileVersionGameControllable {
 
 extension GameController: PhotoGameControllable {
     @MainActor var presentedPhotoId: UUID? { presentationModel.presentedItemId }
+    @MainActor var photoPresentationCount: Int { presentationModel.presentationCount }
 
     @MainActor func presentPhoto(itemId: UUID) {
         presentationModel.present(itemId: itemId)

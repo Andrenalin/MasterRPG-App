@@ -86,6 +86,8 @@ struct SpaceViewer: View {
     @State var lastSentTransform: SpaceTransformModel?
     @State var lastAcknowledgedTransform: SpaceTransformModel?
     @State var unacknowledgedTransformTicks = 0
+    /// Silences the send loop while the object eases into a received pose. CODE_AUDIT_31 §3.4.
+    @State var remoteEaseGate = SpaceRemoteEaseGate()
     @State var isSharedPlacement = false
     /// True while a `ManipulationComponent` gesture is actively driving
     /// `objectEntity`'s transform — drives `sendTransformLoop`'s cadence

@@ -51,6 +51,9 @@ public final class AppModel: Sendable {
     @ObservationIgnored var pendingVTTImportNavigator: Navigator?
     @ObservationIgnored var securityScopedImportUrl: URL?
     @ObservationIgnored var pendingExternalRoute: PendingExternalRoute?
+    /// Replays `pendingExternalRoute` once a bulk data mutation (an import) has ended.
+    /// See CODE_AUDIT_31 §5.26.
+    @ObservationIgnored var pendingRouteReplayTask: Task<Void, Never>?
     @ObservationIgnored var lastExternalRoute: PendingExternalRoute?
     @ObservationIgnored var lastExternalRouteDate = Date.distantPast
     @ObservationIgnored private var saveDeferralTokens: Set<UUID> = []

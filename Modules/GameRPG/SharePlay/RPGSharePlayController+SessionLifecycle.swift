@@ -14,6 +14,16 @@ import TabletopKit
 #endif
 
 extension RPGSharePlayController {
+    /// The SharePlay title: the Adventure's name, or the localized "Adventure" when it has none.
+    /// An empty name gave an empty title, and the fallback was not localized.
+    /// See CODE_AUDIT_31 §5.48.
+    nonisolated static func activityTitle(for name: String?) -> String {
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? String(localized: "Adventure", bundle: .module) : trimmed
+    }
+}
+
+extension RPGSharePlayController {
     // MARK: - Session lifecycle (start / join / stop)
 
     /// Whether this platform may use `GroupActivities`. The tvOS targets carry no
@@ -46,14 +56,14 @@ extension RPGSharePlayController {
         if let groupSession {
             activationLifecycle.cancelCurrent()
             activationTask = nil
-            let activity = RPGActivity(adventureTitle: name ?? "Adventure")
+            let activity = RPGActivity(adventureTitle: Self.activityTitle(for: name))
             Logger.sharePlay.debug("GroupSession active state: \(self.printState(), privacy: .public)")
             groupSession.activity = activity
         } else {
             let activityId = UUID()
             let token = activationLifecycle.begin(activityId: activityId)
             let activity = RPGActivity(
-                adventureTitle: name ?? "Adventure",
+                adventureTitle: Self.activityTitle(for: name),
                 activationId: activityId
             )
             activationTask = Task { [weak self] in

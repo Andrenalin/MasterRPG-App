@@ -29,6 +29,9 @@ final class TableSummaryAnalysisModel {
 
         do {
             return try await analyzer.analyze(entriesText: entriesText, itemName: itemName, resultModel: resultModel, outputLanguage: outputLanguage)
+        } catch where error is CancellationError || Task.isCancelled {
+            // A cancelled analysis is no error. See CODE_AUDIT_31 §5.50.
+            return nil
         } catch {
             lastError = error.localizedDescription
             return nil

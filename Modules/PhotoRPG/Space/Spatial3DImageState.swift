@@ -20,6 +20,17 @@ enum Spatial3DImageState {
     /// The photo shown. Each window showing a spatial photo needs its own model: its
     /// `contentEntity` can be in only one `RealityView`.
     public var selectedItemId: UUID?
+    /// Bumped by a host that shows `selectedItemId` again, so the photo is loaded again (its
+    /// file may have been replaced). See CODE_AUDIT_31 §5.38.
+    public var loadGeneration = 0
+
+    /// What the view's load task is keyed on.
+    struct LoadKey: Hashable {
+        let itemId: UUID?
+        let generation: Int
+    }
+
+    var loadKey: LoadKey { LoadKey(itemId: selectedItemId, generation: loadGeneration) }
 
     public init() {}
 
@@ -55,6 +66,8 @@ enum Spatial3DImageState {
         // load after an await until the selected item is validated again.
         spatial3DImageState = .notGenerated
         spatial3DImage = nil
+        // A failed load must not leave the previous photo on screen. See CODE_AUDIT_31 §5.38.
+        contentEntity.components.remove(ImagePresentationComponent.self)
 
         guard let url = await root.itemController.loadableUrl(itemId: requestedItemId),
               !Task.isCancelled,

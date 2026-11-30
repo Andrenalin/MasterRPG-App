@@ -60,6 +60,10 @@ struct SheetEntryConvertToGroupModalView: View {
     }
 
     @MainActor private func convert(existingItemId: UUID?) async {
+        // A double tap started two conversions before the list was replaced by the progress
+        // view. The flag is set before the first suspension, so the second task sees it.
+        // See CODE_AUDIT_31 §5.45.
+        guard !isConverting, case .choosing = step else { return }
         isConverting = true
         defer { isConverting = false }
         guard let group = await rootModel.convertEntryToGroup(source: source, existingItemId: existingItemId) else {

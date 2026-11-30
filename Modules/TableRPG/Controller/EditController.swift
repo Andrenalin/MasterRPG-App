@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 @MainActor @Observable
 final class TableEditModel: Sendable {
-    let selectionDice: ItemSelectionModel = ItemSelectionModel()
+    // The dice selection lives in `DiceDropSelectionEditor`. See CODE_AUDIT_31 §5.35.
     let selectionPdf: ItemSelectionModel = ItemSelectionModel()
 }
 

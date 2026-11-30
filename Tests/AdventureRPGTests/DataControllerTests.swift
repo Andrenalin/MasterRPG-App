@@ -121,6 +121,16 @@ struct DataControllerTests {
         #expect(model.entries.first?.content == "photo://one, photo://two")
     }
 
+    /// CODE_AUDIT_31 §5.53: a text-only share added an empty "Photos" section.
+    @Test func textOnlyShareHasNoPhotosEntry() async throws {
+        let store = try PersistentTestStore(bundles: [CoreRPG.Resources.bundle, AdventureRPG.Resources.bundle])
+
+        await AdventureDataController().addNewAdventure(context: store.context, name: "Note", text: "Just text", photoIds: [], photoLinks: [])
+
+        let models = try await DataController(context: store.context, token: NetworkModules.adventure.token).fetch()
+        #expect(try #require(models.first).entries.isEmpty)
+    }
+
     @Test func tablePlayersPersistThroughCoreData() async throws {
         let store = try PersistentTestStore(bundles: [
             CoreRPG.Resources.bundle,

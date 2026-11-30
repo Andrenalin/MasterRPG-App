@@ -216,7 +216,8 @@ public extension EntryDataEditable {
     }
 
     @MainActor func copy(itemId: UUID, entryId: UUID, forceSave: Bool) -> UUID? {
-        guard let item = editModel(for: itemId) else { return nil }
+        // A missing entry is not copied as an empty one. See CODE_AUDIT_31 §5.44.
+        guard let item = editModel(for: itemId), item.entries.contains(where: { $0.id == entryId }) else { return nil }
         let duplicate = item[entryId].duplicate()
         item.entries.append(duplicate)
         let name = String(duplicate.name.prefix(UndoTitleLimits.entryNameLength))
@@ -386,7 +387,8 @@ public extension EntryDataEditable {
     @MainActor func groupFolders(itemId: UUID, sourceEntryId: UUID) -> [FolderRepresentable] { [] }
 
     @MainActor func move(itemId: UUID, sourceEntryId: UUID, into folder: FolderRepresentable, forceSave: Bool) {
-        guard let item = editModel(for: itemId), let group = editModel(for: folder.id) else { return }
+        guard let item = editModel(for: itemId), let group = editModel(for: folder.id),
+              item.entries.contains(where: { $0.id == sourceEntryId }) else { return }
         let entry = item[sourceEntryId]
         item.entries.removeAll(where: { $0.id == sourceEntryId })
         group.entries.append(entry)
@@ -407,7 +409,8 @@ public extension EntryDataEditable {
     @MainActor func isValueGroupParent(itemId: UUID) -> Bool { true }
 
     @MainActor func moveOutOfGroup(itemId: UUID, sourceEntryId: UUID, parent: FolderRepresentable, forceSave: Bool) {
-        guard let group = editModel(for: itemId), let parentItem = editModel(for: parent.id) else { return }
+        guard let group = editModel(for: itemId), let parentItem = editModel(for: parent.id),
+              group.entries.contains(where: { $0.id == sourceEntryId }) else { return }
         let entry = group[sourceEntryId]
         group.entries.removeAll(where: { $0.id == sourceEntryId })
         parentItem.entries.append(entry)

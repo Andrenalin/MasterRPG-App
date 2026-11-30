@@ -306,9 +306,17 @@ struct BattleRoundController: Sendable {
         let characterId = diceResult.diceModel.resultCategory.flatMap { category in
             category.module == .value ? category.id : nil
         }
-        let characterCombatant = characterId.flatMap { characterId in
-            eligible.first { $0.gameCharacterId == characterId }
-                ?? eligible.first { $0.sourceCharacterId == characterId }
+        // Several combatants can share a source Character (clones of one monster): the selected
+        // roll target (master) or the sender's own combatant (player) gets the roll, not the
+        // first match. See CODE_AUDIT_31 §5.48.
+        let characterCombatant = characterId.flatMap { characterId -> BattleCombatant? in
+            if let exact = eligible.first(where: { $0.gameCharacterId == characterId }) { return exact }
+            let shared = eligible.filter { $0.sourceCharacterId == characterId }
+            guard shared.count > 1 else { return shared.first }
+            let preferred = isMaster
+                ? shared.first { $0.id == model.masterRollRecipientCombatantId }
+                : shared.first { $0.pinId == senderId || $0.pin.players.contains(senderId) }
+            return preferred ?? shared.first
         }
         let playerCombatant = eligible.first { combatant in
             combatant.isPlayer

@@ -55,7 +55,12 @@ private func markdownInline(_ text: String, run: AttributedString.Runs.Run) -> S
         if inline.contains(.strikethrough) { marked = "~~\(marked)~~" }
     }
     if let link = run.link {
-        marked = "[\(LinkBuilder.escapedLabel(marked))](\(link.absoluteString))"
+        // Parentheses in the URL end the markdown link early; percent-encoded they are the same
+        // URL. See CODE_AUDIT_31 §5.47.
+        let destination = link.absoluteString
+            .replacing("(", with: "%28")
+            .replacing(")", with: "%29")
+        marked = "[\(LinkBuilder.escapedLabel(marked))](\(destination))"
     }
     guard marked != core else { return text }
     let leading = text.prefix { $0 == " " }

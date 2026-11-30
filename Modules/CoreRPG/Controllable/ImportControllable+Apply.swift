@@ -88,7 +88,8 @@ extension ImportControllable {
             importModel.recordApplied(id, module: itemController.config.module)
 
         case .manual:
-            var merged = itemController.mergeSync(with: importableItem, forceMerge: !policy.writesGameMemory)
+            // The library copy for a persisted import, as in the merge branch. See CODE_AUDIT_31 §5.3.
+            var merged = itemController.mergeSync(with: importableItem, forceMerge: !policy.writesGameMemory, noGame: !policy.writesGameMemory)
             if !policy.writesGameMemory {
                 // The restore rule of the merge branch: a local item in the trash that the
                 // backup has is offered restored. Without it an otherwise equal item was

@@ -69,10 +69,15 @@ public extension GameControllable {
     /// `setCurrent(itemId:)`) should ever call `insert` and change what's
     /// current.
     @MainActor func hasItem(id: UUID, version: Int) async -> Bool {
+        let generation = gameModel.resetGeneration
         guard gameModel.itemData[id] != nil, let localItem = await itemControllable.item(for: id) else {
             guard let item = await itemControllable.item(for: id, version: version) else { return false }
-            let gameItem = item.copy()
-            gameModel.append(itemId: item.id, item: gameItem)
+            // A game that ended or restarted during the load must not get the item back, and a
+            // copy cached meanwhile is not replaced. See CODE_AUDIT_31 §3.5.
+            guard gameModel.resetGeneration == generation else { return false }
+            if gameModel.itemData[item.id] == nil {
+                gameModel.append(itemId: item.id, item: item.copy())
+            }
             return true
         }
         // The package version: a file-backed item whose metadata changed is not current although

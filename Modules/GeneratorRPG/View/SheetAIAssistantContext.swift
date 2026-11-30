@@ -58,6 +58,7 @@ private struct SheetAIAssistantPlacement: View {
     private struct ControllerKey: Hashable {
         let itemId: UUID?
         let hasRoot: Bool
+        let isModelAvailable: Bool
     }
 
     var body: some View {
@@ -73,8 +74,15 @@ private struct SheetAIAssistantPlacement: View {
                     .accessibilityHidden(isHidden)
             }
         }
-        // Also re-asked when the generator root arrives after the view appeared.
-        .task(id: ControllerKey(itemId: rootModel?.sheetModel.source.itemId, hasRoot: generatorRoot != nil)) {
+        // Also re-asked when the generator root arrives after the view appeared, and when the
+        // model becomes available (`SystemLanguageModel` is observable; read here, the body
+        // follows it). It was asked once, so Ask AI never appeared after the model finished
+        // downloading. See CODE_AUDIT_31 §5.50.
+        .task(id: ControllerKey(
+            itemId: rootModel?.sheetModel.source.itemId,
+            hasRoot: generatorRoot != nil,
+            isModelAvailable: GeneratorRootModel.isAssistantModelAvailable
+        )) {
             guard let itemId = rootModel?.sheetModel.source.itemId,
                   GeneratorRootModel.isAssistantModelAvailable else {
                 generatorController = nil

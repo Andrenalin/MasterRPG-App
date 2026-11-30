@@ -86,6 +86,13 @@ final class TimedMessageList {
         scheduleExpiration()
     }
 
+    /// Removes every message at once, for a new capture. See CODE_AUDIT_31 §5.41.
+    func removeAll() {
+        expirationTask?.cancel()
+        expirationTask = nil
+        messages = []
+    }
+
     /// Removes the message with the given string.
     /// - Parameter msg: A string to display for the message
     func remove(_ msg: String) {

@@ -197,9 +197,12 @@ struct GameRootViewer: View {
             : playerController.gameModel.gameUpdateType
     }
 
+    /// Not on the external display: nobody can tap them there, and the audience saw the GM's
+    /// Close / Show on Map buttons. See CODE_AUDIT_31 §5.48.
     private var showsMapItemControls: Bool {
         let mapPhoto = playerController.gameModel.mapPhoto
-        return mapPhoto.mode == .fullScreen
+        return contentType != .externalPlayer
+            && mapPhoto.mode == .fullScreen
             && mapPhoto.presentation?.module == playerController.gameModel.gameUpdateType
     }
     

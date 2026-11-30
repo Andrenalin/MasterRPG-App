@@ -106,7 +106,7 @@ extension EditController {
 
     @MainActor func reset(addValue: Double, itemId: UUID, forceSave: Bool) {
         // `Int(_:)` traps on NaN, infinity and out-of-range values. See CODE_AUDIT_29 §5.22.
-        saveField(itemId: itemId, \.addDiceEvery, to: addValue.saturatingInt, message: String(localized: "Changed add dice value", bundle: .module), forceSave: forceSave)
+        saveField(itemId: itemId, \.addDiceEvery, to: DiceModel.boundedDiceEvery(addValue.saturatingInt), message: String(localized: "Changed add dice value", bundle: .module), forceSave: forceSave)
     }
 
     @MainActor func reset(compareValue: Double, itemId: UUID, forceSave: Bool) {

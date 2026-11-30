@@ -62,6 +62,9 @@ extension TableGenerationController {
     /// down beyond clearing the reference, since it never touched Core Data.
     @MainActor
     func discardOutcomeSession(model: TableGenerationModel) {
+        // The text edited for the previous selection goes with its session: the preview kept
+        // showing it after the selection changed. See CODE_AUDIT_31 §5.55.
+        model.editedOutcome = nil
         guard model.outcomeEditingSession != nil else { return }
         model.outcomeEditingSession = nil
         model.isEditingOutcomeSheet = false

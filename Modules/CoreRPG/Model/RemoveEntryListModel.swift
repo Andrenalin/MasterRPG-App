@@ -23,6 +23,16 @@ public final class RemoveEntryListModel {
         presentation += 1
         removeItems = items
     }
+
+    /// Publishes the link tree that `scan` builds for `items`, unless the scan was cancelled or
+    /// the panel moved on to other items meanwhile. A cancelled scan still finished and wrote the
+    /// old tree, so the next deletion could show it and skip its own "linked by" warning.
+    /// See CODE_AUDIT_31 §3.5.
+    func updateLinkTree(for items: [ItemRowModel], scan: @MainActor () async -> [RemoveLinkTreeModel]) async {
+        let tree = await scan()
+        guard !Task.isCancelled, items == removeItems else { return }
+        linkTree = tree
+    }
 }
 
 struct RemoveLinkTreeModel: Identifiable {

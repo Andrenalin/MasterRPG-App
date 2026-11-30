@@ -131,31 +131,13 @@ extension SpaceViewer {
         hasLoaded = true
     }
 
-    /// Makes the whole loaded hierarchy one hit-testable, draggable unit: the interaction components
-    /// go on the root entity (not on one sub-mesh found by walking the first-child chain, which
-    /// left multi-part models and single-entity models without any), and collision shapes are
-    /// generated recursively.
-    @MainActor
-    func configureInteraction(of loadedEntity: Entity, in content: some RealityViewContentProtocol) {
 #if os(visionOS)
-        // `ManipulationComponent` (visionOS 26+) is Apple's own built-in
-        // drag/rotate/scale component: no SwiftUI `.gesture()` is
-        // wired up anywhere for it (see `SpaceViewerPlatformRealityView`). It sets
-        // its own InputTargetComponent/CollisionComponent/HoverEffectComponent,
-        // generating the collision shape from the entity's bounding box as
-        // a placeholder until the more accurate recursive shape below lands.
-        ManipulationComponent.configureEntity(
-            loadedEntity,
-            hoverEffect: .shader(.default),
-            allowedInputTypes: [.direct, .indirect]
-        )
-        // Default `releaseBehavior` is `.reset` — it animates the object
-        // back to its pose *at the moment `configureEntity` ran* the
-        // instant someone lets go, which is exactly the "snaps back"
-        // symptom. `.stay` leaves it wherever the gesture ended, matching
-        // Apple's own "Manipulate with solid collisions" sample.
-        loadedEntity.components[ManipulationComponent.self]?.releaseBehavior = .stay
-
+    /// Subscribes to the entity's `ManipulationEvents`. Split out of `configureInteraction` so an
+    /// entity adopted from a window (`adopt(_:into:)`) reports manipulation too: without it
+    /// `isManipulating` stayed false, peers saw 300 ms jumps, nothing was flushed on release and
+    /// the self-echo pulled the object back. See CODE_AUDIT_31 §5.40.
+    @MainActor
+    func subscribeToManipulation(of loadedEntity: Entity, in content: some RealityViewContentProtocol) {
         // Watch `ManipulationComponent`'s own event stream (not a second
         // gesture — see the "drag is gone" history on `moveToImmersiveSpace`)
         // for two different purposes depending on which instance this is.
@@ -203,6 +185,35 @@ extension SpaceViewer {
                 relay.ended?(event.entity)
             }
         }
+    }
+#endif
+
+    /// Makes the whole loaded hierarchy one hit-testable, draggable unit: the interaction components
+    /// go on the root entity (not on one sub-mesh found by walking the first-child chain, which
+    /// left multi-part models and single-entity models without any), and collision shapes are
+    /// generated recursively.
+    @MainActor
+    func configureInteraction(of loadedEntity: Entity, in content: some RealityViewContentProtocol) {
+#if os(visionOS)
+        // `ManipulationComponent` (visionOS 26+) is Apple's own built-in
+        // drag/rotate/scale component: no SwiftUI `.gesture()` is
+        // wired up anywhere for it (see `SpaceViewerPlatformRealityView`). It sets
+        // its own InputTargetComponent/CollisionComponent/HoverEffectComponent,
+        // generating the collision shape from the entity's bounding box as
+        // a placeholder until the more accurate recursive shape below lands.
+        ManipulationComponent.configureEntity(
+            loadedEntity,
+            hoverEffect: .shader(.default),
+            allowedInputTypes: [.direct, .indirect]
+        )
+        // Default `releaseBehavior` is `.reset` — it animates the object
+        // back to its pose *at the moment `configureEntity` ran* the
+        // instant someone lets go, which is exactly the "snaps back"
+        // symptom. `.stay` leaves it wherever the gesture ended, matching
+        // Apple's own "Manipulate with solid collisions" sample.
+        loadedEntity.components[ManipulationComponent.self]?.releaseBehavior = .stay
+
+        subscribeToManipulation(of: loadedEntity, in: content)
 #else
         // No SwiftUI `.gesture()` is wired up for this platform either — see the `#else`
         // branch of `SpaceViewerPlatformRealityView`, which drives whole-scene orbit/zoom via
@@ -386,25 +397,16 @@ extension SpaceViewer {
             yaw += yawDelta
             pitch += pitchDelta
         }
-#if os(visionOS)
-        // `ManipulationComponent` now owns rotation (see `loadEntity`), so
-        // this accessibility action — unlike gesture-driven rotation — has to
-        // set the transform directly instead of going through a per-frame
-        // yaw/pitch-derived `update:` closure (removed along with `dragRotation`).
-        // Same formula that closure used to apply every frame, just now
-        // computed on demand from the just-updated yaw/pitch state.
-        objectEntity?.transform.rotation = simd_quatf(angle: pitch, axis: .left)
-            * simd_quatf(angle: yaw, axis: .upward)
-#else
-        // Elsewhere the camera orbits and nothing derives the entity's rotation from yaw/pitch, so
-        // the accessibility action turns the entity by the same delta, about the world axes.
+        // By the delta, about the world axes, on every platform. visionOS set an absolute rotation
+        // from `yaw`/`pitch`, which start at a made-up 90° yaw and know nothing of a turn made with
+        // `ManipulationComponent`, so the first action jumped the object. See CODE_AUDIT_31 §5.54.
+        // Elsewhere the camera orbits and nothing derives the entity's rotation from yaw/pitch.
         // See CODE_AUDIT_26 §8.34.
         if let objectEntity {
             objectEntity.transform.rotation = simd_quatf(angle: pitchDelta, axis: .left)
                 * simd_quatf(angle: yawDelta, axis: .upward)
                 * objectEntity.transform.rotation
         }
-#endif
     }
 
     func moveObject(x: Float = 0, y: Float = 0, z: Float = 0) {

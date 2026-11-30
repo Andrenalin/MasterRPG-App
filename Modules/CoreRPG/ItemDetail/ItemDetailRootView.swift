@@ -217,6 +217,9 @@ private extension ItemDetailRootView {
 
     func handleModelUrlChange(oldValue: URL?) {
         guard oldValue == nil, itemIdHasUrl != selectedModel.id else { return }
+        // Once per selected item: the item's first file opens the header editor, an undo/redo or
+        // sync that sets the url again later does not. See CODE_AUDIT_31 §5.45.
+        itemIdHasUrl = selectedModel.id
         openEditingSheet()
     }
 

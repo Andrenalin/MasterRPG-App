@@ -9,15 +9,17 @@ import SwiftUI
 public struct DiceDropSelectionEditor: View {
     /// - Parameter setDice: stores the chosen dice; the editor persists also during a game, so
     ///   callers pass their setter with `forceSave: true`.
-    public init(diceRoot: DiceRootModel, selection: ItemSelectionModel, diceId: UUID?, setDice: @escaping @MainActor (UUID?) -> Void) {
+    public init(diceRoot: DiceRootModel, diceId: UUID?, setDice: @escaping @MainActor (UUID?) -> Void) {
         self.diceRoot = diceRoot
-        self.selection = selection
         self.diceId = diceId
         self.setDice = setDice
     }
 
     let diceRoot: DiceRootModel
-    let selection: ItemSelectionModel
+    /// Each editor's own selection. One selection on the module's edit model was shared by every
+    /// open editor: opening B's editor reset it, and A's editor saved B's dice into A.
+    /// See CODE_AUDIT_31 §5.35 (the photo editor's twin: CODE_AUDIT_30 §5.33).
+    @State private var selection = ItemSelectionModel()
     let diceId: UUID?
     let setDice: @MainActor (UUID?) -> Void
 

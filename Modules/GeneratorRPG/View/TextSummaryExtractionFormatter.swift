@@ -32,7 +32,7 @@ public enum TextSummaryExtractionFormatter {
 
     /// A character sheet for `CharacterSummaryAnalyzer`: the values with their markdown links
     /// reduced to the labels (values are mostly formulas over other values, and the link URLs
-    /// would only use up the model's input), then the portrait photo's description and tags.
+    /// would only use up the model's input), after the portrait photo's description and tags.
     /// Used by the Character extraction screen and the batch, and by the evaluation.
     public static func formatCharacter(
         title: String,
@@ -47,7 +47,10 @@ public enum TextSummaryExtractionFormatter {
             entries: entries,
             photoLabel: "Portrait",
             photoDescription: portraitDescription,
-            photoTags: portraitTags
+            photoTags: portraitTags,
+            // First, like the map's photo: the analyzer cuts a long sheet, and the portrait lines
+            // after the values were what it cut. See CODE_AUDIT_31 §5.50.
+            photoFirst: true
         )
     }
 

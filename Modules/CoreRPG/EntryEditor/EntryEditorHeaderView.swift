@@ -94,6 +94,9 @@ struct EntryEditorHeaderView<LinkType: LinkDataTransferable>: View {
             // running — unlike in-game quick-edit surfaces, which stay memory-only.
             forceSave: true
         )
+        // The typing is stored now; the entry with the links added must replace it.
+        // See CODE_AUDIT_31 §5.12.
+        editModel.markSaved()
 
         items.forEach { link in
             editController.add(

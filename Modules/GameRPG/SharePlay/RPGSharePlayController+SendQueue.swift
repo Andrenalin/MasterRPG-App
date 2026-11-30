@@ -86,6 +86,13 @@ extension RPGSharePlayController {
         let now = ContinuousClock().now
         while let ready = deferredDeliveryQueue.firstReady(at: now) {
             let delivery = ready.entry
+            // A newer update of the same entity went out during the back-off: resending this one
+            // would apply the older state after it (CODE_AUDIT_31 §3.2).
+            if stateSupersession.isSuperseded(delivery.model, participantId: delivery.participantId) {
+                Logger.sharePlay.debug("Deferred retry dropped: message \(delivery.model.counter, privacy: .public) was superseded during its back-off")
+                deferredDeliveryQueue.remove(ready.token)
+                continue
+            }
             guard enqueueChunkedSend(
                 delivery.model,
                 sessionId: delivery.sessionId,

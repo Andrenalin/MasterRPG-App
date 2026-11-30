@@ -27,17 +27,20 @@ struct MapSummaryAnalyzer: Sendable {
         let truncated = FoundationModelInputLimiter.limitedText(mapText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-        let session = LanguageModelSession(instructions: activeInstructions)
-        session.prewarm()
-
-        let stream = session.streamResponse(
-            to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
-            generating: MapSummaryGeneration.self
-        )
-
         var latestContent: MapSummaryGeneration.PartiallyGenerated?
 
-        try await AnalyzerRunner.run(subject: .map) {
+        // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
+        // See CODE_AUDIT_31 §5.50.
+        try await AnalyzerRunner.run(subject: .map, retriesGuardrailOnce: true) {
+            latestContent = nil
+            let session = LanguageModelSession(instructions: activeInstructions)
+            session.prewarm()
+
+            let stream = session.streamResponse(
+                to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
+                generating: MapSummaryGeneration.self
+            )
+
             for try await snapshot in stream {
                 let content = snapshot.content
                 latestContent = content

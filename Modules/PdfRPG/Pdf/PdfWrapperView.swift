@@ -183,6 +183,9 @@ struct PdfWrapperView: CustomViewRepresentable {
             let pdfView = pdfView
             let searchModel = parent.searchModel
             Task { @MainActor [searchModel] in
+                // The search has ended even when its view was rebuilt meanwhile: the spinner
+                // stayed on for good. See CODE_AUDIT_31 §3.6.
+                defer { searchModel.isSearching = false }
                 guard let pdfView else { return }
                 let matches = handoff.selections
                 for match in matches {
@@ -213,7 +216,6 @@ struct PdfWrapperView: CustomViewRepresentable {
                         pdfView.highlightedSelections = updatedMatches
                     }
                 }
-                searchModel.isSearching = false
             }
         }
     }

@@ -40,6 +40,33 @@ struct ItemReconciliationRaceTests {
         #expect(root.itemController.itemDataModel.items.contains(keptId))
     }
 
+    /// CODE_AUDIT_31 §5.46: a kept local item was appended, so `items` was no longer sorted by
+    /// name and the binary-search insert put later items in the wrong place.
+    @Test("An item added while the reconciliation awaits is listed in name order")
+    func itemAddedDuringReconciliationIsSorted() async throws {
+        let store = try InMemoryStore(bundles: [CoreRPG.Resources.bundle, PhotoRPG.Resources.bundle])
+        let root = PhotoRootModel.persistentTestRoot(context: store.context)
+        let keptId = await root.itemController.addNew(type: .item)
+        root.editController.reset(name: "Zebra", itemId: keptId, forceSave: false)
+        await root.itemController.save()
+        let stored = try #require(root.itemController.itemSync(for: keptId, noGame: true))
+
+        let gate = ReconciliationGate()
+        let base = try #require(root.itemController.itemDataModel.dataController)
+        root.itemController.itemDataModel.dataController = GatedPersistence(base: base, gate: gate)
+
+        let reconcile = Task { @MainActor in
+            await root.itemController.updates([stored])
+        }
+        await gate.waitUntilEntered()
+        let lateId = UUID()
+        root.itemController.resetModel(with: PhotoModel(id: lateId, name: "Aardvark"))
+        await gate.open()
+        await reconcile.value
+
+        #expect(root.itemController.itemDataModel.items == [lateId, keptId])
+    }
+
     @Test("An item that is gone from the store and was never inserted locally is removed")
     func missingItemIsRemoved() async throws {
         let store = try InMemoryStore(bundles: [CoreRPG.Resources.bundle, PhotoRPG.Resources.bundle])

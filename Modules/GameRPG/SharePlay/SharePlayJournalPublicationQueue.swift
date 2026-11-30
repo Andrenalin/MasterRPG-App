@@ -209,6 +209,23 @@ where Attachment.ID == UUID {
     }
 #endif
 
+    /// Makes an add that returned after its timeout, and that the ledger kept, the slot's current
+    /// attachment, and removes the one it replaces. Recorded only in the ledger, it was never
+    /// removed: the next publication replaced the attachment before it, and every later joiner
+    /// downloaded the late one (up to 100 MB) first. See CODE_AUDIT_31 §5.18.
+    func adopt(
+        _ attachment: Attachment,
+        for module: SharePlayJournalSlot,
+        priority: TaskPriority? = nil,
+        remove: @escaping @MainActor (Attachment) async -> Bool
+    ) {
+        guard let previous = currentAttachments.updateValue(attachment, forKey: module),
+              previous.id != attachment.id else { return }
+        // `finishCleanup` releases one reservation per cleanup.
+        cleanupReservationCount += 1
+        scheduleCleanup(previous, priority: priority, remove: remove)
+    }
+
     func cancelAll() {
         generation &+= 1
         publicationWorkers.values.forEach { $0.task.cancel() }

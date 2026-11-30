@@ -118,11 +118,10 @@ extension MapEditorSession {
             focusId = nil
             workingCopy = nil
             clearSelections()
+            // Placed like `resetPlayerAndPins`. See CODE_AUDIT_31 §5.21.
+            pins.mapPins = MapPinPlacement.displayPins(map.mapPins, in: map, pinScale: map.pinScale)
             if mapMode == .edit {
-                pins.mapPins = map.mapPins
                 history.reset(to: MapEditorSnapshot(map: map, activeEntryId: nil))
-            } else {
-                pins.mapPins = map.mapPins
             }
             pins.pointer = map.pointer
             rooms.reset(

@@ -70,7 +70,9 @@ extension ExportController: ExportModelBacked {
                 if let valueId = entry.valueId {
                     childIds.append(valueId)
                 }
-                if let diceId = entry.diceId {
+                // Validated like the item's own dice: a deleted dice was exported as a dangling
+                // id. See CODE_AUDIT_31 §5.51.
+                if let diceId = entry.diceId, diceRoot.linkControllable.validateLink(itemId: diceId) {
                     diceIds.insert(diceId)
                 }
             }

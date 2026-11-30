@@ -66,7 +66,10 @@ public final class ExternalImportReviewSession {
                 statuses[Self.key(for: item)] = .new
                 continue
             }
-            let merged = await controller.merge(with: item.model, forceMerge: true)
+            // Against the library copy, which `existing` comes from too: during a game the plain
+            // merge used the game copy and showed items equal to the library as changed.
+            // See CODE_AUDIT_31 §5.3.
+            let merged = controller.mergeSync(with: item.model, forceMerge: true, noGame: true)
             statuses[Self.key(for: item)] = merged == nil && item.attachment == nil
                 ? .unchanged
                 : .changed
@@ -161,7 +164,9 @@ public final class ExternalImportReviewSession {
 
                 case .merge:
                     let importedCopy = try copyModel(item.model, for: item)
-                    if let merged = await itemController.merge(with: importedCopy, forceMerge: true) {
+                    // The library copy: merging the game copy wrote the session's state into the
+                    // library. See CODE_AUDIT_31 §5.3.
+                    if let merged = itemController.mergeSync(with: importedCopy, forceMerge: true, noGame: true) {
                         candidate = try copyModel(merged, for: item)
                     } else if item.attachment != nil, let existing {
                         // A model can compare equal while its separately staged

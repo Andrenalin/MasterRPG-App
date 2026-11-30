@@ -10,7 +10,8 @@ import Foundation
 public enum FolderEntryMerge {
     /// - Parameter childId: the member an entry points at. When given, a member listed by
     ///   two entries with different ids (Photo, Audio and Space mint a new entry id on every
-    ///   move) is kept once — the first in the deterministic order. See CODE_AUDIT_Folder §5.18.
+    ///   move) is kept once — the entry with the smallest id, like `deduplicated`.
+    ///   See CODE_AUDIT_Folder §5.18, CODE_AUDIT_31 §5.46.
     public static func merged<Entry>(
         local: [Entry],
         remote: [Entry],
@@ -41,8 +42,10 @@ public enum FolderEntryMerge {
             return lhsName.compare(rhsName, options: [.literal]) == .orderedAscending
         }
         guard let childId else { return sorted }
-        var seenChildren: Set<UUID> = []
-        return sorted.filter { seenChildren.insert(childId($0)).inserted }
+        // The survivor `deduplicated` keeps (smallest id), not the first by name: with two
+        // entries of one member under different names, the merge and the repair kept different
+        // ones and removed each other's survivor. See CODE_AUDIT_31 §5.46.
+        return deduplicated(sorted, id: id, childId: childId) ?? sorted
     }
 }
 

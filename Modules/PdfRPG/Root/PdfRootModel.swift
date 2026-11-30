@@ -4,12 +4,6 @@ import CoreRPG
 import CoreData
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
-
 @MainActor @Observable
 public final class PdfRootModel {
     @MainActor
@@ -103,7 +97,11 @@ public final class PdfRootModel {
         )
         editorLinkModel.rootManager = rootManager
 
+        // Both dropped first, like Weather: a call without a context kept the old sync
+        // controller. See CODE_AUDIT_31 §5.55 (CODE_AUDIT_26 §5.133).
         syncTask?.cancel()
+        syncTask = nil
+        syncDataController = nil
         if let dataControllable = itemController.itemDataModel.dataController, let context {
             let controller = EntitySyncDataController(context: context, dataControllable: dataControllable, itemController: itemController, entity: RPGPdf.entity())
             syncDataController = controller

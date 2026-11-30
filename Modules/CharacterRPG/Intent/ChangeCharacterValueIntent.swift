@@ -131,6 +131,9 @@ struct ChangeCharacterValueIntent: AppIntent {
             edit.updateValue(itemId: value.itemId, entryId: value.entryId, number: CharacterValueChange.storableNumber(wanted))
         }
         let after = currentValue()
+        // Flushed like every other writing intent: a background intent can be suspended before
+        // the queued store write, and a failed save was reported as a success. See CODE_AUDIT_31 §5.33.
+        try await root.itemController.saveForIntent()
 
         // A player's change goes to the master, as `SheetEntryInlineEditorRowView` sends it.
         if IntentGameContext.gameModus() == .player,

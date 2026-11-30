@@ -12,7 +12,7 @@ struct DiceDropSection: View {
     var body: some View {
         let editController = root.editController
         let itemId = model.id
-        DiceDropSelectionEditor(diceRoot: root.diceRoot, selection: editController.adventureEditModel.selectionDice, diceId: model.diceId) { diceId in
+        DiceDropSelectionEditor(diceRoot: root.diceRoot, diceId: model.diceId) { diceId in
             // The editor persists also during a game.
             editController.add(diceId: diceId, itemId: itemId, forceSave: true)
         }

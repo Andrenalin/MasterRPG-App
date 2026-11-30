@@ -7,7 +7,7 @@ extension SheetRootModel {
 
     public func removeEntry(entryModel: SheetModel, from parentModel: SheetModel) {
         if entryModel.isGeneratedAnswer {
-            sheetModel.aiGeneratedEntries.removeAll { $0 === entryModel }
+            retireAIDraft(entryModel)
             return
         }
         guard entryDataEditable(for: entryModel.source)?.removeEntry(source: entryModel.source, forceSave: persistsEdits) == true else { return }
@@ -132,9 +132,11 @@ extension SheetRootModel {
         return nil
     }
 
+    /// Scrolls this sheet. The module editor's root already shares the module's editor model; a
+    /// game or viewer sheet has its own. Writing the module's model scrolled a visible editor to the
+    /// viewer's entry, and the viewer itself never scrolled. See CODE_AUDIT_31 §5.13.
     public func setScrollEntryId(source: ItemRowModel, entryId: UUID?) {
-        guard let editController = editControllable(for: source) else { return }
-        editController.editorModel.sheetEditorModel.scrollEntryId = entryId
+        editorModel.scrollEntryId = entryId
     }
 
     private func addNewEntry(to source: ItemRowModel) -> UUID? {

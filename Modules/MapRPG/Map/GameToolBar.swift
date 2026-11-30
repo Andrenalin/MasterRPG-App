@@ -415,6 +415,9 @@ private struct GameToolBarReshareButtonView<Session: GameToolBarSession>: View {
             guard let mapId = model.currentMapId else { return }
             let root = root
             let networkActions = networkActions
+            // The content update carries the structure: the map is shared now. Left marked, the
+            // next room edit sent the content again. See CODE_AUDIT_31 §5.49.
+            root.rootModel.mapsWithUnsharedStructure.remove(mapId)
             root.rootModel.enqueueMapContentSend {
                 let update = await root.gameController.networkMapContentUpdate(for: mapId)
                 networkActions?.game(update, .generic, nil)

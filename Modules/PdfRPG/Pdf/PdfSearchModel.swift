@@ -65,6 +65,17 @@ final class PdfSearchModel: Sendable {
         searchRequest &+= 1
     }
 
+    /// Another document is shown: its search starts empty. The viewer kept the previous
+    /// document's term, matches and position. See CODE_AUDIT_31 §5.53.
+    func switchDocument(to id: UUID) {
+        guard id != pdfId else { return }
+        endSearch()
+        displaySearchText = ""
+        searchText = ""
+        pdfSearching = false
+        selectedEntry = nil
+    }
+
     /// Ends the search: drops the matches, resets the position and removes the highlights from
     /// the shown page. See CODE_AUDIT_26 §5.119.
     func endSearch() {

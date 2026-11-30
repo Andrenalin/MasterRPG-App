@@ -74,21 +74,12 @@ extension GameTableModel {
         cachedDragPawn = nil
         defer { syncPawnsWithMapPins() }
         guard canMovePin(pinId), let mapId = currentMapId,
-              let mapImage = currentMapImage,
               let mapModel = currentMapModel(),
-              let coordinateSize = MapTableProjection.canvasSize(
-                  map: mapModel,
-                  image: mapImage,
+              let projection = MapTableProjection.make(
+                  mapModel: mapModel,
+                  mapImage: currentMapImage,
                   degrees: currentMapDegrees
               ) else { return }
-        let projection = MapTableProjection(
-            imageSize: coordinateSize,
-            planeAspectRatio: MapTableProjection.planeAspectRatio(
-                photoSize: mapImage.size,
-                degrees: currentMapDegrees,
-                canvasSize: coordinateSize
-            )
-        )
         let location = projection.mapLocation(
             for: SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
         )
@@ -122,21 +113,12 @@ extension GameTableModel {
     @discardableResult
     func dropPins(_ items: [ItemRowModel], at position: SIMD3<Float>) -> Bool {
         guard isGameMaster, !items.isEmpty, let mapId = currentMapId,
-              let mapImage = currentMapImage,
               let mapModel = currentMapModel(),
-              let coordinateSize = MapTableProjection.canvasSize(
-                  map: mapModel,
-                  image: mapImage,
+              let projection = MapTableProjection.make(
+                  mapModel: mapModel,
+                  mapImage: currentMapImage,
                   degrees: currentMapDegrees
               ) else { return false }
-        let projection = MapTableProjection(
-            imageSize: coordinateSize,
-            planeAspectRatio: MapTableProjection.planeAspectRatio(
-                photoSize: mapImage.size,
-                degrees: currentMapDegrees,
-                canvasSize: coordinateSize
-            )
-        )
         let location = projection.mapLocation(
             for: SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
         )

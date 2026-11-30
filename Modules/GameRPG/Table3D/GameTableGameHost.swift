@@ -62,9 +62,13 @@ private struct GameTableGameHostModifier: ViewModifier {
             }
             // Follows the presented photo, not the photo module's `currentItemId`: only a
             // show-photo event sets it, so a photo a map merely stored never opens the viewer.
-            .onChange(of: root.photoRoot.photoGameControllable.presentedPhotoId) { _, photoId in
-                guard let photoId else { return }
-                root.photoRoot.imagePresentationModel.selectedItemId = photoId
+            // Keyed on the presentation count: showing the same photo again reopens a closed
+            // viewer and reloads a replaced file. See CODE_AUDIT_31 §5.38.
+            .onChange(of: root.photoRoot.photoGameControllable.photoPresentationCount) {
+                guard let photoId = root.photoRoot.photoGameControllable.presentedPhotoId else { return }
+                let imageModel = root.photoRoot.imagePresentationModel
+                imageModel.selectedItemId = photoId
+                imageModel.loadGeneration &+= 1
                 scenesManager.openWindow(SceneId.imageSpaceViewer)
             }
             // A photo over the map that goes full screen: the presented photo may be the same as

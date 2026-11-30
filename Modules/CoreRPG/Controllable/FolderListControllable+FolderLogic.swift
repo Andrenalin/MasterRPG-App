@@ -30,6 +30,9 @@ extension FolderListControllable {
         guard let parentId = item.parentId, let parentItem = listModel.cacheListModels[parentId] else { return }
         parentItem.isOpen.toggle()
         parentItem.lastIsOpen = parentItem.isOpen  // Mirror user's explicit choice
+        // Like `toggle(item:)`: a search must not reopen a folder the user just closed.
+        // See CODE_AUDIT_31 §5.44.
+        parentItem.wasExplicitlyClosed = !parentItem.isOpen
         resetFilter()
     }
 
@@ -42,8 +45,9 @@ extension FolderListControllable {
 
     /// Opens the selected item if it is a closed folder.
     func openSelectedFolder() {
-        guard let itemId = listModel.selectedItemId else { return }
-        openFolder(itemId: itemId)
+        // The selected row, not the first row showing its item. See CODE_AUDIT_31 §5.44.
+        guard let rowId = listModel.selected else { return }
+        openFolder(itemId: rowId)
     }
 
     /// Toggles the selected folder without changing list-column focus.
@@ -94,8 +98,10 @@ extension FolderListControllable {
     }
 
     /// Opens `itemId` if it is a closed folder that can be expanded or was explicitly closed.
+    /// `itemId` may be a row id: a nested folder row's id is its entry id, which the item-id
+    /// lookup never found, so → did nothing there. See CODE_AUDIT_31 §5.44.
     func openFolder(itemId: UUID) {
-        guard let item = listModel.row(itemId: itemId),
+        guard let item = folderItem(itemId: itemId),
               (item.canOpen || item.wasExplicitlyClosed) && !item.isOpen else { return }
         toggleFolder(item: item)
     }
@@ -117,8 +123,7 @@ extension FolderListControllable {
 
     /// Returns true if `itemId` is a closed item that can be expanded or was explicitly closed.
     func canOpenFolder(itemId: UUID?) -> Bool {
-        guard let itemId,
-              let item = listModel.row(itemId: itemId) else { return false }
+        guard let item = folderItem(itemId: itemId) else { return false }
         return (item.canOpen || item.wasExplicitlyClosed) && !item.isOpen
     }
 

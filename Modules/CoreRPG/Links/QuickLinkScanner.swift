@@ -26,13 +26,21 @@ public enum QuickLinkScanner {
         candidates(tableId: table.id, module: type(of: table).typeId, entries: table.entries.map { (id: $0.id, name: $0.name) })
     }
 
+    /// A name that is only a roll range ("7", "5-10"). `TableRollRange.selectorRange` also
+    /// matches a name that starts with a number, so "2 Wolves" was never linked.
+    /// See CODE_AUDIT_31 §5.47.
+    static func isRollRangeOnly(_ name: String) -> Bool {
+        TableRollRange.selectorRange(for: name) != nil
+            && name.allSatisfy { ($0.isASCII && $0.isNumber) || $0.isWhitespace || $0 == "-" || $0 == "–" || $0 == "—" }
+    }
+
     public static func candidates(tableId: UUID, module: NetworkModules, entries: [(id: UUID, name: String)]) -> [LinkEntryModel] {
         var seen = Set<String>()
         return entries.compactMap { entry in
             let name = entry.name.withoutLink().trimmingCharacters(in: CharacterSet(charactersIn: "* ").union(.whitespacesAndNewlines))
             guard name.count >= minimumNameLength,
                   !name.contains(where: { $0 == "[" || $0 == "]" }),
-                  TableRollRange.selectorRange(for: name) == nil,
+                  !isRollRangeOnly(name),
                   seen.insert(name.lowercased()).inserted else { return nil }
             return LinkEntryModel(
                 reference: name,

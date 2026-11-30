@@ -11,15 +11,9 @@ enum SingleReviewKind {
     case link
 }
 
-extension SingleReviewKind: Equatable {
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-        case (.text, .text), (.binary, .binary), (.sublist, .sublist), (.link, .link): true
-        case (.picker(let a), .picker(let b)): a == b
-        default: false
-        }
-    }
-}
+// Synthesized: the hand-written `==` left out `.tags`, so `.tags == .tags` was false.
+// See CODE_AUDIT_31 §5.45.
+extension SingleReviewKind: Equatable {}
 
 enum SingleReviewDecision: String, CaseIterable, Identifiable {
     case merge = "Merge"

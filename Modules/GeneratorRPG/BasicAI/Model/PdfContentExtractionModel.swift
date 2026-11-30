@@ -56,6 +56,9 @@ final class PdfContentExtractionModel {
                 lastError = String(localized: "Pages that could not be analysed: \(pages)", bundle: .module)
             }
             return blocks
+        } catch where error is CancellationError || Task.isCancelled {
+            // A cancelled analysis is no error. See CODE_AUDIT_31 §5.50.
+            return []
         } catch {
             lastError = error.localizedDescription
             return []

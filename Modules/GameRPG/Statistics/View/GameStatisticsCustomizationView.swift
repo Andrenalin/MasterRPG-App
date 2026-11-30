@@ -51,7 +51,7 @@ struct GameStatisticsCustomizationView: View {
             Section {
 #if !os(tvOS)
                 ShareLink(
-                    item: GameStatisticsExportController().text(from: model.summary),
+                    item: GameStatisticsExportController().text(from: model.summary, dateRange: model.configuration.dateRange),
                     subject: Text("MasterRPG Game Statistics", bundle: .module),
                     message: Text("A summary of game activity collected during games.", bundle: .module)
                 ) {

@@ -443,7 +443,9 @@ extension AudioController: RemoteCommandHandler {
             case .pause:
                 pause()
             case .play:
-                play()
+                // Through `toggle()` like the in-app button: after the playlist ended, a bare
+                // `play()` on the finished item did nothing. See CODE_AUDIT_31 §5.36.
+                if !model.isPlaying { toggle() }
             case .nextTrack:
                 skip(offsetBy: 1)
             case .previousTrack:

@@ -43,7 +43,11 @@ struct SheetEntryEditButton: View {
             }
         }
         .borderLessTVButtonStyle()
-        .keyboardShortcutAll("e", modifiers: .shift)
+        // Only the menu buttons (menu bar command, context menu) carry the shortcut: on every
+        // row's inline icon button it was registered once per visible row. See CODE_AUDIT_31 §5.45.
+        .applyIf(!onlyIcon) {
+            $0.keyboardShortcutAll("e", modifiers: .shift)
+        }
     }
 
     private var isEditing: Bool {

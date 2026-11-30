@@ -203,6 +203,42 @@ struct FoundryLevelDBWriteAheadLogReaderTests {
     }
 }
 
+/// Uses the private `WALFixture` of this file.
+@Suite("Code audit 31: Foundry LevelDB")
+struct CodeAudit31FoundryLevelDBTests {
+    /// §5.5: committed or zipped packs often leave out `*.log` (a common `.gitignore` entry). The
+    /// MANIFEST still names the log; the import failed as a whole instead of reading the tables.
+    @Test("A pack whose live write-ahead log is missing reads its tables")
+    func missingLiveLogReadsTables() async throws {
+        let root = URL.temporaryDirectory.appending(
+            path: "CodeAudit31MissingLog-\(UUID())",
+            directoryHint: .isDirectory
+        )
+        let pack = root.appending(path: "packs/items", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: pack, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data(WALFixture.systemManifest.utf8).write(to: root.appending(path: "system.json"))
+        let table = FoundryLevelDBFixture.table(records: [
+            FoundryLevelDBRecord(
+                key: "!items!alpha",
+                sequence: 5,
+                operation: .value,
+                value: Data(#"{"_id":"alpha","name":"Alpha","type":"loot"}"#.utf8)
+            ),
+        ])
+        try table.write(to: pack.appending(path: "000003.ldb"))
+        try Data("MANIFEST-000002\n".utf8).write(to: pack.appending(path: "CURRENT"))
+        let manifest = WALFixture.log(logicalRecords: [
+            WALFixture.manifestEdit(activeTable: 3, logNumber: 6, lastSequence: 5),
+        ])
+        try manifest.write(to: pack.appending(path: "MANIFEST-000002"))
+
+        let package = try await FoundryVTTImportReader().read(from: root)
+
+        #expect(package.documents.map(\.documentId) == ["alpha"])
+    }
+}
+
 private enum WALFixtureOperation {
     case put(String, Data)
     case delete(String)

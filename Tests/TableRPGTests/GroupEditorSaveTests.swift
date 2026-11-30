@@ -42,6 +42,30 @@ struct GroupEditorSaveTests {
         return Fixture(root: root, ids: ids)
     }
 
+    /// CODE_AUDIT_31 §5.44: whitespace is no name; it blanked every selected item.
+    @Test("A whitespace-only name changes nothing")
+    func whitespaceNameSavesNothing() async {
+        let fixture = await fixture([("Goblin", "Small", ["monster"]), ("Orc", "Large", ["cave"])])
+        let controller = fixture.controller
+        controller.model.name = "   "
+
+        controller.save()
+
+        #expect(fixture.table(0)?.name == "Goblin")
+        #expect(fixture.table(1)?.name == "Orc")
+    }
+
+    /// CODE_AUDIT_31 §5.44: copying an entry that is gone adds no empty entry.
+    @Test("Copying a missing entry adds nothing")
+    func copyingMissingEntryAddsNothing() async {
+        let fixture = await fixture([("Goblin", "Small", ["monster"])])
+
+        let copy = fixture.root.editController.copy(itemId: fixture.ids[0], entryId: UUID(), forceSave: false)
+
+        #expect(copy == nil)
+        #expect(fixture.table(0)?.entries.isEmpty == true)
+    }
+
     @Test("Saving with nothing typed changes nothing")
     func untouchedEditorSavesNothing() async {
         let fixture = await fixture([("Goblin", "Small", ["monster"]), ("Orc", "Large", ["cave"])])

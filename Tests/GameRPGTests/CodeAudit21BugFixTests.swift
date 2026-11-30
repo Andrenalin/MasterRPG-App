@@ -35,38 +35,40 @@ struct CodeAudit21BugFixTests {
         let model = PlayerControllerModel()
         model.reset(lostMaster: false)
         let start = ContinuousClock.now
+        let characterId = UUID()
         #expect(model.canSendCharacter)
 
         model.reset(sendPlayer: true)
-        #expect(!model.recordCharacterRejection(version: 7, now: start))
+        #expect(!model.recordCharacterRejection(characterId: characterId, version: 7, now: start))
         // Not sent again before the retry delay is over.
         #expect(!model.canSendCharacter)
         #expect(CharacterRejectionPolicy.retryDelay(afterRejection: 1) == .seconds(5))
         #expect(CharacterRejectionPolicy.retryDelay(afterRejection: 2) == .seconds(20))
 
-        #expect(!model.recordCharacterRejection(version: 7, now: start))
+        #expect(!model.recordCharacterRejection(characterId: characterId, version: 7, now: start))
         // The last allowed rejection is the one the player is told about, once.
-        #expect(model.recordCharacterRejection(version: 7, now: start))
-        #expect(!model.recordCharacterRejection(version: 7, now: start))
-        #expect(!model.mayAnnounceCharacter(version: 7, now: start))
+        #expect(model.recordCharacterRejection(characterId: characterId, version: 7, now: start))
+        #expect(!model.recordCharacterRejection(characterId: characterId, version: 7, now: start))
+        #expect(!model.mayAnnounceCharacter(characterId: characterId, version: 7, now: start))
 
         // An edited Character has a new version and gets new attempts.
-        #expect(model.mayAnnounceCharacter(version: 8, now: start))
+        #expect(model.mayAnnounceCharacter(characterId: characterId, version: 8, now: start))
         #expect(model.characterRejections == 0)
     }
 
     @Test("A new connection forgets earlier Character rejections")
     func lostConnectionResetsRejections() {
         let model = PlayerControllerModel()
+        let characterId = UUID()
         for _ in 0..<CharacterRejectionPolicy.maximumRejections {
-            _ = model.recordCharacterRejection(version: 1)
+            _ = model.recordCharacterRejection(characterId: characterId, version: 1)
         }
-        #expect(!model.mayAnnounceCharacter(version: 1))
+        #expect(!model.mayAnnounceCharacter(characterId: characterId, version: 1))
 
         model.resetForLostConnection(preservingSharePlayRebind: false)
 
         #expect(model.characterRejections == 0)
-        #expect(model.mayAnnounceCharacter(version: 1))
+        #expect(model.mayAnnounceCharacter(characterId: characterId, version: 1))
     }
 
     @Test("A note is a log row of its own with its text as the title")

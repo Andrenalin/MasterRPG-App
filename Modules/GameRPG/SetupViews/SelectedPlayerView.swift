@@ -75,8 +75,10 @@ struct SelectedPlayerView: View {
         }
         // Not `initial`: at mount the selection is still empty, and the initial run wrote that
         // over the character `.task` restores. See CODE_AUDIT_30 §5.45.
+        // The stored character changed (another window, an intent): it wins. Writing the old
+        // picker selection back overwrote it. See CODE_AUDIT_31 §5.48.
         .onChange(of: playerUUID) {
-            root.gameModel.selectedCharacter <=> selection.itemId
+            root.resetSelectedCharacter(uuidString: playerUUID)
         }
         .onChange(of: selection.itemId) {
             root.gameModel.selectedCharacter <=> selection.itemId

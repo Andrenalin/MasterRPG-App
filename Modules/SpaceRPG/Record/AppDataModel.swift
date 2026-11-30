@@ -401,6 +401,12 @@ final class AppDataModel: Identifiable {
         orbit = .orbit1
         orbitState = .initial
         isObjectFlipped = false
+        // The next scan starts without this one's flip choices and feedback: one "Can't flip"
+        // skipped the flip passes of every later scan until relaunch. See CODE_AUDIT_31 §5.41.
+        hasIndicatedObjectCannotBeFlipped = false
+        hasIndicatedFlipObjectAnyway = false
+        currentFeedback = []
+        messageList.removeAll()
         state = .ready
     }
 

@@ -156,6 +156,10 @@ extension RPGSharePlayController {
         let summary = entries.map { "\($0.metadata.counter) \($0.metadata.data.type.token)" }.joined(separator: ", ")
         Logger.sharePlay.debug("Journal: snapshot of \(attachments.count, privacy: .public) attachments: \(summary, privacy: .public)")
 
+        // The snapshot is the full current set: the debug list starts over with it, so removed
+        // publications leave it. It was never cleared. See CODE_AUDIT_31 §5.48.
+        gameModel?.metaDataAttachments = [:]
+
         // What this snapshot asks to load, in message order.
         var toLoad: [(attachment: GroupSessionJournal.Attachment, metadata: GameNetworkModel)] = []
         for entry in entries {

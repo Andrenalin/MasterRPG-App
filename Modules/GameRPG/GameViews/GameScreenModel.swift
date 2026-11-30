@@ -207,7 +207,11 @@ final class GameScreenModel {
     /// runs to the screen edge, the menu stops at the safe area and the chrome padding.
     var topMenuTrailingReservation: CGFloat {
         guard isInlineSidebarVisible, !isBottomSidebar else { return 0 }
-        return max(0, inlineSidebarWidth - chromeTrailingSafeAreaInset - Self.chromeHorizontalPadding)
+        // Only the primary panels report their width. The module list alone (an observer has
+        // nothing else) is as wide as `sideBarWidth`; without it the menu covered the list's
+        // first rows. See CODE_AUDIT_31 §5.19.
+        let width = inlineMainOverlayWidth == 0 && showSettingTab != .none ? sideBarWidth : inlineSidebarWidth
+        return max(0, width - chromeTrailingSafeAreaInset - Self.chromeHorizontalPadding)
     }
 
     func updateChromeSafeAreaInsets(top: CGFloat, trailing: CGFloat, bottom: CGFloat = 0) {

@@ -60,6 +60,10 @@ extension GameController: AudioGameStorable {
                 return
             }
         }
+        // This load's own replacement bumps the playlist generation once; a second bump is a newer
+        // playlist that took over (a game reveal, the shared-audio observation), not a failure.
+        // See CODE_AUDIT_31 §3.5.
+        let listGeneration = audioController.model.playListGeneration
         await loadPlaylist(
             id: id,
             list: list,
@@ -72,7 +76,9 @@ extension GameController: AudioGameStorable {
         // Nothing of the playlist could be loaded (an iCloud file that is offline, a failed copy),
         // and no pause or newer play took over: the caller, an intent among them, must not report
         // that it plays. See CODE_AUDIT_26 §5.100.
-        if audioController.model.playListRootId != id, audioController.model.playbackGeneration == generation {
+        if audioController.model.playListRootId != id,
+           audioController.model.playbackGeneration == generation,
+           audioController.model.playListGeneration - listGeneration <= 1 {
             throw AudioPlaybackUnavailableError()
         }
     }

@@ -21,8 +21,11 @@ import Foundation
         model.description = text.trimmingCharacters(in: .whitespacesAndNewlines)
         model.photoId = photoIds.first
 
-        let entry = AdventureEntryModel(id: UUID(), name: String(localized: "Photos", bundle: .module), content: photoLinks.joined(separator: ", "))
-        model.entries.append(entry)
+        // A text-only share has no photos: no empty "Photos" section. See CODE_AUDIT_31 §5.53.
+        if !photoLinks.isEmpty {
+            let entry = AdventureEntryModel(id: UUID(), name: String(localized: "Photos", bundle: .module), content: photoLinks.joined(separator: ", "))
+            model.entries.append(entry)
+        }
 
         // Snapshot on the MainActor; only the Sendable value crosses into the context.
         let snapshot = dataController.makeSnapshot(from: model)

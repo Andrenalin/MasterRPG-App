@@ -25,7 +25,9 @@ struct TutorialPageView: View {
             Text(imageCaption)
                 .foregroundStyle(.secondary)
 
-            Image(imageName)
+            // From the module's asset catalog, where the help images are; the app bundle has
+            // none, so no image showed. See CODE_AUDIT_31 §5.54.
+            Image(imageName, bundle: .module)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .containerRelativeFrame(.horizontal) { width, _ in width * 0.85 }

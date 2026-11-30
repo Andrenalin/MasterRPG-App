@@ -233,6 +233,26 @@ extension DiceModel {
     var maxFirstValue: Int {
         dice.first?.die.max ?? 20
     }
+
+    /// The bound of the modifier in the dice editor. It was ±10, so +11 was saved as +10.
+    /// See CODE_AUDIT_31 §5.32.
+    static let modifierRange: ClosedRange<Double> = -100...100
+
+    /// The values "Check for" can compare against: a percentage for a percent set, otherwise up
+    /// to the highest sum the dice and the modifier reach (at least 100). It was 1…41, so a
+    /// percent set's 65 was saved as 41. See CODE_AUDIT_31 §5.32.
+    var compareRange: ClosedRange<Double> {
+        if canPercentDice, percentDice { return 1...100 }
+        let highestSum = dice.reduce(0) { $0.saturatingSum($1.die.max) }.saturatingSum(max(0, modifier.saturatingInt))
+        return 1...Double(max(100, highestSum))
+    }
+
+    /// The values a coup/fumble trigger can take in the editor: a die face, or for a result
+    /// match of a percent set the percentage 1…100 (100 could not be entered). See CODE_AUDIT_31 §5.31.
+    func specialValueRange(isDiceValueMatch: Bool) -> ClosedRange<Int> {
+        if !isDiceValueMatch, canPercentDice, percentDice { return 1...100 }
+        return minFirstValue...maxFirstValue
+    }
 }
 
 extension DiceModel: nonisolated Comparable {

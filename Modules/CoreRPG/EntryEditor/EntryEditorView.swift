@@ -33,7 +33,10 @@ public struct EntryEditorView<LinkType: LinkDataTransferable>: View {
                 entry: editController.itemControllable.itemOrEmpty(for: itemId)[entryId],
                 linkTypes: linkTypes
             )
-            .id(itemId)
+            // Keyed by entry too: moving to another entry of the same item (Duplicate selects the
+            // copy) kept the editor's state, and its typed text was written into the other entry.
+            // See CODE_AUDIT_31 §5.45.
+            .id([itemId, entryId])
             // The Ask AI button steps aside: it takes room from the editor and invites a tap
             // in the middle of an edit.
             .preference(key: EditorOverlayPresentedPreferenceKey.self, value: true)

@@ -74,8 +74,10 @@ struct GameTableControlTests {
         #expect(player.game.setup.roomHitAreas.isEmpty)
     }
 
-    @Test("A drop that is not applied snaps the token back to the model's location")
-    func rejectedDropSnapsPawnBack() async throws {
+    /// CODE_AUDIT_31 §5.15: a map without a photo projects its pins like any other, so a drop
+    /// there is applied. It used to be rejected and the token snapped back.
+    @Test("A drop on a photo-less map is applied and sent")
+    func dropOnPhotoLessMapIsApplied() async throws {
         let playerId = UUID()
         let fixture = try await makeFixture(entries: [], isGameMaster: false)
         fixture.game.playerPinId = playerId
@@ -84,13 +86,12 @@ struct GameTableControlTests {
         let pawn = try #require(fixture.game.setup.pinPawns.first { $0.pinId == playerId })
         let home = pawn.entity.position
 
-        // The fixture has no map image, so the drop cannot be applied.
         fixture.game.pinDragChanged(pinId: playerId, position: SIMD3<Float>(0.3, 0, 0.3))
         #expect(pawn.entity.position != home)
         fixture.game.pinDragEnded(pinId: playerId, position: SIMD3<Float>(0.3, 0, 0.3))
 
-        #expect(pawn.entity.position == home)
-        #expect(fixture.networkSpy.calls.isEmpty)
+        #expect(fixture.liveMap.mapPins.first?.location != .zero)
+        #expect(!fixture.networkSpy.calls.isEmpty)
     }
 
     @Test("Player cannot change room visibility")

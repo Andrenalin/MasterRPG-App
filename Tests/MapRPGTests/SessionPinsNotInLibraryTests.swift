@@ -68,5 +68,25 @@ struct SessionPinsNotInLibraryTests {
         #expect(library.mapPins.map(\.id) == [monster.id])
         #expect(library.mapPins.first?.characterId == sourceId)
     }
+
+    /// CODE_AUDIT_31 §5.49: the game stop resets the battle first; the clone sources must still
+    /// reach the scrub, or the library kept the clone id.
+    @Test func resettingTheBattleScrubsWithTheCloneSources() async throws {
+        let root = try await MockRoot.importTestData()
+        try await MockRoot.resetTestData(for: root)
+        let sut = root.gameController
+        let mapId = UUID()
+        let sourceId = UUID()
+        let cloneId = UUID()
+        let monster = MapPinModel(id: UUID(), name: "Orc", characterId: cloneId)
+        root.itemController.replace(model: MapModel(id: mapId, name: "Dungeon", mapPins: [monster]), isInsert: true)
+        sut.mapGameModel.registerBattleCharacterCopy(cloneId, source: sourceId)
+
+        sut.resetBattleRound()
+        sut.resetGameState()
+
+        let library = try #require(root.itemController.itemSync(for: mapId, noGame: true))
+        #expect(library.mapPins.first?.characterId == sourceId)
+    }
 }
 #endif

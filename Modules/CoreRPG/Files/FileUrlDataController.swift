@@ -164,11 +164,13 @@ public extension FileUrlDataController {
         }
         guard fileUrl.location != .local && fileUrl.location != .other else { return nil }
         guard await hasAccess(for: fileUrl) else { return nil }
-        guard let fullUrl = locationFileManager.absoluteUrl(
-            for: fileUrl.rawUrl,
-            at: fileUrl.location,
-            module: fileUrl.module
-        ) else { return nil }
+        // `.newCloud` resolves like `deviceUrl(for:)`: an absolute stored path was appended under
+        // the container root, so the status was never found and the list showed no thumbnail
+        // for a file that needs no download. See CODE_AUDIT_31 §5.46.
+        let resolvedUrl = fileUrl.location == .newCloud
+            ? cloudDocumentController.fullUrl(fileUrl: fileUrl.rawUrl)
+            : locationFileManager.absoluteUrl(for: fileUrl.rawUrl, at: fileUrl.location, module: fileUrl.module)
+        guard let fullUrl = resolvedUrl else { return nil }
         guard let values = try? fullUrl.resourceValues(
             forKeys: [
                 .isUbiquitousItemKey,

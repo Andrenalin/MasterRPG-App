@@ -1,8 +1,6 @@
 // @copyright André Trettin
 
-import CryptoKit
 import Foundation
-import Synchronization
 
 // The package, manifest and resource models, split out of FoundryRuleModels.swift. See CODE_AUDIT_29 §9.9.
 

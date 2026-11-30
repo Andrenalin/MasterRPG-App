@@ -163,10 +163,9 @@ extension FoundryVTTDecoder {
             return FoundryLevelDBLiveFiles(tables: tablePaths, logs: [])
         }
         let previousLogNumber = state.previousLogNumber.flatMap { $0 == 0 ? nil : $0 }
-        let requiredLogNumbers = Set([minimumLogNumber == 0 ? nil : minimumLogNumber, previousLogNumber].compactMap { $0 })
-        guard requiredLogNumbers.isSubset(of: Set(logsByNumber.keys)) else {
-            throw FoundryImportError.corruptLevelDB("The MANIFEST references a missing live write-ahead log.")
-        }
+        // A live log the MANIFEST names but the pack lacks is read as empty: committed or zipped
+        // packs often leave `*.log` out (a common `.gitignore` entry), and the whole import failed.
+        // Only the changes since the last compaction are missing then. See CODE_AUDIT_31 §5.5.
         let logPaths = logsByNumber.compactMap { number, path in
             number >= minimumLogNumber || previousLogNumber == number ? path : nil
         }.sorted()

@@ -279,7 +279,9 @@ extension EditController {
         await resetImageSize(photoId: photoId, updateModel: createMap)
         createHexMap(model: createMap, hexMapScale: 0)
 
-        itemController.replace(model:createMap, isInsert: true)
+        // Saved to the library also during a game, its photo link registered.
+        // See CODE_AUDIT_31 §5.34.
+        itemController.replaceImportedModel(model: createMap, isInsert: true, forceSave: true)
         return createMap.id
     }
 

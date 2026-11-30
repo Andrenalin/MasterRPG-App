@@ -16,7 +16,7 @@ struct DiceOptionEditor: View {
         Section {
             ToggleDiceValue(model: model, toggleKeyPath: \.sumUp, title: "Sum up dice", bundle: .module, icon: "sum", saveMessage: String(localized: "change sum up dice", bundle: .module))
 
-            TextDoubleEditor(model: modifierEditModel, title: "Modifier", icon: "plus.forwardslash.minus", prompt: "+/- 5", bundle: .module, range: -10...10)
+            TextDoubleEditor(model: modifierEditModel, title: "Modifier", icon: "plus.forwardslash.minus", prompt: "+/- 5", bundle: .module, range: DiceModel.modifierRange)
                 .padding(.bottom, 8)
 
             if model.canPercentDice {
@@ -28,7 +28,7 @@ struct DiceOptionEditor: View {
             }
 
             if model.compareOption != .off {
-                TextDoubleEditor(model: compareValueEditModel, title: "Value", icon: model.compareOption.icon, prompt: "Value to compare against", bundle: .module, range: 1...41)
+                TextDoubleEditor(model: compareValueEditModel, title: "Value", icon: model.compareOption.icon, prompt: "Value to compare against", bundle: .module, range: model.compareRange)
             }
         } header: {
 #if os(macOS)
