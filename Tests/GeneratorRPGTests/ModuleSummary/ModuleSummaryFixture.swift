@@ -123,9 +123,13 @@ private enum FixtureLink {
 extension ModuleSummaryFixture {
     /// Original adventures written for this evaluation: horror, sci-fi heist (named, count only),
     /// German with German output, German with English output, and a caravan escort. Each names its
-    /// level and character count in its own wording, the heist names no level.
+    /// level and character count in its own wording, the heist names no level. The last three
+    /// cover failure patterns found by the evaluation (`Docu/ADVENTURE_EVAL_REPORT.md`): German
+    /// compound nouns kept in English output, English input with German output, and an
+    /// investigation that ends in a dungeon with the party sentence inside a story scene.
     static let adventures: [ModuleSummaryFixture] = [
-        drownedLighthouse, glassOrchidHeist, fluchVonRabenstein, collapsedMineFromGerman, saltRoadCaravan
+        drownedLighthouse, glassOrchidHeist, fluchVonRabenstein, collapsedMineFromGerman, saltRoadCaravan,
+        bestieVonWolfsgrundFromGerman, azrahelTombToGerman, silentAbbey
     ]
 
     static let drownedLighthouse = ModuleSummaryFixture(
@@ -279,6 +283,101 @@ extension ModuleSummaryFixture {
             ),
             titleConcepts: [["salt", "caravan", "road", "karsk", "pass", "whisper"]],
             descriptionConcepts: [["caravan", "escort", "guard", "salt", "karsk", "bandit", "road"]]
+        )
+    )
+
+    /// German entries, English output, full of compound nouns ("Silberkugeln", "Fallgrube") the
+    /// model kept untranslated in the mine fixture; the party sentence ends the opening scene.
+    static let bestieVonWolfsgrundFromGerman = ModuleSummaryFixture(
+        kind: .adventure,
+        name: "Bestie von Wolfsgrund (German entries)",
+        outputLanguage: "English",
+        itemName: "",
+        entries: [
+            Entry(name: "Einstieg", content: "Im Dorf Wolfsgrund reißt eine Bestie seit Wochen Schafe und zuletzt einen Holzfäller. Der Vogt verspricht den Helden einen Beutel Silber. Für vier bis sechs Spielercharaktere der Stufen 2 bis 4."),
+            Entry(name: "Die Spuren", content: "Riesige Pfotenabdrücke führen vom Dorfbrunnen in den Wald und enden an einer Köhlerhütte."),
+            Entry(name: "Der Köhler", content: "\(FixtureLink.character("Ansgar", 101)) leugnet alles, doch in seiner Hütte hängt ein zerrissenes Hemd voller Blut."),
+            Entry(name: "Die Jägerin", content: "\(FixtureLink.character("Mirela", 102)) verkauft Silberkugeln und weiß, dass die Bestie nur bei Vollmond jagt."),
+            Entry(name: "Der Hinterhalt", content: "Eine alte Fallgrube im Wald eignet sich für einen Hinterhalt; als Köder dient ein Lamm. Siehe \(FixtureLink.map("Wolfsgrube", 103))."),
+            Entry(name: "Showdown", content: "Bei Vollmond verwandelt sich Ansgar in einen Werwolf; nur Silber oder Feuer verletzen ihn.")
+        ],
+        adventureKinds: [.hunt, .investigation],
+        partyTags: ["1-4", "4-6 PC"],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["werewolf", "wolf", "beast", "monster", "lycanthrop", "shapeshift"],
+                    ["village", "forest", "woods", "hunter", "silver", "full moon", "charcoal", "wolfsgrund", "ambush"],
+                    ["hunt", "horror", "dark fantasy", "fantasy", "mystery", "investigation"]
+                ],
+                minimumMatchedGroups: 2
+            ),
+            titleConcepts: [["wolf", "werewolf", "beast", "wolfsgrund", "hunt", "silver", "moon"]],
+            descriptionConcepts: [["werewolf", "wolf", "beast", "wolfsgrund", "village", "forest", "hunter"]],
+            forbiddenTerms: ["Werwolf", "Bestie", "Silberkugel", "Jägerin", "Vollmond", "Fallgrube", "Köhlerhütte"]
+        )
+    )
+
+    /// English entries, German output: the reverse direction of the language hint.
+    static let azrahelTombToGerman = ModuleSummaryFixture(
+        kind: .adventure,
+        name: "Tomb of Azrahel (English entries, German output)",
+        outputLanguage: "German",
+        itemName: "",
+        entries: [
+            Entry(name: "Hook", content: "\(FixtureLink.character("Sage Ilvara", 111)) hires the party to recover a star map from the sealed tomb of King Azrahel in the desert."),
+            Entry(name: "Entrance", content: "Sand buries the stairs; a riddle carved into the door opens the way. See \(FixtureLink.map("Azrahel's Tomb", 112))."),
+            Entry(name: "Hall of statues", content: "Clay soldiers awaken when anyone touches the gold on the walls."),
+            Entry(name: "Guard crypt", content: "Scarab swarms nest in the bones of the royal guards."),
+            Entry(name: "Burial chamber", content: "Azrahel rises as a mummy lord; the star map lies in his sarcophagus."),
+            Entry(name: "Collapse", content: "Taking the map starts a sandstorm that seals the tomb unless the party escapes within ten rounds."),
+            Entry(name: "Notes", content: "A 5th-level adventure for three to five characters.")
+        ],
+        adventureKinds: [.dungeon],
+        partyTags: ["5-8", "3-5 SC"],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["grab", "gruft", "grabmal", "grabkammer", "pyramide", "dungeon", "verlies"],
+                    ["mumie", "untot", "skarabäus", "käfer", "fluch", "azrahel", "sternkarte", "tonkrieger", "falle"],
+                    ["wüste", "sand", "fantasy", "schatz", "ägypt", "könig"]
+                ],
+                minimumMatchedGroups: 2
+            ),
+            titleConcepts: [["azrahel", "grab", "gruft", "grabmal", "sternkarte", "könig", "wüste"]],
+            descriptionConcepts: [["azrahel", "grab", "gruft", "grabmal", "mumie", "wüste", "sternkarte"]],
+            forbiddenTerms: ["tomb", "desert", "mummy", "scarab", "star map"]
+        )
+    )
+
+    /// An investigation whose last scenes lie in catacombs, with the party sentence inside the
+    /// finale: the type must follow what the heroes do, not where the adventure ends.
+    static let silentAbbey = ModuleSummaryFixture(
+        kind: .adventure,
+        name: "Silent abbey",
+        outputLanguage: "English",
+        itemName: "",
+        entries: [
+            Entry(name: "Hook", content: "\(FixtureLink.character("Bishop Corwen", 121)) sends the party to the abbey of Saint Aldric: no letter has come from the monks for a month."),
+            Entry(name: "The empty cloister", content: "Meals stand cold on the tables and the abbey's dogs were poisoned."),
+            Entry(name: "Brother Tobin's journal", content: "The last pages describe a new abbot who never eats and only walks at night."),
+            Entry(name: "Questioning the villagers", content: "The miller saw monks carried into the old chapel; the gravedigger was paid to dig no graves."),
+            Entry(name: "The catacombs", content: "Below the chapel the missing monks lie in a trance, drained of blood. See \(FixtureLink.map("Abbey catacombs", 122))."),
+            Entry(name: "Finale", content: "The abbot is a vampire; the party must find his coffin before dawn. Written for 3 to 4 characters of levels 5 and 6.")
+        ],
+        adventureKinds: [.investigation],
+        partyTags: ["5-8", "3-4 PC"],
+        expectation: TableSummaryExpectation(
+            tags: PdfTagExpectation(
+                conceptGroups: [
+                    ["vampire", "undead", "blood", "coffin"],
+                    ["abbey", "monastery", "monk", "catacomb", "chapel", "crypt", "abbot"],
+                    ["mystery", "investigation", "horror", "gothic"]
+                ],
+                minimumMatchedGroups: 2
+            ),
+            titleConcepts: [["abbey", "monastery", "silent", "vampire", "aldric", "monk", "abbot"]],
+            descriptionConcepts: [["abbey", "monastery", "monk", "vampire", "abbot", "catacomb"]]
         )
     )
 }

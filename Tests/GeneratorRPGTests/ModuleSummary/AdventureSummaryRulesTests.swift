@@ -160,6 +160,37 @@ struct AdventureSummaryRulesTests {
     func analyzerChoice() {
         #expect(TextSummaryAnalyzers.analyzer(for: .adventure) is AdventureSummaryAnalyzer)
     }
+
+    // MARK: - Input language
+
+    @Test("A text in another language than the output is named")
+    func differingInputLanguage() async {
+        let text = "- Auftrag: Die Familie bittet die Gruppe, die verschütteten Arbeiter aus dem Bergwerk zu retten.\n- Hinweise: Für eine Gruppe von vier Spielercharakteren."
+        #expect(await AdventureInputLanguage.differingLanguage(of: text, outputLanguage: "English") == "German")
+        #expect(await AdventureInputLanguage.differingLanguage(of: text, outputLanguage: "German") == nil)
+    }
+
+    @Test("Link targets do not make an English text foreign")
+    func linkTargetsIgnored() async {
+        let text = "- Hook: [Merchant Ann](rpg://CHARACTER/1/00000000-0000-0000-0000-000000000061) hires the party to guard her wagons on the road.\n- The road: Three stops on the way, see [Pass](rpg://MAP/1/00000000-0000-0000-0000-000000000062)."
+        #expect(await AdventureInputLanguage.differingLanguage(of: text, outputLanguage: "English") == nil)
+    }
+
+    @Test("A tag translation is kept only with one non-empty tag for each tag")
+    func acceptedTranslation() {
+        let tags = ["Erste", "Zweite"]
+        #expect(AdventureInputLanguage.accepted([" First ", "Second"], for: tags) == ["First", "Second"])
+        #expect(AdventureInputLanguage.accepted(["First"], for: tags) == nil)
+        #expect(AdventureInputLanguage.accepted(["First", "Second", "Third"], for: tags) == nil)
+        #expect(AdventureInputLanguage.accepted(["First", " "], for: tags) == nil)
+    }
+
+    @Test("The translation instructions name both languages and the tag word limit")
+    func translationInstructions() {
+        let instructions = AdventureInputLanguage.translationInstructions(inputLanguage: "German", outputLanguage: "English")
+        #expect(instructions.contains("from German into English"))
+        #expect(instructions.contains("1 to \(GeneratedTagRules.maximumWordsPerTag) words"))
+    }
 }
 
 #endif

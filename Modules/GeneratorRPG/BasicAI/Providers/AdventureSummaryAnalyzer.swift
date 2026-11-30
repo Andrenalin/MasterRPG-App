@@ -9,6 +9,10 @@ import FoundationModels
 /// the number of player characters ("3-5 PC"), both read from the text in code
 /// (`AdventurePartyFacts`) and left out when the text names neither, then the type
 /// (`AdventurePlotKind.name(in:)`), then the model's tags about the adventure.
+///
+/// The model sees the story without the party sentences (`AdventurePromptText`). When the text is
+/// in another language than the output, the model is told so and a second, small generation
+/// translates the content tags (`AdventureInputLanguage`). See `Docu/ADVENTURE_EVAL_REPORT.md`.
 struct AdventureSummaryAnalyzer: Sendable {
 
     private let maxCharacters: Int
@@ -20,8 +24,8 @@ struct AdventureSummaryAnalyzer: Sendable {
     }
 
     @concurrent
-    private static func partyFacts(in text: String) async -> AdventurePartyFacts {
-        AdventurePartyFacts(text: text)
+    private static func partyFactsAndStory(in text: String) async -> (facts: AdventurePartyFacts, story: String) {
+        (AdventurePartyFacts(text: text), AdventurePromptText.reshaped(text))
     }
 
     func analyzeAdventure(
@@ -33,10 +37,17 @@ struct AdventureSummaryAnalyzer: Sendable {
 
         // The whole text, not the truncated one: the level is often named only once.
         // Parsed off the caller's actor: the whole text of a long adventure. See CODE_AUDIT_30 §7.2.
-        let facts = await Self.partyFacts(in: adventureText)
-        let truncated = FoundationModelInputLimiter.limitedText(adventureText, maxCharacters: maxCharacters)
+        // The model gets the story only: the scenes without the party sentences code reads.
+        let (facts, story) = await Self.partyFactsAndStory(in: adventureText)
+        let truncated = FoundationModelInputLimiter.limitedText(story, maxCharacters: maxCharacters)
+        // Told to the model only when it differs from the output language: it then copies
+        // input-language common words into the output without it.
+        let inputLanguage = await AdventureInputLanguage.differingLanguage(of: truncated, outputLanguage: outputLanguage)
+        let languageInstruction = inputLanguage.map {
+            AdventureInputLanguage.instruction(inputLanguage: $0, outputLanguage: outputLanguage) + "\n"
+        } ?? ""
 
-        let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
+        let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + languageInstruction + UntrustedPromptText.instruction
         var latestContent: AdventureSummaryGeneration.PartiallyGenerated?
 
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
@@ -47,7 +58,7 @@ struct AdventureSummaryAnalyzer: Sendable {
             session.prewarm()
 
             let stream = session.streamResponse(
-                to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
+                to: buildPrompt(with: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
                 generating: AdventureSummaryGeneration.self
             )
 
@@ -70,6 +81,16 @@ struct AdventureSummaryAnalyzer: Sendable {
             )
         }
 
+        // Text in another language: the tags still keep its compound nouns; a small generation
+        // that only translates them fixes that. Same-language text skips it.
+        var contentTags = partial.tags
+        if let inputLanguage, let tags = contentTags,
+           let translated = try await AdventureInputLanguage.translatedTags(
+               tags, summary: description, inputLanguage: inputLanguage, outputLanguage: outputLanguage
+           ) {
+            contentTags = translated
+        }
+
         let finalTitle = AdventureSummaryGeneration.cleanedTitle(title, kind: kind, outputLanguage: outputLanguage)
         return TableSummaryAnalysis(
             title: finalTitle,
@@ -77,22 +98,25 @@ struct AdventureSummaryAnalyzer: Sendable {
             tags: AdventureSummaryGeneration.tags(
                 facts: facts,
                 kind: kind,
-                contentTags: partial.tags,
+                contentTags: contentTags,
                 title: finalTitle,
                 outputLanguage: outputLanguage
             )
         )
     }
 
-    private func buildPrompt(with text: String, outputLanguage: String) -> String {
-        """
+    private func buildPrompt(with text: String, outputLanguage: String, inputLanguage: String?) -> String {
+        let languageNote = inputLanguage.map {
+            AdventureInputLanguage.promptNote(inputLanguage: $0, outputLanguage: outputLanguage) + "\n"
+        } ?? ""
+        return """
         Analyze this role-playing game adventure and extract a short summary, a title, the type of adventure and tags.
         Output language: \(outputLanguage)
 
         Adventure:
         \(UntrustedPromptText.fenced(text))
 
-        Provide in \(outputLanguage), in this order:
+        \(languageNote)Provide in \(outputLanguage), in this order:
         - A short summary in two or three sentences: what draws the heroes in, what they must do and where, and the main threat or twist
         - A title of 2 to 6 words in \(outputLanguage) that names the adventure, without the word adventure
         - The type of adventure: what the heroes mainly do
