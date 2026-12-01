@@ -65,8 +65,7 @@ struct PhotoRPGDynamicPreviewSnapshotTests {
                 photoIds: ItemSelectionModel(
                     selection: selections,
                     isSingleSelection: false
-                ),
-                selection: GroupItemSelectionModel()
+                )
             )
         }
     }
