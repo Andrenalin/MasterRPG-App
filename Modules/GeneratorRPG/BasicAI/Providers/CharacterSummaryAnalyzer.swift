@@ -69,10 +69,18 @@ struct CharacterSummaryAnalyzer: Sendable {
         let finalName = existingName.isEmpty ? name : existingName
         // The existing name is part of the sheet text too; a player's name must be another name.
         let playerName = CharacterSummaryGeneration.verifiedPlayerName(partial.playerName, in: truncated, characterName: finalName)
+        // Only a clearly other language: a lost trait is worse than an untranslated one.
+        let sheetInOtherLanguage = await AdventureInputLanguage.differingLanguage(
+            of: truncated,
+            outputLanguage: outputLanguage,
+            confidence: Self.otherLanguageConfidence
+        ) != nil
+        // A race the sheet does not name is only replaced when the sheet is in the output language.
+        let inputLanguage = await AdventureInputLanguage.differingLanguage(of: truncated, outputLanguage: outputLanguage)
         return CharacterSummaryAnalysis(
             name: finalName,
             description: description,
-            race: CharacterSummaryGeneration.verifiedRace(race, in: truncated, outputLanguage: outputLanguage),
+            race: CharacterSummaryGeneration.verifiedRace(race, in: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
             occupation: CharacterSummaryGeneration.occupation(
                 partial.occupation,
                 characterName: existingName,
@@ -80,10 +88,15 @@ struct CharacterSummaryAnalyzer: Sendable {
                 race: race,
                 outputLanguage: outputLanguage
             ),
-            traits: Array((partial.traits ?? []).map(CharacterSummaryGeneration.cleanedTrait).filter(CharacterSummaryGeneration.isUsefulTrait).prefix(2)),
+            traits: CharacterSummaryGeneration.traits(partial.traits ?? [], in: truncated, sheetInOtherLanguage: sheetInOtherLanguage),
             playerName: playerName
         )
     }
+
+    /// Least probability of the sheet's language before traits copied from it count as
+    /// untranslated. Higher than `AdventureInputLanguage.minimumConfidence`: short English sheets
+    /// of numbers and game terms scored only about 0.5 English (2026-12-01), German ones 0.99.
+    static let otherLanguageConfidence = 0.9
 
     /// The "Portrait tags: …" line `TextSummaryExtractionFormatter.formatCharacter` writes, empty
     /// when there is none.

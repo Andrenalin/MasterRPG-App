@@ -18,12 +18,14 @@ enum AdventureInputLanguage {
     /// `outputLanguage` (the English name of an `OutputLanguage`) or not clear. Runs off the
     /// caller's actor: the recognizer reads the whole text. The targets of markdown links are left
     /// out: their module names and ids make an English text look partly French or Indonesian.
+    /// - Parameter confidence: least probability of the dominant language, `minimumConfidence`
+    ///   by default.
     @concurrent
-    static func differingLanguage(of text: String, outputLanguage: String) async -> String? {
+    static func differingLanguage(of text: String, outputLanguage: String, confidence: Double = minimumConfidence) async -> String? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text.replacing(#/\]\([^)]*\)/#, with: "]"))
         guard let best = recognizer.languageHypotheses(withMaximum: 2).max(by: { $0.value < $1.value }),
-              best.value >= minimumConfidence,
+              best.value >= confidence,
               let name = Locale(identifier: "en").localizedString(forLanguageCode: best.key.rawValue),
               name.caseInsensitiveCompare(outputLanguage) != .orderedSame else {
             return nil

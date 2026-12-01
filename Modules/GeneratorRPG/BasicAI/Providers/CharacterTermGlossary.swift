@@ -89,6 +89,46 @@ enum CharacterTermGlossary {
         return !names.contains { $0.contains("-") ? lowered.contains($0) : words.contains($0) }
     }
 
+    /// Whether `race` is written in `text`: one of its words is a word of the text, a word of three
+    /// letters or more also with an ending of up to three letters on either side ("Goblin" for
+    /// "goblinoid", "Dragons" for "dragon"), or the game term of a race word of the text ("Elf" for
+    /// "Elfe"). An adjective form counts as its race ("Elven" for "Elf"). An empty race never is.
+    static func isRaceInText(_ race: String, in text: String) -> Bool {
+        let raceWords = race.lowercased()
+            .split { !$0.isLetter }
+            .map { adjectiveRaces[String($0)] ?? String($0) }
+        guard !raceWords.isEmpty else { return false }
+        var textWords = Set(text.lowercased().split { !$0.isLetter }.map(String.init))
+        for term in matches(in: text) where term.kind == .race {
+            textWords.formUnion(term.english.lowercased().split { !$0.isLetter }.map(String.init))
+        }
+        return raceWords.contains { raceWord in
+            textWords.contains(raceWord) || textWords.contains { isForm($0, of: raceWord) || isForm(raceWord, of: $0) }
+        }
+    }
+
+    /// The German race word of `text` when `race` is its English term: "Gnome" on a sheet that says
+    /// "Gnom" is "Gnom". `nil` when `race` is no English race term or the text has no German word
+    /// for it. The model wrote the English word into German output (real example 2026-12-01).
+    static func germanRace(for race: String, in text: String) -> String? {
+        let key = race.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return matches(in: text).first { term in
+            term.kind == .race && term.english.lowercased() == key && term.german.lowercased() != key
+        }?.german
+    }
+
+    /// Whether `word` is `stem` or `stem` with an ending of up to three letters; `stem` has three
+    /// letters or more.
+    static func isForm(_ word: String, of stem: String) -> Bool {
+        stem.count >= 3 && word.hasPrefix(stem) && word.count - stem.count <= 3
+    }
+
+    /// Adjective forms of common races the model writes as the race, with the race word.
+    private static let adjectiveRaces: [String: String] = [
+        "elven": "elf", "elvish": "elf", "dwarven": "dwarf", "dwarvish": "dwarf", "gnomish": "gnome",
+        "orcish": "orc", "draconic": "dragon", "elfisch": "elfe", "zwergisch": "zwerg"
+    ]
+
     /// Whether `word` is a class or occupation of the list ("Magierin", "Fighter"), as the model
     /// sometimes writes into the race.
     static func isClass(_ word: String) -> Bool {

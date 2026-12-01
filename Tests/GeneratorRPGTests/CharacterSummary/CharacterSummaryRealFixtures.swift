@@ -247,4 +247,103 @@ extension CharacterSummaryFixture {
     )
 }
 
+// MARK: - Failure patterns of the real examples
+
+/// Original characters that repeat the failure patterns found in the evaluation of 2026-12-01
+/// with other words, so a fix that only learned the first examples' words is caught:
+/// - pieces of a long ability text taken as traits ("60 ft cone", "recharges on 5 or") and an
+///   occupation that only repeats a monster's race ("Huge dragon");
+/// - weapons and armor written as items with their bonus in parentheses ("Speer (WB+1)") taken
+///   as traits, or cut to "Speer (WB";
+/// - a race the sheet never names (the model copied a world race from the prompt's example) and
+///   a named weapon of more than three words taken as a trait.
+extension CharacterSummaryFixture {
+    static let patterns: [CharacterSummaryFixture] = [webSpinner, gnomeHunter, sisterOdile]
+
+    /// A monster stat block whose abilities are long rule texts with distances, dice and a
+    /// recharge, and whose sheet names no role.
+    static let webSpinner = CharacterSummaryFixture(
+        name: "Veilspinner (pattern: monster with long ability texts)",
+        outputLanguage: "English",
+        label: "Character",
+        characterName: "Veilspinner",
+        entries: [
+            Entry(name: "Type", value: "Huge spider"),
+            Entry(name: "Challenge", value: "7"),
+            Entry(name: "Armor Class", value: "16"),
+            Entry(name: "Hit Points", value: "120"),
+            Entry(name: "Web Spray", value: "A 30 ft line of sticky webbing; each creature in the line is restrained, DC 15 Strength to escape, recharges on a 6."),
+            Entry(name: "Poison Bite", value: "+7 to hit, 2d8+4 piercing plus 3d6 poison damage"),
+            Entry(name: "Spider Climb", value: "Climbs walls and ceilings without a check."),
+            Entry(name: "Lair", value: "A collapsed temple wrapped in grey silk.")
+        ],
+        expectation: CharacterSummaryExpectation(
+            race: ["spider"],
+            occupation: [],
+            traitConcepts: ["web", "poison", "venom", "bite", "climb", "restrain", "sticky", "silk", "armor"],
+            descriptionConcepts: ["spider", "web", "poison", "venom", "temple", "silk"],
+            forbiddenTraitTerms: ["30 ft", "recharge", "dc 15", "line of"]
+        )
+    )
+
+    /// A short German stat block in the style of the real Aquater example: only numbers, the race
+    /// and class in the name, and the gear as items with a weapon or armor bonus in parentheses.
+    /// The traits are the highest value and the talent, not the ordinary weapons.
+    static let gnomeHunter = CharacterSummaryFixture(
+        name: "Gnom Jägerin (pattern: gear as items with bonus)",
+        outputLanguage: "German",
+        label: "Charakter",
+        characterName: "Gnom Jägerin",
+        entries: [
+            Entry(name: "Ini", value: "10"),
+            Entry(name: "Lebenskraft", value: "15"),
+            Entry(name: "Abwehr", value: "9"),
+            Entry(name: "Schlagen", value: "8"),
+            Entry(name: "Schiessen", value: "15"),
+            Entry(name: "Andere Werte", value: ""),
+            Entry(name: "Laufen", value: "4"),
+            Entry(name: "Kurzbogen (WB+2)", value: ""),
+            Entry(name: "Jagdmesser (WB+0)", value: ""),
+            Entry(name: "Lederwams (PA +1)", value: ""),
+            Entry(name: "Talent Tarnung", value: "3")
+        ],
+        portraitTags: ["Character", "WALD"],
+        expectation: CharacterSummaryExpectation(
+            race: ["gnom"],
+            occupation: ["jäger"],
+            traitConcepts: ["schiessen", "schießen", "tarnung", "getarnt", "schütz"],
+            descriptionConcepts: ["gnom", "jäger", "schiess", "schieß", "tarnung", "bogen", "wald"],
+            forbiddenTerms: ["hunter", "gnome", "player"],
+            forbiddenTraitTerms: ["bogen", "messer", "wams", "(wb", "(pa"]
+        )
+    )
+
+    /// An English sheet that names no race: the class is only in the portrait tags, and the weapon
+    /// has a long name of its own.
+    static let sisterOdile = CharacterSummaryFixture(
+        name: "Sister Odile (pattern: no race, class in portrait, named weapon)",
+        outputLanguage: "English",
+        label: "Character",
+        characterName: "Sister Odile",
+        entries: [
+            Entry(name: "Faith", value: "17"),
+            Entry(name: "Wisdom", value: "15"),
+            Entry(name: "Strength", value: "10"),
+            Entry(name: "Dexterity", value: "9"),
+            Entry(name: "Weapon", value: "Mace of the Silent Dawn, 1d6+1"),
+            Entry(name: "Healing Word", value: "Heals an ally within 60 ft for 1d4+3."),
+            Entry(name: "Vow", value: "Never lies, not even to her enemies.")
+        ],
+        portraitDescription: "A woman in a grey habit holding a lantern in a dark chapel.",
+        portraitTags: ["PRIEST", "Chapel"],
+        expectation: CharacterSummaryExpectation(
+            race: ["human"],
+            occupation: ["priest", "cleric", "nun", "sister"],
+            traitConcepts: ["faith", "devout", "pious", "wisdom", "wise", "heal", "vow", "honest", "truth"],
+            descriptionConcepts: ["priest", "cleric", "nun", "sister", "faith", "heal", "chapel", "vow"],
+            forbiddenTraitTerms: ["mace", "silent dawn", "60 ft"]
+        )
+    )
+}
+
 #endif
