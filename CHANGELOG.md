@@ -1,5 +1,84 @@
 # Change Log
 
+## 3.2 (build 642) — changes since 3.1
+
+154 commits, from tag `3.1.0` to `fbe17fee4`.
+
+### New features
+- **3D table and visionOS**
+  - The 3D table is the default on visionOS. All controls sit on the table in panels, and the game starts without the 2D window.
+  - Character and monster standees for pins on all platforms except tvOS. Pins face the camera, and the table is bigger.
+  - Pins can be shown or hidden, and stand colours changed.
+  - Room highlight in 3D. On 2D, a room turns red when a visionOS player looks at it.
+  - The map is rotated on the 3D table.
+  - d3–d20 dice in the 2D image-dice colours, with a new colour technique and bevelled edges. Dice tab on visionOS.
+  - The new player controls in visionOS games.
+  - Audio player volume and scrub bar work on visionOS.
+- **Battle rounds**
+  - Mark and remove opponents.
+  - A dead attacker's card collapses to photo, name and Mark Alive.
+  - Option to hide hidden pins.
+  - Settings slide over in the battle round view.
+- **Game**
+  - Sound effects as a second audio track during the game.
+  - All modules allow edits during the game.
+  - Tables generate as the default game action, so the game master can quickly generate items with the players.
+  - New game master layouts that show more at once, and a bottom/trailing layout for iPhone players.
+  - Adventure and character game windows have AI and quick-entry buttons.
+  - Weather lightning is sent by the game master to the players.
+  - File size byte count for the game master.
+  - Pins behave like player pins in 2D and 3D.
+- **AI (Foundation Models)**
+  - Extract information from PDFs, characters, maps, adventures and photos, from the list and as a batch.
+  - Map and character generator from a photo, as a menu action.
+  - Tag suggestions.
+  - A banner when a photo's description or tags are empty and cannot be used for extraction.
+  - Evaluation suites and test plan: PDF tags 93%, tables 97%, maps 93%, adventures 96%, characters 98%.
+- **Lists and selection**
+  - Keyboard shortcuts for selection mode, drag to select, and Shift-Up/Down.
+  - Select all / none from the folder context menu.
+  - System menu commands and shortcuts for Select All and Delete.
+- **Search**: by level for adventures and monsters.
+
+### Fixes
+- **Dice**
+  - A player's dice stayed at the old seat, and guests had no result popover.
+  - Master dice name, dice sound and dice texture loading.
+- **visionOS**
+  - Player table turned twice with another Vision Pro, and table rotation.
+  - Hover effect, only one photo and weather 3D view, audio and dice overlays in detail views.
+  - A possible background crash.
+  - The 3D pin action menu, weather lightning, battle window size, character pin selection on the 3D map, and photo pins.
+- **Game**
+  - Files are downloaded before they are sent to players.
+  - Join removed for proxies and observers.
+  - Apple TV works again.
+  - All game windows close after the game.
+  - Audio observation, player volume, the second main window on close, and the connection-lost panel.
+  - Quick dice position for iPhone players.
+  - The adventure and character game view keeps its UI state.
+- **Data and folders**
+  - Folders with the same name, sync without a folder, and imports when groups were deleted in a newer version. Stale groups are cleaned up on validation.
+  - Edit saves are applied.
+  - Thumbnail cache limits by count, not only cost.
+  - Opening a folder was slow.
+- **UI**
+  - A possible crash in the keyboard toolbar.
+  - Return adds a new line in the macOS Quick Editor.
+  - German translations and two-line error messages.
+  - The AI button is hidden while the item header or entry view is shown.
+  - The statistics character chart keeps its grid lines.
+
+### Audits and hardening
+- Code audits 25–31 and the testing-gaps audit, fixed with tests.
+
+### Build, test and housekeeping
+- Version bumped to 3.2 (build 642).
+- The project file is now in the JSON format.
+- Snapshot tests with references, stored through Git LFS.
+- Release archive build and CI fixes.
+- New skills (code audit, ship) and a cleaned-up CLAUDE.md.
+
 ## 3.1 (build 631) — changes since 3.0.1
 
 123 commits, from tag `3.0.1` to `d8d524b66`.
