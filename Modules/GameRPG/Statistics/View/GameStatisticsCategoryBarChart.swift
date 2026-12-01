@@ -33,6 +33,8 @@ struct GameStatisticsCategoryBarChart: View {
                 .chartLegend(.hidden)
                 .chartYAxis {
                     AxisMarks { value in
+                        // Custom marks drop the default row grid lines; keep them.
+                        AxisGridLine()
                         AxisValueLabel {
                             if let key = value.as(String.self) {
                                 Text(verbatim: titles[key] ?? key)
