@@ -16,7 +16,14 @@ struct DiceInline: View {
     @Environment(\.sharingControlActions) private var playerSharingActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
+    @Environment(\.entryRolls) private var entryRolls
+
     @State private var showResult = false
+
+    /// Set when the dice belongs to a character value entry whose last roll is remembered.
+    private var entryKey: EntryRollKey? {
+        entryRolls == nil ? nil : EntryRollKey(resultCategory: resultCategory)
+    }
 
     var body: some View {
         HStack {
@@ -88,7 +95,14 @@ struct DiceInline: View {
                 .fixedSize()
                 #endif
             }
-            if showResult {
+            if let entryKey {
+                // A character value entry's dice keeps its last roll with the battle round, so the
+                // sheet still shows it after the row was rebuilt.
+                if let record = entryRolls?.record(for: entryKey) {
+                    EntryRollLabel(record: record, icon: root.itemController.config.module.icon)
+                        .animation(Animation.bouncy.reduced(if: reduceMotion), value: record)
+                }
+            } else if showResult {
                 Label {
                     // Snaps to the new roll instead of cross-fading two texts of different length.
                     Text(verbatim: root.gameController.resultText(itemId: itemId))

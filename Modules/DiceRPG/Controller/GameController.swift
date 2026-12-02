@@ -31,11 +31,21 @@ final class DiceGameModel {
     /// it instead of adding a second result to every die. See CODE_AUDIT_23 §5.14.
     @ObservationIgnored
     var pendingRollTasks: [UUID: Task<Void, Never>] = [:]
+    /// Where each game dice's last roll is remembered, set by the app's game session. It outlives
+    /// `reset()`: the session owns it and clears it itself.
+    @ObservationIgnored
+    var entryRolls: EntryRollModel?
+    /// The character value entry each game dice belongs to (dice id to entry), learned from a roll
+    /// that carried the entry's `ResultCategory`. A later roll of the same dice from anywhere else
+    /// (the focused dice on the game screen, a toss on the table) is remembered for that entry too.
+    @ObservationIgnored
+    var rollEntryKeys: [UUID: EntryRollKey] = [:]
 
     func reset() {
         // A roll still waiting out its delay must not fire into the next game.
         pendingRollTasks.values.forEach { $0.cancel() }
         pendingRollTasks = [:]
+        rollEntryKeys = [:]
         hiddenPlayers = []
         playerDice = []
         playerDiceSenders = [:]

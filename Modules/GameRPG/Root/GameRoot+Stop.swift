@@ -65,6 +65,7 @@ extension GameRoot {
         audioRoot.setAudioCoordinatorChangeHandler(nil)
         mapRoot.mapGameControllable.resetBattleRound()
         battleRoundBroadcastLog.reset()
+        entryRolls.reset()
         await statisticsModel.checkpoint(participants: currentStatisticParticipants(), details: currentStatisticSessionDetails(), advancesActivity: false)
         await statisticsModel.finishSession()
         gameModel.playerGameStarted = false

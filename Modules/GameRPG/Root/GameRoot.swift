@@ -38,6 +38,8 @@ public final class GameRoot {
     /// The quick dice overlay's slots. Public so the app can hand them to every scene, including
     /// the character's own window on macOS and visionOS.
     public let quickDiceSlots = QuickDiceSlotsModel()
+    /// The last roll and battle round of each character value entry's dice, for this game session.
+    public let entryRolls = EntryRollModel()
     let gameJoinCodeModel: GameJoinCodeModel
     let statisticsModel: GameStatisticsModel
     let gameCenterModel: GameCenterModel
@@ -106,6 +108,7 @@ public final class GameRoot {
             await gameCenterController?.reportAchievements(from: summary)
         }
         restoreSelectedCharacter()
+        diceRoot.setEntryRolls(entryRolls)
         adventureRoot.selectAdventureForGame = { [weak self] adventureId in
             self?.selectAdventureForGame(adventureId) ?? false
         }

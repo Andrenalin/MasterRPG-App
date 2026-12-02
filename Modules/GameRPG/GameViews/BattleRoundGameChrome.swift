@@ -66,8 +66,14 @@ struct BattleRoundGameChrome: View {
                 gameScreenModel.showsBattleRoundAnnouncement = false
             }
         }
+        // Character value dice remember the round they were rolled in. The round is nil outside
+        // a battle, and 0 is the surprise round.
+        .onChange(of: model.isRunning ? round : nil, initial: true) { _, battleRound in
+            root.entryRolls.battleRound = battleRound
+        }
         .onDisappear {
             gameScreenModel.showsBattleRoundAnnouncement = false
+            root.entryRolls.battleRound = nil
         }
     }
 }

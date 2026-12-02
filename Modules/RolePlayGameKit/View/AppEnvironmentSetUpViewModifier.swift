@@ -81,6 +81,7 @@ struct AppActionEnvironmentSetUpViewModifier: ViewModifier {
             .environment(\.networkActions, appModel.gameRoot.networkActions)
             .environment(\.isGamePlayer, appModel.gameRoot.isGamePlayer)
             .environment(\.quickDiceSlots, appModel.gameRoot.quickDiceSlots)
+            .environment(\.entryRolls, appModel.gameRoot.entryRolls)
             .environment(\.generateFromPhotoAction, appModel.gameRoot.generateFromPhotoAction)
             .environment(\.sharingControlActions, appModel.gameRoot.sharingControlActions)
             .environment(\.sharingFeatureActions, appModel.gameRoot.sharingFeatureActions)

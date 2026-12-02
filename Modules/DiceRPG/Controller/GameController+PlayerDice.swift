@@ -89,9 +89,12 @@ extension GameController {
     @MainActor
     func rollDice(itemId: UUID, networkActions: NetworkActions? = nil, resultCategory: ResultCategory? = nil, rollSynced: Bool = false) {
         reset(for: itemId)
-        
+        learnEntry(of: itemId, from: resultCategory)
+
         let rollFunction = {
             roll(die: nil, for: itemId)
+            // The result only exists once the roll ran, which is after the start delay below.
+            recordEntryRoll(of: itemId)
             shareRoll(of: itemId, networkActions: networkActions, resultCategory: resultCategory)
         }
         
@@ -117,6 +120,24 @@ extension GameController {
         }
     }
     
+    /// Remembers that `itemId` is the dice of a character value entry when the roll names one, so
+    /// every later roll of it counts for that entry, whichever button rolls it. A roll for another
+    /// kind of source detaches it; a roll without a category keeps what the dice already knows.
+    @MainActor
+    func learnEntry(of itemId: UUID, from resultCategory: ResultCategory?) {
+        guard let resultCategory else { return }
+        diceGameModel.rollEntryKeys[itemId] = EntryRollKey(resultCategory: resultCategory)
+    }
+
+    /// Stores the finished roll of `itemId` for its character value entry, if it has one.
+    @MainActor
+    func recordEntryRoll(of itemId: UUID) {
+        guard let entryRolls = diceGameModel.entryRolls,
+              let key = diceGameModel.rollEntryKeys[itemId],
+              result(itemId: itemId).result != .notRolled else { return }
+        entryRolls.record(resultText: resultText(itemId: itemId), for: key)
+    }
+
     /// Sends a dice set's current result to the game, as every roll does.
     @MainActor
     func shareRoll(of itemId: UUID, networkActions: NetworkActions?, resultCategory: ResultCategory? = nil) {
@@ -137,6 +158,7 @@ extension GameController {
         let item = gameItem(for: diceId)
         item.setRolledDice(item.dice.map { $0.id == dieId ? $0 : $0.resetResults() })
         roll(die: die.resetResults(), for: diceId, playsSound: false)
+        recordEntryRoll(of: diceId)
         shareRoll(of: diceId, networkActions: networkActions)
         return gameItem(for: diceId).dice.first(where: { $0.id == dieId })?.result.last
     }

@@ -176,6 +176,13 @@ extension DiceRootModel {
 // MARK: Game
 
 public extension DiceRootModel {
+    /// Hands the game session's last-roll memory to the dice. Every roll of a character value
+    /// entry's dice, from the sheet, a quick dice slot or the focused dice on the game screen, is
+    /// remembered there for that entry.
+    func setEntryRolls(_ entryRolls: EntryRollModel?) {
+        gameController.diceGameModel.entryRolls = entryRolls
+    }
+
     /// Rolls a dice set for the whole game and shares the result, as every dice button does:
     /// the roll, its share to the other players and the Siri donation.
     @MainActor

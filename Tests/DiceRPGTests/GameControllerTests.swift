@@ -614,6 +614,113 @@ struct GameControllerTests {
         result = sut.diceSuccess(for: dice.id)
         #expect(GameControllerTests.compare(lhs: result, rhs: [(GameControllerTests.dieUUID1, [true, true]), (GameControllerTests.dieUUID2, [true, true]), (GameControllerTests.dieUUID3, [true, true, false])]))
     }
+
+    // MARK: - Last roll of a character value entry
+
+    @Test func aRollThatNamesAnEntryIsRecordedWithTheBattleRound() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        entryRolls.battleRound = 3
+        let key = EntryRollKey(itemId: UUID(), entryId: UUID())
+
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: key.itemId, childId: key.entryId, module: .value), rollSynced: true)
+
+        #expect(entryRolls.record(for: key) == EntryRollRecord(round: 3, resultText: root.gameController.resultText(itemId: dice.id)))
+    }
+
+    @Test func theRollDelayIsWaitedOutBeforeTheRollIsRecorded() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        let key = EntryRollKey(itemId: UUID(), entryId: UUID())
+
+        root.rollAndShare(diceId: dice.id, networkActions: nil, resultCategory: ResultCategory(id: key.itemId, childId: key.entryId, module: .value))
+
+        #expect(await awaitCondition { entryRolls.record(for: key) != nil })
+        #expect(entryRolls.record(for: key)?.resultText == root.gameController.resultText(itemId: dice.id))
+    }
+
+    @Test func aCancelledRollIsNotRecorded() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+
+        root.rollAndShare(diceId: dice.id, networkActions: nil, resultCategory: ResultCategory(id: UUID(), childId: UUID(), module: .value))
+        root.gameController.diceGameModel.pendingRollTasks[dice.id]?.cancel()
+
+        #expect(await conditionHolds { entryRolls.records.isEmpty })
+    }
+
+    /// The game screen's dice button and overlay roll the dice without a category: they must
+    /// still replace the round and result of the entry the dice belongs to.
+    @Test func aLaterRollWithoutCategoryReplacesTheEntrysLastRoll() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        let key = EntryRollKey(itemId: UUID(), entryId: UUID())
+        entryRolls.battleRound = 1
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: key.itemId, childId: key.entryId, module: .value), rollSynced: true)
+        #expect(entryRolls.record(for: key)?.round == 1)
+
+        entryRolls.battleRound = 2
+        root.gameController.rollDice(itemId: dice.id, rollSynced: true)
+
+        #expect(entryRolls.record(for: key) == EntryRollRecord(round: 2, resultText: root.gameController.resultText(itemId: dice.id)))
+        #expect(entryRolls.records.count == 1)
+    }
+
+    @Test func aTossedDieIsRecordedForTheEntry() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        let key = EntryRollKey(itemId: UUID(), entryId: UUID())
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: key.itemId, childId: key.entryId, module: .value), rollSynced: true)
+        entryRolls.battleRound = 4
+        let die = try #require(root.gameController.gameItem(for: dice.id).dice.first)
+
+        _ = root.gameController.rollDie(die.id, of: dice.id, networkActions: nil)
+
+        #expect(entryRolls.record(for: key)?.round == 4)
+    }
+
+    @Test func aDiceThatNeverNamedAnEntryIsNotRecorded() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+
+        root.gameController.rollDice(itemId: dice.id, rollSynced: true)
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: dice.id, module: .dice), rollSynced: true)
+
+        #expect(entryRolls.records.isEmpty)
+    }
+
+    @Test func aRollForAnotherSourceDetachesTheDiceFromTheEntry() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        let key = EntryRollKey(itemId: UUID(), entryId: UUID())
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: key.itemId, childId: key.entryId, module: .value), rollSynced: true)
+        let first = entryRolls.record(for: key)
+
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: dice.id, module: .dice), rollSynced: true)
+        root.gameController.rollDice(itemId: dice.id, rollSynced: true)
+
+        #expect(entryRolls.record(for: key) == first)
+    }
+
+    @Test func resettingTheGameForgetsWhichEntryADiceBelongsTo() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let entryRolls = EntryRollModel()
+        root.setEntryRolls(entryRolls)
+        root.gameController.rollDice(itemId: dice.id, resultCategory: ResultCategory(id: UUID(), childId: UUID(), module: .value), rollSynced: true)
+        entryRolls.reset()
+
+        root.gameController.diceGameModel.reset()
+        root.gameController.rollDice(itemId: dice.id, rollSynced: true)
+
+        #expect(entryRolls.records.isEmpty)
+    }
 }
 
 private extension GameControllerTests {

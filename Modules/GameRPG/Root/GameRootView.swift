@@ -118,6 +118,7 @@ struct GameActionEnvironmentSetUpViewModifier: ViewModifier {
             .environment(\.networkActions, root.networkActions)
             .environment(\.isGamePlayer, root.isGamePlayer)
             .environment(\.quickDiceSlots, root.quickDiceSlots)
+            .environment(\.entryRolls, root.entryRolls)
             .environment(\.sharingControlActions, root.sharingControlActions)
             .environment(\.sharingFeatureActions, root.sharingFeatureActions)
             .environment(

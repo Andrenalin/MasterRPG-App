@@ -2275,6 +2275,17 @@
         }
       }
     },
+    "R%lld: %@" : {
+      "comment" : "The last roll of a character value in a battle round. R is short for round; the arguments are the round number and the roll result.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R%lld: %@"
+          }
+        }
+      }
+    },
     "Re-roll" : {
       "localizations" : {
         "de" : {
@@ -3161,6 +3172,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รวมลูกเต๋า"
+          }
+        }
+      }
+    },
+    "Surprise: %@" : {
+      "comment" : "The last roll of a character value in the surprise battle round (round 0). The argument is the roll result.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überraschung: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เซอร์ไพรส์: %@"
           }
         }
       }
