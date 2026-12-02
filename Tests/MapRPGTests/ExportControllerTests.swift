@@ -168,6 +168,54 @@ struct ExportControllerTests {
         #expect(ids.ids[.value]?.contains(characterId) == true)
     }
 
+    @Test func exportingMapIncludesPhotoAssociatedWithPin() async throws {
+        // Given
+        let root = try await MockRoot.importTestData()
+        await root.itemController.resetData()
+        let mapId = await root.itemController.addNew(type: .item)
+        let photoId = await root.photoRoot.itemControllable.addNew(type: .item)
+        let map = root.itemController.itemOrEmpty(for: mapId)
+        map.mapPins = [
+            MapPinModel(
+                id: UUID(),
+                name: "Associated photo",
+                photoId: photoId
+            )
+        ]
+
+        // When
+        let ids = root.exportController.exporting(
+            itemIds: ItemModuleIds(ids: Set([mapId]), module: .map)
+        )
+
+        // Then
+        #expect(ids.ids[.photo]?.contains(photoId) == true)
+    }
+
+    @Test("A package for players leaves the pin photo and pin character out: the photo is requested later")
+    func exportingForPlayersLeavesPinPhotoAndCharacterOut() async throws {
+        // Given
+        let root = try await MockRoot.importTestData()
+        await root.itemController.resetData()
+        let mapId = await root.itemController.addNew(type: .item)
+        let photoId = await root.photoRoot.itemControllable.addNew(type: .item)
+        let characterId = await root.characterRoot.itemController.addNew(type: .item)
+        root.itemController.itemOrEmpty(for: mapId).mapPins = [
+            MapPinModel(id: UUID(), name: "Ogre", photoId: photoId, characterId: characterId)
+        ]
+        let seed = ItemModuleIds(ids: Set([mapId]), module: .map)
+
+        // When
+        let owner = root.exportController.exporting(itemIds: seed)
+        let players = ExportAudience.$current.withValue(.players) { root.exportController.exporting(itemIds: seed) }
+
+        // Then
+        #expect(owner.ids[.photo]?.contains(photoId) == true)
+        #expect(owner.ids[.value]?.contains(characterId) == true)
+        #expect(players.ids[.photo]?.contains(photoId) != true)
+        #expect(players.ids[.value]?.contains(characterId) != true)
+    }
+
     @Test func gameMapExportIncludesLinkedPdfButExcludesCharacterPackages() async throws {
         // Given
         let root = try await MockRoot.importTestData()

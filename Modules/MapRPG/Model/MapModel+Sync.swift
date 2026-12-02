@@ -50,6 +50,20 @@ extension MapModel: nonisolated ItemLinkRegistrable {
             }
         }
 
+        let oldCharacterIds = Set(oldValue.mapPins.compactMap(\.characterId))
+        let newCharacterIds = Set(mapPins.compactMap(\.characterId))
+
+        if oldCharacterIds != newCharacterIds {
+            // The character a pin stands for is a link from the map, like the pin photo.
+            let modelSource = ItemRowModel(itemId: id, typeId: .map)
+            newCharacterIds.subtracting(oldCharacterIds).forEach {
+                added.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: $0, typeId: .value)))
+            }
+            oldCharacterIds.subtracting(newCharacterIds).forEach {
+                removed.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: $0, typeId: .value)))
+            }
+        }
+
         if oldValue.photoId != photoId {
             let modelSource = ItemRowModel(itemId: id, typeId: .map)
             if let photoId {
