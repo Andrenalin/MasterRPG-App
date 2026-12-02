@@ -1248,19 +1248,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Erfasse für optimale Qualität drei Segmente."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "For best quality, caputure three segments."
+            "value" : "For best quality, capture three segments."
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "needs_review",
             "value" : "เพื่อคุณภาพที่ดีที่สุด ให้จับภาพสามช่วง"
           }
         }
