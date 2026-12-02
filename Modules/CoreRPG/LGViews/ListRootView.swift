@@ -154,6 +154,12 @@ struct ListRootView: View {
                     guard !root.itemControllable.itemDataModel.isGameMode else { return }
                     navigator.navigate(to: InternalRoute.cloudFolderScan, method: .sheet)
                 }
+                .onChange(of: root.navigationModel.triggerCloudDownload) {
+                    guard root.navigationModel.triggerCloudDownload else { return }
+                    root.navigationModel.triggerCloudDownload = false
+                    guard !root.itemControllable.itemDataModel.isGameMode else { return }
+                    navigator.navigate(to: InternalRoute.cloudDownload, method: .sheet)
+                }
 #if !os(tvOS)
                 // Set only by the Edit menu's Delete (`DeleteItemButton`), which doesn't exist on tvOS.
                 .onChange(of: root.navigationModel.triggerDelete) {

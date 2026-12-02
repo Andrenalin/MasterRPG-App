@@ -62,6 +62,13 @@ extension FileUrlDataController {
     /// The folder below the caches directory that holds the cached copies of `.url` files.
     static let remoteCacheFolderName = "RemoteFiles"
 
+    /// Removes the cached copy of a `.url` file; the reference stays. Returns whether the file is
+    /// gone afterwards (it counts as gone when it was not cached).
+    func removeRemoteCache(for fileUrl: FileUrl) async -> Bool {
+        guard fileUrl.location == .url else { return false }
+        return await removeFileLoggingFailure(at: remoteCacheURL(for: fileUrl))
+    }
+
     private func remoteURLIdentity(for fileUrl: FileUrl) -> String {
         Data(SHA256.hash(data: Data(fileUrl.rawUrl.absoluteString.utf8)))
             .base64EncodedString()

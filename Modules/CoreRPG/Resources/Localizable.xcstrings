@@ -7832,6 +7832,499 @@
         }
       }
     },
+    "Download All Files…" : {
+      "comment" : "List menu entry: opens the download of the files of the module's items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dateien herunterladen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไฟล์ทั้งหมด…"
+          }
+        }
+      }
+    },
+    "Download Files" : {
+      "comment" : "Title of the sheet that downloads the files of the module's items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไฟล์"
+          }
+        }
+      }
+    },
+    "Download" : {
+      "comment" : "Button that starts the download of the selected files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "Checking files…" : {
+      "comment" : "Shown while the sheet looks for files that are not on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien werden geprüft…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังตรวจสอบไฟล์…"
+          }
+        }
+      }
+    },
+    "Downloading %lld of %lld…" : {
+      "comment" : "Progress of the download of the files: completed count, total count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld werden heruntergeladen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดาวน์โหลด %lld จาก %lld…"
+          }
+        }
+      }
+    },
+    "All files are on this device" : {
+      "comment" : "Shown when no file of the items needs a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dateien sind auf diesem Gerät"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไฟล์ทั้งหมดอยู่ในอุปกรณ์นี้"
+          }
+        }
+      }
+    },
+    "The files of the items are downloaded." : {
+      "comment" : "Shown when no file of the items needs a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien der Elemente sind heruntergeladen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไฟล์ของรายการทั้งหมดถูกดาวน์โหลดแล้ว"
+          }
+        }
+      }
+    },
+    "In iCloud, not downloaded" : {
+      "comment" : "Section: files that are in the iCloud folder but not on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In iCloud, nicht heruntergeladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อยู่ใน iCloud ยังไม่ได้ดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "Linked from a URL" : {
+      "comment" : "Section: items that link a remote file, cached on this device or not.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per URL verknüpft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เชื่อมโยงจาก URL"
+          }
+        }
+      }
+    },
+    "In the cache" : {
+      "comment" : "Row detail: the linked remote file is cached on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Cache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อยู่ในแคช"
+          }
+        }
+      }
+    },
+    "Not in the cache" : {
+      "comment" : "Row detail: the linked remote file is not cached on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht im Cache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่อยู่ในแคช"
+          }
+        }
+      }
+    },
+    "iCloud downloads the files in the background after you tap Download." : {
+      "comment" : "Footer of the section of files in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud lädt die Dateien nach dem Tippen auf „Herunterladen“ im Hintergrund."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud จะดาวน์โหลดไฟล์ในเบื้องหลังหลังจากคุณแตะดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "Replace" : {
+      "comment" : "Action for a linked remote file: save it in iCloud and use it instead of the URL.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่"
+          }
+        }
+      }
+    },
+    "Remove Cache" : {
+      "comment" : "Action for a linked remote file: delete the downloaded copy on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแคช"
+          }
+        }
+      }
+    },
+    "Action" : {
+      "comment" : "Accessibility label of the menu that picks what happens to a linked remote file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การดำเนินการ"
+          }
+        }
+      }
+    },
+    "Set All" : {
+      "comment" : "Menu in the header of the linked remote files: gives every file the same action.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle festlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งค่าทั้งหมด"
+          }
+        }
+      }
+    },
+    "Download All" : {
+      "comment" : "Menu item: download every linked remote file into the cache.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดทั้งหมด"
+          }
+        }
+      }
+    },
+    "Replace All" : {
+      "comment" : "Menu item: replace every linked remote file with a file in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle ersetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่ทั้งหมด"
+          }
+        }
+      }
+    },
+    "Remove All" : {
+      "comment" : "Menu item: remove the cached copy of every linked remote file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบทั้งหมด"
+          }
+        }
+      }
+    },
+    "Replace URLs with iCloud files?" : {
+      "comment" : "Title of the confirmation before linked remote files are saved in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URLs durch iCloud-Dateien ersetzen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่ URL ด้วยไฟล์ iCloud หรือไม่"
+          }
+        }
+      }
+    },
+    "The items use the iCloud files instead of their URLs. This cannot be undone." : {
+      "comment" : "Message of the confirmation before linked remote files are saved in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Elemente verwenden die iCloud-Dateien statt ihrer URLs. Das kann nicht rückgängig gemacht werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รายการจะใช้ไฟล์ iCloud แทน URL ของรายการ ไม่สามารถยกเลิกได้"
+          }
+        }
+      }
+    },
+    "Replace saves the file in the iCloud folder, downloading it first if it is not in the cache, and the item uses it instead of the URL. This cannot be undone. Remove Cache deletes the downloaded copy on this device; the item keeps its URL." : {
+      "comment" : "Footer of the linked remote files section.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzen speichert die Datei im iCloud-Ordner (falls nötig wird sie zuerst geladen) und das Element verwendet sie statt der URL. Das kann nicht rückgängig gemacht werden. Cache entfernen löscht die geladene Kopie auf diesem Gerät; das Element behält seine URL."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การแทนที่จะบันทึกไฟล์ในโฟลเดอร์ iCloud (ดาวน์โหลดก่อนหากยังไม่อยู่ในแคช) และรายการจะใช้ไฟล์นั้นแทน URL ไม่สามารถยกเลิกได้ การลบแคชจะลบสำเนาที่ดาวน์โหลดบนอุปกรณ์นี้ รายการยังคงมี URL เดิม"
+          }
+        }
+      }
+    },
+    "Requested from iCloud" : {
+      "comment" : "Result row: number of files iCloud was asked to download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von iCloud angefordert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ร้องขอจาก iCloud"
+          }
+        }
+      }
+    },
+    "Downloaded to the cache" : {
+      "comment" : "Result row: number of remote files now cached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Cache geladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไปยังแคชแล้ว"
+          }
+        }
+      }
+    },
+    "Saved in iCloud instead of the URL" : {
+      "comment" : "Result row: number of remote files now stored in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In iCloud statt der URL gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บันทึกใน iCloud แทน URL"
+          }
+        }
+      }
+    },
+    "No file was changed." : {
+      "comment" : "Result of the file download: nothing was downloaded, replaced or removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde keine Datei geändert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีไฟล์ที่ถูกเปลี่ยนแปลง"
+          }
+        }
+      }
+    },
+    "Skipped" : {
+      "comment" : "A linked remote file the chosen action has nothing to do for (row in the download list, and count in the result).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersprungen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ข้าม"
+          }
+        }
+      }
+    },
+    "Removed from the cache" : {
+      "comment" : "Result row: number of cached remote files that were removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Cache entfernt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบออกจากแคชแล้ว"
+          }
+        }
+      }
+    },
+    "iCloud finishes the requested downloads in the background." : {
+      "comment" : "Footer of the download result.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud schließt die angeforderten Downloads im Hintergrund ab."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud จะดาวน์โหลดไฟล์ที่ร้องขอให้เสร็จในเบื้องหลัง"
+          }
+        }
+      }
+    },
     "Synced with iCloud" : {
       "comment" : "A message displayed when a user's data is successfully synced with iCloud.",
       "isCommentAutoGenerated" : true,

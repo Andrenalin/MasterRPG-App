@@ -23,4 +23,5 @@ import SwiftUI
     public var triggerBatchExtraction: Bool = false
     public var triggerDelete: Bool = false
     public var triggerCloudScan: Bool = false
+    public var triggerCloudDownload: Bool = false
 }

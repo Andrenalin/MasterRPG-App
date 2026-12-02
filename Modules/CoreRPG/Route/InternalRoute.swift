@@ -9,6 +9,7 @@ enum InternalRoute: Equatable, Codable {
     case batchExtraction(ids: [UUID])
     case convertGroup(source: ItemRowModel)
     case cloudFolderScan
+    case cloudDownload
 }
 
 extension InternalRoute: NavigationDestination {
@@ -48,6 +49,8 @@ struct InternalRouteDestinationView: View {
                 .id(source)
         case .cloudFolderScan:
             CloudFolderScanView(root: root)
+        case .cloudDownload:
+            CloudDownloadView(root: root)
         }
     }
 }

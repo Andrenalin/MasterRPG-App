@@ -190,6 +190,7 @@ private struct ToolbarItemListActionMenuView: View {
             if parentModel == nil && modal == false {
                 Divider()
                 CloudFolderScanButton(root: root)
+                CloudDownloadButton(root: root)
             }
         } label: {
             // A `Label` (not a bare `Image`) so VoiceOver announces this
@@ -258,6 +259,7 @@ private struct ToolbarItemListSecondaryActionMenuView: View {
                     toggleFolder(listController: listController)
                 }
                 CloudFolderScanButton(root: root)
+                CloudDownloadButton(root: root)
             }
         }
     }

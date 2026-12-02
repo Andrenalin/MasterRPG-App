@@ -221,7 +221,13 @@ public extension EditControllable {
         }
         itemControllable.replace(model: duplicate, isInsert: true, forceSave: true)
 
-        if let fileUrl = model.fileUrl {
+        if let fileUrl = model.fileUrl, fileUrl.location == .url {
+            // A link is copied as a link: the copy names the same address and downloads it into
+            // its own cache when it is opened. Copying the file would store it in iCloud and turn
+            // the link into a file the user did not ask for.
+            let link = FileUrl(fileId: duplicate.id, url: fileUrl.rawUrl, location: .url, module: fileUrl.module, relativeUrl: nil, contentHash: fileUrl.contentHash)
+            itemControllable.persistFileUrl(link, itemId: duplicate.id)
+        } else if let fileUrl = model.fileUrl {
             // File-to-file, and a failure is reported instead of silently leaving the copy
             // without a file. See CODE_AUDIT_19 §7.1.
             do {
