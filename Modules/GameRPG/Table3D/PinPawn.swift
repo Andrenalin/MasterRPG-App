@@ -64,6 +64,9 @@ final class PinPawn {
     var loadedPhotoId: UUID?
     private var currentSize: MapPinModel.MapPinSize
     private var currentPointsToMeters: Float
+    /// Standee height relative to what `currentSize` implies, see `MapPinModel.heightScale`;
+    /// `nil` while the character's height is unknown.
+    private var currentHeightScale: Float?
     /// Everything `update(pin:...)` renders besides position, so an unchanged pin skips the
     /// material/component writes that would otherwise run on every map sync.
     private struct AppliedVisual: Equatable {
@@ -268,10 +271,17 @@ final class PinPawn {
         pointsToMeters: Float
     ) {
         entity.position = position
+        let heightScale = pin.heightScale.map { Float($0) }
         if pin.size != currentSize || pointsToMeters != currentPointsToMeters {
             currentSize = pin.size
             currentPointsToMeters = pointsToMeters
+            currentHeightScale = heightScale
             applySize(pin.size, pointsToMeters: pointsToMeters)
+        } else if heightScale != currentHeightScale {
+            currentHeightScale = heightScale
+            applyStandeeLayout()
+            applyStandeePose()
+            refreshCollision()
         }
         let healthColor = MapPinModel.healthBorderColor(for: healthPercent)
         let isActiveAttacker = pin.id == activeAttackerPinId
@@ -414,7 +424,7 @@ final class PinPawn {
     /// the death-mark bars on the flat token. Popovers over the pin start above it.
     var topHeight: Float {
         if let aspect = standeeAspect, showsStandee, !isStandeeFallen {
-            return PinStandeeLayout.bottomY + PinStandeeLayout(aspect: aspect, diameter: diameter).height
+            return PinStandeeLayout.bottomY + PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale).height
         }
         return GameMetrics.Pin.deathBarY + GameMetrics.Pin.deathBarHeight / 2
     }
@@ -426,7 +436,7 @@ final class PinPawn {
     /// Sizes the two faces to the cutout's aspect inside the token's limits.
     private func applyStandeeLayout() {
         guard let aspect = standeeAspect else { return }
-        let layout = PinStandeeLayout(aspect: aspect, diameter: diameter)
+        let layout = PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale)
         standeeFront.model?.mesh = .generatePlane(width: layout.width, height: layout.height)
         standeeFront.position = SIMD3(0, layout.height / 2, 0)
     }
@@ -437,7 +447,7 @@ final class PinPawn {
         guard let aspect = standeeAspect else { return }
         var billboard = standeeRoot.components[BillboardComponent.self] ?? BillboardComponent()
         if isStandeeFallen {
-            let layout = PinStandeeLayout(aspect: aspect, diameter: diameter)
+            let layout = PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale)
             billboard.blendFactor = 0
             standeeRoot.orientation = simd_quatf(angle: -.pi / 2, axis: SIMD3<Float>(1, 0, 0))
             standeeRoot.position = SIMD3(0, PinStandeeLayout.fallenY, layout.fallenRootZ)
@@ -455,7 +465,7 @@ final class PinPawn {
         let diameter = diameter
         let shape: ShapeResource
         if let aspect = standeeAspect, showsStandee, !isStandeeFallen, !isMenuOpen {
-            let layout = PinStandeeLayout(aspect: aspect, diameter: diameter)
+            let layout = PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale)
             let size = layout.collisionSize(diameter: diameter)
             shape = .generateBox(size: size).offsetBy(translation: SIMD3(0, layout.collisionCenterY(), 0))
         } else {

@@ -108,6 +108,9 @@ public protocol MapGameStorable: Sendable {
     func networkMapContentUpdate(for itemId: UUID) async -> NetworkCodableDataType
     @MainActor func applyMapContentUpdate(for itemId: UUID, with data: NetworkCodableDataType) -> Bool
 
+    /// Game master only: derives each pin's 3D standee `heightScale` from its character's Height
+    /// entry. Returns whether a pin changed, so the caller can broadcast it.
+    @MainActor @discardableResult func refreshPinHeights(for itemId: UUID) -> Bool
     @MainActor func setPlayerPin(for playerId: UUID, name: String, characterId: UUID)
     @MainActor func resetPlayerPins(for players: [PlayerGameModel])
     /// Who may move each player pin besides its own player (pin id to device ids).

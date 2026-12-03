@@ -37,6 +37,56 @@ struct PinStandeeLayoutTests {
         #expect(layout.width.isFinite && layout.height.isFinite)
     }
 
+    @Test("A known height scales the figure and keeps the aspect")
+    func heightScaleKeepsAspect() {
+        let base = PinStandeeLayout(aspect: 0.5, diameter: diameter)
+        let dwarf = PinStandeeLayout(aspect: 0.5, diameter: diameter, heightScale: 0.74)
+
+        #expect(abs(dwarf.height - base.height * 0.74) < 1e-6)
+        #expect(abs(dwarf.width - base.width * 0.74) < 1e-6)
+        #expect(abs(dwarf.width / dwarf.height - 0.5) < 1e-4)
+    }
+
+    @Test("A known height decides the height alone: a wide cutout is not made shorter")
+    func knownHeightIgnoresCutoutWidth() {
+        // A dwarf holding a hammer is a wide cutout; without a height it would shrink to the
+        // width limit and look shorter than a dwarf without one.
+        let guessed = PinStandeeLayout(aspect: 1.2, diameter: diameter)
+        let known = PinStandeeLayout(aspect: 1.2, diameter: diameter, heightScale: 0.75)
+        let slim = PinStandeeLayout(aspect: 0.6, diameter: diameter, heightScale: 0.75)
+
+        #expect(guessed.height < diameter * PinStandeeLayout.maximumHeightFactor)
+        #expect(abs(known.height - slim.height) < 1e-6)
+        #expect(abs(known.height - diameter * PinStandeeLayout.maximumHeightFactor * 0.75) < 1e-6)
+        #expect(abs(known.width / known.height - 1.2) < 1e-4)
+    }
+
+    @Test("A known height still shrinks a figure that is extremely wide")
+    func knownHeightLimitsExtremeWidth() {
+        let layout = PinStandeeLayout(aspect: 8, diameter: diameter, heightScale: 1)
+
+        #expect(abs(layout.width - diameter * PinStandeeLayout.maximumKnownHeightWidthFactor) < 1e-6)
+        #expect(abs(layout.width / layout.height - 8) < 1e-3)
+    }
+
+    @Test("No scale, or an invalid one, leaves the layout as it was", arguments: [Float.nan, 0, -1, .infinity])
+    func invalidHeightScaleIsStandard(scale: Float) {
+        for aspect: Float in [0.5, 3] {
+            let base = PinStandeeLayout(aspect: aspect, diameter: diameter)
+
+            #expect(PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: scale) == base)
+            #expect(PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: nil) == base)
+        }
+    }
+
+    @Test("The hit box follows the scaled figure")
+    func collisionBoxFollowsHeightScale() {
+        let layout = PinStandeeLayout(aspect: 0.6, diameter: diameter, heightScale: 1.5)
+        let size = layout.collisionSize(diameter: diameter)
+
+        #expect(abs(size.y - (PinStandeeLayout.bottomY + layout.height)) < 1e-6)
+    }
+
     @Test("The hit box starts at the table surface and covers the figure and the base")
     func collisionBoxCoversFigure() {
         let layout = PinStandeeLayout(aspect: 0.6, diameter: diameter)

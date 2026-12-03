@@ -11,6 +11,10 @@ struct PinStandeeLayout: Equatable {
     static let maximumHeightFactor: Float = 1.8
     /// Standee width limit, in token diameters. A wide creature may overhang the base a little.
     static let maximumWidthFactor: Float = 1.3
+    /// Standee width limit, in token diameters, once the character's real height decides the
+    /// height. Looser than `maximumWidthFactor`, because a wide cutout is a weapon or a wing, not
+    /// a shorter creature.
+    static let maximumKnownHeightWidthFactor: Float = 2.6
     /// Local Y of the standee's bottom edge: the top of the photo disc on the base.
     static let bottomY: Float = 0.004
     /// Local Y of the lying (dead) standee, above the disc and below the death-mark bars.
@@ -23,11 +27,31 @@ struct PinStandeeLayout: Equatable {
     let height: Float
 
     /// Fits a cutout of `aspect` (width / height) into the limits for a token of `diameter`.
-    init(aspect: Float, diameter: Float) {
+    ///
+    /// Without a `heightScale` the figure is as tall as the token allows, and a wide one shrinks
+    /// to fit the width limit: the photo's shape is all there is to go by. With one, the
+    /// character's real height is known and decides the height alone: `maximumHeightFactor ×
+    /// diameter × heightScale`, whatever the photo's shape. A dwarf holding a hammer (a wide
+    /// cutout) is then as tall as a dwarf without one. The width follows the aspect and may
+    /// overhang the base up to `maximumKnownHeightWidthFactor`; only a figure wider than that
+    /// shrinks as a whole. A non-finite or non-positive scale counts as none.
+    init(aspect: Float, diameter: Float, heightScale: Float? = nil) {
         let safeAspect = aspect.isFinite && aspect > 0 ? aspect : 1
-        var height = diameter * Self.maximumHeightFactor
+        guard let heightScale, heightScale.isFinite, heightScale > 0 else {
+            var height = diameter * Self.maximumHeightFactor
+            var width = height * safeAspect
+            let maximumWidth = diameter * Self.maximumWidthFactor
+            if width > maximumWidth {
+                width = maximumWidth
+                height = width / safeAspect
+            }
+            self.width = width
+            self.height = height
+            return
+        }
+        var height = diameter * Self.maximumHeightFactor * heightScale
         var width = height * safeAspect
-        let maximumWidth = diameter * Self.maximumWidthFactor
+        let maximumWidth = diameter * Self.maximumKnownHeightWidthFactor
         if width > maximumWidth {
             width = maximumWidth
             height = width / safeAspect

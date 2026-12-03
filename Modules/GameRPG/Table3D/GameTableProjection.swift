@@ -237,6 +237,12 @@ extension GameTableModel {
     /// Syncs pin tokens with the pins of the current map (may be nil — player
     /// pins then line up outside the map area) and loads missing pin photos.
     func syncPawnsWithMapPins() {
+        // Only the game master can read a character's height; the players get the derived scale
+        // with the pin. Idempotent, so a repeated sync writes and broadcasts nothing.
+        if isGameMaster, let mapId = currentMapId,
+           mapRoot.mapGameControllable.refreshPinHeights(for: mapId) {
+            broadcastMapEdit(for: mapId)
+        }
         let mapModel = currentMapModel()
         let battleRound = mapRoot.mapGameControllable.battleRoundModel
         let activeAttackerPinId = battleRound.isRunning ? battleRound.activePinId : nil

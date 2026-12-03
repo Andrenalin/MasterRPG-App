@@ -110,6 +110,9 @@ private struct CanonicalMapContent: Codable, Sendable {
                 // structural fingerprint any more than the other runtime
                 // fields above do. See CODE_AUDIT_Game §5.2.
                 canonicalPin.healthPercent = nil
+                // heightScale is derived live state too (the game master's reading of the
+                // character's Height entry), never part of a map's structure.
+                canonicalPin.heightScale = nil
                 canonicalPin.players.sort { $0.uuidString < $1.uuidString }
                 return canonicalPin
             }

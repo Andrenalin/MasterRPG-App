@@ -118,6 +118,27 @@ struct PinPawnStandeeTests {
         #expect(try Self.collisionBox(of: pawn).extents.y > smallHeight)
     }
 
+    @Test("A height scale from the pin resizes the standee, hit box and popover height, and clears again")
+    func heightScaleResizesStandee() throws {
+        var pin = MapPinModel(id: UUID(), name: "Gimli")
+        let pawn = makePawn(pin)
+        #expect(pawn.setStandee(try Self.cutout()))
+        let standardHit = try Self.collisionBox(of: pawn).extents.y
+        let standardTop = pawn.topHeight
+
+        pin.heightScale = 0.5
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+
+        #expect(try Self.collisionBox(of: pawn).extents.y < standardHit)
+        #expect(abs((pawn.topHeight - PinStandeeLayout.bottomY) - (standardTop - PinStandeeLayout.bottomY) * 0.5) < 1e-5)
+
+        pin.heightScale = nil
+        pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
+
+        #expect(abs(try Self.collisionBox(of: pawn).extents.y - standardHit) < 1e-6)
+        #expect(abs(pawn.topHeight - standardTop) < 1e-6)
+    }
+
     @Test("An unchanged update does not touch the standee pose")
     func unchangedUpdateIsIdempotent() throws {
         let pin = MapPinModel(id: UUID(), name: "Goblin")

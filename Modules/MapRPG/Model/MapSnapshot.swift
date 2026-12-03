@@ -101,8 +101,14 @@ extension MapSnapshot {
         }
 
         let updatedPins = mapPins.wrappedValue.map { incomingPin in
-            guard let localPin = localPins[incomingPin.id],
-                  localPin.timeInterval > incomingPin.timeInterval else {
+            guard let localPin = localPins[incomingPin.id] else { return incomingPin }
+            // heightScale is derived live state that no structural source (saved map, editor)
+            // carries: a structural update must not reset it to the standard height.
+            var incomingPin = incomingPin
+            if incomingPin.heightScale == nil {
+                incomingPin.heightScale = localPin.heightScale
+            }
+            guard localPin.timeInterval > incomingPin.timeInterval else {
                 return incomingPin
             }
             // The timestamp sequences live map state, not editor metadata. Keep
