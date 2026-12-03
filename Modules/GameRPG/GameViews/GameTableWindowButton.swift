@@ -20,7 +20,8 @@ struct GameTableWindowButton: View {
             Label {
                 Text(actionTitle)
             } icon: {
-                Image(systemName: "cube.transparent")
+                // The view the button switches to, like its title.
+                Image(systemName: isPresented ? "view.2d" : NetworkModules.space.icon)
             }
         }
         .selectedRoundButton(

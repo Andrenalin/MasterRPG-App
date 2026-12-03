@@ -39,6 +39,7 @@ struct MasterOverlayMenu: View {
 #if os(macOS)
         .toolbar {
             GameToolbarContent(root: root, role: .master, playerController: nil)
+            
         }
 #endif
         .padding(.leading, valueFor(iOS: 0, macOS: 12, tvOS: 0, visionOS: 0))
