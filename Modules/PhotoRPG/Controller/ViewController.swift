@@ -133,7 +133,7 @@ public extension ViewController {
     @MainActor func photoDetailView(root: PhotoRootModel, for itemId: UUID?, size: CGSize, contentMode: ContentMode = .fit) -> some View {
         let id = itemId ?? UUID()
         let model = root.itemController.itemOrEmpty(for: id)
-        return AsyncImageViewer(model: model, size: size, contentMode: contentMode, toolBarModel: nil)
+        return AsyncImageViewer(model: model, size: size, contentMode: contentMode, toolBarModel: nil, playsVideo: false)
     }
 
     #if os(visionOS)

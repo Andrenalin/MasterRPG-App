@@ -33,6 +33,7 @@ struct ViewerRootView: View {
             } else if configuration.isGame {
                 PhotoContentView(
                     model: model,
+                    playsVideo: false,
                     trailingViewportReservation: trailingViewportReservation,
                     bottomViewportReservation: bottomViewportReservation,
                     toolBarModel: toolBarModel,
@@ -80,6 +81,8 @@ struct ViewerRootView: View {
 
 private struct PhotoContentView: View {
     let model: PhotoModel
+    /// `false` in a game, which shows a video photo as its poster frame.
+    var playsVideo = true
     let trailingViewportReservation: CGFloat
     let bottomViewportReservation: CGFloat
     let toolBarModel: GameToolBarModel
@@ -96,7 +99,8 @@ private struct PhotoContentView: View {
                 AsyncImageViewer(
                     model: model,
                     size: viewportSize,
-                    toolBarModel: toolBarModel
+                    toolBarModel: toolBarModel,
+                    playsVideo: playsVideo
                 )
                 .frame(width: viewportSize.width, height: viewportSize.height)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

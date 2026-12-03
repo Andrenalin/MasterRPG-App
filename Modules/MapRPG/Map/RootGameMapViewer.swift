@@ -13,6 +13,7 @@ struct RootGameMapViewer: View {
         trailingViewportReservation: CGFloat = 0,
         bottomViewportReservation: CGFloat = 0,
         image: AKImage,
+        video: PhotoVideoSource? = nil,
         degrees: Double
     ) {
         self.root = root
@@ -23,6 +24,7 @@ struct RootGameMapViewer: View {
         self.trailingViewportReservation = trailingViewportReservation
         self.bottomViewportReservation = bottomViewportReservation
         self.image = image
+        self.video = video
         self.degrees = degrees
     }
 
@@ -34,6 +36,7 @@ struct RootGameMapViewer: View {
     let trailingViewportReservation: CGFloat
     let bottomViewportReservation: CGFloat
     let image: AKImage
+    let video: PhotoVideoSource?
     let degrees: Double
 
     @Environment(\.networkActions) private var networkActions
@@ -42,6 +45,7 @@ struct RootGameMapViewer: View {
         MapEditor(
             editController: root.editController,
             image: image,
+            video: video,
             photoDegrees: degrees,
             map: mapModel,
             trailingViewportReservation: trailingViewportReservation,

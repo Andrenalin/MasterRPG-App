@@ -1003,6 +1003,76 @@
         }
       }
     },
+    "The selected video could not be loaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ausgewählte Video konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "The file contains no video." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei enthält kein Video."
+          }
+        }
+      }
+    },
+    "The video could not be converted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video konnte nicht umgewandelt werden."
+          }
+        }
+      }
+    },
+    "The video could not be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video konnte nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "The video is too long to share in a game, even after it was made smaller." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video ist zu lang, um es in einem Spiel zu teilen, auch nachdem es verkleinert wurde."
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Preparing Video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video wird vorbereitet"
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "en" : {

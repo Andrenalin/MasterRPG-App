@@ -23,6 +23,10 @@ public extension PhotoRootModel {
         if !fileUrl.hasUnconvertedData, await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
             return nil
         }
+        if fileUrl.mediaKind == .video {
+            guard let result = await fileUrlDataController.videoPoster(for: fileUrl, maxPixelSize: maxPixelSize) else { return nil }
+            return (result.image, result.scale, item.degrees)
+        }
         guard let result = await fileUrlDataController.resolvedImage(
             for: fileUrl,
             decodeData: { AKImage.downsampledThumbnailWithScale(from: $0, maxPixelSize: maxPixelSize) },
@@ -45,6 +49,20 @@ public extension PhotoRootModel {
         return (image, model.degrees)
     }
 
+    /// The playable video of a video photo, `nil` for an image photo and while the video file is
+    /// not on this device (a game peer still receiving it, an evicted iCloud file): the poster
+    /// frame `fetchPhotoImage` returns is shown meanwhile. Never starts a download.
+    @MainActor
+    func fetchPhotoPlayback(for id: UUID?, useGame: Bool) async -> PhotoVideoSource? {
+        guard let id, let fileUrlDataController else { return nil }
+        let model = useGame ? gameController.gameItem(for: id) : itemController.itemOrEmpty(for: id)
+        guard let fileUrl = model.fileUrl, fileUrl.mediaKind == .video,
+              await fileUrlDataController.isAvailableWithoutDownloading(fileUrl),
+              let url = await fileUrlDataController.url(for: fileUrl, action: { (url: URL?) in url })
+        else { return nil }
+        return PhotoVideoSource(url: url, contentHash: fileUrl.contentHash)
+    }
+
     /// The size and rotation `fetchPhotoImage` would report, for callers that only measure the
     /// photo (e.g. the map repair, which runs for every map). The size comes from the file header,
     /// so no photo is decoded; a photo that is not downloaded, has no readable header or exceeds the
@@ -53,6 +71,11 @@ public extension PhotoRootModel {
     func fetchPhotoGeometry(for id: UUID?, useGame: Bool) async -> (size: CGSize, degrees: Double)? {
         guard let id else { return nil }
         let model = useGame ? gameController.gameItem(for: id) : itemController.itemOrEmpty(for: id)
+        if let fileUrl = model.fileUrl, let fileUrlDataController, fileUrl.mediaKind == .video,
+           await fileUrlDataController.isAvailableWithoutDownloading(fileUrl),
+           let size = await fileUrlDataController.videoDisplaySize(for: fileUrl) {
+            return (size, model.degrees)
+        }
         if let fileUrl = model.fileUrl, let fileUrlDataController,
            await fileUrlDataController.isAvailableWithoutDownloading(fileUrl),
            let size = await fileUrlDataController.resolvedImage(
@@ -92,6 +115,7 @@ extension ItemController {
     @MainActor
     func analysisImage(for id: UUID, downloadsPlaceholder: Bool = false) async -> CGImage? {
         guard let item = await item(for: id), let fileUrl = item.fileUrl,
+              fileUrl.mediaKind == .image,
               let fileUrlDataController else { return nil }
         // A dataless iCloud placeholder is skipped, not downloaded: a batch extraction over many
         // photos must not fetch the whole selection. See CODE_AUDIT_29 §5.23.

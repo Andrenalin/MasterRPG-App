@@ -27,6 +27,8 @@ struct RootEditCanvasMap: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var image: AKImage?
+    /// The playable video when the map's photo is a video; `image` is its poster frame.
+    @State private var video: PhotoVideoSource?
     @State private var degrees: Double = 0
     @State private var dropPinModel = DropPinModel()
     @State private var model: MapModel
@@ -37,6 +39,7 @@ struct RootEditCanvasMap: View {
                 MapEditor(
                     editController: root.editController,
                     image: image,
+                    video: video,
                     photoDegrees: degrees,
                     map: model,
                     configuration: MapEditorConfiguration(
@@ -120,8 +123,12 @@ struct RootEditCanvasMap: View {
             for: identity.photoId,
             useGame: false
         ) ?? (nil, 0)
+        let updateVideo = updateImage == nil
+            ? nil
+            : await root.photoRoot.fetchPhotoPlayback(for: identity.photoId, useGame: false)
         guard !Task.isCancelled, imageLoadIdentity == identity else { return }
         image = updateImage
+        video = updateVideo
         degrees <=> updateDegrees
     }
 }

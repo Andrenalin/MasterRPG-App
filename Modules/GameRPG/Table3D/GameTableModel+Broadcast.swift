@@ -41,6 +41,7 @@ extension GameTableModel {
         currentPhotoId = nil
         currentPhotoVersion = nil
         currentMapImage = nil
+        currentMapVideo = nil
         currentMapDegrees = 0
         fogSignature = nil
         boardRenderGeneration += 1

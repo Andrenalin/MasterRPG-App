@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 #if os(iOS) || os(macOS) || os(visionOS)
+import AVFoundation
 import CoreGraphics
 import CoreRPG
 import Foundation
@@ -18,6 +19,14 @@ final class Board {
     let entity: Entity
 
     private let imagePlane: ModelEntity
+    /// Animated maps: the video, a child of `imagePlane` so it follows the plane's quarter turn.
+    /// It is sized to the video and turned by the photo's degrees like the photo in the texture.
+    /// Disabled while the map shows a still photo.
+    private let videoPlane: ModelEntity
+    /// Animated maps: the fog and room overlay above the video, a child of `imagePlane` so it
+    /// turns and resizes with it. Disabled while the map shows a still photo.
+    private let overlayPlane: ModelEntity
+    private var videoPlayer: MapAnimatedVideoPlayer?
 
     init() {
         let boardEntity = Entity()
@@ -41,10 +50,34 @@ final class Board {
         plane.components.set(Self.hitTestCollision(width: MapTableProjection.maxPlaneWidth, depth: MapTableProjection.maxPlaneDepth))
         boardEntity.addChild(plane)
         imagePlane = plane
+
+        let video = ModelEntity(
+            mesh: .generatePlane(width: MapTableProjection.maxPlaneWidth, depth: MapTableProjection.maxPlaneDepth),
+            materials: [UnlitMaterial()]
+        )
+        video.name = "MapVideoPlane"
+        video.position.y = Self.videoLift
+        video.isEnabled = false
+        plane.addChild(video)
+        videoPlane = video
+
+        let overlay = ModelEntity(
+            mesh: .generatePlane(width: MapTableProjection.maxPlaneWidth, depth: MapTableProjection.maxPlaneDepth),
+            materials: [UnlitMaterial()]
+        )
+        overlay.name = "MapOverlayPlane"
+        overlay.position.y = Self.overlayLift
+        overlay.isEnabled = false
+        plane.addChild(overlay)
+        overlayPlane = overlay
         entity = boardEntity
     }
 
     private static let hitTestBoxHeight: Float = 0.002
+    /// How far the video floats above the backdrop plane and the overlay above the video; both
+    /// stay under a pin token's own lift.
+    private static let videoLift: Float = 0.0001
+    private static let overlayLift: Float = 0.0002
 
     private static func hitTestCollision(width: Float, depth: Float) -> CollisionComponent {
         CollisionComponent(shapes: [
@@ -54,7 +87,9 @@ final class Board {
         ])
     }
 
-    /// Renders the map photo with its fog-of-war and applies it to the board.
+    /// Renders the map photo with its fog-of-war and applies it to the board. For an animated map
+    /// `image` is the video's poster frame and `video` plays on the board instead of the photo;
+    /// the rendered texture then holds only the fog, the rooms and the focus border.
     ///
     /// The Core Graphics composite runs off the main actor; only the mesh/texture application
     /// happens here. Returns `true` when the board now shows this render, `false` when the request
@@ -64,12 +99,13 @@ final class Board {
     @discardableResult
     func updateMap(
         image: AKImage,
+        video: PhotoVideoSource? = nil,
         degrees: Double,
         mapModel: MapModel,
         isGameMaster: Bool,
         shouldApply: @MainActor () -> Bool = { true }
     ) async -> Bool {
-        guard let input = BoardTextureInput(
+        guard var input = BoardTextureInput(
             image: image,
             degrees: degrees,
             mapModel: mapModel,
@@ -81,6 +117,7 @@ final class Board {
         }
 
         Logger.gameTable.debug("Board texture input: photo \(input.image.width, privacy: .public)x\(input.image.height, privacy: .public) px, size \(input.sourceSize.width, privacy: .public)x\(input.sourceSize.height, privacy: .public), degrees \(input.degrees, privacy: .public), canvas \(input.coordinateSize.width, privacy: .public)x\(input.coordinateSize.height, privacy: .public)")
+        input.omitsPhoto = video != nil
         let compositeImage = await BoardTextureRenderer.render(input)
         guard !Task.isCancelled, shouldApply() else { return false }
         guard let compositeImage else {
@@ -113,9 +150,67 @@ final class Board {
         imagePlane.orientation = plane.isQuarterTurned
             ? simd_quatf(angle: -.pi / 2, axis: SIMD3<Float>(0, 1, 0))
             : simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
-        imagePlane.model?.materials = [material]
+        if let video {
+            applyVideo(video, overlay: material, plane: plane, posterSize: input.sourceSize, degrees: input.degrees)
+        } else {
+            videoPlane.isEnabled = false
+            overlayPlane.isEnabled = false
+            videoPlayer?.pause()
+            imagePlane.model?.materials = [material]
+        }
         imagePlane.isEnabled = true
         return true
+    }
+
+    /// The looping video plays on its own plane over a dark backdrop and the rendered texture (fog,
+    /// rooms, focus; transparent elsewhere) lies on a third plane above it.
+    ///
+    /// The video plane is the video's own shape, fitted into the board's frame after the photo's
+    /// rotation: a quarter turn fills the frame exactly, any other angle leaves the dark corners
+    /// the photo's texture has too (`BoardTextureRenderer.drawPhoto`).
+    private func applyVideo(
+        _ video: PhotoVideoSource,
+        overlay: UnlitMaterial,
+        plane: MapTableProjection,
+        posterSize: CGSize,
+        degrees: Double
+    ) {
+        if let videoPlayer {
+            videoPlayer.replace(with: video)
+        } else {
+            videoPlayer = MapAnimatedVideoPlayer(source: video)
+        }
+        let player = videoPlayer
+        player?.play()
+
+        var backdrop = UnlitMaterial()
+        backdrop.color = .init(tint: .init(white: 0.1, alpha: 1))
+        imagePlane.model?.materials = [backdrop]
+
+        let orientedSize = MapTableProjection.orientedImageSize(posterSize, degrees: degrees)
+        if let player, orientedSize.width > 0, orientedSize.height > 0, posterSize.width > 0, posterSize.height > 0 {
+            let fitScale = Float(min(
+                CGFloat(plane.imagePlaneWidth) / orientedSize.width,
+                CGFloat(plane.imagePlaneDepth) / orientedSize.height
+            ))
+            videoPlane.model?.mesh = .generatePlane(
+                width: Float(posterSize.width) * fitScale,
+                depth: Float(posterSize.height) * fitScale
+            )
+            // A positive angle turns the photo clockwise seen from above; a right-handed turn
+            // about +Y is counterclockwise there.
+            videoPlane.orientation = simd_quatf(angle: -Float(degrees * .pi / 180), axis: SIMD3<Float>(0, 1, 0))
+            videoPlane.model?.materials = [VideoMaterial(avPlayer: player.player)]
+            videoPlane.isEnabled = true
+        } else {
+            videoPlane.isEnabled = false
+        }
+
+        var overlayMaterial = overlay
+        overlayMaterial.blending = .transparent(opacity: .init(floatLiteral: 1))
+        overlayPlane.model?.mesh = .generatePlane(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth)
+        overlayPlane.model?.materials = [overlayMaterial]
+        overlayPlane.isEnabled = true
     }
 
     /// Describes the map for VoiceOver. The game master hears the map's name and how many rooms are
@@ -135,6 +230,9 @@ final class Board {
     /// Hides the board when no map photo is available.
     func clearMap() {
         imagePlane.isEnabled = false
+        videoPlane.isEnabled = false
+        overlayPlane.isEnabled = false
+        videoPlayer?.pause()
         GameTableImage.clearBoardImageCache()
     }
 }
@@ -170,6 +268,9 @@ struct BoardTextureInput: Sendable {
     let displaySize: CGSize
     let rooms: [Room]
     let isGameMaster: Bool
+    /// PROTOTYPE (animated maps): the texture holds only the fog and room overlays on a
+    /// transparent background, because a video plays under it.
+    var omitsPhoto = false
     let playerFog: PlayerFog
     let gameMasterShownFill: CGColor
     let gameMasterHiddenFill: CGColor
@@ -271,7 +372,9 @@ enum BoardTextureRenderer {
         let fitScale = orientedSize.width > 0 && orientedSize.height > 0
             ? min(pixelSize.width / orientedSize.width, pixelSize.height / orientedSize.height)
             : 1
-        drawPhoto(input, in: context, pixelSize: pixelSize, fitScale: fitScale)
+        if !input.omitsPhoto {
+            drawPhoto(input, in: context, pixelSize: pixelSize, fitScale: fitScale)
+        }
 
         // Maps canvas points (where the rooms live) onto the texture's pixels — per axis, so rooms
         // stay on the same spot of the picture even when the canvas' shape differs from the photo's.

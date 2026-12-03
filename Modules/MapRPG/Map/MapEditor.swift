@@ -8,6 +8,7 @@ struct MapEditor: View {
     init(
         editController: EditController,
         image: AKImage,
+        video: PhotoVideoSource? = nil,
         photoDegrees: Double,
         map: MapModel,
         trailingViewportReservation: CGFloat = 0,
@@ -17,6 +18,7 @@ struct MapEditor: View {
     ) {
         self.editController = editController
         self.image = image
+        self.video = video
         self.photoDegrees = photoDegrees
         self.map = map
         self.trailingViewportReservation = trailingViewportReservation
@@ -47,6 +49,7 @@ struct MapEditor: View {
 
     private let editController: EditController
     private let image: AKImage
+    private let video: PhotoVideoSource?
     private let photoDegrees: Double
     private let map: MapModel
     private let trailingViewportReservation: CGFloat
@@ -121,6 +124,11 @@ struct MapEditor: View {
         }
         .onChange(of: reduceMotion, initial: true) {
             session.reduceMotion = reduceMotion
+        }
+        .onChange(of: video, initial: true) {
+            if session.video != video {
+                session.video = video
+            }
         }
         .onChange(of: map.entries) {
             handleExternalEntryChange()

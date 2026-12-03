@@ -16,10 +16,25 @@ struct MapLogicalCanvasBaseLayer: View {
 
     private var canvasSize: CGSize { session.mapCanvasSize }
 
+    /// The video of an animated map, in every mode but the tile editor, which picks its fog tile
+    /// from the (poster) image. Until the video file is on this device the poster shows.
+    private var animatedVideo: PhotoVideoSource? {
+        session.configuration.isTileEditor ? nil : session.video
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
-            MapOrientedImage(image: image, degrees: degrees, canvasSize: canvasSize)
-                .allowsHitTesting(false)
+            if let video = animatedVideo {
+                MapAnimatedVideoView(
+                    source: video,
+                    posterSize: image.fixedSize,
+                    degrees: degrees,
+                    canvasSize: canvasSize
+                )
+            } else {
+                MapOrientedImage(image: image, degrees: degrees, canvasSize: canvasSize)
+                    .allowsHitTesting(false)
+            }
 
             // Keep an interaction surface in the logical canvas as well as
             // behind it. Passive drawing layers deliberately do not receive

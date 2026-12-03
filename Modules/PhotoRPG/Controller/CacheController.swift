@@ -37,7 +37,14 @@ extension CacheController: ImageCacheControllable {
     /// See CODE_AUDIT_9 §7.2.
     @concurrent
     private static func decodedImage(for fileUrl: FileUrl, fileUrlDataController: FileUrlDataController) async -> AKImage? {
-        await fileUrlDataController.resolvedImage(
+        // A video photo is represented by its poster frame everywhere an image is needed.
+        if fileUrl.mediaKind == .video {
+            return await fileUrlDataController.videoPoster(
+                for: fileUrl,
+                maxPixelSize: PhotoVideoPoster.maximumPixelSize
+            )?.image
+        }
+        return await fileUrlDataController.resolvedImage(
             for: fileUrl,
             // Bounded ImageIO decode (forced off-main, capped pixel size); the plain platform
             // decoder stays as the fallback for formats ImageIO cannot report dimensions for.
@@ -73,6 +80,9 @@ extension CacheController: ImageCacheControllable {
 
     @MainActor private func downsampledSource(for itemId: UUID, item: any ItemDataAccessible) async -> AKImage? {
         guard let fileUrlDataController, let fileUrl = item.fileUrl else { return nil }
+        if fileUrl.mediaKind == .video {
+            return await fileUrlDataController.videoPoster(for: fileUrl, maxPixelSize: Self.thumbnailMaxPixelSize)?.image
+        }
         return await fileUrlDataController.resolvedImage(
             for: fileUrl,
             decodeData: { AKImage.downsampledThumbnail(from: $0, maxPixelSize: Self.thumbnailMaxPixelSize) },

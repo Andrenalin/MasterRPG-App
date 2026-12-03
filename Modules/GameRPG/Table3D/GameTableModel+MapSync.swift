@@ -100,6 +100,7 @@ extension GameTableModel {
             // cancelled while the photo loads, the next one has to reload rather than composite the
             // stale image with the new map's rooms.
             currentMapImage = nil
+            currentMapVideo = nil
             currentPhotoId = nil
             currentPhotoVersion = nil
             currentMapDegrees = 0
@@ -129,6 +130,7 @@ extension GameTableModel {
         guard let photoId = mapModel.photoId else {
             currentPhotoId = nil
             currentMapImage = nil
+            currentMapVideo = nil
             currentMapDegrees = 0
             currentPhotoVersion = nil
             clearBoardImage()
@@ -139,6 +141,8 @@ extension GameTableModel {
 
         let metadata = photoMetadata(for: photoId)
         let (image, degrees) = await photoRoot.fetchPhotoImage(for: photoId, useGame: true) ?? (nil, 0)
+        // A video photo: `image` is its poster frame and the video plays on the board.
+        let video = image == nil ? nil : await photoRoot.fetchPhotoPlayback(for: photoId, useGame: true)
         guard !Task.isCancelled, currentMapId == mapModel.id else { return }
         guard let image else {
             // Deliberately remembers nothing about the failed photo: the board stays empty
@@ -151,10 +155,11 @@ extension GameTableModel {
         }
 
         let signature = Self.renderSignature(of: mapModel, degrees: degrees, isGameMaster: renderIsGameMaster)
-        guard await renderBoard(image: image, degrees: degrees, mapModel: mapModel),
+        guard await renderBoard(image: image, video: video, degrees: degrees, mapModel: mapModel),
               currentMapId == mapModel.id else { return }
         currentPhotoId = photoId
         currentMapImage = image
+        currentMapVideo = video
         currentMapDegrees = degrees
         currentPhotoVersion = metadata?.version
         fogSignature = signature
@@ -237,7 +242,7 @@ extension GameTableModel {
             isGameMaster: renderIsGameMaster
         )
         guard signature != fogSignature else { return }
-        guard await renderBoard(image: mapImage, degrees: currentMapDegrees, mapModel: mapModel) else { return }
+        guard await renderBoard(image: mapImage, video: currentMapVideo, degrees: currentMapDegrees, mapModel: mapModel) else { return }
         fogSignature = signature
         Logger.gameTable.debug("Fog of war updated - \(mapModel.entries.filter { !$0.isShown }.count, privacy: .public) hidden areas (GM: \(self.isGameMaster, privacy: .public))")
     }
@@ -245,11 +250,12 @@ extension GameTableModel {
     /// Renders the board off the main actor and applies it unless something newer (another render or
     /// a board clear) started in the meantime. Fog and map-load tasks are independent, so without
     /// the generation check a slow render for an old map could land on top of a newer one.
-    private func renderBoard(image: AKImage, degrees: Double, mapModel: MapModel) async -> Bool {
+    private func renderBoard(image: AKImage, video: PhotoVideoSource?, degrees: Double, mapModel: MapModel) async -> Bool {
         boardRenderGeneration += 1
         let generation = boardRenderGeneration
         let applied = await setup.board.updateMap(
             image: image,
+            video: video,
             degrees: degrees,
             mapModel: mapModel,
             isGameMaster: renderIsGameMaster,

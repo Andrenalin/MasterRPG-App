@@ -98,6 +98,8 @@ extension EditController {
     @MainActor func isNotJpegPhoto(itemId: UUID) -> Bool {
         guard let item = editModel(for: itemId) else { return false }
         guard let fileUrl = item.fileUrl else { return false }
+        // A video photo is not a photo to convert.
+        guard fileUrl.mediaKind == .image else { return false }
         // Case-insensitive: "IMG.JPG" is a JPEG too. See CODE_AUDIT_26 §5.120.
         let fileExtension = (fileUrl.fileExtension ?? "").lowercased()
         let jpegExtensions: Set = [itemControllable.config.filenameExtension.lowercased(), "jpg", "jpeg", "jpe"]

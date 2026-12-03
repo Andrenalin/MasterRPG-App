@@ -58,6 +58,9 @@ private struct InlineImporterContentView: View {
     @State private var showImagePlayground = false
     @State private var importErrorMessage: String?
     @State private var replacementConfirmation = FileReplacementConfirmation()
+    /// While a video is loaded and converted: 0...1.
+    @State private var videoImportProgress: Double?
+    @State private var videoImportTask: Task<Void, Never>?
 
     var body: some View {
         ImporterFanView(
@@ -72,8 +75,12 @@ private struct InlineImporterContentView: View {
         .fileImporter(isPresented: $showImporter, allowedContentTypes: root.config.fileTypes) { result in
             switch result {
             case .success(let url):
-                Task {
-                    await replacementConfirmation.resetFile(url: url, itemId: itemId, editControllable: root.editController)
+                if url.pathExtension.isEmpty == false, PhotoMediaKind(pathExtension: url.pathExtension) == .video {
+                    startVideoImport(of: url)
+                } else {
+                    Task {
+                        await replacementConfirmation.resetFile(url: url, itemId: itemId, editControllable: root.editController)
+                    }
                 }
             case .failure(let error):
                 importErrorMessage = error.localizedDescription
@@ -93,13 +100,17 @@ private struct InlineImporterContentView: View {
                 await replacementConfirmation.resetFile(url: url, itemId: itemId, editControllable: root.editController)
             }
         }
-        .photosPicker(isPresented: $showLibrary, selection: $selectedItem, matching: .images, photoLibrary: .shared())
+        .photosPicker(isPresented: $showLibrary, selection: $selectedItem, matching: .any(of: [.images, .videos]), photoLibrary: .shared())
         .onChange(of: selectedItem) {
             guard let localItem = selectedItem else { return }
             // Cleared at once: the selection stayed, so picking the same library photo again
             // was no change and did nothing. See CODE_AUDIT_21 §5.28.
             selectedItem = nil
             let id = itemId
+            if localItem.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+                startLibraryVideoImport(of: localItem)
+                return
+            }
             Task {
                 do {
                     guard let data = try await localItem.loadTransferable(type: Data.self) else {
@@ -149,7 +160,67 @@ private struct InlineImporterContentView: View {
 #endif
         .importFailureAlert(message: $importErrorMessage)
         .fileReplacementAlert(replacementConfirmation)
+        .overlay {
+            if let videoImportProgress {
+                VideoImportProgressView(progress: videoImportProgress) {
+                    videoImportTask?.cancel()
+                }
+            }
+        }
     }
+
+#if !os(tvOS)
+    /// Converts the video if it has to be (size, resolution, sound) and gives it to the item.
+    private func startVideoImport(of url: URL) {
+        videoImportTask?.cancel()
+        videoImportTask = Task {
+            await importVideo(at: url, removesSource: false)
+        }
+    }
+
+    private func startLibraryVideoImport(of item: PhotosPickerItem) {
+        videoImportTask?.cancel()
+        videoImportTask = Task {
+            videoImportProgress = 0
+            let movie: PhotoPickedMovie?
+            do {
+                movie = try await item.loadTransferable(type: PhotoPickedMovie.self)
+            } catch {
+                videoImportProgress = nil
+                importErrorMessage = error.localizedDescription
+                return
+            }
+            guard let movie else {
+                videoImportProgress = nil
+                importErrorMessage = String(localized: "The selected video could not be loaded.", bundle: .module)
+                return
+            }
+            await importVideo(at: movie.url, removesSource: true)
+        }
+    }
+
+    private func importVideo(at url: URL, removesSource: Bool) async {
+        videoImportProgress = 0
+        defer {
+            videoImportProgress = nil
+            if removesSource {
+                try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+            }
+        }
+        do {
+            let prepared = try await PhotoVideoImporter.prepare(url) { progress in
+                videoImportProgress = progress
+            }
+            defer { prepared.cleanUp() }
+            try Task.checkCancellation()
+            await replacementConfirmation.resetFile(url: prepared.url, itemId: itemId, editControllable: root.editController)
+        } catch is CancellationError {
+            return
+        } catch {
+            importErrorMessage = error.localizedDescription
+        }
+    }
+#endif
 
     /// Only the importers this device can use: the camera sheet exists on iOS only, and Image
     /// Playground only where the system supports it. See CODE_AUDIT_Folder §9.6.

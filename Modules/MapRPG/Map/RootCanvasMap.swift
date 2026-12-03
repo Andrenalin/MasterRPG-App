@@ -49,6 +49,8 @@ struct RootCanvasMap: View {
 
     @State private var dropPinModel = DropPinModel()
     @State private var image: AKImage
+    /// The playable video when the map's photo is a video; `image` is its poster frame.
+    @State private var video: PhotoVideoSource?
     @State private var degrees: Double = 0
 
     var body: some View {
@@ -61,6 +63,7 @@ struct RootCanvasMap: View {
             trailingViewportReservation: trailingViewportReservation,
             bottomViewportReservation: bottomViewportReservation,
             image: image,
+            video: video,
             degrees: degrees
         )
         .environment(dropPinModel)
@@ -109,8 +112,14 @@ private extension RootCanvasMap {
             for: identity.photoId,
             useGame: true
         ) ?? (nil, 0)
+        // After the poster: a video that is not local yet leaves the poster showing, and the
+        // photo file's url in the identity reloads this once it is.
+        let updateVideo = updateImage == nil
+            ? nil
+            : await root.photoRoot.fetchPhotoPlayback(for: identity.photoId, useGame: true)
         guard !Task.isCancelled, imageLoadIdentity == identity else { return }
         image = updateImage ?? AKImage()
+        video = updateVideo
         degrees <=> updateDegrees
     }
 }

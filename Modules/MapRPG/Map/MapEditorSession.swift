@@ -27,6 +27,9 @@ final class MapEditorSession {
     var entries: MapEntryViewerModel { rooms.passive }
     var editEntries: MapEntryViewerModel { rooms.active }
     var focusId: MapEntryModel.ID?
+    /// The playable video of an animated map, `nil` for a still map and while the video file is
+    /// not on this device: the canvas shows the poster image meanwhile.
+    var video: PhotoVideoSource?
     var appeared = false
     /// The view's Reduce Motion setting, for the animations the session and the edit controller
     /// start outside a view. See CODE_AUDIT_31 §8.3.

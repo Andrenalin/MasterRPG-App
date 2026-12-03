@@ -158,6 +158,8 @@ final class GameTableModel: Sendable {
 
     var currentMapId: UUID?
     var currentMapImage: AKImage?
+    /// The playable video of an animated map (`currentMapImage` is its poster frame).
+    var currentMapVideo: PhotoVideoSource?
     var currentMapDegrees: Double = 0
     var networkActions: NetworkActions?
     var isGameMaster = false

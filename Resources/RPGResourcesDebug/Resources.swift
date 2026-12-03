@@ -33,6 +33,7 @@ public final class ResourcesDebug {
     public static let drunkenPiratePhoto = "Alte Saufnase"
     public static let pirateCaptainPhoto = "Alter Pirat"
 
+    public static let animatedBattleMap = "AnimatedBattleMap"
     public static let audioExample = "AudioExample"
     public static let pdfExample = "PdfExample"
     public static let spaceExample = "SpaceExample"
@@ -89,6 +90,10 @@ public final class ResourcesDebug {
         }
         return (bundle.urls(forResourcesWithExtension: "pdf", subdirectory: nil) ?? [])
             .filter { $0.deletingPathExtension().lastPathComponent != pdfExample }
+    }
+
+    public static var animatedBattleMapUrl: URL? {
+        bundle.url(forResource: animatedBattleMap, withExtension: "mp4")
     }
 
     public static var spaceExampleURL: URL? {

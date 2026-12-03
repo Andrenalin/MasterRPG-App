@@ -29,6 +29,8 @@ public enum PreviewAssetFixture {
         case audio
         case pdf
         case space
+        /// A short animated battle map, a video photo.
+        case animatedMap
     }
 
     @MainActor
@@ -49,6 +51,8 @@ public enum PreviewAssetFixture {
             ResourcesDebug.pdfExampleURL
         case .space:
             ResourcesDebug.spaceExampleURL
+        case .animatedMap:
+            ResourcesDebug.animatedBattleMapUrl
         }
         return bundledUrl.map(stableUrl(for:))
 #else

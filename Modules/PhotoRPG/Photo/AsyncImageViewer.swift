@@ -9,6 +9,9 @@ struct AsyncImageViewer: View {
     let size: CGSize
     var contentMode: ContentMode = .fit
     let toolBarModel: GameToolBarModel?
+    /// Plays a video photo. A game keeps the poster frame: its zoom and pan are shared with the
+    /// players through the toolbar model, which the player does not drive.
+    var playsVideo = true
 
     @Environment(PhotoRootModel.self) private var root
 
@@ -20,7 +23,9 @@ struct AsyncImageViewer: View {
 
     var body: some View {
         VStack {
-            if let image = cachedImage(for: model.id) {
+            if let image = cachedImage(for: model.id), playsVideo, model.fileUrl?.mediaKind == .video {
+                PhotoVideoPlayerView(model: model, poster: image)
+            } else if let image = cachedImage(for: model.id) {
                 ImageViewer(
                     id: model.id,
                     image: image,
