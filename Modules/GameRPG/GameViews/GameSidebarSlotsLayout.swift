@@ -122,7 +122,11 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
                         },
                         onReset: gameScreenModel.resetSplitTopFraction
                     )
-                    .position(x: proxy.size.width - columnWidth / 2, y: topHeight + spacing / 2)
+                    // Inside the lower panel along its top edge, like the grabber of a sheet.
+                    .position(
+                        x: proxy.size.width - columnWidth / 2,
+                        y: topHeight + spacing + GameSidebarResizeHandle.touchThickness / 2
+                    )
                 }
             }
 #endif

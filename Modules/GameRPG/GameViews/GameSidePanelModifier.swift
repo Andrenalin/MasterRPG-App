@@ -202,6 +202,17 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+#if !os(tvOS)
+            // The grabber lies along the panel's top edge (the bottom panel's, the lower panel's
+            // under the divider) or its leading edge: keep the content clear of it.
+            .padding(
+                .top,
+                isBottomPanel || (slot == .bottom && gameScreenModel.isSplitSidebarVisible)
+                    ? GameSidebarResizeHandle.edgeReservation
+                    : 0
+            )
+            .padding(.leading, isBottomPanel ? 0 : GameSidebarResizeHandle.edgeReservation)
+#endif
             .frame(
                 maxWidth: isBottomPanel ? .infinity : width,
                 maxHeight: .infinity,

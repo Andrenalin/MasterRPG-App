@@ -25,15 +25,21 @@ struct GameSidebarResizeHandle: View {
     private static let accessibilityStep: CGFloat = 40
 
     var body: some View {
+        // The grabber of a sheet in Apple Maps: a short, slim capsule lying just inside the panel's
+        // edge, in a quiet tint that firms up while it is dragged.
         Capsule()
-            .fill(.secondary.opacity(startValue == nil ? 0.5 : 0.9))
+            // A fixed color, not a hierarchical style: those follow the foreground style of
+            // wherever the handle sits, so the grabbers of different panels would not match.
+            .fill(Color.primary.opacity(startValue == nil ? 0.25 : 0.45))
             .frame(
                 width: axis == .horizontal ? Self.gripThickness : Self.gripLength,
                 height: axis == .horizontal ? Self.gripLength : Self.gripThickness
             )
+            .padding(axis == .horizontal ? .leading : .top, Self.gripInset)
             .frame(
                 width: axis == .horizontal ? Self.touchThickness : Self.touchLength,
-                height: axis == .horizontal ? Self.touchLength : Self.touchThickness
+                height: axis == .horizontal ? Self.touchLength : Self.touchThickness,
+                alignment: axis == .horizontal ? .leading : .top
             )
             .contentShape(.rect)
             .gesture(drag)
@@ -74,8 +80,14 @@ struct GameSidebarResizeHandle: View {
     }
 
     private static let gripThickness: CGFloat = 5
-    private static let gripLength: CGFloat = 40
-    private static let touchThickness: CGFloat = 24
+    private static let gripLength: CGFloat = 36
+    /// The gap between the panel's edge and the grabber.
+    private static let gripInset: CGFloat = 6
+    /// The strip along a panel's edge a content-free grabber needs: the inset, the grabber and a gap.
+    static let edgeReservation: CGFloat = 16
+    /// The handle's extent across its axis, from the panel's edge. A divider lying on a panel's
+    /// edge is placed half of this beyond it, so the handle sits inside that panel.
+    static let touchThickness: CGFloat = 24
     private static let touchLength: CGFloat = 64
 }
 
