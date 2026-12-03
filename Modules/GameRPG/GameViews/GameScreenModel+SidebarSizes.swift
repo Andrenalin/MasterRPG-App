@@ -1,0 +1,88 @@
+// @copyright André Trettin
+
+import CoreGraphics
+
+/// The sizes the person dragged the sidebar panels to. The rules live in `GameSidebarSizes`;
+/// these bind them to the layout that is showing and to the screen's measurements.
+extension GameScreenModel {
+    /// Which set of dragged sizes applies to the layout showing now.
+    var sizeScope: GameSidebarSizeScope {
+        GameSidebarSizeScope(layout: sidebarLayout, placement: sidebarPlacement)
+    }
+
+    /// The panel the split layouts' second slot shows: the Other View or the Battle Round.
+    var splitSecondaryPanel: GameSidebarPanel {
+        splitSecondaryIsBattle ? .battle : .modules
+    }
+
+    /// The width of `panel`: the dragged one, else the preset the Enlarge button switches.
+    func panelWidth(_ panel: GameSidebarPanel) -> CGFloat {
+        guard let width = sidebarSizes.width(of: widthOwner(of: panel), in: sizeScope) else { return sideBarWidth }
+        return min(max(width, GameSidebarSizes.minimumPanelWidth), maximumPanelWidth(of: panel))
+    }
+
+    /// The widest `panel` can be: the share of the screen the sidebar may take, less the other
+    /// column next to it in the vertical layout. Unbounded while the screen is not measured.
+    func maximumPanelWidth(of panel: GameSidebarPanel) -> CGFloat {
+        guard sidebarContainerWidth > 0 else { return .greatestFiniteMagnitude }
+        var available = sidebarContainerWidth * Self.sidebarMaximumScreenShare
+        if sidebarLayout == .vertical, isSplitSidebarVisible {
+            let other: GameSidebarPanel = panel == .game ? splitSecondaryPanel : .game
+            available -= sidebarSizes.width(of: other, in: sizeScope) ?? sideBarWidth
+            available -= Self.mapOverlaySpacing
+        }
+        return max(GameSidebarSizes.minimumPanelWidth, available)
+    }
+
+    /// The most of the screen's width the sidebar may take, so the game stays reachable.
+    static let sidebarMaximumScreenShare: CGFloat = 0.8
+
+    func setPanelWidth(_ width: CGFloat, of panel: GameSidebarPanel) {
+        let clamped = min(max(width, GameSidebarSizes.minimumPanelWidth), maximumPanelWidth(of: panel))
+        let owner = widthOwner(of: panel)
+        guard sidebarSizes.width(of: owner, in: sizeScope) != clamped else { return }
+        sidebarSizes.setWidth(clamped, of: owner, in: sizeScope)
+    }
+
+    /// Back to the preset, for the double tap on a handle.
+    func resetPanelWidth(of panel: GameSidebarPanel) {
+        sidebarSizes.resetWidth(of: widthOwner(of: panel), in: sizeScope)
+    }
+
+    /// The panel whose stored width `panel` uses. The horizontal layout stacks its two panels in
+    /// one column, so they share the Game View's width and either handle resizes both.
+    private func widthOwner(of panel: GameSidebarPanel) -> GameSidebarPanel {
+        sizeScope == .horizontal ? .game : panel
+    }
+
+    /// The share of the horizontal layout's height the top panel takes.
+    var splitTopFraction: CGFloat {
+        let range = GameSidebarSizes.splitFractionRange
+        return min(max(sidebarSizes.fraction(in: .horizontal) ?? 0.5, range.lowerBound), range.upperBound)
+    }
+
+    func setSplitTopFraction(_ fraction: CGFloat) {
+        let range = GameSidebarSizes.splitFractionRange
+        sidebarSizes.setFraction(min(max(fraction, range.lowerBound), range.upperBound), in: .horizontal)
+    }
+
+    func resetSplitTopFraction() {
+        sidebarSizes.resetFraction(in: .horizontal)
+    }
+
+    func setBottomSidebarHeightFraction(_ fraction: CGFloat) {
+        let range = GameSidebarSizes.bottomFractionRange
+        sidebarSizes.setFraction(min(max(fraction, range.lowerBound), range.upperBound), in: .bottom)
+    }
+
+    func resetBottomSidebarHeightFraction() {
+        sidebarSizes.resetFraction(in: .bottom)
+    }
+
+    func updateSidebarContainerSize(width: CGFloat, height: CGFloat) {
+        let width = width.isFinite ? max(0, width) : 0
+        let height = height.isFinite ? max(0, height) : 0
+        if sidebarContainerWidth != width { sidebarContainerWidth = width }
+        if sidebarContainerHeight != height { sidebarContainerHeight = height }
+    }
+}

@@ -41,24 +41,32 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The game screen's slide-in side panel: sidebar width, material background, and the slide,
-    /// fade and hit-testing of a hidden panel. Shared by the main tab (game master and player)
-    /// and the module list, which had three copies. See CODE_AUDIT_19 §9.19.
+    /// The game screen's slide-in side panel: the panel's width, material background, a handle
+    /// to resize it, and the slide, fade and hit-testing of a hidden panel. Shared by the main
+    /// tab (game master and player) and the module list, which had three copies.
+    /// See CODE_AUDIT_19 §9.19.
     ///
+    /// - Parameter panel: Which view the panel shows. Each has its own width.
     /// - Parameter onWidthChange: Reports the panel's rendered width, for panels the screen
     ///   lays other content out around.
     func gameSidePanel<Value: Equatable>(
+        panel: GameSidebarPanel,
         isShown: Bool,
-        width: CGFloat,
         animationValue: Value,
         onWidthChange: (@MainActor (CGFloat) -> Void)? = nil
     ) -> some View {
         modifier(GameSidePanelModifier(
+            panel: panel,
             isShown: isShown,
-            width: width,
             animationValue: animationValue,
             onWidthChange: onWidthChange
         ))
+    }
+
+    /// The handle on the edge of a sidebar panel that resizes it: its width from the leading
+    /// edge, or the height of the bottom panel from its top edge.
+    func gameSidePanelResizeHandle(panel: GameSidebarPanel) -> some View {
+        modifier(GameSidePanelResizeHandleModifier(panel: panel))
     }
 
     /// For a side panel's content (the root view of its navigation stack, or the content
@@ -138,9 +146,53 @@ private struct GameSidePanelTrailingSafeAreaModifier: ViewModifier {
 }
 #endif
 
+private struct GameSidePanelResizeHandleModifier: ViewModifier {
+    let panel: GameSidebarPanel
+
+    @Environment(GameScreenModel.self) private var gameScreenModel
+    @Environment(\.gameSidePanelSlot) private var slot
+
+    func body(content: Content) -> some View {
+#if os(tvOS)
+        // No pointer or touch to drag with.
+        content
+#else
+        if slot == .bottomPanel {
+            content.overlay(alignment: .top) {
+                GameSidebarResizeHandle(
+                    axis: .vertical,
+                    value: gameScreenModel.bottomPanelHeight,
+                    direction: -1,
+                    onChange: resizeBottomPanel,
+                    onReset: gameScreenModel.resetBottomSidebarHeightFraction
+                )
+            }
+        } else {
+            content.overlay(alignment: .leading) {
+                GameSidebarResizeHandle(
+                    axis: .horizontal,
+                    value: gameScreenModel.panelWidth(panel),
+                    direction: -1,
+                    onChange: { gameScreenModel.setPanelWidth($0, of: panel) },
+                    onReset: { gameScreenModel.resetPanelWidth(of: panel) }
+                )
+            }
+        }
+#endif
+    }
+
+#if !os(tvOS)
+    private func resizeBottomPanel(_ height: CGFloat) {
+        let container = gameScreenModel.sidebarContainerHeight
+        guard container > 0 else { return }
+        gameScreenModel.setBottomSidebarHeightFraction(height / container)
+    }
+#endif
+}
+
 private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
+    let panel: GameSidebarPanel
     let isShown: Bool
-    let width: CGFloat
     let animationValue: Value
     let onWidthChange: (@MainActor (CGFloat) -> Void)?
 
@@ -166,6 +218,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
 #endif
             // Outside the background, so the panel itself ends above the quick dice overlay.
             .padding(.bottom, slot.touchesBottomEdge ? gameScreenModel.quickDiceBottomReservation : 0)
+            .gameSidePanelResizeHandle(panel: panel)
             .offset(
                 x: isShown || isBottomPanel
                     ? 0
@@ -195,6 +248,10 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
 
     private var isBottomPanel: Bool {
         slot == .bottomPanel
+    }
+
+    private var width: CGFloat {
+        gameScreenModel.panelWidth(panel)
     }
 
 #if os(iOS)

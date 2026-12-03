@@ -23,8 +23,8 @@ struct TabPlayerGameView: View {
             }
             .gameSidePanelIgnoringTrailingSafeArea()
             .gameSidePanel(
+                panel: .game,
                 isShown: gameScreenModel.showMainTab != .none,
-                width: gameScreenModel.sideBarWidth,
                 animationValue: gameScreenModel.showMainTab,
                 onWidthChange: gameScreenModel.updateInlineMainOverlayWidth
             )

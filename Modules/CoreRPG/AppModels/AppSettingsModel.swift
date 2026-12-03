@@ -135,6 +135,15 @@ public final class AppSettingsModel: Sendable {
         }
     }
 
+    /// The sizes the game sidebar panels were dragged to, per layout, as the JSON string
+    /// `GameSidebarSizes` reads and writes. Empty: every panel has its preset size.
+    public var gameSidebarSizes: String = "" {
+        didSet {
+            guard oldValue != gameSidebarSizes else { return }
+            defaults?.set(gameSidebarSizes, forKey: AppSettingsModel.gameSidebarSizesKey)
+        }
+    }
+
     public var showGameTableVolume: Bool = false {
         didSet {
             guard oldValue != showGameTableVolume else { return }
@@ -221,7 +230,8 @@ public final class AppSettingsModel: Sendable {
         masterSidebarLayout = defaults.integer(forKey: AppSettingsModel.masterSidebarLayoutKey)
         masterSidebarPlacement = defaults.integer(forKey: AppSettingsModel.masterSidebarPlacementKey)
         playerSidebarPlacement = defaults.integer(forKey: AppSettingsModel.playerSidebarPlacementKey)
-        
+        gameSidebarSizes = defaults.string(forKey: AppSettingsModel.gameSidebarSizesKey) ?? ""
+
         showGameTableVolume = defaults.bool(forKey: AppSettingsModel.showGameTableVolumeKey)
         showGameDice = defaults.value(forKey: AppSettingsModel.showGameDiceKey) as? Bool ?? true
         showGamePlayerDice = defaults.value(forKey: AppSettingsModel.showGamePlayerDiceKey) as? Bool ?? true
@@ -286,6 +296,7 @@ public final class AppSettingsModel: Sendable {
     private static let masterSidebarLayoutKey = "masterSidebarLayout"
     private static let masterSidebarPlacementKey = "masterSidebarPlacement"
     private static let playerSidebarPlacementKey = "playerSidebarPlacement"
+    private static let gameSidebarSizesKey = "gameSidebarSizes"
     private static let showGameTableVolumeKey = "showGameTableVolume"
     private static let showGameDiceKey = "showGameDice"
     private static let showGamePlayerDiceKey = "showGamePlayerDice"

@@ -16,8 +16,8 @@ struct TabSecondGameView: View {
         let _ = Self.printViewChangesOnlyInDebug()
         GameModuleListPanel(root: root, isPlayer: isPlayer)
             .gameSidePanel(
+                panel: .modules,
                 isShown: gameScreenModel.showSettingTab != .none,
-                width: gameScreenModel.sideBarWidth,
                 animationValue: gameScreenModel.showSettingTab
             )
     }

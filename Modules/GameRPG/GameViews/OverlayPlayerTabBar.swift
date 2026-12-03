@@ -30,6 +30,7 @@ struct OverlayPlayerTabBar: View {
 #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .gameSidebarSizesPersistence()
 #if !os(macOS)
         .ignoresSafeArea()
 #endif

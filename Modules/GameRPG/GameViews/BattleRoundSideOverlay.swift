@@ -72,7 +72,7 @@ private struct BattleRoundSidePanel: View {
             }
             .gameSidePanelIgnoringTrailingSafeArea()
             .frame(
-                maxWidth: slot == .bottomPanel ? .infinity : gameScreenModel.sideBarWidth,
+                maxWidth: slot == .bottomPanel ? .infinity : gameScreenModel.panelWidth(.battle),
                 maxHeight: .infinity,
                 alignment: slot == .bottomPanel ? .bottom : .trailing
             )
@@ -83,10 +83,13 @@ private struct BattleRoundSidePanel: View {
             .glassEffect(in: .rect(cornerRadius: ResolvedAppTheme.panelCornerRadius))
 #endif
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .gameSidePanelResizeHandle(panel: .battle)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
             } action: { width in
-                guard slot != .bottomPanel else { return }
+                // In a split layout the Game View reports the width; this panel's own is derived
+                // from the sizes (`inlineSidebarWidth`).
+                guard slot == .full else { return }
                 gameScreenModel.updateInlineMainOverlayWidth(width)
             }
             .onGeometryChange(for: CGFloat.self) { proxy in

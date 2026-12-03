@@ -60,9 +60,12 @@ extension GameScreenModel {
         sidebarPlacement == .bottom
     }
 
-    /// The share of the screen height the bottom panel takes.
+    /// The share of the screen height the bottom panel takes: the dragged one, else the preset.
     var bottomSidebarHeightFraction: CGFloat {
-        isLargeBottomSidebar ? 2.0 / 3.0 : 0.5
+        if let fraction = sidebarSizes.fraction(in: .bottom) {
+            return min(max(fraction, GameSidebarSizes.bottomFractionRange.lowerBound), GameSidebarSizes.bottomFractionRange.upperBound)
+        }
+        return isLargeBottomSidebar ? 2.0 / 3.0 : 0.5
     }
 
     /// Whether the sidebar is in its enlarged size: wider on the trailing edge, taller at the bottom.
@@ -72,6 +75,8 @@ extension GameScreenModel {
 
     func toggleSidebarSize() {
         if isBottomSidebar {
+            // From the preset again: the dragged height is dropped.
+            sidebarSizes.reset(.bottom)
             isLargeBottomSidebar.toggle()
         } else {
             toggleSideBarWidth()
@@ -146,10 +151,17 @@ extension GameScreenModel {
     }
 
     /// The rendered width of the whole inline sidebar: two columns side by side in the vertical
-    /// layout, else the one column's.
+    /// layout, the wider panel in the horizontal one, else the one column's.
     var inlineSidebarWidth: CGFloat {
-        guard sidebarLayout == .vertical, isSplitSidebarVisible else { return inlineMainOverlayWidth }
-        return inlineMainOverlayWidth * 2 + Self.mapOverlaySpacing
+        guard isSplitSidebarVisible, inlineMainOverlayWidth > 0 else { return inlineMainOverlayWidth }
+        switch sidebarLayout {
+        case .vertical:
+            return panelWidth(.game) + panelWidth(splitSecondaryPanel) + Self.mapOverlaySpacing
+        case .horizontal:
+            return max(panelWidth(.game), panelWidth(splitSecondaryPanel))
+        case .single:
+            return inlineMainOverlayWidth
+        }
     }
 
     /// A shown split sidebar always has a second view: the remembered one.

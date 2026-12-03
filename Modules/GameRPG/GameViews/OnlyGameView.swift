@@ -22,8 +22,8 @@ struct OnlyGameView: View {
         // The shared side panel instead of a copy of it, which had drifted (it lacked the
         // quick dice reservation the player's copy had). See CODE_AUDIT_30 §9.2.
         .gameSidePanel(
+            panel: .game,
             isShown: gameScreenModel.showMainTab != .none,
-            width: gameScreenModel.sideBarWidth,
             animationValue: gameScreenModel.showMainTab,
             onWidthChange: gameScreenModel.updateInlineMainOverlayWidth
         )

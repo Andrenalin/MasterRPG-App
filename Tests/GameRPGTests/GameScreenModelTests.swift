@@ -144,11 +144,101 @@ struct GameScreenModelTests {
         model.sidebarLayout = .vertical
         model.setSidebarOtherView(true)
 
-        #expect(model.inlineSidebarWidth == 300 * 2 + GameScreenModel.mapOverlaySpacing)
+        #expect(model.inlineSidebarWidth == model.sideBarWidth * 2 + GameScreenModel.mapOverlaySpacing)
         #expect(model.mapTrailingViewportReservation == model.inlineSidebarWidth + GameScreenModel.mapOverlaySpacing)
 
         model.sidebarLayout = .horizontal
-        #expect(model.inlineSidebarWidth == 300)
+        #expect(model.inlineSidebarWidth == model.sideBarWidth)
+    }
+
+    @Test("A dragged panel width changes the reservation of its layout only")
+    func draggedWidthChangesReservation() {
+        let model = GameScreenModel()
+        model.updateInlineMainOverlayWidth(300)
+        model.sidebarLayout = .vertical
+        model.setSidebarOtherView(true)
+
+        model.setPanelWidth(400, of: .game)
+        #expect(model.panelWidth(.game) == 400)
+        #expect(model.panelWidth(.modules) == model.sideBarWidth)
+        #expect(model.inlineSidebarWidth == 400 + model.sideBarWidth + GameScreenModel.mapOverlaySpacing)
+
+        model.sidebarLayout = .horizontal
+        #expect(model.panelWidth(.game) == model.sideBarWidth)
+        #expect(model.inlineSidebarWidth == model.sideBarWidth)
+
+        model.sidebarLayout = .vertical
+        #expect(model.panelWidth(.game) == 400)
+    }
+
+    @Test("In the horizontal layout both stacked panels share one width")
+    func horizontalPanelsShareWidth() {
+        let model = GameScreenModel()
+        model.sidebarLayout = .horizontal
+        model.setSidebarOtherView(true)
+
+        model.setPanelWidth(420, of: .modules)
+        #expect(model.panelWidth(.game) == 420)
+        #expect(model.panelWidth(.modules) == 420)
+        #expect(model.panelWidth(.battle) == 420)
+
+        model.setPanelWidth(380, of: .game)
+        #expect(model.panelWidth(.modules) == 380)
+
+        model.resetPanelWidth(of: .modules)
+        #expect(model.panelWidth(.game) == model.sideBarWidth)
+    }
+
+    @Test("A dragged width stays between the minimum and the share of the screen")
+    func draggedWidthIsClamped() {
+        let model = GameScreenModel()
+        model.updateSidebarContainerSize(width: 1000, height: 800)
+
+        model.setPanelWidth(10, of: .game)
+        #expect(model.panelWidth(.game) == GameSidebarSizes.minimumPanelWidth)
+
+        model.setPanelWidth(5000, of: .game)
+        #expect(model.panelWidth(.game) == 1000 * GameScreenModel.sidebarMaximumScreenShare)
+    }
+
+    @Test("In the vertical layout one column cannot take the other's room")
+    func verticalColumnsShareTheScreen() {
+        let model = GameScreenModel()
+        model.updateSidebarContainerSize(width: 1000, height: 800)
+        model.sidebarLayout = .vertical
+        model.setSidebarOtherView(true)
+
+        model.setPanelWidth(5000, of: .game)
+        let expected = 1000 * GameScreenModel.sidebarMaximumScreenShare - model.sideBarWidth - GameScreenModel.mapOverlaySpacing
+        #expect(model.panelWidth(.game) == expected)
+    }
+
+    @Test("The horizontal split and the bottom panel keep a dragged share of the height")
+    func draggedHeightShares() {
+        let model = GameScreenModel()
+        #expect(model.splitTopFraction == 0.5)
+
+        model.setSplitTopFraction(0.7)
+        #expect(model.splitTopFraction == 0.7)
+        model.setSplitTopFraction(0.01)
+        #expect(model.splitTopFraction == GameSidebarSizes.splitFractionRange.lowerBound)
+        model.resetSplitTopFraction()
+        #expect(model.splitTopFraction == 0.5)
+
+        model.sidebarPlacement = .bottom
+        model.setBottomSidebarHeightFraction(0.6)
+        #expect(model.bottomSidebarHeightFraction == 0.6)
+        model.toggleSidebarSize()
+        #expect(abs(model.bottomSidebarHeightFraction - 2.0 / 3.0) < 0.0001)
+    }
+
+    @Test("Enlarging the sidebar drops the dragged widths of the layout")
+    func enlargeResetsDraggedWidths() {
+        let model = GameScreenModel()
+        model.setPanelWidth(500, of: .game)
+        model.toggleSidebarSize()
+
+        #expect(model.panelWidth(.game) == model.sideBarWidth)
     }
 
     @Test("The bottom placement reserves the map's bottom, not its trailing edge")

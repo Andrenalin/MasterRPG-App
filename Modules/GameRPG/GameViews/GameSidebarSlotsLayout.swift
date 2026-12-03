@@ -18,61 +18,114 @@ struct GameSidebarSlotsLayout<Primary: View, Secondary: View>: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     var body: some View {
-        if placement == .bottom {
-            // Read here, not inside the layout closure below: that closure runs at layout time
-            // and does not observe the model, so a change would only show on the next rebuild.
-            let heightFraction = gameScreenModel.bottomSidebarHeightFraction
-            // The container excludes the safe areas the panel runs under: the share is of the screen.
-            let safeAreaHeight = gameScreenModel.chromeTopSafeAreaInset + gameScreenModel.chromeBottomSafeAreaInset
-            // One view at a time in a full-width panel at the bottom. The height is a share of the
-            // container's, set outside the stack so a hidden panel (kept mounted, slid out) claims nothing.
-            ZStack(alignment: .bottom) {
-                primary()
-                secondary()
-            }
-            .environment(\.gameSidePanelSlot, .bottomPanel)
-            .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in
-                (length + safeAreaHeight) * heightFraction
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .animation(accessibilityReduceMotion ? nil : .default, value: heightFraction)
-        } else {
-            switch layout {
-            case .single:
-                ZStack(alignment: .trailing) {
+        Group {
+            if placement == .bottom {
+                // Read here, not inside the layout closure below: that closure runs at layout time
+                // and does not observe the model, so a change would only show on the next rebuild.
+                let heightFraction = gameScreenModel.bottomSidebarHeightFraction
+                // The container excludes the safe areas the panel runs under: the share is of the screen.
+                let safeAreaHeight = gameScreenModel.chromeTopSafeAreaInset + gameScreenModel.chromeBottomSafeAreaInset
+                // One view at a time in a full-width panel at the bottom. The height is a share of the
+                // container's, set outside the stack so a hidden panel (kept mounted, slid out) claims nothing.
+                ZStack(alignment: .bottom) {
                     primary()
                     secondary()
                 }
-            case .horizontal:
-                VStack(spacing: GameScreenModel.mapOverlaySpacing) {
-                    Color.clear.overlay(alignment: .trailing) {
+                .environment(\.gameSidePanelSlot, .bottomPanel)
+                .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in
+                    (length + safeAreaHeight) * heightFraction
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .animation(accessibilityReduceMotion ? nil : .default, value: heightFraction)
+            } else {
+                switch layout {
+                case .single:
+                    ZStack(alignment: .trailing) {
+                        primary()
+                        secondary()
+                    }
+                case .horizontal:
+                    GameSidebarHorizontalSplit(primary: primary, secondary: secondary)
+                case .vertical:
+                    HStack(spacing: GameScreenModel.mapOverlaySpacing) {
+                        Color.clear
+                            .frame(width: gameScreenModel.panelWidth(.game))
+                            .overlay(alignment: .trailing) {
+                                primary().environment(\.gameSidePanelSlot, .leading)
+                            }
+                        Color.clear
+                            .frame(width: gameScreenModel.panelWidth(gameScreenModel.splitSecondaryPanel))
+                            .overlay(alignment: .trailing) {
+                                ZStack(alignment: .trailing) {
+                                    secondary()
+                                }
+                                .environment(\.gameSidePanelSlot, .trailing)
+                            }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                }
+            }
+        }
+        // The area the sidebar sits in, which bounds how far a panel can be dragged.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: placement == .bottom ? .bottom : .trailing)
+        .onGeometryChange(for: CGSize.self) { proxy in
+            proxy.size
+        } action: { size in
+            gameScreenModel.updateSidebarContainerSize(width: size.width, height: size.height)
+        }
+    }
+}
+
+/// The horizontal layout: the Game View above the second view, with a divider between them that
+/// sets how the height is shared. A panel's width is its own (see `gameSidePanel`).
+private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View {
+    @ViewBuilder let primary: () -> Primary
+    @ViewBuilder let secondary: () -> Secondary
+
+    @Environment(GameScreenModel.self) private var gameScreenModel
+
+    var body: some View {
+        // Read here: the geometry closure runs at layout time and does not observe the model.
+        let fraction = gameScreenModel.splitTopFraction
+        let isDividerShown = gameScreenModel.isSplitSidebarVisible
+        let columnWidth = gameScreenModel.inlineSidebarWidth
+        GeometryReader { proxy in
+            let spacing = GameScreenModel.mapOverlaySpacing
+            let available = max(0, proxy.size.height - spacing)
+            let topHeight = available * fraction
+            VStack(spacing: spacing) {
+                Color.clear
+                    .frame(height: topHeight)
+                    .overlay(alignment: .trailing) {
                         primary().environment(\.gameSidePanelSlot, .top)
                     }
-                    Color.clear.overlay(alignment: .trailing) {
+                Color.clear
+                    .frame(height: available - topHeight)
+                    .overlay(alignment: .trailing) {
                         ZStack(alignment: .trailing) {
                             secondary()
                         }
                         .environment(\.gameSidePanelSlot, .bottom)
                     }
-                }
-            case .vertical:
-                HStack(spacing: GameScreenModel.mapOverlaySpacing) {
-                    Color.clear
-                        .frame(width: gameScreenModel.sideBarWidth)
-                        .overlay(alignment: .trailing) {
-                            primary().environment(\.gameSidePanelSlot, .leading)
-                        }
-                    Color.clear
-                        .frame(width: gameScreenModel.sideBarWidth)
-                        .overlay(alignment: .trailing) {
-                            ZStack(alignment: .trailing) {
-                                secondary()
-                            }
-                            .environment(\.gameSidePanelSlot, .trailing)
-                        }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+#if !os(tvOS)
+            .overlay {
+                if isDividerShown, columnWidth > 0 {
+                    GameSidebarResizeHandle(
+                        axis: .vertical,
+                        value: topHeight,
+                        direction: 1,
+                        onChange: { height in
+                            guard available > 0 else { return }
+                            gameScreenModel.setSplitTopFraction(height / available)
+                        },
+                        onReset: gameScreenModel.resetSplitTopFraction
+                    )
+                    .position(x: proxy.size.width - columnWidth / 2, y: topHeight + spacing / 2)
+                }
+            }
+#endif
         }
     }
 }
@@ -155,8 +208,30 @@ struct GameSidebarLayoutSyncModifier: ViewModifier {
     }
 }
 
+/// Loads the sizes the sidebar panels were dragged to from the app settings and saves each change.
+struct GameSidebarSizesPersistenceModifier: ViewModifier {
+    @Environment(GameScreenModel.self) private var gameScreenModel
+    @Environment(AppSettingsModel.self) private var appSettingsModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appSettingsModel.gameSidebarSizes, initial: true) { _, json in
+                let sizes = GameSidebarSizes(json: json)
+                guard gameScreenModel.sidebarSizes != sizes else { return }
+                gameScreenModel.sidebarSizes = sizes
+            }
+            .onChange(of: gameScreenModel.sidebarSizes) { _, sizes in
+                appSettingsModel.gameSidebarSizes = sizes.json
+            }
+    }
+}
+
 extension View {
     func gameSidebarLayoutSync(isMaster: Bool) -> some View {
         modifier(GameSidebarLayoutSyncModifier(isMaster: isMaster))
+    }
+
+    func gameSidebarSizesPersistence() -> some View {
+        modifier(GameSidebarSizesPersistenceModifier())
     }
 }

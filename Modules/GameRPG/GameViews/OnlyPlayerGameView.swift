@@ -20,8 +20,8 @@ struct OnlyPlayerGameView: View {
             }
             // The shared side panel instead of a copy of it. See CODE_AUDIT_30 §9.2.
             .gameSidePanel(
+                panel: .game,
                 isShown: gameScreenModel.showMainTab != .none,
-                width: gameScreenModel.sideBarWidth,
                 animationValue: gameScreenModel.showMainTab,
                 onWidthChange: gameScreenModel.updateInlineMainOverlayWidth
             )

@@ -38,7 +38,10 @@ final class GameScreenModel {
 #endif
     }
     var sideBarWidth: CGFloat = WidthValues.small
+    /// Switches between the small and the large preset width. The panels go back to it: the
+    /// sizes dragged for the current layout are dropped.
     func toggleSideBarWidth() {
+        sidebarSizes.reset(sizeScope)
         sideBarWidth = sideBarWidth == WidthValues.large ? WidthValues.small : WidthValues.large
     }
     var isLargeSideBar: Bool {
@@ -71,6 +74,16 @@ final class GameScreenModel {
 
     /// The bottom placement's panel takes two thirds of the screen height instead of half.
     var isLargeBottomSidebar: Bool = false
+
+    /// The sizes the person dragged the panels to, per layout. The screen loads and saves them
+    /// with the app settings (`GameSidebarSizesPersistenceModifier`).
+    var sidebarSizes = GameSidebarSizes()
+
+    /// The width of the area the sidebar sits in, measured by its layout. Bounds the drag.
+    var sidebarContainerWidth: CGFloat = 0
+
+    /// The height of the area the bottom panel sits in, measured by its layout.
+    var sidebarContainerHeight: CGFloat = 0
 
     /// The rendered height of the bottom placement's panel. Like `inlineMainOverlayWidth`,
     /// presentation metadata for the viewport reservation, never a layout constraint.
