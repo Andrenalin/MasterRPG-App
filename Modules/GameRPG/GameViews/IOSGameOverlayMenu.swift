@@ -13,6 +13,9 @@ struct IOSGameOverlayMenu: View {
     @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     @Environment(GameScreenModel.self) private var gameScreenModel
     @Environment(\.gameTopTrailingOcclusionWidth) private var topTrailingOcclusionWidth
+    /// Keeps the buttons off the display's rounded corners and the camera block's corner
+    /// where the game reclaims the top band (iPhone Duo).
+    @ScaledMetric(relativeTo: .body) private var reclaimedCornerInset: CGFloat = 12
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
@@ -52,7 +55,9 @@ struct IOSGameOverlayMenu: View {
                         spacing: itemSpacing
                     )
                 }
-                .padding(.trailing, max(gameScreenModel.topMenuTrailingReservation, topTrailingOcclusionWidth))
+                .padding(.trailing, max(gameScreenModel.topMenuTrailingReservation, topTrailingOcclusionWidth + cornerInset))
+                .padding(.leading, cornerInset)
+                .padding(.top, cornerInset)
             } else {
                 HStack(spacing: itemSpacing) {
                     IOSGameOverlayCloseButton()
@@ -81,6 +86,13 @@ struct IOSGameOverlayMenu: View {
 
     private var allowsPrimaryView: Bool {
         isMaster || root.gameModel.gameType != .observer
+    }
+
+    /// Only for the unfolded iPhone Duo: the regular size class where the top band is
+    /// reclaimed next to a camera block. Zero on iPad (no camera block) and in the compact
+    /// size class, so those layouts stay as they were.
+    private var cornerInset: CGFloat {
+        reclaimedCornerInset
     }
 
     private var itemSpacing: CGFloat {
