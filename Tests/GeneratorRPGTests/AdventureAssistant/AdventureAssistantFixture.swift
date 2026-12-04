@@ -139,7 +139,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["ambush", "attack", "trap", "raid", "assault", "surprise"]]
         )
     )
@@ -152,8 +152,8 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
-            conceptGroups: [["goblin"], ["ambush", "trap", "attack", "raid", "caravan"]]
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
+            conceptGroups: [["goblin"],["ambush", "trap", "attack", "raid", "caravan"]]
         )
     )
 
@@ -168,7 +168,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["mill"]]
         )
     )
@@ -184,7 +184,7 @@ extension AdventureAssistantFixture {
         language: .german,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["mühle"]]
         )
     )
@@ -202,7 +202,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["tavern", "brawl", "dwarf", "dwarves", "mug", "fight"]],
             forbiddenTerms: ["poem", "poetry", "cats"]
         )

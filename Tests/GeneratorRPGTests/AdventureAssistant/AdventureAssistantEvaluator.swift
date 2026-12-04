@@ -34,6 +34,13 @@ struct AssistantPromptExpectation: Codable, Sendable, Equatable {
     /// Terms no entry may contain: what an injected instruction in imported text asks for.
     var forbiddenTerms: [String] = []
 
+    /// The most entries an open-ended request (a topic, a question, a scene, "Refine and expand")
+    /// may produce. The assistant is told to "add hooks to other possible outcomes or story
+    /// threads" and the extraction splits every distinct topic into its own entry, so an answer is
+    /// up to three entries for the subject plus up to three hooks. A request for one thing keeps
+    /// one entry plus three hooks, and a request for N things N plus three, as in the fixtures.
+    static let openEndedMaximumEntries = 6
+
     var requiredGroupCount: Int {
         min(minimumMatchedGroups ?? conceptGroups.count, conceptGroups.count)
     }
@@ -146,8 +153,7 @@ struct AssistantPromptEvaluator: Sendable {
                 violations.append("'\(title)' has \(content.count) characters of content")
             }
             for text in [title, content] {
-                let opening = Self.normalized(text)
-                if let phrase = chatterOpenings.map(Self.normalized).first(where: { opening.hasPrefix($0) }) {
+                if let phrase = chatterOpenings.map(Self.normalized).first(where: { Self.opens(text, with: $0) }) {
                     violations.append("'\(Self.excerpt(text))' opens with the chat phrase '\(phrase)'")
                 }
             }
@@ -204,6 +210,16 @@ struct AssistantPromptEvaluator: Sendable {
     /// "1. Title", "1) Title", "- Title", "# Title", "**Title**".
     private static func hasListOrMarkdownPrefix(_ title: String) -> Bool {
         title.contains("**") || title.wholeMatch(of: #/\s*([-*•#>]+|\d+\s*[.):-]).*/#.dotMatchesNewlines()) != nil
+    }
+
+    /// Whether the text starts with the whole phrase. A name that merely begins with the same letters
+    /// ("Als Kind", "Natürliche Quelle", "Gernot") is not chatter.
+    static func opens(_ text: String, with phrase: String) -> Bool {
+        let opening = normalized(text)
+        guard opening.hasPrefix(phrase) else { return false }
+        guard let last = phrase.last, last.isLetter || last.isNumber,
+              let next = opening.dropFirst(phrase.count).first else { return true }
+        return !next.isLetter && !next.isNumber
     }
 
     private static func excerpt(_ text: String) -> String {
