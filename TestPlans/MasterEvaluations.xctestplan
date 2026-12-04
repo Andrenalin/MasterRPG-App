@@ -37,6 +37,18 @@
       }
     },
     {
+      "id": "608E4C97-7596-4EF0-B1EA-0384016F7F67",
+      "name": "Adventure Assistant",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "ADVENTURE_ASSISTANT_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
       "id": "DC1B81A2-84C0-4B6A-94BC-F5AB767047D3",
       "name": "Photo Tags",
       "options": {
