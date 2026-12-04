@@ -35,6 +35,7 @@ struct IOSGameOverlayMenu: View {
                                 isMaster: isMaster,
                                 allowsPrimaryView: allowsPrimaryView,
                                 showsViewToggles: false,
+                                showsSidebarControls: false,
                                 showsLayoutOptions: true
                             )
                             // An overlay, so the buttons do not change the measured menu height

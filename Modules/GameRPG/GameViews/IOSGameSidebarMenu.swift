@@ -117,7 +117,9 @@ struct IOSGameSidebarMenu: View {
             }
 
             if showsLayoutOptions {
-                Divider()
+                if showsViewToggles || showsSidebarControls || showsPlacementOptions {
+                    Divider()
+                }
 
                 ForEach(GameSidebarLayout.allCases) { layout in
                     Toggle(isOn: layoutBinding(for: layout)) {
@@ -157,6 +159,10 @@ struct IOSGameSidebarMenu: View {
     /// (so a closed menu tells what the sidebar shows), else the sidebar's. With nothing shown it
     /// is the first view the menu offers, never the sidebar's.
     private var buttonSystemImage: String {
+        // A menu of layouts only (the game master on iPad): the selected layout's symbol.
+        if showsLayoutOptions, !showsSidebarControls, !showsViewToggles {
+            return gameScreenModel.sidebarLayout.systemImage
+        }
         guard showsSelectedViewIcon else { return "sidebar.right" }
         if isMaster, gameScreenModel.showsBattleRoundSidebar { return Self.battleRoundSystemImage }
         if gameScreenModel.showSettingTab != .none { return GameScreenModel.otherViewSystemImage }
