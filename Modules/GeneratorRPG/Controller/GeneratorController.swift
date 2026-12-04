@@ -468,6 +468,12 @@ private extension GeneratorController {
         // The index goes in the fenced material block with the block markers removed, so an
         // imported entry name cannot close it or pose as an instruction. See CODE_AUDIT_26 §6.15.
         result += Self.sheetIndexSection(compactSheetIndex(from: rootSheetModel))
+        // Last, so it is the closest to the answer: the sheet index is often in another language
+        // than the request, and the model answered in the index's. Empty when the language is unclear.
+        let language = GeneratorRequestLanguage.answerLine(forRequest: trimmed)
+        if !language.isEmpty {
+            result += "\n\n" + language
+        }
         return result
     }
 }
