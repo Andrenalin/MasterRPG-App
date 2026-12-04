@@ -135,8 +135,9 @@ instruction rewrite and the prompt rewrite (both remain on their branches `ask-a
 
 ## 7. What is committed
 
-Branch `ask-ai-eval-combined`. The unit tests of `GeneratorRPGTests` pass on iOS (see the summary below). macOS:
-`MasterMac` builds (the unit test targets cannot run on macOS in this repo). The default threshold of the evaluation
+Branch `ask-ai-eval-combined`. The unit tests of `GeneratorRPGTests` pass on iOS: 375 tests in 49 suites. macOS:
+`MasterMac` builds (BUILD SUCCEEDED; the unit test targets cannot run on macOS in this repo). tvOS, visionOS and
+Release builds were not run; the changes are in `GeneratorRPG` and the test target only. The default threshold of the evaluation
 stays at 0.8: the final version passes it (82.9%), 0.95 would fail every run today.
 
 Logs of every run are in the session scratchpad: `baseline.log`, `extraction-3.log`, `rules-final3.log`,
