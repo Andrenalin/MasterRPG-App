@@ -122,7 +122,7 @@ public struct LinkItemListView: View {
                         content
                             // A link window is closed with its window controls; only a
                             // modal presentation needs the checkmark button.
-                            .toolbarItemListModifier(root: root, listControllable: root.folderLinkControllable, parentModel: nil, modal: true, showsDismissButton: type != .window)
+                            .toolbarItemListModifier(root: root, listControllable: root.folderLinkControllable, parentModel: nil, modal: true, showsDismissButton: type != .window && type != .selectionPanel)
                             .searchItemList(listControllable: root.folderLinkControllable)
                             .navigationTitle(Text(verbatim: root.configurable.module.title))
                     }
