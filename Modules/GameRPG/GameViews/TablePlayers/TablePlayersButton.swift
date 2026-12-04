@@ -9,8 +9,9 @@ import SwiftUI
 struct TablePlayersButton: View {
     let root: GameRoot
 
+#if os(iOS)
     @State private var isPresented = false
-#if os(visionOS)
+#else
     @Environment(ScenesManager.self) private var scenesManager
 #endif
 
@@ -18,10 +19,10 @@ struct TablePlayersButton: View {
         let _ = Self.printViewChangesOnlyInDebug()
         let isMaster = root.gameModel.gameConfig.isMaster
         Button {
-#if os(visionOS)
-            toggleWindow()
-#else
+#if os(iOS)
             isPresented.toggle()
+#else
+            toggleWindow()
 #endif
         } label: {
             Label {
@@ -39,7 +40,7 @@ struct TablePlayersButton: View {
         .accessibilityHint(isMaster
             ? Text("Shows the players and the Characters at the table", bundle: .module)
             : Text("Shows the companions you bring to the table", bundle: .module))
-#if !os(visionOS)
+#if os(iOS)
         .popover(isPresented: $isPresented) {
             TablePlayersWindowView(root: root)
                 .frame(minWidth: 340, idealWidth: 400, minHeight: 480, idealHeight: 620)
@@ -47,9 +48,11 @@ struct TablePlayersButton: View {
 #endif
     }
 
-#if os(visionOS)
-    /// A window, not a popover: a popover inside a seat panel of the 3D table would be tied to
-    /// the table's volume. A second tap closes the window again.
+#if !os(iOS)
+    /// A window, not a popover. On visionOS a popover inside a seat panel of the 3D table would
+    /// be tied to the table's volume; on macOS a popover has no toolbar for the Character list's
+    /// options, and the Characters window can be dragged from beside it. A second tap closes the
+    /// window again.
     private func toggleWindow() {
         switch scenesManager.getSceneState(for: SceneId.tablePlayers) {
         case .opening, .opened:
@@ -62,7 +65,7 @@ struct TablePlayersButton: View {
 }
 
 /// The players / companions list inside a managed presentation, shown in a popover or, on
-/// visionOS, in its own window.
+/// macOS and visionOS, in its own window.
 struct TablePlayersWindowView: View {
     let root: GameRoot
 

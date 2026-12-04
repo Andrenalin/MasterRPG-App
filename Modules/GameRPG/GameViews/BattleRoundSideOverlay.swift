@@ -38,7 +38,7 @@ struct BattleRoundSideOverlay: View {
                     .transition(
                         accessibilityReduceMotion
                             ? .opacity
-                            : .move(edge: slot == .bottomPanel ? .bottom : .trailing).combined(with: .opacity)
+                            : .move(edge: slot.isBottomPlacement ? .bottom : .trailing).combined(with: .opacity)
                     )
             }
         }
@@ -74,20 +74,20 @@ private struct BattleRoundSidePanel: View {
             // the outer corner of the sidebar, as in the Game View and the Other View.
             .clipShape(.rect(
                 topLeadingRadius: GameSidebarCardSurface.cornerRadius,
-                topTrailingRadius: slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+                topTrailingRadius: slot.isBottomPlacement ? GameSidebarCardSurface.cornerRadius : 0
             ))
             .gameSidePanelIgnoringTrailingSafeArea()
 #if !os(tvOS)
             // Like the Game View and the Other View: clear of the leading handle (the bottom panel's
             // is on its top edge) and of the strip along the top edge, which is also where the
             // divider of the lower panel sits.
-            .padding(.leading, slot == .bottomPanel ? 0 : GameSidebarResizeHandle.edgeReservation)
+            .padding(.leading, slot.reservesLeadingHandleStrip ? GameSidebarResizeHandle.edgeReservation : 0)
             .padding(.top, GameSidebarResizeHandle.edgeReservation)
 #endif
             .frame(
-                maxWidth: slot == .bottomPanel ? .infinity : gameScreenModel.panelWidth(.battle),
+                maxWidth: slot.isBottomPlacement ? .infinity : gameScreenModel.panelWidth(.battle),
                 maxHeight: .infinity,
-                alignment: slot == .bottomPanel ? .bottom : .trailing
+                alignment: slot.isBottomPlacement ? .bottom : .trailing
             )
             .modifier(BattleRoundPanelSurfaceModifier(slot: slot))
             .gameSidePanelResizeHandle(panel: .battle)
@@ -102,7 +102,7 @@ private struct BattleRoundSidePanel: View {
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { height in
-                guard slot == .bottomPanel else { return }
+                guard slot.isBottomPlacement else { return }
                 gameScreenModel.updateBottomPanelHeight(height)
             }
     }

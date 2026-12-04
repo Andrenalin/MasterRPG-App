@@ -25,7 +25,7 @@ struct TabGameView: View {
         // corner of the sidebar: the leading one, and the trailing one where another column follows.
         .clipShape(.rect(
             topLeadingRadius: GameSidebarCardSurface.cornerRadius,
-            topTrailingRadius: slot == .leading || slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+            topTrailingRadius: slot == .leading || slot.isBottomPlacement ? GameSidebarCardSurface.cornerRadius : 0
         ))
         .gameSidePanelIgnoringTrailingSafeArea()
         .gameSidePanel(

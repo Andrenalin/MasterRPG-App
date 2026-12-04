@@ -45,7 +45,7 @@ private struct GameModuleListPanel: View {
         // follows the outer corner of the sidebar.
         .clipShape(.rect(
             topLeadingRadius: GameSidebarCardSurface.cornerRadius,
-            topTrailingRadius: slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+            topTrailingRadius: slot.isBottomPlacement ? GameSidebarCardSurface.cornerRadius : 0
         ))
         .gameSidePanelIgnoringTrailingSafeArea()
     }

@@ -25,11 +25,18 @@ struct GameSidebarSlotsLayout<Primary: View, Secondary: View>: View {
                 let heightFraction = gameScreenModel.bottomSidebarHeightFraction
                 // The container excludes the safe areas the panel runs under: the share is of the screen.
                 let safeAreaHeight = gameScreenModel.chromeTopSafeAreaInset + gameScreenModel.chromeBottomSafeAreaInset
-                // One view at a time in a full-width panel at the bottom. The height is a share of the
-                // container's, set outside the stack so a hidden panel (kept mounted, slid out) claims nothing.
-                ZStack(alignment: .bottom) {
-                    primary()
-                    secondary()
+                // One view at a time in a full-width panel at the bottom, or the two side by side
+                // (the vertical layout). The height is a share of the container's, set outside the
+                // stack so a hidden panel (kept mounted, slid out) claims nothing.
+                Group {
+                    if layout == .vertical {
+                        GameSidebarBottomColumns(primary: primary, secondary: secondary)
+                    } else {
+                        ZStack(alignment: .bottom) {
+                            primary()
+                            secondary()
+                        }
+                    }
                 }
                 .environment(\.gameSidePanelSlot, .bottomPanel)
                 .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in
@@ -57,6 +64,78 @@ struct GameSidebarSlotsLayout<Primary: View, Secondary: View>: View {
             proxy.size
         } action: { size in
             gameScreenModel.updateSidebarContainerSize(width: size.width, height: size.height)
+        }
+    }
+}
+
+/// The vertical layout in the bottom placement: the Game View and the second view side by side in
+/// one card along the bottom edge. The handle on the card's top edge sets its height, the divider
+/// between the columns how the width is shared.
+private struct GameSidebarBottomColumns<Primary: View, Secondary: View>: View {
+    @ViewBuilder let primary: () -> Primary
+    @ViewBuilder let secondary: () -> Secondary
+
+    @Environment(GameScreenModel.self) private var gameScreenModel
+
+    var body: some View {
+        // Read here: the geometry closure runs at layout time and does not observe the model.
+        let fraction = gameScreenModel.bottomColumnsLeadingFraction
+        let isShown = gameScreenModel.isInlineSidebarVisible
+        let isDividerShown = gameScreenModel.isSplitSidebarVisible
+        let panelHeight = gameScreenModel.bottomPanelHeight
+        GeometryReader { proxy in
+            let leadingWidth = proxy.size.width * fraction
+            HStack(spacing: 0) {
+                Color.clear
+                    .frame(width: leadingWidth)
+                    .overlay {
+                        primary().environment(\.gameSidePanelSlot, .bottomLeading)
+                    }
+                Color.clear
+                    .frame(width: proxy.size.width - leadingWidth)
+                    .overlay {
+                        ZStack(alignment: .bottom) {
+                            secondary()
+                        }
+                        .environment(\.gameSidePanelSlot, .bottomTrailing)
+                    }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+#if !os(tvOS)
+            .overlay(alignment: .top) {
+                GameSidebarResizeHandle(
+                    axis: .vertical,
+                    value: panelHeight,
+                    direction: -1,
+                    onChange: { height in
+                        let container = gameScreenModel.sidebarContainerHeight
+                        guard container > 0 else { return }
+                        gameScreenModel.setBottomSidebarHeightFraction(height / container)
+                    },
+                    onReset: gameScreenModel.resetBottomSidebarHeightFraction
+                )
+            }
+            .overlay {
+                if isDividerShown {
+                    // Inside the trailing column along its leading edge, centered on the card.
+                    GameSidebarResizeHandle(
+                        axis: .horizontal,
+                        value: leadingWidth,
+                        direction: 1,
+                        onChange: { width in
+                            guard proxy.size.width > 0 else { return }
+                            gameScreenModel.setBottomColumnsLeadingFraction(width / proxy.size.width)
+                        },
+                        onReset: gameScreenModel.resetBottomColumnsLeadingFraction
+                    )
+                    .position(
+                        x: leadingWidth + GameSidebarResizeHandle.touchThickness / 2,
+                        y: proxy.size.height / 2
+                    )
+                }
+            }
+#endif
+            .modifier(GameBottomCardSurface(isShown: isShown))
         }
     }
 }
@@ -228,7 +307,17 @@ struct GameSidebarLayoutSyncModifier: ViewModifier {
             let layout = isMaster
                 ? GameSidebarLayout(rawValue: appSettingsModel.masterSidebarLayout) ?? .single
                 : .single
-            return Effective(layout: layout, placement: .trailing, isCompact: false)
+            // The game master chooses the placement on the iPad as well; players keep the trailing one.
+            let placement = isMaster
+                ? GameSidebarPlacement(rawValue: appSettingsModel.masterSidebarPlacement) ?? .trailing
+                : .trailing
+            return Effective(
+                // The horizontal layout stacks two panels in a column, which the bottom panel has
+                // not: it shows one view (the saved layout comes back with the trailing placement).
+                layout: placement == .bottom && layout == .horizontal ? .single : layout,
+                placement: placement,
+                isCompact: false
+            )
         }
         let saved = isMaster ? appSettingsModel.masterSidebarPlacement : appSettingsModel.playerSidebarPlacement
         return Effective(
