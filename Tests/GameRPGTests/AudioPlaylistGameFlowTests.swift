@@ -32,8 +32,10 @@ struct AudioPlaylistGameFlowTests {
     /// How long a wait for the network may take. A wait returns as soon as it holds, so this only
     /// matters on a loaded CI machine, where the game master's own track start (which triggers the
     /// look-ahead) can take seconds. With the default of two seconds a test went on without the
-    /// look-ahead and then saw its package a second time.
-    private static let patience: Duration = .seconds(30)
+    /// look-ahead and then saw its package a second time. It is long on purpose, as the default of
+    /// `awaitCondition` is: a loaded runner starved the main actor for more than 30 seconds, and a
+    /// test that gave up then went on without the look-ahead and saw its package twice.
+    private static let patience: Duration = .seconds(120)
 
     // MARK: Fixture
 

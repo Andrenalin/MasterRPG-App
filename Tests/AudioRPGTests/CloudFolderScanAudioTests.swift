@@ -25,6 +25,17 @@ struct CloudFolderScanAudioTests {
         return folderUrl
     }
 
+    /// `apply`, run again while a bulk write of another suite (the download tests run in parallel
+    /// with this one) holds the process-wide data-mutation lock and refuses it with `.busy`.
+    private func apply(_ plan: CloudScanPlan, with controller: CloudScanController) async -> CloudScanController.Outcome {
+        var outcome = await controller.apply(plan)
+        for _ in 0..<20 where outcome == .busy {
+            await DataMutationCoordinator.shared.waitUntilIdle()
+            outcome = await controller.apply(plan)
+        }
+        return outcome
+    }
+
     private func scannedPlan(_ controller: CloudScanController) async throws -> CloudScanPlan {
         guard case .plan(let plan) = try #require(await controller.scan()) else {
             Issue.record("the module folder should be readable")
@@ -48,7 +59,7 @@ struct CloudFolderScanAudioTests {
         #expect(plan.folders.map(\.name) == [folderName])
         #expect(plan.items.map(\.name).sorted() == ["Kapitel 1", "Kapitel 2", "Kapitel 3"])
 
-        #expect(await controller.apply(plan) == .synced(added: 3, folders: 1, moved: 0, trashed: 0))
+        #expect(await apply(plan, with: controller) == .synced(added: 3, folders: 1, moved: 0, trashed: 0))
         let folderId = CloudFolderScan.derivedId(module: module, path: [folderName], isFolder: true)
         let folder = try #require(root.itemController.itemSync(for: folderId, noGame: true))
         #expect(folder.isFolder)
@@ -81,7 +92,7 @@ struct CloudFolderScanAudioTests {
         #expect(plan.moves.count == 2, "both items are offered to move")
         #expect(plan.folders.map(\.name) == [folderName])
 
-        #expect(await controller.apply(plan) == .synced(added: 0, folders: 1, moved: 2, trashed: 0))
+        #expect(await apply(plan, with: controller) == .synced(added: 0, folders: 1, moved: 2, trashed: 0))
         let folderId = CloudFolderScan.derivedId(module: module, path: [folderName], isFolder: true)
         for id in itemIds {
             #expect(root.itemController.itemSync(for: id, noGame: true)?.parentId == folderId)
@@ -115,7 +126,7 @@ struct CloudFolderScanAudioTests {
         #expect(plan.moves.count == 2, "the sync offers to move them, instead of saying everything is in sync")
         #expect(plan.folders.map(\.name) == [folderName])
 
-        #expect(await controller.apply(plan) == .synced(added: 0, folders: 1, moved: 2, trashed: 0))
+        #expect(await apply(plan, with: controller) == .synced(added: 0, folders: 1, moved: 2, trashed: 0))
         let folderId = CloudFolderScan.derivedId(module: module, path: [folderName], isFolder: true)
         let folder = try #require(root.itemController.itemSync(for: folderId, noGame: true))
         #expect(Set(folder.entries.map(\.childId)) == Set(itemIds), "the folder lists them")
