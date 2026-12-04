@@ -53,7 +53,7 @@ public enum GameFactory {
     }
 
 #if !os(tvOS)
-    /// The players / companions list as the content of its own window (visionOS).
+    /// The players / companions list as the content of its own window (macOS, visionOS).
     @MainActor public static func tablePlayersView(root: GameRoot) -> some View {
         TablePlayersWindowView(root: root)
     }

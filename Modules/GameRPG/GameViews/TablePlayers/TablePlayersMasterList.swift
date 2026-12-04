@@ -56,13 +56,7 @@ struct TablePlayersList: View {
                     .onDelete(perform: model.remove(atOffsets:))
                 }
 
-                Button(action: model.startPicking) {
-                    Label {
-                        Text("Add Characters", bundle: .module)
-                    } icon: {
-                        Image(systemName: "person.badge.plus")
-                    }
-                }
+                TablePlayersAddButton(model: model, title: Text("Add Characters", bundle: .module))
             } header: {
                 Text("Characters at the Table", bundle: .module)
             } footer: {
@@ -73,6 +67,7 @@ struct TablePlayersList: View {
         }
         .listStyle(.inset)
         .themedListSurface()
+        .tablePlayersDrop(model: model)
     }
 }
 

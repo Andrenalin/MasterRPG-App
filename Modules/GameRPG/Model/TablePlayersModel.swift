@@ -47,6 +47,12 @@ final class TablePlayersModel {
         let characterIds = selectionModel.selection.map(\.itemId)
         isPicking = false
         selectionModel.resetSelection(selectionIds: [])
+        add(characterIds: characterIds)
+    }
+
+    /// Adds the Characters that are not at the table yet: the picked ones, or those dropped
+    /// onto the list.
+    func add(characterIds: [UUID]) {
         let current = tablePlayers()
         let updated = Array(TablePlayerResolver.adding(
             characterIds: characterIds,
