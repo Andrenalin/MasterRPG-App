@@ -12,6 +12,11 @@ struct AppInspectorView: View {
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
         ModuleInspectorView(rootController: rootController)
+#if os(iOS) || os(macOS)
+            // Bounded like the other inspectors: without limits the split view solver could not fit
+            // the open inspector into the narrow window a folded iPhone Duo reports.
+            .inspectorColumnWidth(min: 260, ideal: 300, max: 420)
+#endif
     }
     
     var rootController: ItemRootController {
