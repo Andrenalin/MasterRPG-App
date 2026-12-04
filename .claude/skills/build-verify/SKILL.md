@@ -1,5 +1,6 @@
 ---
 name: build-verify
+model: haiku
 description: Build, test and runtime-verify MasterRPG across iOS, macOS, tvOS and visionOS. Use before running xcodebuild or Xcode MCP build/test tools, when picking a simulator, running a test suite (including visionOS-only suites), doing a Release build before merging, or verifying a UI/interaction change in the simulator.
 ---
 
