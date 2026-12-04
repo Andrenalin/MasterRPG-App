@@ -244,7 +244,10 @@ struct GeneratorController: Sendable {
                 model.syncConversationState()
                 model.responseErrorContent = ""
                 model.chatResponse = response
-                extract(message: response, rootModel: rootModel, generation: generation)
+                extract(
+                    message: response, rootModel: rootModel, generation: generation,
+                    requestedCount: GeneratedEntryCleaner.requestedCount(in: message, materialStart: UntrustedPromptText.start)
+                )
             } catch is CancellationError {
                 // A superseded request must not touch the preview: it belongs to the newer
                 // request by now, whose placeholder this used to remove until its first
@@ -278,7 +281,11 @@ struct GeneratorController: Sendable {
         
     // MARK: - Extraction
 
-    @MainActor func extract(message: String, rootModel: SheetRootModel, generation: Int? = nil, maxCharacters: Int = 6_000) {
+    /// `requestedCount` is the number of entries the game master asked for, if the request names one;
+    /// it raises the limit `GeneratedEntryCleaner` puts on the list.
+    @MainActor func extract(
+        message: String, rootModel: SheetRootModel, generation: Int? = nil, requestedCount: Int? = nil, maxCharacters: Int = 6_000
+    ) {
         model.cancelExtraction()
         // Start this extraction on a fresh session built from the same instructions,
         // rather than continuing to append to `extractSession`'s existing transcript —
@@ -297,6 +304,8 @@ struct GeneratorController: Sendable {
         model.isExtracting = true
         let typeId = rootModel.sheetModel.source.typeId
         let itemId = rootModel.sheetModel.source.itemId
+        // The titles the sheet has: a generated entry that repeats one is not new content.
+        let existingTitles = rootModel.sheetModel.entries.filter { !$0.isGeneratedAnswer }.map(\.name)
         rootModel.beginAIDrafts()
         // Bounds the text fed into the extraction prompt. Unlike `prompt(for:...)`'s
         // `maxCharacters` cap on the GM's free-text request, the upstream conversational
@@ -317,7 +326,7 @@ struct GeneratorController: Sendable {
                 if model.currentGeneration == generation { model.isExtracting = model.extractSession.isResponding }
             }
             var isFirstPartial = true
-            var stableCompletedEntries: [SheetModel] = []
+            var completedCount = 0
             do {
                 let prompt = Prompt {
                     "\(message)"
@@ -341,17 +350,16 @@ struct GeneratorController: Sendable {
                     }
 
                     let completedSnapshot = snapshot.dropLast()
-                    if completedSnapshot.count > stableCompletedEntries.count {
-                        let newEntries = completedSnapshot
-                            .dropFirst(stableCompletedEntries.count)
-                            .compactMap { partial -> SheetModel? in
-                                guard let name = partial.title, let content = partial.content else { return nil }
-                                return makeSheetEntry(name: name, content: content, typeId: typeId)
-                            }
-                        if !newEntries.isEmpty {
-                            stableCompletedEntries.append(contentsOf: newEntries)
+                    if completedSnapshot.count > completedCount {
+                        completedCount = completedSnapshot.count
+                        // Cleaned as a whole: titles and order of the cleaned beginning never change
+                        // when the list grows, so the merge by position keeps what is shown.
+                        let completedEntries = makeSheetEntries(
+                            from: completedSnapshot, existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId
+                        )
+                        if !completedEntries.isEmpty {
                             // Merged by position: drafts taken over meanwhile stay out. See CODE_AUDIT_31 §5.29.
-                            withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(stableCompletedEntries) }
+                            withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(completedEntries) }
                         }
                     }
 
@@ -368,10 +376,9 @@ struct GeneratorController: Sendable {
                 }
 
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
-                let finalEntries = self.model.blockResponse.compactMap { partial -> SheetModel? in
-                    guard let name = partial.title, let content = partial.content else { return nil }
-                    return makeSheetEntry(name: name, content: content, typeId: typeId)
-                }
+                let finalEntries = makeSheetEntries(
+                    from: self.model.blockResponse, existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId
+                )
                 withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(finalEntries) }
                 withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
 
@@ -404,41 +411,47 @@ extension GeneratorController {
 private extension GeneratorController {
     // MARK: Prompt & Sheet Building
 
-    @MainActor func compactSheetIndex(from sheetModel: SheetModel, maxCharacters: Int = 600) -> String {
+    @MainActor func compactSheetIndex(from sheetModel: SheetModel, maxCharacters: Int = 900) -> String {
         var parts: [String] = []
-        
+
         let name = sheetModel.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty {
             parts.append("Sheet: \"\(name)\"")
         }
-        
-        let entryNames = sheetModel.entries
+
+        let entryLines = sheetModel.entries
             .filter { !$0.isGeneratedAnswer }
-            .compactMap { entry -> String? in
-                let n = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                return n.isEmpty ? nil : n
+            .compactMap { entry in
+                SheetIndexLine.line(name: entry.name, content: entry.description)
             }
-        
-        if !entryNames.isEmpty {
-            parts.append("Entries: " + entryNames.joined(separator: ", "))
+
+        if !entryLines.isEmpty {
+            parts.append("Entries:\n" + entryLines.joined(separator: "\n"))
         }
-        
+
         let text = parts.joined(separator: "\n")
         return String(text.prefix(maxCharacters))
     }
     
-    @MainActor func makeSheetEntry(name: String, content: String, typeId: NetworkModules) -> SheetModel? {
-        let trimmedName = cleaned(name)
-        let trimmedContent = cleaned(content)
-        guard !trimmedName.isEmpty || !trimmedContent.isEmpty else { return nil }
-        let entry = SheetModel(
-            source: ItemRowModel(itemId: UUID(), typeId: typeId),
-            name: trimmedName,
-            description: trimmedContent,
-            entries: []
-        )
-        entry.isGeneratedAnswer = true
-        return entry
+    /// The draft entries for what the extraction has written so far: cleaned by
+    /// `GeneratedEntryCleaner`, which keeps the cleaned beginning of a list the same when the list grows.
+    @MainActor func makeSheetEntries(
+        from partials: some Sequence<BlockEntryGenModel.PartiallyGenerated>,
+        existingTitles: [String],
+        requestedCount: Int?,
+        typeId: NetworkModules
+    ) -> [SheetModel] {
+        let raw = partials.map { GeneratedEntryCleaner.Entry(title: $0.title ?? "", content: $0.content ?? "") }
+        return GeneratedEntryCleaner().cleaned(raw, existingTitles: existingTitles, requestedCount: requestedCount).map { entry in
+            let sheetEntry = SheetModel(
+                source: ItemRowModel(itemId: UUID(), typeId: typeId),
+                name: entry.title,
+                description: entry.content,
+                entries: []
+            )
+            sheetEntry.isGeneratedAnswer = true
+            return sheetEntry
+        }
     }
     
     // focusedContent is reserved for the focused-entry feature (not yet wired).
@@ -456,10 +469,6 @@ private extension GeneratorController {
         // imported entry name cannot close it or pose as an instruction. See CODE_AUDIT_26 §6.15.
         result += Self.sheetIndexSection(compactSheetIndex(from: rootSheetModel))
         return result
-    }
-    
-    func cleaned(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
