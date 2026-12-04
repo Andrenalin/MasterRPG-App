@@ -10,6 +10,11 @@ struct IOSGameSidebarMenu: View {
     /// Whether the menu also holds the view switches. The regular width shows them as buttons
     /// below the menu button instead (`IOSGameSidebarViewButtons`).
     var showsViewToggles: Bool = true
+    /// Whether the menu holds the sidebar switch and the enlarge item. Without them the view
+    /// switches show and hide the sidebar.
+    var showsSidebarControls: Bool = true
+    /// Whether the menu button shows the symbol of the view the sidebar shows, instead of the sidebar's.
+    var showsSelectedViewIcon: Bool = false
     /// Whether the menu offers the single / horizontal / vertical sidebar layouts (the game
     /// master on iPad).
     var showsLayoutOptions: Bool = false
@@ -30,36 +35,75 @@ struct IOSGameSidebarMenu: View {
         }
 
         Menu {
-            Toggle(isOn: sidebarVisibilityBinding) {
-                Label {
-                    Text("Sidebar", bundle: .module)
-                } icon: {
-                    Image(systemName: "sidebar.right")
+            if showsViewToggles {
+                // An observer has no character: only the Other View is left.
+                if allowsPrimaryView {
+                    Toggle(isOn: primaryViewBinding) {
+                        Label {
+                            Text(primaryViewTitle)
+                        } icon: {
+                            Image(systemName: primaryModule.icon)
+                        }
+                    }
+                }
+
+                Toggle(isOn: otherViewBinding) {
+                    Label {
+                        Text("Other View", bundle: .module)
+                    } icon: {
+                        Image(systemName: GameScreenModel.otherViewSystemImage)
+                    }
+                }
+
+                if isMaster {
+                    Toggle(isOn: battleRoundBinding) {
+                        Label {
+                            Text("Battle Round", bundle: .module)
+                        } icon: {
+                            Image(systemName: Self.battleRoundSystemImage)
+                        }
+                    }
                 }
             }
 
-            Button {
-                withAnimation(accessibilityReduceMotion ? nil : .default) {
-                    gameScreenModel.toggleSidebarSize()
+            if showsSidebarControls {
+                if showsViewToggles {
+                    Divider()
                 }
-            } label: {
-                Label {
-                    Text(
-                        gameScreenModel.isSidebarEnlarged ? "Reduce Sidebar" : "Enlarge Sidebar",
-                        bundle: .module
-                    )
-                } icon: {
-                    Image(
-                        systemName: gameScreenModel.isSidebarEnlarged
-                            ? "square.resize.down"
-                            : "square.resize.up"
-                    )
+
+                Toggle(isOn: sidebarVisibilityBinding) {
+                    Label {
+                        Text("Sidebar", bundle: .module)
+                    } icon: {
+                        Image(systemName: "sidebar.right")
+                    }
                 }
+
+                Button {
+                    withAnimation(accessibilityReduceMotion ? nil : .default) {
+                        gameScreenModel.toggleSidebarSize()
+                    }
+                } label: {
+                    Label {
+                        Text(
+                            gameScreenModel.isSidebarEnlarged ? "Reduce Sidebar" : "Enlarge Sidebar",
+                            bundle: .module
+                        )
+                    } icon: {
+                        Image(
+                            systemName: gameScreenModel.isSidebarEnlarged
+                                ? "square.resize.down"
+                                : "square.resize.up"
+                        )
+                    }
+                }
+                .disabled(!isSidebarVisible)
             }
-            .disabled(!isSidebarVisible)
 
             if showsPlacementOptions {
-                Divider()
+                if showsViewToggles || showsSidebarControls {
+                    Divider()
+                }
 
                 ForEach(GameSidebarPlacement.allCases) { placement in
                     Toggle(isOn: placementBinding(for: placement)) {
@@ -85,42 +129,11 @@ struct IOSGameSidebarMenu: View {
                     }
                 }
             }
-
-            if showsViewToggles {
-                Divider()
-
-                Toggle(isOn: primaryViewBinding) {
-                    Label {
-                        Text(primaryViewTitle)
-                    } icon: {
-                        Image(systemName: primaryModule.icon)
-                    }
-                }
-                .disabled(!allowsPrimaryView)
-
-                Toggle(isOn: otherViewBinding) {
-                    Label {
-                        Text("Other View", bundle: .module)
-                    } icon: {
-                        Image(systemName: NetworkModules.setting.icon)
-                    }
-                }
-
-                if isMaster {
-                    Toggle(isOn: battleRoundBinding) {
-                        Label {
-                            Text("Battle Round", bundle: .module)
-                        } icon: {
-                            Image(systemName: "shield.lefthalf.filled")
-                        }
-                    }
-                }
-            }
         } label: {
             Label {
                 Text("Sidebar", bundle: .module)
             } icon: {
-                Image(systemName: "sidebar.right")
+                Image(systemName: buttonSystemImage)
                     .symbolVariant(isSidebarVisible ? .fill : .none)
             }
             .labelStyle(.iconOnly)
@@ -136,6 +149,19 @@ struct IOSGameSidebarMenu: View {
                 bundle: .module
             )
         )
+    }
+
+    private static let battleRoundSystemImage = "shield.lefthalf.filled"
+
+    /// The menu button's symbol: the shown view's where the menu has no sidebar switch of its own
+    /// (so a closed menu tells what the sidebar shows), else the sidebar's. With nothing shown it
+    /// is the first view the menu offers, never the sidebar's.
+    private var buttonSystemImage: String {
+        guard showsSelectedViewIcon else { return "sidebar.right" }
+        if isMaster, gameScreenModel.showsBattleRoundSidebar { return Self.battleRoundSystemImage }
+        if gameScreenModel.showSettingTab != .none { return GameScreenModel.otherViewSystemImage }
+        if allowsPrimaryView { return primaryModule.icon }
+        return GameScreenModel.otherViewSystemImage
     }
 
     private var primaryModule: NetworkModules {

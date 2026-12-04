@@ -489,6 +489,18 @@ struct GameScreenModelTests {
         #expect(model.topMenuTrailingReservation == 500 - padding)
     }
 
+    @Test("A compact window gets the corner inset only where it reaches the top screen edge")
+    func cornerInsetInCompactWindow() {
+        let model = GameScreenModel()
+
+        model.updateChromeSafeAreaInsets(top: 0, trailing: 0)
+        #expect(model.chromeCornerInset(12, isRegular: false) == 12)
+
+        model.updateChromeSafeAreaInsets(top: 59, trailing: 0)
+        #expect(model.chromeCornerInset(12, isRegular: false) == 0)
+        #expect(model.chromeCornerInset(12, isRegular: true) == 12)
+    }
+
     @Test("Side panel content starts one spacing step below the top menu")
     func sidePanelContentTopFollowsMenu() {
         let model = GameScreenModel()

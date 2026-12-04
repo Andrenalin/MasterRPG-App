@@ -27,7 +27,7 @@ struct IOSGameSidebarViewButtons: View {
 
             IOSGameSidebarViewButton(
                 title: LocalizedStringResource("Other View", bundle: .module),
-                systemImage: NetworkModules.setting.icon,
+                systemImage: GameScreenModel.otherViewSystemImage,
                 tintModule: .setting,
                 isOn: otherViewBinding
             )

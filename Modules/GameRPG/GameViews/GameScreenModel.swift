@@ -6,6 +6,9 @@ import SwiftUI
 final class GameScreenModel {
 
     static let mapOverlaySpacing: CGFloat = 8
+
+    /// The symbol of the Other View's buttons and menu item. Not the Settings module's gear.
+    static let otherViewSystemImage = "interface.window.stack"
     static let chromeHorizontalPadding: CGFloat = 4
     /// Space below the quick dice overlay and its toggle button.
     static let quickDiceBottomInset: CGFloat = {
@@ -225,6 +228,14 @@ final class GameScreenModel {
         // first rows. See CODE_AUDIT_31 §5.19.
         let width = inlineMainOverlayWidth == 0 && showSettingTab != .none ? sideBarWidth : inlineSidebarWidth
         return max(0, max(width, otherPanelsColumnWidth) - chromeTrailingSafeAreaInset - Self.chromeHorizontalPadding)
+    }
+
+    /// The inset that keeps the top chrome off the display's rounded corners. The regular size
+    /// class always has it. A compact window has it where it reaches the top screen edge, with no
+    /// status bar safe area above the chrome (the iPhone Duo's split view); below a status bar the
+    /// system already keeps the chrome clear.
+    func chromeCornerInset(_ inset: CGFloat, isRegular: Bool) -> CGFloat {
+        isRegular || chromeTopSafeAreaInset == 0 ? inset : 0
     }
 
     func updateChromeSafeAreaInsets(top: CGFloat, trailing: CGFloat, bottom: CGFloat = 0) {

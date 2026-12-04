@@ -78,26 +78,34 @@ struct IOSGameOverlayMenu: View {
                 .padding(.leading, cornerInset)
                 .padding(.top, cornerInset)
             } else {
-                HStack(spacing: itemSpacing) {
-                    IOSGameOverlayCloseButton()
+                ZStack {
+                    HStack(spacing: buttonSpacing) {
+                        IOSGameOverlayCloseButton()
 
-                    if isMaster || root.gameModel.gameType != .observer {
-                        IOSGameDiceToggleButtonField()
+                        if isMaster || root.gameModel.gameType != .observer {
+                            IOSGameDiceToggleButtonField()
+                        }
+                        Spacer(minLength: 0)
+                        IOSGameSidebarMenu(
+                            isMaster: isMaster,
+                            allowsPrimaryView: allowsPrimaryView,
+                            showsSidebarControls: false,
+                            showsSelectedViewIcon: true,
+                            showsPlacementOptions: true
+                        )
                     }
-                    Spacer(minLength: 0)
+
+                    // Centered between the buttons at both ends, as in the regular size class.
                     IOSGameOverlayControlField(
                         root: root,
                         playerController: playerController,
                         isMaster: isMaster,
                         spacing: itemSpacing
                     )
-                    IOSGameSidebarMenu(
-                        isMaster: isMaster,
-                        allowsPrimaryView: allowsPrimaryView,
-                        showsPlacementOptions: true
-                    )
                 }
-                .padding(.trailing, topTrailingOcclusionWidth)
+                .padding(.trailing, topTrailingOcclusionWidth + horizontalInset)
+                .padding(.leading, horizontalInset)
+                .padding(.top, cornerInset)
             }
         }
         .frame(maxWidth: .infinity)
@@ -107,15 +115,28 @@ struct IOSGameOverlayMenu: View {
         isMaster || root.gameModel.gameType != .observer
     }
 
-    /// Only for the unfolded iPhone Duo: the regular size class where the top band is
-    /// reclaimed next to a camera block. Zero on iPad (no camera block) and in the compact
-    /// size class, so those layouts stay as they were.
+    /// The inset that keeps the top menu off the display's rounded corners: in the regular size
+    /// class (the unfolded iPhone Duo) and in a compact window that reaches the top screen edge
+    /// (the Duo's split view). Zero in the compact window below a status bar.
     private var cornerInset: CGFloat {
+        gameScreenModel.chromeCornerInset(
+            reclaimedCornerInset,
+            isRegular: appWindowSizeModel.mode == .regular
+        )
+    }
+
+    /// The inset of the buttons at both ends from the screen's sides, in every size class.
+    private var horizontalInset: CGFloat {
         reclaimedCornerInset
     }
 
     private var itemSpacing: CGFloat {
         appWindowSizeModel.mode == .compact ? 4 : 8
+    }
+
+    /// The space between the buttons at the leading end (close, dice toggle).
+    private var buttonSpacing: CGFloat {
+        GameScreenModel.mapOverlaySpacing
     }
 }
 

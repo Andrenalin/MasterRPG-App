@@ -35,7 +35,6 @@ struct OverlayGameLayout<MenuTab: View, Side: View, ModuleMenu: View, ToolBar: V
     @Environment(GameScreenModel.self) private var gameScreenModel
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 #if os(iOS)
-    @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     /// Matches `IOSGameOverlayMenu.reclaimedCornerInset`.
     @ScaledMetric(relativeTo: .body) private var reclaimedCornerInset: CGFloat = 12
 #endif
@@ -179,7 +178,7 @@ struct OverlayGameLayout<MenuTab: View, Side: View, ModuleMenu: View, ToolBar: V
     /// The same leading inset the top menu gets in the regular size class
     /// (`IOSGameOverlayMenu`), so the dice line up with the menu buttons.
     private var diceLeadingCornerInset: CGFloat {
-        appWindowSizeModel.mode == .regular ? reclaimedCornerInset : 0
+        reclaimedCornerInset
     }
 
     private var topContentInset: CGFloat {
