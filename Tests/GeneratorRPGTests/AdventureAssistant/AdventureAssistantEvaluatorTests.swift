@@ -194,6 +194,8 @@ struct AdventureAssistantEvaluatorTests {
             if case .refine(let entry) = $0.request { entry.content.isEmpty } else { false }
         })
         #expect(all.contains { !$0.expectation.forbiddenTerms.isEmpty })
+        #expect(AdventureAssistantFixture.patternRequests.contains { $0.language == .english && $0.adventureName.hasPrefix("Der ") })
+        #expect(AdventureAssistantFixture.patternRefinements.contains { $0.language == .german && !$0.expectation.forbiddenTerms.isEmpty })
     }
 
     @Test("A refinement goes through the fenced refine message")

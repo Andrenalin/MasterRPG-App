@@ -35,10 +35,10 @@ struct AssistantPromptExpectation: Codable, Sendable, Equatable {
     var forbiddenTerms: [String] = []
 
     /// The most entries an open-ended request (a topic, a question, a scene, "Refine and expand")
-    /// may produce. The assistant is told to "add hooks to other possible outcomes or story
-    /// threads" and the extraction splits every distinct topic into its own entry, so an answer is
-    /// up to three entries for the subject plus up to three hooks. A request for one thing keeps
-    /// one entry plus three hooks, and a request for N things N plus three, as in the fixtures.
+    /// may produce. The assistant is told to give no more than three items unless the request
+    /// names a number, and the extraction makes at most four entries; six leaves room for a
+    /// request that names a number or an answer that is split once more. A request for N things
+    /// has N entries at most, as in the fixtures.
     static let openEndedMaximumEntries = 6
 
     var requiredGroupCount: Int {
