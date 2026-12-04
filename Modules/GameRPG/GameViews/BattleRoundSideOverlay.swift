@@ -70,19 +70,26 @@ private struct BattleRoundSidePanel: View {
                     gameScreenModel.showsBattleRoundSidebar = false
                 }
             }
+            // Inset from the panel's edge by the handle strip, the view's top-leading corner follows
+            // the outer corner of the sidebar, as in the Game View and the Other View.
+            .clipShape(.rect(
+                topLeadingRadius: GameSidebarCardSurface.cornerRadius,
+                topTrailingRadius: slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+            ))
             .gameSidePanelIgnoringTrailingSafeArea()
+#if !os(tvOS)
+            // Like the Game View and the Other View: clear of the leading handle (the bottom panel's
+            // is on its top edge) and of the strip along the top edge, which is also where the
+            // divider of the lower panel sits.
+            .padding(.leading, slot == .bottomPanel ? 0 : GameSidebarResizeHandle.edgeReservation)
+            .padding(.top, GameSidebarResizeHandle.edgeReservation)
+#endif
             .frame(
                 maxWidth: slot == .bottomPanel ? .infinity : gameScreenModel.panelWidth(.battle),
                 maxHeight: .infinity,
                 alignment: slot == .bottomPanel ? .bottom : .trailing
             )
-#if os(iOS)
-            .ignoresSafeArea(.container, edges: .bottom)
-            .glassEffect(in: .rect(topLeadingRadius: ResolvedAppTheme.panelCornerRadius, topTrailingRadius: ResolvedAppTheme.panelCornerRadius))
-#elseif !os(visionOS)
-            .glassEffect(in: .rect(cornerRadius: ResolvedAppTheme.panelCornerRadius))
-#endif
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .modifier(BattleRoundPanelSurfaceModifier(slot: slot))
             .gameSidePanelResizeHandle(panel: .battle)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
@@ -98,6 +105,22 @@ private struct BattleRoundSidePanel: View {
                 guard slot == .bottomPanel else { return }
                 gameScreenModel.updateBottomPanelHeight(height)
             }
+    }
+}
+
+/// The surface of the battle panel: a panel like the Game View's, on material with a shadow. In a
+/// split layout the shared card draws the surface.
+private struct BattleRoundPanelSurfaceModifier: ViewModifier {
+    let slot: GameSidePanelSlot
+
+    @Environment(GameScreenModel.self) private var gameScreenModel
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(GameSidePanelSurfaceModifier(isShared: slot.isInSharedCard, isBottomPanel: slot == .bottomPanel))
+            // Outside the surface, so the panel itself ends above the quick dice overlay.
+            .padding(.bottom, slot.touchesBottomEdge ? gameScreenModel.quickDiceBottomReservation : 0)
+            .shadow(radius: slot.isInSharedCard ? 0 : 8)
     }
 }
 

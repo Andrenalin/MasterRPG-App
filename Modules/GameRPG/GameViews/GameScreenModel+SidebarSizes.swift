@@ -29,7 +29,6 @@ extension GameScreenModel {
         if sidebarLayout == .vertical, isSplitSidebarVisible {
             let other: GameSidebarPanel = panel == .game ? splitSecondaryPanel : .game
             available -= sidebarSizes.width(of: other, in: sizeScope) ?? sideBarWidth
-            available -= Self.mapOverlaySpacing
         }
         return max(GameSidebarSizes.minimumPanelWidth, available)
     }
@@ -49,10 +48,11 @@ extension GameScreenModel {
         sidebarSizes.resetWidth(of: widthOwner(of: panel), in: sizeScope)
     }
 
-    /// The panel whose stored width `panel` uses. The horizontal layout stacks its two panels in
-    /// one column, so they share the Game View's width and either handle resizes both.
+    /// The panel whose stored width `panel` uses. Every layout but the vertical one has a single
+    /// column (the horizontal one stacks its two panels in it, the single one shows one at a
+    /// time), so its panels share the Game View's width and any handle resizes them all.
     private func widthOwner(of panel: GameSidebarPanel) -> GameSidebarPanel {
-        sizeScope == .horizontal ? .game : panel
+        sizeScope == .vertical ? panel : .game
     }
 
     /// The share of the horizontal layout's height the top panel takes.

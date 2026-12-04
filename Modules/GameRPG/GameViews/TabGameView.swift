@@ -10,6 +10,7 @@ struct TabGameView: View {
     let adventureId: UUID
 
     @Environment(GameScreenModel.self) private var gameScreenModel
+    @Environment(\.gameSidePanelSlot) private var slot
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
@@ -20,6 +21,12 @@ struct TabGameView: View {
             )
             .gameSidePanelContent()
         }
+        // Inset from the panel's edge by the handle strip, the view's top corners follow the outer
+        // corner of the sidebar: the leading one, and the trailing one where another column follows.
+        .clipShape(.rect(
+            topLeadingRadius: GameSidebarCardSurface.cornerRadius,
+            topTrailingRadius: slot == .leading || slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+        ))
         .gameSidePanelIgnoringTrailingSafeArea()
         .gameSidePanel(
             panel: .game,

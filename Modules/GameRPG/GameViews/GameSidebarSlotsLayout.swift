@@ -47,22 +47,7 @@ struct GameSidebarSlotsLayout<Primary: View, Secondary: View>: View {
                 case .horizontal:
                     GameSidebarHorizontalSplit(primary: primary, secondary: secondary)
                 case .vertical:
-                    HStack(spacing: GameScreenModel.mapOverlaySpacing) {
-                        Color.clear
-                            .frame(width: gameScreenModel.panelWidth(.game))
-                            .overlay(alignment: .trailing) {
-                                primary().environment(\.gameSidePanelSlot, .leading)
-                            }
-                        Color.clear
-                            .frame(width: gameScreenModel.panelWidth(gameScreenModel.splitSecondaryPanel))
-                            .overlay(alignment: .trailing) {
-                                ZStack(alignment: .trailing) {
-                                    secondary()
-                                }
-                                .environment(\.gameSidePanelSlot, .trailing)
-                            }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                    GameSidebarVerticalSplit(primary: primary, secondary: secondary)
                 }
             }
         }
@@ -76,8 +61,44 @@ struct GameSidebarSlotsLayout<Primary: View, Secondary: View>: View {
     }
 }
 
-/// The horizontal layout: the Game View above the second view, with a divider between them that
-/// sets how the height is shared. A panel's width is its own (see `gameSidePanel`).
+/// The vertical layout: the Game View and the second view side by side in one card, with no gap
+/// between them. Each column has its own width and its own leading handle (see `gameSidePanel`).
+private struct GameSidebarVerticalSplit<Primary: View, Secondary: View>: View {
+    @ViewBuilder let primary: () -> Primary
+    @ViewBuilder let secondary: () -> Secondary
+
+    @Environment(GameScreenModel.self) private var gameScreenModel
+
+    var body: some View {
+        // Read here: the model is not observed by anything that runs at layout time.
+        let primaryWidth = gameScreenModel.panelWidth(.game)
+        let secondaryWidth = gameScreenModel.panelWidth(gameScreenModel.splitSecondaryPanel)
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: primaryWidth)
+                .overlay(alignment: .trailing) {
+                    primary().environment(\.gameSidePanelSlot, .leading)
+                }
+            Color.clear
+                .frame(width: secondaryWidth)
+                .overlay(alignment: .trailing) {
+                    ZStack(alignment: .trailing) {
+                        secondary()
+                    }
+                    .environment(\.gameSidePanelSlot, .trailing)
+                }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .modifier(GameSidebarCardSurface(
+            width: primaryWidth + secondaryWidth,
+            isShown: gameScreenModel.isInlineSidebarVisible
+        ))
+    }
+}
+
+/// The horizontal layout: the Game View above the second view in one card, with a divider between
+/// them that sets how the height is shared and one handle on the card's leading edge that sets its
+/// width. Both views share that width (see `GameScreenModel.panelWidth`).
 private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View {
     @ViewBuilder let primary: () -> Primary
     @ViewBuilder let secondary: () -> Secondary
@@ -88,19 +109,19 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
         // Read here: the geometry closure runs at layout time and does not observe the model.
         let fraction = gameScreenModel.splitTopFraction
         let isDividerShown = gameScreenModel.isSplitSidebarVisible
-        let columnWidth = gameScreenModel.inlineSidebarWidth
+        let isCardShown = gameScreenModel.isInlineSidebarVisible
+        let columnWidth = gameScreenModel.panelWidth(.game)
+        let reservation = gameScreenModel.quickDiceBottomReservation
         GeometryReader { proxy in
-            let spacing = GameScreenModel.mapOverlaySpacing
-            let available = max(0, proxy.size.height - spacing)
-            let topHeight = available * fraction
-            VStack(spacing: spacing) {
+            let topHeight = proxy.size.height * fraction
+            VStack(spacing: 0) {
                 Color.clear
                     .frame(height: topHeight)
                     .overlay(alignment: .trailing) {
                         primary().environment(\.gameSidePanelSlot, .top)
                     }
                 Color.clear
-                    .frame(height: available - topHeight)
+                    .frame(height: proxy.size.height - topHeight)
                     .overlay(alignment: .trailing) {
                         ZStack(alignment: .trailing) {
                             secondary()
@@ -111,25 +132,40 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 #if !os(tvOS)
             .overlay {
+                if isCardShown, columnWidth > 0 {
+                    // Centered on the card, which ends above the quick dice overlay.
+                    GameSidebarResizeHandle(
+                        axis: .horizontal,
+                        value: columnWidth,
+                        direction: -1,
+                        onChange: { gameScreenModel.setPanelWidth($0, of: .game) },
+                        onReset: { gameScreenModel.resetPanelWidth(of: .game) }
+                    )
+                    .position(
+                        x: proxy.size.width - columnWidth + GameSidebarResizeHandle.touchThickness / 2,
+                        y: (proxy.size.height - reservation) / 2
+                    )
+                }
                 if isDividerShown, columnWidth > 0 {
                     GameSidebarResizeHandle(
                         axis: .vertical,
                         value: topHeight,
                         direction: 1,
                         onChange: { height in
-                            guard available > 0 else { return }
-                            gameScreenModel.setSplitTopFraction(height / available)
+                            guard proxy.size.height > 0 else { return }
+                            gameScreenModel.setSplitTopFraction(height / proxy.size.height)
                         },
                         onReset: gameScreenModel.resetSplitTopFraction
                     )
                     // Inside the lower panel along its top edge, like the grabber of a sheet.
                     .position(
                         x: proxy.size.width - columnWidth / 2,
-                        y: topHeight + spacing + GameSidebarResizeHandle.touchThickness / 2
+                        y: topHeight + GameSidebarResizeHandle.touchThickness / 2
                     )
                 }
             }
 #endif
+            .modifier(GameSidebarCardSurface(width: columnWidth, isShown: isCardShown))
         }
     }
 }

@@ -224,7 +224,7 @@ final class GameScreenModel {
         // nothing else) is as wide as `sideBarWidth`; without it the menu covered the list's
         // first rows. See CODE_AUDIT_31 §5.19.
         let width = inlineMainOverlayWidth == 0 && showSettingTab != .none ? sideBarWidth : inlineSidebarWidth
-        return max(0, width - chromeTrailingSafeAreaInset - Self.chromeHorizontalPadding)
+        return max(0, max(width, otherPanelsColumnWidth) - chromeTrailingSafeAreaInset - Self.chromeHorizontalPadding)
     }
 
     func updateChromeSafeAreaInsets(top: CGFloat, trailing: CGFloat, bottom: CGFloat = 0) {

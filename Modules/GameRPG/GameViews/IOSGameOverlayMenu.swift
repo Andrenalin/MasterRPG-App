@@ -30,21 +30,40 @@ struct IOSGameOverlayMenu: View {
                             IOSGameDiceToggleButtonField()
                         }
                         Spacer()
-                        IOSGameSidebarMenu(
-                            isMaster: isMaster,
-                            allowsPrimaryView: allowsPrimaryView,
-                            showsViewToggles: false,
-                            showsLayoutOptions: isMaster
-                        )
-                        // An overlay, so the buttons do not change the measured menu height
-                        // that positions the sidebar content and dice. They hang below the
-                        // menu button and move with it.
-                        .overlay(alignment: .bottom) {
-                            IOSGameSidebarViewButtons(
+                        if isMaster {
+                            IOSGameSidebarMenu(
                                 isMaster: isMaster,
-                                allowsPrimaryView: allowsPrimaryView
+                                allowsPrimaryView: allowsPrimaryView,
+                                showsViewToggles: false,
+                                showsLayoutOptions: true
                             )
-                            .alignmentGuide(.bottom) { $0[.top] - buttonSpacing }
+                            // An overlay, so the buttons do not change the measured menu height
+                            // that positions the sidebar content and dice. They hang below the
+                            // menu button and move with it.
+                            .overlay(alignment: .bottom) {
+                                IOSGameSidebarViewButtons(
+                                    isMaster: isMaster,
+                                    allowsPrimaryView: allowsPrimaryView
+                                )
+                                .alignmentGuide(.bottom) { $0[.top] - buttonSpacing }
+                            }
+                        } else {
+                            // Players have no sidebar menu: nothing in it they need (no layouts,
+                            // the view buttons show and hide the sidebar). The buttons start
+                            // where the menu button would be. The hidden menu button keeps its
+                            // place, so the measured menu height and the column stay as they were.
+                            IOSGameSidebarMenu(
+                                isMaster: isMaster,
+                                allowsPrimaryView: allowsPrimaryView,
+                                showsViewToggles: false
+                            )
+                            .hidden()
+                            .overlay(alignment: .top) {
+                                IOSGameSidebarViewButtons(
+                                    isMaster: isMaster,
+                                    allowsPrimaryView: allowsPrimaryView
+                                )
+                            }
                         }
                     }
 

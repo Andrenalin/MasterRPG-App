@@ -19,6 +19,18 @@ enum GameSidePanelSlot {
     /// The full-width panel at the bottom of the screen (the iPhone's bottom placement).
     case bottomPanel
 
+    /// The panel shares one card with the panel next to it (the split layouts): the card draws
+    /// the material, shadow and slide, so the panel draws none of them.
+    var isInSharedCard: Bool {
+        self != .full && self != .bottomPanel
+    }
+
+    /// The panels share one column (the horizontal layout), so the card carries their one
+    /// leading resize handle. The columns of the vertical layout each have their own width and handle.
+    var isStackedInColumn: Bool {
+        self == .top || self == .bottom
+    }
+
     /// The slot reaches the top screen edge, so its content clears the top safe area.
     var touchesTopEdge: Bool {
         self != .bottom && self != .bottomPanel
@@ -157,7 +169,10 @@ private struct GameSidePanelResizeHandleModifier: ViewModifier {
         // No pointer or touch to drag with.
         content
 #else
-        if slot == .bottomPanel {
+        if slot.isStackedInColumn {
+            // The card around both panels carries the one leading handle.
+            content
+        } else if slot == .bottomPanel {
             content.overlay(alignment: .top) {
                 GameSidebarResizeHandle(
                     axis: .vertical,
@@ -204,10 +219,12 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
         content
 #if !os(tvOS)
             // The grabber lies along the panel's top edge (the bottom panel's, the lower panel's
-            // under the divider) or its leading edge: keep the content clear of it.
+            // under the divider) or its leading edge: keep the content clear of it. The Game View
+            // and the Other View always get the strip, so their content never sits flush
+            // against the panel's top edge.
             .padding(
                 .top,
-                isBottomPanel || (slot == .bottom && gameScreenModel.isSplitSidebarVisible)
+                isBottomPanel || panel != .battle || (slot == .bottom && gameScreenModel.isSplitSidebarVisible)
                     ? GameSidebarResizeHandle.edgeReservation
                     : 0
             )
@@ -220,18 +237,13 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
                     ? .bottom
                     : .trailing
             )
-#if os(iOS)
-            .ignoresSafeArea()
-            .clipShape(iOSShape)
-            .background(.ultraThinMaterial, in: iOSShape)
-#else
-            .background(.ultraThinMaterial, in: .rect(cornerRadius: ResolvedAppTheme.panelCornerRadius))
-#endif
+            .modifier(GameSidePanelSurfaceModifier(isShared: slot.isInSharedCard, isBottomPanel: isBottomPanel))
             // Outside the background, so the panel itself ends above the quick dice overlay.
             .padding(.bottom, slot.touchesBottomEdge ? gameScreenModel.quickDiceBottomReservation : 0)
             .gameSidePanelResizeHandle(panel: panel)
             .offset(
-                x: isShown || isBottomPanel
+                // A panel in a shared card stays put: the card slides.
+                x: isShown || isBottomPanel || slot.isInSharedCard
                     ? 0
                     : width,
                 y: isShown || !isBottomPanel ? 0 : gameScreenModel.bottomPanelHeight
@@ -240,7 +252,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
             .allowsHitTesting(isShown)
             .accessibilityHidden(!isShown)
             .disabled(!isShown)
-            .shadow(radius: 8)
+            .shadow(radius: slot.isInSharedCard ? 0 : 8)
             .animation(accessibilityReduceMotion ? nil : .bouncy, value: animationValue)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
@@ -264,22 +276,102 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
     private var width: CGFloat {
         gameScreenModel.panelWidth(panel)
     }
+}
+
+/// The material a panel is drawn on, clipped to the panel's shape. A panel in a shared card
+/// draws none: the card does (see `GameSidebarCardSurface`).
+struct GameSidePanelSurfaceModifier: ViewModifier {
+    let isShared: Bool
+    let isBottomPanel: Bool
+
+    func body(content: Content) -> some View {
+        if isShared {
+#if os(iOS)
+            content.ignoresSafeArea()
+#else
+            content
+#endif
+        } else {
+#if os(iOS)
+            content
+                .ignoresSafeArea()
+                .clipShape(shape)
+                .background(.ultraThinMaterial, in: shape)
+#else
+            content.background(.ultraThinMaterial, in: .rect(cornerRadius: ResolvedAppTheme.panelCornerRadius))
+#endif
+        }
+    }
 
 #if os(iOS)
-    private var iOSShape: UnevenRoundedRectangle {
-        isBottomPanel ? Self.iOSBottomPanelShape : Self.iOSPanelShape
+    private var shape: UnevenRoundedRectangle {
+        isBottomPanel ? Self.bottomPanelShape : GameSidebarCardSurface.shape
     }
 
     /// Rounded only on the top edge: the panel slides up from the bottom screen edge.
-    private static var iOSBottomPanelShape: UnevenRoundedRectangle {
+    private static var bottomPanelShape: UnevenRoundedRectangle {
         .rect(topLeadingRadius: 14, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 14)
     }
 #endif
+}
+
+/// The one rounded material card behind both panels of the horizontal layout. It carries the
+/// shadow and the slide of the whole sidebar column.
+struct GameSidebarCardSurface: ViewModifier {
+    let width: CGFloat
+    let isShown: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(GameScreenModel.self) private var gameScreenModel
 
 #if os(iOS)
-    /// Rounded only on the leading edge: the panel slides in from the trailing screen edge.
-    private static var iOSPanelShape: UnevenRoundedRectangle {
-        .rect(topLeadingRadius: 14, bottomLeadingRadius: 14, bottomTrailingRadius: 0, topTrailingRadius: 0)
+    /// The radius of the sidebar's outer corners, which content inside it follows.
+    static let cornerRadius: CGFloat = 14
+
+    /// Rounded only on the leading edge: the card slides in from the trailing screen edge.
+    static var shape: UnevenRoundedRectangle {
+        .rect(topLeadingRadius: cornerRadius, bottomLeadingRadius: cornerRadius, bottomTrailingRadius: 0, topTrailingRadius: 0)
+    }
+#else
+    static var cornerRadius: CGFloat { ResolvedAppTheme.panelCornerRadius }
+
+    static var shape: RoundedRectangle {
+        .rect(cornerRadius: cornerRadius)
     }
 #endif
+
+    func body(content: Content) -> some View {
+        content
+            // Clips the panels to the card's shape, as each panel did on its own.
+            .mask(alignment: .trailing) { frame }
+            .background(alignment: .trailing) {
+                Self.shape
+                    .fill(.ultraThinMaterial)
+                    .modifier(GameSidebarCardFrame(width: width, reservation: gameScreenModel.quickDiceBottomReservation))
+                    .shadow(radius: 8)
+            }
+            .offset(x: isShown ? 0 : width)
+            .opacity(isShown ? 1 : 0)
+            .animation(accessibilityReduceMotion ? nil : .bouncy, value: isShown)
+    }
+
+    private var frame: some View {
+        Self.shape
+            .modifier(GameSidebarCardFrame(width: width, reservation: gameScreenModel.quickDiceBottomReservation))
+    }
+}
+
+/// The card's extent: the column's width, the full height, ending above the quick dice overlay.
+private struct GameSidebarCardFrame: ViewModifier {
+    let width: CGFloat
+    let reservation: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: width, maxHeight: .infinity, alignment: .trailing)
+#if os(iOS)
+            .ignoresSafeArea()
+#endif
+            .padding(.bottom, reservation)
+    }
 }

@@ -144,7 +144,7 @@ struct GameScreenModelTests {
         model.sidebarLayout = .vertical
         model.setSidebarOtherView(true)
 
-        #expect(model.inlineSidebarWidth == model.sideBarWidth * 2 + GameScreenModel.mapOverlaySpacing)
+        #expect(model.inlineSidebarWidth == model.sideBarWidth * 2)
         #expect(model.mapTrailingViewportReservation == model.inlineSidebarWidth + GameScreenModel.mapOverlaySpacing)
 
         model.sidebarLayout = .horizontal
@@ -161,7 +161,7 @@ struct GameScreenModelTests {
         model.setPanelWidth(400, of: .game)
         #expect(model.panelWidth(.game) == 400)
         #expect(model.panelWidth(.modules) == model.sideBarWidth)
-        #expect(model.inlineSidebarWidth == 400 + model.sideBarWidth + GameScreenModel.mapOverlaySpacing)
+        #expect(model.inlineSidebarWidth == 400 + model.sideBarWidth)
 
         model.sidebarLayout = .horizontal
         #expect(model.panelWidth(.game) == model.sideBarWidth)
@@ -189,6 +189,22 @@ struct GameScreenModelTests {
         #expect(model.panelWidth(.game) == model.sideBarWidth)
     }
 
+    @Test("In the single layout every view shares one width")
+    func singlePanelsShareWidth() {
+        let model = GameScreenModel()
+        model.sidebarLayout = .single
+
+        model.setPanelWidth(420, of: .game)
+        #expect(model.panelWidth(.modules) == 420)
+        #expect(model.panelWidth(.battle) == 420)
+
+        model.setPanelWidth(380, of: .modules)
+        #expect(model.panelWidth(.game) == 380)
+
+        model.resetPanelWidth(of: .battle)
+        #expect(model.panelWidth(.game) == model.sideBarWidth)
+    }
+
     @Test("A dragged width stays between the minimum and the share of the screen")
     func draggedWidthIsClamped() {
         let model = GameScreenModel()
@@ -209,7 +225,7 @@ struct GameScreenModelTests {
         model.setSidebarOtherView(true)
 
         model.setPanelWidth(5000, of: .game)
-        let expected = 1000 * GameScreenModel.sidebarMaximumScreenShare - model.sideBarWidth - GameScreenModel.mapOverlaySpacing
+        let expected = 1000 * GameScreenModel.sidebarMaximumScreenShare - model.sideBarWidth
         #expect(model.panelWidth(.game) == expected)
     }
 
@@ -459,6 +475,18 @@ struct GameScreenModelTests {
 
         model.updateChromeSafeAreaInsets(top: 0, trailing: 400)
         #expect(model.topMenuTrailingReservation == 0)
+    }
+
+    @Test("Top menu clears an Other View wider than the measured Game View")
+    func topMenuClearsWiderOtherView() {
+        let model = GameScreenModel()
+        let padding = GameScreenModel.chromeHorizontalPadding
+        model.updateInlineMainOverlayWidth(300)
+        model.setPanelWidth(500, of: .modules)
+        model.showSettingTab = .setting
+
+        #expect(model.otherPanelsColumnWidth == 500)
+        #expect(model.topMenuTrailingReservation == 500 - padding)
     }
 
     @Test("Side panel content starts one spacing step below the top menu")

@@ -156,12 +156,22 @@ extension GameScreenModel {
         guard isSplitSidebarVisible, inlineMainOverlayWidth > 0 else { return inlineMainOverlayWidth }
         switch sidebarLayout {
         case .vertical:
-            return panelWidth(.game) + panelWidth(splitSecondaryPanel) + Self.mapOverlaySpacing
+            return panelWidth(.game) + panelWidth(splitSecondaryPanel)
         case .horizontal:
             return max(panelWidth(.game), panelWidth(splitSecondaryPanel))
         case .single:
             return inlineMainOverlayWidth
         }
+    }
+
+    /// The width of the widest module list or Battle Round panel shown.
+    /// Each panel has its own width, and only the Game View's is the measured one
+    /// (`inlineMainOverlayWidth`), so a sidebar showing just another panel is as wide as that one.
+    var otherPanelsColumnWidth: CGFloat {
+        var width: CGFloat = 0
+        if showSettingTab != .none { width = max(width, panelWidth(.modules)) }
+        if showsBattleRoundSidebar { width = max(width, panelWidth(.battle)) }
+        return width
     }
 
     /// A shown split sidebar always has a second view: the remembered one.

@@ -31,12 +31,22 @@ private struct GameModuleListPanel: View {
     let root: GameRoot
     let isPlayer: Bool
 
+    @Environment(\.gameSidePanelSlot) private var slot
+
     var body: some View {
         NavigationStack {
             root.adventureRoot.viewController.gameModuleListView(root: root.adventureRoot, isPlayer: isPlayer)
                 .navigationVisibility(false)
+                // The module pickers get the spacing they have between each other above them too.
+                .padding(.top, GameScreenModel.mapOverlaySpacing)
                 .gameSidePanelContent()
         }
+        // Inset from the panel's edge by the handle strip, the list's leading top corner
+        // follows the outer corner of the sidebar.
+        .clipShape(.rect(
+            topLeadingRadius: GameSidebarCardSurface.cornerRadius,
+            topTrailingRadius: slot == .bottomPanel ? GameSidebarCardSurface.cornerRadius : 0
+        ))
         .gameSidePanelIgnoringTrailingSafeArea()
     }
 }
