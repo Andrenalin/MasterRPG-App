@@ -36,7 +36,8 @@ struct IOSGameOverlayMenu: View {
                                 allowsPrimaryView: allowsPrimaryView,
                                 showsViewToggles: false,
                                 showsSidebarControls: false,
-                                showsLayoutOptions: true
+                                showsLayoutOptions: true,
+                                showsPlacementOptions: true
                             )
                             // An overlay, so the buttons do not change the measured menu height
                             // that positions the sidebar content and dice. They hang below the

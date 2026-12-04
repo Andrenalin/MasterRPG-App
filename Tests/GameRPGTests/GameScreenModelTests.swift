@@ -511,6 +511,25 @@ struct GameScreenModelTests {
         #expect(model.sidePanelContentTop == 62 + 45 + GameScreenModel.mapOverlaySpacing)
     }
 
+    @Test("The bottom panel's columns share the width and keep a dragged share within bounds")
+    func bottomColumnsShare() {
+        let model = GameScreenModel()
+        model.sidebarPlacement = .bottom
+        model.sidebarLayout = .vertical
+        #expect(model.sizeScope == .bottom)
+        #expect(model.bottomColumnsLeadingFraction == 0.5)
+
+        model.setBottomColumnsLeadingFraction(0.1)
+        #expect(model.bottomColumnsLeadingFraction == GameSidebarSizes.columnsFractionRange.lowerBound)
+        model.setBottomColumnsLeadingFraction(0.6)
+        #expect(model.bottomColumnsLeadingFraction == 0.6)
+        // The panel's height keeps its own share.
+        #expect(model.bottomSidebarHeightFraction == 0.5)
+
+        model.resetBottomColumnsLeadingFraction()
+        #expect(model.bottomColumnsLeadingFraction == 0.5)
+    }
+
     @Test("3D table remains local to the main game display")
     func inlineTableSupportExcludesExternalPlayerDisplay() {
         #expect(GameMapContentType.master.supportsInlineThreeDTable)

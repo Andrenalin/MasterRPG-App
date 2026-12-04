@@ -18,11 +18,31 @@ enum GameSidePanelSlot {
     case trailing
     /// The full-width panel at the bottom of the screen (the iPhone's bottom placement).
     case bottomPanel
+    /// The leading column of the bottom placement's vertical layout.
+    case bottomLeading
+    /// The trailing column of the bottom placement's vertical layout.
+    case bottomTrailing
+
+    /// The panel sits in the full-width panel at the bottom of the screen, alone or as one column of it.
+    var isBottomPlacement: Bool {
+        self == .bottomPanel || self == .bottomLeading || self == .bottomTrailing
+    }
+
+    /// The panel is one column of the bottom placement's vertical layout.
+    var isBottomColumn: Bool {
+        self == .bottomLeading || self == .bottomTrailing
+    }
 
     /// The panel shares one card with the panel next to it (the split layouts): the card draws
     /// the material, shadow and slide, so the panel draws none of them.
     var isInSharedCard: Bool {
         self != .full && self != .bottomPanel
+    }
+
+    /// The panel leaves a strip along its leading edge for the handle that resizes it. The bottom
+    /// panel's handle is on its top edge, and the leading column has no handle beside it.
+    var reservesLeadingHandleStrip: Bool {
+        self != .bottomPanel && self != .bottomLeading
     }
 
     /// The panels share one column (the horizontal layout), so the card carries their one
@@ -33,13 +53,13 @@ enum GameSidePanelSlot {
 
     /// The slot reaches the top screen edge, so its content clears the top safe area.
     var touchesTopEdge: Bool {
-        self != .bottom && self != .bottomPanel
+        self != .bottom && !isBottomPlacement
     }
 
     /// The slot reaches the trailing screen edge and is no wider than the sidebar column, so
     /// its navigation stack runs past the trailing safe area.
     var touchesTrailingEdge: Bool {
-        self != .leading && self != .bottomPanel
+        self != .leading && !isBottomPlacement
     }
 
     /// The slot reaches the bottom screen edge, where the quick dice overlay can sit.
@@ -169,8 +189,8 @@ private struct GameSidePanelResizeHandleModifier: ViewModifier {
         // No pointer or touch to drag with.
         content
 #else
-        if slot.isStackedInColumn {
-            // The card around both panels carries the one leading handle.
+        if slot.isStackedInColumn || slot.isBottomColumn {
+            // The card around both panels carries the handles.
             content
         } else if slot == .bottomPanel {
             content.overlay(alignment: .top) {
@@ -228,7 +248,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
                     ? GameSidebarResizeHandle.edgeReservation
                     : 0
             )
-            .padding(.leading, isBottomPanel ? 0 : GameSidebarResizeHandle.edgeReservation)
+            .padding(.leading, slot.reservesLeadingHandleStrip ? GameSidebarResizeHandle.edgeReservation : 0)
 #endif
             .frame(
                 maxWidth: isBottomPanel ? .infinity : width,
@@ -237,7 +257,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
                     ? .bottom
                     : .trailing
             )
-            .modifier(GameSidePanelSurfaceModifier(isShared: slot.isInSharedCard, isBottomPanel: isBottomPanel))
+            .modifier(GameSidePanelSurfaceModifier(isShared: slot.isInSharedCard, isBottomPanel: slot == .bottomPanel))
             // Outside the background, so the panel itself ends above the quick dice overlay.
             .padding(.bottom, slot.touchesBottomEdge ? gameScreenModel.quickDiceBottomReservation : 0)
             .gameSidePanelResizeHandle(panel: panel)
@@ -246,7 +266,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
                 x: isShown || isBottomPanel || slot.isInSharedCard
                     ? 0
                     : width,
-                y: isShown || !isBottomPanel ? 0 : gameScreenModel.bottomPanelHeight
+                y: isShown || slot != .bottomPanel ? 0 : gameScreenModel.bottomPanelHeight
             )
             .opacity(isShown ? 1 : 0)
             .allowsHitTesting(isShown)
@@ -270,7 +290,7 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
     }
 
     private var isBottomPanel: Bool {
-        slot == .bottomPanel
+        slot.isBottomPlacement
     }
 
     private var width: CGFloat {
@@ -358,6 +378,40 @@ struct GameSidebarCardSurface: ViewModifier {
     private var frame: some View {
         Self.shape
             .modifier(GameSidebarCardFrame(width: width, reservation: gameScreenModel.quickDiceBottomReservation))
+    }
+}
+
+/// The one rounded material card behind both columns of the bottom placement's vertical layout.
+/// Rounded on the top edge only, like the single bottom panel; it carries the shadow and the
+/// slide up from the bottom screen edge.
+struct GameBottomCardSurface: ViewModifier {
+    let isShown: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(GameScreenModel.self) private var gameScreenModel
+
+    private static var shape: UnevenRoundedRectangle {
+        .rect(
+            topLeadingRadius: GameSidebarCardSurface.cornerRadius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: GameSidebarCardSurface.cornerRadius
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+#if os(iOS)
+            .ignoresSafeArea()
+#endif
+            .clipShape(Self.shape)
+            .background(.ultraThinMaterial, in: Self.shape)
+            .shadow(radius: 8)
+            .offset(y: isShown ? 0 : gameScreenModel.bottomPanelHeight)
+            .opacity(isShown ? 1 : 0)
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
+            .animation(accessibilityReduceMotion ? nil : .bouncy, value: isShown)
     }
 }
 

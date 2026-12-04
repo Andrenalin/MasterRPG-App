@@ -79,6 +79,21 @@ extension GameScreenModel {
         sidebarSizes.resetFraction(in: .bottom)
     }
 
+    /// The share of the bottom panel's width the leading column takes in the vertical layout.
+    var bottomColumnsLeadingFraction: CGFloat {
+        let range = GameSidebarSizes.columnsFractionRange
+        return min(max(sidebarSizes.fraction(in: .bottomColumns) ?? 0.5, range.lowerBound), range.upperBound)
+    }
+
+    func setBottomColumnsLeadingFraction(_ fraction: CGFloat) {
+        let range = GameSidebarSizes.columnsFractionRange
+        sidebarSizes.setFraction(min(max(fraction, range.lowerBound), range.upperBound), in: .bottomColumns)
+    }
+
+    func resetBottomColumnsLeadingFraction() {
+        sidebarSizes.resetFraction(in: .bottomColumns)
+    }
+
     func updateSidebarContainerSize(width: CGFloat, height: CGFloat) {
         let width = width.isFinite ? max(0, width) : 0
         let height = height.isFinite ? max(0, height) : 0

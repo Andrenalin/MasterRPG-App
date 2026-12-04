@@ -28,7 +28,7 @@ struct IOSGameSidebarMenu: View {
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
-        let glass: Glass = if isSidebarVisible {
+        let glass: Glass = if isSidebarVisible && !isLayoutMenu {
             .regular.tint(theme.tint(for: .game).opacity(0.7)).interactive()
         } else {
             .regular.interactive()
@@ -129,6 +129,8 @@ struct IOSGameSidebarMenu: View {
                             Image(systemName: layout.systemImage)
                         }
                     }
+                    // The horizontal layout stacks two panels in a column: not in the bottom panel.
+                    .disabled(layout == .horizontal && gameScreenModel.isBottomSidebar)
                 }
             }
         } label: {
@@ -136,7 +138,7 @@ struct IOSGameSidebarMenu: View {
                 Text("Sidebar", bundle: .module)
             } icon: {
                 Image(systemName: buttonSystemImage)
-                    .symbolVariant(isSidebarVisible ? .fill : .none)
+                    .symbolVariant(isSidebarVisible && !isLayoutMenu ? .fill : .none)
             }
             .labelStyle(.iconOnly)
         }
@@ -146,11 +148,19 @@ struct IOSGameSidebarMenu: View {
         .contentShape(.circle)
         .glassEffect(glass, in: .circle)
         .help(
-            Text(
-                isSidebarVisible ? "Hide Sidebar" : "Show Sidebar",
-                bundle: .module
-            )
+            isLayoutMenu
+                ? Text(gameScreenModel.sidebarLayout.title)
+                : Text(
+                    isSidebarVisible ? "Hide Sidebar" : "Show Sidebar",
+                    bundle: .module
+                )
         )
+    }
+
+    /// The menu only chooses how the sidebar is arranged (the game master on iPad): its button
+    /// shows the layout and has no state of the sidebar being shown.
+    private var isLayoutMenu: Bool {
+        showsLayoutOptions && !showsSidebarControls && !showsViewToggles
     }
 
     private static let battleRoundSystemImage = "shield.lefthalf.filled"
@@ -160,7 +170,7 @@ struct IOSGameSidebarMenu: View {
     /// is the first view the menu offers, never the sidebar's.
     private var buttonSystemImage: String {
         // A menu of layouts only (the game master on iPad): the selected layout's symbol.
-        if showsLayoutOptions, !showsSidebarControls, !showsViewToggles {
+        if isLayoutMenu {
             return gameScreenModel.sidebarLayout.systemImage
         }
         guard showsSelectedViewIcon else { return "sidebar.right" }
