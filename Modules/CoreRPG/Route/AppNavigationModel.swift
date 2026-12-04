@@ -38,7 +38,7 @@ import SwiftUI
 #if os(macOS)
         true
 #elseif os(iOS)
-        appSizeModel.mode == .regular
+        appSizeModel.mode == .regular || appSizeModel.keepsInspector
 #else
         false
 #endif

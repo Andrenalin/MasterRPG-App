@@ -11,20 +11,24 @@ struct SplitNavigation: View {
     @Environment(ScenesManager.self) private var scenesManager
 
     private let restoresState: Bool
-    
+    private let usesStack: Bool
+
     @State private var column: NavigationSplitViewVisibility = .all
     @State private var preferredCompactColumn: NavigationSplitViewColumn = .content
 
-    init(restoresState: Bool = true) {
+    /// - Parameter usesStack: Every tab pushes its detail in a navigation stack, like the iPhone
+    ///   layout, instead of showing it in a split view's detail column. The sidebar stays.
+    init(restoresState: Bool = true, usesStack: Bool = false) {
         self.restoresState = restoresState
+        self.usesStack = usesStack
     }
-    
+
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
-        
+
         @Bindable var appModel = appModel
 
-        SplitNavigationAllTabsView(column: $column, preferredCompactColumn: $preferredCompactColumn)
+        SplitNavigationAllTabsView(column: $column, preferredCompactColumn: $preferredCompactColumn, usesStack: usesStack)
             .applyIf(restoresState) {
                 $0.modifier(SplitNavigationRestorationModifier(appModel: appModel))
             }
@@ -86,6 +90,7 @@ private struct SplitNavigationAllTabsView: View {
 
     @Binding var column: NavigationSplitViewVisibility
     @Binding var preferredCompactColumn: NavigationSplitViewColumn
+    let usesStack: Bool
 
     var body: some View {
         @Bindable var appModel = appModel
@@ -165,7 +170,7 @@ private struct SplitNavigationAllTabsView: View {
 
     private func pageTab(for tab: RootRoute) -> some TabContent<RootRoute?> {
         Tab(value: tab, role: tab.tabRole) {
-            SplitNavigationPageView(tab: tab, column: $column, preferredCompactColumn: $preferredCompactColumn, appModel: appModel)
+            SplitNavigationPageView(tab: tab, column: $column, preferredCompactColumn: $preferredCompactColumn, usesStack: usesStack, appModel: appModel)
                 .moduleTint(tab.module)
                 .environment(appModel.itemRootController(for: tab.module))
         } label: {
@@ -174,16 +179,54 @@ private struct SplitNavigationAllTabsView: View {
     }
 }
 
+/// The page of one tab in the stack layout: the module's navigation stack with the inspector beside
+/// it. The inspector hangs around the stack, not on a pushed screen, and sits outside the compact
+/// size model so its content sees the real window.
+private struct SplitNavigationStackPageView: View {
+    let tab: RootRoute
+    let appModel: AppModel
+
+    @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
+    @Environment(AppNavigationModel.self) private var appNavigationModel
+    @State private var compactSizeModel = AppWindowSizeModel(mode: .compact, keepsInspector: true)
+    @State private var fallbackNavigationModel = ModuleNavigationModel()
+
+    var body: some View {
+        let controller = appModel.itemRootController(for: tab.module)
+        @Bindable var model = controller?.navigationModel ?? fallbackNavigationModel
+        let canShow = appNavigationModel.canShowInspector(appSizeModel: appWindowSizeModel)
+        let inspectorBinding = Binding(
+            get: { canShow && model.showInspector },
+            set: { if canShow { model.showInspector = $0 } }
+        )
+
+        ManagedNavigationStack(name: tab.title) { _ in
+            tab
+        }
+        .environment(compactSizeModel)
+        .inspectorAll(isPresented: inspectorBinding) {
+            if canShow && model.showInspector {
+                AppInspectorView(module: tab.module)
+            }
+        }
+    }
+}
+
 /// The page of one tab: a split view with a detail column for the modules that have one, the
-/// module's own navigation stack for the others.
+/// module's own navigation stack for the others. With `usesStack` the modules with a detail push it
+/// in a stack of their own; the pages see a compact size model, which is what makes the lists push
+/// instead of selecting into a detail column.
 private struct SplitNavigationPageView: View {
     let tab: RootRoute
     @Binding var column: NavigationSplitViewVisibility
     @Binding var preferredCompactColumn: NavigationSplitViewColumn
+    let usesStack: Bool
     let appModel: AppModel
 
     var body: some View {
-        if tab.hasDetailView {
+        if tab.hasDetailView && usesStack {
+            SplitNavigationStackPageView(tab: tab, appModel: appModel)
+        } else if tab.hasDetailView {
             SplitWithDetailView(
                 tab: tab,
                 column: $column,

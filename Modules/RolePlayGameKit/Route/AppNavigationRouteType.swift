@@ -8,6 +8,9 @@ public enum AppNavigationRouteType: Int, Codable {
     case split
     case visionSplit
     case tabbedSplit
+    /// The sidebar of `split`, but every tab pushes its detail like the iPhone layout does. For
+    /// regular-width windows that are too narrow for three columns (iPhone Duo, small iPads).
+    case sidebarStack
 }
 
 extension AppNavigationRouteType: NavigationDestination {
@@ -29,6 +32,12 @@ extension AppNavigationRouteType: NavigationDestination {
             SplitVisionNavigation()
         case .tabbedSplit:
             TabbedSplitNavigation()
+        case .sidebarStack:
+#if os(iOS)
+            SplitNavigation(usesStack: true)
+#else
+            EmptyView()
+#endif
         }
     }
 }
