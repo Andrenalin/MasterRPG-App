@@ -17,7 +17,7 @@ mean in the log skips such runs; in every run listed here none was missing).
 | Final, 33 original fixtures | 83/99 | **83.8%** | | | | | |
 | Final, all 39 fixtures (6 new) | 97/117 | **82.9%** | 0.818 | 0.927 | 1.000 | 0.864 | 0.886 |
 
-Final = branch `ask-ai-eval-combined` (see "What is committed" below). The rules were calibrated (see the rules
+Final = branch `ask-ai-eval-final` (see "What is committed" below). The rules were calibrated (see the rules
 branch below), so the final number is measured under the changed rules; under the baseline rules the postprocess
 change alone measured 88.9% and 76.8% in two runs (same code).
 
@@ -73,7 +73,8 @@ candidate at least 5 times (or 10 for the final), or judge fixtures with a 2-of-
 
 ## 3. Final version
 
-Commit `1ab9aaa5d` and the commits before it on `ask-ai-eval-combined`:
+Commit `1ab9aaa5d` and the commits before it on `ask-ai-eval-final` (the branch `ask-ai-eval-combined` holds the earlier combination
+experiments and is not the final version):
 
 - `GeneratedEntryCleaner` + `SheetIndexLine` (postprocess), 21 unit tests.
 - `GeneratorRequestLanguage`: the prompt ends with "Write the answer in <language of the request>." (empty when the
@@ -135,7 +136,7 @@ instruction rewrite and the prompt rewrite (both remain on their branches `ask-a
 
 ## 7. What is committed
 
-Branch `ask-ai-eval-combined`. The unit tests of `GeneratorRPGTests` pass on iOS: 375 tests in 49 suites. macOS:
+Branch `ask-ai-eval-final`. The unit tests of `GeneratorRPGTests` pass on iOS: 375 tests in 49 suites. macOS:
 `MasterMac` builds (BUILD SUCCEEDED; the unit test targets cannot run on macOS in this repo). tvOS, visionOS and
 Release builds were not run; the changes are in `GeneratorRPG` and the test target only. The default threshold of the evaluation
 stays at 0.8: the final version passes it (82.9%), 0.95 would fail every run today.
