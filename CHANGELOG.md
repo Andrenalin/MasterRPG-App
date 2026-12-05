@@ -6,9 +6,24 @@
 ## 3.2 (build 659) — changes since 3.1
 >>>>>>> Stashed changes
 
+35 commits, from tag `fbe17fee4` to `c1522e2a2`.
 154 commits, from tag `3.1.0` to `fbe17fee4`.
 
 ### New features
+- **Animated maps**: a Photo can be an mp4 video, and a map that uses it plays the video muted and in a loop, in the 2D map editor and on the 3D table. Imported videos are converted to a small silent mp4 so they fit in one game message.
+- **Game layout**
+  - Drag handles resize the game sidebar panels. Double tap a handle to reset the panel. Sizes are saved per layout.
+  - The sidebar is replaced by layout options for the game master.
+  - A bottom layout with two columns on iPad, and a new menu layout on iPhone.
+  - Player selection and the log / players view open as windows.
+  - A character is selected by default in the player selection.
+- **Inspector** for stack-based devices like the iPhone Duo.
+- **Dice**: the character dice row remembers the last round and result for each dice value.
+- **Files**: download all files from iCloud, and replace a file's URL, in the file module.
+- **Ask AI**
+  - The prompt ends with the language of the request, so a German request on an English adventure gets a German answer.
+  - Generated entries are cleaned in code, and existing entries are listed with their first sentence.
+  - New evaluation tests, fixtures and a report. The strict pass rate went from 43% to about 83%. The 95% goal was not reached (`Docu/ASK_AI_EVAL_REPORT.md`).
 - **3D table and visionOS**
   - The 3D table is the default on visionOS. All controls sit on the table in panels, and the game starts without the 2D window.
   - Character and monster standees for pins on all platforms except tvOS. Pins face the camera, and the table is bigger.
@@ -44,7 +59,19 @@
   - System menu commands and shortcuts for Select All and Delete.
 - **Search**: by level for adventures and monsters.
 
+### Changes
+- Character heights are normalized for pins on the map and the 3D table.
+- The 2D/3D icon for the map.
+- Resize handles look like the map resize handle.
+
 ### Fixes
+- **Sync**: the history cleanup no longer deletes the CloudKit mirroring token. Before, a device that did not write for 7 days could get error 134301 and re-import from CloudKit. The cleanup now runs only on the local store.
+- **Maps**: the character link of a map pin is registered.
+- **Game**
+  - Many small fixes for the new slider-style layout.
+  - More padding for the game toolbar on all devices.
+  - The inspector width.
+- **Tests**: flaky audio tests.
 - **Dice**
   - A player's dice stayed at the old seat, and guests had no result popover.
   - Master dice name, dice sound and dice texture loading.
@@ -82,7 +109,8 @@
 - Snapshot tests with references, stored through Git LFS.
 - Release archive build and CI fixes.
 - New skills (code audit, ship) and a cleaned-up CLAUDE.md.
-
+-  Game screen snapshots show the layout options menu and the wider toolbar. Four snapshot references are stored in LFS.
+- The `build-verify` skill runs on Haiku.
 ## 3.1 (build 631) — changes since 3.0.1
 
 123 commits, from tag `3.0.1` to `d8d524b66`.
