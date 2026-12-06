@@ -41,8 +41,7 @@ enum CharacterSheetLinks {
                     name: entry.name,
                     kind: .text,
                     value: [entry.value, link].filter { !$0.isEmpty }.joined(separator: " "),
-                    diceId: entry.diceId,
-                    isExtra: entry.isExtra
+                    diceId: entry.diceId
                 )
             }
         }

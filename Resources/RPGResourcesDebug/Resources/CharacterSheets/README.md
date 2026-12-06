@@ -1,27 +1,14 @@
 # Real character sheets for the import evaluation
 
 PDFs and photos of character sheets (Git LFS) with their ground truth. They are in the
-`RPGResourcesDebug` bundle, so `CharacterSheetTextEvaluationTests` and
-`CharacterSheetImportEvaluationTests` (GeneratorRPGTests) find them on CI too.
+`RPGResourcesDebug` bundle, so the evaluations in `GeneratorRPGTests/CharacterPdfImport` find
+them on CI too. The import reads a sheet without a model, in five phases: key-value pairs,
+groups, order, table links, dice.
 
-Per sheet, `<name>.expected.json` next to it:
-
-```json
-{
-  "language": "German",
-  "expected": { "Name": "Brakka Ironfist", "Rasse": ["Zwerg", "Dwarf"], "Stärke": 17 },
-  "ignore": ["Aura"],
-  "template": { "sections": [ { "entries": [ { "name": "Name" } ] } ] }
-}
-```
-
-- `expected` lists only the entries the sheet gives a value for. Any other template entry has to
-  stay empty: a value there counts as invented. Leave out `Name` when the sheet has no name.
-- A value is a string, a number or a list of accepted spellings.
-- `ignore` lists entries that are not scored, because the sheet's value cannot be read with
-  certainty (handwriting, a rune font).
-- `template` is optional; without it `character-sheets-template.json` of this folder is used (the reference
-  character's entries, `kind` is `text`, `number`, `decimal` or `selection`).
+Per sheet, `<name>.pairs.json` next to it is the expected pairs (label, value, table) of
+phase 1. `character-sheets-groups.json` holds the expected group of every label (phase 2); the
+order of phase 3 is checked against the order of the pairs file. A sheet that cannot be read
+(handwriting, photo, a rune font) is marked `unsupported` in its pairs file.
 
 Sheets in this folder:
 
@@ -38,16 +25,10 @@ Sheets in this folder:
 The ground truth was read from the rendered sheets, not from the sheets' owners. The handwritten
 ones (`Growl`, the JPG) are the least certain: check them against the originals.
 
-Start from a draft for a new sheet: run with `TEST_RUNNER_CHARACTER_PDF_IMPORT_EVAL_DRAFT=1`.
-Sheets without `.expected.json` get `<name>.expected.draft.json` (what the import read: delete
-the wrong values, add the missing ones, rename to `.expected.json`) and `<name>.text.txt` (the
-text the import started from).
-
 Run (`TEST_RUNNER_CHARACTER_PDF_IMPORT_EVAL=1`, plan configuration "Character PDF Import"):
 
-- `CharacterSheetTextEvaluationTests`: no model; are the expected values in the text?
-- `CharacterSheetImportEvaluationTests`: the model; right, wrong, missing and invented values per
-  kind of sheet (form, flat, scan, photo).
+- `CharacterSheetPairsEvaluationTests`: phase 1, at least 95% of the pairs found, at most 5% extra.
+- The grouping and ordering evaluations in the same file: at least 95% right.
 
-Other knobs: `..._EVAL_DIRECTORY` (another folder), `..._EVAL_SHEET_RUNS` (default 1),
-`..._EVAL_MAX_ERROR_RATE` (default 0.05), `..._EVAL_MIN_TEXT_RECALL` (default 0.8).
+Other knob: `..._EVAL_DIRECTORY` (another folder). `TEST_RUNNER_CHARACTER_PDF_PAIRS_DUMP=<directory>`
+writes what is read as `<name>.pairs.json`, the start for the ground truth of a new sheet.

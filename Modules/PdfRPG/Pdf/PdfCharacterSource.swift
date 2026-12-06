@@ -7,18 +7,15 @@ import Foundation
 import GeneratorRPG
 import PDFKit
 
-/// What the PDF module hands over for "New Character from PDF": the sheet's text and its picture.
+/// What the PDF module hands over for "New Character from PDF": the sheet's pairs and its picture.
 public struct PdfSourceContent: Sendable {
-    public init(name: String, pages: [CharacterPdfPage], pairs: [CharacterSheetPair] = [], portraitImageData: Data?) {
+    public init(name: String, pairs: [CharacterSheetPair], portraitImageData: Data?) {
         self.name = name
-        self.pages = pages
         self.pairs = pairs
         self.portraitImageData = portraitImageData
     }
 
     public let name: String
-    /// The cleaned text of the first pages, with their page numbers.
-    public let pages: [CharacterPdfPage]
     /// The label and value pairs read from the sheet by position (`CharacterSheetGeometryReader`):
     /// the filled form fields, the printed text or what OCR recognizes.
     public let pairs: [CharacterSheetPair]
@@ -44,10 +41,9 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
-        let pages = try await CharacterPdfPageReader.pages(of: document)
         let pairs = try await Self.sheetPairs(in: document, knownLabels: knownLabels)
         let portrait = await Self.portraitImageData(in: document)
-        return PdfSourceContent(name: name, pages: pages, pairs: pairs, portraitImageData: portrait)
+        return PdfSourceContent(name: name, pairs: pairs, portraitImageData: portrait)
     }
 
     /// Reads the pieces of text and form fields with their places and pairs them. `PDFDocument` is

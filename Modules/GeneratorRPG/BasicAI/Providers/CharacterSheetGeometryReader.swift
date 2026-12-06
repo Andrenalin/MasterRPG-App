@@ -7,10 +7,18 @@ import Foundation
 import PDFKit
 import Vision
 
+/// Where the text of a sheet came from.
+public enum CharacterSheetSource: String, Sendable, Equatable {
+    /// The PDF's own text and the values of its form fields.
+    case textLayer
+    /// Vision read the pictures of the pages: a scan or a photo.
+    case ocr
+}
+
 /// The label and value pairs of a sheet, read without a model.
 public struct CharacterSheetGeometry: Sendable, Equatable {
     public let pairs: [CharacterSheetPair]
-    public let source: CharacterSheetPages.Source
+    public let source: CharacterSheetSource
     /// How many pieces of text (and filled form fields) were placed on the pages.
     public let pieceCount: Int
 }
@@ -21,6 +29,8 @@ public struct CharacterSheetGeometry: Sendable, Equatable {
 public enum CharacterSheetGeometryReader {
     /// A form page has at least this many filled fields.
     static let minimumFormFields = 3
+    /// Pages with fewer characters on average than this are pictures.
+    static let minimumCharactersPerPage = 40
 
     /// The pairs of the first `pageLimit` pages. Runs on the caller's actor (PDFKit objects are not
     /// `Sendable`).
@@ -52,7 +62,7 @@ public enum CharacterSheetGeometryReader {
             pieceCount += widgets.count + text.count
             pagePieces.append((index + 1, page.bounds(for: .mediaBox).size, text + widgets, fields, widgets.count >= minimumFormFields))
         }
-        if characters >= CharacterSheetTextReader.minimumCharactersPerPage * max(count, 1)
+        if characters >= minimumCharactersPerPage * max(count, 1)
             || pagePieces.contains(where: { $0.pieces.contains { $0.role == .value } }) {
             for page in pagePieces {
                 append(CharacterSheetPairing.pairs(of: page.pieces, page: page.number, pageSize: page.size, fields: page.fields, isForm: page.isForm), to: &pairs, seen: &seenLabels)
@@ -64,7 +74,7 @@ public enum CharacterSheetGeometryReader {
         pieceCount = 0
         for index in 0..<count {
             try Task.checkCancellation()
-            guard let page = document.page(at: index), let image = CharacterSheetTextReader.renderedImage(of: page) else { continue }
+            guard let page = document.page(at: index), let image = renderedImage(of: page) else { continue }
             let pieces = try await recognizedPieces(image: image)
             pieceCount += pieces.count
             append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seenLabels)
@@ -272,6 +282,25 @@ public enum CharacterSheetGeometryReader {
     }
 
     // MARK: - Pieces of a picture
+
+    /// A page as a picture, long side `longSide` pixels, white background.
+    static func renderedImage(of page: PDFPage, longSide: CGFloat = 2600) -> CGImage? {
+        let bounds = page.bounds(for: .mediaBox)
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
+        let scale = longSide / max(bounds.width, bounds.height)
+        let width = Int((bounds.width * scale).rounded())
+        let height = Int((bounds.height * scale).rounded())
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -bounds.minX, y: -bounds.minY)
+        page.draw(with: .mediaBox, to: context)
+        return context.makeImage()
+    }
 
     private static func recognizedPieces(image: CGImage) async throws -> [CharacterSheetPiece] {
         pieces(of: try await recognitionRequest().perform(on: image, orientation: nil))

@@ -36,7 +36,7 @@ enum CharacterSheetDice {
                     }
                 }
                 groups[groupIndex].entries[entryIndex] = CharacterImportResult.Entry(
-                    name: entry.name, kind: entry.kind, value: entry.value, diceId: id, isExtra: entry.isExtra
+                    name: entry.name, kind: entry.kind, value: entry.value, diceId: id
                 )
             }
         }

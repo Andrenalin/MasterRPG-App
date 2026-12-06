@@ -1385,23 +1385,6 @@
         }
       }
     },
-    "No values of the reference were found on the PDF. Choose another reference or PDF." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im PDF wurden keine Werte des Vorlagen-Charakters gefunden. Wähle einen anderen Vorlagen-Charakter oder ein anderes PDF."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่พบค่าของตัวละครต้นแบบใน PDF เลือกตัวละครต้นแบบหรือ PDF อื่น"
-          }
-        }
-      }
-    },
     "No written values were found on the PDF. A handwritten sheet is not supported." : {
 
     },
@@ -2199,57 +2182,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถอ่าน PDF ได้"
-          }
-        }
-      }
-    },
-    "The PDF has no text to read. A scanned sheet is not supported." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PDF enthält keinen lesbaren Text. Ein eingescannter Bogen wird nicht unterstützt."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "PDF ไม่มีข้อความให้อ่าน ไม่รองรับแผ่นข้อมูลที่สแกน"
-          }
-        }
-      }
-    },
-    "The reference character has no values to read the sheet into." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Vorlagen-Charakter hat keine Werte, in die der Bogen gelesen werden kann."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครต้นแบบไม่มีค่าที่จะใช้อ่านแผ่นข้อมูลลงไป"
-          }
-        }
-      }
-    },
-    "The reference is long. Only its first %lld values were read." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Vorlage ist lang. Nur die ersten %lld Werte wurden gelesen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครต้นแบบยาวเกินไป อ่านเฉพาะ %lld ค่าแรกเท่านั้น"
           }
         }
       }

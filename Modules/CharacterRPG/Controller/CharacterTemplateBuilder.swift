@@ -6,24 +6,9 @@ import CoreRPG
 import Foundation
 import GeneratorRPG
 
-/// How the sections of a `CharacterTemplate` nest in the reference: the entries that stand
-/// outside any group are the root section, every group of the reference is a section whose
-/// parent is the section it belongs to. Sections are listed parent first.
-struct CharacterTemplatePlan: Sendable, Equatable {
-    struct Group: Sendable, Equatable {
-        let sectionId: UUID
-        let parentSectionId: UUID
-        let title: String
-    }
-
-    let rootSectionId: UUID
-    let groups: [Group]
-}
-
 /// A reference Character as the structure a sheet is read into.
 struct CharacterTemplateBuild: Sendable, Equatable {
     let template: CharacterTemplate
-    let plan: CharacterTemplatePlan
     /// The reference had more entries than the import reads; the rest is not in the template.
     let wasCut: Bool
 }
@@ -40,11 +25,9 @@ enum CharacterTemplateBuilder {
     /// - Parameter resolve: looks up the sub-Character of a group entry.
     @MainActor static func build(from reference: ValueModel, resolve: @escaping (UUID) -> ValueModel?) -> CharacterTemplateBuild {
         var state = State(resolve: resolve, visited: [reference.id])
-        let rootId = UUID()
-        state.add(model: reference, sectionId: rootId, title: "", depth: 0)
+        state.add(model: reference, sectionId: UUID(), title: "", depth: 0)
         return CharacterTemplateBuild(
             template: CharacterTemplate(sections: state.sections),
-            plan: CharacterTemplatePlan(rootSectionId: rootId, groups: state.groups),
             wasCut: state.wasCut
         )
     }
@@ -53,7 +36,6 @@ enum CharacterTemplateBuilder {
         let resolve: (UUID) -> ValueModel?
         var visited: Set<UUID>
         var sections: [CharacterTemplate.Section] = []
-        var groups: [CharacterTemplatePlan.Group] = []
         var entryCount = 0
         var wasCut = false
 
@@ -86,7 +68,6 @@ enum CharacterTemplateBuilder {
             sections.append(CharacterTemplate.Section(id: sectionId, title: title, entries: entries))
             for child in children {
                 let childId = UUID()
-                groups.append(CharacterTemplatePlan.Group(sectionId: childId, parentSectionId: sectionId, title: child.title))
                 add(model: child.group, sectionId: childId, title: child.title, depth: depth + 1)
             }
         }

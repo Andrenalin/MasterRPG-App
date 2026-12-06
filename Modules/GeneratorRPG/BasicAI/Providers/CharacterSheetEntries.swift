@@ -43,7 +43,16 @@ enum CharacterSheetEntries {
             }
         }
         if !root.isEmpty { sections.insert(CharacterImportResult.Section(id: UUID(), title: "", entries: root), at: 0) }
-        return CharacterImportResult(sections: sections, pendingDice: pendingDice, failedSections: [], lastFailure: "")
+        return CharacterImportResult(sections: sections, pendingDice: pendingDice)
+    }
+
+    /// `value` as a plain number (`12`, `-2`, `7.5`), or `nil`. A decimal comma is accepted.
+    static func normalizedNumber(_ value: String) -> String? {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("+") { text.removeFirst() }
+        text = text.replacingOccurrences(of: ",", with: ".")
+        guard text.wholeMatch(of: #/-?\d+(?:\.\d+)?/#) != nil else { return nil }
+        return text
     }
 
     /// A plain number is a number entry, anything else is text.
@@ -51,11 +60,11 @@ enum CharacterSheetEntries {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         var kind = CharacterTemplate.ValueKind.text
         var stored = text
-        if let number = CharacterImportVerifier.normalizedNumber(text), !text.hasPrefix("+") {
+        if let number = normalizedNumber(text), !text.hasPrefix("+") {
             stored = number
             kind = number.contains(".") ? .decimal : .number
         }
-        return CharacterImportResult.Entry(name: name, kind: kind, value: stored, diceId: nil, isExtra: false)
+        return CharacterImportResult.Entry(name: name, kind: kind, value: stored, diceId: nil)
     }
 }
 

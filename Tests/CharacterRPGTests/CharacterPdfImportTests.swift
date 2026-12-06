@@ -41,7 +41,7 @@ private enum PdfImportFixture {
 struct CharacterTemplateBuilderTests {
     fileprivate typealias Fixture = PdfImportFixture
 
-    @Test("A reference's own entries are the root section, its groups follow as sections with their parent")
+    @Test("A reference's own entries are the root section, its groups follow as sections")
     func structure() {
         let skills = ValueModel(id: UUID(), name: "Skills", entries: [Fixture.value("Climbing", "7", type: .number)])
         let basics = ValueModel(id: UUID(), name: "Basics", entries: [Fixture.value("Race", "Dwarf"), Fixture.groupEntry("Skills", to: skills)])
@@ -61,9 +61,6 @@ struct CharacterTemplateBuilderTests {
         #expect(sections[0].entries[0].supportsDice)
         #expect(sections[0].entries[1].example.count <= CharacterTemplate.maximumExampleLength)
         #expect(!sections[1].entries[0].supportsDice)
-        #expect(build.plan.rootSectionId == sections[0].id)
-        #expect(build.plan.groups.map(\.title) == ["Basics", "Skills"])
-        #expect(build.plan.groups[1].parentSectionId == build.plan.groups[0].sectionId)
         #expect(!build.wasCut)
     }
 
@@ -129,7 +126,7 @@ struct CharacterPdfImportModelTests {
                 recorder.sourceCalls += 1
                 if wait { try await Task.sleep(for: .seconds(30)) }
                 if let sourceError { throw sourceError }
-                return PdfSourceContent(name: "Sheet", pages: [], pairs: pairs, portraitImageData: nil)
+                return PdfSourceContent(name: "Sheet", pairs: pairs, portraitImageData: nil)
             },
             read: { content, _ in await CharacterSheetImport.result(from: content.pairs) },
             save: { _, name, _ in
