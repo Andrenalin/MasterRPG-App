@@ -1,0 +1,196 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreGraphics
+import Foundation
+import ImageIO
+import PDFKit
+import UniformTypeIdentifiers
+
+/// Finds the picture of a character sheet: the largest image embedded in the first pages, which
+/// on a sheet is the portrait.
+///
+/// It reads the images of the page's resources through CGPDF. JPEG and JPEG 2000 streams are
+/// handed back as they are; other streams the PDF reader has already decoded are rebuilt as
+/// 8-bit gray or RGB images and encoded as JPEG. Anything else (CMYK, indexed or masked colors,
+/// other bit depths) is skipped, and so is an image that is too small for a portrait or looks
+/// like a full-page background. A page without such an image gives `nil`: the character then has
+/// no photo.
+enum PdfEmbeddedImageExtractor {
+    /// Least pixels of the shorter side; smaller images are icons and decorations.
+    static let minimumSide = 96
+    /// Pages that are searched.
+    static let pageLimit = 3
+    /// An image whose shape matches the page's within this share, and whose pixels cover this
+    /// share of the page's area in points, is taken for a background.
+    static let backgroundAspectTolerance = 0.03
+    static let backgroundCoverage = 0.8
+
+    struct Candidate: Equatable {
+        let data: Data
+        let pixelWidth: Int
+        let pixelHeight: Int
+        var area: Int { pixelWidth * pixelHeight }
+    }
+
+    /// The JPEG or JPEG 2000 bytes of the largest suitable image, or `nil`. Synchronous and
+    /// CPU-bound: call it off the main actor.
+    static func largestImageData(in document: PDFDocument, pageLimit: Int = Self.pageLimit) -> Data? {
+        guard let pdf = document.documentRef, pdf.numberOfPages > 0 else { return nil }
+        var best: Candidate?
+        for pageNumber in 1...min(pageLimit, pdf.numberOfPages) {
+            guard !Task.isCancelled, let page = pdf.page(at: pageNumber) else { break }
+            for candidate in candidates(on: page) where candidate.area > (best?.area ?? 0) {
+                best = candidate
+            }
+        }
+        return best?.data
+    }
+
+    // MARK: - Page
+
+    private static func candidates(on page: CGPDFPage) -> [Candidate] {
+        guard let pageDictionary = page.dictionary else { return [] }
+        var resources: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(pageDictionary, "Resources", &resources), let resources else { return [] }
+        var xObjects: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(resources, "XObject", &xObjects), let xObjects else { return [] }
+
+        let box = page.getBoxRect(.mediaBox)
+        // The callback gets a raw pointer: a class box, not `&array`, which would pass the
+        // array's element storage instead of the array.
+        let collector = StreamCollector()
+        CGPDFDictionaryApplyBlock(xObjects, { _, object, info in
+            var stream: CGPDFStreamRef?
+            if CGPDFObjectGetValue(object, .stream, &stream), let stream, let info {
+                Unmanaged<StreamCollector>.fromOpaque(info).takeUnretainedValue().streams.append(stream)
+            }
+            return true
+        }, Unmanaged.passUnretained(collector).toOpaque())
+
+        return collector.streams.compactMap { candidate(from: $0, pageSize: box.size) }
+    }
+
+    private final class StreamCollector {
+        var streams: [CGPDFStreamRef] = []
+    }
+
+    private static func candidate(from stream: CGPDFStreamRef, pageSize: CGSize) -> Candidate? {
+        guard let dictionary = CGPDFStreamGetDictionary(stream) else { return nil }
+        var subtype: UnsafePointer<CChar>?
+        guard CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype, String(cString: subtype) == "Image" else { return nil }
+        var width: CGPDFInteger = 0
+        var height: CGPDFInteger = 0
+        guard CGPDFDictionaryGetInteger(dictionary, "Width", &width), CGPDFDictionaryGetInteger(dictionary, "Height", &height) else { return nil }
+        let pixelWidth = Int(width)
+        let pixelHeight = Int(height)
+        guard min(pixelWidth, pixelHeight) >= minimumSide, !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
+
+        var format = CGPDFDataFormat.raw
+        guard let data = CGPDFStreamCopyData(stream, &format) as Data?, !data.isEmpty else { return nil }
+        switch format {
+        case .jpegEncoded:
+            guard isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
+            return Candidate(data: data, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+        case .JPEG2000:
+            // The photo is stored as a .jpg file, so JPEG 2000 is converted.
+            guard isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                  let jpeg = jpegData(from: image) else { return nil }
+            return Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+        case .raw:
+            guard let jpeg = jpegData(fromRaw: data, dictionary: dictionary, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
+            return Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+        @unknown default:
+            return nil
+        }
+    }
+
+    /// Whether an image of this size is probably the page's background: the page's shape, and
+    /// about as many pixels as the page has points.
+    static func isBackground(pixelWidth: Int, pixelHeight: Int, pageSize: CGSize) -> Bool {
+        guard pageSize.width > 0, pageSize.height > 0, pixelHeight > 0 else { return false }
+        let imageAspect = Double(pixelWidth) / Double(pixelHeight)
+        let pageAspect = pageSize.width / pageSize.height
+        guard abs(imageAspect - pageAspect) / pageAspect <= backgroundAspectTolerance else { return false }
+        return Double(pixelWidth * pixelHeight) >= backgroundCoverage * pageSize.width * pageSize.height
+    }
+
+    // MARK: - Pixels
+
+    private static func isDecodable(_ data: Data, pixelWidth: Int, pixelHeight: Int) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int else { return false }
+        return width == pixelWidth && height == pixelHeight
+    }
+
+    /// 8-bit DeviceGray, DeviceRGB or ICC-based gray and RGB samples as a JPEG.
+    private static func jpegData(fromRaw data: Data, dictionary: CGPDFDictionaryRef, pixelWidth: Int, pixelHeight: Int) -> Data? {
+        var bits: CGPDFInteger = 0
+        guard CGPDFDictionaryGetInteger(dictionary, "BitsPerComponent", &bits), bits == 8 else { return nil }
+        // A mask or a color key the samples would have to be combined with.
+        var mask: CGPDFObjectRef?
+        guard !CGPDFDictionaryGetObject(dictionary, "SMask", &mask), !CGPDFDictionaryGetObject(dictionary, "Mask", &mask) else { return nil }
+        guard let components = componentCount(of: dictionary), data.count >= pixelWidth * pixelHeight * components else { return nil }
+
+        let colorSpace: CGColorSpace
+        switch components {
+        case 1: colorSpace = CGColorSpaceCreateDeviceGray()
+        case 3: colorSpace = CGColorSpaceCreateDeviceRGB()
+        default: return nil
+        }
+        guard let provider = CGDataProvider(data: data as CFData),
+              let image = CGImage(
+                width: pixelWidth,
+                height: pixelHeight,
+                bitsPerComponent: 8,
+                bitsPerPixel: 8 * components,
+                bytesPerRow: pixelWidth * components,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else { return nil }
+        return jpegData(from: image)
+    }
+
+    private static func jpegData(from image: CGImage) -> Data? {
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return output as Data
+    }
+
+    /// 1 for DeviceGray, 3 for DeviceRGB, and for an ICC-based space its `N` when that is 1 or 3;
+    /// `nil` for anything else (CMYK, Indexed, Separation, ...).
+    private static func componentCount(of dictionary: CGPDFDictionaryRef) -> Int? {
+        var name: UnsafePointer<CChar>?
+        if CGPDFDictionaryGetName(dictionary, "ColorSpace", &name), let name {
+            switch String(cString: name) {
+            case "DeviceGray", "G": return 1
+            case "DeviceRGB", "RGB": return 3
+            default: return nil
+            }
+        }
+        var array: CGPDFArrayRef?
+        guard CGPDFDictionaryGetArray(dictionary, "ColorSpace", &array), let array,
+              CGPDFArrayGetCount(array) >= 2 else { return nil }
+        var kind: UnsafePointer<CChar>?
+        guard CGPDFArrayGetName(array, 0, &kind), let kind, String(cString: kind) == "ICCBased" else { return nil }
+        var profile: CGPDFStreamRef?
+        guard CGPDFArrayGetStream(array, 1, &profile), let profile, let profileDictionary = CGPDFStreamGetDictionary(profile) else { return nil }
+        var count: CGPDFInteger = 0
+        guard CGPDFDictionaryGetInteger(profileDictionary, "N", &count), count == 1 || count == 3 else { return nil }
+        return Int(count)
+    }
+}
+
+#endif

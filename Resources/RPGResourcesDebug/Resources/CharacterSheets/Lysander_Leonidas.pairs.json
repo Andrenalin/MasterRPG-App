@@ -1,0 +1,219 @@
+{
+  "pairs" : [
+    [
+      "SPIELER",
+      "Katrin"
+    ],
+    [
+      "CHARAKTER",
+      "Lysander Leonidas"
+    ],
+    [
+      "VOLK",
+      "Gilianer"
+    ],
+    [
+      "KLASSE",
+      "Mensch"
+    ],
+    [
+      "STUFE",
+      "3"
+    ],
+    [
+      "LP",
+      "2(4)"
+    ],
+    [
+      "TP",
+      "1(2)"
+    ],
+    [
+      "HELDENKLASSE",
+      "Schwarzmagier"
+    ],
+    [
+      "ERFAHRUNGSPUNKTE",
+      "518"
+    ],
+    [
+      "KÖRPER",
+      "5"
+    ],
+    [
+      "AGILITÄT",
+      "7"
+    ],
+    [
+      "GEIST",
+      "8"
+    ],
+    [
+      "STÄRKE",
+      "0"
+    ],
+    [
+      "BEWEGUNG",
+      "0"
+    ],
+    [
+      "VERSTAND",
+      "4"
+    ],
+    [
+      "HÄRTE",
+      "1"
+    ],
+    [
+      "GESCHICK",
+      "4"
+    ],
+    [
+      "AURA",
+      "2+1"
+    ],
+    [
+      "LEBENSKRAFT",
+      "16"
+    ],
+    [
+      "ABWEHR",
+      "6"
+    ],
+    [
+      "INITIATIVE",
+      "7"
+    ],
+    [
+      "LAUFEN",
+      "4.5"
+    ],
+    [
+      "SCHLAGEN",
+      "5"
+    ],
+    [
+      "SCHIESSEN",
+      "11"
+    ],
+    [
+      "ZAUBERN",
+      "11"
+    ],
+    [
+      "ZIELZAUBER",
+      "13"
+    ],
+    [
+      "WAFFENLOS",
+      "GESAMT: 5",
+      "WAFFEN"
+    ],
+    [
+      "Kampfstab (2h)",
+      "WB: +1; GESAMT: 6; BESONDERES: Zielzauber +1",
+      "WAFFEN"
+    ],
+    [
+      "Robe (runenbestickt)",
+      "PA: 0; BESONDERES: Aura +1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA",
+      "PA: 1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA",
+      "PA: 1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA",
+      "PA: 1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA",
+      "PA: 2",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA-SUMME",
+      "8"
+    ],
+    [
+      "Feuerstrahl",
+      "ZB: +1; GESAMT: 15; DISTANZ: 5*Ve; ABKL.: 0",
+      "ZAUBER"
+    ],
+    [
+      "Magie Identifizieren",
+      "ZB: +0; ABKL.: 1",
+      "ZAUBER"
+    ],
+    [
+      "GOLD",
+      "1"
+    ],
+    [
+      "SILBER",
+      "1"
+    ],
+    [
+      "SR",
+      "Botschaft"
+    ],
+    [
+      "SR",
+      "Waffe des Lichts"
+    ],
+    [
+      "GESCHLECHT",
+      "m"
+    ],
+    [
+      "GEBURTSORT",
+      "Gilias"
+    ],
+    [
+      "ALTER",
+      "19"
+    ],
+    [
+      "Feuermagier",
+      "RANG: 2; EFFEKT: Feuerzauber +1/Rang",
+      "TALENT"
+    ],
+    [
+      "Alchemie",
+      "RANG: 1",
+      "TALENT"
+    ],
+    [
+      "Kräuterkunde",
+      "RANG: 1",
+      "TALENT"
+    ],
+    [
+      "Runenkunde",
+      "RANG: 1",
+      "TALENT"
+    ],
+    [
+      "Wahrnehmung",
+      "RANG: 1; EFFEKT: Wahrnehmung +2",
+      "TALENT"
+    ],
+    [
+      "Ausweichen",
+      "RANG: 1",
+      "TALENT"
+    ],
+    [
+      "SPRACHEN",
+      "Giliesch, Freiwort"
+    ]
+  ]
+}

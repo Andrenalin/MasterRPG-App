@@ -313,6 +313,46 @@ extension CharacterRootModel {
 
 }
 
+#if !os(tvOS)
+extension CharacterRootModel {
+    /// The reference Character as the words and the order the import adds to its common ones;
+    /// `nil` without a reference.
+    @MainActor
+    func importTemplate(referenceId: UUID?) -> CharacterTemplate? {
+        guard let referenceId, let reference = itemController.itemSync(for: referenceId) else { return nil }
+        return CharacterTemplateBuilder.build(from: reference, resolve: { [itemController] in itemController.itemSync(for: $0) }).template
+    }
+
+    /// The real modules behind "New Character from PDF": the PDF module's text and portrait, the
+    /// Table and Dice modules for the model's tools, and this module's save.
+    @MainActor
+    var pdfImportSteps: CharacterPdfImportSteps {
+        CharacterPdfImportSteps(
+            source: { [weak self, pdfRoot] pdfId, referenceId in
+                // The reference's entry names are also words the reader knows as labels.
+                let names = self?.importTemplate(referenceId: referenceId)?.sections.flatMap { $0.entries.map(\.name) } ?? []
+                return try await pdfRoot.sourceContent(for: pdfId, knownLabels: names)
+            },
+            read: { [weak self, tableRoot, diceRoot] content, referenceId in
+                // The reference Character's words and order come on top of the common word list.
+                let template = self?.importTemplate(referenceId: referenceId)
+                return await CharacterSheetImport.result(
+                    from: content.pairs,
+                    template: template,
+                    tableLookup: CharacterTableImportLookup(tableRoot: tableRoot),
+                    diceLookup: CharacterDiceImportLookup(diceRoot: diceRoot)
+                )
+            },
+            save: { [weak self] result, name, portrait in
+                guard let self else { return UUID() }
+                return await editController.saveImportedCharacter(result: result, name: name, portraitData: portrait)
+            },
+            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
+        )
+    }
+}
+#endif
+
 extension CharacterRootModel {
     @MainActor
     public var valueActions: ValueActions {

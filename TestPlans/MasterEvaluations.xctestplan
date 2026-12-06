@@ -83,6 +83,18 @@
           }
         ]
       }
+    },
+    {
+      "id": "0494E984-8DD3-4191-BCDA-CDD8D288C385",
+      "name": "Character PDF Import",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "CHARACTER_PDF_IMPORT_EVAL",
+            "value": "1"
+          }
+        ]
+      }
     }
   ],
   "defaultOptions": {

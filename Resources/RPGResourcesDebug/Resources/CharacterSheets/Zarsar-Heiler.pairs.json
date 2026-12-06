@@ -1,0 +1,186 @@
+{
+  "pairs" : [
+    [
+      "VOLK",
+      "Zasaren"
+    ],
+    [
+      "KLASSE",
+      "Heiler"
+    ],
+    [
+      "STUFE",
+      "1"
+    ],
+    [
+      "KÖRPER",
+      "6"
+    ],
+    [
+      "AGILITÄT",
+      "8"
+    ],
+    [
+      "GEIST",
+      "8"
+    ],
+    [
+      "STÄRKE",
+      "0"
+    ],
+    [
+      "BEWEGUNG",
+      "0"
+    ],
+    [
+      "VERSTAND",
+      "4"
+    ],
+    [
+      "HÄRTE",
+      "0"
+    ],
+    [
+      "GESCHICK",
+      "0"
+    ],
+    [
+      "AURA",
+      "7"
+    ],
+    [
+      "LEBENSKRAFT",
+      "14"
+    ],
+    [
+      "ABWEHR",
+      "14"
+    ],
+    [
+      "INITIATIVE",
+      "8"
+    ],
+    [
+      "LAUFEN",
+      "5"
+    ],
+    [
+      "SCHLAGEN",
+      "4"
+    ],
+    [
+      "SCHIESSEN",
+      "8"
+    ],
+    [
+      "ZAUBERN",
+      "15"
+    ],
+    [
+      "ZIELZAUBER",
+      "8"
+    ],
+    [
+      "Armbrust leicht",
+      "WB: +1; GESAMT: 5",
+      "WAFFEN"
+    ],
+    [
+      "Robe (runenbestickt)",
+      "PA: 0; BESONDERES: Aura +1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA-SUMME",
+      "0"
+    ],
+    [
+      "Heilende Hand",
+      "ZB: +1; GESAMT: 17; DISTANZ: 0; ABKL.: 0; EFFEKT: Probenergebnis = Heilung",
+      "ZAUBER"
+    ],
+    [
+      "SILBER",
+      "10"
+    ],
+    [
+      "Pumphosen",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Sitzteppich",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Wasserpfeife",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "20x Rauchkraut",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Filzhut",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "GEBURTSORT",
+      "Shan'Zasar"
+    ],
+    [
+      "ALTER",
+      "18"
+    ],
+    [
+      "GRÖSSE",
+      "1,72m"
+    ],
+    [
+      "GEWICHT",
+      "62kg"
+    ],
+    [
+      "Zaubermacht",
+      "RANG: I; EFFEKT: +1 / Kampf auf Zauber",
+      "TALENT"
+    ],
+    [
+      "Charmant",
+      "RANG: I; EFFEKT: +2 soziale Interaktion",
+      "TALENT"
+    ],
+    [
+      "WG: Fälschen",
+      "RANG: I; EFFEKT: +3 Fälschen",
+      "TALENT"
+    ],
+    [
+      "Feuermagier",
+      "RANG: I; EFFEKT: +1 Feuerzauber",
+      "TALENT"
+    ],
+    [
+      "WG: Snarrk'Izz",
+      "RANG: I; EFFEKT: +2 Religon Snarrk'Izz",
+      "TALENT"
+    ],
+    [
+      "Ausweichen",
+      "RANG: I; EFFEKT: 1 / Kampf Ausweichen",
+      "TALENT"
+    ],
+    [
+      "SPRACHEN",
+      "Zarsarisch, Freiwort"
+    ],
+    [
+      "SCHRIFTZEICHEN",
+      "Zarsarische Schriftzeichen"
+    ]
+  ]
+}

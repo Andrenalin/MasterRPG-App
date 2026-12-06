@@ -1,1 +1,6 @@
 Snapshots/**/*.png filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/CharacterSheets/*.pdf filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/CharacterSheets/*.jpg filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/CharacterSheets/*.jpeg filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/CharacterSheets/*.png filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/CharacterSheets/*.heic filter=lfs diff=lfs merge=lfs -text

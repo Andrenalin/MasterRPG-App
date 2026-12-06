@@ -1,0 +1,148 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import Foundation
+
+/// The values of one group of a sheet, in the order the sheet gives them.
+public struct CharacterSheetGroup: Sendable, Equatable {
+    public init(kind: CharacterSheetGroupKind?, title: String, pairs: [CharacterSheetPair], fromReference: Bool = false) {
+        self.kind = kind
+        self.title = title
+        self.pairs = pairs
+        self.fromReference = fromReference
+    }
+
+    /// The kind of group; `nil` for a group of the reference Character or one the sheet names
+    /// itself (a table whose title is no common word).
+    public let kind: CharacterSheetGroupKind?
+    /// The group's name; empty for the Character's own entries.
+    public let title: String
+    public var pairs: [CharacterSheetPair]
+    /// The group is one of the reference Character's (it has its title and its place).
+    public let fromReference: Bool
+}
+
+public struct CharacterSheetGrouped: Sendable, Equatable {
+    public let groups: [CharacterSheetGroup]
+    public let language: CharacterSheetLanguage
+}
+
+/// Phase 2: puts the pairs of a sheet into groups (profile, attributes, battle values, weapons,
+/// armor, talents, skills, spells, currency, equipment …). No model: a table is a group by its
+/// title; a plain label is classified by the common words list (`CharacterSheetVocabulary`); a label
+/// that is on no list takes the group of the label before it, because a sheet puts what belongs
+/// together side by side.
+///
+/// A reference Character adds its words on top of the common list: a label that is an entry of
+/// the reference goes into the reference's group of that entry. Everything works without one.
+public enum CharacterSheetGrouping {
+    public static func group(_ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil) -> CharacterSheetGrouped {
+        let language = Self.language(of: pairs)
+        let templateGroups = Self.templateGroups(template)
+        let templateKinds = Self.templateKinds(template)
+
+        var order: [String] = []
+        var members: [String: [CharacterSheetPair]] = [:]
+        var descriptors: [String: (kind: CharacterSheetGroupKind?, title: String)] = [:]
+        var previousKey: String?
+        var previousPage = 0
+
+        func add(_ pair: CharacterSheetPair, key: String, kind: CharacterSheetGroupKind?, title: String) {
+            if members[key] == nil {
+                order.append(key)
+                descriptors[key] = (kind, title)
+            }
+            members[key, default: []].append(pair)
+        }
+
+        /// A group of a kind: the reference's group of that kind when it has one (its own title),
+        /// otherwise the common one. The reference suggests, the sheet decides: a kind the
+        /// reference does not have is a group of its own.
+        func addKind(_ pair: CharacterSheetPair, _ kind: CharacterSheetGroupKind) -> String {
+            if let title = templateKinds[kind] {
+                let key = "template:" + title
+                add(pair, key: key, kind: kind, title: title)
+                return key
+            }
+            add(pair, key: kind.rawValue, kind: kind, title: kind.title(in: language))
+            return kind.rawValue
+        }
+
+        for pair in pairs {
+            // The reference's entry wins: it is the user's own word for it.
+            if let section = templateGroups[CharacterSheetVocabulary.key(of: pair.label)] {
+                let key = "template:" + section
+                add(pair, key: key, kind: templateKinds.first { $0.value == section }?.key, title: section)
+                previousKey = key
+                previousPage = pair.page
+                continue
+            }
+            if !pair.table.isEmpty {
+                if let hit = CharacterSheetVocabulary.kind(ofTable: pair.table) {
+                    _ = addKind(pair, hit.kind)
+                } else {
+                    add(pair, key: "table:" + CharacterSheetVocabulary.key(of: pair.table), kind: nil, title: pair.table)
+                }
+                continue
+            }
+            if let hit = CharacterSheetVocabulary.kind(ofLabel: pair.label) {
+                previousKey = addKind(pair, hit.kind)
+                previousPage = pair.page
+            } else if let key = previousKey, previousPage == pair.page, let descriptor = descriptors[key] {
+                add(pair, key: key, kind: descriptor.kind, title: descriptor.title)
+            } else {
+                previousKey = addKind(pair, .profile)
+                previousPage = pair.page
+            }
+        }
+        let groups = order.compactMap { key -> CharacterSheetGroup? in
+            guard let descriptor = descriptors[key], let pairs = members[key] else { return nil }
+            return CharacterSheetGroup(kind: descriptor.kind, title: descriptor.title, pairs: pairs, fromReference: key.hasPrefix("template:"))
+        }
+        return CharacterSheetGrouped(groups: groups, language: language)
+    }
+
+    /// The language the sheet's common words are from; German when it cannot tell.
+    static func language(of pairs: [CharacterSheetPair]) -> CharacterSheetLanguage {
+        var german = 0
+        var english = 0
+        for pair in pairs {
+            let hit = pair.table.isEmpty ? CharacterSheetVocabulary.kind(ofLabel: pair.label) : CharacterSheetVocabulary.kind(ofTable: pair.table)
+            switch hit?.language {
+            case .german: german += 1
+            case .english: english += 1
+            case nil: break
+            }
+        }
+        return english > german ? .english : .german
+    }
+
+    /// The kinds of the reference's groups, by the common words of their titles: a group called
+    /// `Zauber` is the reference's spells, so the sheet's spells go into it. A group whose title
+    /// is no common word (`Sphären`) only takes the entries it names. The profile is the
+    /// Character's own entries, never a group.
+    private static func templateKinds(_ template: CharacterTemplate?) -> [CharacterSheetGroupKind: String] {
+        var result: [CharacterSheetGroupKind: String] = [:]
+        for section in template?.sections ?? [] where !section.title.isEmpty {
+            guard let hit = CharacterSheetVocabulary.kind(ofTable: section.title) ?? CharacterSheetVocabulary.kind(ofLabel: section.title),
+                  hit.kind != .profile, result[hit.kind] == nil else { continue }
+            result[hit.kind] = section.title
+        }
+        return result
+    }
+
+    /// Entry name (folded) → the title of the reference's group that has it.
+    private static func templateGroups(_ template: CharacterTemplate?) -> [String: String] {
+        var result: [String: String] = [:]
+        for section in template?.sections ?? [] {
+            for entry in section.entries {
+                let key = CharacterSheetVocabulary.key(of: entry.name)
+                if !key.isEmpty, result[key] == nil { result[key] = section.title }
+            }
+        }
+        return result
+    }
+}
+
+#endif

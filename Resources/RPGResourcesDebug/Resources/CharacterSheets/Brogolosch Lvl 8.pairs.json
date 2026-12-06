@@ -1,0 +1,333 @@
+{
+ "pairs": [
+  [
+   "SPIELER",
+   "Kristian"
+  ],
+  [
+   "CHARAKTER",
+   "Brogolosch"
+  ],
+  [
+   "VOLK",
+   "Zwerg"
+  ],
+  [
+   "KLASSE",
+   "Heiler"
+  ],
+  [
+   "STUFE",
+   "8"
+  ],
+  [
+   "ERFAHRUNGSPUNKTE",
+   "3.269"
+  ],
+  [
+   "KÖRPER",
+   "7"
+  ],
+  [
+   "AGILITÄT",
+   "5"
+  ],
+  [
+   "GEIST",
+   "8"
+  ],
+  [
+   "STÄRKE",
+   "0"
+  ],
+  [
+   "BEWEGUNG",
+   "0"
+  ],
+  [
+   "VERSTAND",
+   "3"
+  ],
+  [
+   "HÄRTE",
+   "1"
+  ],
+  [
+   "GESCHICK",
+   "2"
+  ],
+  [
+   "AURA",
+   "11"
+  ],
+  [
+   "LEBENSKRAFT",
+   "18"
+  ],
+  [
+   "ABWEHR",
+   "8"
+  ],
+  [
+   "INITIATIVE",
+   "5"
+  ],
+  [
+   "LAUFEN",
+   "3,5"
+  ],
+  [
+   "SCHLAGEN",
+   "7"
+  ],
+  [
+   "SCHIESSEN",
+   "7"
+  ],
+  [
+   "ZAUBERN",
+   "19"
+  ],
+  [
+   "ZIELZAUBER",
+   "10"
+  ],
+  [
+   "Hammer",
+   "WB: +1; GESAMT: 8; BESONDERES: -1Gegnerabwehr",
+   "WAFFEN"
+  ],
+  [
+   "Robe (runenbestickt)",
+   "PA: 0; BESONDERES: +1Aura",
+   "RÜSTUNGEN"
+  ],
+  [
+   "Lederpanzer",
+   "PA: 1",
+   "RÜSTUNGEN"
+  ],
+  [
+   "Lederschienen",
+   "PA: 1; BESONDERES: Arme&Beine",
+   "RÜSTUNGEN"
+  ],
+  [
+   "Schild, Holz-",
+   "PA: 1; BESONDERES: -0,5Laufen",
+   "RÜSTUNGEN"
+  ],
+  [
+   "Giftbann",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Heilende Hand",
+   "ZB: +1; GESAMT: 26",
+   "ZAUBER"
+  ],
+  [
+   "Heilende Strahlen",
+   "ZB: +2; GESAMT: 27",
+   "ZAUBER"
+  ],
+  [
+   "Lichtpfeil",
+   "ZB: +2; GESAMT: 13",
+   "ZAUBER"
+  ],
+  [
+   "Schutzschild",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Schutzschield Dehnen",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Schutzkuppel",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Segen",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Vertreiben",
+   "ZB: spez; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Geben&Nehmen",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "HeilendeAura",
+   "ZB: 0; GESAMT: 25",
+   "ZAUBER"
+  ],
+  [
+   "Robe",
+   "EFFEKT: +1 Aura",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "grüner Umhang",
+   "EFFEKT: +1 Aura",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "schwarze Perlenkette",
+   "EFFEKT: +1 Aura",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "Zahnkette",
+   "EFFEKT: +1 Verstand",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "Eulenbrosche",
+   "EFFEKT: +1 Verstand",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "Wechselring",
+   "EFFEKT: +10 Wechseln",
+   "KRÄUTER, TRÄNKE, ARTEFAKTE"
+  ],
+  [
+   "GESCHLECHT",
+   "männlich"
+  ],
+  [
+   "ALTER",
+   "61"
+  ],
+  [
+   "GRÖSSE",
+   "132cm"
+  ],
+  [
+   "GEWICHT",
+   "72kg"
+  ],
+  [
+   "Fürsorger",
+   "RANG: III; EFFEKT: +3 Heil/Schutzzauber",
+   "TALENT"
+  ],
+  [
+   "Zaubermacht",
+   "RANG: III; EFFEKT: 3x Geist als Bonus",
+   "TALENT"
+  ],
+  [
+   "Rüstzauberer",
+   "RANG: I; EFFEKT: 2 Pa ignoriert",
+   "TALENT"
+  ],
+  [
+   "Vertrauter",
+   "RANG: I; EFFEKT: +1 Zielzauber",
+   "TALENT"
+  ],
+  [
+   "WG-Cor Religion",
+   "RANG: III",
+   "TALENT"
+  ],
+  [
+   "HAARFARBE",
+   "weiß"
+  ],
+  [
+   "AUGENFARBE",
+   "grün"
+  ],
+  [
+   "BESONDERES",
+   "Glatze, langer weißer Bart"
+  ],
+  [
+   "SPRACHEN",
+   "Zwergisch, Freiwort"
+  ],
+  [
+   "SCHRIFTZEICHEN",
+   "Ahnenrunen"
+  ],
+  [
+   "NSC-BEGLEITER",
+   "Schlorf"
+  ]
+ ],
+ "ignore": [
+  [
+   "WB",
+   "+0"
+  ],
+  [
+   "START/MAX.WERT",
+   "/ 12"
+  ],
+  [
+   "ST ( 3 LP)",
+   "/ 13"
+  ],
+  [
+   "ST",
+   "0"
+  ],
+  [
+   "HÄ ( 3 LP)",
+   "/ 12"
+  ],
+  [
+   "HÄ",
+   "1"
+  ],
+  [
+   "BE ( 3 LP)",
+   "/ 12"
+  ],
+  [
+   "BE",
+   "0"
+  ],
+  [
+   "GE ( 3 LP)",
+   "/ 12"
+  ],
+  [
+   "GE",
+   "2"
+  ],
+  [
+   "VE ( 2 LP)",
+   "/ 12"
+  ],
+  [
+   "VE",
+   "3"
+  ],
+  [
+   "AURA",
+   "4"
+  ],
+  [
+   "AU",
+   "9"
+  ],
+  [
+   "LK",
+   "18"
+  ]
+ ]
+}

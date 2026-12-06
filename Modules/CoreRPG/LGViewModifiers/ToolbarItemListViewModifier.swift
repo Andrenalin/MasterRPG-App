@@ -212,6 +212,9 @@ private struct ToolbarItemListSecondaryActionMenuView: View {
     let parentModel: (any ItemDataAccessible)?
     let modal: Bool
 
+    /// The module's other ways to make an item, such as "New Character from PDF".
+    @Environment(\.newItemSourceAction) private var newItemSourceAction
+
     private var listDisplayModel: ListDisplayModel {
         listController.listDisplayModel
     }
@@ -238,6 +241,17 @@ private struct ToolbarItemListSecondaryActionMenuView: View {
                 // anchor views simultaneously confuses TipKit's presentation and crashes with
                 // "should have a non-nil sourceView" — only one copy may own the tip.
                 addItemButton(for: .item, showTip: false, root: root, listController: listController, parentModel: parentModel)
+                ForEach(newItemSourceAction.choices) { choice in
+                    Button {
+                        newItemSourceAction(choice.id)
+                    } label: {
+                        Label {
+                            Text(choice.title)
+                        } icon: {
+                            Image(systemName: choice.systemImage)
+                        }
+                    }
+                }
                 addItemButton(for: .folder, showTip: false, root: root, listController: listController, parentModel: parentModel)
                     .disabled(parentModel?.category == root.itemControllable.collectionCategory)
                 addItemButton(for: .collection, showTip: false, root: root, listController: listController, parentModel: parentModel)

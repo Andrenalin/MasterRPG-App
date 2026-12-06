@@ -1,0 +1,34 @@
+{
+  "sections": [
+    {
+      "title": "",
+      "entries": [
+        { "name": "Spieler" },
+        { "name": "Charakter" },
+        { "name": "Volk" },
+        { "name": "Klasse" },
+        { "name": "Heldenklasse" },
+        { "name": "Stufe", "kind": "number" },
+        { "name": "Erfahrungspunkte", "kind": "number" },
+        { "name": "Volksfähigkeiten" },
+        { "name": "Körper", "kind": "number" },
+        { "name": "Agilität", "kind": "number" },
+        { "name": "Geist", "kind": "number" },
+        { "name": "Stärke", "kind": "number" },
+        { "name": "Bewegung", "kind": "number" },
+        { "name": "Verstand", "kind": "number" },
+        { "name": "Härte", "kind": "number" },
+        { "name": "Geschick", "kind": "number" },
+        { "name": "Aura", "kind": "number" },
+        { "name": "Lebenskraft", "kind": "number" },
+        { "name": "Abwehr", "kind": "number" },
+        { "name": "Initiative", "kind": "number" },
+        { "name": "Laufen", "kind": "decimal" },
+        { "name": "Schlagen", "kind": "number" },
+        { "name": "Schießen", "kind": "number" },
+        { "name": "Zaubern", "kind": "number" },
+        { "name": "Zielzauber", "kind": "number" }
+      ]
+    }
+  ]
+}

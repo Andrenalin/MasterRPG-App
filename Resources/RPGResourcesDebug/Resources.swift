@@ -92,6 +92,29 @@ public final class ResourcesDebug {
             .filter { $0.deletingPathExtension().lastPathComponent != pdfExample }
     }
 
+    /// The files of the `CharacterSheets` resource folder: sheets (PDFs and photos) with their
+    /// `.expected.json` ground truth and `template.json`. Used by the character import evaluation.
+    /// The bundle usually flattens the folder next to the other resources (like the test PDFs), so
+    /// then only the files that belong to a sheet are returned: the ground truth, the template and
+    /// the sheets that have a ground truth.
+    public static var characterSheetFileUrls: [URL] {
+        guard let resources = bundle.resourceURL else { return [] }
+        let nested = resources.appending(path: "CharacterSheets", directoryHint: .isDirectory)
+        if let files = try? FileManager.default.contentsOfDirectory(at: nested, includingPropertiesForKeys: nil) {
+            return files
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(at: resources, includingPropertiesForKeys: nil)) ?? []
+        let stems = Set(files.filter { $0.lastPathComponent.hasSuffix(".expected.json") }
+            .map { String($0.lastPathComponent.dropLast(".expected.json".count)) })
+        return files.filter {
+            $0.lastPathComponent == "character-sheets-template.json"
+                || $0.lastPathComponent == "character-sheets-groups.json"
+                || $0.lastPathComponent.hasSuffix(".expected.json")
+                || $0.lastPathComponent.hasSuffix(".pairs.json")
+                || stems.contains($0.deletingPathExtension().lastPathComponent)
+        }
+    }
+
     public static var animatedBattleMapUrl: URL? {
         bundle.url(forResource: animatedBattleMap, withExtension: "mp4")
     }

@@ -1028,6 +1028,22 @@
         }
       }
     },
+    "The PDF could not be opened." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht geöffnet werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถเปิด PDF ได้"
+          }
+        }
+      }
+    },
     "The PDF file could not be loaded" : {
       "localizations" : {
         "de" : {

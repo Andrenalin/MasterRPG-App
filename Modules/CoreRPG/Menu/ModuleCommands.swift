@@ -19,6 +19,7 @@ public struct ModuleCommands: Commands {
     @FocusedBinding(\.selectedModule) private var selectedModule: NetworkModules?
     @FocusedValue(\.listDisplayModel) private var listDisplayModel: ListDisplayModel?
     @FocusedValue(\.moduleListIsFocused) private var moduleListIsFocused: Bool?
+    @FocusedValue(\.newItemSourceAction) private var newItemSourceAction: NewItemSourceAction?
     @FocusedValue(\.selectedSheetEntry) private var selectedSheetEntry: SelectedSheetEntry?
     @FocusedValue(\.editorUndoActions) private var editorUndoActions: FocusedUndoActions?
     @FocusedValue(\.viewportZoom) private var viewportZoom: FocusedViewportZoom?
@@ -33,6 +34,19 @@ public struct ModuleCommands: Commands {
         CommandGroup(after: .newItem) {
             if selectedModule == root.configurable.module {
                 AddItemButton(root: root, routeActions: routeActions)
+                if let newItemSourceAction {
+                    ForEach(newItemSourceAction.choices) { choice in
+                        Button {
+                            newItemSourceAction(choice.id)
+                        } label: {
+                            Label {
+                                Text(choice.title)
+                            } icon: {
+                                Image(systemName: choice.systemImage)
+                            }
+                        }
+                    }
+                }
                 AddFolderButton(root: root, routeActions: routeActions)
                 AddCollectionButton(root: root, routeActions: routeActions)
             }
