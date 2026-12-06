@@ -4,17 +4,22 @@ import AVFoundation
 import CoreRPG
 import SwiftUI
 
-/// A muted, endlessly looping player for one animated map surface. The 2D map and the 3D table
+/// An endlessly looping player for one animated map surface. The 2D map and the 3D table
 /// each own one, so neither pauses the other.
+///
+/// The video's own sound is ambient, like a sound effect: it is neither part of the playlist nor
+/// coordinated through SharePlay, so every device plays it from whenever its player started.
+/// The map editor and the viewer stay silent (`playsSound` is `false`).
 @MainActor
 public final class MapAnimatedVideoPlayer {
     public let player: AVQueuePlayer
     public private(set) var source: PhotoVideoSource
     private var looper: AVPlayerLooper
 
-    public init(source: PhotoVideoSource) {
+    public init(source: PhotoVideoSource, playsSound: Bool = false) {
         let queuePlayer = AVQueuePlayer()
-        queuePlayer.isMuted = true
+        queuePlayer.isMuted = !playsSound
+        queuePlayer.volume = GameSoundEffect.volume
         queuePlayer.actionAtItemEnd = .advance
         looper = AVPlayerLooper(player: queuePlayer, templateItem: AVPlayerItem(url: source.url))
         player = queuePlayer
@@ -53,6 +58,7 @@ struct MapAnimatedVideoView: View {
     let posterSize: CGSize
     let degrees: Double
     let canvasSize: CGSize
+    let playsSound: Bool
 
     @State private var model: MapAnimatedVideoPlayer?
 
@@ -90,7 +96,7 @@ struct MapAnimatedVideoView: View {
                 model.replace(with: source)
                 model.play()
             } else {
-                let model = MapAnimatedVideoPlayer(source: source)
+                let model = MapAnimatedVideoPlayer(source: source, playsSound: playsSound)
                 self.model = model
                 model.play()
             }

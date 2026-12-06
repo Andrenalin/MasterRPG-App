@@ -178,7 +178,7 @@ final class Board {
         if let videoPlayer {
             videoPlayer.replace(with: video)
         } else {
-            videoPlayer = MapAnimatedVideoPlayer(source: video)
+            videoPlayer = MapAnimatedVideoPlayer(source: video, playsSound: true)
         }
         let player = videoPlayer
         player?.play()

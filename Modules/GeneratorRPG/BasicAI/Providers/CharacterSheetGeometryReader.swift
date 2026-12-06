@@ -104,7 +104,7 @@ public enum CharacterSheetGeometryReader {
     /// The boxes of all fields of a form, filled or not: the cells of its tables touch each other,
     /// the cells of two tables do not.
     static func fieldBoxes(of page: PDFPage) -> [CGRect] {
-        page.annotations.filter { $0.widgetFieldType != nil || $0.type == "Widget" }.map(\.bounds)
+        page.annotations.filter { $0.type == "Widget" }.map(\.bounds)
     }
 
     /// The filled text and choice fields of a form and the free text typed onto the page, each at
@@ -112,7 +112,10 @@ public enum CharacterSheetGeometryReader {
     static func widgetPieces(of page: PDFPage) -> [CharacterSheetPiece] {
         page.annotations.compactMap { annotation in
             let isFreeText = annotation.type == PDFAnnotationSubtype.freeText.rawValue.dropFirst().description
-            guard isFreeText || annotation.widgetFieldType == .text || annotation.widgetFieldType == .choice else { return nil }
+            // `widgetFieldType` is only defined for widgets; read it for nothing else.
+            let isFilledField = annotation.type == "Widget"
+                && (annotation.widgetFieldType == .text || annotation.widgetFieldType == .choice)
+            guard isFreeText || isFilledField else { return nil }
             let value = (annotation.widgetStringValue ?? annotation.contents ?? "")
                 .split(whereSeparator: \.isNewline).joined(separator: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)

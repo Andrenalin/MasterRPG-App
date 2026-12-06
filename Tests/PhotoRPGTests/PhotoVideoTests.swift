@@ -86,25 +86,19 @@ struct PhotoVideoTests {
         #expect(large.size == sampleVideoSize)
     }
 
-    @Test("An mp4 with sound loses the sound, and the silent result is then imported as it is")
-    func soundIsRemovedOnce() async throws {
+    @Test("A small mp4 with sound is imported as it is, sound included")
+    func smallMp4KeepsSound() async throws {
         let url = try #require(ResourcesDebug.animatedBattleMapUrl)
-        let sampleAsset = AVURLAsset(url: url)
-        #expect(try await !sampleAsset.loadTracks(withMediaType: .audio).isEmpty)
+        #expect(try await !AVURLAsset(url: url).loadTracks(withMediaType: .audio).isEmpty)
 
-        let silent = try await PhotoVideoImporter.prepare(url) { _ in }
-        defer { silent.cleanUp() }
-        #expect(silent.url.pathExtension == "mp4")
-        #expect(try await AVURLAsset(url: silent.url).loadTracks(withMediaType: .audio).isEmpty)
-
-        // Already silent, small and an mp4: kept byte for byte (as a copy), not converted again.
-        let kept = try await PhotoVideoImporter.prepare(silent.url) { _ in }
+        let kept = try await PhotoVideoImporter.prepare(url) { _ in }
         defer { kept.cleanUp() }
-        #expect(kept.url != silent.url)
-        #expect(try Data(contentsOf: kept.url) == Data(contentsOf: silent.url))
+        #expect(kept.url != url)
+        #expect(try Data(contentsOf: kept.url) == Data(contentsOf: url))
+        #expect(try await !AVURLAsset(url: kept.url).loadTracks(withMediaType: .audio).isEmpty)
     }
 
-    @Test("Another container is converted to a silent mp4 within the limits")
+    @Test("Another container is converted to an mp4 within the limits, keeping the sound")
     func otherContainerIsConverted() async throws {
         let source = try #require(ResourcesDebug.animatedBattleMapUrl)
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
@@ -122,7 +116,7 @@ struct PhotoVideoTests {
         let byteCount = try #require(try prepared.url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
         #expect(byteCount <= PhotoVideoImporter.maximumBytes)
         let asset = AVURLAsset(url: prepared.url)
-        #expect(try await asset.loadTracks(withMediaType: .audio).isEmpty)
+        #expect(try await !asset.loadTracks(withMediaType: .audio).isEmpty)
         let size = try #require(await PhotoVideoPoster.displaySize(at: prepared.url))
         #expect(size.width / size.height > 0.5 && size.width / size.height < 0.6)
     }

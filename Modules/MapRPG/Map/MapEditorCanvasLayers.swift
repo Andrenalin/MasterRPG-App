@@ -22,6 +22,14 @@ struct MapLogicalCanvasBaseLayer: View {
         session.configuration.isTileEditor ? nil : session.video
     }
 
+    /// The video's sound plays in a running game only; editing and viewing a map stay silent.
+    private var playsVideoSound: Bool {
+        switch session.configuration.mode {
+        case .gameMaster, .player: true
+        case .edit, .viewer: false
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let video = animatedVideo {
@@ -29,7 +37,8 @@ struct MapLogicalCanvasBaseLayer: View {
                     source: video,
                     posterSize: image.fixedSize,
                     degrees: degrees,
-                    canvasSize: canvasSize
+                    canvasSize: canvasSize,
+                    playsSound: playsVideoSound
                 )
             } else {
                 MapOrientedImage(image: image, degrees: degrees, canvasSize: canvasSize)
