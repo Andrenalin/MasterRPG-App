@@ -96,6 +96,70 @@ struct PdfEmbeddedImageExtractorTests {
         #expect(Self.pixelSize(of: data)?.width == 180)
     }
 
+    /// One flat color, `width` x `height` pixels.
+    static func solidPicture(width: Int, height: Int, gray: CGFloat = 0) -> CGImage {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )!
+        context.setFillColor(CGColor(gray: gray, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()!
+    }
+
+    @Test("A small portrait is found: the Call of Cthulhu sheets hold theirs as 76 x 111 pixels")
+    func smallPortrait() throws {
+        let document = Self.pdf(pictures: [(Self.picture(width: 76, height: 111), CGRect(x: 400, y: 640, width: 100, height: 146))])
+        let data = try #require(PdfEmbeddedImageExtractor.largestImageData(in: document))
+        #expect(Self.pixelSize(of: data)?.width == 76)
+    }
+
+    @Test("Banners and the slices a page decoration is cut into are no portrait, however large")
+    func banners() throws {
+        let document = Self.pdf(pictures: [
+            (Self.picture(width: 732, height: 139), CGRect(x: 0, y: 700, width: 595, height: 113)),
+            (Self.picture(width: 1170, height: 100), CGRect(x: 0, y: 600, width: 595, height: 50)),
+            (Self.picture(width: 76, height: 111), CGRect(x: 400, y: 640, width: 100, height: 146)),
+        ])
+        let data = try #require(PdfEmbeddedImageExtractor.largestImageData(in: document))
+        #expect(Self.pixelSize(of: data)?.width == 76)
+    }
+
+    @Test("A picture of one flat color is no portrait: the black background slice of a sheet was returned as the character's photo")
+    func flatColor() throws {
+        let document = Self.pdf(pictures: [
+            (Self.solidPicture(width: 300, height: 400), CGRect(x: 40, y: 400, width: 225, height: 300)),
+            (Self.picture(width: 76, height: 111), CGRect(x: 400, y: 640, width: 100, height: 146)),
+        ])
+        let data = try #require(PdfEmbeddedImageExtractor.largestImageData(in: document))
+        #expect(Self.pixelSize(of: data)?.width == 76)
+
+        let onlyFlat = Self.pdf(pictures: [(Self.solidPicture(width: 300, height: 400), CGRect(x: 40, y: 400, width: 225, height: 300))])
+        #expect(PdfEmbeddedImageExtractor.largestImageData(in: onlyFlat) == nil)
+    }
+
+    @Test("Shape and contrast rules")
+    func rules() throws {
+        #expect(PdfEmbeddedImageExtractor.isPortraitShaped(pixelWidth: 76, pixelHeight: 111))
+        #expect(PdfEmbeddedImageExtractor.isPortraitShaped(pixelWidth: 300, pixelHeight: 200))
+        #expect(!PdfEmbeddedImageExtractor.isPortraitShaped(pixelWidth: 732, pixelHeight: 139))
+        #expect(!PdfEmbeddedImageExtractor.isPortraitShaped(pixelWidth: 13, pixelHeight: 1170))
+
+        let gradient = try #require(Self.jpeg(Self.picture(width: 64, height: 64)))
+        let black = try #require(Self.jpeg(Self.solidPicture(width: 64, height: 64)))
+        let white = try #require(Self.jpeg(Self.solidPicture(width: 64, height: 64, gray: 1)))
+        #expect(PdfEmbeddedImageExtractor.hasContrast(gradient))
+        #expect(!PdfEmbeddedImageExtractor.hasContrast(black))
+        #expect(!PdfEmbeddedImageExtractor.hasContrast(white))
+    }
+
+    static func jpeg(_ image: CGImage) -> Data? {
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
+    }
+
     @Test("Background detection needs the page's shape and its size")
     func backgroundRule() {
         let size = CGSize(width: 595, height: 842)

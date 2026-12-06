@@ -5,7 +5,6 @@
 import CoreGraphics
 import Foundation
 import PDFKit
-import Vision
 
 /// Where the text of a sheet came from.
 public enum CharacterSheetSource: String, Sendable, Equatable {
@@ -74,7 +73,7 @@ public enum CharacterSheetGeometryReader {
         pieceCount = 0
         for index in 0..<count {
             try Task.checkCancellation()
-            guard let page = document.page(at: index), let image = renderedImage(of: page) else { continue }
+            guard let page = document.page(at: index), let image = PdfPageImage.render(page) else { continue }
             let pieces = try await recognizedPieces(image: image)
             pieceCount += pieces.count
             append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seenLabels)
@@ -284,46 +283,18 @@ public enum CharacterSheetGeometryReader {
 
     // MARK: - Pieces of a picture
 
-    /// A page as a picture, long side `longSide` pixels, white background.
-    static func renderedImage(of page: PDFPage, longSide: CGFloat = 2600) -> CGImage? {
-        let bounds = page.bounds(for: .mediaBox)
-        guard bounds.width > 0, bounds.height > 0 else { return nil }
-        let scale = longSide / max(bounds.width, bounds.height)
-        let width = Int((bounds.width * scale).rounded())
-        let height = Int((bounds.height * scale).rounded())
-        guard let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        context.setFillColor(CGColor(gray: 1, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -bounds.minX, y: -bounds.minY)
-        page.draw(with: .mediaBox, to: context)
-        return context.makeImage()
-    }
+    // The page picture and the text recognition are general PDF code: `PdfPageImage` and `PdfTextRecognizer`.
 
     private static func recognizedPieces(image: CGImage) async throws -> [CharacterSheetPiece] {
-        pieces(of: try await recognitionRequest().perform(on: image, orientation: nil))
+        pieces(of: try await PdfTextRecognizer.lines(in: image))
     }
 
     private static func recognizedPieces(url: URL) async throws -> [CharacterSheetPiece] {
-        pieces(of: try await recognitionRequest().perform(on: url, orientation: nil))
+        pieces(of: try await PdfTextRecognizer.lines(inImageAt: url))
     }
 
-    private static func recognitionRequest() -> RecognizeTextRequest {
-        var request = RecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.automaticallyDetectsLanguage = true
-        request.usesLanguageCorrection = true
-        return request
-    }
-
-    private static func pieces(of observations: [RecognizedTextObservation]) -> [CharacterSheetPiece] {
-        observations.compactMap { observation in
-            guard let text = observation.topCandidates(1).first?.string, !text.isEmpty else { return nil }
-            return CharacterSheetPiece(text: text, rect: observation.boundingBox.cgRect, role: .text)
-        }
+    private static func pieces(of lines: [PdfRecognizedLine]) -> [CharacterSheetPiece] {
+        lines.map { CharacterSheetPiece(text: $0.text, rect: $0.rect, role: .text) }
     }
 }
 

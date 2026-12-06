@@ -1,0 +1,76 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import Foundation
+import Testing
+
+@testable import GeneratorRPG
+
+@Suite("Adventure PDF reading order")
+struct AdventureReadingOrderTests {
+    private typealias Item = AdventureReadingOrder.Item
+
+    /// A column of `count` lines, 13 pt apart, from the top `top`.
+    private func column(id: Int, x: CGFloat, width: CGFloat = 150, top: CGFloat, count: Int) -> [Item] {
+        (0..<count).map { Item(id: id + $0, rect: CGRect(x: x, y: top - CGFloat($0) * 13 - 11, width: width, height: 11)) }
+    }
+
+    private func ids(_ parts: [[Item]]) -> [[Int]] {
+        parts.map { $0.map(\.id) }
+    }
+
+    @Test("Three columns are read one after the other, left to right")
+    func columns() {
+        // Listed in a scrambled order, as a PDF may store them.
+        let items = column(id: 200, x: 400, top: 700, count: 3) + column(id: 0, x: 50, top: 700, count: 3) + column(id: 100, x: 225, top: 700, count: 3)
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+
+        #expect(ids(parts) == [[0, 1, 2], [100, 101, 102], [200, 201, 202]])
+    }
+
+    @Test("A title band above two columns comes first")
+    func titleBand() {
+        let band = Item(id: 900, rect: CGRect(x: 50, y: 740, width: 500, height: 40), isPicture: true)
+        let items = column(id: 100, x: 400, top: 700, count: 2) + column(id: 0, x: 50, top: 700, count: 2) + [band]
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+
+        #expect(ids(parts) == [[900], [0, 1], [100, 101]])
+    }
+
+    @Test("A header with a narrow margin and an icon across the gutter does not keep the columns together")
+    func headerWithNarrowMargin() {
+        let icon = Item(id: 900, rect: CGRect(x: 200, y: 760, width: 100, height: 20), isPicture: true)
+        let banner = Item(id: 901, rect: CGRect(x: 50, y: 640, width: 150, height: 120), isPicture: true)
+        // The columns start 6 pt below the banner: less than a full line.
+        let items = column(id: 100, x: 330, top: 634, count: 3) + column(id: 0, x: 50, top: 634, count: 3) + [banner, icon]
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+        let flat = ids(parts).flatMap { $0 }
+
+        // The left column is read before the right one.
+        #expect(flat.firstIndex(of: 2)! < flat.firstIndex(of: 100)!)
+        #expect(flat.firstIndex(of: 0)! > flat.firstIndex(of: 901)!)
+    }
+
+    @Test("The lines of one justified column are not cut apart")
+    func oneColumnStaysWhole() {
+        let items = column(id: 0, x: 50, width: 200, top: 700, count: 20)
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+
+        #expect(parts.count == 1)
+        #expect(ids(parts)[0] == Array(0..<20))
+    }
+
+    @Test("A picture between columns stays between them")
+    func pictureBetweenColumns() {
+        let picture = Item(id: 500, rect: CGRect(x: 225, y: 300, width: 150, height: 400), isPicture: true)
+        let items = column(id: 100, x: 400, top: 700, count: 3) + column(id: 0, x: 50, top: 700, count: 3) + [picture]
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+
+        #expect(ids(parts) == [[0, 1, 2], [500], [100, 101, 102]])
+    }
+}

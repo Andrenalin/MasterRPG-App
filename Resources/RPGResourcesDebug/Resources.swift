@@ -92,6 +92,18 @@ public final class ResourcesDebug {
             .filter { $0.deletingPathExtension().lastPathComponent != pdfExample }
     }
 
+    /// The `.gmz` exports of the `AbenteuerPDFextractor` folder: adventures whose PDF is embedded in
+    /// the export. Fixtures of the Adventure from PDF import only (their titles are pictures and
+    /// outlines). The bundle may keep the folder or flatten it.
+    public static func adventurePdfFixtureUrl(named name: String) -> URL? {
+        let wanted = name.precomposedStringWithCanonicalMapping
+        let nested = bundle.urls(forResourcesWithExtension: "gmz", subdirectory: "AbenteuerPDFextractor") ?? []
+        let flat = bundle.urls(forResourcesWithExtension: "gmz", subdirectory: nil) ?? []
+        return (nested + flat).first {
+            $0.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping == wanted
+        }
+    }
+
     /// The files of the `CharacterSheets` resource folder: sheets (PDFs and photos) with their
     /// `.pairs.json` ground truth and `character-sheets-groups.json`. Used by the character import
     /// evaluation. The bundle usually flattens the folder next to the other resources (like the

@@ -18,8 +18,15 @@ import UniformTypeIdentifiers
 /// like a full-page background. A page without such an image gives `nil`: the character then has
 /// no photo.
 enum PdfEmbeddedImageExtractor {
-    /// Least pixels of the shorter side; smaller images are icons and decorations.
-    static let minimumSide = 96
+    /// Least pixels of the shorter side; smaller images are icons and decorations. A portrait on a
+    /// sheet is often small: the Call of Cthulhu sheets hold theirs as 76 x 111 pixels.
+    static let minimumSide = 64
+    /// Longest side over shortest side of a portrait at most. Banners, rules and the slices a
+    /// designer cuts a page decoration into (732 x 139, 13 x 1170) are more elongated.
+    static let maximumAspect = 2.5
+    /// A picture whose gray values vary less than this (standard deviation, 0...255) is one flat
+    /// color: a slice of a background or a shadow, not a photo.
+    static let minimumContrast = 6.0
     /// Pages that are searched.
     static let pageLimit = 3
     /// An image whose shape matches the page's within this share, and whose pixels cover this
@@ -85,27 +92,76 @@ enum PdfEmbeddedImageExtractor {
         guard CGPDFDictionaryGetInteger(dictionary, "Width", &width), CGPDFDictionaryGetInteger(dictionary, "Height", &height) else { return nil }
         let pixelWidth = Int(width)
         let pixelHeight = Int(height)
-        guard min(pixelWidth, pixelHeight) >= minimumSide, !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
+        guard min(pixelWidth, pixelHeight) >= minimumSide,
+              isPortraitShaped(pixelWidth: pixelWidth, pixelHeight: pixelHeight),
+              !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
 
         var format = CGPDFDataFormat.raw
         guard let data = CGPDFStreamCopyData(stream, &format) as Data?, !data.isEmpty else { return nil }
+        let candidate: Candidate
         switch format {
         case .jpegEncoded:
-            guard isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
-            return Candidate(data: data, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+            // CMYK (and Indexed) JPEGs are skipped like their raw counterparts: ImageIO does not
+            // apply the PDF's own rules for their inverted values, and the result is black.
+            guard hasRgbOrGrayColorSpace(dictionary, mayBeMissing: false),
+                  isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
+            candidate = Candidate(data: data, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
         case .JPEG2000:
-            // The photo is stored as a .jpg file, so JPEG 2000 is converted.
-            guard isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight),
+            // The photo is stored as a .jpg file, so JPEG 2000 is converted. A JPEG 2000 stream
+            // may leave the color space to the codestream.
+            guard hasRgbOrGrayColorSpace(dictionary, mayBeMissing: true),
+                  isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight),
                   let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
                   let jpeg = jpegData(from: image) else { return nil }
-            return Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+            candidate = Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
         case .raw:
             guard let jpeg = jpegData(fromRaw: data, dictionary: dictionary, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
-            return Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+            candidate = Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
         @unknown default:
             return nil
         }
+        return hasContrast(candidate.data) ? candidate : nil
+    }
+
+    /// Whether an image of this size has a portrait's shape and not a banner's or a slice's.
+    static func isPortraitShaped(pixelWidth: Int, pixelHeight: Int) -> Bool {
+        let longSide = Double(max(pixelWidth, pixelHeight))
+        let shortSide = Double(min(pixelWidth, pixelHeight))
+        guard shortSide > 0 else { return false }
+        return longSide / shortSide <= maximumAspect
+    }
+
+    /// Whether the image's color space is gray or RGB (also ICC based with 1 or 3 components).
+    private static func hasRgbOrGrayColorSpace(_ dictionary: CGPDFDictionaryRef, mayBeMissing: Bool) -> Bool {
+        var object: CGPDFObjectRef?
+        guard CGPDFDictionaryGetObject(dictionary, "ColorSpace", &object) else { return mayBeMissing }
+        return componentCount(of: dictionary) != nil
+    }
+
+    /// Whether the picture is more than one flat color. Looks at a small version of it.
+    static func hasContrast(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 32,
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return false }
+        let width = thumbnail.width
+        let height = thumbnail.height
+        var gray = [UInt8](repeating: 255, count: width * height)
+        let drawn = gray.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ) else { return false }
+            context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn, !gray.isEmpty else { return false }
+        let mean = gray.reduce(0.0) { $0 + Double($1) } / Double(gray.count)
+        let variance = gray.reduce(0.0) { $0 + (Double($1) - mean) * (Double($1) - mean) } / Double(gray.count)
+        return variance.squareRoot() >= minimumContrast
     }
 
     /// Whether an image of this size is probably the page's background: the page's shape, and
