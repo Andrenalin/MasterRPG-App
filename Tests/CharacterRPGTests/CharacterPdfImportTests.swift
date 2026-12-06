@@ -15,6 +15,7 @@ import TableRPG
 import Testing
 
 @testable import CharacterRPG
+@testable import TableRPG
 
 // MARK: - Fixtures
 
@@ -88,6 +89,32 @@ struct CharacterTemplateBuilderTests {
         #expect(build.template.sections[0].entries[0].example == "Fireball")
     }
 
+    @Test("A number linked to other entries of the reference is a formula with the names of those entries")
+    func formula() {
+        let body = Fixture.value("Körper", "5", type: .number)
+        let reference = ValueModel(id: UUID(), name: "Ref", entries: [body])
+        let link = "[Körper](\(LinkBuilder.address(module: .value, itemId: reference.id, entryId: body.id)))"
+        reference.entries.append(Fixture.value("Lebenskraft", "\(link)+10", type: .number))
+        reference.entries.append(Fixture.value("Notiz", "\(link)", type: .text))
+        reference.entries.append(Fixture.value("Fremd", "[X](\(LinkBuilder.address(module: .value, itemId: UUID(), entryId: UUID())))+1", type: .number))
+
+        let entries = CharacterTemplateBuilder.build(from: reference, resolve: Fixture.resolver([reference])).template.sections[0].entries
+
+        #expect(entries.map(\.formula) == [nil, CharacterTemplate.Formula(text: "{0}+10", referenceNames: ["Körper"]), nil, nil])
+    }
+
+    @Test("The tables a reference's entries link to are the tables of its group")
+    func tableIds() {
+        let tableId = UUID()
+        let link = "[Flink](\(LinkBuilder.address(module: .table, itemId: tableId, entryId: UUID())))"
+        let talents = ValueModel(id: UUID(), name: "Talente", entries: [Fixture.value(link, "RANG: I"), Fixture.value("Zäh", "2")])
+        let reference = ValueModel(id: UUID(), name: "Ref", entries: [Fixture.value("Volk", "Elf"), Fixture.groupEntry("Talente", to: talents)])
+
+        let build = CharacterTemplateBuilder.build(from: reference, resolve: Fixture.resolver([talents]))
+
+        #expect(build.template.sections.map(\.tableIds) == [[], [tableId]])
+    }
+
     @Test("A reference longer than the limit is cut and says so")
     func cut() {
         let entries = (1...(CharacterTemplateBuilder.maximumEntries + 10)).map { Fixture.value("Value \($0)", "1") }
@@ -128,7 +155,7 @@ struct CharacterPdfImportModelTests {
                 if let sourceError { throw sourceError }
                 return PdfSourceContent(name: "Sheet", pairs: pairs, portraitImageData: nil)
             },
-            read: { content, _ in await CharacterSheetImport.result(from: content.pairs) },
+            read: { content, _, _ in await CharacterSheetImport.result(from: content.pairs) },
             save: { _, name, _ in
                 recorder.saved += 1
                 recorder.savedName = name
@@ -182,7 +209,7 @@ struct CharacterPdfImportModelTests {
         let box = Box()
         let reference = UUID()
         var steps = Self.steps(recorder: Recorder())
-        steps.read = { content, referenceId in
+        steps.read = { content, referenceId, _ in
             box.reference = referenceId
             return await CharacterSheetImport.result(from: content.pairs)
         }
@@ -193,6 +220,54 @@ struct CharacterPdfImportModelTests {
         model.sheetDidDismiss()
         try await Self.finish(model)
         #expect(box.reference == reference)
+    }
+
+    @Test("A question about tables waits for the answer, and the answer reaches the read step")
+    func tableQuestion() async throws {
+        final class Box { var answer: UUID?? }
+        let box = Box()
+        let tableId = UUID()
+        let choice = CharacterTableChoice(groupTitle: "Talente", entryNames: ["Flink"], candidates: [
+            .init(id: tableId, name: "Talente", hints: [], matchCount: 1), .init(id: UUID(), name: "Talente", hints: [], matchCount: 1),
+        ])
+        var steps = Self.steps(recorder: Recorder())
+        steps.read = { content, _, chooser in
+            box.answer = .some(await chooser(choice))
+            return await CharacterSheetImport.result(from: content.pairs)
+        }
+        let model = CharacterPdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+
+        try #require(await awaitCondition { model.tableChoice == choice })
+        #expect(box.answer == nil)
+        model.answerTable(tableId)
+        try await Self.finish(model)
+
+        #expect(box.answer == .some(tableId))
+        #expect(model.tableChoice == nil)
+    }
+
+    @Test("Cancelling while a table question is open answers it with no table and saves nothing")
+    func cancelTableQuestion() async throws {
+        final class Box { var answer: UUID?? }
+        let box = Box()
+        let recorder = Recorder()
+        var steps = Self.steps(recorder: recorder)
+        steps.read = { content, _, chooser in
+            box.answer = .some(await chooser(CharacterTableChoice(groupTitle: "Talente", entryNames: [], candidates: [])))
+            return await CharacterSheetImport.result(from: content.pairs)
+        }
+        let model = CharacterPdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { model.tableChoice != nil })
+
+        model.cancel()
+
+        try #require(await awaitCondition { box.answer != nil })
+        #expect(box.answer == .some(nil))
+        #expect(model.tableChoice == nil)
+        #expect(model.phase == .idle)
+        #expect(recorder.saved == 0)
     }
 
     @Test("Cancelling the choice forgets the PDF")
@@ -245,6 +320,35 @@ struct CharacterPdfImportModelTests {
     }
 }
 
+// MARK: - Table lookup
+
+@MainActor
+@Suite("Character import table lookup")
+struct CharacterTableImportLookupTests {
+    @Test("The entries named like a sheet's entries are found with the table's tags and folder names")
+    func entryLinks() async throws {
+        let root = try await MockRoot.importTestData()
+        let folderId = UUID(), tableId = UUID(), entryId = UUID()
+        let folder = TableModel(id: folderId, name: "Talente", category: .folder, entries: [], parentId: nil)
+        let table = TableModel(
+            id: tableId, name: "Liste", tags: ["Regeln"],
+            entries: [TableEntryModel.fixture(id: entryId, name: "Flink"), TableEntryModel.fixture(name: "Zäh")],
+            parentId: folderId
+        )
+        root.tableRoot.itemControllable.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
+        root.tableRoot.itemControllable.replaceImportedModel(model: table, isInsert: true, forceSave: true)
+
+        let links = await CharacterTableImportLookup(tableRoot: root.tableRoot).entryLinks(named: ["FLINK", "Unbekannt"])
+
+        let link = try #require(links.first { $0.tableId == tableId })
+        #expect(links.filter { $0.tableId == tableId }.count == 1)
+        #expect(link.entryName == "Flink")
+        #expect(link.tableName == "Liste")
+        #expect(link.hints.contains("Regeln") && link.hints.contains("Talente"))
+        #expect(link.markdown.contains(tableId.uuidString) && link.markdown.contains(entryId.uuidString))
+    }
+}
+
 // MARK: - Save
 
 @MainActor
@@ -279,6 +383,35 @@ struct CharacterPdfImportSaveTests {
         #expect(group.displayState & DisplayStateMask.groupHidden.rawValue != 0)
         #expect(group.entries.map(\.name) == ["Climbing"])
         #expect(group.entries.map(\.value) == ["RANG: I; EFFEKT: +2"])
+    }
+
+    @Test("A validated formula is saved as the entry's value with links to the entries it is calculated from")
+    func savesFormula() async throws {
+        let root = try await MockRoot.importTestData()
+        let reference = ValueModel(id: UUID(), name: "Ref", entries: [
+            ValueEntryModel(id: UUID(), name: "Körper", type: .number, value: "5"),
+        ])
+        let link = "[Körper](\(LinkBuilder.address(module: .value, itemId: reference.id, entryId: reference.entries[0].id)))"
+        reference.entries.append(ValueEntryModel(id: UUID(), name: "Lebenskraft", type: .number, value: "\(link)+10"))
+        let template = CharacterTemplateBuilder.build(from: reference, resolve: { $0 == reference.id ? reference : nil }).template
+        let result = await CharacterSheetImport.result(
+            from: [
+                CharacterSheetPair(label: "Körper", value: "5", page: 1),
+                CharacterSheetPair(label: "Lebenskraft", value: "15", page: 1),
+                CharacterSheetPair(label: "Mut", value: "8", page: 1, table: "Attribute"),
+            ],
+            template: template
+        )
+
+        let id = await root.editController.saveImportedCharacter(result: result, name: "Sheet", portraitData: nil)
+
+        let character = try #require(root.itemController.itemSync(for: id))
+        let body = try #require(character.entries.first { $0.name == "Körper" })
+        let life = try #require(character.entries.first { $0.name == "Lebenskraft" })
+        #expect(life.value == "[Körper](\(LinkBuilder.address(module: .value, itemId: id, entryId: body.id)))+10")
+        #expect(life.type == .number)
+        #expect(body.value == "5")
+        #expect(root.linkController.calculate(entry: life) == "15")
     }
 
     @Test("The portrait becomes a photo item with a file, and the Character's photo")

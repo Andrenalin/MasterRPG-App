@@ -40,12 +40,15 @@ extension EditController {
             photos: photoId.map { [$0] } ?? []
         )
         var groups: [ValueModel] = []
+        // The model that holds each entry, to point a formula to it.
+        var holder: [UUID: ValueModel] = [:]
         for section in result.sections {
             let entries = section.entries.map {
-                ValueEntryModel(id: UUID(), name: $0.name, type: Self.valueType(of: $0.kind), value: $0.value, diceId: $0.diceId)
+                ValueEntryModel(id: $0.id, name: $0.name, type: Self.valueType(of: $0.kind), value: $0.value, diceId: $0.diceId)
             }
             if section.title.isEmpty {
                 character.entries.append(contentsOf: entries)
+                entries.forEach { holder[$0.id] = character }
                 continue
             }
             let group = ValueModel(
@@ -56,9 +59,11 @@ extension EditController {
                 groupId: character.id
             )
             group.entries = entries
+            entries.forEach { holder[$0.id] = group }
             groups.append(group)
             character.entries.append(ValueEntryModel(id: UUID(), name: section.title, type: .text, value: "", valueId: group.id))
         }
+        applyFormulas(of: result, holder: holder)
 
         for group in groups {
             itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
@@ -68,6 +73,31 @@ extension EditController {
     }
 
     // MARK: - Pieces
+
+    /// The value of every entry with a validated formula: the formula with a link to each entry
+    /// it is calculated from.
+    @MainActor
+    private func applyFormulas(of result: CharacterImportResult, holder: [UUID: ValueModel]) {
+        for entry in result.sections.flatMap(\.entries) {
+            guard let formula = entry.formula, let model = holder[entry.id],
+                  let index = model.entries.firstIndex(where: { $0.id == entry.id }) else { continue }
+            var text = formula.text
+            var used: [String: Int] = [:]
+            var isComplete = true
+            for (number, referenceId) in formula.references.enumerated() {
+                guard let target = holder[referenceId], target.entries.contains(where: { $0.id == referenceId }) else {
+                    isComplete = false
+                    break
+                }
+                // The n-th link to the same entry in one text is number n.
+                let key = "\(target.id)/\(referenceId)"
+                let linkNumber = used[key, default: 0]
+                used[key] = linkNumber + 1
+                text = text.replacingOccurrences(of: "{\(number)}", with: target.url(linkNumber: linkNumber, entryId: referenceId))
+            }
+            if isComplete { model.entries[index].value = text }
+        }
+    }
 
     /// The dice items the sheet needs and the library does not have, made when the result is
     /// saved (a cancelled import makes none). Only dice an entry uses.

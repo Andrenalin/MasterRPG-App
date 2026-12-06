@@ -333,13 +333,14 @@ extension CharacterRootModel {
                 let names = self?.importTemplate(referenceId: referenceId)?.sections.flatMap { $0.entries.map(\.name) } ?? []
                 return try await pdfRoot.sourceContent(for: pdfId, knownLabels: names)
             },
-            read: { [weak self, tableRoot, diceRoot] content, referenceId in
+            read: { [weak self, tableRoot, diceRoot] content, referenceId, chooser in
                 // The reference Character's words and order come on top of the common word list.
                 let template = self?.importTemplate(referenceId: referenceId)
                 return await CharacterSheetImport.result(
                     from: content.pairs,
                     template: template,
                     tableLookup: CharacterTableImportLookup(tableRoot: tableRoot),
+                    tableChooser: chooser,
                     diceLookup: CharacterDiceImportLookup(diceRoot: diceRoot)
                 )
             },

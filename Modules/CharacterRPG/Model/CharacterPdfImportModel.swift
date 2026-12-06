@@ -14,9 +14,10 @@ struct CharacterPdfImportSteps {
     /// The text, the name and value pairs and the portrait of the PDF item.
     var source: @MainActor (UUID, UUID?) async throws -> PdfSourceContent
     /// The groups and entries of the sheet's pairs, with the links and dice the library has. The
-    /// second argument is the reference Character, when the user chose one: its words and order
-    /// are added to the common ones.
-    var read: @MainActor (PdfSourceContent, UUID?) async -> CharacterImportResult
+    /// second argument is the reference Character, when the user chose one: its words, order and
+    /// tables are added to the common ones. The third asks the user which table holds a group's
+    /// entries when the library has several and nothing tells them apart.
+    var read: @MainActor (PdfSourceContent, UUID?, @escaping CharacterTableChooser) async -> CharacterImportResult
     /// Saves the Character and returns its id. Nothing is saved before this step.
     var save: @MainActor (CharacterImportResult, String, Data?) async -> UUID
     /// The name of a saved Character.
@@ -51,6 +52,9 @@ final class CharacterPdfImportModel {
     var step: Step?
     /// The step the screen shows while running.
     private(set) var stepTitle = ""
+    /// The question the import waits for: which table holds the entries of a group.
+    private(set) var tableChoice: CharacterTableChoice?
+    private var tableAnswer: CheckedContinuation<UUID?, Never>?
 
     private let steps: CharacterPdfImportSteps
     private var task: Task<Void, Never>?
@@ -119,7 +123,25 @@ final class CharacterPdfImportModel {
     func cancel() {
         task?.cancel()
         task = nil
+        answerTable(nil)
         if isRunning { phase = .idle }
+    }
+
+    /// The user's answer to `tableChoice`: the table's id, or `nil` for no links in that group.
+    func answerTable(_ tableId: UUID?) {
+        tableChoice = nil
+        let answer = tableAnswer
+        tableAnswer = nil
+        answer?.resume(returning: tableId)
+    }
+
+    /// Waits for the user to choose one of the tables.
+    private func askTable(_ choice: CharacterTableChoice) async -> UUID? {
+        guard isRunning else { return nil }
+        return await withCheckedContinuation { continuation in
+            tableAnswer = continuation
+            tableChoice = choice
+        }
     }
 
     func dismissResult() {
@@ -133,7 +155,12 @@ final class CharacterPdfImportModel {
             try Task.checkCancellation()
             guard !content.pairs.isEmpty else { throw ImportError.nothingRead }
 
-            let result = await steps.read(content, referenceId)
+            stepTitle = String(localized: "Linking table entries", bundle: .module)
+            let result = await steps.read(content, referenceId) { [weak self] choice in
+                await self?.askTable(choice)
+            }
+            // A cancel during the read must not save.
+            try Task.checkCancellation()
             guard result.entryCount > 0 else { throw ImportError.nothingRead }
 
             stepTitle = String(localized: "Saving the character", bundle: .module)

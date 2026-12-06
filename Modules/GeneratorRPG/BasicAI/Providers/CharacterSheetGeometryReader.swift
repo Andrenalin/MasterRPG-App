@@ -92,10 +92,11 @@ public enum CharacterSheetGeometryReader {
     }
 
 
-    /// A label with the same value is kept once per sheet (a page that repeats it), the first in reading order.
+    /// A label with the same value is kept once per sheet (a page that repeats it), the first in
+    /// reading order. Labels are written `Volk`, not `VOLK` (`CharacterSheetKeyCase`).
     private static func append(_ new: [CharacterSheetPair], to pairs: inout [CharacterSheetPair], seen: inout Set<String>) {
         for pair in new where !pair.table.isEmpty || seen.insert(CharacterSheetPairVerifier.folded(pair.label + "\u{1F}" + pair.value)).inserted {
-            pairs.append(pair)
+            pairs.append(CharacterSheetKeyCase.normalized(pair))
         }
     }
 

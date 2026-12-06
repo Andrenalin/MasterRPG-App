@@ -55,12 +55,14 @@ enum CharacterSheetEntries {
         return text
     }
 
-    /// A plain number is a number entry, anything else is text.
+    /// The type an entry gets from its value: a whole number is a number, a number with decimals
+    /// (a point or a comma) is a decimal, anything else is text. A plus sign is no part of the
+    /// number (`+2` is 2).
     static func entry(name: String, value: String) -> CharacterImportResult.Entry {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         var kind = CharacterTemplate.ValueKind.text
         var stored = text
-        if let number = normalizedNumber(text), !text.hasPrefix("+") {
+        if let number = normalizedNumber(text) {
             stored = number
             kind = number.contains(".") ? .decimal : .number
         }

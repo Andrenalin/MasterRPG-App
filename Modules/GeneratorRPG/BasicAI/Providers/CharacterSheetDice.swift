@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// Phase 5: dice. An entry whose value has a dice formula (`1W6+2`, `2d10`, `W20`) gets the dice
+/// Phase 6: dice. An entry whose value has a dice formula (`1W6+2`, `2d10`, `W20`) gets the dice
 /// item of that formula: an existing one of the library, or a new one the caller creates when the
 /// result is accepted. The formula is read from the written text by code; the provider says
 /// whether it is dice notation. No model.
@@ -35,9 +35,7 @@ enum CharacterSheetDice {
                         order.append(resolution.text)
                     }
                 }
-                groups[groupIndex].entries[entryIndex] = CharacterImportResult.Entry(
-                    name: entry.name, kind: entry.kind, value: entry.value, diceId: id
-                )
+                groups[groupIndex].entries[entryIndex].diceId = id
             }
         }
         return order.compactMap { pending[$0] }

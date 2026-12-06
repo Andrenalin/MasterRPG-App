@@ -1637,6 +1637,56 @@
         }
       }
     },
+    "Linking table entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelleneinträge werden verknüpft"
+          }
+        }
+      }
+    },
+    "Matching entries: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passende Einträge: %lld"
+          }
+        }
+      }
+    },
+    "Don't Link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verknüpfen"
+          }
+        }
+      }
+    },
+    "Which table holds “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Tabelle enthält „%@“?"
+          }
+        }
+      }
+    },
+    "Several tables have these entries. Choose the one to link." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Tabellen haben diese Einträge. Wähle die Tabelle für die Verknüpfung."
+          }
+        }
+      }
+    },
     "Reading the PDF" : {
       "localizations" : {
         "de" : {

@@ -28,6 +28,50 @@ struct CharacterTableImportLookup: CharacterImportTableLookup {
             .map { CharacterTableLink(name: $0.name, markdown: $0.markdown) }
     }
 
+    /// The entries of all tables that are named one of `names`, with what tells their tables apart
+    /// (tags, folder names). Looks at every table once.
+    func entryLinks(named names: [String]) async -> [CharacterTableEntryLink] {
+        let wanted = Set(names.map(Self.folded).filter { !$0.isEmpty })
+        guard !wanted.isEmpty else { return [] }
+        let controller = tableRoot.itemControllable
+        var result: [CharacterTableEntryLink] = []
+        for itemId in controller.itemDataModel.items {
+            guard let item = controller.itemSync(for: itemId), !item.isHidden, !item.specialCategory else { continue }
+            let matching = item.entries.filter { wanted.contains(Self.folded($0.name)) }
+            guard !matching.isEmpty else { continue }
+            let hints = item.tags + folderNames(of: item.id, parentId: item.parentId)
+            for entry in matching {
+                result.append(CharacterTableEntryLink(
+                    tableId: item.id,
+                    tableName: item.name,
+                    hints: hints,
+                    entryName: entry.name,
+                    markdown: item.url(linkNumber: 0, entryId: entry.id)
+                ))
+            }
+        }
+        return result
+    }
+
+    /// The names of the folders a table is in, innermost first.
+    private func folderNames(of itemId: UUID, parentId start: UUID?) -> [String] {
+        let controller = tableRoot.itemControllable
+        var names: [String] = []
+        var visited: Set<UUID> = [itemId]
+        var parentId = start
+        while let id = parentId, visited.insert(id).inserted, let folder = controller.itemSync(for: id) {
+            names.append(folder.name)
+            parentId = folder.parentId
+        }
+        return names
+    }
+
+    /// `text` without case, accents and width, whitespace collapsed.
+    static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     /// 0 for the name itself, 1 for a name that starts with the query, 2 for a name that contains
     /// it, 3 for a tag that does; `nil` when nothing matches.
     static func rank(name: String, tags: [String], query: String) -> Int? {

@@ -11,7 +11,15 @@ import Testing
 /// model and without a library: the lookups are fakes.
 @MainActor
 struct PhaseTableLookup: CharacterImportTableLookup {
-    let names: [String]
+    var names: [String] = []
+    /// Entries of tables: what `entryLinks` finds.
+    var entries: [CharacterTableEntryLink] = []
+
+    func entryLinks(named names: [String]) async -> [CharacterTableEntryLink] {
+        let wanted = Set(names.map { $0.lowercased() })
+        return entries.filter { wanted.contains($0.entryName.lowercased()) }
+    }
+
     func tableLinks(matching query: String, limit: Int) async -> [CharacterTableLink] {
         names.filter { $0.localizedStandardContains(query) }.prefix(limit).map {
             CharacterTableLink(name: $0, markdown: "[\($0)](masterrpg://table/\($0.replacingOccurrences(of: " ", with: "-")))")
@@ -29,6 +37,13 @@ struct PhaseDiceLookup: CharacterImportDiceLookup {
         if let id = existing[canonical] { return CharacterDiceResolution(id: id, text: canonical, isExisting: true) }
         return CharacterDiceResolution(id: UUID(), text: canonical, isExisting: false)
     }
+}
+
+private func entry(_ name: String, in tableId: UUID, _ tableName: String, hints: [String] = []) -> CharacterTableEntryLink {
+    CharacterTableEntryLink(
+        tableId: tableId, tableName: tableName, hints: hints, entryName: name,
+        markdown: "[\(name)](masterrpg://table/\(tableId)/\(name))"
+    )
 }
 
 private func pair(_ label: String, _ value: String = "", table: String = "", page: Int = 1) -> CharacterSheetPair {
@@ -167,12 +182,105 @@ struct CharacterSheetLinksAndDiceTests {
             tableLookup: PhaseTableLookup(names: ["Flink", "Lynzblatt", "Körper", "Schlitzohr Extra"])
         )
         let talents = result.sections.first { $0.title == "Talente" }?.entries
-        #expect(talents?[0].value == "RANG: I [Flink](masterrpg://table/Flink)")
+        // The link replaces the key, the value stays.
+        #expect(talents?[0].name == "[Flink](masterrpg://table/Flink)")
+        #expect(talents?[0].value == "RANG: I")
         // Only the exact name links: `Schlitzohr Extra` is another table.
-        #expect(talents?[1].value == "RANG: I")
-        #expect(result.sections.first { $0.title == "Ausrüstung" }?.entries[0].value == "[Lynzblatt](masterrpg://table/Lynzblatt)")
+        #expect(talents?[1].name == "Schlitzohr")
+        #expect(result.sections.first { $0.title == "Ausrüstung" }?.entries[0].name == "[Lynzblatt](masterrpg://table/Lynzblatt)")
         // An attribute is not looked up, even if a table has its name.
-        #expect(result.sections.first { $0.title == "Attribute" }?.entries[0].value == "5")
+        #expect(result.sections.first { $0.title == "Attribute" }?.entries[0].name == "KÖRPER")
+    }
+
+    @Test("The entry of a table is the key: it links with its own spelling, the value and the kind stay")
+    func entryLinks() async {
+        let talents = UUID()
+        let lookup = PhaseTableLookup(entries: [entry("Flink", in: talents, "Talente")])
+        let result = await CharacterSheetImport.result(
+            from: [pair("FLINK", "3", table: "TALENT"), pair("Zäh", "2", table: "TALENT")],
+            tableLookup: lookup
+        )
+        let entries = result.sections.first { $0.title == "Talente" }?.entries
+        #expect(entries?[0].name == "[Flink](masterrpg://table/\(talents)/Flink)")
+        #expect(entries?[0].value == "3")
+        #expect(entries?[0].kind == .number)
+        #expect(entries?[1].name == "Zäh")
+    }
+
+    @Test("Several tables with the entries: the reference Character's table wins")
+    func referenceTable() async {
+        let mine = UUID(), other = UUID()
+        let lookup = PhaseTableLookup(entries: [entry("Flink", in: mine, "Talente"), entry("Flink", in: other, "Talente")])
+        let template = CharacterTemplate(sections: [
+            CharacterTemplate.Section(title: "Talente", entries: [.init(name: "Zäh", kind: .text, supportsDice: false)], tableIds: [mine])
+        ])
+        let result = await CharacterSheetImport.result(from: [pair("Flink", "I", table: "TALENT")], template: template, tableLookup: lookup, tableChooser: { _ in
+            Issue.record("nothing to ask")
+            return nil
+        })
+        #expect(result.sections.first { $0.title == "Talente" }?.entries[0].name.contains("\(mine)") == true)
+    }
+
+    @Test("Several tables with the entries: the table with more of them wins, a tag or folder breaks the tie")
+    func coverageAndHints() async {
+        let group = CharacterSheetGroup(kind: .talents, title: "Talente", pairs: [])
+        let big = UUID(), small = UUID()
+        let outcome = CharacterSheetTableChoosing.resolve(
+            candidates: [.init(id: big, name: "A", hints: [], count: 3), .init(id: small, name: "B", hints: [], count: 1)],
+            group: group, referenceTableIds: []
+        )
+        #expect(outcome == .table(big))
+
+        let plain = UUID(), tagged = UUID()
+        let tie = CharacterSheetTableChoosing.resolve(
+            candidates: [.init(id: plain, name: "Liste", hints: ["Regeln"], count: 2), .init(id: tagged, name: "Liste", hints: ["Talente"], count: 2)],
+            group: group, referenceTableIds: []
+        )
+        #expect(tie == .table(tagged))
+        // English kind words and a short tag: `Art` is too short to count.
+        let folder = CharacterSheetTableChoosing.resolve(
+            candidates: [.init(id: plain, name: "Liste", hints: ["Art"], count: 2), .init(id: tagged, name: "Liste", hints: ["Talents"], count: 2)],
+            group: group, referenceTableIds: []
+        )
+        #expect(folder == .table(tagged))
+    }
+
+    @Test("Equal tables without a hint are asked: the answer links, no answer or no chooser links nothing ambiguous")
+    func asks() async {
+        let first = UUID(), second = UUID()
+        let lookup = PhaseTableLookup(entries: [entry("Flink", in: first, "Liste"), entry("Flink", in: second, "Liste")])
+        let pairs = [pair("Flink", "I", table: "TALENT")]
+        var asked: [CharacterTableChoice] = []
+
+        let answered = await CharacterSheetImport.result(from: pairs, tableLookup: lookup, tableChooser: { choice in
+            asked.append(choice)
+            return second
+        })
+        #expect(asked.count == 1)
+        #expect(asked.first?.groupTitle == "Talente")
+        #expect(asked.first?.candidates.count == 2)
+        #expect(answered.sections.first { $0.title == "Talente" }?.entries[0].name.contains("\(second)") == true)
+
+        let declined = await CharacterSheetImport.result(from: pairs, tableLookup: lookup, tableChooser: { _ in nil })
+        #expect(declined.sections.first { $0.title == "Talente" }?.entries[0].name == "Flink")
+
+        let withoutChooser = await CharacterSheetImport.result(from: pairs, tableLookup: lookup)
+        #expect(withoutChooser.sections.first { $0.title == "Talente" }?.entries[0].name == "Flink")
+    }
+
+    @Test("A name only one table has links without asking, also when the group's table is another")
+    func uniqueName() async {
+        let talents = UUID(), others = UUID()
+        let lookup = PhaseTableLookup(entries: [entry("Flink", in: talents, "Talente"), entry("Zäh", in: talents, "Talente"), entry("Rüstkunde", in: others, "Sonstiges")])
+        let result = await CharacterSheetImport.result(
+            from: [pair("Flink", "I", table: "TALENT"), pair("Zäh", "I", table: "TALENT"), pair("Rüstkunde", "I", table: "TALENT")],
+            tableLookup: lookup, tableChooser: { _ in
+                Issue.record("nothing to ask")
+                return nil
+            }
+        )
+        let entries = result.sections.first { $0.title == "Talente" }?.entries
+        #expect(entries?.allSatisfy { $0.name.hasPrefix("[") } == true)
     }
 
     @Test("A dice formula in a value gets a dice item, the same formula the same one")
@@ -277,7 +385,7 @@ struct CharacterSheetReferenceTests {
     func keysWithout() async throws {
         let pairs = try await CharacterSheetGeometryReader.pairs(of: try sheet()).pairs
         let labels = pairs.map(\.label)
-        #expect(labels.contains("VOLK") && labels.contains("KLASSE"))
+        #expect(labels.contains("Volk") && labels.contains("Klasse"))
         #expect(!labels.contains("Mana"))
     }
 
@@ -286,7 +394,7 @@ struct CharacterSheetReferenceTests {
         let pairs = try await CharacterSheetGeometryReader.pairs(of: try sheet(), knownLabels: ["Mana", "Erfahrung"]).pairs
         #expect(pairs.contains { $0.label == "Mana" && $0.value == "12" })
         #expect(pairs.contains { $0.label == "Erfahrung" && $0.value == "340" })
-        #expect(pairs.contains { $0.label == "VOLK" && $0.value == "Elf" })
+        #expect(pairs.contains { $0.label == "Volk" && $0.value == "Elf" })
     }
 
     // Phase 2: groups

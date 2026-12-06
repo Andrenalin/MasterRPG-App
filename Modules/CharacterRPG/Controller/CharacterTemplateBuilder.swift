@@ -41,6 +41,7 @@ enum CharacterTemplateBuilder {
 
         @MainActor mutating func add(model: ValueModel, sectionId: UUID, title: String, depth: Int) {
             var entries: [CharacterTemplate.Entry] = []
+            var tableIds: [UUID] = []
             var children: [(title: String, group: ValueModel)] = []
             for entry in model.entries where !entry.isGroupHidden {
                 if let groupId = entry.valueId {
@@ -58,18 +59,42 @@ enum CharacterTemplateBuilder {
                     continue
                 }
                 entryCount += 1
+                for link in LinkReplaceController.links(for: entry.name + " " + entry.value) where link.module == .table && !tableIds.contains(link.itemId) {
+                    tableIds.append(link.itemId)
+                }
                 entries.append(CharacterTemplate.Entry(
                     name: name,
                     kind: Self.kind(of: entry.type),
                     supportsDice: entry.supportsDice && entry.diceId != nil,
-                    example: CharacterTemplate.example(from: entry.value)
+                    example: CharacterTemplate.example(from: entry.value),
+                    formula: formula(of: entry)
                 ))
             }
-            sections.append(CharacterTemplate.Section(id: sectionId, title: title, entries: entries))
+            sections.append(CharacterTemplate.Section(id: sectionId, title: title, entries: entries, tableIds: tableIds))
             for child in children {
                 let childId = UUID()
                 add(model: child.group, sectionId: childId, title: child.title, depth: depth + 1)
             }
+        }
+
+        /// The value link of a number: its value with `{0}`, `{1}` … for the links to other entries,
+        /// and those entries' names. `nil` for a plain number and for a link that does not lead to an
+        /// entry the reference has.
+        @MainActor func formula(of entry: ValueEntryModel) -> CharacterTemplate.Formula? {
+            guard entry.canCalculate else { return nil }
+            let links = LinkReplaceController.links(for: entry.value)
+            guard !links.isEmpty else { return nil }
+            var text = entry.value
+            var names: [String] = []
+            for link in links {
+                guard link.module == .value, let entryId = link.entryId,
+                      let target = resolve(link.itemId),
+                      let referenced = target.entries.first(where: { $0.id == entryId }),
+                      let range = text.range(of: link.originalMarkDown) else { return nil }
+                text.replaceSubrange(range, with: "{\(names.count)}")
+                names.append(referenced.name.withoutLink())
+            }
+            return CharacterTemplate.Formula(text: text, referenceNames: names)
         }
 
         static func kind(of type: ValueEntryModel.ValueType) -> CharacterTemplate.ValueKind {
