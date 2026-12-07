@@ -5,3 +5,11 @@ Resources/RPGResourcesDebug/Resources/CharacterSheets/*.jpeg filter=lfs diff=lfs
 Resources/RPGResourcesDebug/Resources/CharacterSheets/*.png filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/CharacterSheets/*.heic filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/AbenteuerPDFextractor/*.gmz filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/TablePDFExtractor/* filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/TestPdfs/*.pdf filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/*-TestData.gmz filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/ds4.zip filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/PdfExample.pdf filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/AudioExample.mp3 filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/AnimatedBattleMap.mp4 filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/SpaceExample.usdz filter=lfs diff=lfs merge=lfs -text
