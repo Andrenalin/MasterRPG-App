@@ -39,6 +39,16 @@ extension CacheController: ImageCacheControllable {
     private static func decodedImage(for fileUrl: FileUrl, fileUrlDataController: FileUrlDataController) async -> AKImage? {
         // A video photo is represented by its poster frame everywhere an image is needed.
         if fileUrl.mediaKind == .video {
+            // AVFoundation reads the file in place and has no byte-reading fallback like
+            // `resolvedImage`: an evicted iCloud placeholder (a Mac after a restart) yielded no
+            // poster, so the game board stayed empty until something else downloaded the file.
+            // The caller already decided this load may download.
+            if await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
+                guard await fileUrlDataController.waitUntilDownloaded(fileUrl) else {
+                    Logger.cacheController.warning("Video \(fileUrl.fileId, privacy: .public) is not downloaded")
+                    return nil
+                }
+            }
             return await fileUrlDataController.videoPoster(
                 for: fileUrl,
                 maxPixelSize: PhotoVideoPoster.maximumPixelSize

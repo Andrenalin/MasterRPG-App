@@ -22,7 +22,11 @@ struct PinCutoutKey: Hashable, Sendable {
 
     var fileName: String {
         let file = fileId?.uuidString ?? "nofile"
-        let hash = contentHash.map { String($0.prefix(16)) } ?? "nohash"
+        // The content hash is base64: a "/" in it made the name a subdirectory path, so the
+        // cutout was never written to disk and was regenerated on every launch.
+        let hash = contentHash.map {
+            String($0.prefix(16)).replacing("/", with: "_").replacing("+", with: "-")
+        } ?? "nohash"
         return "\(photoId.uuidString)-\(file)-\(hash)-r\(revision).png"
     }
 }

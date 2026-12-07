@@ -68,6 +68,9 @@ struct GameLimitsRelationshipTests {
         // The largest Journal package is capped at the long load deadline.
         #expect(limits.journalAddTimeout(forByteCount: GameLimits.maximumMessageBytes) == limits.journalAddMaximumTimeout)
         #expect(limits.journalAddMaximumTimeout == RPGSharePlayController.journalAttachmentLoadDeadline(for: .audio))
+        // A map or photo may carry a video photo: the receiver waits as long as the sender does.
+        #expect(limits.journalAddMaximumTimeout == RPGSharePlayController.journalAttachmentLoadDeadline(for: .map))
+        #expect(limits.journalAddMaximumTimeout == RPGSharePlayController.journalAttachmentLoadDeadline(for: .photo))
     }
 
     @Test("A package Messenger cannot carry always waits for its Journal add")

@@ -27,6 +27,10 @@ final class Board {
     /// turns and resizes with it. Disabled while the map shows a still photo.
     private let overlayPlane: ModelEntity
     private var videoPlayer: MapAnimatedVideoPlayer?
+    /// The material of `videoPlayer`, kept across renders: every fog or room change renders the
+    /// board again, and a new `VideoMaterial` per render opened a new video receiver each time
+    /// (a burst of "Failed to sample image from video receiver" while the old one went away).
+    private var videoMaterial: VideoMaterial?
 
     init() {
         let boardEntity = Entity()
@@ -200,7 +204,11 @@ final class Board {
             // A positive angle turns the photo clockwise seen from above; a right-handed turn
             // about +Y is counterclockwise there.
             videoPlane.orientation = simd_quatf(angle: -Float(degrees * .pi / 180), axis: SIMD3<Float>(0, 1, 0))
-            videoPlane.model?.materials = [VideoMaterial(avPlayer: player.player)]
+            // The player object lives as long as the board's `videoPlayer` (`replace(with:)` keeps
+            // it), so one material serves every render.
+            let material = videoMaterial ?? VideoMaterial(avPlayer: player.player)
+            videoMaterial = material
+            videoPlane.model?.materials = [material]
             videoPlane.isEnabled = true
         } else {
             videoPlane.isEnabled = false

@@ -29,6 +29,13 @@ struct PinCutoutTests {
         #expect(base.fileName.hasSuffix(".png"))
     }
 
+    @Test("The cache file name is one path component even for a base64 content hash")
+    func fileNameHasNoPathSeparator() {
+        let key = PinCutoutKey(photoId: UUID(), fileId: UUID(), contentHash: "4fIhnx/ItA6hOAaPsHvW7nj8dM6fZ8vbCK9QCQ6GTGw=")
+        #expect(!key.fileName.contains("/"))
+        #expect(key.fileName.hasSuffix(".png"))
+    }
+
     @Test("Coverage counts the non-background pixels of an instance-label buffer")
     func coverageOfLabelBuffer() throws {
         var buffer: CVPixelBuffer?
