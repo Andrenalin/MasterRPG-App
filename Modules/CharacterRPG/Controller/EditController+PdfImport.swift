@@ -21,12 +21,14 @@ extension EditController {
     /// - Parameters:
     ///   - name: the Character's name, the PDF's name.
     ///   - portraitData: the image the PDF module found; `nil` for none.
+    ///   - description: the Character's description (the text of a stat block that no entry took).
     /// - Returns: the new Character's id.
     @MainActor
     func saveImportedCharacter(
         result: CharacterImportResult,
         name: String,
-        portraitData: Data?
+        portraitData: Data?,
+        description: String = ""
     ) async -> UUID {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let photoId = await portraitData.asyncFlatMap { await addPortraitPhoto(data: $0, name: name) }
@@ -35,6 +37,7 @@ extension EditController {
         let character = ValueModel(
             id: UUID(),
             name: name,
+            description: description,
             category: .item,
             photoId: photoId,
             photos: photoId.map { [$0] } ?? []

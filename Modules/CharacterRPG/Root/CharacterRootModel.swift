@@ -352,6 +352,50 @@ extension CharacterRootModel {
         )
     }
 }
+
+// MARK: - Stat blocks of an adventure
+
+/// A creature or person of an adventure, read from its stat block, to be saved as a Character.
+public struct CharacterFromStatBlock: Sendable {
+    public init(key: Int, name: String, description: String, result: CharacterImportResult, portraitData: Data?) {
+        self.key = key
+        self.name = name
+        self.description = description
+        self.result = result
+        self.portraitData = portraitData
+    }
+
+    /// Tells the caller which Character is meant (the index of the stat block).
+    public let key: Int
+    public let name: String
+    public let description: String
+    public let result: CharacterImportResult
+    public let portraitData: Data?
+}
+
+extension CharacterRootModel {
+    /// Saves the creatures and persons of an adventure as Characters, in the library also during a game: their entries are the
+    /// values of the stat block, their description the text no entry took, their portrait the picture of the PDF. Several
+    /// Characters go into a folder named `folderName` (the PDF). Nothing is saved before this call.
+    /// - Returns: the id of each Character, by the `key` of its block.
+    @MainActor
+    public func importStatBlocks(_ blocks: [CharacterFromStatBlock], folderName: String) async -> [Int: UUID] {
+        guard !blocks.isEmpty else { return [:] }
+        var folderId: UUID?
+        if blocks.count > 1 {
+            let folder = ValueModel(id: UUID(), name: folderName.trimmingCharacters(in: .whitespacesAndNewlines), category: .folder)
+            itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
+            folderId = folder.id
+        }
+        var ids: [Int: UUID] = [:]
+        for block in blocks {
+            let id = await editController.saveImportedCharacter(result: block.result, name: block.name, portraitData: block.portraitData, description: block.description)
+            if let folderId { editController.addItem(itemId: id, parentId: folderId) }
+            ids[block.key] = id
+        }
+        return ids
+    }
+}
 #endif
 
 extension CharacterRootModel {

@@ -10,8 +10,12 @@ import UniformTypeIdentifiers
 
 @testable import AdventureRPG
 @testable import GeneratorRPG
+import PDFKit
 import PdfRPG
+import RPGResourcesDebug
 import PhotoRPG
+import TableRPG
+@testable import CharacterRPG
 
 /// "New Adventure from PDF": the model's choices and errors, and the Adventure that is saved.
 @MainActor
@@ -310,6 +314,132 @@ struct AdventurePdfImportTests {
         #expect(saved.entries[0].content == "Eine große Halle.\n\n\(hall) · \(hall2)")
         // The creature and the map are photos, but the Adventure does not link them.
         #expect(saved.entries[1].content == "Dunkel.")
+    }
+
+    @Test("The tables the table reader found become Tables, and the entry of their section links to them")
+    func saveTables() async throws {
+        let root = try await MockRoot.importTestData()
+        let sections = [
+            Self.section("Die Halle", "Eine große Halle.", page: 3),
+            Self.section("Zufallsbegegnungen", "1-10: Wölfe\n\n11-20: Bären", page: 4),
+        ]
+        let table = PdfExtractedTable(
+            name: "Zufallsbegegnungen am Turm", detail: "", die: "W20",
+            rows: [PdfTableRow(key: "1-10", content: "Wölfe", rolls: 1...10), PdfTableRow(key: "11-20", content: "Bären", rolls: 11...20)],
+            page: 4, issues: []
+        )
+        let list = PdfExtractedList(name: "Hellebardenliste", entries: [PdfListEntry(name: "Axt", content: "6GM"), PdfListEntry(name: "Dolch", content: "2GM")], page: 3)
+        let content = PdfAdventureContent(
+            name: "Der Turm",
+            text: AdventureText(sections: sections, report: Self.report()),
+            tables: PdfTableContent(name: "Der Turm", tables: [table], lists: [list])
+        )
+
+        let id = await root.saveImportedAdventure(content)
+
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let tableController = root.tableRoot.itemControllable
+        let tables = tableController.itemDataModel.items.compactMap { tableController.itemSync(for: $0) as? TableModel }.filter { $0.category != .folder }
+        let encounters = try #require(tables.first { $0.name == "Zufallsbegegnungen am Turm" })
+        let weapons = try #require(tables.first { $0.name == "Hellebardenliste" })
+        #expect(encounters.tableType == .dice)
+        #expect(encounters.entries.map(\.name) == ["1-10", "11-20"])
+        #expect(weapons.tableType == .list)
+        // The text of the section stays; its entry ends with the link to the table on its page.
+        let encountersLink = LinkBuilder.markdown(name: "Zufallsbegegnungen am Turm", module: .table, itemId: encounters.id)
+        let weaponsLink = LinkBuilder.markdown(name: "Hellebardenliste", module: .table, itemId: weapons.id)
+        #expect(saved.entries[1].content == "1-10: Wölfe\n\n11-20: Bären\n\n\(encountersLink)")
+        #expect(saved.entries[0].content == "Eine große Halle.\n\n\(weaponsLink)")
+    }
+
+    static let wolfStats = "KÖR: 5 AGI: 7 GEI: 2 ST: 1 BE: 0 VE: 6\n\nBewaffnung Panzerung Biss (WB+1) Fell (PA+1)\n\nTalente: Witterung I\n\nBeute: BW: 1A:5 GH: 6 GK: no EP: 78"
+
+    @Test("A stat block becomes a Character with its values, its picture is the portrait, and the entry of its section links to it")
+    func saveCharacters() async throws {
+        let root = try await MockRoot.importTestData()
+        // The first paragraph is the story, then the stat block.
+        let text = AdventureText(sections: [Self.section("Der Wolf", "Ein grauer Wolf lauert.\n\n" + Self.wolfStats, page: 7)], report: Self.report())
+        let classification = text.classified()
+        let segment = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let content = PdfAdventureContent(
+            name: "Der Turm",
+            text: text,
+            pictures: [Self.picture("Der Turm – Wolf", section: 0, use: .character(segment: segment), data: try Self.jpegData())]
+        )
+        let photosBefore = root.photoRoot.itemControllable.itemDataModel.items.count
+
+        let id = await root.saveImportedAdventure(content)
+
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let controller = root.characterRoot.itemControllable
+        let characters = controller.itemDataModel.items.compactMap { controller.itemSync(for: $0) as? ValueModel }
+        let wolf = try #require(characters.first { $0.name == "Der Wolf" })
+        let entries = Dictionary(uniqueKeysWithValues: wolf.entries.map { ($0.name, $0.value) })
+        #expect(entries["KÖR"] == "5")
+        #expect(entries["ST"] == "1")
+        #expect(entries["EP"] == "78")
+        #expect(entries["Talente"] == "Witterung I")
+        #expect(entries["Beute"] == "BW: 1A:5")
+        // The picture is the portrait of the Character; it makes one Photo, not two.
+        #expect(wolf.photoId != nil)
+        #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 1)
+        let link = LinkBuilder.markdown(name: "Der Wolf", module: .value, itemId: wolf.id)
+        #expect(saved.entries[0].content.hasSuffix(link))
+    }
+
+    /// What `PdfRootModel.adventureContent` hands over for the rule book: its text and the tables of its table sections.
+    nonisolated static func ruleBookContent() async throws -> PdfAdventureContent {
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
+        let text = try await AdventurePdfText.read(document, readsImageText: false)
+        let classification = text.classified()
+        let found = try await TablePdfImport.readAll(document, pageNumbers: classification.pages(of: .table, in: text), adventureText: text, readsImageText: false)
+        return PdfAdventureContent(name: "Dungeonslayers 4", text: text, tables: PdfTableContent(name: "Dungeonslayers 4", tables: found.dice, lists: found.lists))
+    }
+
+    /// The whole adventure run on the bestiary of the rule book (pages 114-135): the text reader, the table reader and the save,
+    /// as `PdfRootModel.adventureContent` and `saveImportedAdventure` do them. The monsters are Characters, not Tables.
+    @Test("The adventure run on the rule book creates the monsters as Characters and makes no Table of them")
+    func ruleBookMonsters() async throws {
+        let content = try await Self.ruleBookContent()
+        let root = try await MockRoot.importTestData()
+        let charactersBefore = Set(root.characterRoot.itemControllable.itemDataModel.items)
+        let tablesBefore = Set(root.tableRoot.itemControllable.itemDataModel.items)
+
+        let id = await root.saveImportedAdventure(content)
+
+        let characterController = root.characterRoot.itemControllable
+        let created = characterController.itemDataModel.items.filter { !charactersBefore.contains($0) }.compactMap { characterController.itemSync(for: $0) as? ValueModel }
+        let monsters = created.filter { $0.category != .folder }
+        #expect(monsters.count >= 70, "\(monsters.count) Characters")
+        let goblin = try #require(monsters.first { $0.name == "Goblin" })
+        let values = Dictionary(goblin.entries.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
+        #expect(values["KÖR"] == "5")
+        #expect(values["EP"] == "42")
+        // They are in one folder named like the PDF.
+        let folder = try #require(created.first { $0.category == .folder })
+        #expect(folder.name == "Dungeonslayers 4")
+        #expect(goblin.parentId == folder.id)
+
+        // No Table holds a stat block.
+        let tableController = root.tableRoot.itemControllable
+        let tables = tableController.itemDataModel.items.filter { !tablesBefore.contains($0) }.compactMap { tableController.itemSync(for: $0) as? TableModel }
+        for table in tables {
+            #expect(!table.entries.contains { ($0.content + " " + $0.name).contains("KÖR:") }, "\(table.name) holds a stat block")
+        }
+
+        // The entry of the section of the Goblin links to its Character.
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let link = LinkBuilder.markdown(name: "Goblin", module: .value, itemId: goblin.id)
+        #expect(saved.entries.contains { $0.content.contains(link) })
+    }
+
+    @Test("An Adventure without tables makes no Table")
+    func saveWithoutTables() async throws {
+        let root = try await MockRoot.importTestData()
+        let before = root.tableRoot.itemControllable.itemDataModel.items.count
+        _ = await root.saveImportedAdventure(Self.content())
+        #expect(root.tableRoot.itemControllable.itemDataModel.items.count == before)
     }
 
     @Test("A section with no text gets only the line of links")

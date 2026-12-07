@@ -51,6 +51,7 @@ final class AdventurePdfImportModel {
         case .readingImageText: String(localized: "Recognizing text in pictures", bundle: .module)
         case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
         case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
+        case .readingTables: String(localized: "Reading the tables", bundle: .module)
         case .savingPictures:
             (progress?.total ?? 0) > 0
                 ? String(localized: "Saving the pictures", bundle: .module)
@@ -65,7 +66,7 @@ final class AdventurePdfImportModel {
     var detail: String? {
         guard let progress, progress.total > 0 else { return nil }
         switch progress.step {
-        case .readingText, .readingImageText, .findingPictures:
+        case .readingText, .readingImageText, .findingPictures, .readingTables:
             return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
         case .extractingPictures, .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)

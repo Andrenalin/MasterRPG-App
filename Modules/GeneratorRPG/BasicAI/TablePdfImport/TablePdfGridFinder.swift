@@ -416,6 +416,13 @@ enum TablePdfGridFinder {
         } ?? []
     }
 
+    /// The text of a paragraph that goes on over the table ("können, wird mit einem W20 gewürfelt."), not a title: it
+    /// starts in lower case, or ends like a sentence.
+    static func isSentenceEnd(_ text: String) -> Bool {
+        guard let first = text.first(where: \.isLetter), let last = text.last else { return false }
+        return first.isLowercase || ".,;".contains(last)
+    }
+
     /// The die, the header of the results and the title above the first roll, and the words they are made of.
     private static func header(above column: Column, words: [TablePdfWord], keyRects: Set<CGRect>, rightLimit: CGFloat, pitch: CGFloat) -> (die: String?, header: String?, title: String?, used: Set<CGRect>) {
         let none: (String?, String?, String?, Set<CGRect>) = (nil, nil, nil, [])
@@ -445,8 +452,9 @@ enum TablePdfGridFinder {
             // Only the nearest row over the header can be its title.
             let isDisplay = band.contains { $0.size > bodySize * 1.1 }
             let startsWithKey = band.first.map { TablePdfRollKey.range(of: $0.text) != nil } ?? false
-            if line.midY - first.midY <= first.height * 2.2, isDisplay, !startsWithKey, band.count <= 12 {
-                title = band.map(\.text).joined(separator: " ")
+            let text = band.map(\.text).joined(separator: " ")
+            if line.midY - first.midY <= first.height * 2.2, isDisplay, !startsWithKey, band.count <= 12, !isSentenceEnd(text) {
+                title = text
                 used.formUnion(band.map(\.rect))
             }
             break

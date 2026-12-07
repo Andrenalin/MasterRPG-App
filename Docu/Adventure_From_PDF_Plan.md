@@ -170,7 +170,26 @@ and decoration cut into distinct slices stay in (the user chose "all pictures wi
 than 150 pictures loses the later ones; JPEG 2000 and masked images are redrawn from the page, so a
 neighbour's text can show if it lies on top.
 
-## Phase 4 — items and links (open)
+## Phase 4 — items and links (tables done, rest open)
+
+**Tables (done):** the pages of the sections that phase 2 labelled as tables go to the table reader
+(`TablePdfImport.readAll(_:pageNumbers:adventureText:)`, see `Table_From_PDF.md`), with the adventure text so that map
+keys and stat blocks stay out. The dice tables and lists it finds are saved like "New Table from PDF" does (folder named
+like the PDF, Dice items found or made), and the entry of the section they stand in ends with a line of links to them
+(after the picture links). The text of the section stays. A table that is not in a labelled section is not made; the
+progress has its own step "Reading the tables".
+
+**Characters (done, short version):** each `character` segment of phase 2 (a stat block) is read by
+`AdventureStatBlockReader` into a Character. This is the small version of "New Character from PDF" for the stat blocks of
+monsters and persons: a label starts an entry and its value runs to the next label (`KÖR: 8` is a number entry, `Talente:
+Parade I` a text entry, `Bewaffnung Panzerung …` one entry "Bewaffnung / Panzerung", `Beute: BW: 1A:5` text; a short label
+such as EP takes one value). A line "Name: text" after the numbers is an ability entry. Text no label took (a description)
+becomes the Character's description; a label named twice (two creatures cut together by the columns) keeps its first value
+and the rest goes to the description. The name is the title of the section (small capitals written as a name), else
+"Creature on page N". The picture with use `.character(segment:)` is the portrait (no separate Photo). Several Characters
+go in a folder named like the PDF (`CharacterRootModel.importStatBlocks`); the entry of the section links to its Character
+(module `value`). Measured: Barcamar 32 stat blocks, Sternenmeer 16. Full character sheets inside an adventure (pre-generated
+heroes with a sheet page) still go through "New Character from PDF" only. Maps and dice formulas are still open.
 
 The labelled text becomes Characters (stat block → sheet, portrait = the picture with use `.character`), Tables
 (rows → table entries), Maps (key → places, the picture with use `.map`), dice formulas in the text → Dice, links

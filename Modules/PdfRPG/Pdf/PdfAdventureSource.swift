@@ -10,10 +10,11 @@ import PDFKit
 /// What the PDF module hands over for "New Adventure from PDF": the name of the PDF and its text
 /// as titles and content, with the report on how far the text can be trusted, and its pictures.
 public struct PdfAdventureContent: Sendable {
-    public init(name: String, text: AdventureText, pictures: [AdventurePicture] = []) {
+    public init(name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil) {
         self.name = name
         self.text = text
         self.pictures = pictures
+        self.tables = tables ?? PdfTableContent(name: name, tables: [])
     }
 
     public let name: String
@@ -21,6 +22,9 @@ public struct PdfAdventureContent: Sendable {
     /// The pictures of the PDF, named after the PDF, in reading order. Each says which section it
     /// sits in and whether it belongs to the story, to a creature or to a map.
     public let pictures: [AdventurePicture]
+    /// The dice tables and lists on the pages whose text is labelled as a table. The table reader read them from where the
+    /// words stand; the text of the section stays as it is.
+    public let tables: PdfTableContent
 }
 
 public extension PdfRootModel {
@@ -33,8 +37,29 @@ public extension PdfRootModel {
         }
         let name = itemController.nameSync(itemId: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
-        let pictures = try await AdventurePdfPictures.read(document, text: text, classification: text.classified(), progress: progress)
-        return PdfAdventureContent(name: name, text: text, pictures: AdventurePdfPictures.named(pictures, pdfName: name))
+        let classification = text.classified()
+        let pictures = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
+        let tables = try await tableContent(name: name, document: document, text: text, classification: classification, progress: progress)
+        return PdfAdventureContent(name: name, text: text, pictures: AdventurePdfPictures.named(pictures, pdfName: name), tables: tables)
+    }
+
+    /// The sections the text reader labelled as tables go to the table reader: it reads the dice tables and lists on their
+    /// pages. A reader that fails leaves the Adventure without tables, not without text.
+    private func tableContent(
+        name: String, document: sending PDFDocument, text: AdventureText, classification: AdventureClassification, progress: AdventurePdfProgressHandler?
+    ) async throws -> PdfTableContent {
+        let pages = classification.pages(of: .table, in: text)
+        guard !pages.isEmpty else { return PdfTableContent(name: name, tables: []) }
+        do {
+            let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
+                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total))
+            }
+            return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return PdfTableContent(name: name, tables: [])
+        }
     }
 }
 

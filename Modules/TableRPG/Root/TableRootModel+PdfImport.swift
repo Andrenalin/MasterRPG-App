@@ -23,16 +23,18 @@ extension TableRootModel {
     }
 
     /// Saves the tables a PDF was read into, in the library also during a game. The tables go into a folder
-    /// named like the PDF (a lone table is not put in a folder). Each is a dice table: the entries are named
-    /// by their rolls (`7`, `2-3`) and use a Dice item of the table's die, found by its notation or made.
+    /// named like the PDF (a lone table is not put in a folder). A dice table has entries named by their rolls
+    /// (`7`, `2-3`) and uses a Dice item of the table's die, found by its notation or made. A list has an entry
+    /// for each name and its text, in the order of the PDF.
     /// Nothing is saved before this call, so a cancelled import leaves nothing behind.
     @MainActor
     func saveImportedTables(_ content: PdfTableContent) async -> TablePdfImportOutcome? {
-        guard !content.tables.isEmpty else { return nil }
+        guard !content.isEmpty else { return nil }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         var diceIds: [String: UUID] = [:]
         var models: [TableModel] = []
+        var imported: [TablePdfImportedTable] = []
         var names = Set<String>()
         for table in content.tables {
             let name = Self.uniqueName(table.name.isEmpty ? Self.fallbackName(page: table.page) : table.name, in: &names)
@@ -46,6 +48,20 @@ extension TableRootModel {
                 diceId: diceId,
                 entries: entries
             ))
+            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: table.page))
+        }
+
+        for list in content.lists {
+            let name = Self.uniqueName(list.name.isEmpty ? Self.fallbackName(listOnPage: list.page) : list.name, in: &names)
+            let entries = list.entries.map { TableEntryModel(id: UUID(), name: $0.name, content: $0.content) }
+            models.append(TableModel(
+                id: UUID(),
+                name: name,
+                description: Self.description(of: list, pdfName: pdfName),
+                tableType: .list,
+                entries: entries
+            ))
+            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: list.page))
         }
 
         var folder: TableModel?
@@ -69,8 +85,17 @@ extension TableRootModel {
             firstTableId: first.id,
             folderName: folder?.name ?? first.name,
             tableCount: models.count,
-            hasWarnings: content.tables.contains { !$0.isClean }
+            hasWarnings: content.tables.contains { !$0.isClean } || content.lists.contains { !$0.isClean },
+            tables: imported
         )
+    }
+
+    /// The tables of a PDF that another import read (the sections of an Adventure that are tables), saved like "New Table
+    /// from PDF" does: in a folder named like the PDF, dice tables with a Dice item. Gives each table with its page, so the
+    /// caller can link it.
+    @MainActor
+    public func importPdfTables(_ content: PdfTableContent) async -> [TablePdfImportedTable] {
+        await saveImportedTables(content)?.tables ?? []
     }
 
     /// The Dice item of `die` (`W20`, `5W20`): one with that notation, or a new one. `nil` when the die is unknown.
@@ -101,6 +126,11 @@ extension TableRootModel {
         String(localized: "Table on page \(page)", bundle: .module)
     }
 
+    /// A list of the PDF without a name is named after its page.
+    private static func fallbackName(listOnPage page: Int) -> String {
+        String(localized: "List on page \(page)", bundle: .module)
+    }
+
     /// `name`, or `name 2`, `name 3` when a table of this import already has it.
     static func uniqueName(_ name: String, in used: inout Set<String>) -> String {
         var candidate = name
@@ -120,6 +150,24 @@ extension TableRootModel {
             ? String(localized: "From page \(table.page) of a PDF.", bundle: .module)
             : String(localized: "From page \(table.page) of \(pdfName).", bundle: .module))
         lines += table.issues.compactMap(Self.text(of:))
+        return lines.joined(separator: "\n")
+    }
+
+    /// What the list is, where it comes from, and what to check.
+    static func description(of list: PdfExtractedList, pdfName: String) -> String {
+        var lines: [String] = []
+        if !list.note.isEmpty { lines.append(list.note) }
+        lines.append(pdfName.isEmpty
+            ? String(localized: "From page \(list.page) of a PDF.", bundle: .module)
+            : String(localized: "From page \(list.page) of \(pdfName).", bundle: .module))
+        lines += list.issues.map { issue in
+            switch issue {
+            case let .emptyContent(name):
+                String(localized: "Check the list: the entry \(name) has no text.", bundle: .module)
+            case let .duplicateName(name):
+                String(localized: "Check the list: the name \(name) is used twice.", bundle: .module)
+            }
+        }
         return lines.joined(separator: "\n")
     }
 

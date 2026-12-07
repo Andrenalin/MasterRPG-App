@@ -8,14 +8,23 @@ import GeneratorRPG
 import Observation
 import PdfRPG
 
-/// What a saved import made: the folder with the tables and the first table, to go to.
+/// What a saved import made: the folder with the tables and lists and the first of them, to go to.
+/// A Table that "New Table from PDF" made, with the page of the PDF it was read from.
+public struct TablePdfImportedTable: Sendable, Equatable {
+    public var id: UUID
+    public var name: String
+    public var page: Int
+}
+
 struct TablePdfImportOutcome: Equatable {
     var folderId: UUID?
     var firstTableId: UUID
     var folderName: String
     var tableCount: Int
-    /// A table was read with something doubtful (missing rolls, an unclear die).
+    /// A table or list was read with something doubtful (missing rolls, an unclear die, an entry without text).
     var hasWarnings: Bool
+    /// Every table that was made, dice tables first, then lists.
+    var tables: [TablePdfImportedTable] = []
 }
 
 /// The steps of "New Table from PDF". The default steps use the real modules (see
@@ -121,7 +130,7 @@ final class TablePdfImportModel {
             }
             let content = try await steps.read(pdfId, tell)
             try Task.checkCancellation()
-            guard !content.tables.isEmpty else { throw ImportError.noTables }
+            guard !content.isEmpty else { throw ImportError.noTables }
             guard let outcome = await steps.save(content) else { throw ImportError.notSaved }
             phase = .finished(outcome)
         } catch is CancellationError {
@@ -139,7 +148,7 @@ final class TablePdfImportModel {
         var errorDescription: String? {
             switch self {
             case .noTables:
-                String(localized: "No tables with dice rolls were found in the PDF.", bundle: .module)
+                String(localized: "No tables were found in the PDF.", bundle: .module)
             case .notSaved:
                 String(localized: "The tables could not be saved.", bundle: .module)
             }

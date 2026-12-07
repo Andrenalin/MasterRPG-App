@@ -58,7 +58,7 @@ enum AdventureStatBlockRules {
     }
 
     /// The label a token is, folded. "KÖR:5" and "KÖR:" are the label KÖR.
-    private static func label(of token: Substring) -> String? {
+    static func label(of token: Substring) -> String? {
         let hasColon = token.contains(":")
         let core = token.prefix { $0 != ":" }.trimmingCharacters(in: CharacterSet(charactersIn: "•·-–()*"))
         guard let first = core.first, first.isUppercase, core.count >= 2 else { return nil }
@@ -68,7 +68,7 @@ enum AdventureStatBlockRules {
         return nil
     }
 
-    private static func isValue(_ token: Substring) -> Bool {
+    static func isValue(_ token: Substring) -> Bool {
         token.wholeMatch(of: #/[+\-–]?\d+(?:[/.,]\d+)?%?|\d*[WwDd]\d+(?:[+\-]\d+)?|[-–—]/#) != nil
     }
 

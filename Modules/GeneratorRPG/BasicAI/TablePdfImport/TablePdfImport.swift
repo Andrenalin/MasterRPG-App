@@ -25,14 +25,17 @@ public typealias TablePdfProgressHandler = @MainActor @Sendable (TablePdfProgres
 
 import PDFKit
 
-/// "New Table from PDF": the dice tables of a PDF, read from where the words stand.
+/// "New Table from PDF": the dice tables and the lists of a PDF, read from where the words stand.
 ///
 /// 1. `TablePdfWordReader`: the words of each page with their places.
 /// 2. `TablePdfGridFinder`: finds the columns of rolls, the rows of each, the die and the header.
 ///    A page that has tables is read again with Vision for the cells the text layer lost.
-/// 3. `TablePdfValidator`: joins what a column or a page cut, orders the rows and checks them against the die.
+/// 3. `TablePdfRuledGridFinder` and `TablePdfEntryFinder`: the lists, ruled grids by their rules and named
+///    entries by their headings and bold lead-ins.
+/// 4. `TablePdfValidator` and `TablePdfListValidator`: join what a column or a page cut, order the rows of dice
+///    tables, check them against the die and the entries of lists.
 public enum TablePdfImport {
-    /// The tables of `document`, read off the caller's actor. `PDFDocument` is not `Sendable`; the reader only
+    /// The dice tables of `document`, read off the caller's actor. `PDFDocument` is not `Sendable`; the reader only
     /// reads it, and nothing changes the document while it runs.
     ///
     /// - Parameter readsImageText: reads a page that has tables again with Vision, for the words the text layer
@@ -41,39 +44,162 @@ public enum TablePdfImport {
     /// - Parameter progress: told after each page.
     @concurrent
     public static func read(_ document: PDFDocument, pages: ClosedRange<Int>? = nil, readsImageText: Bool = true, progress: TablePdfProgressHandler? = nil) async throws -> [PdfExtractedTable] {
-        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), pages: pages, readsImageText: readsImageText, progress: progress)
+        try await readAll(document, pages: pages, readsImageText: readsImageText, progress: progress).dice
+    }
+
+    /// The dice tables and the lists of `document`, read off the caller's actor. See `read`.
+    @concurrent
+    public static func readAll(_ document: PDFDocument, pages: ClosedRange<Int>? = nil, readsImageText: Bool = true, progress: TablePdfProgressHandler? = nil) async throws -> PdfExtractedTables {
+        try await readAll(PdfPageTextReader.ReadOnlyDocument(document: document), pages: pages, readsImageText: readsImageText, progress: progress)
+    }
+
+    /// The dice tables and the lists on the pages `pageNumbers` of `document` (the pages of an adventure that its text
+    /// reader labelled as tables), read off the caller's actor. `adventureText` is the text of the whole PDF as the
+    /// adventure reader gave it; it tells the keys of maps and the stat blocks, which are no tables. Without it the
+    /// text is read again.
+    @concurrent
+    public static func readAll(
+        _ document: PDFDocument, pageNumbers: Set<Int>, adventureText: AdventureText? = nil, readsImageText: Bool = true,
+        progress: TablePdfProgressHandler? = nil
+    ) async throws -> PdfExtractedTables {
+        let readOnly = PdfPageTextReader.ReadOnlyDocument(document: document)
+        let numbers = pageNumbers.filter { $0 >= 1 && $0 <= document.pageCount }.sorted()
+        return try await readAll(readOnly, numbers: numbers, adventureText: adventureText, readsImageText: readsImageText, progress: progress)
+    }
+
+    /// What one page gave.
+    private struct PageResult {
+        var dice: [TablePdfDraft]
+        var grids: [TablePdfListDraft]
+        var entryPage: TablePdfEntryPage
     }
 
     @concurrent
-    static func read(_ document: PdfPageTextReader.ReadOnlyDocument, pages: ClosedRange<Int>? = nil, readsImageText: Bool = true, progress: TablePdfProgressHandler? = nil) async throws -> [PdfExtractedTable] {
+    static func readAll(_ document: PdfPageTextReader.ReadOnlyDocument, pages: ClosedRange<Int>? = nil, readsImageText: Bool = true, progress: TablePdfProgressHandler? = nil) async throws -> PdfExtractedTables {
         let pageCount = document.document.pageCount
         let numbers = Array((pages?.clamped(to: 1...max(1, pageCount)) ?? 1...max(1, pageCount)))
             .filter { $0 <= pageCount }
+        return try await readAll(document, numbers: numbers, adventureText: nil, readsImageText: readsImageText, progress: progress)
+    }
+
+    @concurrent
+    private static func readAll(
+        _ document: PdfPageTextReader.ReadOnlyDocument, numbers: [Int], adventureText: AdventureText?, readsImageText: Bool,
+        progress: TablePdfProgressHandler?
+    ) async throws -> PdfExtractedTables {
         await progress?(TablePdfProgress(completed: 0, total: numbers.count))
-        var drafts: [TablePdfDraft] = []
+        var dice: [TablePdfDraft] = []
+        var grids: [TablePdfListDraft] = []
+        var entryPages: [TablePdfEntryPage] = []
         for (done, number) in numbers.enumerated() {
             try Task.checkCancellation()
             if let page = document.document.page(at: number - 1) {
-                drafts += try await self.drafts(of: page, number: number, readsImageText: readsImageText)
+                let result = try await self.result(of: page, number: number, readsImageText: readsImageText)
+                dice += result.dice
+                grids += result.grids
+                entryPages.append(result.entryPage)
             }
             await progress?(TablePdfProgress(completed: done + 1, total: numbers.count))
         }
-        return TablePdfValidator.tables(from: drafts)
+        try Task.checkCancellation()
+        var entries = TablePdfEntryFinder.drafts(on: entryPages)
+        if !grids.isEmpty || !entries.isEmpty {
+            // The adventure reader knows which text is the key of a map or the stat block of a creature: that is no list.
+            let places = try await labelledPlaces(in: document, upTo: numbers.max() ?? 0, text: adventureText)
+            if !places.isEmpty {
+                grids.removeAll { grid in places[grid.page, default: []].contains { isMostlyInside(grid.bounds, $0) } }
+                for index in entryPages.indices {
+                    entryPages[index].taken += places[entryPages[index].words.number, default: []]
+                }
+                entries = TablePdfEntryFinder.drafts(on: entryPages)
+            }
+        }
+        // In the order of the pages; a page's grids stand before the lists that start on it.
+        let drafts = (grids + entries).enumerated().sorted { ($0.element.page, $0.offset) < ($1.element.page, $1.offset) }.map(\.element)
+        return PdfExtractedTables(dice: TablePdfValidator.tables(from: dice), lists: TablePdfListValidator.lists(from: drafts))
     }
 
-    private static func drafts(of page: PDFPage, number: Int, readsImageText: Bool) async throws -> [TablePdfDraft] {
+    /// The places on each page of the text that the adventure reader (`AdventureText.classified()`) labels as the key of
+    /// a map or as a stat block. The rooms of a level are numbered and named like the entries of a list, but they belong to
+    /// the map, not to a table.
+    private static func labelledPlaces(in document: PdfPageTextReader.ReadOnlyDocument, upTo pageLimit: Int, text given: AdventureText?) async throws -> [Int: [CGRect]] {
+        let text: AdventureText
+        if let given {
+            text = given
+        } else {
+            do {
+                // The text layer is enough for the labels (a title that is a picture only cuts a map in two), and Vision on every page is slow.
+                text = try await AdventurePdfText.read(document, pageLimit: pageLimit, readsImageText: false)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Without the labels every list stays a candidate.
+                return [:]
+            }
+        }
+        var sections = Set<Int>()
+        let classification = text.classified()
+        for segment in classification.segments {
+            switch segment.kind {
+            case .character:
+                sections.formUnion(segment.sectionRange)
+            case .map:
+                // One title that sounds like a level ("Ebenentor", a spell) is no map: the rooms follow it.
+                if let index = segment.mapIndex, classification.maps[index].sectionIndices.count >= minimumMapSections {
+                    sections.formUnion(segment.sectionRange)
+                }
+            case .adventure, .table:
+                break
+            }
+        }
+        var places: [Int: [CGRect]] = [:]
+        for index in sections where text.sections.indices.contains(index) {
+            for region in text.sections[index].regions { places[region.page, default: []].append(region.bounds) }
+        }
+        // A page of the bestiary: the abilities all dragons share, a list of the kinds of creature, stand beside the stat
+        // blocks and are creatures' too, not tables.
+        var blocksOnPage: [Int: Int] = [:]
+        for segment in classification.segments where segment.kind == .character {
+            guard text.sections.indices.contains(segment.sectionRange.lowerBound) else { continue }
+            blocksOnPage[text.sections[segment.sectionRange.lowerBound].firstPage, default: 0] += 1
+        }
+        let everything = CGRect(x: -100_000, y: -100_000, width: 200_000, height: 200_000)
+        for (page, count) in blocksOnPage where count >= minimumBlocksForCreaturePage { places[page, default: []].append(everything) }
+        return places
+    }
+
+    /// A page with this many stat blocks is a page of creatures: it makes no list.
+    private static let minimumBlocksForCreaturePage = 2
+
+    /// A map is a level title and rooms after it: at least this many sections.
+    private static let minimumMapSections = 2
+
+    /// More than half of `bounds` is inside `place`.
+    private static func isMostlyInside(_ bounds: CGRect, _ place: CGRect) -> Bool {
+        let overlap = bounds.intersection(place)
+        guard !overlap.isNull else { return false }
+        return overlap.width * overlap.height > bounds.width * bounds.height / 2
+    }
+
+    private static func result(of page: PDFPage, number: Int, readsImageText: Bool) async throws -> PageResult {
         var words = TablePdfWordReader.words(of: page, number: number)
-        var drafts = TablePdfGridFinder.drafts(on: words)
-        guard readsImageText, !drafts.isEmpty else { return drafts }
+        var result = find(in: words)
+        guard readsImageText, !result.dice.isEmpty || result.grids.contains(where: \.isDamaged) else { return result }
         do {
             words = TablePdfWordReader.adding(try await TablePdfWordReader.recognizedLines(of: page), to: words)
-            drafts = TablePdfGridFinder.drafts(on: words)
+            result = find(in: words)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             // A page Vision cannot read keeps the words it has.
         }
-        return drafts
+        return result
+    }
+
+    private static func find(in words: TablePdfPageWords) -> PageResult {
+        let dice = TablePdfGridFinder.drafts(on: words)
+        let grids = TablePdfRuledGridFinder.drafts(on: words, excluding: dice.map(\.bounds))
+        return PageResult(dice: dice, grids: grids, entryPage: TablePdfEntryPage(words: words, taken: dice.map(\.bounds) + grids.map(\.bounds)))
     }
 }
 

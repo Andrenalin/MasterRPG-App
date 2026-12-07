@@ -143,9 +143,9 @@ struct TablePdfImportTests {
     // MARK: - Save
 
     private func root() async -> TableRootModel {
-        let diceRoot = await DiceRootModel.testRoot()
-        let pdfRoot = await PdfRootModel.testRoot()
-        let root = await TableRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot)
+        let diceRoot = DiceRootModel.testRoot()
+        let pdfRoot = PdfRootModel.testRoot()
+        let root = TableRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot)
         await root.itemController.resetData()
         await root.diceRoot.itemControllable.resetData()
         return root
@@ -228,6 +228,85 @@ struct TablePdfImportTests {
         #expect(names.contains("Zauber"))
         #expect(names.contains("Zauber 2"))
         #expect(names.contains { $0.contains("7") })
+    }
+
+    private func list(_ name: String, page: Int = 1, note: String = "", entries: [(String, String)]? = nil, issues: [PdfListIssue] = []) -> PdfExtractedList {
+        let entries = entries ?? [("Axt", "WB: +1, Preis: 6GM"), ("Dolch", "WB: +0, Preis: 2GM")]
+        return PdfExtractedList(name: name, note: note, entries: entries.map { PdfListEntry(name: $0.0, content: $0.1) }, page: page, issues: issues)
+    }
+
+    @Test("A list is saved as a list table with an entry for each name and its text, in the order of the PDF")
+    func savesList() async throws {
+        let root = await root()
+        let content = PdfTableContent(name: "Regelwerk", tables: [], lists: [list("Waffen", page: 90, note: "*: zerbricht leicht", entries: [("Dolch", "Preis: 2GM"), ("Axt", "Preis: 6GM")])])
+
+        let outcome = try #require(await root.saveImportedTables(content))
+
+        #expect(outcome.folderId == nil)
+        #expect(outcome.tableCount == 1)
+        let table = try #require(root.itemController.itemSync(for: outcome.firstTableId))
+        #expect(table.name == "Waffen")
+        #expect(table.tableType == .list)
+        #expect(table.diceId == nil)
+        #expect(table.entries.map(\.name) == ["Dolch", "Axt"])
+        #expect(table.entries.map(\.content) == ["Preis: 2GM", "Preis: 6GM"])
+        #expect(table.description.contains("*: zerbricht leicht"))
+        #expect(table.description.contains("90"))
+        #expect(root.diceRoot.itemControllable.itemDataModel.items.isEmpty)
+    }
+
+    @Test("Dice tables and lists of one PDF go into one folder; the first table is the first dice table")
+    func tablesAndLists() async throws {
+        let root = await root()
+        let content = PdfTableContent(name: "Regelwerk", tables: [extracted("Beutetabelle A")], lists: [list("Waffen"), list("Rüstungen")])
+
+        let outcome = try #require(await root.saveImportedTables(content))
+
+        #expect(outcome.tableCount == 3)
+        let folderId = try #require(outcome.folderId)
+        let tables = root.itemController.itemDataModel.items.compactMap { root.itemController.itemSync(for: $0) }.filter { $0.category != .folder }
+        #expect(tables.count == 3)
+        #expect(tables.allSatisfy { $0.parentId == folderId })
+        #expect(tables.filter { $0.tableType == .list }.map(\.name).sorted() == ["Rüstungen", "Waffen"])
+        #expect(tables.first { $0.id == outcome.firstTableId }?.name == "Beutetabelle A")
+    }
+
+    @Test("A list with an entry without text says so in its description and in the outcome")
+    func listWarnings() async throws {
+        let root = await root()
+        let doubtful = list("Waffen", issues: [.emptyContent("Dolch"), .duplicateName("Axt")])
+        let outcome = try #require(await root.saveImportedTables(PdfTableContent(name: "Regeln", tables: [], lists: [doubtful])))
+        #expect(outcome.hasWarnings)
+        let table = try #require(root.itemController.itemSync(for: outcome.firstTableId))
+        #expect(table.description.contains("Dolch"))
+        #expect(table.description.contains("Axt"))
+    }
+
+    @Test("Lists with the same name get a number; a list without a name is named after its page")
+    func listNames() async throws {
+        let root = await root()
+        _ = await root.saveImportedTables(PdfTableContent(name: "Regeln", tables: [extracted("Volk")], lists: [list("Volk"), list("", page: 14)]))
+        let names = Set(root.itemController.itemDataModel.items.compactMap { root.itemController.itemSync(for: $0)?.name })
+        #expect(names.contains("Volk"))
+        #expect(names.contains("Volk 2"))
+        #expect(names.contains { $0.contains("14") })
+    }
+
+    @Test("A PDF with only lists is a result; the model saves it")
+    func modelWithOnlyLists() async {
+        let saved = SavedCounter()
+        let steps = TablePdfImportSteps(
+            read: { _, _ in PdfTableContent(name: "Regeln", tables: [], lists: [PdfExtractedList(name: "A", entries: [PdfListEntry(name: "x", content: "y")], page: 1)]) },
+            save: { _ in
+                saved.count += 1
+                return self.outcome
+            }
+        )
+        let model = TablePdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+        await waitUntilDone(model)
+        #expect(model.phase == .finished(outcome))
+        #expect(saved.count == 1)
     }
 
     @Test("Nothing to save gives no outcome")

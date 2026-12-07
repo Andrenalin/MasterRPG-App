@@ -59,8 +59,19 @@ enum TablePdfValidator {
             return draft.bounds.minX >= base.bounds.maxX - 4 && abs(draft.bounds.maxY - base.bounds.maxY) < base.bodySize * 4
         }
         // The next page: the table starts at the top and stands where the first part stood. Its first part ended at the bottom.
-        return draft.page == base.page + 1 && abs(draft.keyColumn.lowerBound - base.keyColumn.lowerBound) < 20
-            && draft.die == nil && draft.header == nil && draft.title == nil
+        // A part may print the heading of the table again (die and header, or its title): it is the same table when it
+        // says the same, and the first roll follows the last one.
+        guard draft.page == base.page + 1, abs(draft.keyColumn.lowerBound - base.keyColumn.lowerBound) < maximumColumnShift else { return false }
+        return draft.title == nil || sameHeading(draft.title, base.title) || sameHeading(draft.title, base.header)
+    }
+
+    /// The columns of the two pages of one table stand this far apart at most (the margins of left and right pages differ).
+    private static let maximumColumnShift: CGFloat = 40
+
+    /// The two headings are the same words, whatever their case ("ZUFALLSBEGEGNUNGEN", "Zufallsbegegnungen").
+    private static func sameHeading(_ first: String?, _ second: String?) -> Bool {
+        guard let first, let second else { return false }
+        return AdventureStatBlockRules.fold(first).trimmingCharacters(in: .whitespaces) == AdventureStatBlockRules.fold(second).trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - One table
@@ -174,12 +185,12 @@ enum TablePdfNaming {
         "elf", "ork", "gut", "bad", "hut", "ruf", "fee", "amt", "gift", "ei",
     ]
     /// Words of this many letters or fewer that are written in capitals stay so (WB, PA, EB1, E).
-    private static let abbreviationLength = 3
+    static let abbreviationLength = 3
 
     /// `name` from the title, `detail` from the header; a table with only a header is named after it.
     static func names(title: String?, header: String?) -> (name: String, detail: String) {
-        let title = title.map(cased) ?? ""
-        let header = header.map(cased) ?? ""
+        let title = title.map { cased($0) } ?? ""
+        let header = header.map { cased($0) } ?? ""
         if title.isEmpty { return (header, "") }
         if header.isEmpty || title.localizedStandardContains(header) { return (title, "") }
         // A header that is only another table's letter ("T") or a column header such as "Bonus +1 Bonus +2" stays detail.
@@ -187,19 +198,48 @@ enum TablePdfNaming {
     }
 
     /// `text` with each word capitalized when the PDF printed it in capitals.
-    static func cased(_ text: String) -> String {
+    static func cased(_ text: String, abbreviationLength: Int = abbreviationLength, mixedInnerCapitals: Int = 2) -> String {
         let text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let letters = text.filter(\.isLetter)
-        guard !letters.isEmpty, letters.allSatisfy({ $0.isUppercase }) else { return text }
+        guard !letters.isEmpty, letters.allSatisfy({ $0.isUppercase }) else {
+            return text.split(separator: " ").enumerated().map { index, word in
+                isMixedUp(word: String(word), innerCapitals: mixedInnerCapitals)
+                    ? cased(word: word.uppercased(), isFirst: index == 0, abbreviationLength: abbreviationLength)
+                    : String(word)
+            }.joined(separator: " ")
+        }
         var words: [String] = []
         for (index, word) in text.split(separator: " ").map(String.init).enumerated() {
             // The first word of the name and the first after a colon start a phrase.
-            words.append(cased(word: word, isFirst: index == 0 || words.last?.hasSuffix(":") == true))
+            words.append(cased(word: word, isFirst: index == 0 || words.last?.hasSuffix(":") == true, abbreviationLength: abbreviationLength))
         }
         return words.joined(separator: " ")
     }
 
-    private static func cased(word: String, isFirst: Bool) -> String {
+    /// Small capitals come out of a PDF as a mix of both cases ("ZufaLLsEreignisse", "GERüCHTE"): capitals inside a word, at
+    /// least `innerCapitals` of them, with a lowercase letter among them.
+    private static func isMixedUp(word: String, innerCapitals: Int) -> Bool {
+        let letters = Array(word.filter(\.isLetter))
+        return letters.dropFirst().filter(\.isUppercase).count >= innerCapitals && letters.contains { $0.isLowercase }
+    }
+
+    private static func cased(word: String, isFirst: Bool, abbreviationLength: Int) -> String {
+        // A word joined by a hyphen or a slash is cased part by part: "BEMERKEN-MODIFIKATOREN", "LAND/12H".
+        if word.contains(where: { $0 == "-" || $0 == "/" }) {
+            var result = ""
+            var part = ""
+            var isFirstPart = isFirst
+            for character in word {
+                if character == "-" || character == "/" {
+                    result += cased(word: part, isFirst: isFirstPart, abbreviationLength: abbreviationLength) + String(character)
+                    part = ""
+                    isFirstPart = false
+                } else {
+                    part.append(character)
+                }
+            }
+            return result + cased(word: part, isFirst: isFirstPart, abbreviationLength: abbreviationLength)
+        }
         let core = word.filter(\.isLetter)
         if core.isEmpty { return word }
         if smallWords.contains(word.lowercased()) && core.count > 1 {

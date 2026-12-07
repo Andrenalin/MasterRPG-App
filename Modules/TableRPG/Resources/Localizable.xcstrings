@@ -51,6 +51,38 @@
         }
       }
     },
+    "Check the list: the entry %@ has no text." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste prüfen: Der Eintrag %@ hat keinen Text."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบรายการ: รายการ %@ ไม่มีข้อความ"
+          }
+        }
+      }
+    },
+    "Check the list: the name %@ is used twice." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste prüfen: Der Name %@ kommt doppelt vor."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบรายการ: ชื่อ %@ ถูกใช้สองครั้ง"
+          }
+        }
+      }
+    },
     "Check the table: no entry for the roll %lld." : {
       "localizations" : {
         "de" : {
@@ -843,6 +875,22 @@
         }
       }
     },
+    "List on page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste auf Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รายการในหน้า %lld"
+          }
+        }
+      }
+    },
     "Looking for tables" : {
       "localizations" : {
         "de" : {
@@ -919,18 +967,18 @@
         }
       }
     },
-    "No tables with dice rolls were found in the PDF." : {
+    "No tables were found in the PDF." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Im PDF wurden keine Tabellen mit Würfelwürfen gefunden."
+            "value" : "Im PDF wurden keine Tabellen gefunden."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "ไม่พบตารางที่มีการทอยลูกเต๋าใน PDF"
+            "value" : "ไม่พบตารางใน PDF"
           }
         }
       }

@@ -14,16 +14,19 @@ public struct AdventurePdfProgress: Sendable, Equatable {
         case findingPictures
         /// The pixels of each picture that was chosen.
         case extractingPictures
-        /// The Photos and the Adventure are saved.
+        /// The dice tables and lists on the pages whose text is labelled as a table.
+        case readingTables
+        /// The Photos, the Tables and the Adventure are saved.
         case savingPictures
 
         /// The share of the whole run a step takes, as measured on the fixtures (Vision takes most).
         var weight: Double {
             switch self {
             case .readingText: 0.05
-            case .readingImageText: 0.6
+            case .readingImageText: 0.55
             case .findingPictures: 0.05
             case .extractingPictures: 0.2
+            case .readingTables: 0.05
             case .savingPictures: 0.1
             }
         }

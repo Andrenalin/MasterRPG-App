@@ -52,3 +52,29 @@ public struct AdventureClassification: Sendable, Equatable {
         segments.filter { $0.kind == kind }
     }
 }
+
+extension AdventureClassification {
+    /// The indices of the sections that hold a segment of `kind`.
+    public func sectionIndices(of kind: AdventureTextKind) -> [Int] {
+        Array(Set(segments(of: kind).flatMap { $0.sectionRange })).sorted()
+    }
+
+    /// The pages of the sections that hold a segment of `kind` (a section of a table may start on the page before it).
+    public func pages(of kind: AdventureTextKind, in text: AdventureText) -> Set<Int> {
+        var pages = Set<Int>()
+        for index in sectionIndices(of: kind) where text.sections.indices.contains(index) {
+            let section = text.sections[index]
+            pages.formUnion(section.firstPage...max(section.firstPage, section.lastPage))
+        }
+        return pages
+    }
+
+    /// The section a table on `page` belongs to: the first section of a table that stands on the page, else the first
+    /// section that does. `nil` when no section does.
+    public func sectionIndex(ofTableOnPage page: Int, in text: AdventureText) -> Int? {
+        func stands(_ index: Int) -> Bool {
+            text.sections.indices.contains(index) && (text.sections[index].firstPage...max(text.sections[index].firstPage, text.sections[index].lastPage)).contains(page)
+        }
+        return sectionIndices(of: .table).first(where: stands) ?? text.sections.indices.first(where: stands)
+    }
+}

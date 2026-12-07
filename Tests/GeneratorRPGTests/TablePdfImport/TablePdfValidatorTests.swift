@@ -184,6 +184,33 @@ struct TablePdfValidatorTests {
         #expect(merged[0].rows.map(\.range.upperBound) == [10, 20])
     }
 
+    @Test("The part on the next page that prints the heading of the table again goes on the table")
+    func joinsPagesWithRepeatedHeading() {
+        let first = draft(rows([1...7]), die: "W20", header: "ZUFALLSBEGEGNUNGEN", page: 19, x: 59)
+        let second = draft(rows([8...20]), die: "W20", header: "ZUFALLSBEGEGNUNGEN", page: 20, x: 57)
+        let merged = TablePdfValidator.merged([first, second])
+        #expect(merged.count == 1)
+        #expect(merged[0].rows.map(\.range.upperBound) == [7, 20])
+        #expect(TablePdfValidator.table(from: merged[0])?.isClean == true)
+    }
+
+    @Test("A part of another table, with another header, is not joined even when the roll follows")
+    func otherHeaderIsNotJoined() {
+        let first = draft(rows([1...7]), die: "W20", header: "REISEN", page: 19, x: 59)
+        let second = draft(rows([8...20]), die: "W20", header: "GERÜCHTE", page: 20, x: 57)
+        #expect(TablePdfValidator.merged([first, second]).count == 2)
+    }
+
+    @Test("A line of a paragraph over a table is no title", arguments: ["können, wird mit einem W20 gewürfelt.", "und weiter,", "Es gilt."])
+    func sentenceIsNoTitle(text: String) {
+        #expect(TablePdfGridFinder.isSentenceEnd(text))
+    }
+
+    @Test("A title is no sentence", arguments: ["BEUTETABELLE A", "Reisen in Barcamar", "Zufallsbegegnungen: Gruppe"])
+    func titleIsNoSentence(text: String) {
+        #expect(!TablePdfGridFinder.isSentenceEnd(text))
+    }
+
     @Test("A part that does not start at the next roll is not joined")
     func gapIsNotJoined() {
         let first = draft(rows([1...10]), die: "W20", x: 100)
