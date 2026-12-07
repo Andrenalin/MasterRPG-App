@@ -60,7 +60,7 @@ extension GameTableModel {
     private func performMapChange(isGameMaster: Bool) async {
         updateRole(isGameMaster)
 
-        guard let currentItemId = mapRoot.mapGameControllable.gameModel.currentItemId else {
+        guard let currentItemId = previewMap?.id ?? mapRoot.mapGameControllable.gameModel.currentItemId else {
             clearPinSelection()
             clearPinPhoto()
             sharedPhotoPinIds = []
@@ -140,9 +140,11 @@ extension GameTableModel {
         }
 
         let metadata = photoMetadata(for: photoId)
-        let (image, degrees) = await photoRoot.fetchPhotoImage(for: photoId, useGame: true) ?? (nil, 0)
+        // The editor's preview reads the library photo; the game's copy may not exist.
+        let useGame = !isPreview
+        let (image, degrees) = await photoRoot.fetchPhotoImage(for: photoId, useGame: useGame) ?? (nil, 0)
         // A video photo: `image` is its poster frame and the video plays on the board.
-        let video = image == nil ? nil : await photoRoot.fetchPhotoPlayback(for: photoId, useGame: true)
+        let video = image == nil ? nil : await photoRoot.fetchPhotoPlayback(for: photoId, useGame: useGame)
         guard !Task.isCancelled, currentMapId == mapModel.id else { return }
         guard let image else {
             // Deliberately remembers nothing about the failed photo: the board stays empty

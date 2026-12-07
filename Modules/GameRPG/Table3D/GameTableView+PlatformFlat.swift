@@ -21,6 +21,8 @@ import SwiftUI
 public struct GameTableView: View {
     let root: GameRoot
     private let showsEmbeddedToolbar: Bool
+    private let previewMap: MapModel?
+    private let previewDisplayMode: MapDisplayMode
 
     @State private var game: GameTableModel?
     @State private var accessibilitySubscriptions: [any Cancellable] = []
@@ -32,6 +34,19 @@ public struct GameTableView: View {
     init(root: GameRoot, showsEmbeddedToolbar: Bool) {
         self.root = root
         self.showsEmbeddedToolbar = showsEmbeddedToolbar
+        previewMap = nil
+        previewDisplayMode = .master
+    }
+
+    /// The map editor's 3D preview: the table shows `previewMap` (a snapshot the editor took)
+    /// as the game master sees it in `displayMode`, with no game running. Nothing in it changes
+    /// the map, the game or the network; the camera only looks. Each view builds its own table
+    /// model, so it neither registers with the game nor reads its current map.
+    public init(root: GameRoot, previewMap: MapModel, displayMode: MapDisplayMode) {
+        self.root = root
+        showsEmbeddedToolbar = false
+        self.previewMap = previewMap
+        previewDisplayMode = displayMode
     }
 
     public var body: some View {
@@ -53,13 +68,18 @@ public struct GameTableView: View {
             await initializeGameIfNeeded()
         }
         .task(id: root.mapRoot.gameControllable.gameModel.currentItemId) {
-            guard let game else { return }
+            // A preview shows its own map; the game's map selection is none of its business.
+            guard let game, !game.isPreview else { return }
             await game.handleMapChange(
                 isGameMaster: root.gameModel.gameConfig.isMaster
             )
         }
-        // The game master's weather, in 3D over the map.
-        .modifier(GameTableWeatherSync(root: root, game: game))
+        .onChange(of: previewDisplayMode) { _, newValue in
+            guard let game, game.isPreview else { return }
+            game.displayMode = newValue
+        }
+        // The game master's weather, in 3D over the map. Not in a preview: that is the game's.
+        .modifier(GameTableWeatherSync(root: root, game: previewMap == nil ? game : nil))
         .onDisappear {
             accessibilitySubscriptions.removeAll()
             // A view that replaced this one may already have registered its own model; the
@@ -75,9 +95,11 @@ public struct GameTableView: View {
             // SwiftUI may temporarily disappear without destroying @State.
             // Restore the root registration so network controllers continue
             // driving the still-live table after it appears again.
-            root.gameModel.gameTableModel = game
+            if !game.isPreview {
+                root.gameModel.gameTableModel = game
+            }
             await game.handleMapChange(
-                isGameMaster: root.gameModel.gameConfig.isMaster
+                isGameMaster: game.isPreview ? game.isGameMaster : root.gameModel.gameConfig.isMaster
             )
             return
         }
@@ -86,11 +108,19 @@ public struct GameTableView: View {
             mapRoot: root.mapRoot,
             photoRoot: root.photoRoot
         )
+        // Before anything else, so that nothing of the model reads or writes the game's map.
+        initializedGame.previewMap = previewMap
         await initializedGame.renderer.loadAssets()
         guard !Task.isCancelled else { return }
 
-        initializedGame.configureSession(from: root)
-        root.gameModel.gameTableModel = initializedGame
+        if previewMap != nil {
+            // Seen as the game master sees the map, with the editor's display mode as lens.
+            initializedGame.isGameMaster = true
+            initializedGame.displayMode = previewDisplayMode
+        } else {
+            initializedGame.configureSession(from: root)
+            root.gameModel.gameTableModel = initializedGame
+        }
         game = initializedGame
 
         await initializedGame.handleMapChange(

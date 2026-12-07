@@ -184,6 +184,9 @@ public final class MapRootModel {
     /// A photo the game master shows on the game map. GameRPG sets it; the 2D map and the 3D
     /// table draw it.
     public let photoPopover = MapPhotoPopoverModel()
+    /// How the map editor shows its 3D preview. Set once at startup by the app (GameRPG owns the
+    /// table); `nil` where there is no 3D preview, which hides the editor's 2D/3D button.
+    @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
 
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel

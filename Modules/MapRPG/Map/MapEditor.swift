@@ -369,6 +369,8 @@ private extension MapEditor {
 /// A window-sized layout owner with the map viewport installed as a non-sizing
 /// child. Editor chrome is applied to this stage, never to `MapEditorCanvas`.
 private struct MapEditorWindowStage: View {
+    @Environment(MapRootModel.self) private var root
+
     let session: MapEditorSession
     let image: AKImage
     let degrees: Double
@@ -396,6 +398,18 @@ private struct MapEditorWindowStage: View {
                         extendsUnderSystemBars: session.mapMode == .edit
                     )
                 )
+            }
+            .overlay {
+                // The 3D preview covers the canvas, which keeps its state underneath.
+                if let previewMap = session.tablePreviewMap,
+                   let builder = root.tablePreviewBuilder {
+                    builder.makeView(previewMap, session.displayMode)
+                        .id(previewMap.id)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
             }
             .overlay {
                 if !session.appeared {

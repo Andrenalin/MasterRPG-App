@@ -2662,6 +2662,38 @@
         }
       }
     },
+    "Show 2D Editor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2D-Editor anzeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดงตัวแก้ไข 2 มิติ"
+          }
+        }
+      }
+    },
+    "Show 3D Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Vorschau anzeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดงตัวอย่าง 3 มิติ"
+          }
+        }
+      }
+    },
     "Show Pin" : {
       "localizations" : {
         "de" : {

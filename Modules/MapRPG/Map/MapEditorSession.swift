@@ -73,6 +73,10 @@ final class MapEditorSession {
     /// Set when the room editor's toolbar switches the display mode; cleared by its overlay.
     var displayModeAnnouncement: MapDisplayModeAnnouncement?
     var hideCloseButton: Bool = false
+    /// The map as of the moment the 3D preview was switched on; the editor shows it in 3D
+    /// instead of the 2D canvas for as long as it is set. See `MapEditController.toggleTablePreview`.
+    var tablePreviewMap: MapModel?
+    var isTablePreview: Bool { tablePreviewMap != nil }
 
     // MARK: - Game Mode State
 

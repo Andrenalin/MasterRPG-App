@@ -239,7 +239,7 @@ extension GameTableModel {
     func syncPawnsWithMapPins() {
         // Only the game master can read a character's height; the players get the derived scale
         // with the pin. Idempotent, so a repeated sync writes and broadcasts nothing.
-        if isGameMaster, let mapId = currentMapId,
+        if isGameMaster, !isPreview, let mapId = currentMapId,
            mapRoot.mapGameControllable.refreshPinHeights(for: mapId) {
             broadcastMapEdit(for: mapId)
         }
