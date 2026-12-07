@@ -197,8 +197,11 @@ extension ImageCacheControllable {
         return await imageCacheController.hasObject(for: itemId) ? itemId : nil
     }
         
+    /// `shouldDownload` is for detail views: a file that is not on this device (an evicted iCloud
+    /// file, a remote URL that is not cached) is fetched so the thumbnail can be made. List rows
+    /// leave it off, so scrolling a list never turns into a bulk download.
     @discardableResult
-    public func thumbnailId(for itemId: UUID, item: any ItemDataAccessible) async -> UUID? {
+    public func thumbnailId(for itemId: UUID, item: any ItemDataAccessible, shouldDownload: Bool = false) async -> UUID? {
         let trace = PerformanceTrace.begin("ThumbnailPipeline", itemId: itemId, kind: "thumbnail")
         defer { trace?.end() }
         if await thumbnailCacheController.hasObject(for: itemId) {
@@ -215,7 +218,8 @@ extension ImageCacheControllable {
         guard !Task.isCancelled else { return nil }
         if let fileUrlDataController, let fileUrl = await item.fileUrl,
            await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
-            return nil
+            guard shouldDownload else { return nil }
+            try? await fileUrlDataController.download(fileUrl: fileUrl)
         }
         guard !Task.isCancelled else { return nil }
         await createThumbnail(for: itemId, item: item)

@@ -81,7 +81,7 @@ extension GameTableModel {
         var image = await cache.thumbnail(for: photoId)
         if image == nil {
             if let item = await photoRoot.itemControllable.item(for: photoId) {
-                await cache.thumbnailId(for: photoId, item: item)
+                await cache.thumbnailId(for: photoId, item: item, shouldDownload: true)
                 image = await cache.thumbnail(for: photoId)
             }
         }

@@ -19,6 +19,7 @@ struct DropChooseView: View {
             VStack {
                 if let model {
                     root.viewController.thumbnailRowView(for: model.id)
+                        .environment(\.downloadsPhotoFiles, true)
                         .clipShape(.rect(corners: .concentric))
                     Text(verbatim: model.name)
                 } else {

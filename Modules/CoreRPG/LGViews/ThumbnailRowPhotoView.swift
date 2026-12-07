@@ -11,6 +11,13 @@ import SwiftUI
     .padding()
 }
 
+public extension EnvironmentValues {
+    /// Whether the thumbnails below load a photo that is not on this device (an evicted iCloud
+    /// file, a remote URL). Off for list rows, so a list never downloads files; detail views
+    /// (editor, viewer) turn it on for their content.
+    @Entry var downloadsPhotoFiles: Bool = false
+}
+
 public struct ThumbnailRowPhotoView: View {
     public init(cacheController: any ImageCacheControllable, model: any ItemDataAccessible, listDisplayModel: ListDisplayModel, entryId: UUID? = nil) {
         self.cacheController = cacheController
@@ -24,6 +31,7 @@ public struct ThumbnailRowPhotoView: View {
     let listDisplayModel: ListDisplayModel
     let entryId: UUID?
 
+    @Environment(\.downloadsPhotoFiles) private var downloadsPhotoFiles
     @State private var isLoading: Bool = false
     /// Identifies the load that owns `isLoading`, so a cancelled load that finishes late cannot
     /// clear the spinner of the load that replaced it (as in `CachePhotoView`).
@@ -103,7 +111,7 @@ private extension ThumbnailRowPhotoView {
 
         let fileId = entryId ?? model.id
 
-        await cacheController.thumbnailId(for: fileId, item: model)
+        await cacheController.thumbnailId(for: fileId, item: model, shouldDownload: downloadsPhotoFiles)
         guard !Task.isCancelled else { return }
         let newImage = await cacheController.thumbnail(for: fileId)
         guard !Task.isCancelled else { return }

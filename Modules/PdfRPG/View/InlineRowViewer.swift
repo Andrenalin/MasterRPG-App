@@ -24,6 +24,7 @@ struct InlineRowViewer: View, Equatable {
             HStack {
                 if source.entryId == nil {
                     ThumbnailRowPhotoView(cacheController: cacheController, model: model, listDisplayModel: root.folderListController.listDisplayModel, entryId: source.entryId)
+                        .environment(\.downloadsPhotoFiles, true)
                         .containerShape(.rect(cornerRadius: Self.cornerRadius))
                         .background {
                             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
