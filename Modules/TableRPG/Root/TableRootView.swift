@@ -14,6 +14,9 @@ struct TableRootView: View {
 
     var body: some View {
         ItemRootView(root: root.rootController)
+#if !os(tvOS)
+            .tableFromPdfPresentation(root: root)
+#endif
             .overlay {
                 if restoresState {
                     ItemStateRestorationView<TableRoute, TableRootModel>(root: root, keyPrefix: "Table")

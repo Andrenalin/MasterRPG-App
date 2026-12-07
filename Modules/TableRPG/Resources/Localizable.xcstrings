@@ -35,6 +35,214 @@
         }
       }
     },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยกเลิก"
+          }
+        }
+      }
+    },
+    "Check the table: no entry for the roll %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Kein Eintrag für den Wurf %lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: ไม่มีรายการสำหรับการทอย %lld"
+          }
+        }
+      }
+    },
+    "Check the table: no entry for the rolls %lld to %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Kein Eintrag für die Würfe %1$lld bis %2$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: ไม่มีรายการสำหรับการทอย %1$lld ถึง %2$lld"
+          }
+        }
+      }
+    },
+    "Check the table: the entries end at %lld, the die gives up to %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Die Einträge enden bei %1$lld, der Würfel ergibt bis zu %2$lld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: รายการสิ้นสุดที่ %1$lld ลูกเต๋าให้ผลได้ถึง %2$lld"
+          }
+        }
+      }
+    },
+    "Check the table: the entry %@ has no text." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Der Eintrag %@ hat keinen Text."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: รายการ %@ ไม่มีข้อความ"
+          }
+        }
+      }
+    },
+    "Check the table: the roll %@ is listed twice." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Der Wurf %@ ist doppelt aufgeführt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: การทอย %@ ปรากฏสองครั้ง"
+          }
+        }
+      }
+    },
+    "Check the table: the roll %@ is not possible with the die." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle prüfen: Der Wurf %@ ist mit dem Würfel nicht möglich."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบตาราง: การทอย %@ เป็นไปไม่ได้กับลูกเต๋านี้"
+          }
+        }
+      }
+    },
+    "Choose a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF wählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือก PDF"
+          }
+        }
+      }
+    },
+    "From page %lld of %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Seite %1$lld aus %2$@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จากหน้า %1$lld ของ %2$@"
+          }
+        }
+      }
+    },
+    "From page %lld of a PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Seite %lld eines PDFs."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จากหน้า %lld ของ PDF"
+          }
+        }
+      }
+    },
+    "Go to Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตาราง"
+          }
+        }
+      }
+    },
+    "Go to Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตาราง"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld หน้า"
+          }
+        }
+      }
+    },
     "%lld tables" : {
       "comment" : "A localized string that describes the type of entity, suitable for display in a list or menu.",
       "isCommentAutoGenerated" : true,
@@ -603,6 +811,54 @@
         }
       }
     },
+    "%lld tables from the PDF were created in %@. Go to the tables?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt. Zu den Tabellen gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว ไปที่ตารางหรือไม่?"
+          }
+        }
+      }
+    },
+    "%lld tables from the PDF were created in %@. Some may be incomplete: their description tells what to check. Go to the tables?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt. Einige sind womöglich unvollständig: Ihre Beschreibung sagt, was zu prüfen ist. Zu den Tabellen gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว บางตารางอาจไม่สมบูรณ์ คำอธิบายของตารางบอกสิ่งที่ต้องตรวจสอบ ไปที่ตารางหรือไม่?"
+          }
+        }
+      }
+    },
+    "Looking for tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen werden gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหาตาราง"
+          }
+        }
+      }
+    },
     "Name" : {
       "comment" : "Label for the name parameter in the Create Table intent.",
       "isCommentAutoGenerated" : true,
@@ -617,6 +873,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อ"
+          }
+        }
+      }
+    },
+    "New Table from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Tabelle aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตารางใหม่จาก PDF…"
           }
         }
       }
@@ -647,6 +919,22 @@
         }
       }
     },
+    "No tables with dice rolls were found in the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden keine Tabellen mit Würfelwürfen gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบตารางที่มีการทอยลูกเต๋าใน PDF"
+          }
+        }
+      }
+    },
     "Not selected" : {
       "localizations" : {
         "de" : {
@@ -659,6 +947,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยังไม่ได้เลือก"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตกลง"
           }
         }
       }
@@ -1025,6 +1329,22 @@
         }
       }
     },
+    "Table on page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle auf Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตารางในหน้า %lld"
+          }
+        }
+      }
+    },
     "Table Type" : {
       "localizations" : {
         "de" : {
@@ -1059,6 +1379,70 @@
         }
       }
     },
+    "Tables Created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen angelegt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตารางแล้ว"
+          }
+        }
+      }
+    },
+    "Tables from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตารางจาก PDF"
+          }
+        }
+      }
+    },
+    "The PDF could not be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht gelesen werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่าน PDF ได้"
+          }
+        }
+      }
+    },
+    "The PDF names no die; it was taken from the rolls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF nennt keinen Würfel; er wurde aus den Würfen abgeleitet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "PDF ไม่ระบุลูกเต๋า จึงใช้ค่าจากการทอยแทน"
+          }
+        }
+      }
+    },
     "The player dice result could not be read." : {
       "localizations" : {
         "de" : {
@@ -1071,6 +1455,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถอ่านผลการทอยลูกเต๋าของผู้เล่นได้"
+          }
+        }
+      }
+    },
+    "The tables could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabellen konnten nicht gespeichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถบันทึกตารางได้"
           }
         }
       }

@@ -104,6 +104,18 @@ public final class ResourcesDebug {
         }
     }
 
+    /// A file of the `TablePDFExtractor` folder: the rule book "Dungeonslayers 4" (`pdf`) and the tables somebody
+    /// made from it by hand (`TablesRefrences.gmz`), the fixtures of the Table from PDF import. The bundle may
+    /// keep the folder or flatten it.
+    public static func tablePdfFixtureUrl(named name: String, extension fileExtension: String) -> URL? {
+        let wanted = name.precomposedStringWithCanonicalMapping
+        let nested = bundle.urls(forResourcesWithExtension: fileExtension, subdirectory: "TablePDFExtractor") ?? []
+        let flat = bundle.urls(forResourcesWithExtension: fileExtension, subdirectory: nil) ?? []
+        return (nested + flat).first {
+            $0.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping == wanted
+        }
+    }
+
     /// The files of the `CharacterSheets` resource folder: sheets (PDFs and photos) with their
     /// `.pairs.json` ground truth and `character-sheets-groups.json`. Used by the character import
     /// evaluation. The bundle usually flattens the folder next to the other resources (like the
