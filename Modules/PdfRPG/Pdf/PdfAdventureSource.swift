@@ -25,14 +25,15 @@ public struct PdfAdventureContent: Sendable {
 
 public extension PdfRootModel {
     /// The text and the pictures of the PDF item `itemId`. Downloads the file when it is only an
-    /// iCloud placeholder. Both are read off the main actor.
-    func adventureContent(for itemId: UUID) async throws -> PdfAdventureContent {
+    /// iCloud placeholder. Both are read off the main actor; `progress` tells where the reading is,
+    /// page by page.
+    func adventureContent(for itemId: UUID, progress: AdventurePdfProgressHandler? = nil) async throws -> PdfAdventureContent {
         guard let document = await itemController.pdfDocument(for: itemId) else {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
-        let text = try await AdventurePdfText.read(document)
-        let pictures = try await AdventurePdfPictures.read(document, text: text, classification: text.classified())
+        let text = try await AdventurePdfText.read(document, progress: progress)
+        let pictures = try await AdventurePdfPictures.read(document, text: text, classification: text.classified(), progress: progress)
         return PdfAdventureContent(name: name, text: text, pictures: AdventurePdfPictures.named(pictures, pdfName: name))
     }
 }

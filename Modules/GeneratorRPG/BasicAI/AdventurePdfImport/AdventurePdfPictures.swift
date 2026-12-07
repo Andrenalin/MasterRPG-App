@@ -20,21 +20,32 @@ public enum AdventurePdfPictures {
     /// The pictures of `document`, in reading order. `text` and `classification` come from the
     /// text phases of the same document. The names have no PDF name in front yet (see `named(_:pdfName:)`).
     /// `PDFDocument` is not `Sendable`; this only reads it.
+    /// - Parameter progress: told after each page that is searched and each picture that is taken;
+    ///   see `AdventurePdfProgress`.
     @concurrent
-    public static func read(_ document: PDFDocument, text: AdventureText, classification: AdventureClassification) async throws -> [AdventurePicture] {
-        try read(PdfPageTextReader.ReadOnlyDocument(document: document), text: text, classification: classification)
+    public static func read(
+        _ document: PDFDocument, text: AdventureText, classification: AdventureClassification,
+        progress: AdventurePdfProgressHandler? = nil
+    ) async throws -> [AdventurePicture] {
+        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), text: text, classification: classification, progress: progress)
     }
 
-    static func read(_ readOnly: PdfPageTextReader.ReadOnlyDocument, text: AdventureText, classification: AdventureClassification) throws -> [AdventurePicture] {
+    static func read(
+        _ readOnly: PdfPageTextReader.ReadOnlyDocument, text: AdventureText, classification: AdventureClassification,
+        progress: AdventurePdfProgressHandler? = nil
+    ) async throws -> [AdventurePicture] {
         let document = readOnly.document
         var placed: [PdfPlacedImage] = []
         var pages: [Int: AdventureImageSelection.Page] = [:]
+        await progress?(AdventurePdfProgress(step: .findingPictures, completed: 0, total: document.pageCount))
         for index in 0..<document.pageCount {
             try Task.checkCancellation()
-            guard let page = document.page(at: index) else { continue }
-            let number = index + 1
-            pages[number] = AdventureImageSelection.Page(size: page.bounds(for: .mediaBox).size, blockCount: 0)
-            placed += PdfPageImageFinder.images(on: page, number: number)
+            if let page = document.page(at: index) {
+                let number = index + 1
+                pages[number] = AdventureImageSelection.Page(size: page.bounds(for: .mediaBox).size, blockCount: 0)
+                placed += PdfPageImageFinder.images(on: page, number: number)
+            }
+            await progress?(AdventurePdfProgress(step: .findingPictures, completed: index + 1, total: document.pageCount))
         }
         for section in text.sections {
             for region in section.regions { pages[region.page]?.blockCount += 1 }
@@ -54,14 +65,18 @@ public enum AdventurePdfPictures {
             return slot
         }
         var pictures: [AdventurePicture] = []
-        for slot in AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount) {
+        let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount))
+        await progress?(AdventurePdfProgress(step: .extractingPictures, completed: 0, total: chosen.count))
+        for (done, slot) in chosen.enumerated() {
             try Task.checkCancellation()
-            guard let page = document.page(at: slot.page - 1), let data = PdfPageImageFinder.jpegData(of: placed[slot.index], on: page) else { continue }
-            let placement = AdventurePictureAssignment.placement(of: slot.rect, page: slot.page, in: text, classification: classification)
-            pictures.append(AdventurePicture(
-                page: slot.page, name: placement.name, caption: placement.caption, sectionIndex: placement.sectionIndex,
-                use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data
-            ))
+            if let page = document.page(at: slot.page - 1), let data = PdfPageImageFinder.jpegData(of: placed[slot.index], on: page) {
+                let placement = AdventurePictureAssignment.placement(of: slot.rect, page: slot.page, in: text, classification: classification)
+                pictures.append(AdventurePicture(
+                    page: slot.page, name: placement.name, caption: placement.caption, sectionIndex: placement.sectionIndex,
+                    use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data
+                ))
+            }
+            await progress?(AdventurePdfProgress(step: .extractingPictures, completed: done + 1, total: chosen.count))
         }
         return pictures
     }

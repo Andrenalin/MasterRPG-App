@@ -57,36 +57,45 @@ extension AdventurePdfText {
     /// - Parameter readsImageText: also reads the text the PDF draws as pictures or outlines (titles,
     ///   stat blocks; it has no text layer) from the rendered pages with Vision. Takes about 0.4 s
     ///   for each page that needs it.
+    /// - Parameter progress: told after each page of each step; see `AdventurePdfProgress`.
     @concurrent
-    public static func read(_ document: PDFDocument, readsImageText: Bool = true) async throws -> AdventureText {
-        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: readsImageText)
+    public static func read(_ document: PDFDocument, readsImageText: Bool = true, progress: AdventurePdfProgressHandler? = nil) async throws -> AdventureText {
+        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: readsImageText, progress: progress)
     }
 
     /// The text of the first `pageLimit` pages of `document`. `PDFDocument` is not `Sendable`; this
     /// only reads it, and nothing changes the document while it runs.
     @concurrent
-    static func read(_ document: PdfPageTextReader.ReadOnlyDocument, pageLimit: Int = .max, readsImageText: Bool = true) async throws -> AdventureText {
+    static func read(
+        _ document: PdfPageTextReader.ReadOnlyDocument, pageLimit: Int = .max, readsImageText: Bool = true,
+        progress: AdventurePdfProgressHandler? = nil
+    ) async throws -> AdventureText {
         var layouts: [AdventurePageLayout] = []
-        for index in 0..<min(document.document.pageCount, pageLimit) {
+        let pageCount = min(document.document.pageCount, pageLimit)
+        await progress?(AdventurePdfProgress(step: .readingText, completed: 0, total: pageCount))
+        for index in 0..<pageCount {
             try Task.checkCancellation()
             guard let page = document.document.page(at: index) else { continue }
             layouts.append(AdventurePdfPageReader.layout(of: page, number: index + 1))
+            await progress?(AdventurePdfProgress(step: .readingText, completed: index + 1, total: pageCount))
         }
         var titleCount = 0
         var textLineCount = 0
         if readsImageText {
             var results: [AdventureImageText.PageResult] = []
-            for layout in layouts {
+            await progress?(AdventurePdfProgress(step: .readingImageText, completed: 0, total: layouts.count))
+            for (done, layout) in layouts.enumerated() {
                 try Task.checkCancellation()
-                guard let page = document.document.page(at: layout.number - 1) else { continue }
-                do {
-                    if let result = try await AdventureImageText.read(page: page, layout: layout) { results.append(result) }
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    // A page Vision cannot read keeps the text it has: the text is still the text.
-                    continue
+                if let page = document.document.page(at: layout.number - 1) {
+                    do {
+                        if let result = try await AdventureImageText.read(page: page, layout: layout) { results.append(result) }
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        // A page Vision cannot read keeps the text it has: the text is still the text.
+                    }
                 }
+                await progress?(AdventurePdfProgress(step: .readingImageText, completed: done + 1, total: layouts.count))
             }
             let merged = AdventureImageText.merged(layouts, with: results, bodyFontSize: AdventureTextAssembler.bodyFontSize(of: layouts))
             layouts = merged.layouts

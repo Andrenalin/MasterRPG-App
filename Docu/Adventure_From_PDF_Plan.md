@@ -156,6 +156,11 @@ Every picture of the PDF becomes a Photo item; the Adventure links the pictures 
    are Photos but not linked; the later phase attaches them to the Characters and Maps it makes. Photos are
    made at save only, so cancelling leaves nothing.
 
+Progress: `AdventurePdfProgress` (step + pages/pictures done) is told to an `AdventurePdfProgressHandler` (main
+actor) by `AdventurePdfText.read`, `AdventurePdfPictures.read` and the save, after every page or picture. The steps
+weigh 5 % text layer, 60 % text in pictures (Vision), 5 % finding pictures, 20 % extracting, 10 % saving (a guess
+from the fixtures; Vision dominates). The progress sheet shows a bar with the step name and "3 of 12 pages".
+
 Results on the fixtures: Asche 4, Sturmrufer 11, Magierturm 10, Wurzelnest 3, Sternenmeer 25, Barcamar 136 (a
 magazine; many of its pictures are stat block cards drawn as pictures).
 

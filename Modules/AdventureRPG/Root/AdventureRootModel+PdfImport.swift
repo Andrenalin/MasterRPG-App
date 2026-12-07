@@ -13,12 +13,12 @@ extension AdventureRootModel {
     @MainActor
     var pdfImportSteps: AdventurePdfImportSteps {
         AdventurePdfImportSteps(
-            read: { [pdfRoot] pdfId in
-                try await pdfRoot.adventureContent(for: pdfId)
+            read: { [pdfRoot] pdfId, progress in
+                try await pdfRoot.adventureContent(for: pdfId, progress: progress)
             },
-            save: { [weak self] content in
+            save: { [weak self] content, progress in
                 guard let self else { return UUID() }
-                return await saveImportedAdventure(content)
+                return await saveImportedAdventure(content, progress: progress)
             },
             name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
         )
@@ -32,13 +32,16 @@ extension AdventureRootModel {
     /// link them. Nothing is saved before this call, so a cancelled import leaves nothing behind.
     /// - Returns: the new Adventure's id.
     @MainActor
-    func saveImportedAdventure(_ content: PdfAdventureContent) async -> UUID {
+    func saveImportedAdventure(_ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil) async -> UUID {
         var links: [Int: [String]] = [:]
-        for picture in content.pictures {
+        progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: content.pictures.count))
+        for (done, picture) in content.pictures.enumerated() {
             // A picture whose file cannot be written is left out; the rest of the import goes on.
-            guard let photoId = await photoRoot.addPhoto(data: picture.data, name: picture.name),
-                  picture.use == .adventure, let sectionIndex = picture.sectionIndex else { continue }
-            links[sectionIndex, default: []].append(LinkBuilder.markdown(name: picture.name, module: .photo, itemId: photoId))
+            if let photoId = await photoRoot.addPhoto(data: picture.data, name: picture.name),
+               picture.use == .adventure, let sectionIndex = picture.sectionIndex {
+                links[sectionIndex, default: []].append(LinkBuilder.markdown(name: picture.name, module: .photo, itemId: photoId))
+            }
+            progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
         }
         let entries = content.text.sections.enumerated().map { index, section in
             AdventureEntryModel(

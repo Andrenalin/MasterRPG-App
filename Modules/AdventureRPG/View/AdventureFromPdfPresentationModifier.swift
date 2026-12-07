@@ -154,8 +154,12 @@ private struct AdventurePdfImportProgressView: View {
     var body: some View {
         VStack {
             Spacer()
-            ProgressView {
+            ProgressView(value: model.fractionCompleted) {
                 Text(model.stepTitle)
+            } currentValueLabel: {
+                if let detail = model.detail {
+                    Text(detail)
+                }
             }
             Spacer()
             Button(role: .cancel) {

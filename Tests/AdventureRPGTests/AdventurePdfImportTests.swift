@@ -21,6 +21,8 @@ struct AdventurePdfImportTests {
         var saved = 0
         var readCalls = 0
         var savedContent: PdfAdventureContent?
+        /// What the read step reports before it ends.
+        var readProgress: [AdventurePdfProgress] = []
     }
 
     struct Failure: LocalizedError {
@@ -58,15 +60,17 @@ struct AdventurePdfImportTests {
         wait: Bool = false
     ) -> AdventurePdfImportSteps {
         AdventurePdfImportSteps(
-            read: { _ in
+            read: { _, progress in
                 recorder.readCalls += 1
+                for report in recorder.readProgress { progress(report) }
                 if wait { try await Task.sleep(for: .seconds(30)) }
                 if let readError { throw readError }
                 return content
             },
-            save: { saved in
+            save: { saved, progress in
                 recorder.saved += 1
                 recorder.savedContent = saved
+                progress(AdventurePdfProgress(step: .savingPictures, completed: 0, total: saved.pictures.count))
                 return UUID()
             },
             name: { _ in "Der Turm" }
@@ -107,6 +111,39 @@ struct AdventurePdfImportTests {
         #expect(!hasWarnings)
         #expect(recorder.saved == 1)
         #expect(recorder.savedContent?.text.sections.map(\.title) == ["Einleitung"])
+    }
+
+    @Test("The progress bar follows what the steps report, page by page")
+    func progressWhileReading() async throws {
+        let recorder = Recorder()
+        recorder.readProgress = [
+            AdventurePdfProgress(step: .readingText, completed: 3, total: 12),
+            AdventurePdfProgress(step: .readingImageText, completed: 6, total: 12)
+        ]
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder, wait: true))
+        // Before the first report: the run has started, nothing is known yet.
+        #expect(model.fractionCompleted == 0)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { model.progress?.step == .readingImageText })
+
+        #expect(model.progress?.completed == 6)
+        #expect(!model.stepTitle.isEmpty)
+        #expect(model.detail?.contains("6") == true && model.detail?.contains("12") == true)
+        let expected = AdventurePdfProgress.Step.readingText.weight + AdventurePdfProgress.Step.readingImageText.weight / 2
+        #expect(abs(model.fractionCompleted - expected) < 0.0001)
+
+        model.cancel()
+    }
+
+    @Test("The saving step is told per picture; without pictures the adventure itself is saved")
+    func progressWhileSaving() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        model.start(pdfId: UUID())
+        try await Self.finish(model)
+        #expect(model.progress?.step == .savingPictures)
+        #expect(model.progress?.total == 0)
+        #expect(model.detail == nil)
     }
 
     @Test("Cancelling the choice starts nothing")

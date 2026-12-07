@@ -11,10 +11,11 @@ import PdfRPG
 /// The steps of "New Adventure from PDF". The default steps use the real modules (see
 /// `AdventureRootModel.pdfImportSteps`); tests replace them.
 struct AdventurePdfImportSteps {
-    /// The name and the text of the PDF item.
-    var read: @MainActor (UUID) async throws -> PdfAdventureContent
-    /// Saves the Adventure and returns its id. Nothing is saved before this step.
-    var save: @MainActor (PdfAdventureContent) async -> UUID
+    /// The name, the text and the pictures of the PDF item. Tells the progress page by page.
+    var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfAdventureContent
+    /// Saves the Adventure and returns its id. Nothing is saved before this step. Tells the progress
+    /// picture by picture.
+    var save: @MainActor (PdfAdventureContent, @escaping AdventurePdfProgressHandler) async -> UUID
     /// The name of a saved Adventure.
     var name: @MainActor (UUID) -> String
 }
@@ -39,8 +40,37 @@ final class AdventurePdfImportModel {
     private(set) var phase: Phase = .idle
     /// The sheet that asks for the PDF is shown.
     var isChoosing = false
+    /// Where the run is; `nil` until the first page has been reported.
+    private(set) var progress: AdventurePdfProgress?
+
     /// The step the screen shows while running.
-    private(set) var stepTitle = ""
+    var stepTitle: String {
+        switch progress?.step {
+        case nil: String(localized: "Reading the PDF", bundle: .module)
+        case .readingText: String(localized: "Reading the text", bundle: .module)
+        case .readingImageText: String(localized: "Recognizing text in pictures", bundle: .module)
+        case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
+        case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
+        case .savingPictures:
+            (progress?.total ?? 0) > 0
+                ? String(localized: "Saving the pictures", bundle: .module)
+                : String(localized: "Saving the adventure", bundle: .module)
+        }
+    }
+
+    /// 0...1 of the whole run, for the progress bar.
+    var fractionCompleted: Double { progress?.fraction ?? 0 }
+
+    /// "3 of 12 pages" or "2 of 9 pictures"; `nil` when the step has nothing to count.
+    var detail: String? {
+        guard let progress, progress.total > 0 else { return nil }
+        switch progress.step {
+        case .readingText, .readingImageText, .findingPictures:
+            return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
+        case .extractingPictures, .savingPictures:
+            return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
+        }
+    }
 
     private let steps: AdventurePdfImportSteps
     private var task: Task<Void, Never>?
@@ -80,7 +110,7 @@ final class AdventurePdfImportModel {
     func start(pdfId: UUID) {
         guard !isRunning else { return }
         phase = .running
-        stepTitle = String(localized: "Reading the PDF", bundle: .module)
+        progress = nil
         task = Task { [weak self] in
             await self?.run(pdfId: pdfId)
         }
@@ -100,12 +130,16 @@ final class AdventurePdfImportModel {
 
     private func run(pdfId: UUID) async {
         do {
-            let content = try await steps.read(pdfId)
+            let tell: AdventurePdfProgressHandler = { [weak self] progress in
+                // A late report of a cancelled run must not show up in the next one.
+                guard let self, isRunning else { return }
+                self.progress = progress
+            }
+            let content = try await steps.read(pdfId, tell)
             try Task.checkCancellation()
             try Self.requireText(content.text)
 
-            stepTitle = String(localized: "Saving the adventure", bundle: .module)
-            let id = await steps.save(content)
+            let id = await steps.save(content, tell)
             let report = content.text.report
             phase = .finished(adventureId: id, name: steps.name(id), hasWarnings: !report.blockingIssues.isEmpty)
         } catch is CancellationError {

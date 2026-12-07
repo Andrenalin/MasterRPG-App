@@ -42,6 +42,41 @@ struct AdventurePicturesTests {
         try await check(testCase)
     }
 
+    /// Collects what the readers tell, in order.
+    @MainActor final class Reports {
+        var all: [AdventurePdfProgress] = []
+    }
+
+    @Test("The readers tell their progress page by page, step by step, in order")
+    func progress() async throws {
+        let fixture = try AdventureGmzFixture.load(named: "Asche der Drachen")
+        let document = try fixture.document(at: 0)
+        let reports = Reports()
+        let handler: AdventurePdfProgressHandler = { progress in reports.all.append(progress) }
+
+        let text = try await AdventurePdfText.read(document, progress: handler)
+        _ = try await AdventurePdfPictures.read(document, text: text, classification: text.classified(), progress: handler)
+
+        let all = await reports.all
+        let steps = all.map(\.step)
+        // The steps come in order, each starting before the next.
+        #expect(steps == steps.sorted { $0.rawValue < $1.rawValue })
+        #expect(Set(steps).isSuperset(of: [.readingText, .readingImageText, .findingPictures]))
+        // Within a step the count only grows, and every page is counted.
+        for step in AdventurePdfProgress.Step.allCases {
+            let counts = all.filter { $0.step == step }.map(\.completed)
+            #expect(counts == counts.sorted(), "\(step)")
+        }
+        let pageCount = document.pageCount
+        #expect(all.filter { $0.step == .readingText }.last?.completed == pageCount)
+        #expect(all.filter { $0.step == .readingText }.allSatisfy { $0.total == pageCount })
+        #expect(all.filter { $0.step == .readingImageText }.last?.completed == pageCount)
+        #expect(all.filter { $0.step == .findingPictures }.last?.completed == pageCount)
+        let extracting = all.filter { $0.step == .extractingPictures }
+        #expect(extracting.last?.completed == extracting.last?.total)
+        #expect(all.map(\.fraction) == all.map(\.fraction).sorted())
+    }
+
     @Test("The pictures of the long books", arguments: longCases)
     func longBooks(_ testCase: Case) async throws {
         try await check(testCase)
