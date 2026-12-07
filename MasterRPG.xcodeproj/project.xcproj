@@ -1696,7 +1696,7 @@
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development",
         "CODE_SIGN_STYLE": "Automatic",
         "COMPILATION_CACHING": "YES",
-        "CURRENT_PROJECT_VERSION": "6662",
+        "CURRENT_PROJECT_VERSION": "662",
         "EAGER_LINKING[config=Debug]": "YES",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_DEBUG_DYLIB[config=Debug]": "YES",
