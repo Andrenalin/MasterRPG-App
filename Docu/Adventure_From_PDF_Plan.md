@@ -191,6 +191,18 @@ go in a folder named like the PDF (`CharacterRootModel.importStatBlocks`); the e
 (module `value`). Measured: Barcamar 32 stat blocks, Sternenmeer 16. Full character sheets inside an adventure (pre-generated
 heroes with a sheet page) still go through "New Character from PDF" only. Maps and dice formulas are still open.
 
+**Maps (done):** `AdventureMapReader` (GeneratorRPG) turns each map group of phase 2 that has a picture with use `.map(map:)`
+into an `AdventureMap`: name = the picture's name ("<PDF> – <level>"), background = the largest picture of the level, rooms =
+the sections whose title is a room key (or the paragraphs of the level section that start with a key; the name is the key plus
+the words up to the first stop, max 6), description = the level text before the first room. A level without a picture is no
+map (its rooms stay Adventure text). This is the one reader for "New Map from PDF" (`PdfRootModel.mapContent`, the Map list's
+"…" menu, `MapRootModel.saveImportedMaps`: Photo + `resetImageSize` + hex grid like a quick map, folder named like the PDF when
+there are several, rooms as entries without a place) and for the Adventure (`PdfAdventureContent.maps`, saved by
+`MapRootModel.importPdfMaps`; the picture is not saved as a Photo of the Adventure; the entry of the level's first section links
+to the Map, module `map`). The standalone run extracts the pictures of maps only (`AdventurePdfPictures.read(including:)`).
+Measured (text layer): Sternenmeer 5 of 8 level groups have a picture, Asche 1 of 1; a map drawn as vectors has no picture and
+is not made. Rooms get no pins: placing them needs the number found on the picture (open).
+
 The labelled text becomes Characters (stat block → sheet, portrait = the picture with use `.character`), Tables
 (rows → table entries), Maps (key → places, the picture with use `.map`), dice formulas in the text → Dice, links
 between sections (room numbers, "siehe …").

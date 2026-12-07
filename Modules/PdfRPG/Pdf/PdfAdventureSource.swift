@@ -10,11 +10,12 @@ import PDFKit
 /// What the PDF module hands over for "New Adventure from PDF": the name of the PDF and its text
 /// as titles and content, with the report on how far the text can be trusted, and its pictures.
 public struct PdfAdventureContent: Sendable {
-    public init(name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil) {
+    public init(name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil, maps: PdfMapContent? = nil) {
         self.name = name
         self.text = text
         self.pictures = pictures
         self.tables = tables ?? PdfTableContent(name: name, tables: [])
+        self.maps = maps ?? PdfMapContent(name: name, maps: [])
     }
 
     public let name: String
@@ -25,6 +26,9 @@ public struct PdfAdventureContent: Sendable {
     /// The dice tables and lists on the pages whose text is labelled as a table. The table reader read them from where the
     /// words stand; the text of the section stays as it is.
     public let tables: PdfTableContent
+    /// The levels whose text is a map key and that have a picture, made by the same reader as "New Map from PDF" (their
+    /// pictures are also in `pictures`, as `AdventureMap.pictureIndex` says).
+    public let maps: PdfMapContent
 }
 
 public extension PdfRootModel {
@@ -40,7 +44,9 @@ public extension PdfRootModel {
         let classification = text.classified()
         let pictures = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
         let tables = try await tableContent(name: name, document: document, text: text, classification: classification, progress: progress)
-        return PdfAdventureContent(name: name, text: text, pictures: AdventurePdfPictures.named(pictures, pdfName: name), tables: tables)
+        let named = AdventurePdfPictures.named(pictures, pdfName: name)
+        let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
+        return PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps)
     }
 
     /// The sections the text reader labelled as tables go to the table reader: it reads the dice tables and lists on their

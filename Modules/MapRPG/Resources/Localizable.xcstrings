@@ -203,6 +203,22 @@
         }
       }
     },
+    "%lld maps from the PDF were created in %@. Their rooms are entries without a place on the picture. Go to the maps?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Karten aus dem PDF wurden in %2$@ erstellt. Ihre Räume sind Einträge ohne Platz auf dem Bild. Zu den Karten gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างแผนที่ %1$lld รายการจาก PDF ใน %2$@ แล้ว ห้องต่างๆ เป็นรายการที่ยังไม่มีตำแหน่งบนภาพ ไปที่แผนที่หรือไม่?"
+          }
+        }
+      }
+    },
     "%lld missing" : {
       "comment" : "Under the pin counter of a map entry: the number of pins that have no linked character.",
       "localizations" : {
@@ -216,6 +232,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld missing"
+          }
+        }
+      }
+    },
+    "%lld of %lld maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Karten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld แผนที่"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld หน้า"
+          }
+        }
+      }
+    },
+    "%lld of %lld pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Bildern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รูปภาพ"
           }
         }
       }
@@ -764,6 +828,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หมุดตัวละคร"
+          }
+        }
+      }
+    },
+    "Choose a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือก PDF"
           }
         }
       }
@@ -1345,6 +1425,22 @@
         }
       }
     },
+    "Extracting the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden herausgelöst"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดึงรูปภาพ"
+          }
+        }
+      }
+    },
     "find" : {
       "localizations" : {
         "de" : {
@@ -1357,6 +1453,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "Finding the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหารูปภาพ"
           }
         }
       }
@@ -1421,6 +1533,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เกมมาสเตอร์"
+          }
+        }
+      }
+    },
+    "Go to Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Karte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่แผนที่"
+          }
+        }
+      }
+    },
+    "Go to Maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Karten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่แผนที่ทั้งหมด"
           }
         }
       }
@@ -1796,6 +1940,38 @@
         }
       }
     },
+    "Maps Created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างแผนที่แล้ว"
+          }
+        }
+      }
+    },
+    "Maps from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่จาก PDF"
+          }
+        }
+      }
+    },
     "Mark Pin Dead" : {
       "localizations" : {
         "de" : {
@@ -1978,6 +2154,22 @@
         }
       }
     },
+    "New Map from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Karte aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่ใหม่จาก PDF…"
+          }
+        }
+      }
+    },
     "New Name" : {
       "localizations" : {
         "de" : {
@@ -2028,6 +2220,22 @@
         }
       }
     },
+    "No maps were found in the PDF. A map is a picture next to the numbered rooms of a level." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden keine Karten gefunden. Eine Karte ist ein Bild neben den nummerierten Räumen einer Ebene."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบแผนที่ใน PDF แผนที่คือภาพที่อยู่ข้างห้องที่มีหมายเลขของแต่ละชั้น"
+          }
+        }
+      }
+    },
     "No Rooms" : {
       "localizations" : {
         "de" : {
@@ -2072,6 +2280,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีการเปลี่ยนแปลงใน \"%@\""
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตกลง"
           }
         }
       }
@@ -2278,6 +2502,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้อ่าน"
+          }
+        }
+      }
+    },
+    "Reading the PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่าน PDF"
+          }
+        }
+      }
+    },
+    "Reading the text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านข้อความ"
+          }
+        }
+      }
+    },
+    "Recognizing text in pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in Bildern wird erkannt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังจดจำข้อความในรูปภาพ"
           }
         }
       }
@@ -2612,6 +2884,22 @@
         }
       }
     },
+    "Saving the maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten werden gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังบันทึกแผนที่"
+          }
+        }
+      }
+    },
     "Search Maps" : {
       "comment" : "Title of the search maps intent.",
       "isCommentAutoGenerated" : true,
@@ -2790,6 +3078,22 @@
         }
       }
     },
+    "The map %@ from the PDF was created. Its rooms are entries without a place on the picture. Go to the map?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte %@ wurde aus dem PDF erstellt. Ihre Räume sind Einträge ohne Platz auf dem Bild. Zur Karte gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างแผนที่ %@ จาก PDF แล้ว ห้องต่างๆ เป็นรายการที่ยังไม่มีตำแหน่งบนภาพ ไปที่แผนที่หรือไม่?"
+          }
+        }
+      }
+    },
     "The map is clear, only the room outlines are drawn." : {
       "localizations" : {
         "de" : {
@@ -2802,6 +3106,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แผนที่ชัดเจน วาดเฉพาะเส้นขอบห้องเท่านั้น"
+          }
+        }
+      }
+    },
+    "The maps could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karten konnten nicht gespeichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถบันทึกแผนที่ได้"
           }
         }
       }
@@ -2835,6 +3155,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพใหม่มีขนาดต่างจากแผนที่ปัจจุบัน ต้องการปรับขนาดห้องและย้ายพินให้ตรงกัน หรือคงไว้ที่ตำแหน่งเดิม?"
+          }
+        }
+      }
+    },
+    "The PDF could not be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht gelesen werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่าน PDF ได้"
           }
         }
       }

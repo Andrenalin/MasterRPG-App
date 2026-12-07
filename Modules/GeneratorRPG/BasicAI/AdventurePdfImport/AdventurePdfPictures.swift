@@ -20,18 +20,22 @@ public enum AdventurePdfPictures {
     /// The pictures of `document`, in reading order. `text` and `classification` come from the
     /// text phases of the same document. The names have no PDF name in front yet (see `named(_:pdfName:)`).
     /// `PDFDocument` is not `Sendable`; this only reads it.
+    /// - Parameter including: tells which pictures are taken, by what they are for; `nil` takes all. A reader that
+    ///   needs the pictures of the maps only (`AdventureMapReader`) does not wait for the others to be extracted.
     /// - Parameter progress: told after each page that is searched and each picture that is taken;
     ///   see `AdventurePdfProgress`.
     @concurrent
     public static func read(
         _ document: PDFDocument, text: AdventureText, classification: AdventureClassification,
+        including: (@Sendable (AdventurePictureUse) -> Bool)? = nil,
         progress: AdventurePdfProgressHandler? = nil
     ) async throws -> [AdventurePicture] {
-        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), text: text, classification: classification, progress: progress)
+        try await read(PdfPageTextReader.ReadOnlyDocument(document: document), text: text, classification: classification, including: including, progress: progress)
     }
 
     static func read(
         _ readOnly: PdfPageTextReader.ReadOnlyDocument, text: AdventureText, classification: AdventureClassification,
+        including: (@Sendable (AdventurePictureUse) -> Bool)? = nil,
         progress: AdventurePdfProgressHandler? = nil
     ) async throws -> [AdventurePicture] {
         let document = readOnly.document
@@ -65,12 +69,15 @@ public enum AdventurePdfPictures {
             return slot
         }
         var pictures: [AdventurePicture] = []
-        let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount))
+        // What each is for is known from where it is, before its pixels are read.
+        let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount)).compactMap { slot in
+            let placement = AdventurePictureAssignment.placement(of: slot.rect, page: slot.page, in: text, classification: classification)
+            return including?(placement.use) ?? true ? (slot, placement) : nil
+        }
         await progress?(AdventurePdfProgress(step: .extractingPictures, completed: 0, total: chosen.count))
-        for (done, slot) in chosen.enumerated() {
+        for (done, (slot, placement)) in chosen.enumerated() {
             try Task.checkCancellation()
             if let page = document.page(at: slot.page - 1), let data = PdfPageImageFinder.jpegData(of: placed[slot.index], on: page) {
-                let placement = AdventurePictureAssignment.placement(of: slot.rect, page: slot.page, in: text, classification: classification)
                 pictures.append(AdventurePicture(
                     page: slot.page, name: placement.name, caption: placement.caption, sectionIndex: placement.sectionIndex,
                     use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data

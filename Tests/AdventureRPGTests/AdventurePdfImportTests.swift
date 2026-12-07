@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 
 @testable import AdventureRPG
 @testable import GeneratorRPG
+import MapRPG
 import PDFKit
 import PdfRPG
 import RPGResourcesDebug
@@ -385,6 +386,49 @@ struct AdventurePdfImportTests {
         #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 1)
         let link = LinkBuilder.markdown(name: "Der Wolf", module: .value, itemId: wolf.id)
         #expect(saved.entries[0].content.hasSuffix(link))
+    }
+
+    @Test("A level with a picture and numbered rooms becomes a Map: the picture is its background, not a Photo of the Adventure, and the entry links to it")
+    func saveMaps() async throws {
+        let root = try await MockRoot.importTestData()
+        let data = try Self.jpegData()
+        let text = AdventureText(
+            sections: [
+                Self.section("ERDGESCHOSS", "Feucht und kalt.", page: 3),
+                Self.section("1. Eingangshalle", "Eine hohe Halle.", page: 3),
+                Self.section("2. Wachraum", "Zwei Wachen.", page: 4),
+                Self.section("3. Küche", "Altes Fett.", page: 4),
+            ],
+            report: Self.report()
+        )
+        let classification = text.classified()
+        let pictures = [
+            Self.picture("Turm – Erdgeschoss", section: 1, use: .map(map: 0), data: data),
+            Self.picture("Turm – Wappen", section: 0, use: .adventure, data: data),
+        ]
+        let maps = AdventureMapReader.maps(in: text, classification: classification, pictures: pictures)
+        #expect(maps.count == 1)
+        let content = PdfAdventureContent(name: "Turm", text: text, pictures: pictures, maps: PdfMapContent(name: "Turm", maps: maps))
+        let photosBefore = root.photoRoot.itemControllable.itemDataModel.items.count
+        let mapsBefore = Set(root.mapRoot.itemControllable.itemDataModel.items)
+
+        let id = await root.saveImportedAdventure(content)
+
+        let controller = root.mapRoot.itemControllable
+        let created = controller.itemDataModel.items.filter { !mapsBefore.contains($0) }
+        #expect(created.count == 1)
+        let mapId = try #require(created.first)
+        let map = try #require(controller.itemSync(for: mapId) as? MapModel)
+        #expect(map.name == "Turm – Erdgeschoss")
+        let roomNames = map.entries.filter { !$0.isHexGrid }.map { $0.name }
+        #expect(roomNames == ["1. Eingangshalle", "2. Wachraum", "3. Küche"])
+        // The Map's photo and the picture of the story: two Photos, the picture of the level is not saved twice.
+        #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 2)
+        #expect(map.photoId != nil)
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let link = LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)
+        #expect(saved.entries[0].content.contains(link))
+        #expect(!saved.entries[1].content.contains(link))
     }
 
     /// What `PdfRootModel.adventureContent` hands over for the rule book: its text and the tables of its table sections.

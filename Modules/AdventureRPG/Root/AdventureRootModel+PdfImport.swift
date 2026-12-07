@@ -6,6 +6,7 @@ import CharacterRPG
 import CoreRPG
 import Foundation
 import GeneratorRPG
+import MapRPG
 import PdfRPG
 import PhotoRPG
 import TableRPG
@@ -31,8 +32,9 @@ extension AdventureRootModel {
     /// the content. Every picture of the PDF becomes a Photo; the entry whose section holds a
     /// picture of the story ends with a line of links to those photos. The dice tables and lists
     /// of the sections that are tables become Tables, the stat blocks become Characters (the picture of a creature is its
-    /// portrait), and the entry of their section links to them. The pictures of maps (and of a creature with no
-    /// Character) are Photos, too, but the Adventure does not link them. Nothing is saved before this call, so a cancelled import leaves nothing behind.
+    /// portrait), and the entry of their section links to them. The levels with a picture and numbered rooms become Maps
+    /// (the picture is the background, each room an entry), linked from the entry of their first section. The picture of a
+    /// creature with no Character is a Photo the Adventure does not link. Nothing is saved before this call, so a cancelled import leaves nothing behind.
     /// - Returns: the new Adventure's id.
     @MainActor
     func saveImportedAdventure(_ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil) async -> UUID {
@@ -48,9 +50,11 @@ extension AdventureRootModel {
             portraits[character.segmentIndex] = content.pictures[index]
             portraitIndices.insert(index)
         }
+        // The picture of a level is the background of its Map (the Map module makes the Photo), so it is no Photo of its own.
+        let mapPictureIndices = Set(content.maps.maps.map(\.pictureIndex))
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: content.pictures.count))
         for (done, picture) in content.pictures.enumerated() {
-            if portraitIndices.contains(done) {
+            if portraitIndices.contains(done) || mapPictureIndices.contains(done) {
                 progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
                 continue
             }
@@ -67,6 +71,15 @@ extension AdventureRootModel {
             for table in await tableRoot.importPdfTables(content.tables) {
                 guard let sectionIndex = classification.sectionIndex(ofTableOnPage: table.page, in: content.text) else { continue }
                 links[sectionIndex, default: []].append(LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id))
+            }
+        }
+        // The levels whose text is a map key and that have a picture are Maps, made by the code of "New Map from PDF": the
+        // picture is the background and the rooms are entries. The entry of the level's first section links to its Map.
+        if !content.maps.isEmpty {
+            let saved = await mapRoot.importPdfMaps(content.maps)
+            for map in content.maps.maps {
+                guard let imported = saved[map.mapIndex] else { continue }
+                links[map.sectionIndex, default: []].append(LinkBuilder.markdown(name: imported.name, module: .map, itemId: imported.id))
             }
         }
         // Each stat block is a Character with the values of the block; the entry of its section links to it.

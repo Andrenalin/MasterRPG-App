@@ -1,0 +1,49 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import GeneratorRPG
+
+/// What the PDF module hands over for "New Map from PDF": the name of the PDF and the maps found in it, each a picture
+/// with the rooms of its key. "New Adventure from PDF" hands the maps of its text and pictures over in the same shape.
+public struct PdfMapContent: Sendable {
+    public init(name: String, maps: [AdventureMap]) {
+        self.name = name
+        self.maps = maps
+    }
+
+    public let name: String
+    public let maps: [AdventureMap]
+
+    /// Nothing was found.
+    public var isEmpty: Bool { maps.isEmpty }
+    public var count: Int { maps.count }
+}
+
+public extension PdfRootModel {
+    /// The maps of the PDF item `itemId`: the text is read and its sections labelled like "New Adventure from PDF" does
+    /// (a level title and its numbered rooms are a map), and the pictures that belong to such a level are extracted. Downloads
+    /// the file when it is only an iCloud placeholder. Both are read off the main actor; `progress` tells where the reading
+    /// is, page by page.
+    func mapContent(for itemId: UUID, progress: AdventurePdfProgressHandler? = nil) async throws -> PdfMapContent {
+        guard let document = await itemController.pdfDocument(for: itemId) else {
+            throw PdfSourceError.unavailable
+        }
+        let name = itemController.nameSync(itemId: itemId)
+        let text = try await AdventurePdfText.read(document, progress: progress)
+        let classification = text.classified()
+        guard !classification.maps.isEmpty else { return PdfMapContent(name: name, maps: []) }
+        // The pixels of the pictures of the maps only: the others are not wanted here.
+        let pictures = try await AdventurePdfPictures.read(
+            document, text: text, classification: classification,
+            including: { if case .map = $0 { true } else { false } },
+            progress: progress
+        )
+        let named = AdventurePdfPictures.named(pictures, pdfName: name)
+        return PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
+    }
+}
+
+#endif

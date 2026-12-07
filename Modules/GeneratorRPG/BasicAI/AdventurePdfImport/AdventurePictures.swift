@@ -15,6 +15,20 @@ public enum AdventurePictureUse: Sendable, Equatable {
 
 /// A picture of the PDF, ready to become a photo.
 public struct AdventurePicture: Sendable, Equatable {
+    public init(
+        page: Int, name: String, caption: String? = nil, sectionIndex: Int? = nil, use: AdventurePictureUse = .adventure,
+        pixelWidth: Int, pixelHeight: Int, data: Data
+    ) {
+        self.page = page
+        self.name = name
+        self.caption = caption
+        self.sectionIndex = sectionIndex
+        self.use = use
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+        self.data = data
+    }
+
     /// 1-based.
     public internal(set) var page: Int
     /// What the photo is called, without the name of the PDF: the caption next to the picture, else
