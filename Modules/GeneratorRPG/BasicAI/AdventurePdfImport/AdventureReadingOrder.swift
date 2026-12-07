@@ -82,7 +82,10 @@ enum AdventureReadingOrder {
             } else if gap >= rowGap * bandGapShare {
                 let above = sorted[..<index].filter { $0.rect.minY - lowest < rowGap }
                 let below = sorted[index...].filter { sorted[index].rect.maxY - $0.rect.maxY < rowGap }
-                if isBand(above, regionWidth: regionWidth) || isBand(below, regionWidth: regionWidth) { candidates.append((gap, index)) }
+                let lineHeight = rowGap / rowGapFactor
+                if isBand(above, regionWidth: regionWidth, lineHeight: lineHeight) || isBand(below, regionWidth: regionWidth, lineHeight: lineHeight) {
+                    candidates.append((gap, index))
+                }
             }
             lowest = min(lowest, sorted[index].rect.minY)
         }
@@ -121,13 +124,18 @@ enum AdventureReadingOrder {
 
     /// The items edge to edge: one item as wide as the region, or pictures that together are. Text
     /// columns that happen to start on the same line are no band.
-    private static func isBand(_ edge: [Item], regionWidth: CGFloat) -> Bool {
+    private static func isBand(_ edge: [Item], regionWidth: CGFloat, lineHeight: CGFloat) -> Bool {
         guard regionWidth > 0 else { return false }
         if edge.contains(where: { $0.rect.width >= regionWidth * 0.7 }) { return true }
-        let pictures = edge.filter(\.isPicture)
-        guard let left = pictures.map(\.rect.minX).min(), let right = pictures.map(\.rect.maxX).max() else { return false }
+        // Pictures, and lines of display type (a title set in letters many lines high: it is
+        // text in the PDF, but no column of running text) that together reach across the region.
+        let display = edge.filter { $0.isPicture || $0.rect.height >= lineHeight * Self.displayHeightFactor }
+        guard let left = display.map(\.rect.minX).min(), let right = display.map(\.rect.maxX).max() else { return false }
         return right - left >= regionWidth * 0.7
     }
+
+    /// A line this many lines high is display type, not running text.
+    static let displayHeightFactor: CGFloat = 2
 
     /// The widest vertical strip no item crosses: left items, right items.
     private static func widestColumnGap(of items: [Item]) -> Split? {

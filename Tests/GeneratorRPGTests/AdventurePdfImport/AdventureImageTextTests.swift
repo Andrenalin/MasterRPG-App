@@ -150,7 +150,11 @@ struct AdventureImageTextTests {
         #expect(!isText(recognized("5", height: 10, confidence: 0.6)))
         #expect(!isText(recognized("a", height: 10)))
         #expect(!isText(recognized("-", height: 10)))
-        #expect(!isText(recognized("Text im Fuß der Seite", height: 10, y: 11)))
+        // The footer holds page numbers and web addresses; a line of words there (a cover's last line) is text.
+        #expect(!isText(recognized("12", height: 10, y: 11)))
+        #expect(!isText(recognized("WWW.DUNGEONSLAYERS.DE", height: 10, y: 11)))
+        #expect(!isText(recognized("WWW.DUNEEOHSLAYERS.DE", height: 10, y: 11)))
+        #expect(isText(recognized("- DISKURSREGELN • WÜSTENENCOUNTER UND -ZUFALLSBEGEGNUNGEN", height: 10, y: 11)))
         #expect(!isText(recognized("Schlechter Text", height: 10, confidence: 0.3)))
     }
 

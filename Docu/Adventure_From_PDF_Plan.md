@@ -99,20 +99,77 @@ every page with text, 234 pages in 4.7 s.
 - Stat blocks, tables and number grids are read as running text, line by line.
 - A PDF without a text layer (scan) is reported, not read: OCR of whole pages is not part of phase 1.
 
-## Phase 2 — structure
+## Phase 2 — sort the text into kinds
 
-Group the flat sections: chapters and rooms (numbering such as "5. Die Waffenkammer", "Erdgeschoss –
-Empfang"), boxed read-aloud text and sidebars as their own entries, stat blocks apart from the story.
+Decided with the user (2026-12-07): **labels only**, **blocks inside sections**, **rules in code** (no model), a map
+is the **room-by-room text of one level**. `AdventureText.classified()` gives `AdventureClassification`: every
+paragraph of the sections in exactly one `AdventureTextSegment` of the kind adventure, character, table or map
+(name, confidence, evidence, section range), plus the map groups. Nothing is created yet.
 
-## Phase 3 — links
+| Task | What | State |
+| --- | --- | --- |
+| 2.1 | Stat blocks (`AdventureStatBlockRules`): a run of label/value paragraphs with at least 4 different labels (KÖR, AGI, Bewaffnung, Beute: …), also when the reading order cut it across a section, or a numeric heading | done |
+| 2.2 | Tables (`AdventureTableRules`): ranges with a colon, rows that start with a range or number (a die or "Tabelle" named), numbers 1, 2, 3 … counting up inside one paragraph | done |
+| 2.3 | Maps (`AdventureMapRules`): level titles (Erdgeschoss, Etage, Stock, Keller, Deck …), room keys ("1. Eingang", "A1 Haupthöhle", "9+10."), grouped per level or per area | done |
+| 2.4 | Tests on the fixtures (`AdventureClassificationTests`) | done |
 
-Monsters and NPCs with a stat block → Characters, dice formulas in the text → Dice, table-like content →
-Tables, links between sections (room numbers, "siehe …").
+Results (iOS simulator): Sturmrufer 2 characters and 5 maps; Magierturm 2 characters, 5 maps; Wurzelnest 1 character
+(Lebende Wurzel, the Kobolds are in the core rulebook); Asche none, 1 map of its 12 rooms; Sternenmeer 16 characters, 8 tables, 8
+maps (three decks and the areas A to D); Barcamar 25 characters, 12 tables.
 
-## Phase 4 — pictures
+Rules that the fixtures forced: one label in a sentence ("(SW: 8)") is no stat line, a stat line starts with a label or a
+value; a run goes on into a section with no title or a numeric one ("15 18" is the values of a stat block read as a
+heading); titles of more than 6 words are no level (cover, map labels), "Durchgang zu Ebene 2" is no level; room numbers
+read twice (a misread) do not start a new map, only a number back to 1 or 2 or another letter does; the rooms of one area
+("A2 … A13") go on past sections that are none of them; a title of more than 8 words (joined contents headings) is no name.
 
-Maps and illustrations of the pages as Photo items (the embedded image extractor already exists), attached to
-the section they belong to.
+Known limits: a creature section that Phase 1 cut (a title Vision missed) loses its name; map groups follow the
+sections, so a level whose title Vision missed is a part of the one before; "1 – …, 2 – …" room lists in one paragraph are
+read as a table (confidence 0.6); stat blocks of other systems need their labels in `AdventureStatBlockRules`.
+
+## Phase 2b — structure (open)
+
+Chapters and rooms as nested entries, boxed read-aloud text and sidebars as their own entries.
+
+## Phase 3 — pictures (done)
+
+Every picture of the PDF becomes a Photo item; the Adventure links the pictures of the story.
+
+1. `PdfPageImageFinder` (GeneratorRPG, general PDF code): every image of every page, also in nested forms, with the
+   place it is drawn at (CGPDFScanner over `q Q cm Do`, own matrix stack, form `Matrix`). Pixels: the original JPEG
+   bytes when the image is a plain RGB/gray JPEG, otherwise the placed region drawn from the page at the size of
+   the image's pixels (handles Indexed, DeviceN, ICC, CMYK, masks). Not touched: `PdfEmbeddedImageExtractor`
+   (the portrait search of the Character import).
+2. `AdventureImageSelection` (pure): a picture has ≥120 px and ≥48 pt on its short side and an aspect ≤6; not
+   the background (≥80 % of the page under ≥3 text blocks), not an image that comes on ≥3 pages or ≥3 times on one
+   page (two image objects with the same bytes are one picture: layout programs write a logo once per page), not a
+   detail drawn inside a larger picture (a compass); each picture once, in reading order; at most 150.
+3. `AdventurePictureAssignment` (pure): the section is the one with the text closest to the picture on its page
+   (`AdventureTextSection.regions` keep page and bounds of every block). Name: the caption (a short line under or
+   over the picture, ≤8 words, no digits or colon, ≥8 letters), else the last heading of the section; creature
+   portrait = creature name, map = level name. Use: `.adventure`, `.character(segment:)`, `.map(map:)` from the
+   Phase 2 labels. Then `AdventurePdfPictures.named` puts "<PDF name> – " in front and a number behind a name that
+   comes again.
+4. `AdventureRootModel.saveImportedAdventure` makes the Photos with the shared `PhotoRootModel.addPhoto` (the
+   Character import uses it for its portrait, too) and ends the entry of a section with a line of links
+   (`LinkBuilder.markdown`, joined by " · ") for the pictures with use `.adventure`. Creature and map pictures
+   are Photos but not linked; the later phase attaches them to the Characters and Maps it makes. Photos are
+   made at save only, so cancelling leaves nothing.
+
+Results on the fixtures: Asche 4, Sturmrufer 11, Magierturm 10, Wurzelnest 3, Sternenmeer 25, Barcamar 136 (a
+magazine; many of its pictures are stat block cards drawn as pictures).
+
+Known limits: the section of a picture at the end of a section can be the next one (nearest text wins); a picture
+whose title is part of a merged heading list is named after the last heading; stat block cards drawn as pictures
+and decoration cut into distinct slices stay in (the user chose "all pictures with content"); a PDF with more
+than 150 pictures loses the later ones; JPEG 2000 and masked images are redrawn from the page, so a
+neighbour's text can show if it lies on top.
+
+## Phase 4 — items and links (open)
+
+The labelled text becomes Characters (stat block → sheet, portrait = the picture with use `.character`), Tables
+(rows → table entries), Maps (key → places, the picture with use `.map`), dice formulas in the text → Dice, links
+between sections (room numbers, "siehe …").
 
 ## Phase 5 — model
 
@@ -148,3 +205,52 @@ Faults the set shows (open):
 - Cover art gives junk titles ("DUNGEON", "EIN 4-SEITEN-DUNGEON") and a long cover title; map labels ("5. STOCK",
   "DAS WURZELNEST EBENE 1 – …") become titles.
 - A stat block between two parts of a text splits the text: the part after it lands in the stat block's section.
+
+### 1.4b Hand-made adventures as reference
+
+The `.gmz` fixtures in `Resources/RPGResourcesDebug/Resources/AbenteuerPDFextractor` (Git LFS) are exports of the app: the
+PDF plus the Adventures somebody made from it by hand. `AdventureGmzFixture` (tests) reads the frame (module header,
+items; PDFs are the files of module token 11, Adventures the items of token 4) and `AdventureReferenceCheck` asks whether
+the first and the last 60 letters of each hand-made entry with running text (150 letters or more, links and markdown
+removed) are in the text read (n-gram index, at most 10 % of the letters different; a second start window after
+letter 120, as an entry may begin with a line written by hand). The hand-made Adventure is curated (chapters merged or
+left out, texts rewritten), so only recall is measured.
+
+| PDF | entries with text | both ends found |
+| --- | --- | --- |
+| Der Turm des Sturmrufer | 3 | 3 |
+| Der verlassene Magierturm | 2 | 2 |
+| Asche der Drachen | 1 | 1 |
+| Angriff auf das Wurzelnest | 4 | 1 (+1 start only): page 1 mixes its columns |
+
+Halle von Barcamar (97 MB) and Schrecken des Sternenmeers (63 MB) are read as long books (usable, 315 and 224 sections,
+84 and 70 pages): the chapters of the hand-made Barcamar Adventures come from the second PDF of that export, and
+Sternenmeer's entries are links to maps and tables. The second Barcamar PDF and "Der Kult des Snarrk'Izz" (sourcebooks with
+edge tabs, drop caps and story boxes; `brokenFlow`) are out of scope.
+
+Found with it: a title set in giant letters (text lines 175 pt high, 2 pt above the columns) was no band for the reading
+order, so a page with a map under two columns fell back to top-to-bottom order and interleaved the columns (Asche der
+Drachen). `AdventureReadingOrder.isBand` now counts tall lines (2 lines or more) like pictures: together they must reach
+across 70 % of the region.
+
+### 1.4c Completeness: all text, in any order
+
+Phase 1 is done when all the text of the PDF is in the result; order and grouping are phase 2. Two measures that do not
+depend on order:
+
+- **Coverage of the hand-made entries** (`AdventureReferenceCheck.coverage`): the share of an entry's letters that lie in a
+  10-letter run the text has too, wherever it is. Sturm, Magier and Wurzelnest 100 %, Asche 98.6 % (no gap of 25
+  letters or more). Wurzelnest's low end-to-end recall above was the order only: its text is all there. Test threshold 95 %.
+- **Vision against the text** (`AdventureCompletenessTests`): every page of every fixture is read by Vision with none of
+  the reader's own filters (no ink check). A line is lost when the text layer has no line at that place (otherwise it is
+  in the text as the layer reads it, however Vision misreads it) and the text has no such letters either. Vision's
+  confidence 0.3 (its mark for "no text") and the web address of the footer are not counted. Result on 6 PDFs, 284 pages:
+  **0 lines lost.**
+
+What the audit found and fixed: `AdventureImageText.isText` left out everything in the lowest 4 % of the page, which is
+real text on a cover (Barcamar: "… Diskursregeln • Wüstenencounter und -zufallsbegegnungen", "Ein Dankeschön und bis
+nächstes Mal!"). A line of words there (3 words, 12 characters) is text now; page numbers and web addresses ("www",
+"http") stay out. The audit before that showed 284 lines "missing", nearly all Vision misreads of text the layer has
+("EINLETTUNG"), which is why the position check is part of the rule.
+
+Left out on purpose: the repeated web address of the footer, page numbers and running headers.

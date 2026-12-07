@@ -64,6 +64,22 @@ struct AdventureReadingOrderTests {
         #expect(ids(parts)[0] == Array(0..<20))
     }
 
+    @Test("A title in display type that touches the text below is a band: the columns do not interleave")
+    func displayTypeBand() {
+        // The giant letters of a title are text lines in the PDF, 2 pt above the columns, and a map
+        // under the first two columns keeps the gutter between them from reaching down.
+        let title = Item(id: 900, rect: CGRect(x: 230, y: 637, width: 290, height: 176))
+        let logo = Item(id: 901, rect: CGRect(x: 50, y: 643, width: 150, height: 163), isPicture: true)
+        let map = Item(id: 500, rect: CGRect(x: 50, y: 300, width: 318, height: 272), isPicture: true)
+        let items = column(id: 200, x: 385, top: 635, count: 14) + column(id: 100, x: 218, top: 635, count: 4)
+            + column(id: 0, x: 50, top: 635, count: 4) + [map, title, logo]
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+        let body = ids(parts).map { $0.filter { $0 != 900 && $0 != 901 } }.filter { !$0.isEmpty }
+
+        #expect(body == [[0, 1, 2, 3], [100, 101, 102, 103], [500], Array(200..<214)])
+    }
+
     @Test("A picture between columns stays between them")
     func pictureBetweenColumns() {
         let picture = Item(id: 500, rect: CGRect(x: 225, y: 300, width: 150, height: 400), isPicture: true)

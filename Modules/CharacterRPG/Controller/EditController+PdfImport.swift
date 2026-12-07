@@ -124,19 +124,11 @@ extension EditController {
     }
 
     /// A photo item with `data` as its file, named like the Character; `nil` when the file could
-    /// not be written (the photo item is then removed again).
+    /// not be written. The photo module makes it (`PhotoRootModel.addPhoto`), as it does for the
+    /// pictures of an Adventure from a PDF.
     @MainActor
     private func addPortraitPhoto(data: Data, name: String) async -> UUID? {
-        let photoRoot = root.photoRoot
-        let photoId = await photoRoot.itemControllable.addNew(type: .entry)
-        photoRoot.editControllable.reset(name: name, description: nil, tags: nil, itemId: photoId, forceSave: true)
-        do {
-            try await photoRoot.editControllable.resetFile(data: data, itemId: photoId, path: "", forceSave: true)
-            return photoId
-        } catch {
-            await photoRoot.itemControllable.delete(itemId: photoId)
-            return nil
-        }
+        await root.photoRoot.addPhoto(data: data, name: name)
     }
 }
 

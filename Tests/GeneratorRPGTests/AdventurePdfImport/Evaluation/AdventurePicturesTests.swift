@@ -1,0 +1,79 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import Foundation
+import PDFKit
+import Testing
+
+@testable import GeneratorRPG
+
+/// Phase 3 on the fixtures: the pictures of the PDF, their names, and what they are for.
+///
+/// `TEST_RUNNER_ADVENTURE_PICTURE_DUMP=<folder>` writes the pictures there as files, to look at.
+@Suite("Adventure PDF pictures of the fixtures")
+struct AdventurePicturesTests {
+    /// What a person sees in the PDF, as least numbers.
+    struct Case: Sendable, CustomTestStringConvertible {
+        var name: String
+        var pdfIndex = 0
+        var minimumPictures: Int
+        var maximumPictures: Int
+        /// Parts of names (folded) that a picture has.
+        var names: [String] = []
+        var minimumMaps = 0
+        var testDescription: String { name }
+    }
+
+    static let cases = [
+        Case(name: "Der Turm des Sturmrufer", minimumPictures: 1, maximumPictures: 40),
+        Case(name: "Der verlassen Magierturm", minimumPictures: 1, maximumPictures: 40),
+        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1, minimumPictures: 1, maximumPictures: 60),
+        Case(name: "Asche der Drachen", minimumPictures: 3, maximumPictures: 8)
+    ]
+
+    static let longCases = [
+        Case(name: "Schrecken des Sternenmeers", minimumPictures: 1, maximumPictures: 150),
+        Case(name: "Halle von Barcamar", minimumPictures: 1, maximumPictures: 150)
+    ]
+
+    @Test("The pictures of the short adventures", arguments: cases)
+    func pictures(_ testCase: Case) async throws {
+        try await check(testCase)
+    }
+
+    @Test("The pictures of the long books", arguments: longCases)
+    func longBooks(_ testCase: Case) async throws {
+        try await check(testCase)
+    }
+
+    private func check(_ testCase: Case) async throws {
+        let fixture = try AdventureGmzFixture.load(named: testCase.name)
+        let document = try fixture.document(at: testCase.pdfIndex)
+        let (text, classification) = try await AdventureClassificationTests.classified(named: testCase.name, pdfIndex: testCase.pdfIndex)
+        let found = try await AdventurePdfPictures.read(document, text: text, classification: classification)
+        let pictures = AdventurePdfPictures.named(found, pdfName: testCase.name)
+
+        print("PICTURES \(testCase.name): \(pictures.count)")
+        let dump = ProcessInfo.processInfo.environment["ADVENTURE_PICTURE_DUMP"]
+        for (index, picture) in pictures.enumerated() {
+            print("PICTURES \(testCase.name) | #\(index) p\(picture.page) \(picture.pixelWidth)x\(picture.pixelHeight) \(picture.use) section=\(picture.sectionIndex.map(String.init) ?? "-") caption=\(picture.caption ?? "-") :: \(picture.name)")
+            if let dump {
+                let folder = URL(fileURLWithPath: dump).appending(path: testCase.name, directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try picture.data.write(to: folder.appending(path: "\(index)-p\(picture.page).jpg"))
+            }
+        }
+
+        #expect(pictures.count >= testCase.minimumPictures, "too few pictures: \(pictures.count)")
+        #expect(pictures.count <= testCase.maximumPictures, "too many pictures: \(pictures.count)")
+        #expect(pictures.allSatisfy { min($0.pixelWidth, $0.pixelHeight) >= AdventureImageSelection.minimumPixelSide })
+        #expect(pictures.allSatisfy { !$0.data.isEmpty && !$0.name.isEmpty })
+        #expect(Set(pictures.map(\.name)).count == pictures.count, "names are not unique")
+        for part in testCase.names {
+            #expect(pictures.contains { AdventureStatBlockRules.fold($0.name).contains(part) }, "no picture named like \(part)")
+        }
+    }
+}
+
+#endif

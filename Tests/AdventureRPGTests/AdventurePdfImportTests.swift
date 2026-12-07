@@ -2,12 +2,16 @@
 
 #if canImport(Testing) && !os(tvOS)
 @testable import CoreRPG
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import AdventureRPG
 @testable import GeneratorRPG
 import PdfRPG
+import PhotoRPG
 
 /// "New Adventure from PDF": the model's choices and errors, and the Adventure that is saved.
 @MainActor
@@ -213,7 +217,7 @@ struct AdventurePdfImportTests {
             Self.section("  Der Keller ", "Dunkel."),
         ])
 
-        let id = root.saveImportedAdventure(content)
+        let id = await root.saveImportedAdventure(content)
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         #expect(saved.name == "Der Turm")
@@ -222,6 +226,60 @@ struct AdventurePdfImportTests {
         #expect(saved.entries.dropFirst().map(\.name) == ["Die Halle", "Der Keller"])
         #expect(saved.entries.map(\.content) == ["Vor dem ersten Titel.", "Eine große Halle.", "Dunkel."])
         #expect(Set(saved.entries.map(\.id)).count == 3)
+    }
+
+    static func jpegData() throws -> Data {
+        let context = try #require(CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let output = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return output as Data
+    }
+
+    static func picture(_ name: String, section: Int?, use: AdventurePictureUse, data: Data) -> AdventurePicture {
+        AdventurePicture(page: 1, name: name, caption: nil, sectionIndex: section, use: use, pixelWidth: 64, pixelHeight: 64, data: data)
+    }
+
+    @Test("Every picture becomes a photo; only the pictures of the story are linked, at the end of their entry")
+    func savePictures() async throws {
+        let root = try await MockRoot.importTestData()
+        let data = try Self.jpegData()
+        let sections = [Self.section("Die Halle", "Eine große Halle."), Self.section("Der Keller", "Dunkel.")]
+        let content = PdfAdventureContent(
+            name: "Der Turm",
+            text: AdventureText(sections: sections, report: Self.report()),
+            pictures: [
+                Self.picture("Der Turm – Halle", section: 0, use: .adventure, data: data),
+                Self.picture("Der Turm – Halle 2", section: 0, use: .adventure, data: data),
+                Self.picture("Der Turm – Wolf", section: 1, use: .character(segment: 0), data: data),
+                Self.picture("Der Turm – Keller", section: 1, use: .map(map: 0), data: data)
+            ]
+        )
+
+        let id = await root.saveImportedAdventure(content)
+
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let photos = root.photoRoot.itemControllable
+        let allPhotos = photos.itemDataModel.items.compactMap { photos.itemSync(for: $0) }
+        let photoItems = ["Der Turm – Halle", "Der Turm – Halle 2", "Der Turm – Wolf", "Der Turm – Keller"].map { name in
+            allPhotos.first { $0.name == name }
+        }
+        let photoIds = try photoItems.map { try #require($0).id }
+        #expect(photoItems.allSatisfy { $0?.fileUrl != nil })
+
+        let hall = LinkBuilder.markdown(name: "Der Turm – Halle", module: .photo, itemId: photoIds[0])
+        let hall2 = LinkBuilder.markdown(name: "Der Turm – Halle 2", module: .photo, itemId: photoIds[1])
+        #expect(saved.entries[0].content == "Eine große Halle.\n\n\(hall) · \(hall2)")
+        // The creature and the map are photos, but the Adventure does not link them.
+        #expect(saved.entries[1].content == "Dunkel.")
+    }
+
+    @Test("A section with no text gets only the line of links")
+    func entryContent() {
+        let section = Self.section("Bild", "")
+        #expect(AdventureRootModel.entryContent(of: section, links: ["[a](b)"]) == "[a](b)")
+        #expect(AdventureRootModel.entryContent(of: section, links: []) == "")
     }
 }
 

@@ -12,6 +12,18 @@ public struct AdventureTextSection: Sendable, Equatable {
     public internal(set) var lastPage: Int
     /// Pictures that hold (part of) the title. Reading them is a later step.
     public internal(set) var titlePictures: [AdventureTitlePicture] = []
+    /// Where the title and the paragraphs are on the pages, one place for each block. It tells which
+    /// section a picture of the page belongs to.
+    public internal(set) var regions: [AdventureTextRegion] = []
+}
+
+/// A place of the text on a page. PDF coordinates: the origin is at the bottom left.
+public struct AdventureTextRegion: Sendable, Equatable {
+    public internal(set) var page: Int
+    public internal(set) var bounds: CGRect
+    /// The text of the block; empty for a title that is drawn as a picture.
+    public internal(set) var text: String
+    public internal(set) var isTitle: Bool
 }
 
 public struct AdventureTitlePicture: Sendable, Equatable {
@@ -256,20 +268,24 @@ enum AdventureTextSections {
             switch block.kind {
             case .heading, .pictureHeading:
                 let picture = block.kind == .pictureHeading ? [AdventureTitlePicture(page: block.page, bounds: block.bounds)] : []
+                let region = AdventureTextRegion(page: block.page, bounds: block.bounds, text: block.text, isTitle: true)
                 if var last = sections.last, isEmptyTitle(last) {
                     last.title = [last.title, block.text].filter { !$0.isEmpty }.joined(separator: " – ")
                     last.titlePictures += picture
+                    last.regions.append(region)
                     last.lastPage = block.page
                     sections[sections.count - 1] = last
                 } else {
-                    sections.append(AdventureTextSection(title: block.text, content: "", firstPage: block.page, lastPage: block.page, titlePictures: picture))
+                    sections.append(AdventureTextSection(title: block.text, content: "", firstPage: block.page, lastPage: block.page, titlePictures: picture, regions: [region]))
                 }
             case .paragraph:
+                let region = AdventureTextRegion(page: block.page, bounds: block.bounds, text: block.text, isTitle: false)
                 if sections.isEmpty {
-                    sections.append(AdventureTextSection(title: "", content: block.text, firstPage: block.page, lastPage: block.page))
+                    sections.append(AdventureTextSection(title: "", content: block.text, firstPage: block.page, lastPage: block.page, regions: [region]))
                 } else {
                     sections[sections.count - 1].content += (sections[sections.count - 1].content.isEmpty ? "" : "\n\n") + block.text
                     sections[sections.count - 1].lastPage = block.page
+                    sections[sections.count - 1].regions.append(region)
                 }
             }
         }

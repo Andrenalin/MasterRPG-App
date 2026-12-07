@@ -6,6 +6,7 @@ import CoreRPG
 import Foundation
 import GeneratorRPG
 import PdfRPG
+import PhotoRPG
 
 extension AdventureRootModel {
     /// The real modules behind "New Adventure from PDF": the PDF module's text and this module's save.
@@ -17,7 +18,7 @@ extension AdventureRootModel {
             },
             save: { [weak self] content in
                 guard let self else { return UUID() }
-                return saveImportedAdventure(content)
+                return await saveImportedAdventure(content)
             },
             name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
         )
@@ -25,15 +26,25 @@ extension AdventureRootModel {
 
     /// Saves the Adventure a PDF was read into, in the library also during a game (like
     /// `CreateAdventureIntent`). Each section is an entry: its title is the entry's name, its text
-    /// the content. Nothing is saved before this call, so a cancelled import leaves nothing behind.
+    /// the content. Every picture of the PDF becomes a Photo; the entry whose section holds a
+    /// picture of the story ends with a line of links to those photos. The pictures of creatures and
+    /// maps are Photos, too, for the Characters and Maps made from them, but the Adventure does not
+    /// link them. Nothing is saved before this call, so a cancelled import leaves nothing behind.
     /// - Returns: the new Adventure's id.
     @MainActor
-    func saveImportedAdventure(_ content: PdfAdventureContent) -> UUID {
-        let entries = content.text.sections.map { section in
+    func saveImportedAdventure(_ content: PdfAdventureContent) async -> UUID {
+        var links: [Int: [String]] = [:]
+        for picture in content.pictures {
+            // A picture whose file cannot be written is left out; the rest of the import goes on.
+            guard let photoId = await photoRoot.addPhoto(data: picture.data, name: picture.name),
+                  picture.use == .adventure, let sectionIndex = picture.sectionIndex else { continue }
+            links[sectionIndex, default: []].append(LinkBuilder.markdown(name: picture.name, module: .photo, itemId: photoId))
+        }
+        let entries = content.text.sections.enumerated().map { index, section in
             AdventureEntryModel(
                 id: UUID(),
                 name: Self.entryName(of: section),
-                content: section.content
+                content: Self.entryContent(of: section, links: links[index] ?? [])
             )
         }
         let model = AdventureModel(
@@ -43,6 +54,13 @@ extension AdventureRootModel {
         )
         itemController.replace(model: model, isInsert: true, forceSave: true)
         return model.id
+    }
+
+    /// The section's text with a line of links to its pictures at the end.
+    static func entryContent(of section: AdventureTextSection, links: [String]) -> String {
+        guard !links.isEmpty else { return section.content }
+        let line = links.joined(separator: " · ")
+        return section.content.isEmpty ? line : section.content + "\n\n" + line
     }
 
     /// The section's title. A section without one (its title is a picture, or the text comes

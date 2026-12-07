@@ -91,6 +91,9 @@ enum AdventureImageText {
     /// Least confidence of a lone digit (a stat value that stands apart from its label): Vision is
     /// often wrong about a single character.
     static let minimumDigitConfidence: Float = 0.8
+    /// A line in the footer is text, not a page number or address, with at least this many words and characters.
+    static let minimumFooterWords = 3
+    static let minimumFooterCharacters = 12
     /// A line this long that the page's own text has already is a duplicate, whatever its place.
     static let minimumDuplicateLetters = 6
 
@@ -100,7 +103,13 @@ enum AdventureImageText {
     static func isText(_ line: Recognized, pageSize: CGSize, knownLetters: String) -> Bool {
         let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let characters = text.filter { $0.isLetter || $0.isNumber }
-        guard line.bounds.minY >= pageSize.height * footerShare else { return false }
+        if line.bounds.minY < pageSize.height * footerShare {
+            // The footer holds the page number and the web address (which Vision reads differently
+            // on every page, so no repeat tells it), but a cover may set a line of words there too.
+            let lowered = text.lowercased()
+            guard text.split(separator: " ").count >= minimumFooterWords, characters.count >= minimumFooterCharacters,
+                  !lowered.contains("www"), !lowered.contains("http") else { return false }
+        }
         if characters.count >= 2 {
             guard line.confidence >= minimumConfidence else { return false }
         } else {
