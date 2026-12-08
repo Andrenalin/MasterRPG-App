@@ -10,9 +10,9 @@ import SwiftUI
 /// The text the Map "Extract Information" analyzes: the map's rooms and its photo's description
 /// and tags, the same for the extraction screen and the batch.
 enum MapSheetText {
-    /// The rooms the analysis reads: not the hex grid, not hidden entries.
+    /// The rooms the analysis reads: not the hex grid, not the walls, not hidden entries.
     @MainActor static func rooms(of model: MapModel) -> [MapEntryModel] {
-        model.entries.filter { !$0.isHexGrid && !$0.isGroupHidden }
+        model.entries.filter { $0.isRoom && !$0.isGroupHidden }
     }
 
     /// `""` when the map has no rooms, so the batch skips it like other modules.

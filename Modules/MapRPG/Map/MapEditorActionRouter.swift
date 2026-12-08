@@ -101,6 +101,17 @@ final class MapEditorActionRouter {
         dismissPinPhoto()
         session.clearSelections()
 
+        // The fill tool owns the taps while its bar is up.
+        if session.fillDetection.isVisible {
+            mapEditController.fillRoom(atViewport: location, editorModel: session)
+            return
+        }
+        // So does the wall picking tool.
+        if session.sampleDetection.isVisible {
+            mapEditController.addWallSample(atViewport: location, editorModel: session)
+            return
+        }
+
         if session.configuration.isTileEditor {
             let coordinate = session.contentPoint(fromViewport: location)
             mapEditController.addTileCoordinateFromCanvas(coordinate, editorModel: session)

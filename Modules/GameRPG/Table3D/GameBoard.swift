@@ -305,7 +305,7 @@ struct BoardTextureInput: Sendable {
         self.displaySize = CGSize(width: displayAspect, height: 1)
         self.isGameMaster = isGameMaster
         self.rooms = mapModel.entries
-            .filter { isGameMaster || !$0.isShown }
+            .filter { !$0.isWall && (isGameMaster || !$0.isShown) }
             .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused) }
         self.playerFog = PlayerFog(
             fill: Self.cgColor(displayConfig.color),

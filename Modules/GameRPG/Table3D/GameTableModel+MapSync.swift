@@ -244,7 +244,7 @@ extension GameTableModel {
         guard signature != fogSignature else { return }
         guard await renderBoard(image: mapImage, video: currentMapVideo, degrees: currentMapDegrees, mapModel: mapModel) else { return }
         fogSignature = signature
-        Logger.gameTable.debug("Fog of war updated - \(mapModel.entries.filter { !$0.isShown }.count, privacy: .public) hidden areas (GM: \(self.isGameMaster, privacy: .public))")
+        Logger.gameTable.debug("Fog of war updated - \(mapModel.entries.filter { !$0.isWall && !$0.isShown }.count, privacy: .public) hidden areas (GM: \(self.isGameMaster, privacy: .public))")
     }
 
     /// Renders the board off the main actor and applies it unless something newer (another render or
@@ -264,7 +264,7 @@ extension GameTableModel {
         if applied {
             setup.board.updateAccessibility(
                 gameMasterSummary: isGameMaster
-                    ? (mapModel.name, mapModel.entries.filter { !$0.isShown }.count, mapModel.entries.count)
+                    ? (mapModel.name, mapModel.entries.filter { !$0.isWall && !$0.isShown }.count, mapModel.entries.count { !$0.isWall })
                     : nil
             )
         }
@@ -298,6 +298,7 @@ extension GameTableModel {
             hasher.combine(entry.id)
             hasher.combine(entry.coordinates)
             hasher.combine(entry.isHexGrid)
+            hasher.combine(entry.isWall)
             hasher.combine(entry.isShown)
             hasher.combine(entry.focused)
         }

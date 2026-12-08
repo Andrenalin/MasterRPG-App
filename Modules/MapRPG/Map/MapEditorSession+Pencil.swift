@@ -12,7 +12,7 @@ extension MapEditorSession {
     var canDrawWithPencil: Bool {
 #if os(iOS)
         if #available(iOS 27.0, *) {
-            return canEditRoomOutline && !configuration.isTileEditor
+            return canEditRoomOutline && !configuration.isTileEditor && !roomDetection.isActive
         }
 #endif
         return false

@@ -56,7 +56,15 @@ extension MapEditController {
         // working copy opened before a photo/cache update cannot clear the
         // map's photo metadata when the editor is dismissed.
         let updated = editController.itemController.itemSync(for: copy.id)?.copy() ?? copy.copy()
-        Self.applyEditorFields(of: copy, to: updated)
+        if let suggestion = editorModel.roomDetection.suggestion {
+            // A suggested room is no part of the map until it is accepted; an auto-commit or a
+            // close during the review must not keep it.
+            let accepted = copy.copy()
+            accepted.entries.removeAll { $0.id == suggestion.entryId }
+            Self.applyEditorFields(of: accepted, to: updated)
+        } else {
+            Self.applyEditorFields(of: copy, to: updated)
+        }
         // Map content stays in game memory while a game runs (user decision; CODE_AUDIT_Edit_Save §5.13).
         editController.save(
             updated: updated,
@@ -108,6 +116,7 @@ extension MapEditController {
         target.pinScale = source.pinScale
         target.hexMapScale = source.hexMapScale
         target.mapPins = source.mapPins
+        target.walls = source.walls
     }
 
     @MainActor
@@ -117,6 +126,7 @@ extension MapEditController {
             && lhs.pinScale == rhs.pinScale
             && lhs.hexMapScale == rhs.hexMapScale
             && lhs.mapPins == rhs.mapPins
+            && lhs.walls == rhs.walls
     }
 }
 
@@ -131,6 +141,8 @@ extension MapEditController {
     ) -> Bool {
         guard let copy = editorModel.workingCopy else { return false }
         synchronizeWorkingCopy(editorModel: editorModel)
+        // A room the detection suggests is no part of the map yet; Accept records its step.
+        guard !editorModel.roomDetection.isHistorySuspended else { return false }
         return editorModel.history.record(
             MapEditorSnapshot(
                 map: copy,
@@ -207,7 +219,7 @@ extension MapEditController {
         }
 
         let activeEntryId = snapshot.activeEntryId.flatMap { entryId in
-            copy.entries.contains(where: { $0.id == entryId && !$0.isHexGrid })
+            copy.entries.contains(where: { $0.id == entryId && $0.isRoom })
                 ? entryId
                 : nil
         }

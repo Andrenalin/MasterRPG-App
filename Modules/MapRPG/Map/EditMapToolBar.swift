@@ -91,7 +91,8 @@ struct EditToolBarViewModifier: ViewModifier {
             // Normal Edit Mode
             content
             .overlay(alignment: .bottom) {
-                if !hideScales {
+                if !hideScales, !editorModel.roomDetection.isVisible, !editorModel.wallDetection.isVisible,
+                   !editorModel.fillDetection.isVisible, !editorModel.sampleDetection.isVisible {
                     GlassEffectContainerView {
                         VStack(spacing: 8) {
                             if appSizeModel.mode == .compact {
@@ -151,6 +152,61 @@ struct EditToolBarViewModifier: ViewModifier {
                 }
             }
             .animation(reduceMotion ? nil : .bouncy, value: hideScales)
+            .overlay(alignment: .bottom) {
+                if editorModel.roomDetection.isVisible {
+                    MapRoomDetectionReviewBar(
+                        detection: editorModel.roomDetection,
+                        onAccept: { mapEditController.acceptRoomSuggestion(editorModel: editorModel) },
+                        onSkip: { mapEditController.skipRoomSuggestion(editorModel: editorModel) },
+                        onStop: { mapEditController.stopRoomDetection(editorModel: editorModel) },
+                        onDismiss: { mapEditController.dismissRoomDetectionResult(editorModel: editorModel) }
+                    )
+                    .padding(.bottom, bottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .bouncy, value: editorModel.roomDetection.phase)
+            .overlay(alignment: .bottom) {
+                if editorModel.wallDetection.isVisible {
+                    MapWallDetectionBar(
+                        detection: editorModel.wallDetection,
+                        savedCount: mapEditController.savedWallCount(editorModel: editorModel),
+                        onSave: { mapEditController.saveDetectedWalls(editorModel: editorModel) },
+                        onRemoveSaved: { mapEditController.removeSavedWalls(editorModel: editorModel) },
+                        onDismiss: { mapEditController.dismissWallDetection(editorModel: editorModel) }
+                    )
+                    .padding(.bottom, bottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .bouncy, value: editorModel.wallDetection.phase)
+            .overlay(alignment: .bottom) {
+                if editorModel.fillDetection.isVisible {
+                    MapFillDetectionBar(
+                        detection: editorModel.fillDetection,
+                        onToleranceChanged: { mapEditController.refillRooms(editorModel: editorModel) },
+                        onClear: { mapEditController.clearFilledRooms(editorModel: editorModel) },
+                        onDismiss: { mapEditController.dismissRoomFill(editorModel: editorModel) }
+                    )
+                    .padding(.bottom, bottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .bouncy, value: editorModel.fillDetection.phase)
+            .overlay(alignment: .bottom) {
+                if editorModel.sampleDetection.isVisible {
+                    MapWallSampleBar(
+                        detection: editorModel.sampleDetection,
+                        onToleranceChanged: { mapEditController.findWallsFromSamples(editorModel: editorModel) },
+                        onUndo: { mapEditController.removeLastWallSample(editorModel: editorModel) },
+                        onClear: { mapEditController.clearWallSamples(editorModel: editorModel) },
+                        onDismiss: { mapEditController.dismissWallSampling(editorModel: editorModel) }
+                    )
+                    .padding(.bottom, bottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .bouncy, value: editorModel.sampleDetection.phase)
 #if !os(macOS)
             .fullScreenCover(isPresented: $showPinSelection) {
                 ManagedPresentationView {
@@ -209,12 +265,19 @@ struct EditToolBarViewModifier: ViewModifier {
             .toolbar {
                 Group {
                     ToolbarItem(placement: .cancellationAction) {
-                        EditToolBarViewModifierPreviousEntryButtonView(isTileEditor: isTileEditor) {
+                        EditToolBarViewModifierPreviousEntryButtonView(
+                            isTileEditor: isTileEditor,
+                            isLocked: editorModel.roomDetection.isActive
+                        ) {
                             resetSelectedIndex(shouldIncrease: false)
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        EditToolBarViewModifierNextEntryButtonView(isTileEditor: isTileEditor, canIncrease: canIncrease) {
+                        EditToolBarViewModifierNextEntryButtonView(
+                            isTileEditor: isTileEditor,
+                            canIncrease: canIncrease,
+                            isLocked: editorModel.roomDetection.isActive
+                        ) {
                             resetSelectedIndex(shouldIncrease: true)
                         }
                     }
@@ -277,6 +340,21 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 #endif
 
+                    EditToolBarViewModifierDetectRoomsButtonView(
+                        mapEditController: mapEditController,
+                        editorModel: editorModel
+                    )
+
+                    EditToolBarViewModifierFillRoomButtonView(
+                        mapEditController: mapEditController,
+                        editorModel: editorModel
+                    )
+
+                    EditToolBarViewModifierPickWallsButtonView(
+                        mapEditController: mapEditController,
+                        editorModel: editorModel
+                    )
+
                     EditToolBarViewModifierToggleDisplayModeButtonView(
                         editorModel: editorModel,
                         displayModeAccessibilityValue: displayModeAccessibilityValue
@@ -335,13 +413,13 @@ private extension EditToolBarViewModifier {
         guard let mapModel = editorModel.workingCopy else { return "" }
         // Counted in place: the title is read on every toolbar evaluation, and a filtered
         // array of the entries was built each time. See CODE_AUDIT_26 §7.54.
-        let entryCount = mapModel.entries.count { !$0.isHexGrid }
+        let entryCount = mapModel.entries.count(where: \.isRoom)
         guard let entryId = editController.editorModel.sheetEditorModel.entryId else {
             return String(localized: "\(entryCount) Entries", bundle: .module)
         }
         var position: Int?
         var seen = 0
-        for entry in mapModel.entries where !entry.isHexGrid {
+        for entry in mapModel.entries where entry.isRoom {
             seen += 1
             if entry.id == entryId { position = seen; break }
         }

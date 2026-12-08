@@ -131,7 +131,7 @@ extension EditController: EntryDataEditable {
     }
         
     func editEntries(for item: MapModel) -> [MapEntryModel] {
-        item.entries.filter { !$0.isHexGrid }
+        item.entries.filter(\.isRoom)
     }
     
     public func quickEditorDestination(itemRowModel: ItemRowModel) -> any NavigationDestination {
@@ -442,11 +442,12 @@ extension EditController {
         entriesKeepingHexGrid(itemId: itemId, entries: entries)
     }
 
-    /// The edited rooms matched by name, followed by the item's hex grid cells. The editors only
-    /// show and return rooms; replacing the entries with that result alone would delete the grid.
+    /// The edited rooms matched by name, followed by the item's hex grid cells and walls. The
+    /// editors only show and return rooms; replacing the entries with that result alone would
+    /// delete the grid and the walls.
     @MainActor private func entriesKeepingHexGrid(itemId: UUID, entries: [MapEntryModel]) -> [MapEntryModel] {
         guard let item = editModel(for: itemId) else { return entries }
-        let rooms = entriesMatchedByName(itemId: itemId, entries: entries.filter { !$0.isHexGrid })
-        return rooms + item.entries.filter { $0.isHexGrid }
+        let rooms = entriesMatchedByName(itemId: itemId, entries: entries.filter(\.isRoom))
+        return rooms + item.entries.filter { !$0.isRoom }
     }
 }

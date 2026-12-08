@@ -133,6 +133,7 @@ extension DataController: CoreDataSnapshotPersistable {
             content: CRDT(string: model.content ?? "", defaultValue: ""),
             coordinates: CRDTDataUpdate(wrappedValue: map(model.coordinateModels), update: CRDT(string: model.coordinatesUpdate ?? "", defaultValue: UUID())),
             isHexGrid: model.isHexGrid,
+            isWall: model.isWall,
             isShown: model.isShown
         )
     }
@@ -195,6 +196,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.content = viewModel.$content.rawValue
         model.index = Int16(clamping: index)
         model.isHexGrid = viewModel.isHexGrid
+        model.isWall = viewModel.isWall
         model.isShown = viewModel.isShown
         unequalSet(lhs: &model.coordinatesUpdate, rhs: viewModel.$coordinates.$update.rawValue) {
             // Positions carry no stable id (the old lookup passed a fresh UUID, so

@@ -18,26 +18,28 @@ public enum MapDisplayMode: Int, Identifiable, Equatable, Hashable, CaseIterable
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
-    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
+    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, isWall: Bool = false, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
         self.id = id
         self.name = name
         self.content = content
         self.coordinates = coordinates
         self.isHexGrid = isHexGrid
+        self.isWall = isWall
         self.isShown = isShown
         self.focused = focused
         self.displayState = displayState
     }
 
-    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, isShown: Bool) {
+    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, isWall: Bool = false, isShown: Bool) {
         self.id = id
         _name = name
         _content = content
         _coordinates = coordinates
         self.isHexGrid = isHexGrid
+        self.isWall = isWall
         self.isShown = isShown
         self.focused = false
-        self.displayState = isHexGrid ? DisplayStateMask.groupHidden.rawValue : 0
+        self.displayState = isHexGrid || isWall ? DisplayStateMask.groupHidden.rawValue : 0
     }
 
     public var id: UUID
@@ -45,6 +47,9 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
     @CRDT public var content: String
     @CRDTDataUpdate public var coordinates: [CGPoint]
     public var isHexGrid: Bool = false
+    /// A wall the wall detection found, stored as a polygon like a room. It is no room: it is not
+    /// listed, selected or revealed like one (see `isRoom`).
+    public var isWall: Bool = false
     public var isShown: Bool = false
 
     public var focused: Bool = false
@@ -58,6 +63,7 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self._content = try container.decode(CRDT<String>.self, forKey: MapEntryModel.CodingKeys.content)
         self._coordinates = try container.decode(CRDTDataUpdate<[CGPoint]>.self, forKey: MapEntryModel.CodingKeys.coordinates)
         self.isHexGrid = try container.decodeIfPresent(Bool.self, forKey: MapEntryModel.CodingKeys.isHexGrid) ?? false
+        self.isWall = try container.decodeIfPresent(Bool.self, forKey: MapEntryModel.CodingKeys.isWall) ?? false
         self.isShown = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.isShown)
         self.focused = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.focused)
         self.displayState = try container.decode(Int.self, forKey: MapEntryModel.CodingKeys.displayState)
@@ -65,6 +71,9 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
 }
 
 public extension MapEntryModel {
+    /// A room the players see and the game master lists: neither a hex cell nor a wall.
+    var isRoom: Bool { !isHexGrid && !isWall }
+
     /// Whether the room polygon spanned by `coordinates` contains the point.
     func contains(_ point: CGPoint) -> Bool {
         guard coordinates.count >= 3 else { return false }
@@ -175,7 +184,7 @@ extension MapEntryModel: EntryDataAccessible {
     }
 
     public func duplicate() -> MapEntryModel {
-        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, isHexGrid: isHexGrid, isShown: isShown, focused: focused, displayState: displayState)
+        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, isHexGrid: isHexGrid, isWall: isWall, isShown: isShown, focused: focused, displayState: displayState)
     }
 
     public func filter(with search: String) -> Bool {
@@ -193,6 +202,7 @@ extension MapEntryModel: ItemDiffComparable {
             content: $content.merged(other: other.$content),
             coordinates: $coordinates.merged(other: other.$coordinates),
             isHexGrid: other.isHexGrid,
+            isWall: other.isWall,
             isShown: other.isShown
         )
     }
@@ -202,6 +212,7 @@ extension MapEntryModel: ItemDiffComparable {
         content == other.content &&
         coordinates == other.coordinates &&
         isHexGrid == other.isHexGrid &&
+        isWall == other.isWall &&
         isShown == other.isShown
     }
 }
@@ -221,6 +232,7 @@ extension MapEntryModel {
         content: String = "Test map content",
         coordinates: [CGPoint] = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 100)],
         isHexGrid: Bool = false,
+        isWall: Bool = false,
         isShown: Bool = false,
         focused: Bool = false,
         displayState: Int = 0
@@ -231,6 +243,7 @@ extension MapEntryModel {
             content: content,
             coordinates: coordinates,
             isHexGrid: isHexGrid,
+            isWall: isWall,
             isShown: isShown,
             focused: focused,
             displayState: displayState
@@ -246,6 +259,7 @@ extension MapEntryModel {
         case content
         case coordinates
         case isHexGrid
+        case isWall
         case isShown
         case focused
         case displayState
@@ -259,6 +273,7 @@ extension MapEntryModel {
         try container.encode(self._content, forKey: MapEntryModel.CodingKeys.content)
         try container.encode(self._coordinates, forKey: MapEntryModel.CodingKeys.coordinates)
         try container.encode(self.isHexGrid, forKey: MapEntryModel.CodingKeys.isHexGrid)
+        try container.encode(self.isWall, forKey: MapEntryModel.CodingKeys.isWall)
         try container.encode(self.isShown, forKey: MapEntryModel.CodingKeys.isShown)
         try container.encode(self.focused, forKey: MapEntryModel.CodingKeys.focused)
         try container.encode(self.displayState, forKey: MapEntryModel.CodingKeys.displayState)

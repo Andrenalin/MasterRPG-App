@@ -36,10 +36,21 @@ that controller during the module root's `setUp`.
 
 Both the local and CloudKit store descriptions explicitly set
 `shouldMigrateStoreAutomatically` and `shouldInferMappingModelAutomatically` to
-`true`. CoreRPG currently has one development-only V1 model because its
-unreleased V2 changes were squashed into V1. After release, every schema change
-must retain V1, add a new model version, and test the inferred lightweight
-migration from all supported source versions.
+`true`. Every module has one model version.
+
+An additive change that Core Data migrates lightweight is made in place in the
+existing model, without a new model version: a new attribute with a default
+value (or an optional one), a new optional relationship, a new entity. Use a
+new model version (keeping the old one) only for a change that is not
+lightweight, such as a rename, a type change or a restructured relationship.
+
+For a new attribute the code must handle the missing value: decoders use
+`decodeIfPresent ?? default`, and snapshots and payload conversions treat an
+absent field as the default, because stored rows, exported files and peers on an
+older version do not have it. Each such change needs a migration test that opens
+a store made without the attribute with the real model (see
+`MapEntryMigrationTests`). A new field in a CloudKit-synced entity must be
+deployed to the CloudKit production schema before release.
 
 ## Local Core Data
 

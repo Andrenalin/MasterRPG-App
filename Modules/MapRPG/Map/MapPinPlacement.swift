@@ -62,10 +62,10 @@ public enum MapPinPlacement {
     /// `defaultRoom(in:)` for the rooms alone, so the pin visibility and room rules use the room
     /// the pin is drawn in, not the first entry. See CODE_AUDIT_30 §5.3.
     public static func defaultRoom(in entries: [MapEntryModel]) -> MapEntryModel? {
-        entries.first { $0.isShown && !$0.isHexGrid && !$0.coordinates.isEmpty }
-            ?? entries.first { $0.isShown && !$0.coordinates.isEmpty }
-            ?? entries.first { !$0.isHexGrid && !$0.coordinates.isEmpty }
-            ?? entries.first { !$0.coordinates.isEmpty }
+        entries.first { $0.isShown && $0.isRoom && !$0.coordinates.isEmpty }
+            ?? entries.first { $0.isShown && !$0.isWall && !$0.coordinates.isEmpty }
+            ?? entries.first { $0.isRoom && !$0.coordinates.isEmpty }
+            ?? entries.first { !$0.isWall && !$0.coordinates.isEmpty }
     }
 
     @MainActor

@@ -1,1 +1,2 @@
 Snapshots/**/*.png filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/TestMapsRoomDetection.gmz filter=lfs diff=lfs merge=lfs -text

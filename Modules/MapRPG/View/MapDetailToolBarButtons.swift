@@ -15,7 +15,7 @@ struct MapExtractToolBarButton: View {
     let model: MapModel
 
     var body: some View {
-        ExtractInformationToolBarButton(route: MapDetailRoute.mapExtraction(model.id), isDisabled: model.entries.filter { !$0.isHexGrid }.isEmpty)
+        ExtractInformationToolBarButton(route: MapDetailRoute.mapExtraction(model.id), isDisabled: model.entries.filter(\.isRoom).isEmpty)
     }
 }
 #endif

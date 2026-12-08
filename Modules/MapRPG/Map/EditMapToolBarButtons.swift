@@ -15,6 +15,8 @@ import TipKit
 struct EditToolBarViewModifierNextEntryButtonView: View {
     let isTileEditor: Bool
     let canIncrease: Bool
+    /// The room detection is running; the rooms are not stepped through meanwhile.
+    var isLocked = false
     let action: () -> Void
 
     var body: some View {
@@ -26,12 +28,14 @@ struct EditToolBarViewModifierNextEntryButtonView: View {
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                 .accessibilityLabel(Text("Next Entry", bundle: .module))
         }
-        .disabled(isTileEditor)
+        .disabled(isTileEditor || isLocked)
     }
 }
 
 struct EditToolBarViewModifierPreviousEntryButtonView: View {
     let isTileEditor: Bool
+    /// The room detection is running; the rooms are not stepped through meanwhile.
+    var isLocked = false
     let action: () -> Void
 
     var body: some View {
@@ -42,7 +46,7 @@ struct EditToolBarViewModifierPreviousEntryButtonView: View {
             Image(systemName: symbolName)
                 .accessibilityLabel(Text("Previous Entry", bundle: .module))
         }
-        .disabled(isTileEditor)
+        .disabled(isTileEditor || isLocked)
     }
 }
 
@@ -227,6 +231,73 @@ struct EditToolBarViewModifierPencilDrawButtonView: View {
 }
 #endif
 
+/// Starts the wall detection: the map picture is analysed and the walls found are marked over
+/// the map. (`startRoomDetection`, which suggests the rooms one by one, is not offered here.)
+struct EditToolBarViewModifierDetectRoomsButtonView: View {
+    let mapEditController: MapEditController
+    let editorModel: MapEditorSession
+
+    var body: some View {
+        Button {
+            mapEditController.startWallDetection(editorModel: editorModel)
+            MasterRPGTips.recordMapToolUsed()
+        } label: {
+            Label {
+                Text("Detect Walls", bundle: .module)
+            } icon: {
+                Image(systemName: "wand.and.sparkles")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .disabled(!editorModel.canDetectWalls)
+        .help(Text("Find the walls on the map and mark them", bundle: .module))
+    }
+}
+
+/// Turns the fill tool on: after the map picture is prepared, a tap into a room fills it and
+/// shows its outline with pins.
+struct EditToolBarViewModifierFillRoomButtonView: View {
+    let mapEditController: MapEditController
+    let editorModel: MapEditorSession
+
+    var body: some View {
+        Button {
+            mapEditController.startRoomFill(editorModel: editorModel)
+        } label: {
+            Label {
+                Text("Fill Room", bundle: .module)
+            } icon: {
+                Image(systemName: "paintbrush.pointed")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .disabled(!editorModel.canFillRooms || editorModel.fillDetection.isVisible)
+        .help(Text("Tap into a room to find its outline", bundle: .module))
+    }
+}
+
+/// Turns the wall picking tool on: the user taps on a wall and on a door, the walls and doors
+/// like them are found, then the rooms between them.
+struct EditToolBarViewModifierPickWallsButtonView: View {
+    let mapEditController: MapEditController
+    let editorModel: MapEditorSession
+
+    var body: some View {
+        Button {
+            mapEditController.startWallSampling(editorModel: editorModel)
+        } label: {
+            Label {
+                Text("Pick Walls", bundle: .module)
+            } icon: {
+                Image(systemName: "hand.tap")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .disabled(!editorModel.canSampleWalls || editorModel.sampleDetection.isVisible)
+        .help(Text("Tap on a wall and a door to find the rooms", bundle: .module))
+    }
+}
+
 struct EditToolBarViewModifierHideScaleButtonView: View {
     let hideCloseButton: Bool
     @Binding var hideScales: Bool
@@ -303,7 +374,7 @@ struct EditToolBarViewModifierUndoButtonView: View {
             Image(systemName: symbolName)
                 .accessibilityLabel(Text("Undo", bundle: .module))
         }
-        .disabled(!editorModel.history.canUndo)
+        .disabled(!editorModel.history.canUndo || editorModel.roomDetection.isActive)
     }
 }
 
@@ -323,6 +394,6 @@ struct EditToolBarViewModifierRedoButtonView: View {
             Image(systemName: symbolName)
                 .accessibilityLabel(Text("Redo", bundle: .module))
         }
-        .disabled(!editorModel.history.canRedo)
+        .disabled(!editorModel.history.canRedo || editorModel.roomDetection.isActive)
     }
 }

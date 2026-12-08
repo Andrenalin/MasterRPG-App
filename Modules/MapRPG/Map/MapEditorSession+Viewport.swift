@@ -87,7 +87,7 @@ extension MapEditorSession {
         focus(on: focusRoom.bounds)
     }
 
-    private func focus(on bounds: CGRect) {
+    func focus(on bounds: CGRect) {
         guard bounds.isFiniteAndPositive,
               containerSize.isFiniteAndPositive else {
             resetZoom()

@@ -67,7 +67,7 @@ public extension MapPinModel {
         // A pin without a location is drawn in `MapPinPlacement.defaultRoom`, so that room
         // decides. See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.
         if location == .zero, let room = MapPinPlacement.defaultRoom(in: entries) { return room.isShown }
-        return !entries.contains { !$0.isShown && $0.contains(location) }
+        return !entries.contains { !$0.isShown && !$0.isWall && $0.contains(location) }
     }
 }
 
@@ -301,7 +301,7 @@ extension MapModel {
             // The room polygon must share an area with the cell, not only its bounding box: a hex
             // next to an L-shaped room revealed its name, text and pins. See CODE_AUDIT_29 §6.2.
             for storyIndex in entries.indices
-            where !entries[storyIndex].isHexGrid && !entries[storyIndex].isShown && entries[storyIndex].overlaps(entry) {
+            where entries[storyIndex].isRoom && !entries[storyIndex].isShown && entries[storyIndex].overlaps(entry) {
                 entries[storyIndex].isShown = true
             }
         }

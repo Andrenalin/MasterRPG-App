@@ -28,7 +28,7 @@ extension SheetController: SheetControllable {
     @MainActor func sheetEntries(root: RootManager, itemId: UUID, level: Int, moduleDepth: Int, isEditor: Bool) -> [SheetModel] {
         let item = itemController.reviewAwareItemOrEmpty(root: root, for: itemId)
         let sheets = item.entries.compactMap{ entry -> SheetModel? in
-            guard !entry.isHexGrid else { return nil }
+            guard entry.isRoom else { return nil }
             return sheet(entry: entry, root: root, itemId: itemId, level: level, moduleDepth: moduleDepth, isEditor: isEditor)
         }
         return sheets
@@ -100,8 +100,9 @@ extension SheetController: SheetControllable {
             return
         }
         
-        // Hex grid cells are an internal map overlay, never rows of the sheet (see `sheetEntries`).
-        let visibleEntries = model.entries.filter { !$0.isHexGrid }
+        // Hex grid cells and detected walls are an internal map overlay, never rows of the sheet
+        // (see `sheetEntries`).
+        let visibleEntries = model.entries.filter(\.isRoom)
         let entryIds = visibleEntries.map { $0.id }
 
         // Remove deleted entries (and any hex grid row a previous update let in)

@@ -59,6 +59,21 @@ struct MapEditorCanvas: View {
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
+                // The walls the wall detection found, marked over the picture.
+                MapWallDetectionOverlayLayer(session: session, viewportScale: displayedTransform.scale)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
+                // The rooms the fill tool found from the user's taps.
+                MapFillDetectionOverlayLayer(session: session, viewportScale: displayedTransform.scale)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
+                // The walls, doors and rooms the wall picking tool found from the user's taps.
+                MapWallSampleOverlayLayer(session: session, viewportScale: displayedTransform.scale)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
                 // The GM boundary/dim overlay (.master/.reader). Rendered in
                 // viewport space, not inside the scaled layer above — see
                 // MapPassiveRoomCanvas.

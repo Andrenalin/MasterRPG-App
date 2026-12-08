@@ -24,6 +24,14 @@ final class MapEditorSession {
     var pins: MapPinViewModel
     let rooms: MapRoomStore
     let selection = MapEditorSelectionStore()
+    /// The room detection run of the room editor. See `MapEditController+RoomDetection.swift`.
+    let roomDetection = MapRoomDetectionModel()
+    /// The wall detection of the room editor: the walls found are marked over the map.
+    let wallDetection = MapWallDetectionModel()
+    /// The fill tool of the room editor: a tap into a room fills it and shows its outline.
+    let fillDetection = MapFillDetectionModel()
+    /// The wall picking tool of the room editor: walls and doors are found from the spots the user taps.
+    let sampleDetection = MapWallSampleDetectionModel()
     var entries: MapEntryViewerModel { rooms.passive }
     var editEntries: MapEntryViewerModel { rooms.active }
     var focusId: MapEntryModel.ID?
@@ -139,6 +147,27 @@ final class MapEditorSession {
     /// is read-only.
     var canEditRoomOutline: Bool {
         mapMode == .edit && displayMode != .player
+    }
+
+    /// The room detection suggests outlines, so it needs the same editor as the outline tools,
+    /// and it runs one at a time.
+    var canDetectRooms: Bool {
+        canEditRoomOutline && !configuration.isTileEditor && !roomDetection.isActive
+    }
+
+    /// The wall detection is a tool of the room editor, and it runs one at a time.
+    var canDetectWalls: Bool {
+        canEditRoomOutline && !configuration.isTileEditor && !wallDetection.isAnalyzing && !roomDetection.isActive
+    }
+
+    /// The fill tool is a tool of the room editor; it is turned off with its bar.
+    var canFillRooms: Bool {
+        canEditRoomOutline && !configuration.isTileEditor && !roomDetection.isActive
+    }
+
+    /// The wall picking tool is a tool of the room editor; it is turned off with its bar.
+    var canSampleWalls: Bool {
+        canEditRoomOutline && !configuration.isTileEditor && !roomDetection.isActive
     }
 
     func toggleDisplayMode() {

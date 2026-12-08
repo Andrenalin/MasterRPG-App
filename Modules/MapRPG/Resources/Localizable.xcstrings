@@ -280,6 +280,26 @@
         }
       }
     },
+    "%lld rooms added. No more rooms found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Räume hinzugefügt. Keine weiteren Räume gefunden."
+          }
+        }
+      }
+    },
+    "Accept" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
     "Activate Border" : {
       "localizations" : {
         "de" : {
@@ -810,6 +830,16 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leeren"
+          }
+        }
+      }
+    },
     "Clear Map" : {
       "localizations" : {
         "de" : {
@@ -1134,6 +1164,37 @@
         }
       }
     },
+    "Detect map area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenbereich erkennen"
+          }
+        }
+      }
+    },
+    "Detect Rooms" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume erkennen"
+          }
+        }
+      }
+    },
+    "Detect Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände erkennen"
+          }
+        }
+      }
+    },
     "Disabled" : {
       "localizations" : {
         "de" : {
@@ -1162,6 +1223,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โหมดการแสดงผล"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "Door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tür"
           }
         }
       }
@@ -1345,6 +1426,16 @@
         }
       }
     },
+    "Fill Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum füllen"
+          }
+        }
+      }
+    },
     "find" : {
       "localizations" : {
         "de" : {
@@ -1357,6 +1448,27 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "Find the rooms on the map and suggest them one by one" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume auf der Karte finden und nacheinander vorschlagen"
+          }
+        }
+      }
+    },
+    "Find the walls on the map and mark them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände auf der Karte finden und markieren"
           }
         }
       }
@@ -1664,6 +1776,16 @@
         }
       }
     },
+    "Keeps this room and shows the next one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernimmt diesen Raum und zeigt den nächsten."
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "de" : {
@@ -1692,6 +1814,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สถานที่"
+          }
+        }
+      }
+    },
+    "Looking for rooms…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Räumen …"
+          }
+        }
+      }
+    },
+    "Looking for walls…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Wänden …"
           }
         }
       }
@@ -1912,6 +2054,26 @@
         }
       }
     },
+    "Move the pins if needed. %lld more found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebe die Pins bei Bedarf. %lld weitere gefunden."
+          }
+        }
+      }
+    },
+    "Move the pins if needed. This is the last room found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebe die Pins bei Bedarf. Das ist der letzte gefundene Raum."
+          }
+        }
+      }
+    },
     "Move Up" : {
       "localizations" : {
         "de" : {
@@ -2010,6 +2172,16 @@
         }
       }
     },
+    "Next tap marks a" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Tipp markiert"
+          }
+        }
+      }
+    },
     "No map item is selected" : {
       "comment" : "A message indicating that no map item is currently selected for editing.",
       "isCommentAutoGenerated" : true,
@@ -2028,6 +2200,16 @@
         }
       }
     },
+    "No room found there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dort wurde kein Raum gefunden."
+          }
+        }
+      }
+    },
     "No Rooms" : {
       "localizations" : {
         "de" : {
@@ -2040,6 +2222,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีห้อง"
+          }
+        }
+      }
+    },
+    "No rooms found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Räume gefunden."
+          }
+        }
+      }
+    },
+    "No walls found on this map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dieser Karte wurden keine Wände gefunden."
           }
         }
       }
@@ -2192,6 +2394,16 @@
         }
       }
     },
+    "Pick Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände auswählen"
+          }
+        }
+      }
+    },
     "Pin Scale" : {
       "localizations" : {
         "de" : {
@@ -2250,6 +2462,16 @@
         }
       }
     },
+    "Preparing the picture…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild wird vorbereitet…"
+          }
+        }
+      }
+    },
     "Previous Entry" : {
       "localizations" : {
         "de" : {
@@ -2278,6 +2500,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้อ่าน"
+          }
+        }
+      }
+    },
+    "Red marks the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot markiert die Wände."
           }
         }
       }
@@ -2372,6 +2604,16 @@
         }
       }
     },
+    "Remove Saved Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesicherte Wände entfernen"
+          }
+        }
+      }
+    },
     "Remove Tags" : {
       "localizations" : {
         "de" : {
@@ -2402,6 +2644,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "นำไทล์ออก"
+          }
+        }
+      }
+    },
+    "Remove walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände entfernen"
           }
         }
       }
@@ -2550,6 +2802,16 @@
         }
       }
     },
+    "Room %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum %lld"
+          }
+        }
+      }
+    },
     "Room Name" : {
       "comment" : "Label for the room name parameter in the Add Map Room intent.",
       "isCommentAutoGenerated" : true,
@@ -2564,6 +2826,17 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อห้อง"
+          }
+        }
+      }
+    },
+    "Room suggestions: %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raumvorschläge: %lld"
           }
         }
       }
@@ -2586,12 +2859,32 @@
         }
       }
     },
+    "Rooms filled: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefüllte Räume: %lld"
+          }
+        }
+      }
+    },
     "Rotation" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drehung"
+          }
+        }
+      }
+    },
+    "Samples: %lld · Room suggestions: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beispiele: %lld · Raumvorschläge: %lld"
           }
         }
       }
@@ -2608,6 +2901,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "บันทึก"
+          }
+        }
+      }
+    },
+    "Save walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände sichern"
+          }
+        }
+      }
+    },
+    "Saved walls: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesicherte Wände: %lld"
           }
         }
       }
@@ -2742,6 +3055,26 @@
         }
       }
     },
+    "Skip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopp"
+          }
+        }
+      }
+    },
     "tag" : {
       "localizations" : {
         "de" : {
@@ -2754,6 +3087,66 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แท็ก"
+          }
+        }
+      }
+    },
+    "Tap inside a room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einen Raum tippen"
+          }
+        }
+      }
+    },
+    "Tap into a room to find its outline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einen Raum tippen, um seinen Umriss zu finden"
+          }
+        }
+      }
+    },
+    "Tap on a door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf eine Tür tippen"
+          }
+        }
+      }
+    },
+    "Tap on a wall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf eine Wand tippen"
+          }
+        }
+      }
+    },
+    "Tap on a wall and a door to find the rooms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf eine Wand und eine Tür tippen, um die Räume zu finden"
+          }
+        }
+      }
+    },
+    "The map could not be analyzed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte konnte nicht analysiert werden."
           }
         }
       }
@@ -2949,6 +3342,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สลับตัวควบคุมขนาด"
+          }
+        }
+      }
+    },
+    "Tolerance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toleranz"
           }
         }
       }
@@ -3162,12 +3565,52 @@
         }
       }
     },
+    "Wall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wand"
+          }
+        }
+      }
+    },
+    "Wall pieces: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandstücke: %lld"
+          }
+        }
+      }
+    },
     "Walls" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wände"
+          }
+        }
+      }
+    },
+    "Walls and doors of that color are found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände und Türen in dieser Farbe werden gefunden."
+          }
+        }
+      }
+    },
+    "Walls found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände gefunden"
           }
         }
       }

@@ -76,6 +76,20 @@ extension MapEditController {
     /// Adds a room with the given outline and makes it the room being edited.
     @MainActor
     private func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
+        guard let entryId = insertEntry(coordinates: coordinates, editorModel: editorModel) else { return nil }
+        recordMutation(
+            coordinates.isEmpty
+                ? String(localized: "Add map area", bundle: .module)
+                : String(localized: "Draw map area", bundle: .module),
+            editorModel: editorModel
+        )
+        return entryId
+    }
+
+    /// `addEntry` without the undo step, for a room whose step the caller records itself (a
+    /// suggestion of the room detection becomes one when it is accepted).
+    @MainActor
+    func insertEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
         guard let copy = editorModel.workingCopy else { return nil }
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
@@ -84,12 +98,6 @@ extension MapEditController {
         editController.editorModel.sheetEditorModel.entryId = entry.id
         editorModel.editEntries.resetEntries(mapId: copy.id, entries: [entry])
         synchronizeRoomPresentation(from: copy, editorModel: editorModel)
-        recordMutation(
-            coordinates.isEmpty
-                ? String(localized: "Add map area", bundle: .module)
-                : String(localized: "Draw map area", bundle: .module),
-            editorModel: editorModel
-        )
         return entry.id
     }
 
@@ -112,7 +120,7 @@ extension MapEditController {
     }
 
     @MainActor
-    private func synchronizeRoomPresentation(
+    func synchronizeRoomPresentation(
         from copy: MapModel,
         editorModel: MapEditorSession
     ) {

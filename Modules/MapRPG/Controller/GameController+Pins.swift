@@ -188,7 +188,7 @@ extension GameController {
         guard let roomId = mapGameModel.lastOpenedRoomId(for: itemId),
               let room = item.entries.first(where: { $0.id == roomId }),
               room.isShown,
-              !room.isHexGrid,
+              room.isRoom,
               room.coordinates.bounds != nil else { return nil }
         return room.id
     }
