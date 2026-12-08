@@ -48,6 +48,11 @@ struct TableGenerationPanelView: View {
             )
         }
         .frame(maxWidth: TableGenerationLayout.panelWidth, maxHeight: TableGenerationLayout.panelHeight)
+        // Writes the readable name and content once every table is decided; a new decision
+        // changes the key, which cancels a running write and starts the next.
+        .task(id: model.readableOutcomeKey) {
+            await controller.writeReadableOutcome(model: model)
+        }
         .themedSurface()
         // `.shadow()` must precede `.clipShape()` — applied after, the shadow gets clipped away
         // at the same rect boundary it's meant to extend past and never renders. See CODE_AUDIT §8.1.

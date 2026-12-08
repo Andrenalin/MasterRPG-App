@@ -18,7 +18,7 @@ public extension TableRootModel {
     /// `models` afterward. See CODE_AUDIT_Table §9.8.
     @MainActor
     private static func makeWiredRoot(diceRoot: DiceRootModel, pdfRoot: PdfRootModel) -> TableRootModel {
-        let root = TableRootModel(tagController: .preview, diceRoot: diceRoot, pdfRoot: pdfRoot)
+        let root = TableRootModel(tagController: .preview, diceRoot: diceRoot, pdfRoot: pdfRoot, writesReadableOutcomes: false)
         let rootManager = RootManager.preview(fake: ItemRootController.fake)
         root.setUp(context: nil, rootManager: rootManager, adventureRootControllable: root, linkRegisterController: LinkRegisterController(root: rootManager))
         let rootManagerReal = RootManager(adventureRoot: root, audioRoot: root, characterRoot: root, diceRoot: root.diceRoot, generatorRoot: root, mapRoot: root, pdfRoot: root.pdfRoot, photoRoot: root, spaceRoot: root, tableRoot: root, weatherRoot: root)

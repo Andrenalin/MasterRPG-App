@@ -63,23 +63,64 @@ private struct TableGenerationExpandedOutcomeView: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
+        // A text edited in the sheet wins; then the written name and content; then the plain text.
+        let readable = model.editedOutcome == nil ? model.readableOutcome : nil
         VStack(alignment: .leading, spacing: 4) {
             Label {
                 Text("Outcome", bundle: .module)
             } icon: {
-                Image(systemName: "wand.and.stars")
+                Image(systemName: readable == nil ? "wand.and.stars" : "apple.intelligence")
             }
             .font(.caption)
             .foregroundStyle(.secondary)
 
-            Text(model.editedOutcome ?? model.currentOutcome ?? "")
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if let readable {
+                TableGenerationReadableOutcomeView(outcome: readable)
+            } else {
+                Text(model.editedOutcome ?? model.currentOutcome ?? "")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if model.isWritingReadableOutcome {
+                TableGenerationWritingOutcomeView()
+            }
         }
         .padding(12)
         .background(
             theme.tint(for: .table).opacity(0.18),
             in: .rect(cornerRadius: TableGenerationLayout.cardRadius, style: .continuous)
         )
+    }
+}
+
+/// The outcome as Apple Intelligence wrote it: the name of what was generated, its details below.
+private struct TableGenerationReadableOutcomeView: View {
+    let outcome: TableReadableOutcome
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: outcome.name)
+                .font(.headline)
+            if !outcome.content.isEmpty {
+                Text(verbatim: outcome.content)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shown under the plain outcome while Apple Intelligence writes the readable one.
+private struct TableGenerationWritingOutcomeView: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Writing a readable result…", bundle: .module)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -99,5 +140,20 @@ private struct TableGenerationExpandedOutcomeView: View {
 
 #Preview("Expanded — multi-select fully decided", traits: .mockData) {
     TableGenerationResultView(model: .previewFullyDecided)
+        .padding()
+}
+
+#Preview("Expanded — written by Apple Intelligence", traits: .mockData) {
+    TableGenerationResultView(model: .previewReadable)
+        .padding()
+}
+
+#Preview("Expanded — writing", traits: .mockData) {
+    @Previewable @State var model: TableGenerationModel = {
+        let model = TableGenerationModel.previewFullyDecided
+        model.readableOutcomeWritingKey = model.readableOutcomeKey
+        return model
+    }()
+    TableGenerationResultView(model: model)
         .padding()
 }

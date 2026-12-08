@@ -13,6 +13,18 @@
       }
     },
     {
+      "id": "6F79294D-D488-4896-86C7-2992701267B6",
+      "name": "Table Outcome",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "TABLE_OUTCOME_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
       "id": "8056783A-B388-4DC6-B53B-C5395E227A83",
       "name": "Map Summary",
       "options": {

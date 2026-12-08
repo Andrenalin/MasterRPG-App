@@ -9,6 +9,12 @@ struct TableGenerationLink: Equatable, Hashable, Sendable {
     let name: String
 }
 
+/// A readable outcome (`TableGenerationModel.readableOutcome`) with the decisions it belongs to.
+struct TableGenerationReadableOutcomeRecord: Equatable, Sendable {
+    let key: String
+    let outcome: TableReadableOutcome?
+}
+
 struct TableGenerationEntry: Identifiable, Equatable, Hashable, Sendable {
     let id: UUID
     let name: String
@@ -201,9 +207,13 @@ final class TableGenerationModel: Identifiable {
             // first entry can (see `TableGenerationController.beginEditingOutcomeSheet(model:)`)
             // — that's the editable "title" for both Save and Send, once the
             // sheet editor has been opened; before that, or if it never was,
-            // this just falls back to the root table's name.
-            name: outcomeEditingSession?.currentModel?.entries.first?.name ?? root.tableName.withoutLink(),
-            value: editedOutcome ?? combinedValue(for: selected),
+            // this falls back to the written name (Apple Intelligence), then the root table's name.
+            name: outcomeEditingSession?.currentModel?.entries.first?.name
+                ?? readableOutcome?.name
+                ?? root.tableName.withoutLink(),
+            value: editedOutcome
+                ?? readableOutcome.flatMap { $0.content.isEmpty ? nil : $0.content }
+                ?? combinedValue(for: selected),
             selections: selected
         )
     }
@@ -247,12 +257,72 @@ final class TableGenerationModel: Identifiable {
         }
     }
 
+    /// An entry that only links the tables rolled next reads as its name ("Rüstungen"), not as
+    /// the names of those tables, which already follow it in the outcome.
     private func displayContent(for entry: TableGenerationEntry) -> String {
-        let plainContent = entry.content.withoutLink()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !plainContent.isEmpty { return plainContent }
-        return entry.name.withoutLink()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        TableGenerationOutcomeText.displayText(for: entry)
+    }
+
+    // MARK: - Readable outcome (Apple Intelligence)
+
+    /// The decisions a readable outcome is written for: every occurrence with its picked entries.
+    /// `nil` until the generation is fully decided with at least two picks: a single pick is
+    /// shown as it is. Changes with every new decision, so a result written for older decisions
+    /// is never shown and the panel's writing task restarts.
+    var readableOutcomeKey: String? {
+        guard isFullyDecided else { return nil }
+        let currentOccurrences = occurrences
+        guard currentOccurrences.reduce(0, { $0 + $1.selectedEntryIds.count }) >= 2 else { return nil }
+        return currentOccurrences
+            .map { occurrence in
+                "\(occurrence.id.uuidString):" + occurrence.selectedEntries.map(\.id.uuidString).joined(separator: ",")
+            }
+            .joined(separator: ";")
+    }
+
+    /// What the outcome writer returned and the `readableOutcomeKey` it was written for. A `nil`
+    /// outcome records a failed or empty run, so the same decisions are not written again.
+    var readableOutcomeRecord: TableGenerationReadableOutcomeRecord?
+
+    /// The `readableOutcomeKey` the outcome writer is working on; `nil` while it is not running.
+    var readableOutcomeWritingKey: String?
+
+    /// The written name and content for the current decisions, `nil` while there is none.
+    var readableOutcome: TableReadableOutcome? {
+        guard let record = readableOutcomeRecord,
+              let key = readableOutcomeKey,
+              record.key == key else { return nil }
+        return record.outcome
+    }
+
+    /// Whether the outcome writer is writing for the current decisions.
+    var isWritingReadableOutcome: Bool {
+        guard let writingKey = readableOutcomeWritingKey else { return false }
+        return writingKey == readableOutcomeKey
+    }
+
+    /// The picked entries as the outcome writer reads them: one node per picked entry of the root
+    /// table, the tables its links rolled nested under it. A nested table is titled by the label
+    /// of the link that rolled it ("E1: Magische Effekte: Bonus"), which says more than its own
+    /// name ("Beutetabelle E1").
+    var readableOutcomeNodes: [TableOutcomeNode] {
+        outcomeNodes(for: root, title: root.tableName.withoutLink())
+    }
+
+    private func outcomeNodes(for occurrence: TableGenerationOccurrence, title: String) -> [TableOutcomeNode] {
+        occurrence.selectedEntries.map { entry in
+            let children = occurrence.children
+                .filter { $0.sourceEntryId == entry.id }
+                .flatMap { child in
+                    let linkName = entry.tableLinks.first { $0.itemId == child.tableId }?.name
+                    return outcomeNodes(for: child, title: (linkName ?? child.tableName).withoutLink())
+                }
+            return TableOutcomeNode(
+                title: title,
+                result: TableGenerationOutcomeText.writerText(for: entry),
+                children: children
+            )
+        }
     }
 
     /// A single selection is shown as its raw content. Once more than one

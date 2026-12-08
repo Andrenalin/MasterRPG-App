@@ -85,6 +85,19 @@ extension TableGenerationModel {
         return model
     }
 
+    /// The fully decided list table with a written name and content, as Apple Intelligence
+    /// writes them.
+    @MainActor static var previewReadable: TableGenerationModel {
+        let model = previewFullyDecided
+        if let key = model.readableOutcomeKey {
+            model.readableOutcomeRecord = TableGenerationReadableOutcomeRecord(
+                key: key,
+                outcome: TableReadableOutcome(name: "Wandering Merchant", content: "sells rope and lamp oil")
+            )
+        }
+        return model
+    }
+
     /// A table with no entries, producing the empty-state error message.
     @MainActor static var previewEmpty: TableGenerationModel {
         TableGenerationController.preview.makeModel(itemId: TableModel.previewEmptyId)
