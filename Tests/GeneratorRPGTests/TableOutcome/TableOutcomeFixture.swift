@@ -22,7 +22,9 @@ private typealias Node = TableOutcomeNode
 // MARK: - Fixtures
 
 extension TableOutcomeFixture {
-    static let all: [TableOutcomeFixture] = loot + others + TableOutcomeGroupFixture.all.map(\.outcomeFixture)
+    /// The rolls the outcome writer gets. "Beutetabelle M" (`TableOutcomeGroupFixture`) is written
+    /// in code (`TableOutcomeSimplifier`).
+    static let all: [TableOutcomeFixture] = loot + others
 
     /// Rolls on "Beutetabelle E" of `RPGResourcesDebug/Resources/TablePDFExtractor/TablesRefrences.gmz`
     /// (Dungeonslayers 4 magic loot), from the user's screenshot up to deep chains: the more

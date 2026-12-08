@@ -51,7 +51,7 @@ struct TableOutcomeWriterTests {
         ("Healing, restores 2d4 hit points", "Healing, restores 2d4 hit points")
     ])
     func uninvertsLabels(label: String, expected: String) {
-        #expect(TableOutcomeWriter.uninverted(label) == expected)
+        #expect(TableOutcomeSimplifier.uninverted(label) == expected)
     }
 
     @Test("An entry ending with a linking word is completed by the result its link rolled")
@@ -77,7 +77,7 @@ struct TableOutcomeWriterTests {
         ("kein Bonus, aber 1 Effekt", false), ("Bonus + 1", false), ("Nordwind", false), ("no one may enter the cellar after dark", false)
     ])
     func nothingResults(result: String, isNothing: Bool) {
-        #expect(TableOutcomeWriter.isNothing(result) == isNothing)
+        #expect(TableOutcomeSimplifier.isNothing(result) == isNothing)
     }
 
     @Test("Table codes are cut from titles, other titles stay", arguments: [
@@ -234,7 +234,7 @@ struct TableOutcomeWriterTests {
         #expect(Self.grounded(
             [Group(name: "Heilung", content: "+2"), Group(name: "Rarität", content: "Trank")],
             thing: "Allheilungstrank", lines: ["Allheilungstrank"], rolled: "Trank"
-        ) == [Group(name: "Anzahl", content: "1")])
+        ) == [Group(name: "", content: "1")], "the count without 'Anzahl'")
 
         #expect(Self.grounded(
             [Group(name: "Bonus", content: "+1")], thing: "Sword", lines: ["Bonus +1"], rolled: "Weapon", language: nil
@@ -248,13 +248,13 @@ struct TableOutcomeWriterTests {
             [Group(name: "Bonus", content: "+3"), Group(name: "Hinweis", content: "Magie erlischt nach 1. Treffer")],
             isUsedUp: true, count: "d20", thing: "Bogenpfeile", lines: arrows, rolled: "Waffe"
         ) == [
-            Group(name: "Anzahl", content: "d20"), Group(name: "Bonus", content: "+3"),
+            Group(name: "", content: "d20"), Group(name: "Bonus", content: "+3"),
             Group(name: "Hinweis", content: "Magie erlischt nach 1. Treffer")
         ])
         #expect(Self.grounded(
             [Group(name: "Seltenheit", content: "selten")],
             isUsedUp: true, count: "3", thing: "Schriftrolle", lines: ["Zauber, seltene › Licht"], rolled: "Schriftrolle"
-        ).first == Group(name: "Anzahl", content: "1"), "a count no detail writes is 1")
+        ).first == Group(name: "", content: "1"), "a count no detail writes is 1")
     }
 
     @Test("Groups of the same name become one, each value said once")

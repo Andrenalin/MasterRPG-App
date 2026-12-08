@@ -8,7 +8,7 @@ import Testing
 
 /// A finished roll on "Beutetabelle M" of
 /// `RPGResourcesDebug/Resources/TablePDFExtractor/TablesRefrences.gmz` with the readable outcome
-/// it should give: a name, and the content as groups, each a name and a content ("Bonus" / "+2").
+/// it should give: a name, and the content as groups, each a name and a content.
 ///
 /// The nodes are what `TableGenerationModel.readableOutcomeNodes` hands the writer for that roll:
 /// a name that is only a roll range ("1-5") is left out, a link to a table rolled next is a child
@@ -31,44 +31,12 @@ struct TableOutcomeGroupFixture: Codable, Sendable, CustomTestStringConvertible 
     let roll: String
     let nodes: [TableOutcomeNode]
     let expected: TableOutcomeExpectedResult
-    /// What the evaluation checks of `expected`: the words the name needs, the values that must
-    /// stand together in one group, and wording that is only preferred (an epithet, "magisch").
-    let scoring: TableOutcomeExpectation
 
     var testDescription: String { name }
-
-    /// The fixture as the evaluation runs it.
-    var outcomeFixture: TableOutcomeFixture {
-        TableOutcomeFixture(name: name, tableName: "Beutetabelle M", nodes: nodes, expectation: scoring)
-    }
-}
-
-extension TableOutcomeExpectation {
-    /// Never in a readable outcome of "Beutetabelle M": table names, codes, the chain separator,
-    /// results that say "nothing" and effect counts.
-    static let beutetabelleMForbidden = [
-        "Beutetabelle", "kein Effekt", "kein Bonus", "1 Effekt", "2 Effekte", "›", "E1:", "E2:", "E3:", "EB:", "EA:"
-    ]
-
-    static func scoring(
-        name: [[String]],
-        groups: [[String]],
-        forbiddenInName: [String] = [],
-        preferred: [[String]] = []
-    ) -> TableOutcomeExpectation {
-        TableOutcomeExpectation(
-            nameConcepts: name,
-            detailConcepts: [],
-            forbiddenInName: forbiddenInName,
-            forbiddenInOutcome: beutetabelleMForbidden,
-            groupConcepts: groups,
-            preferredConcepts: preferred
-        )
-    }
 }
 
 /// The readable outcome a person expects for a roll: the name of the found thing, and its details
-/// as named groups in reading order.
+/// as groups in reading order.
 struct TableOutcomeExpectedResult: Codable, Sendable, Equatable {
     struct Group: Codable, Sendable, Equatable {
         let name: String
@@ -82,31 +50,29 @@ struct TableOutcomeExpectedResult: Codable, Sendable, Equatable {
         self.name = name
         self.groups = groups.map { Group(name: $0.name, content: $0.content) }
     }
+
+    /// A result whose details are unnamed groups, one per detail.
+    init(_ name: String, details: String...) {
+        self.name = name
+        self.groups = details.map { Group(name: "", content: $0) }
+    }
 }
 
 private typealias Node = TableOutcomeNode
 private typealias Expected = TableOutcomeExpectedResult
 
-/// A count group to score: "Anzahl" or a word like it, with `value`.
-private func countGroup(_ value: String) -> [String] {
-    ["Anzahl|Menge|Stück", value]
-}
-
 // MARK: - Fixtures
 
-/// Group naming used in every expectation below:
-/// - **Anzahl**: how many were found. Always for consumables (Trank, Schriftrolle, ammunition);
-///   for anything else only when it has no other detail. A die stays a die ("d20").
-/// - **Bonus**: the item's own bonus from "E1: Magische Effekte: Bonus" ("+2"). "kein Bonus" gives no group.
-/// - **Freiaktion**: the action and its limit ("Rennen, 1x/Kampf").
-/// - A bonus effect is named by its kind (Probe, Kampfwert, Eigenschaft, Zaubergruppe) and holds
-///   what it improves and by how much ("Kampfwert" / "Schießen +2").
-/// - **Talent**: talent and rank ("Standhaft +II"). **Zauber**: the spell, with charges if any.
-/// - **Seltenheit**: the rarity in the spell table's title ("Z2: Zauber, seltene" → "selten").
-/// - "kein Effekt" and the counts "1 Effekt" / "2 Effekte" never appear: the groups are the effects.
-///
-/// The name is the thing in the singular, "magisch" when it has a bonus or effect, and for a
-/// weapon, armor or item with effects an epithet that sums them up ("der Schnelligkeit").
+/// Every roll on "Beutetabelle M" is written without Apple Intelligence (`TableOutcomeSimplifier`,
+/// user decision): the name is the rolled thing, linking its entry; the content is one unnamed
+/// group per detail, or "1" when there is none:
+/// - the tables, the entries that only choose the next tables ("Waffen", "Gegenstände"), results
+///   that repeat the next table's title ("Freiaktion", "Bonus", "Kampfwert"), "kein Effekt" and
+///   the counts "1 Effekt" / "2 Effekte" never appear;
+/// - a count ("d20"), the thing's own bonus ("+2") and each effect is a detail; an effect ends
+///   with its bonus or rank ("Schießen +2", "Standhaft +II");
+/// - a lone bonus names the thing magic ("Magischer Lederpanzer" / "+1"; "Magischer" is the only
+///   word the model writes).
 extension TableOutcomeGroupFixture {
     static let all: [TableOutcomeGroupFixture] = potions + scrolls + weapons + armors + uniques + items
 
@@ -122,8 +88,7 @@ extension TableOutcomeGroupFixture {
                     Node(title: "T: Tränke", result: "Allheilungstrank")
                 ])
             ],
-            expected: Expected("Allheilungstrank", ("Anzahl", "1")),
-            scoring: .scoring(name: [["Allheilungstrank"]], groups: [countGroup("1")])
+            expected: Expected("Allheilungstrank", details: "1")
         ),
         TableOutcomeGroupFixture(
             kind: .potion,
@@ -134,8 +99,7 @@ extension TableOutcomeGroupFixture {
                     Node(title: "T: Tränke", result: "Heiltrank, großer")
                 ])
             ],
-            expected: Expected("Großer Heiltrank", ("Anzahl", "1")),
-            scoring: .scoring(name: [["Heiltrank"], ["groß"]], groups: [countGroup("1")], forbiddenInName: [","])
+            expected: Expected("Großer Heiltrank", details: "1")
         ),
         TableOutcomeGroupFixture(
             kind: .potion,
@@ -146,8 +110,7 @@ extension TableOutcomeGroupFixture {
                     Node(title: "T: Tränke", result: "Gift (PW: 20, keine Abwehr)!")
                 ])
             ],
-            expected: Expected("Gift", ("Anzahl", "1"), ("Wirkung", "PW 20, keine Abwehr")),
-            scoring: .scoring(name: [["Gift"]], groups: [countGroup("1"), ["20"], ["Abwehr"]])
+            expected: Expected("Gift", details: "PW: 20, keine Abwehr")
         )
     ]
 
@@ -165,8 +128,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Schriftrolle mit Licht", ("Anzahl", "1"), ("Seltenheit", "gebräuchlich")),
-            scoring: .scoring(name: [["Schriftrolle"], ["Licht"]], groups: [countGroup("1"), ["gebräuchlich"]])
+            expected: Expected("Licht", details: "1")
         ),
         TableOutcomeGroupFixture(
             kind: .scroll,
@@ -179,8 +141,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Schriftrolle mit Flammenklinge", ("Anzahl", "1"), ("Seltenheit", "selten")),
-            scoring: .scoring(name: [["Schriftrolle"], ["Flammenklinge"]], groups: [countGroup("1"), ["selten"]])
+            expected: Expected("Flammenklinge", details: "1")
         ),
         TableOutcomeGroupFixture(
             kind: .scroll,
@@ -195,11 +156,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected(
-                "Schriftrolle mit Elementar herbeirufen",
-                ("Anzahl", "1"), ("Seltenheit", "äußerst selten"), ("Element", "Wasser")
-            ),
-            scoring: .scoring(name: [["Schriftrolle"], ["Elementar"]], groups: [countGroup("1"), ["selten"], ["Wasser"]])
+            expected: Expected("Elementar herbeirufen", details: "Element: Wasser")
         )
     ]
 
@@ -223,13 +180,9 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Magisches Kurzschwert", ("Bonus", "+1")),
-            scoring: .scoring(
-                name: [["Kurzschwert", "kurzes Schwert"]], groups: [["Bonus", "+1"]],
-                forbiddenInName: ["Kurz-", ","], preferred: [["magisch"]]
-            )
+            expected: Expected("Magisches Kurzschwert", details: "+1")
         ),
-        /// The user's example.
+        /// The user's first example.
         TableOutcomeGroupFixture(
             kind: .weapon,
             name: "Weapon: flail +2 with a free action (user example)",
@@ -251,11 +204,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Magischer Flegel der Schnelligkeit", ("Bonus", "+2"), ("Freiaktion", "Waffe ziehen")),
-            scoring: .scoring(
-                name: [["Flegel"]], groups: [["Bonus", "+2"], ["Freiaktion", "Waffe ziehen"]],
-                preferred: [["magisch"], ["Schnelligkeit"]]
-            )
+            expected: Expected("Flegel", details: "+2", "Waffe ziehen")
         ),
         TableOutcomeGroupFixture(
             kind: .weapon,
@@ -284,17 +233,8 @@ extension TableOutcomeGroupFixture {
                 ])
             ],
             expected: Expected(
-                "Magische Bogenpfeile des Schützen",
-                ("Anzahl", "d20"),
-                ("Bonus", "+3"),
-                ("Freiaktion", "Schießen, 1x/Kampf"),
-                ("Kampfwert", "Schießen +2"),
-                ("Hinweis", "Magie erlischt nach dem 1. Treffer")
-            ),
-            scoring: .scoring(
-                name: [["Pfeil"]],
-                groups: [countGroup("d20"), ["Bonus", "+3"], ["Freiaktion", "Schießen"], ["Schießen", "+2"], ["Treffer"]],
-                preferred: [["magisch"], ["Kampfwert"], ["1x"]]
+                "Bogenpfeile",
+                details: "d20", "nach 1. Treffer erlischt die Magie", "+3", "Schießen, Nur 1x/Kampf", "Schießen +2"
             )
         )
     ]
@@ -315,8 +255,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Magischer Lederpanzer", ("Bonus", "+1")),
-            scoring: .scoring(name: [["Lederpanzer"]], groups: [["Bonus", "+1"]], preferred: [["magisch"]])
+            expected: Expected("Magischer Lederpanzer", details: "+1")
         ),
         TableOutcomeGroupFixture(
             kind: .armor,
@@ -342,11 +281,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Magischer Metallschild des Schutzes", ("Zauber", "Schutzschild")),
-            scoring: .scoring(
-                name: [["Schild"]], groups: [["Schutzschild"]],
-                forbiddenInName: ["Metall-", ","], preferred: [["magisch"], ["Zauber"]]
-            )
+            expected: Expected("Metallschild", details: "Zauber normal eingebettet: Schutzschild")
         ),
         TableOutcomeGroupFixture(
             kind: .armor,
@@ -374,16 +309,30 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected(
-                "Magischer Plattenpanzer der Standhaftigkeit",
-                ("Bonus", "+2"), ("Talent", "Standhaft +II"), ("Eigenschaft", "Härte +1")
-            ),
-            scoring: .scoring(
-                name: [["Plattenpanzer"]], groups: [["Bonus", "+2"], ["Standhaft", "+II"], ["Härte", "+1"]],
-                preferred: [["magisch"], ["Talent"], ["Eigenschaft"]]
-            )
+            expected: Expected("Plattenpanzer", details: "+2", "Standhaft +II", "Härte +1")
         )
     ]
+
+    /// The user's roll: an armor whose effect table was rolled with "Gegenstände", an entry that
+    /// only links "E3" (`onlyLinksTables`), which is no form of the rolled "Rüstung".
+    static let shieldWithFreeAction = TableOutcomeGroupFixture(
+        kind: .armor,
+        name: "Armor: metal shield with a free action (user roll)",
+        roll: "M 11 Rüstung → R 1 → RE 17 Schild, Metall- / E Gegenstände → E3 Freiaktion → EA 11 Waffe aufheben, Nur 1x/Kampf",
+        nodes: [
+            Node(title: "Beutetabelle M", result: "Rüstung", children: [
+                Node(title: "R: Rüstungen", result: "", children: [
+                    Node(title: "RE: Ergänzende Rüstung", result: "Schild, Metall-")
+                ]),
+                Node(title: "E: Magische Effekte", result: "Gegenstände", children: [
+                    Node(title: "E3: Magische Effekte: Art des Effekts", result: "Freiaktion", children: [
+                        Node(title: "EA: Freiaktion", result: "Waffe aufheben, Nur 1x/Kampf")
+                    ])
+                ], onlyLinksTables: true)
+            ])
+        ],
+        expected: Expected("Metallschild", details: "Waffe aufheben, Nur 1x/Kampf")
+    )
 
     // MARK: Einzigartig (M 18, 20 → X: Zufällige Gegenstände)
 
@@ -397,8 +346,7 @@ extension TableOutcomeGroupFixture {
                     Node(title: "X: Zufällige Gegenstände", result: "Elfenstiefel")
                 ])
             ],
-            expected: Expected("Elfenstiefel", ("Anzahl", "1")),
-            scoring: .scoring(name: [["Elfenstiefel"]], groups: [countGroup("1")])
+            expected: Expected("Elfenstiefel", details: "1")
         ),
         TableOutcomeGroupFixture(
             kind: .unique,
@@ -409,8 +357,7 @@ extension TableOutcomeGroupFixture {
                     Node(title: "X: Zufällige Gegenstände", result: "Schutzring +2")
                 ])
             ],
-            expected: Expected("Schutzring", ("Bonus", "+2")),
-            scoring: .scoring(name: [["Schutzring"]], groups: [["+2"]], forbiddenInName: ["+2"], preferred: [["Bonus"]])
+            expected: Expected("Magischer Schutzring", details: "+2")
         ),
         TableOutcomeGroupFixture(
             kind: .unique,
@@ -425,9 +372,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            // Like a scroll: the spell is in the name, the groups hold what the name does not say.
-            expected: Expected("Zauberstab mit Feuerlanze", ("Seltenheit", "sehr selten")),
-            scoring: .scoring(name: [["Zauberstab"], ["Feuerlanze"]], groups: [["selten"]])
+            expected: Expected("Zauberstab mit Feuerlanze", details: "1")
         )
     ]
 
@@ -454,10 +399,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected("Magischer Ring des Geschicks", ("Eigenschaft", "Geschick +1")),
-            scoring: .scoring(
-                name: [["Ring"]], groups: [["Geschick", "+1"]], preferred: [["magisch"], ["Eigenschaft"]]
-            )
+            expected: Expected("Ring", details: "Geschick +1")
         ),
         TableOutcomeGroupFixture(
             kind: .item,
@@ -482,14 +424,7 @@ extension TableOutcomeGroupFixture {
                     ])
                 ])
             ],
-            expected: Expected(
-                "Magische Stiefel der Schnelligkeit",
-                ("Freiaktion", "Rennen, 1x/Kampf"), ("Talent", "Flink +I")
-            ),
-            scoring: .scoring(
-                name: [["Stiefel"]], groups: [["Rennen"], ["Flink", "+I"]],
-                preferred: [["Freiaktion"], ["Talent"], ["1x"]]
-            )
+            expected: Expected("Stiefel", details: "Rennen, Nur 1x/Kampf", "Flink +I")
         ),
         TableOutcomeGroupFixture(
             kind: .item,
@@ -524,15 +459,8 @@ extension TableOutcomeGroupFixture {
                 ])
             ],
             expected: Expected(
-                "Magischer Umhang der Schatten",
-                ("Zauber", "Schatten, d20 Ladungen"),
-                ("Zaubergruppe", "Schattenzauber +2"),
-                ("Freiaktion", "Zauber wechseln, 1x/Kampf")
-            ),
-            scoring: .scoring(
-                // The charges may stand in their own group ("Ladungen: d20").
-                name: [["Umhang"]], groups: [["Schatten"], ["d20"], ["Schattenzauber", "+2"], ["Zauber wechseln"]],
-                preferred: [["Freiaktion"], ["1x"]]
+                "Umhang",
+                details: "d20 Ladungen eingebettet: Schatten", "Schattenzauber +2", "Zauber wechseln, Nur 1x/Kampf"
             )
         )
     ]

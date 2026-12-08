@@ -20,7 +20,7 @@ struct TableOutcomeExpectation: Codable, Sendable, Equatable {
     var forbiddenInOutcome: [String] = []
     /// Each list must appear in one group (its name and content together): the details that
     /// belong together, e.g. ["Bonus", "+2"]. A term may list alternatives with "|"
-    /// ("Anzahl|Menge"); "+ 2" counts as "+2".
+    /// ("Kurzschwert|kurzes Schwert"); "+ 2" counts as "+2".
     var groupConcepts: [[String]] = []
     /// Wording that reads better but is not required ("magisch" for a bonus from a magic table).
     /// Scored as its own metric, never failed.
