@@ -11,8 +11,17 @@ struct TableGenerationLink: Equatable, Hashable, Sendable {
 
 /// A readable outcome (`TableGenerationModel.readableOutcome`) with the decisions it belongs to.
 struct TableGenerationReadableOutcomeRecord: Equatable, Sendable {
+    init(key: String, outcome: TableReadableOutcome?, isWrittenByModel: Bool = true) {
+        self.key = key
+        self.outcome = outcome
+        self.isWrittenByModel = isWrittenByModel
+    }
+
     let key: String
     let outcome: TableReadableOutcome?
+    /// Whether Apple Intelligence wrote any of it; a simple roll (`TableSimpleOutcome`) without
+    /// a bonus is written in code alone.
+    let isWrittenByModel: Bool
 }
 
 struct TableGenerationEntry: Identifiable, Equatable, Hashable, Sendable {
@@ -295,6 +304,11 @@ final class TableGenerationModel: Identifiable {
         return record.outcome
     }
 
+    /// Whether Apple Intelligence wrote the current `readableOutcome`.
+    var isReadableOutcomeWrittenByModel: Bool {
+        readableOutcome != nil && readableOutcomeRecord?.isWrittenByModel == true
+    }
+
     /// Whether the outcome writer is writing for the current decisions.
     var isWritingReadableOutcome: Bool {
         guard let writingKey = readableOutcomeWritingKey else { return false }
@@ -320,7 +334,9 @@ final class TableGenerationModel: Identifiable {
             return TableOutcomeNode(
                 title: title,
                 result: TableGenerationOutcomeText.writerText(for: entry),
-                children: children
+                children: children,
+                link: LinkBuilder.address(module: .table, itemId: occurrence.tableId, entryId: entry.id),
+                onlyLinksTables: TableGenerationOutcomeText.onlyLinksTables(entry)
             )
         }
     }

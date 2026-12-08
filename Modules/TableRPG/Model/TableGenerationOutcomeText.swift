@@ -12,13 +12,19 @@ enum TableGenerationOutcomeText {
     /// every link reduced to its label, or its name when the content is empty or only links the
     /// tables the generation rolls next (unless that name is just a roll range like "2-17").
     static func displayText(for entry: TableGenerationEntry) -> String {
-        let name = trimmed(entry.name.withoutLink())
-        if !entry.tableLinks.isEmpty, !name.isEmpty, !isRollRange(entry.name),
-           withoutTableLinks(entry.content).isEmpty {
-            return name
+        if onlyLinksTables(entry) {
+            return trimmed(entry.name.withoutLink())
         }
+        let name = trimmed(entry.name.withoutLink())
         let content = trimmed(entry.content.withoutLink())
         return content.isEmpty ? name : content
+    }
+
+    /// Whether `entry` is named ("Gegenstände", not a roll range like "2-17") and its content
+    /// only links the tables the generation rolls next: a choice of tables, not a result.
+    static func onlyLinksTables(_ entry: TableGenerationEntry) -> Bool {
+        !entry.tableLinks.isEmpty && !trimmed(entry.name.withoutLink()).isEmpty && !isRollRange(entry.name)
+            && withoutTableLinks(entry.content).isEmpty
     }
 
     /// The text of `entry` for the outcome writer: its name and its content without the links to

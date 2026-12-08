@@ -237,6 +237,7 @@ private struct ExportProgressPanelOptionView: View {
             } label: {
                 Text("Start export", bundle: .module)
             }
+            .buttonStyle(.borderedProminent)
 
             Toggle(isOn: $exportModel.exportWithoutFileData) {
                 Label {

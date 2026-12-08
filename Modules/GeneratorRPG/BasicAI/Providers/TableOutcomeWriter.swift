@@ -302,8 +302,8 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
 
     // MARK: - Group grounding
 
-    /// The word for the count group, by the English name of the table's language; English for
-    /// any other.
+    /// The word for a count group, by the English name of the table's language; English for any
+    /// other. A group the model names so is dropped; `grounded` writes the count without a name.
     static let countWords: [String: String] = [
         "German": "Anzahl", "English": "Count", "French": "Nombre", "Spanish": "Cantidad",
         "Italian": "Quantità", "Dutch": "Aantal", "Portuguese": "Quantidade", "Polish": "Liczba"
@@ -358,6 +358,9 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
         if groups.isEmpty {
             groups = [Group(name: countWord, content: "1")]
         }
+        // The count says itself: "1", "d20", not "Anzahl: 1" (user decision). Named until here so
+        // `merged` keeps it apart from the other unnamed groups.
+        groups = groups.map { $0.name == countWord ? Group(name: "", content: $0.content) : $0 }
         return TableReadableOutcome(name: outcome.name, groups: Array(groups.prefix(maximumGroups)))
     }
 
@@ -609,21 +612,54 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
 
     /// Whether `word` is `source` or a form of it (see `isGrounded`); both folded already.
     static func isForm(_ word: String, of source: String, compounds: Bool) -> Bool {
-        let shorter = min(word.count, source.count)
-        if shorter >= 3, abs(word.count - source.count) <= 3, word.prefix(shorter) == source.prefix(shorter) {
-            return true
-        }
-        return compounds && source.count >= 4 && word.count > source.count && word.hasSuffix(source)
+        TableOutcomeSimplifier.isForm(word, of: source, compounds: compounds)
     }
 
     static func words(_ text: String) -> [String] {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .split { !$0.isLetter }
-            .map(String.init)
+        TableOutcomeSimplifier.words(text)
     }
 
     /// Greedy: a singular has one right answer.
     static let singularOptions = GenerationOptions(samplingMode: .greedy)
+
+    /// Most words the magic name may add to the thing ("Magischer").
+    static let maximumMagicWords = 2
+
+    /// `thing` with "magic" before it, agreeing with it, from a small generation ("Hammer" →
+    /// "Magischer Hammer"). Code cannot tell the gender of a German noun, and Foundation's
+    /// grammar agreement leaves "magisch Hammer" as it is (tested). `nil` when the generation
+    /// fails or its answer is not `thing` with at most `maximumMagicWords` more words; only a
+    /// cancellation is thrown.
+    public func magicName(of thing: String) async throws -> String? {
+        try AnalyzerRunner.requireModel()
+        let instructions = """
+        You put the adjective "magic" before the name of a found thing of a tabletop role-playing \
+        game, in the language of the name and inflected to agree with it, without an article. \
+        Keep the name as it is. Examples: "Hammer" gives "Magischer Hammer", "Kurzschwert" gives \
+        "Magisches Kurzschwert", "Axt" gives "Magische Axt", "Stiefel" gives "Magische Stiefel", \
+        "Longsword" gives "Magic Longsword". Answer with the phrase only.
+        \(UntrustedPromptText.instruction)
+        """
+        let prompt = """
+        \(UntrustedPromptText.fenced(thing))
+
+        Put "magic" before this name.
+        """
+        do {
+            let answer = Self.clean(try await Self.askText(instructions: instructions, prompt: prompt))
+            let extraWords = Self.words(answer).count - Self.words(thing).count
+            guard answer.range(of: thing, options: .caseInsensitive) != nil,
+                  (1...Self.maximumMagicWords).contains(extraWords) else {
+                Logger.generatorRPG.notice("Table outcome magic name was no form of the thing")
+                return nil
+            }
+            return answer
+        } catch {
+            try Task.checkCancellation()
+            Logger.generatorRPG.notice("Table outcome magic name failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
 
     /// `things` in the singular from a second, small generation ("Gegenstände" → "Gegenstand").
     /// `nil` when the generation fails or its answer is no form of `things`; only a cancellation
@@ -667,7 +703,7 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
     /// - given the details as "- kind: result" lines, it copied the lines into the content;
     /// - given every result as its own line, it could not tell which values belong to which
     ///   effect, so the lines are chains now, one per effect.
-    /// Results that only say there is nothing (`isNothing`) are left out: the instruction alone
+    /// Results that only say there is nothing (`TableOutcomeSimplifier.isNothing`) are left out: the instruction alone
     /// kept "kein Effekt" in every run.
     static func materialText(tableName: String, nodes: [TableOutcomeNode]) -> String {
         let things = rolledThings(nodes)
@@ -703,7 +739,7 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
         func emit(_ parts: [String]) {
             var parts = parts
             if parts.count >= 2, let first = parts.first, let lastWord = words(first).last,
-               linkingWords.contains(lastWord), let leaf = parts.popLast() {
+               TableOutcomeSimplifier.linkingWords.contains(lastWord), let leaf = parts.popLast() {
                 // "Zauberstab mit" › … › "Feuerlanze": the entry names its thing with the result.
                 parts[0] = "\(first) \(leaf)"
             }
@@ -717,7 +753,7 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
                 if !title.isEmpty, !isGrounded(name: title, in: things) { parts.append(title) }
             }
             let result = clean(node.result)
-            if isMeaningful(result, of: node, things: things) { parts.append(uninverted(result)) }
+            if isMeaningful(result, of: node, things: things) { parts.append(TableOutcomeSimplifier.uninverted(result)) }
             return parts
         }
         func walk(_ node: TableOutcomeNode, prefix: [String], parentIsEmpty: Bool) {
@@ -742,50 +778,19 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
         return lines
     }
 
-    /// Words an entry ends with when the table it links completes it ("Zauberstab mit [Z: Zauber]").
-    static let linkingWords: Set<String> = ["mit", "von", "aus", "gegen", "fur", "with", "of", "for", "against"]
-
-    /// A list label in its spoken order: "Schwert, Kurz-" → "Kurzschwert", "Heiltrank, großer" →
-    /// "Großer Heiltrank". Measured: the model copied "Schild, Metall-" into the name in every run.
-    /// Only a single noun with a hyphenated prefix or an inflected adjective is turned; anything
-    /// longer stays as written.
-    static func uninverted(_ text: String) -> String {
-        if let match = text.wholeMatch(of: #/(\p{Lu}\p{L}+),\s*(\p{Lu}\p{L}+)-/#) {
-            return "\(match.output.2)\(match.output.1.lowercased())"
-        }
-        if let match = text.wholeMatch(of: #/(\p{Lu}\p{L}+),\s*(\p{Ll}\p{L}+(?:er|es|en|e))/#) {
-            let adjective = String(match.output.2)
-            return "\(adjective.prefix(1).uppercased())\(adjective.dropFirst()) \(match.output.1)"
-        }
-        return text
-    }
-
     /// Whether `result` of `node` says something a detail line keeps (see `detailLines`).
     private static func isMeaningful(_ result: String, of node: TableOutcomeNode, things: [String]) -> Bool {
-        guard !result.isEmpty, !isNothing(result) else { return false }
+        guard !result.isEmpty, !TableOutcomeSimplifier.isNothing(result) else { return false }
         if !node.children.isEmpty {
             if result.wholeMatch(of: #/\d+\s+\p{L}+/#) != nil { return false }
             if let first = result.lowercased().split(whereSeparator: { $0.isWhitespace || $0 == "," }).first,
-               nothingWords.contains(String(first)) {
+               TableOutcomeSimplifier.nothingWords.contains(String(first)) {
                 return false
             }
         }
         // "Waffen" under "Waffe": every word a form of the rolled thing.
         let resultWords = words(result)
         return resultWords.isEmpty || !resultWords.allSatisfy { isGrounded(name: $0, in: things) }
-    }
-
-    /// Words a result starts with when it says there is nothing ("kein Effekt", "none", "—").
-    static let nothingWords: Set<String> = [
-        "kein", "keine", "keiner", "keinen", "nichts", "none", "no", "nothing", "nil", "-", "–", "—"
-    ]
-
-    /// Whether `result` only says there is nothing: at most three words, the first a
-    /// `nothingWords` word. "kein Bonus, aber 1 Effekt" says more and stays.
-    static func isNothing(_ result: String) -> Bool {
-        let words = result.lowercased().split { $0.isWhitespace || $0 == "," }
-        guard let first = words.first, words.count <= 3 else { return false }
-        return nothingWords.contains(String(first))
     }
 
     /// A table title without its leading code: "E1: Magische Effekte: Bonus" → "Magische
@@ -926,7 +931,7 @@ public struct TableOutcomeWriter: TableOutcomeWriting {
                 content = clean(String(content[content.index(after: comma)...]))
             }
             let candidate = TableReadableOutcome.Group(name: groupName, content: content)
-            guard !content.isEmpty, !isNothing(content),
+            guard !content.isEmpty, !TableOutcomeSimplifier.isNothing(content),
                   !groups.contains(where: { $0.text.caseInsensitiveCompare(candidate.text) == .orderedSame }) else {
                 continue
             }

@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 #if canImport(Testing)
+import AVFoundation
 import CoreRPG
 import Foundation
 import Testing
@@ -20,19 +21,28 @@ struct AudioPlaylistDeliveryTests {
         let trackIds: [UUID]
     }
 
-    /// Real audio bytes, so the tracks load like real ones.
-    private static func audioData() async throws -> Data {
-        let source = try await MockRoot.importTestData()
-        var found: FileUrl?
-        for id in source.itemController.itemDataModel.items {
-            if let fileUrl = source.itemController.itemSync(for: id)?.fileUrl {
-                found = fileUrl
-                break
-            }
+    /// Real audio bytes, so the tracks load like real ones: a silent AAC track far longer than a
+    /// test. The test data's tracks last 3 seconds; under load a track that plays ended before the
+    /// test checked it, and the end of the playlist gave up the intent to play.
+    private static func audioData(seconds: Int = 120) throws -> Data {
+        let url = URL.temporaryDirectory.appending(path: "playlist-source-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let sampleRate = 8_000.0
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: 1
+        ])
+        let frames = AVAudioFrameCount(sampleRate)
+        let second = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
+        second.frameLength = frames
+        let samples = try #require(second.floatChannelData?[0])
+        samples.update(repeating: 0, count: Int(frames))
+        for _ in 0..<seconds {
+            try file.write(from: second)
         }
-        let fileUrl = try #require(found)
-        let controller = try #require(source.itemController.fileUrlDataController)
-        return try #require(await controller.loadData(for: fileUrl))
+        file.close()
+        return try Data(contentsOf: url)
     }
 
     private static func insertPlaylist(into root: AudioRootModel, trackCount: Int, audio: Data) throws -> Playlist {
@@ -66,7 +76,7 @@ struct AudioPlaylistDeliveryTests {
     }
 
     private static func masterAndPlayer(trackCount: Int = 4) async throws -> (master: AudioRootModel, player: AudioRootModel, playlist: Playlist) {
-        let audio = try await audioData()
+        let audio = try audioData()
         let master = AudioRootModel.testRoot()
         try await MockRoot.resetTestData(for: master)
         let playlist = try insertPlaylist(into: master, trackCount: trackCount, audio: audio)
@@ -294,7 +304,7 @@ struct AudioPlaylistDeliveryTests {
     @Test("A track of another playlist does not join the playlist that plays")
     func foreignTrackDoesNotJoin() async throws {
         let (master, player, playlist) = try await Self.masterAndPlayer()
-        let other = try Self.insertPlaylist(into: master, trackCount: 2, audio: try await Self.audioData())
+        let other = try Self.insertPlaylist(into: master, trackCount: 2, audio: try Self.audioData())
         try await Self.deliver(playlist.rootId, from: master, to: player)
         try await Self.deliver(playlist.trackIds[0], from: master, to: player)
         try await player.gameController.play(AudioPlayRequest(id: playlist.rootId, shouldPlay: true))

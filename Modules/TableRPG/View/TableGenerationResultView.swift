@@ -69,7 +69,7 @@ private struct TableGenerationExpandedOutcomeView: View {
             Label {
                 Text("Outcome", bundle: .module)
             } icon: {
-                Image(systemName: readable == nil ? "wand.and.stars" : "apple.intelligence")
+                Image(systemName: readable != nil && model.isReadableOutcomeWrittenByModel ? "apple.intelligence" : "wand.and.stars")
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -93,14 +93,14 @@ private struct TableGenerationExpandedOutcomeView: View {
     }
 }
 
-/// The outcome as Apple Intelligence wrote it: the name of what was generated, its detail groups
-/// below, one per line.
+/// The readable outcome: the name of what was generated, its detail groups below, one per line.
+/// The name may link the rolled entry ("[Allheilungstrank](RPG://TABLES/…)").
 private struct TableGenerationReadableOutcomeView: View {
     let outcome: TableReadableOutcome
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: outcome.name)
+            Text(outcome.name.markDown())
                 .font(.headline)
             ForEach(Array(outcome.groups.enumerated()), id: \.offset) { _, group in
                 TableGenerationReadableGroupView(group: group)
