@@ -93,7 +93,8 @@ private struct TableGenerationExpandedOutcomeView: View {
     }
 }
 
-/// The outcome as Apple Intelligence wrote it: the name of what was generated, its details below.
+/// The outcome as Apple Intelligence wrote it: the name of what was generated, its detail groups
+/// below, one per line.
 private struct TableGenerationReadableOutcomeView: View {
     let outcome: TableReadableOutcome
 
@@ -101,12 +102,21 @@ private struct TableGenerationReadableOutcomeView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: outcome.name)
                 .font(.headline)
-            if !outcome.content.isEmpty {
-                Text(verbatim: outcome.content)
+            ForEach(Array(outcome.groups.enumerated()), id: \.offset) { _, group in
+                TableGenerationReadableGroupView(group: group)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One detail group of a written outcome: "**Bonus:** +2".
+private struct TableGenerationReadableGroupView: View {
+    let group: TableReadableOutcome.Group
+
+    var body: some View {
+        Text(TableGenerationOutcomeText.attributedText(for: group))
     }
 }
 

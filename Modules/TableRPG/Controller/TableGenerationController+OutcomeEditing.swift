@@ -26,18 +26,18 @@ extension TableGenerationController {
         let selections = model.currentSelections
         guard !selections.isEmpty else { return }
 
-        // The written outcome (Apple Intelligence) names the value and comes first as its own row;
-        // the rows of the tables stay under it, so nothing rolled is lost (user decision).
+        // The written outcome (Apple Intelligence) names the value and its groups come first, one
+        // row each; the rows of the tables stay under them, so nothing rolled is lost (user decision).
         let readable = model.readableOutcome
         let session = SimpleSheetEditingSession(
             module: .table,
             name: readable?.name ?? model.root.tableName.withoutLink()
         )
-        if let readable, !readable.content.isEmpty {
+        for group in readable?.groups ?? [] {
             _ = session.editController.insertEntry(
                 itemId: session.resultItemId,
-                name: String(localized: "Outcome", bundle: .module),
-                content: readable.content,
+                name: group.name.isEmpty ? String(localized: "Outcome", bundle: .module) : group.name,
+                content: group.content,
                 position: .end,
                 forceSave: false
             )

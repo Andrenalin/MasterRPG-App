@@ -85,14 +85,17 @@ extension TableGenerationModel {
         return model
     }
 
-    /// The fully decided list table with a written name and content, as Apple Intelligence
+    /// The fully decided list table with a written name and detail groups, as Apple Intelligence
     /// writes them.
     @MainActor static var previewReadable: TableGenerationModel {
         let model = previewFullyDecided
         if let key = model.readableOutcomeKey {
             model.readableOutcomeRecord = TableGenerationReadableOutcomeRecord(
                 key: key,
-                outcome: TableReadableOutcome(name: "Wandering Merchant", content: "sells rope and lamp oil")
+                outcome: TableReadableOutcome(name: "Wandering Merchant", groups: [
+                    TableReadableOutcome.Group(name: "Sells", content: "rope, lamp oil"),
+                    TableReadableOutcome.Group(name: "Mood", content: "cheerful")
+                ])
             )
         }
         return model

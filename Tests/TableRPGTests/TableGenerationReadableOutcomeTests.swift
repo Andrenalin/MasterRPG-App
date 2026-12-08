@@ -95,22 +95,28 @@ struct TableGenerationReadableOutcomeTests {
     @Test("The written outcome is shown, names the summary and starts the outcome sheet")
     func writtenOutcomeIsUsed() async throws {
         let (model, _, _) = Self.beutetabelleE()
-        let writer = StubOutcomeWriter(outcome: TableReadableOutcome(name: "Rüstung", content: "magisch +1"))
+        let outcome = TableReadableOutcome(name: "Magische Rüstung", groups: [
+            TableReadableOutcome.Group(name: "Bonus", content: "+1"),
+            TableReadableOutcome.Group(name: "", content: "glänzt")
+        ])
+        let writer = StubOutcomeWriter(outcome: outcome)
         let controller = makeController(writer: writer)
 
         await controller.writeReadableOutcome(model: model)
 
-        #expect(model.readableOutcome == TableReadableOutcome(name: "Rüstung", content: "magisch +1"))
+        #expect(model.readableOutcome == outcome)
         #expect(!model.isWritingReadableOutcome)
-        #expect(model.summary?.name == "Rüstung")
-        #expect(model.summary?.value == "magisch +1")
+        #expect(model.summary?.name == "Magische Rüstung")
+        #expect(model.summary?.value == "Bonus: +1; glänzt")
         #expect(writer.recorder.tableNames == ["Beutetabelle E"])
 
         controller.beginEditingOutcomeSheet(model: model)
         let session = try #require(model.outcomeEditingSession)
-        #expect(session.currentModel?.entries.first?.name == "Rüstung")
+        #expect(session.currentModel?.entries.first?.name == "Magische Rüstung")
         let rows = try #require(session.resultModel?.entries)
-        #expect(rows.map(\.content) == ["magisch +1", "Rüstungen", "Bonus + 1", "kein Effekt"], "the written row first, the table rows kept")
+        #expect(rows.map(\.content) == ["+1", "glänzt", "Rüstungen", "Bonus + 1", "kein Effekt"], "one row per group first, the table rows kept")
+        #expect(rows.first?.name == "Bonus")
+        #expect(rows.dropFirst().first.map { !$0.name.isEmpty } == true, "a group without a name gets the 'Outcome' row name")
     }
 
     @Test("The same decisions are written once; a failure keeps the plain outcome without writing again")

@@ -56,6 +56,15 @@ enum TableGenerationOutcomeText {
         return trimmed(result, extra: ",;&/")
     }
 
+    /// A written outcome group as shown on the card: its name in bold with a colon, then its
+    /// content; the content alone without a name.
+    static func attributedText(for group: TableReadableOutcome.Group) -> AttributedString {
+        guard !group.name.isEmpty else { return AttributedString(group.content) }
+        var name = AttributedString("\(group.name): ")
+        name.inlinePresentationIntent = .stronglyEmphasized
+        return name + AttributedString(group.content)
+    }
+
     /// Whether `name` is nothing but a roll range ("2-17", "**20**", "96–00"): such a name says
     /// which roll picks the entry, not what it is.
     static func isRollRange(_ name: String) -> Bool {

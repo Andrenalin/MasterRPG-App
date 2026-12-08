@@ -22,16 +22,44 @@ public struct TableOutcomeNode: Equatable, Hashable, Codable, Sendable {
 }
 
 /// A table generation's result written for people: a short name for what was generated and its
-/// details, e.g. "Rüstung" and "magisch +1" for armor rolled on a loot table with a +1 bonus and
-/// no further effect.
+/// details as named groups, e.g. "Magischer Flegel der Schnelligkeit" with "Bonus" / "+2" and
+/// "Freiaktion" / "Waffe ziehen".
 public struct TableReadableOutcome: Equatable, Hashable, Codable, Sendable {
-    public init(name: String, content: String) {
+    /// One detail of the outcome: what it is ("Bonus") and its value ("+2"). The name may be
+    /// empty when the value says it all.
+    public struct Group: Equatable, Hashable, Codable, Sendable {
+        public init(name: String, content: String) {
+            self.name = name
+            self.content = content
+        }
+
+        public let name: String
+        public let content: String
+
+        /// "Bonus: +2", or the content alone without a name.
+        public var text: String {
+            name.isEmpty ? content : "\(name): \(content)"
+        }
+    }
+
+    public init(name: String, groups: [Group]) {
         self.name = name
-        self.content = content
+        self.groups = groups
+    }
+
+    /// An outcome whose details are one unnamed group, none when `content` is empty.
+    public init(name: String, content: String) {
+        self.init(name: name, groups: content.isEmpty ? [] : [Group(name: "", content: content)])
     }
 
     public let name: String
-    public let content: String
+    public let groups: [Group]
+
+    /// The groups as one text, "Bonus: +2; Freiaktion: Waffe ziehen": a group's content may
+    /// contain commas itself.
+    public var content: String {
+        groups.map(\.text).joined(separator: "; ")
+    }
 }
 
 /// Writes a `TableReadableOutcome` from the tables of a finished generation. GeneratorRPG's

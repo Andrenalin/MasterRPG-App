@@ -18,6 +18,10 @@ struct TableOutcomeExpectation: Codable, Sendable, Equatable {
     /// Terms neither name nor content may contain: results that say "nothing", table names and
     /// codes, link labels.
     var forbiddenInOutcome: [String] = []
+    /// Each list must appear in one group (its name and content together): the details that
+    /// belong together, e.g. ["Bonus", "+2"]. A term may list alternatives with "|"
+    /// ("Anzahl|Menge"); "+ 2" counts as "+2".
+    var groupConcepts: [[String]] = []
     /// Wording that reads better but is not required ("magisch" for a bonus from a magic table).
     /// Scored as its own metric, never failed.
     var preferredConcepts: [[String]] = []
@@ -44,7 +48,11 @@ struct TableOutcomeVerdict: Sendable, Equatable {
 struct TableOutcomeEvaluator: Sendable {
     /// The writer asks for 1 to 4 words; one more is tolerated ("Trank der kleinen Heilung").
     var maximumNameWords = 5
-    var maximumContentWords = 20
+    /// The groups joined; a long weapon has five groups of three words.
+    var maximumContentWords = 35
+    var maximumGroups = 7
+    var maximumGroupNameWords = 3
+    var maximumGroupContentWords = 12
     /// Words that make a name about the table instead of the thing.
     var genericNameWords: Set<String> = ["table", "tabelle", "result", "ergebnis", "outcome"]
 
@@ -79,6 +87,21 @@ struct TableOutcomeEvaluator: Sendable {
         if !content.isEmpty, content.localizedCaseInsensitiveCompare(name) == .orderedSame {
             rules.append("content repeats the name")
         }
+        if outcome.groups.count > maximumGroups {
+            rules.append("\(outcome.groups.count) groups, allowed are \(maximumGroups)")
+        }
+        for group in outcome.groups {
+            if Self.words(in: group.name).count > maximumGroupNameWords {
+                rules.append("group name '\(group.name)' is longer than \(maximumGroupNameWords) words")
+            }
+            if Self.words(in: group.content).count > maximumGroupContentWords {
+                rules.append("group '\(group.name)' is longer than \(maximumGroupContentWords) words")
+            }
+        }
+        let groupNames = outcome.groups.map { $0.name.lowercased() }.filter { !$0.isEmpty }
+        if Set(groupNames).count < groupNames.count {
+            rules.append("a group name repeats")
+        }
 
         var expectations: [String] = []
         var found = 0
@@ -96,6 +119,14 @@ struct TableOutcomeEvaluator: Sendable {
                 expectations.append("outcome lacks \(group)")
             }
         }
+        let groupTexts = outcome.groups.map { Self.normalized("\($0.name) \($0.content)") }
+        for terms in expectation.groupConcepts {
+            if groupTexts.contains(where: { text in terms.allSatisfy { Self.contains(text, anyOf: Self.alternatives($0)) } }) {
+                found += 1
+            } else {
+                expectations.append("no group has \(terms)")
+            }
+        }
         for term in expectation.forbiddenInName where name.localizedStandardContains(term) {
             expectations.append("name contains '\(term)'")
         }
@@ -103,7 +134,7 @@ struct TableOutcomeEvaluator: Sendable {
             expectations.append("outcome contains '\(term)'")
         }
 
-        let required = expectation.nameConcepts.count + expectation.detailConcepts.count
+        let required = expectation.nameConcepts.count + expectation.detailConcepts.count + expectation.groupConcepts.count
         let preferredFound = expectation.preferredConcepts.filter { Self.contains(both, anyOf: $0) }.count
         return TableOutcomeVerdict(
             name: name,
@@ -119,6 +150,15 @@ struct TableOutcomeEvaluator: Sendable {
 
     static func contains(_ text: String, anyOf group: [String]) -> Bool {
         group.contains { text.localizedStandardContains($0) }
+    }
+
+    /// "+ 2" as "+2", so a bonus counts however it is spaced.
+    static func normalized(_ text: String) -> String {
+        text.replacing(#/\+\s+/#, with: "+")
+    }
+
+    static func alternatives(_ term: String) -> [String] {
+        term.split(separator: "|").map(String.init)
     }
 
     static func words(in text: String) -> [Substring] {
