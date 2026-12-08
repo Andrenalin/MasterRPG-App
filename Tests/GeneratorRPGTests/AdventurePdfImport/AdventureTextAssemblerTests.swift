@@ -84,6 +84,84 @@ struct AdventureTextAssemblerTests {
         #expect(result.continuedParagraphs == 1)
     }
 
+    @Test("Rows of values are no titles, however large or bold; titles with a number are")
+    func valueRows() {
+        #expect(AdventureTextAssembler.isValueRow("KÖR: 8 AGI: 6 GEI: 6"))
+        #expect(AdventureTextAssembler.isValueRow("21 13 6 4 13 7"))
+        #expect(AdventureTextAssembler.isValueRow("KÖR: 5 AGI:"))
+        #expect(!AdventureTextAssembler.isValueRow("Achtung: Falle!"))
+        #expect(!AdventureTextAssembler.isValueRow("1 - Eingang"))
+        #expect(!AdventureTextAssembler.isValueRow("Ebene 2"))
+        #expect(!AdventureTextAssembler.isValueRow("Kapitel 12: Der Hort"))
+    }
+
+    @Test("A word cut at its hyphen by a page break is one word again, also before a capital")
+    func continuedCutWord() {
+        let first = page(1, lines: lines(["Hier wartet 1 Blutechsen-"], x: 50))
+        let second = page(2, lines: lines(["Zauberer auf die SC und einprü-"], x: 50))
+        let third = page(3, lines: lines(["gelt wird."], x: 50))
+        let result = AdventureTextAssembler.assemble([first, second, third])
+
+        #expect(result.blocks.map(\.text) == ["Hier wartet 1 Blutechsen-Zauberer auf die SC und einprügelt wird."])
+    }
+
+    @Test("Short text on a map is the map's labels, not text of the page")
+    func pictureLabels() {
+        let map = CGRect(x: 200, y: 450, width: 350, height: 300)
+        let labels = [("Ebene 1", CGRect(x: 450, y: 720, width: 60, height: 14)), ("1", CGRect(x: 300, y: 600, width: 8, height: 14)), ("12", CGRect(x: 400, y: 500, width: 14, height: 14))]
+            .map { AdventureLayoutLine(text: $0.0, bounds: $0.1, fontSize: 18, isBold: false, isItalic: false) }
+        let body = lines(["Das Untergeschoss teilt sich in drei Bereiche.", "Im Westen liegen die Quartiere."], x: 50, top: 400, width: 300)
+        var layout = page(1, lines: body + labels)
+        layout.images = [map]
+
+        let text = AdventurePdfText.text(from: [layout])
+
+        #expect(text.labels.map(\.text) == ["Ebene 1", "1", "12"])
+        #expect(text.labels.allSatisfy { $0.picture == map && $0.page == 1 })
+        #expect(text.sections.map(\.content) == ["Das Untergeschoss teilt sich in drei Bereiche. Im Westen liegen die Quartiere."])
+        #expect(!text.report.issues.contains(.lostText))
+    }
+
+    @Test("Small value lines that cover much of a picture are a stat block; large lettering that covers as much is labels")
+    func statBlockPictureIsNoLabels() {
+        let picture = CGRect(x: 380, y: 300, width: 160, height: 200)
+        let bodyHeight: CGFloat = 11
+        let body = (0..<20).map { index in
+            AdventureLayoutLine(text: "Die Söldner halten die Bevölkerung unter Kontrolle.", bounds: CGRect(x: 50, y: 700 - CGFloat(index) * 13, width: 280, height: bodyHeight), fontSize: 9, isBold: false, isItalic: false)
+        }
+        /// `count` cells of 40 × `height`, in rows 30 pt apart.
+        func cells(_ count: Int, height: CGFloat, texts: [String]) -> [AdventureLayoutLine] {
+            (0..<count).map { index in
+                AdventureLayoutLine(text: texts[index % texts.count], bounds: CGRect(x: 385 + CGFloat(index % 3) * 50, y: 470 - CGFloat(index / 3) * 30, width: 40, height: height), fontSize: height, isBold: false, isItalic: false)
+            }
+        }
+        // 18 cells of 40 × 11: 25 % of the picture, in body type.
+        var small = page(1, lines: body + cells(18, height: bodyHeight, texts: ["Helm", "7"]))
+        small.images = [picture]
+        // 9 cells of 40 × 22: 25 % too, in type twice as high.
+        var large = page(1, lines: body + cells(9, height: 2 * bodyHeight, texts: ["EBENE", "7"]))
+        large.images = [picture]
+        // Few small lines, but field names: a stat block.
+        var fields = page(1, lines: body + cells(4, height: bodyHeight, texts: ["KÖR:", "AGI: 8", "BE; 0", "Helm"]))
+        fields.images = [picture]
+
+        #expect(AdventurePictureLabels.separated(small).labels.isEmpty)
+        #expect(AdventurePictureLabels.separated(large).labels.count == 9)
+        #expect(AdventurePictureLabels.separated(fields).labels.isEmpty)
+    }
+
+    @Test("A picture behind a box of text keeps the text: it is no label")
+    func pictureWithParagraphs() {
+        let box = lines(["Ein langer Satz in einem Kasten mit Bild dahinter.", "Und noch ein langer Satz in diesem Kasten."], x: 60, top: 700, width: 280)
+        var layout = page(1, lines: box)
+        layout.images = [CGRect(x: 50, y: 650, width: 300, height: 60)]
+
+        let text = AdventurePdfText.text(from: [layout])
+
+        #expect(text.labels.isEmpty)
+        #expect(text.sections.map(\.content).joined().contains("Kasten mit Bild"))
+    }
+
     @Test("Page numbers and lines every page repeats are left out and counted as dropped")
     func runningLines() {
         func pageWith(_ number: Int, text: String) -> AdventurePageLayout {

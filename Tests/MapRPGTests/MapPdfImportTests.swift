@@ -59,7 +59,7 @@ struct MapPdfImportTests {
         #expect(rooms.map(\.content) == ["Text von 1. Vorrat", "Text von 2. Wein"])
         #expect(rooms.allSatisfy { $0.coordinates.isEmpty })
         #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 1)
-        #expect(outcome.maps == [MapPdfImportedMap(id: outcome.firstMapId, name: "Turm – Keller", mapIndex: 0)])
+        #expect(outcome.maps == [MapPdfImportedMap(id: outcome.firstMapId, name: "Turm – Keller", mapIndex: 0, roomIds: rooms.map(\.id), photoId: saved.photoId)])
     }
 
     @Test("Several maps go into a folder named like the PDF")
@@ -82,6 +82,14 @@ struct MapPdfImportTests {
             #expect(root.itemController.itemSync(for: imported.id)?.parentId == folderId)
         }
         #expect(outcome.maps.map(\.mapIndex) == [0, 3])
+        // Their pictures are in a Photo folder named like the PDF too.
+        let photos = root.photoRoot.itemControllable
+        let photoIds = outcome.maps.compactMap(\.photoId)
+        #expect(photoIds.count == 2)
+        let photoFolderId = try #require(photos.itemSync(for: photoIds[0])?.parentId)
+        #expect(photos.itemSync(for: photoIds[1])?.parentId == photoFolderId)
+        #expect(photos.itemSync(for: photoFolderId)?.name == "Turm")
+        #expect(photos.itemSync(for: photoFolderId)?.category == .folder)
     }
 
     @Test("No maps save nothing, and a picture that is no image gives no map")

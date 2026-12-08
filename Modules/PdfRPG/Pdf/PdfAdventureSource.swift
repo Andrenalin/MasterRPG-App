@@ -10,12 +10,17 @@ import PDFKit
 /// What the PDF module hands over for "New Adventure from PDF": the name of the PDF and its text
 /// as titles and content, with the report on how far the text can be trusted, and its pictures.
 public struct PdfAdventureContent: Sendable {
-    public init(name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil, maps: PdfMapContent? = nil) {
+    /// Without `creatures` the stat blocks of `text` are read here, with their portraits among `pictures`.
+    public init(
+        name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil, maps: PdfMapContent? = nil,
+        creatures: PdfCreatureContent? = nil
+    ) {
         self.name = name
         self.text = text
         self.pictures = pictures
         self.tables = tables ?? PdfTableContent(name: name, tables: [])
         self.maps = maps ?? PdfMapContent(name: name, maps: [])
+        self.creatures = creatures ?? PdfCreatureContent(name: name, text: text, classification: text.classified(), pictures: pictures)
     }
 
     public let name: String
@@ -29,6 +34,9 @@ public struct PdfAdventureContent: Sendable {
     /// The levels whose text is a map key and that have a picture, made by the same reader as "New Map from PDF" (their
     /// pictures are also in `pictures`, as `AdventureMap.pictureIndex` says).
     public let maps: PdfMapContent
+    /// The creatures and persons of the stat blocks, made by the same reader as "New Monsters & NPCs from PDF" (their
+    /// portraits are also in `pictures`, as `PdfCreatureContent.portraitIndices` says).
+    public let creatures: PdfCreatureContent
 }
 
 public extension PdfRootModel {
@@ -46,7 +54,8 @@ public extension PdfRootModel {
         let tables = try await tableContent(name: name, document: document, text: text, classification: classification, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
-        return PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps)
+        let creatures = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
+        return PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures)
     }
 
     /// The sections the text reader labelled as tables go to the table reader: it reads the dice tables and lists on their

@@ -380,20 +380,32 @@ extension CharacterRootModel {
     /// - Returns: the id of each Character, by the `key` of its block.
     @MainActor
     public func importStatBlocks(_ blocks: [CharacterFromStatBlock], folderName: String) async -> [Int: UUID] {
-        guard !blocks.isEmpty else { return [:] }
-        var folderId: UUID?
+        await saveStatBlocks(blocks, folderName: folderName).ids
+    }
+
+    /// Saves the stat blocks like `importStatBlocks` and tells the folder they went into (`nil` for a lone Character) and the
+    /// progress, Character by Character.
+    @MainActor
+    func saveStatBlocks(
+        _ blocks: [CharacterFromStatBlock], folderName: String, progress: AdventurePdfProgressHandler? = nil
+    ) async -> (folder: ValueModel?, ids: [Int: UUID]) {
+        guard !blocks.isEmpty else { return (nil, [:]) }
+        var folder: ValueModel?
         if blocks.count > 1 {
-            let folder = ValueModel(id: UUID(), name: folderName.trimmingCharacters(in: .whitespacesAndNewlines), category: .folder)
-            itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
-            folderId = folder.id
+            let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+            folder = model
         }
         var ids: [Int: UUID] = [:]
-        for block in blocks {
+        progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
+        for (done, block) in blocks.enumerated() {
             let id = await editController.saveImportedCharacter(result: block.result, name: block.name, portraitData: block.portraitData, description: block.description)
-            if let folderId { editController.addItem(itemId: id, parentId: folderId) }
+            if let folder { editController.addItem(itemId: id, parentId: folder.id) }
             ids[block.key] = id
+            progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
         }
-        return ids
+        return (folder, ids)
     }
 }
 #endif

@@ -91,20 +91,15 @@ enum TablePdfWordReader {
     static func words(of page: PDFPage, number: Int) -> TablePdfPageWords {
         let size = page.bounds(for: .mediaBox).size
         var words: [TablePdfWord] = []
-        if let string = page.string {
-            for match in string.matches(of: #/\S+/#) {
-                let text = String(match.output).replacingOccurrences(of: "\u{FFFC}", with: "")
-                guard !text.isEmpty, let selection = page.selection(for: NSRange(match.range, in: string)) else { continue }
-                var rect = selection.bounds(for: page)
-                guard rect.width > 0, rect.height > 0, !rect.isInfinite, !rect.isNull else { continue }
-                let font = fontInfo(of: selection)
-                if font.size > 0 {
-                    if rect.height > font.size * maximumHeightFactor { continue }
-                    let plausible = CGFloat(text.count) * font.size * maximumCharacterWidthFactor + font.size
-                    if rect.width > plausible { rect.size.width = CGFloat(text.count) * font.size * typicalCharacterWidthFactor }
-                }
-                words.append(TablePdfWord(text: text, rect: rect, size: font.size, isBold: font.isBold))
+        // The words of the text layer (`PdfLayerReader`).
+        for word in PdfLayerReader.words(of: page).words {
+            var rect = word.rect
+            if word.fontSize > 0 {
+                if rect.height > word.fontSize * maximumHeightFactor { continue }
+                let plausible = CGFloat(word.text.count) * word.fontSize * maximumCharacterWidthFactor + word.fontSize
+                if rect.width > plausible { rect.size.width = CGFloat(word.text.count) * word.fontSize * typicalCharacterWidthFactor }
             }
+            words.append(TablePdfWord(text: word.text, rect: rect, size: word.fontSize, isBold: word.isBold))
         }
         let shapes = CharacterSheetDrawingReader.shapes(of: page).map(\.rect)
         return TablePdfPageWords(number: number, size: size, words: TablePdfWord.joiningRanges(words), shapes: shapes)
@@ -177,15 +172,6 @@ enum TablePdfWordReader {
             }
         }
         return words
-    }
-
-    private static func fontInfo(of selection: PDFSelection) -> (isBold: Bool, size: CGFloat) {
-        guard let attributed = selection.attributedString, attributed.length > 0,
-              let font = attributed.attributes(at: 0, effectiveRange: nil)[.font] as? NSObject,
-              let name = font.value(forKey: "fontName") as? String
-        else { return (false, 0) }
-        let isBold = ["bold", "black", "heavy"].contains { name.localizedStandardContains($0) }
-        return (isBold, CGFloat((font.value(forKey: "pointSize") as? Double) ?? 0))
     }
 }
 

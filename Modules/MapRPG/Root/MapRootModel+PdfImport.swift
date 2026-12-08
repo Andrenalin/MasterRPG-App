@@ -26,17 +26,19 @@ extension MapRootModel {
     /// (a lone map is not put in a folder). A map has the picture of its level as its background (a Photo, made here), the
     /// rooms of its key as entries without a place on the picture, and the text before the first room as its description.
     /// Nothing is saved before this call, so a cancelled import leaves nothing behind.
+    /// - Parameter filesPhotos: the Photos go into a Photo folder named like the PDF too; `false` when the caller files
+    ///   them with the other Photos of its import.
     @MainActor
-    func saveImportedMaps(_ content: PdfMapContent, progress: AdventurePdfProgressHandler? = nil) async -> MapPdfImportOutcome? {
+    func saveImportedMaps(_ content: PdfMapContent, filesPhotos: Bool = true, progress: AdventurePdfProgressHandler? = nil) async -> MapPdfImportOutcome? {
         guard !content.isEmpty else { return nil }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: content.maps.count))
         var models: [MapModel] = []
         var imported: [MapPdfImportedMap] = []
         for (done, map) in content.maps.enumerated() {
-            if let model = await makeModel(of: map) {
+            if let (model, roomIds, photoId) = await makeModel(of: map) {
                 models.append(model)
-                imported.append(MapPdfImportedMap(id: model.id, name: model.name, mapIndex: map.mapIndex))
+                imported.append(MapPdfImportedMap(id: model.id, name: model.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: photoId))
             }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.maps.count))
         }
@@ -56,6 +58,9 @@ extension MapRootModel {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
+        if filesPhotos {
+            await photoRoot.fileImportedPhotos(imported.compactMap(\.photoId), folderName: pdfName)
+        }
         return MapPdfImportOutcome(
             folderId: folder?.id,
             firstMapId: first.id,
@@ -69,21 +74,21 @@ extension MapRootModel {
     /// Map each level became, by the level's `AdventureMap.mapIndex`, so the caller can link it.
     @MainActor
     public func importPdfMaps(_ content: PdfMapContent) async -> [Int: MapPdfImportedMap] {
-        let outcome = await saveImportedMaps(content)
+        let outcome = await saveImportedMaps(content, filesPhotos: false)
         return Dictionary(uniqueKeysWithValues: (outcome?.maps ?? []).map { ($0.mapIndex, $0) })
     }
 
     /// The Map of one level: its picture is saved as a Photo (a picture that cannot be written leaves no Map), and the map
-    /// takes the size of the photo.
+    /// takes the size of the photo. Gives the ids of the room entries too, in the order of `map.rooms`, and the Photo.
     @MainActor
-    private func makeModel(of map: AdventureMap) async -> MapModel? {
+    private func makeModel(of map: AdventureMap) async -> (model: MapModel, roomIds: [UUID], photoId: UUID)? {
         guard let photoId = await photoRoot.addPhoto(data: map.picture.data, name: map.picture.name) else { return nil }
         let rooms = map.rooms.map { MapEntryModel(id: UUID(), name: $0.name, content: $0.content, coordinates: []) }
         let model = MapModel(id: UUID(), name: map.name, description: map.description, entries: rooms, degrees: 0)
         await editController.resetImageSize(photoId: photoId, updateModel: model)
         if model.photoId == nil { model.photoId = photoId }
         editController.createHexMap(model: model, hexMapScale: 0)
-        return model
+        return (model, rooms.map(\.id), photoId)
     }
 }
 

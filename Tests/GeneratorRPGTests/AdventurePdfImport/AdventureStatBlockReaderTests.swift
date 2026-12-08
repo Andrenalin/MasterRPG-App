@@ -88,6 +88,15 @@ struct AdventureStatBlockReaderTests {
         #expect(AdventureStatBlockReader.parse("Ein langer Gang führt nach Norden.") == nil)
     }
 
+    @Test("Labels with no numbers (the headings of a blank character sheet) make no Character")
+    func blankSheet() {
+        let sheet = "LP-VERWALTUNG START/MAX.WERT GESTEIGERT BESONDERES GESAMT STÄRKE / + ST ( LP) / + HÄ (LP) / + BE ( LP) / + GE ( LP) / + VE ( LP) / + AU ( LP) LK: Zauber"
+        #expect(AdventureStatBlockReader.parse(sheet) == nil)
+        // One number is not enough either; two are.
+        #expect(AdventureStatBlockReader.parse("Talente: Parade I GH: 6") == nil)
+        #expect(AdventureStatBlockReader.parse("Talente: Parade I GH: 6 EP: 78") != nil)
+    }
+
     @Test("The name of a creature is written as a name: small capitals and capitals alike")
     func names() {
         #expect(TablePdfNaming.creatureName("KriegEr dEr Karta (KRI 2)") == "Krieger der Karta (KRI 2)")

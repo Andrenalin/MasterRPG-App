@@ -104,6 +104,17 @@ public final class ResourcesDebug {
         }
     }
 
+    /// The page truth of an `AbenteuerPDFextractor` fixture (`<name>.truth.txt`): the text a person
+    /// reads off each page, in reading order. The bundle may keep the folder or flatten it.
+    public static func adventurePdfTruthUrl(named name: String) -> URL? {
+        let wanted = (name + ".truth").precomposedStringWithCanonicalMapping
+        let nested = bundle.urls(forResourcesWithExtension: "txt", subdirectory: "AbenteuerPDFextractor") ?? []
+        let flat = bundle.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? []
+        return (nested + flat).first {
+            $0.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping == wanted
+        }
+    }
+
     /// A file of the `TablePDFExtractor` folder: the rule book "Dungeonslayers 4" (`pdf`) and the tables somebody
     /// made from it by hand (`TablesRefrences.gmz`), the fixtures of the Table from PDF import. The bundle may
     /// keep the folder or flatten it.

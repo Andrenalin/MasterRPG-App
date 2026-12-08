@@ -136,6 +136,54 @@ enum AdventureImageText {
         return false
     }
 
+    /// The words of the text layer (`foldedLetters`) of at least `minimumLetters`, for `rejoined` and `replaced`.
+    static func knownWords(_ text: String, minimumLetters: Int = minimumKnownWordLetters) -> Set<String> {
+        Set(text.split { !$0.isLetter }.map { foldedLetters(String($0)) }.filter { $0.count >= minimumLetters })
+    }
+
+    /// A word of the text layer has at least this many letters to mend a reading.
+    static let minimumKnownWordLetters = 6
+
+    /// `text` with the words that Vision read apart ("LUFTE LEMENTARDIENER") put together again: two
+    /// neighbouring words are one when together they are a word of the text layer and one of them is not.
+    static func rejoined(_ text: String, knownWords: Set<String>) -> String {
+        var words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        var index = 0
+        while index + 1 < words.count {
+            let first = words[index]
+            let second = words[index + 1]
+            let joined = foldedLetters(first + second)
+            if first.allSatisfy(\.isLetter), second.allSatisfy(\.isLetter), knownWords.contains(joined),
+               !knownWords.contains(foldedLetters(first)) || !knownWords.contains(foldedLetters(second)) {
+                words[index] = first + second
+                words.remove(at: index + 1)
+            } else {
+                index += 1
+            }
+        }
+        return words.joined(separator: " ")
+    }
+
+    /// `text` with each word that Vision misread in one letter ("DAGHGESCHOSS") written as the text layer
+    /// has it (`AdventureOcrVocabulary`), in the case Vision read.
+    static func mended(_ text: String, vocabulary: AdventureOcrVocabulary) -> String {
+        text.split(separator: " ", omittingEmptySubsequences: false).map { token -> String in
+            let word = String(token)
+            guard let start = word.firstIndex(where: \.isLetter), let end = word.lastIndex(where: \.isLetter) else { return word }
+            let core = String(word[start...end])
+            guard core.allSatisfy(\.isLetter), let known = vocabulary.correction(of: core) else { return word }
+            let cased: String
+            if core.allSatisfy({ !$0.isLowercase }) {
+                cased = known.uppercased()
+            } else if core.first?.isUppercase == true {
+                cased = known.prefix(1).uppercased() + known.dropFirst().lowercased()
+            } else {
+                cased = known.lowercased()
+            }
+            return String(word[..<start]) + cased + String(word[word.index(after: end)...])
+        }.joined(separator: " ")
+    }
+
     /// The title as it is written: no bullet or asterisk in front.
     static func cleaned(_ text: String) -> String {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -162,27 +210,69 @@ enum AdventureImageText {
         let byNumber = Dictionary(results.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
         var titleCount = 0
         var textLineCount = 0
+        let documentText = layouts.map(\.rawText).joined(separator: "\n")
+        let known = knownWords(documentText)
+        let vocabulary = AdventureOcrVocabulary(documentText)
         let merged = layouts.map { layout -> AdventurePageLayout in
             guard let result = byNumber[layout.number] else { return layout }
             var page = layout
             let knownLetters = foldedLetters(layout.rawText)
+            // Vision reads the cells of a table ("KÖR:", "5", "AGI:") as lines of their own: they are
+            // put into rows like the words of the text layer.
+            var fragments: [PdfLayerWord] = []
             for line in result.uncovered {
                 if isTitle(line, bodyHeight: bodyHeight, pageSize: layout.size) {
                     let size = bodyFontSize * max(leastTitleFactor, line.bounds.height / bodyHeight)
-                    page.lines.append(AdventureLayoutLine(text: cleaned(line.text), bounds: line.bounds, fontSize: size, isBold: true, isItalic: false))
+                    let text = mended(rejoined(cleaned(line.text), knownWords: known), vocabulary: vocabulary)
+                    page.lines.append(AdventureLayoutLine(text: text, bounds: line.bounds, fontSize: size, isBold: true, isItalic: false))
                     let center = CGPoint(x: line.bounds.midX, y: line.bounds.midY)
+                    page.readPictures += page.pictures.filter { $0.contains(center) }
                     page.pictures.removeAll { $0.contains(center) }
                     titleCount += 1
                 } else if isText(line, pageSize: layout.size, knownLetters: knownLetters) {
-                    let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    page.lines.append(AdventureLayoutLine(text: text, bounds: line.bounds, fontSize: bodyFontSize, isBold: false, isItalic: false))
+                    let text = mended(rejoined(line.text.trimmingCharacters(in: .whitespacesAndNewlines), knownWords: known), vocabulary: vocabulary)
+                    fragments.append(PdfLayerWord(text: text, rect: line.bounds, fontSize: bodyFontSize, isBold: false, isItalic: false))
                     textLineCount += 1
                 }
             }
+            page.lines += rows(of: fragments, in: layout)
             return page
         }
         return (merged, titleCount, textLineCount)
     }
+
+    /// The fragments as lines: those that are labels of a picture (`AdventurePictureLabels`: the
+    /// numbers on a map) each a line of its own, the rest put into rows like the words of the text
+    /// layer, so the cells of a table read as rows.
+    static func rows(of fragments: [PdfLayerWord], in layout: AdventurePageLayout) -> [AdventureLayoutLine] {
+        let single = fragments.map { fragment in
+            AdventureLayoutLine(text: fragment.text, bounds: fragment.rect, fontSize: fragment.fontSize, isBold: false, isItalic: false)
+        }
+        var probe = layout
+        probe.lines = layout.lines + single
+        probe.labels = []
+        let labels = AdventurePictureLabels.separated(probe).labels
+        let isLabel = { (line: AdventureLayoutLine) in labels.contains { $0.bounds == line.bounds && $0.text == line.text } }
+        let rest = fragments.indices.filter { !isLabel(single[$0]) }.map { fragments[$0] }
+        let rows = PdfLayerLines.lines(of: rest, boxes: layout.boxes).map { row in
+            var line = row
+            line.isBold = isCapitalRow(row.text)
+            return line
+        }
+        return single.filter(isLabel) + rows
+    }
+
+    /// A row in capitals of three words or more ("MOD. ERKENNTNISSE AUS DEN UNTERLAGEN"): the title of a
+    /// table or a section that Vision read in body height, so it is a bold line. No row of values.
+    static func isCapitalRow(_ text: String) -> Bool {
+        let letters = text.filter(\.isLetter)
+        let words = text.split(separator: " ").filter { $0.contains(where: \.isLetter) }
+        return letters.count >= minimumCapitalRowLetters && words.count >= 3 && !letters.contains(where: \.isLowercase)
+            && !AdventureTextAssembler.isValueRow(text)
+    }
+
+    /// A row in capitals has at least this many letters to be a title.
+    static let minimumCapitalRowLetters = 12
 
     /// The lines of `recognized` (PDF page coordinates) that the text layer has no line for, and
     /// the heights of those it has.
@@ -204,6 +294,108 @@ enum AdventureImageText {
         }
         return PageResult(number: number, size: size, uncovered: uncovered, coveredHeights: coveredHeights)
     }
+
+    // MARK: - Regions read on their own
+
+    /// A picture or box is read on its own when it covers at least this share of the page…
+    static let minimumRegionShare: CGFloat = 0.015
+    /// …and at most this share (a page-sized background is the page).
+    static let maximumRegionShare: CGFloat = 0.7
+    /// Pixels per point a region is read at: Vision reads the small type of a stat block picture
+    /// right at this scale, and drops or garbles lines of it on the whole page (about 2 pixels a point).
+    static let regionPixelsPerPoint: CGFloat = 4.3
+    /// Longest side of a region's picture, in pixels.
+    static let maximumRegionSide: CGFloat = 3000
+
+    /// The pictures and boxes of `layout` that are read on their own, largest first; one inside
+    /// another is read with it.
+    static func regions(of layout: AdventurePageLayout) -> [CGRect] {
+        let pageArea = layout.size.width * layout.size.height
+        guard pageArea > 0 else { return [] }
+        let candidates = (layout.images + layout.boxes)
+            .filter { rect in
+                let share = rect.width * rect.height / pageArea
+                return share >= minimumRegionShare && share <= maximumRegionShare
+            }
+            .sorted { $0.width * $0.height > $1.width * $1.height }
+        var regions: [CGRect] = []
+        for candidate in candidates where !regions.contains(where: { $0.insetBy(dx: -2, dy: -2).contains(candidate) }) {
+            regions.append(candidate)
+        }
+        return regions
+    }
+
+    /// `lines` with those whose middle lies in `region` replaced by `regionLines`, the lines read from
+    /// the region alone. Where both readings have the same line, the page's reading stays when more of
+    /// its words are words of the text layer (`knownWords`, 4 letters or more): Vision reads large
+    /// type better on the whole page ("ERSTE ETAGE", in the region "ERSTE ETABE").
+    static func replaced(_ lines: [Recognized], in region: CGRect, with regionLines: [Recognized], knownWords: Set<String> = []) -> [Recognized] {
+        var result = lines.filter { !region.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }
+        let inside = lines.filter { region.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }
+        for line in regionLines {
+            let same = inside.filter { isSameLine($0.bounds, line.bounds) }
+            if same.count == 1, let page = same.first, knownCount(page.text, knownWords) > knownCount(line.text, knownWords) {
+                result.append(page)
+            } else {
+                result.append(line)
+            }
+        }
+        return result
+    }
+
+    /// Two readings of one line: each covers most of the other.
+    private static func isSameLine(_ first: CGRect, _ second: CGRect) -> Bool {
+        let shared = first.intersection(second)
+        guard !shared.isNull, shared.width > 0, shared.height > 0 else { return false }
+        let area = shared.width * shared.height
+        return area >= first.width * first.height * 0.5 && area >= second.width * second.height * 0.5
+    }
+
+    /// How many words of `text` are known.
+    private static func knownCount(_ text: String, _ knownWords: Set<String>) -> Int {
+        text.split { !$0.isLetter }.filter { knownWords.contains(foldedLetters(String($0))) }.count
+    }
+}
+
+/// The words of a PDF's text layer, to mend the words Vision misread in one letter.
+struct AdventureOcrVocabulary: Sendable {
+    /// Folded word → the word as the text layer writes it.
+    private var spelling: [String: String] = [:]
+    /// A folded word with one letter left open ("da?hgeschoss") → the folded words it stands for.
+    private var masks: [String: Set<String>] = [:]
+
+    /// A word is mended only with this many letters or more.
+    static let minimumLetters = 5
+
+    init(_ text: String) {
+        for token in text.split(whereSeparator: { !$0.isLetter }) {
+            let folded = AdventureImageText.foldedLetters(String(token))
+            guard folded.count >= Self.minimumLetters, spelling[folded] == nil else { continue }
+            spelling[folded] = String(token)
+            for mask in Self.masks(of: folded) { masks[mask, default: []].insert(folded) }
+        }
+    }
+
+    /// The word of the text layer that `word` (letters only) is a misreading of: `word` is no word of
+    /// the text layer and exactly one of its words differs from it in one letter, not the last one
+    /// (that is another form of the word: "deformierter", "deformierten"). `nil` otherwise.
+    func correction(of word: String) -> String? {
+        let folded = AdventureImageText.foldedLetters(word)
+        guard folded.count >= Self.minimumLetters, spelling[folded] == nil else { return nil }
+        var candidates: Set<String> = []
+        for mask in Self.masks(of: folded).dropLast() { candidates.formUnion(masks[mask] ?? []) }
+        guard candidates.count == 1, let only = candidates.first else { return nil }
+        return spelling[only]
+    }
+
+    private static func masks(of word: String) -> [String] {
+        let letters = Array(word)
+        return letters.indices.map { index in
+            var masked = letters
+            masked[index] = "?"
+            return String(masked)
+        }
+    }
 }
 
 #if !os(tvOS)
@@ -211,75 +403,43 @@ enum AdventureImageText {
 import PDFKit
 
 extension AdventureImageText {
-    /// Longest side of the picture Vision reads, in pixels.
-    static let recognitionSide: CGFloat = 1800
-    /// Longest side of the picture the ink check looks at.
-    static let inkSide: CGFloat = 900
-    /// A page needs reading when this share of its area is dark outside the lines and pictures
-    /// the text layer knows. A text page has almost none.
-    static let minimumInkShare = 0.004
-    /// A gray value below this is ink.
-    static let darkLevel: UInt8 = 150
-
-    /// Reads `page`. `nil` when the page needs no reading (nothing is drawn but what the text layer has).
-    /// `PDFPage` is not `Sendable`: call it where the document lives.
-    static func read(page: PDFPage, layout: AdventurePageLayout) async throws -> PageResult? {
-        // A page with pictures in its lines is read whatever else it shows: that is where the
-        // titles set as pictures are. Other pages only when they have ink the text layer does not
-        // account for (outlines).
-        guard !layout.pictures.isEmpty || inkShare(of: page, outside: layout.lines.map(\.bounds)) >= minimumInkShare,
-              let image = PdfPageImage.render(page, longSide: recognitionSide) else { return nil }
-        let bounds = page.bounds(for: .mediaBox)
-        let lines = try await PdfTextRecognizer.lines(in: image, quality: .accurate)
-        let recognized = lines.map { line in
-            Recognized(
-                text: line.text,
-                bounds: CGRect(
-                    x: bounds.minX + line.rect.minX * bounds.width,
-                    y: bounds.minY + line.rect.minY * bounds.height,
-                    width: line.rect.width * bounds.width,
-                    height: line.rect.height * bounds.height
-                ),
-                confidence: line.confidence
-            )
-        }
-        return result(number: layout.number, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
+    /// `line` (0...1 of the picture of `area`) in page coordinates.
+    static func placed(_ line: PdfRecognizedLine, in area: CGRect) -> Recognized {
+        Recognized(
+            text: line.text,
+            bounds: CGRect(
+                x: area.minX + line.rect.minX * area.width,
+                y: area.minY + line.rect.minY * area.height,
+                width: line.rect.width * area.width,
+                height: line.rect.height * area.height
+            ),
+            confidence: line.confidence
+        )
     }
 
-    /// The share of the page that is dark and not inside one of `known` (PDF coordinates).
-    static func inkShare(of page: PDFPage, outside known: [CGRect]) -> Double {
-        let bounds = page.bounds(for: .mediaBox)
-        guard let image = PdfPageImage.render(page, longSide: inkSide) else { return 0 }
-        let width = image.width
-        let height = image.height
-        var gray = [UInt8](repeating: 255, count: width * height)
-        let drawn = gray.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
-            ) else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drawn, bounds.width > 0, bounds.height > 0 else { return 0 }
+    /// Longest side of the picture Vision reads, in pixels.
+    static let recognitionSide: CGFloat = 1800
 
-        // Rows count from the top in the buffer, from the bottom on the page.
-        var isKnown = [Bool](repeating: false, count: width * height)
-        let scaleX = CGFloat(width) / bounds.width
-        let scaleY = CGFloat(height) / bounds.height
-        for rect in known {
-            let minX = max(Int(((rect.minX - bounds.minX) * scaleX).rounded(.down)) - 1, 0)
-            let maxX = min(Int(((rect.maxX - bounds.minX) * scaleX).rounded(.up)) + 1, width)
-            let minRow = max(Int(((bounds.maxY - rect.maxY) * scaleY).rounded(.down)) - 1, 0)
-            let maxRow = min(Int(((bounds.maxY - rect.minY) * scaleY).rounded(.up)) + 1, height)
-            guard minX < maxX, minRow < maxRow else { continue }
-            for row in minRow..<maxRow {
-                for column in minX..<maxX { isKnown[row * width + column] = true }
-            }
+    /// Reads `page`: every page, as the second pass after the text layer, so no text a page draws
+    /// in another way (a title as a picture, a stat block as outlines, text on a map) is missed. The
+    /// whole page is read first, then each picture and box (`regions(of:)`) on its own at a larger
+    /// scale; its lines take the place of the whole page's lines there.
+    /// `nil` when the page cannot be rendered. `PDFPage` is not `Sendable`: call it where the document lives.
+    static func read(page: PDFPage, layout: AdventurePageLayout) async throws -> PageResult? {
+        guard let image = PdfPageImage.render(page, longSide: recognitionSide) else { return nil }
+        let bounds = page.bounds(for: .mediaBox)
+        var recognized = try await PdfTextRecognizer.lines(in: image, quality: .accurate).map { placed($0, in: bounds) }
+        let known = knownWords(layout.rawText, minimumLetters: 4)
+        for region in regions(of: layout) {
+            try Task.checkCancellation()
+            let area = region.intersection(bounds)
+            guard !area.isNull, area.width > 0, area.height > 0 else { continue }
+            let side = min(max(area.width, area.height) * regionPixelsPerPoint, maximumRegionSide)
+            guard let picture = PdfPageImage.render(page, longSide: side, region: area) else { continue }
+            let lines = try await PdfTextRecognizer.lines(in: picture, quality: .accurate).map { placed($0, in: area) }
+            recognized = replaced(recognized, in: area, with: lines, knownWords: known)
         }
-        var ink = 0
-        for index in gray.indices where gray[index] < darkLevel && !isKnown[index] { ink += 1 }
-        return Double(ink) / Double(width * height)
+        return result(number: layout.number, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
     }
 }
 

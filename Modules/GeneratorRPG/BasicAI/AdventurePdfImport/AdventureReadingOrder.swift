@@ -62,7 +62,33 @@ enum AdventureReadingOrder {
             return cut(split.first, rowGap: rowGap, columnGap: columnGap, depth: depth + 1)
                 + cut(split.second, rowGap: rowGap, columnGap: columnGap, depth: depth + 1)
         }
+        // A picture across the gutter of two columns, beside a third column that runs past it,
+        // leaves no strip: the text is cut without the pictures, each picture goes with the part it
+        // overlaps most.
+        let pictures = items.filter(\.isPicture)
+        let texts = items.filter { !$0.isPicture }
+        if !pictures.isEmpty, texts.count > 1 {
+            var parts = cut(texts, rowGap: rowGap, columnGap: columnGap, depth: depth + 1)
+            if parts.count > 1 {
+                for picture in pictures {
+                    let index = parts.indices.max { overlap(of: picture, with: parts[$0]) < overlap(of: picture, with: parts[$1]) } ?? 0
+                    parts[index] = sortedTopDown(parts[index] + [picture])
+                }
+                return parts
+            }
+        }
         return [sortedTopDown(items)]
+    }
+
+    /// How much of `picture` the bounds of `part` cover; a picture beside all parts counts its nearness.
+    private static func overlap(of picture: Item, with part: [Item]) -> CGFloat {
+        guard let first = part.first else { return -.infinity }
+        let bounds = part.dropFirst().reduce(first.rect) { $0.union($1.rect) }
+        let shared = bounds.intersection(picture.rect)
+        if !shared.isNull, shared.width > 0, shared.height > 0 { return shared.width * shared.height }
+        let dx = max(bounds.minX - picture.rect.maxX, picture.rect.minX - bounds.maxX, 0)
+        let dy = max(bounds.minY - picture.rect.maxY, picture.rect.minY - bounds.maxY, 0)
+        return -(dx + dy)
     }
 
     /// The widest strip between two rows that is too narrow to count on its own, but splits the
@@ -153,10 +179,24 @@ enum AdventureReadingOrder {
         return Split(gap: best.gap, first: Array(sorted[..<best.index]), second: Array(sorted[best.index...]))
     }
 
+    /// Top to bottom. A line with a large initial reaches above the smaller line beside it; when
+    /// one line spans the other's whole height, the one whose foot is higher comes first.
     private static func sortedTopDown(_ items: [Item]) -> [Item] {
-        items.sorted {
-            if abs($0.rect.maxY - $1.rect.maxY) > 1 { return $0.rect.maxY > $1.rect.maxY }
-            return $0.rect.minX < $1.rect.minX
+        items.sorted { first, second in
+            if !first.isPicture, !second.isPicture, spans(first.rect, second.rect) || spans(second.rect, first.rect),
+               abs(first.rect.minY - second.rect.minY) > 1 {
+                return first.rect.minY > second.rect.minY
+            }
+            if abs(first.rect.maxY - second.rect.maxY) > 1 { return first.rect.maxY > second.rect.maxY }
+            return first.rect.minX < second.rect.minX
         }
     }
+
+    /// `tall` spans the whole height of `short` and is much higher.
+    private static func spans(_ tall: CGRect, _ short: CGRect) -> Bool {
+        !tall.isEmpty && tall.minY <= short.minY && tall.maxY >= short.maxY && tall.height > short.height * spanningHeightFactor
+    }
+
+    /// An item spans another when it is this many times as high.
+    static let spanningHeightFactor: CGFloat = 1.5
 }

@@ -4,16 +4,20 @@ import Foundation
 
 /// A room of a map: the key of the level, as the text of the PDF gives it ("1. Eingangshalle" and what is there).
 public struct AdventureMapRoom: Sendable, Equatable {
-    public init(name: String, content: String, page: Int) {
+    public init(name: String, content: String, page: Int, sectionIndex: Int? = nil) {
         self.name = name
         self.content = content
         self.page = page
+        self.sectionIndex = sectionIndex
     }
 
     public internal(set) var name: String
     public internal(set) var content: String
     /// 1-based page the room's text starts on.
     public internal(set) var page: Int
+    /// The section of the text the room comes from: its entry in an Adventure links to the room on the Map. A section that
+    /// holds several rooms as paragraphs is the section of each of them.
+    public internal(set) var sectionIndex: Int?
 }
 
 /// A map of the PDF: the picture of a level and the rooms of its key.
@@ -104,7 +108,7 @@ public enum AdventureMapReader {
             let title = section.title.trimmingCharacters(in: .whitespacesAndNewlines)
             switch AdventureMapRules.role(of: title) {
             case .room:
-                rooms.append(AdventureMapRoom(name: title, content: section.content, page: section.firstPage))
+                rooms.append(AdventureMapRoom(name: AdventureMapRules.roomName(of: title), content: section.content, page: section.firstPage, sectionIndex: index))
             case .level, .other:
                 let paragraphs = section.content.components(separatedBy: "\n\n")
                 var current: AdventureMapRoom?
@@ -112,7 +116,7 @@ public enum AdventureMapReader {
                     if case .room = AdventureMapRules.role(of: paragraph) {
                         if let current { rooms.append(current) }
                         let (name, rest) = split(room: paragraph)
-                        current = AdventureMapRoom(name: name, content: rest, page: section.firstPage)
+                        current = AdventureMapRoom(name: name, content: rest, page: section.firstPage, sectionIndex: index)
                     } else if var open = current {
                         open.content += open.content.isEmpty ? paragraph : "\n\n" + paragraph
                         current = open

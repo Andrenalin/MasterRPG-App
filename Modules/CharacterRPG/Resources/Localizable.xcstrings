@@ -1720,6 +1720,262 @@
         }
       }
     },
+    "New Monsters & NPCs from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Monster & NSC aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์และ NPC ใหม่จาก PDF…"
+          }
+        }
+      }
+    },
+    "Monsters & NPCs from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSC aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์และ NPC จาก PDF"
+          }
+        }
+      }
+    },
+    "Monsters & NPCs Created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSC erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างมอนสเตอร์และ NPC แล้ว"
+          }
+        }
+      }
+    },
+    "Go to Characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Charakteren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตัวละครทั้งหมด"
+          }
+        }
+      }
+    },
+    "%lld characters from the PDF were created in %@. Go to the characters?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Charaktere aus dem PDF wurden in %2$@ erstellt. Zu den Charakteren gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร %1$lld ตัวจาก PDF ใน %2$@ แล้ว ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
+    "Reading the text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านข้อความ"
+          }
+        }
+      }
+    },
+    "Recognizing text in pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in Bildern wird erkannt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังจดจำข้อความในรูปภาพ"
+          }
+        }
+      }
+    },
+    "Finding the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหารูปภาพ"
+          }
+        }
+      }
+    },
+    "Extracting the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden herausgelöst"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดึงรูปภาพ"
+          }
+        }
+      }
+    },
+    "Saving the characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere werden gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังบันทึกตัวละคร"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld หน้า"
+          }
+        }
+      }
+    },
+    "%lld of %lld pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Bildern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รูปภาพ"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Charakteren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld ตัวละคร"
+          }
+        }
+      }
+    },
+    "No stat blocks were found in the PDF. A stat block is a run of values like “KÖR: 8 AGI: 7” under the name of a creature or person." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden keine Wertekästen gefunden. Ein Wertekasten ist eine Reihe von Werten wie „KÖR: 8 AGI: 7“ unter dem Namen einer Kreatur oder Person."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบบล็อกค่าสถานะใน PDF บล็อกค่าสถานะคือชุดค่าต่างๆ เช่น “KÖR: 8 AGI: 7” ใต้ชื่อของสิ่งมีชีวิตหรือบุคคล"
+          }
+        }
+      }
+    },
+    "The characters could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Charaktere konnten nicht gespeichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถบันทึกตัวละครได้"
+          }
+        }
+      }
+    },
+    "Creature on page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreatur auf Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สิ่งมีชีวิตในหน้า %lld"
+          }
+        }
+      }
+    },
     "remove" : {
       "localizations" : {
         "de" : {

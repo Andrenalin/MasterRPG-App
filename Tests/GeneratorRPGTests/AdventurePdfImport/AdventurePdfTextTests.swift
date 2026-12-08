@@ -73,11 +73,14 @@ struct AdventurePdfTextTests {
         #expect(!all.contains("gleichnami-"))
     }
 
-    @Test("Page furniture is left out")
-    func runningLines() async throws {
+    @Test("A numbered list entry at the foot of a page is no page number: it stays whole")
+    func listEntryAtFoot() async throws {
         let text = try await text(of: "Sturmelfen.pdf")
+        let all = text.sections.map(\.content).joined(separator: "\n")
 
-        #expect(text.report.removedRunningLines.contains("16"))
+        // The page has no page numbers; its name lists end at the foot of the page.
+        #expect(!text.report.removedRunningLines.contains("16"))
+        #expect(all.contains("16 Girduin Linuissa"))
     }
 }
 

@@ -4,6 +4,15 @@ import Foundation
 
 /// A creature or person of an adventure whose stat block the text reader found, read into the entries of a Character.
 public struct AdventureCharacter: Sendable, Equatable {
+    public init(segmentIndex: Int, name: String?, sectionIndex: Int, page: Int, result: CharacterImportResult, description: String) {
+        self.segmentIndex = segmentIndex
+        self.name = name
+        self.sectionIndex = sectionIndex
+        self.page = page
+        self.result = result
+        self.description = description
+    }
+
     /// The index of the stat block in `AdventureClassification.segments`; a picture's use `.character(segment:)` names it.
     public var segmentIndex: Int
     /// The creature's name (the title of its section); `nil` when nothing names it.
@@ -119,7 +128,8 @@ public enum AdventureStatBlockReader {
             }
         }
         close()
-        guard !entries.isEmpty else { return nil }
+        // A creature has numbers ("KÖR: 8"); labels with no number are the headings of a blank sheet or form.
+        guard entries.filter({ $0.kind == .number || $0.kind == .decimal }).count >= minimumNumberValues else { return nil }
         let result = CharacterImportResult(sections: [CharacterImportResult.Section(id: UUID(), title: "", entries: entries)], pendingDice: [])
         return (result, joined(rest))
     }
@@ -134,6 +144,9 @@ public enum AdventureStatBlockReader {
               name.filter({ $0 == "(" }).count == name.filter({ $0 == ")" }).count else { return nil }
         return (name, value)
     }
+
+    /// A stat block has at least this many values that are numbers.
+    static let minimumNumberValues = 2
 
     /// The name of an ability has at most this many words.
     private static let maximumAbilityNameWords = 5

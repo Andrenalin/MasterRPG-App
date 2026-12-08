@@ -7,6 +7,8 @@ import Foundation
 public struct AdventureText: Sendable, Equatable {
     public internal(set) var sections: [AdventureTextSection]
     public internal(set) var report: AdventureTextReport
+    /// The text that stands on pictures, out of the sections: room numbers and names of maps.
+    public internal(set) var labels: [AdventurePictureLabel] = []
 }
 
 /// "New Adventure from PDF", phase 1: the text of the PDF as title and content.
@@ -18,15 +20,17 @@ public struct AdventureText: Sendable, Equatable {
 /// 4. `AdventureTextValidator`: checks that nothing was lost and the text reads like text.
 public enum AdventurePdfText {
 
-    /// The text of already read page layouts. Pure: the same layouts give the same text.
+    /// The text of already read page layouts. Pure: the same layouts give the same text. The text
+    /// that stands on pictures becomes labels (`AdventurePictureLabels`), not text of the sections.
     static func text(from layouts: [AdventurePageLayout]) -> AdventureText {
-        let assembly = AdventureTextAssembler.assemble(layouts)
+        let separated = layouts.map(AdventurePictureLabels.separated)
+        let assembly = AdventureTextAssembler.assemble(separated)
         let sections = AdventureTextSections.sections(from: assembly.blocks)
         var report = AdventureTextValidator.report(for: assembly, sections: sections)
         if lostInAssembly(assembly, sections: sections) {
             report.issues.insert(.lostText)
         }
-        return AdventureText(sections: sections, report: report)
+        return AdventureText(sections: sections, report: report, labels: separated.flatMap(\.labels))
     }
 
     /// The assembly turned lines into sections and must not lose a letter on the way: the letters

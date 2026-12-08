@@ -80,6 +80,33 @@ struct AdventureReadingOrderTests {
         #expect(body == [[0, 1, 2, 3], [100, 101, 102, 103], [500], Array(200..<214)])
     }
 
+    @Test("A map under two columns, beside a third that runs past it, does not make the columns interleave")
+    func pictureAcrossGutter() {
+        let titles = [Item(id: 900, rect: CGRect(x: 230, y: 680, width: 290, height: 20)), Item(id: 901, rect: CGRect(x: 230, y: 640, width: 290, height: 14))]
+        let logo = Item(id: 902, rect: CGRect(x: 50, y: 643, width: 150, height: 163), isPicture: true)
+        let map = Item(id: 500, rect: CGRect(x: 50, y: 300, width: 318, height: 272), isPicture: true)
+        let items = column(id: 200, x: 385, top: 635, count: 14) + column(id: 100, x: 218, top: 635, count: 4)
+            + column(id: 0, x: 50, top: 635, count: 4) + [map, logo] + titles
+
+        let parts = AdventureReadingOrder.parts(of: items, lineHeight: 11)
+        let flat = ids(parts).flatMap { $0 }
+        let columns = flat.filter { $0 < 300 }
+
+        #expect(columns == [0, 1, 2, 3, 100, 101, 102, 103] + Array(200..<214))
+        #expect(flat.contains(500) && flat.contains(902))
+    }
+
+    @Test("A title line with a large initial comes after the smaller line beside the initial")
+    func largeInitial() {
+        let above = Item(id: 1, rect: CGRect(x: 286, y: 740, width: 167, height: 48))
+        let initialLine = Item(id: 2, rect: CGRect(x: 229, y: 638, width: 289, height: 176))
+        let below = Item(id: 3, rect: CGRect(x: 223, y: 610, width: 297, height: 23))
+
+        let parts = AdventureReadingOrder.parts(of: [initialLine, below, above], lineHeight: 11)
+
+        #expect(ids(parts).flatMap { $0 } == [1, 2, 3])
+    }
+
     @Test("A picture between columns stays between them")
     func pictureBetweenColumns() {
         let picture = Item(id: 500, rect: CGRect(x: 225, y: 300, width: 150, height: 400), isPicture: true)

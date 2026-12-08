@@ -30,6 +30,8 @@ enum AdventureMapRules {
     static let maximumLevelTitleWords = 6
     /// Room numbers that start again begin at this number or below.
     static let restartNumber = 2
+    /// Numbered rooms go on after at most this many sections that are no rooms (headings inside the key).
+    static let maximumSectionsBetween = 2
 
     static func role(of title: String) -> Role {
         let folded = AdventureStatBlockRules.fold(title)
@@ -48,7 +50,25 @@ enum AdventureMapRules {
         if let match = folded.prefixMatch(of: /\s*(raum|zimmer|room|area|bereich|ort|location)\s+(\d{1,3})\b/) {
             return .room(prefix: String(match.1), number: Int(match.2) ?? 0)
         }
+        // A heading without text of its own is joined with the next title ("Blutechsen-Quartiere –
+        // 4 - Fressplatte"): the room is the last part.
+        if let last = roomPart(of: title), last != title, case .room(let prefix, let number) = role(of: last) {
+            return .room(prefix: prefix, number: number)
+        }
         return .other
+    }
+
+    /// The last part of a title joined from several (" – "), or `nil` when it is one title.
+    static func roomPart(of title: String) -> String? {
+        let parts = title.components(separatedBy: " – ")
+        guard parts.count > 1, let last = parts.last?.trimmingCharacters(in: .whitespaces), !last.isEmpty else { return nil }
+        return last
+    }
+
+    /// The name of a room whose title is `title`: a joined title is named by its room part.
+    static func roomName(of title: String) -> String {
+        guard title.prefixMatch(of: /\s*([A-Za-z]{0,2})\s?(\d{1,3})/) == nil, let last = roomPart(of: title) else { return title }
+        return last
     }
 
     static func groups(in sections: [AdventureTextSection]) -> [AdventureMapGroup] {
@@ -57,8 +77,11 @@ enum AdventureMapRules {
         var lastRoom: (prefix: String, number: Int)?
         var rooms = 0
         var hasLevel = false
+        /// Sections that are no rooms since the last room, while the next room may still go on.
+        var between = 0
 
         func close() {
+            between = 0
             if let group = current, hasLevel || rooms >= minimumRooms {
                 var closed = group
                 closed.evidence = hasLevel ? ["level title"] : ["\(rooms) rooms numbered in a row"]
@@ -81,14 +104,23 @@ enum AdventureMapRules {
                 // Numbers that start again (or a new letter) are the rooms of the next level. A number
                 // that only repeats or steps back by a little is a misread ("5", "5" for 5 and 6).
                 if let last = lastRoom, last.prefix != prefix || (number < last.number && number <= restartNumber) { close() }
+                // After other sections only the next numbers go on ("3 - Haupthalle", "Blutechsen-Quartiere",
+                // "4 - Fressplatte").
+                if between > 0, let last = lastRoom, !(last.number + 1...last.number + 2).contains(number) { close() }
+                between = 0
                 if current == nil { current = AdventureMapGroup(name: nil, sectionIndices: [], evidence: []) }
                 current?.sectionIndices.append(index)
                 lastRoom = (prefix, number)
                 rooms += 1
             case .other:
                 // The rooms of one area ("A2 … A5", "A10 … A13") go on after other sections; rooms that
-                // only have a number end at the first section that is none.
-                if lastRoom?.prefix.isEmpty ?? true { close() }
+                // only have a number go on after at most `maximumSectionsBetween` others, when the next
+                // number follows (a heading inside the key); otherwise they end at the first section that is none.
+                guard let last = lastRoom else { close(); break }
+                if last.prefix.isEmpty {
+                    between += 1
+                    if between > maximumSectionsBetween { close() }
+                }
             }
         }
         close()

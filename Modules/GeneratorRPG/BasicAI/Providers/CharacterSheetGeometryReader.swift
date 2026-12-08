@@ -124,25 +124,18 @@ public enum CharacterSheetGeometryReader {
         }
     }
 
-    /// The text of the page as phrases. The text layer's order scatters a sheet and its character
-    /// boxes drift out of step with the string, so every whitespace-separated token is placed
-    /// through a selection of its own range, put into rows, and a row is split where the gap
-    /// between two tokens is wider than a word space (a label and its value are two pieces) or
-    /// where the writing changes between bold and regular.
+    /// The text of the page as phrases. The text layer's order scatters a sheet, so its words
+    /// (`PdfLayerReader`, each placed through a selection of its own) are put into rows, and a row is
+    /// split where the gap between two tokens is wider than a word space (a label and its value are
+    /// two pieces) or where the writing changes between bold and regular.
     ///
     /// When a page without a form has bold text next to regular text, the bold text is what was
     /// filled in (a value) and the regular text without a digit is printed (a label).
     static func textPieces(of page: PDFPage, role: CharacterSheetPiece.Role, columnEdges: [CGFloat] = [], valueBoxes: [CGRect] = [], knownLabels: Set<String> = [], pageIndex: Int = 0) -> [CharacterSheetPiece] {
-        guard let string = page.string else { return [] }
         typealias Token = TextToken
-        var tokens: [Token] = []
-        for match in string.matches(of: #/\S+/#) {
-            let text = String(match.output).replacingOccurrences(of: "\u{FFFC}", with: "")
-            guard !text.isEmpty, let selection = page.selection(for: NSRange(match.range, in: string)) else { continue }
-            let rect = selection.bounds(for: page)
-            guard rect.width > 0, rect.height > 0, !rect.isInfinite, !rect.isNull else { continue }
-            let font = fontInfo(selection)
-            tokens.append(Token(text: text, rect: rect, isBold: font.isBold, size: font.size))
+        // A sheet calls only a face named bold bold (not black or heavy).
+        var tokens: [Token] = PdfLayerReader.words(of: page).words.map { word in
+            Token(text: word.text, rect: word.rect, isBold: word.fontName.localizedStandardContains("bold"), size: word.fontSize)
         }
         tokens = proseTokens(of: tokens, pageHeight: page.bounds(for: .mediaBox).height)
         tokens = mergingNumbers(of: tokens, inBoxes: valueBoxes)
@@ -275,14 +268,6 @@ public enum CharacterSheetGeometryReader {
 
     /// At least this many bold words make bold a sign of filled-in text.
     static let minimumBoldTokens = 3
-
-    private static func fontInfo(_ selection: PDFSelection) -> (isBold: Bool, size: CGFloat) {
-        guard let attributed = selection.attributedString, attributed.length > 0,
-              let font = attributed.attributes(at: 0, effectiveRange: nil)[.font] as? NSObject,
-              let name = font.value(forKey: "fontName") as? String
-        else { return (false, 0) }
-        return (name.localizedStandardContains("bold"), CGFloat((font.value(forKey: "pointSize") as? Double) ?? 0))
-    }
 
     // MARK: - Pieces of a picture
 

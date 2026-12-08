@@ -142,6 +142,32 @@ struct AdventurePictureRulesTests {
         #expect(AdventurePictureAssignment.name(caption: nil, sectionIndex: nil, page: 3, use: .adventure, text: text, classification: classification) == "3")
     }
 
+    @Test("Two maps side by side are told apart by the room numbers on them")
+    func mapByLabels() {
+        let sections = [
+            Self.section("Ebene 1", regions: []),
+            Self.section("1 - Eingang", regions: []), Self.section("2 - Halle", regions: []), Self.section("3 - Gruft", regions: []),
+            Self.section("Ebene 2", regions: []),
+            Self.section("16 - Turm", regions: []), Self.section("17 - Zinne", regions: []), Self.section("18 - Hort", regions: [])
+        ]
+        let left = CGRect(x: 45, y: 610, width: 249, height: 187)
+        let right = CGRect(x: 300, y: 609, width: 249, height: 187)
+        let labels = [("1", left), ("2", left), ("3", left), ("16", right), ("17", right), ("18", right), ("Ebene", right)].map { text, picture in
+            AdventurePictureLabel(text: text, page: 2, bounds: CGRect(x: picture.midX, y: picture.midY, width: 8, height: 10), picture: picture)
+        }
+        let text = AdventureText(sections: sections, report: Self.report, labels: labels)
+        let classification = AdventureClassification(segments: [], maps: [
+            AdventureMapGroup(name: "Ebene 1", sectionIndices: [0, 1, 2, 3], evidence: []),
+            AdventureMapGroup(name: "Ebene 2", sectionIndices: [4, 5, 6, 7], evidence: [])
+        ])
+
+        #expect(AdventurePictureAssignment.map(shownBy: left, page: 2, in: text, classification: classification) == 0)
+        #expect(AdventurePictureAssignment.map(shownBy: right, page: 2, in: text, classification: classification) == 1)
+        #expect(AdventurePictureAssignment.map(shownBy: right, page: 3, in: text, classification: classification) == nil)
+        #expect(AdventurePictureAssignment.key(of: "1. Eingang") == "1")
+        #expect(AdventurePictureAssignment.key(of: "Ebene 1") == nil)
+    }
+
     @Test("A title that is empty gives way to the closest one before it")
     func nameOfUntitledSection() {
         let sections = [Self.section("Der Hof", regions: []), Self.section("", regions: [])]

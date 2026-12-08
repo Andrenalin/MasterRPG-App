@@ -10,9 +10,21 @@ import PdfRPG
 
 /// A Map that "New Map from PDF" made, with the level of the PDF it was read from (`AdventureMap.mapIndex`).
 public struct MapPdfImportedMap: Sendable, Equatable {
+    public init(id: UUID, name: String, mapIndex: Int, roomIds: [UUID] = [], photoId: UUID? = nil) {
+        self.id = id
+        self.name = name
+        self.mapIndex = mapIndex
+        self.roomIds = roomIds
+        self.photoId = photoId
+    }
+
     public var id: UUID
     public var name: String
     public var mapIndex: Int
+    /// The id of the entry each room became, in the order of `AdventureMap.rooms`.
+    public var roomIds: [UUID] = []
+    /// The Photo made of the map's picture: its background.
+    public var photoId: UUID?
 }
 
 /// What a saved import made: the folder with the maps (when there are several) and the first of them, to go to.

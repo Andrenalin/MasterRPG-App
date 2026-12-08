@@ -74,7 +74,8 @@ struct AdventureClassificationTests {
         // Pirates, Goblins, Aquater, the Eichblatts: stat blocks with a name. Rumour and event tables. Three decks and the areas A to D.
         Case(name: "Schrecken des Sternenmeers", characterNames: ["pirat", "goblin", "balthus", "braniu"], minimumCharacters: 14, maximumCharacters: 22, minimumTables: 5, minimumMaps: 7),
         // Monsters, merchants and NPCs of a desert sourcebook; encounter and name tables.
-        Case(name: "Halle von Barcamar", characterNames: ["sandkraken", "harpyle", "konsortium"], minimumCharacters: 20, maximumCharacters: 32, minimumTables: 8, minimumMaps: 1)
+        // 41 stat blocks with region OCR (December 2026): the pictures of the Starslayers part are read too.
+        Case(name: "Halle von Barcamar", characterNames: ["sandkraken", "harpyie", "konsortium"], minimumCharacters: 20, maximumCharacters: 44, minimumTables: 8, minimumMaps: 1)
     ]
 
     private func check(_ testCase: Case) async throws {

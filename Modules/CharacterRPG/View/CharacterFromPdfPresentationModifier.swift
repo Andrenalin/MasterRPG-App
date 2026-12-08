@@ -8,6 +8,7 @@ import SwiftUI
 
 /// Hosts "New Character from PDF" of the Character list: it adds the choice to the list's "+"
 /// menu and presents what follows, like `GenerateFromPhotoPresentationModifier` does for photos.
+/// It also adds "New Monsters & NPCs from PDF", which `CreaturesFromPdfPresentationModifier` presents.
 ///
 /// 1. A sheet to choose the PDF item, then (in the same sheet) the optional reference Character.
 /// 2. A progress sheet while the PDF is read; Cancel saves nothing.
@@ -20,16 +21,19 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     @Environment(\.routeActions) private var routeActions
 
     @State private var model: CharacterPdfImportModel
+    @State private var creatureModel: CreaturePdfImportModel
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
     @State private var referenceSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
     init(root: CharacterRootModel) {
         self.root = root
         _model = State(initialValue: CharacterPdfImportModel(steps: root.pdfImportSteps))
+        _creatureModel = State(initialValue: CreaturePdfImportModel(steps: root.creaturePdfImportSteps))
     }
 
     func body(content: Content) -> some View {
         content
+            .creaturesFromPdfPresentation(root: root, model: creatureModel)
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -103,10 +107,21 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                     id: Self.choiceId,
                     title: LocalizedStringResource("New Character from PDF…", bundle: .module),
                     systemImage: "doc.text.magnifyingglass"
-                )
+                ),
+                NewItemSourceAction.Choice(
+                    id: CreaturesFromPdfPresentationModifier.choiceId,
+                    title: LocalizedStringResource("New Monsters & NPCs from PDF…", bundle: .module),
+                    systemImage: "person.3.sequence"
+                ),
             ]
-        ) { [weak model] _ in
-            model?.begin()
+        ) { [weak model, weak creatureModel] choiceId in
+            // One import at a time: the other one's sheets would cover this one's.
+            guard model?.isRunning != true, creatureModel?.isRunning != true else { return }
+            if choiceId == CreaturesFromPdfPresentationModifier.choiceId {
+                creatureModel?.begin()
+            } else {
+                model?.begin()
+            }
         }
     }
 

@@ -87,8 +87,8 @@ enum AdventureTextAssembler {
             var page = layout
             let left = running.indexes[layout.number, default: []]
             page.lines = layout.lines.enumerated().filter { !left.contains($0.offset) }.map(\.element)
-            let removed = layout.lines.enumerated().filter { left.contains($0.offset) }.map(\.element)
-            dropped[layout.number] = removed.reduce(0) { $0 + AdventureTextCleaner.letterCounts($1.text).values.reduce(0, +) }
+            let removed = layout.lines.enumerated().filter { left.contains($0.offset) }.map(\.element.text) + layout.labels.map(\.text)
+            dropped[layout.number] = removed.reduce(0) { $0 + AdventureTextCleaner.letterCounts($1).values.reduce(0, +) }
             kept.append(page)
         }
 
@@ -105,7 +105,7 @@ enum AdventureTextAssembler {
             let pageCounts = AdventurePageCounts(
                 number: page.number,
                 rawLetters: AdventureTextCleaner.letterCounts(rawText),
-                lineLetters: letterCounts(of: original.lines),
+                lineLetters: letterCounts(of: original.lines.map(\.text) + original.labels.map(\.text)),
                 droppedLetters: dropped[page.number] ?? 0,
                 unreadableCharacters: unreadableCounts.count,
                 characters: unreadableCounts.characters,
@@ -132,10 +132,10 @@ enum AdventureTextAssembler {
         return weights.max { $0.value < $1.value }?.key ?? 10
     }
 
-    private static func letterCounts(of lines: [AdventureLayoutLine]) -> [Character: Int] {
+    private static func letterCounts(of lines: [String]) -> [Character: Int] {
         var counts: [Character: Int] = [:]
         for line in lines {
-            for (character, count) in AdventureTextCleaner.letterCounts(line.text) {
+            for (character, count) in AdventureTextCleaner.letterCounts(line) {
                 counts[character, default: 0] += count
             }
         }
@@ -150,7 +150,7 @@ enum AdventureTextAssembler {
         var descriptions: [String] = []
     }
 
-    /// Page numbers at the edge of a page, and lines at the edge that most pages repeat.
+    /// Page numbers at the edge of a page, lines at the edge that most pages repeat, and chapter tabs.
     private static func runningLines(in layouts: [AdventurePageLayout]) -> RunningLines {
         var result = RunningLines()
         let band: CGFloat = 0.07
@@ -169,9 +169,10 @@ enum AdventureTextAssembler {
         let needed = max(2, Int((Double(layouts.count) * 0.5).rounded(.up)))
         var described: Set<String> = []
         for page in layouts {
-            for (index, line) in page.lines.enumerated() where isAtEdge(line, page) {
+            for (index, line) in page.lines.enumerated() where isAtEdge(line, page) || line.isUpright {
+                // A chapter tab set upright at the side of the page is furniture, repeated or not.
                 let repeated = layouts.count >= 2 && pagesWithKey[key(line), default: 0] >= needed
-                guard repeated || AdventureTextCleaner.isPageNumber(line.text) else { continue }
+                guard repeated || line.isUpright || AdventureTextCleaner.isPageNumber(line.text) else { continue }
                 result.indexes[page.number, default: []].insert(index)
                 if described.insert(key(line)).inserted { result.descriptions.append(line.text) }
             }
@@ -187,13 +188,21 @@ enum AdventureTextAssembler {
         var orderedLines: [AdventureLayoutLine] = []
     }
 
+    /// A picture below this share of the page height is page furniture, no part of the reading order.
+    static let footerShare: CGFloat = 0.07
+
     private static func blocksOfPage(_ page: AdventurePageLayout, bodySize: CGFloat) -> PageBlocks {
         var result = PageBlocks()
         let bodyLines = page.lines.filter { abs($0.fontSize - bodySize) <= 1 }
         let lineHeight = median(bodyLines.map(\.bounds.height)) ?? bodySize * 1.2
         let pictureStart = page.lines.count
+        // A picture in the footer (a logo, a page badge) would cross the gutter of the columns above it.
+        let footer = page.size.height * footerShare
+        // Read pictures (ids after the pictures) only keep their place in the order.
+        let allPictures = page.pictures + page.readPictures
         let items = page.lines.indices.map { AdventureReadingOrder.Item(id: $0, rect: page.lines[$0].bounds) }
-            + page.pictures.indices.map { AdventureReadingOrder.Item(id: pictureStart + $0, rect: page.pictures[$0], isPicture: true) }
+            + allPictures.indices.filter { allPictures[$0].maxY > footer }
+            .map { AdventureReadingOrder.Item(id: pictureStart + $0, rect: allPictures[$0], isPicture: true) }
         let parts = AdventureReadingOrder.parts(of: items, lineHeight: lineHeight)
         result.partCount = parts.count
         let leading = median(leadings(of: parts, lines: page.lines)) ?? 1.25
@@ -205,7 +214,7 @@ enum AdventureTextAssembler {
                 if item.id < pictureStart {
                     lines.append(page.lines[item.id])
                     sequence.append(.line(page.lines[item.id]))
-                } else if isPictureTitle(item.rect, page: page, bodySize: bodySize) {
+                } else if item.id < pictureStart + page.pictures.count, isPictureTitle(item.rect, page: page, bodySize: bodySize) {
                     sequence.append(.picture(item.rect))
                 }
             }
@@ -304,6 +313,8 @@ enum AdventureTextAssembler {
                     isHeading = true
                 }
             }
+            // A row of values ("KÖR: 8 AGI: 6 GEI: 6", "21 13 6 4") is no title, however large or bold.
+            if isHeading, isValueRow(line.text) { isHeading = false }
 
             if isHeading {
                 flush(&paragraph, kind: .paragraph)
@@ -341,13 +352,15 @@ enum AdventureTextAssembler {
     // MARK: - Joining what was cut
 
     /// A paragraph that stops without an end of sentence and is followed by one that starts in
-    /// lowercase is one paragraph that a column or page break cut.
+    /// lowercase is one paragraph that a column or page break cut; so is one that stops in a word cut
+    /// at its hyphen ("Blutechsen-" and "Zauberer").
     private static func continued(_ blocks: [AdventureTextBlock]) -> (blocks: [AdventureTextBlock], count: Int) {
         var result: [AdventureTextBlock] = []
         var count = 0
         for block in blocks {
             if block.kind == .paragraph, let last = result.last, last.kind == .paragraph,
-               !AdventureTextCleaner.endsSentence(last.text), AdventureTextCleaner.startsLowercase(block.text) {
+               !AdventureTextCleaner.endsSentence(last.text),
+               AdventureTextCleaner.startsLowercase(block.text) || endsInCutWord(last.text) && block.text.first?.isLetter == true {
                 result[result.count - 1].text = AdventureTextCleaner.joined(last.text, block.text)
                 count += 1
             } else {
@@ -355,6 +368,21 @@ enum AdventureTextAssembler {
             }
         }
         return (result, count)
+    }
+
+    /// The text ends in a letter and a hyphen: a word the break cut.
+    private static func endsInCutWord(_ text: String) -> Bool {
+        guard let last = text.last, "-\u{2010}\u{2011}".contains(last) else { return false }
+        return text.dropLast().last?.isLetter == true
+    }
+
+    /// A row of a stat block: no more letters than digits, or two labels ("KÖR:") and a number, also
+    /// when OCR cut the row after a label ("KÖR: 5 AGI:").
+    static func isValueRow(_ text: String) -> Bool {
+        let letters = text.filter(\.isLetter).count
+        let digits = text.filter(\.isNumber).count
+        if digits > 0, letters <= digits { return true }
+        return digits > 0 && text.matches(of: #/\p{L}+:/#).count >= 2
     }
 
     // MARK: - Order check

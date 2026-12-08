@@ -197,6 +197,61 @@ struct AdventureImageTextTests {
         #expect(text.report.isUsable)
     }
 
+    @Test("A word that Vision read apart is one again when the text layer has it")
+    func rejoinedWords() {
+        let known = AdventureImageText.knownWords("Zwei Luftelementardiener warten im Arbeitszimmer des Sturmrufers.")
+
+        #expect(AdventureImageText.rejoined("LUFTE LEMENTARDIENER", knownWords: known) == "LUFTELEMENTARDIENER")
+        #expect(AdventureImageText.rejoined("Das Arbeits zimmer", knownWords: known) == "Das Arbeitszimmer")
+        #expect(AdventureImageText.rejoined("DER TURM DES STURMRUFERS", knownWords: known) == "DER TURM DES STURMRUFERS")
+        #expect(AdventureImageText.rejoined("KÖR: 5 AGI: 5", knownWords: known) == "KÖR: 5 AGI: 5")
+    }
+
+    @Test("A word Vision misread in one letter is written as the text layer has it, in Vision's case")
+    func mendedWords() {
+        let vocabulary = AdventureOcrVocabulary("Im Dachgeschoss wartet ein Drachenwelpe. Die erste Etage ist leer. Eine Bande an Land, ein Lande-Platz.")
+
+        #expect(AdventureImageText.mended("DAGHGESCHOSS", vocabulary: vocabulary) == "DACHGESCHOSS")
+        #expect(AdventureImageText.mended("Deformierter Draghenwelpe,", vocabulary: vocabulary) == "Deformierter Drachenwelpe,")
+        #expect(AdventureImageText.mended("ERSTE ETABE", vocabulary: vocabulary) == "ERSTE ETAGE")
+        #expect(AdventureImageText.mended("Dachgeschoss", vocabulary: vocabulary) == "Dachgeschoss")
+        // "Mande" could be "Bande" or "Lande": it stays.
+        #expect(AdventureImageText.mended("Mande", vocabulary: vocabulary) == "Mande")
+        // Another ending is another form of the word, no misreading.
+        let forms = AdventureOcrVocabulary("Der deformierten Drachenwelpe.")
+        #expect(AdventureImageText.mended("DEFORMIERTER", vocabulary: forms) == "DEFORMIERTER")
+    }
+
+    @Test("A row in capitals of three words or more is a title, a stat block header or a row of values is not")
+    func capitalRows() {
+        #expect(AdventureImageText.isCapitalRow("MOD. ERKENNTNISSE AUS DEN UNTERLAGEN"))
+        #expect(!AdventureImageText.isCapitalRow("BEWAFFNUNG PANZERUNG"))
+        #expect(!AdventureImageText.isCapitalRow("KÖR: 5 AGI: 5 GEI: 2"))
+        #expect(!AdventureImageText.isCapitalRow("Die SC betreten den Turm"))
+    }
+
+    @Test("Cells that Vision reads one by one are put into rows")
+    func cellsIntoRows() {
+        let layout = AdventurePageLayout(number: 1, size: size, lines: bodyLines(), pictures: [], rawText: "Die SC betreten den Turm.")
+        let xs: [CGFloat] = [330, 380, 410, 455, 490, 530]
+        let top = ["KÖR:", "5", "AGI:", "5", "GEI:", "2"]
+        let bottom = ["ST:", "1", "BE:", "1", "VE:", "1"]
+        var cells: [AdventureImageText.Recognized] = []
+        for index in xs.indices {
+            let width = CGFloat(top[index].count) * 6
+            cells.append(AdventureImageText.Recognized(text: top[index], bounds: CGRect(x: xs[index], y: 520, width: width, height: 11), confidence: 1))
+            let lowerWidth = CGFloat(bottom[index].count) * 6
+            cells.append(AdventureImageText.Recognized(text: bottom[index], bounds: CGRect(x: xs[index], y: 503, width: lowerWidth, height: 11), confidence: 1))
+        }
+        let result = AdventureImageText.PageResult(number: 1, size: size, uncovered: cells, coveredHeights: [11, 11, 11])
+
+        let merged = AdventureImageText.merged([layout], with: [result], bodyFontSize: 10)
+        let lines: [String] = merged.layouts[0].lines.map { $0.text }
+
+        #expect(lines.contains("KÖR: 5 AGI: 5 GEI: 2"))
+        #expect(lines.contains("ST: 1 BE: 1 VE: 1"))
+    }
+
     @Test("A picture that no title was read from stays reported")
     func unresolvedPicture() {
         let picture = CGRect(x: 50, y: 740, width: 200, height: 30)
@@ -215,6 +270,43 @@ struct AdventureImageTextTests {
         let merged = AdventureImageText.merged([layout], with: [], bodyFontSize: 10)
         #expect(merged.titleCount == 0)
         #expect(merged.layouts == [layout])
+    }
+
+    @Test("Pictures and boxes of a fair size are read on their own, one inside another with it")
+    func regions() {
+        let statBlock = CGRect(x: 320, y: 141, width: 234, height: 421)
+        let map = CGRect(x: 320, y: 575, width: 232, height: 233)
+        let icon = CGRect(x: 397, y: 204, width: 23, height: 23)
+        let background = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let boxInStatBlock = CGRect(x: 330, y: 200, width: 200, height: 100)
+        var layout = AdventurePageLayout(number: 1, size: size, lines: [], pictures: [], rawText: "")
+        layout.images = [icon, map, statBlock, background]
+        layout.boxes = [boxInStatBlock]
+
+        #expect(AdventureImageText.regions(of: layout) == [statBlock, map])
+    }
+
+    @Test("Lines read from a region take the place of the whole page's lines there")
+    func replacedInRegion() {
+        let region = CGRect(x: 40, y: 100, width: 250, height: 400)
+        let page = [recognized("Der Turm steht.", height: 11, y: 600), recognized("temerare aumenring", height: 8, y: 300)]
+        let regionLines = [recognized("Elementare Aufzehrung", height: 8, y: 300)]
+
+        let lines = AdventureImageText.replaced(page, in: region, with: regionLines)
+
+        #expect(lines.map(\.text) == ["Der Turm steht.", "Elementare Aufzehrung"])
+    }
+
+    @Test("The page's reading of a line stays when the text layer knows more of its words")
+    func pageReadingStays() {
+        let region = CGRect(x: 40, y: 100, width: 250, height: 400)
+        let known = AdventureImageText.knownWords("In der ersten Etage wartet die Elementare Aufzehrung.", minimumLetters: 4)
+        let page = [recognized("ERSTE ETAGE", height: 20, y: 400), recognized("temerare aumenring", height: 8, y: 300)]
+        let regionLines = [recognized("ERSTE ETABE", height: 20, y: 400), recognized("Elementare Aufzehrung", height: 8, y: 300)]
+
+        let lines = AdventureImageText.replaced(page, in: region, with: regionLines, knownWords: known)
+
+        #expect(lines.map(\.text) == ["ERSTE ETAGE", "Elementare Aufzehrung"])
     }
 }
 
@@ -319,17 +411,6 @@ struct AdventureImageTextFixtureTests {
         #expect(Self.isFound("ERSTER STOCK", in: ["ERSTER STOCK - GASTEC"]))
         #expect(Self.isFound("DER ENDKAMPF", in: ["KELLER – DER ENDKAMPF"]))
         #expect(!Self.isFound("KELLER", in: ["DACH", "HINTERGRUND"]))
-    }
-
-    @Test("A page that needs no reading is not read: the ink outside the text layer is counted")
-    func inkOfTextPage() throws {
-        let document = try Self.document(named: "Der Turm des Sturmrufer")
-        let page = try #require(document.page(at: 1))
-        let layout = AdventurePdfPageReader.layout(of: page, number: 2)
-        // The page draws its stat blocks as outlines: ink the layer does not account for.
-        #expect(AdventureImageText.inkShare(of: page, outside: layout.lines.map(\.bounds)) >= AdventureImageText.minimumInkShare)
-        // Everything on the page known: no ink left.
-        #expect(AdventureImageText.inkShare(of: page, outside: [page.bounds(for: .mediaBox)]) == 0)
     }
 }
 

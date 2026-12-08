@@ -42,6 +42,26 @@ struct AdventureMapEvaluationTests {
         #expect(maps.first?.rooms.count ?? 0 >= 10)
         #expect(maps.first?.rooms.first?.name.hasPrefix("1.") == true)
     }
+
+    /// Two pictures side by side on page 2, with the room numbers as text drawn over them; the key starts on page 1
+    /// ("1 - Eingang" under "Ebene 1") and runs to page 4 ("20"–"22" after the hoard list of room 19).
+    @Test("Die Schrecken der Drachenfeste: Ebene 1 (rooms 1–15) and Ebene 2 (rooms 16–22) are maps")
+    func drachenfeste() async throws {
+        let maps = try await maps(of: "Die Schrecken der Drachenfeste", document: 0)
+        for map in maps {
+            print("MAP \(map.name) | page \(map.page) | picture \(map.picture.pixelWidth)x\(map.picture.pixelHeight) | \(map.rooms.count) rooms")
+            for room in map.rooms { print("  ROOM p\(room.page) \(room.name) — \(room.content.prefix(100).replacing("\n", with: " "))") }
+        }
+        #expect(maps.count == 2, "\(maps.map(\.name))")
+        let first = try #require(maps.first)
+        #expect(first.name.localizedStandardContains("Ebene 1"), "\(first.name)")
+        #expect(first.rooms.count == 15, "\(first.rooms.map(\.name))")
+        #expect(first.rooms.first?.name.hasPrefix("1") == true)
+        let second = try #require(maps.last)
+        #expect(second.name.localizedStandardContains("Ebene 2"), "\(second.name)")
+        #expect(second.rooms.count == 7, "\(second.rooms.map(\.name))")
+        #expect(second.rooms.first?.name.hasPrefix("16") == true)
+    }
 }
 
 #endif

@@ -240,6 +240,23 @@ struct AdventureTextClassifierTests {
         #expect(result.segments.map(\.kind) == [.map, .map, .adventure, .map, .map])
     }
 
+    @Test("A heading inside the key of a level does not end its map when the next room number follows")
+    func headingInsideKey() {
+        let result = text([
+            ("EBENE 1", [story]), ("1 - EINGANG", [story]), ("2 - HALLE", [story]), ("BLUTECHSEN-QUARTIERE", [story]),
+            ("3 - FRESSPLATTE", [story]), ("4 - RÜSTKAMMER", [story]), ("ERFAHRUNGSPUNKTE", [story]), ("1 - NOTIZEN", [story])
+        ]).classified()
+
+        #expect(result.maps.count == 1)
+        #expect(result.maps.first?.sectionIndices == [0, 1, 2, 4, 5])
+
+        // A heading without text joined with the room title after it.
+        #expect(AdventureMapRules.role(of: "Blutechsen-Quartiere – 4 - Fressplatte") == .room(prefix: "", number: 4))
+        #expect(AdventureMapRules.roomName(of: "Blutechsen-Quartiere – 4 - Fressplatte") == "4 - Fressplatte")
+        #expect(AdventureMapRules.roomName(of: "4 - Fressplatte") == "4 - Fressplatte")
+        #expect(AdventureMapRules.role(of: "Hintergrund – Die Blutechsen") == .other)
+    }
+
     @Test("Rooms with another letter in front are another map")
     func letterChanges() {
         let result = text([("A1 HÖHLE", [story]), ("A2 GANG", [story]), ("A3 KAMMER", [story]), ("B1 HALLE", [story]), ("B2 KERKER", [story]), ("B3 SCHATZ", [story])]).classified()

@@ -315,6 +315,12 @@ struct AdventurePdfImportTests {
         #expect(saved.entries[0].content == "Eine große Halle.\n\n\(hall) · \(hall2)")
         // The creature and the map are photos, but the Adventure does not link them.
         #expect(saved.entries[1].content == "Dunkel.")
+        // All of them are in one Photo folder named like the PDF.
+        let folderId = try #require(photoItems[0]?.parentId)
+        #expect(photoItems.allSatisfy { $0?.parentId == folderId })
+        let folder = try #require(photos.itemSync(for: folderId))
+        #expect(folder.name == "Der Turm")
+        #expect(folder.category == .folder)
     }
 
     @Test("The tables the table reader found become Tables, and the entry of their section links to them")
@@ -422,13 +428,52 @@ struct AdventurePdfImportTests {
         #expect(map.name == "Turm – Erdgeschoss")
         let roomNames = map.entries.filter { !$0.isHexGrid }.map { $0.name }
         #expect(roomNames == ["1. Eingangshalle", "2. Wachraum", "3. Küche"])
-        // The Map's photo and the picture of the story: two Photos, the picture of the level is not saved twice.
-        #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 2)
-        #expect(map.photoId != nil)
+        // The Map's photo and the picture of the story: two Photos, the picture of the level is not saved twice. With the
+        // Photo folder named like the PDF that holds them both, three new items.
+        let photos = root.photoRoot.itemControllable
+        #expect(photos.itemDataModel.items.count == photosBefore + 3)
+        let mapPhotoId = try #require(map.photoId)
+        let photoFolderId = try #require(photos.itemSync(for: mapPhotoId)?.parentId)
+        #expect(photos.itemSync(for: photoFolderId)?.name == "Turm")
+        #expect(photos.itemSync(for: photoFolderId)?.category == .folder)
+        let storyPhotos = photos.itemDataModel.items.compactMap { photos.itemSync(for: $0) }.filter { $0.name == "Turm – Wappen" }
+        #expect(storyPhotos.count == 1)
+        #expect(storyPhotos.first?.parentId == photoFolderId)
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let link = LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)
         #expect(saved.entries[0].content.contains(link))
         #expect(!saved.entries[1].content.contains(link))
+        // Each room's entry links to its room on the Map.
+        let rooms = map.entries.filter { !$0.isHexGrid }
+        for (entry, room) in zip(saved.entries.dropFirst(), rooms) {
+            #expect(entry.content.hasSuffix(LinkBuilder.markdown(name: room.name, module: .map, itemId: map.id, entryId: room.id)))
+        }
+    }
+
+    @Test("Rooms that are paragraphs of one section all link from that section, after the link to the Map")
+    func mapLinksOfParagraphRooms() {
+        let picture = Self.picture("Turm – Keller", section: 0, use: .map(map: 0), data: Data())
+        let map = AdventureMap(
+            name: "Turm – Keller",
+            rooms: [
+                AdventureMapRoom(name: "1. Gruft", content: "Staub.", page: 2, sectionIndex: 4),
+                AdventureMapRoom(name: "2. Gang", content: "Leer.", page: 2, sectionIndex: 4),
+                AdventureMapRoom(name: "3. Tür", content: "Zu.", page: 2),
+            ],
+            sectionIndex: 4,
+            picture: picture
+        )
+        let mapId = UUID()
+        let roomIds = [UUID(), UUID(), UUID()]
+
+        let links = AdventureRootModel.mapLinks(of: map, imported: MapPdfImportedMap(id: mapId, name: "Turm – Keller", mapIndex: 0, roomIds: roomIds))
+
+        #expect(links.map(\.sectionIndex) == [4, 4, 4])
+        #expect(links.map(\.link) == [
+            LinkBuilder.markdown(name: "Turm – Keller", module: .map, itemId: mapId),
+            LinkBuilder.markdown(name: "1. Gruft", module: .map, itemId: mapId, entryId: roomIds[0]),
+            LinkBuilder.markdown(name: "2. Gang", module: .map, itemId: mapId, entryId: roomIds[1]),
+        ])
     }
 
     /// What `PdfRootModel.adventureContent` hands over for the rule book: its text and the tables of its table sections.
@@ -476,6 +521,38 @@ struct AdventurePdfImportTests {
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let link = LinkBuilder.markdown(name: "Goblin", module: .value, itemId: goblin.id)
         #expect(saved.entries.contains { $0.content.contains(link) })
+    }
+
+    /// The whole run from the PDF item, as "New Adventure from PDF" does it: the PDF of the Drachenfeste export is imported
+    /// as a PDF item, read by `PdfRootModel.adventureContent` (with Vision) and saved. Its two levels become Maps with
+    /// their rooms, and the Adventure links to the Maps and to each room on them.
+    @Test("The adventure run on the Drachenfeste makes its two levels Maps and links the Maps and their rooms")
+    func drachenfesteMaps() async throws {
+        let root = try await MockRoot.importTestData()
+        let url = try #require(ResourcesDebug.adventurePdfFixtureUrl(named: "Die Schrecken der Drachenfeste"))
+        let pdfsBefore = Set(root.pdfRoot.itemControllable.itemDataModel.items)
+        _ = try await root.pdfRoot.importControllable.importUrl(from: url).value
+        let pdfController = root.pdfRoot.itemControllable
+        let pdfId = try #require(pdfController.itemDataModel.items.first { !pdfsBefore.contains($0) && pdfController.itemSync(for: $0)?.category != .folder })
+        let mapsBefore = Set(root.mapRoot.itemControllable.itemDataModel.items)
+
+        let content = try await root.pdfImportSteps.read(pdfId) { _ in }
+        let id = await root.saveImportedAdventure(content)
+
+        let mapController = root.mapRoot.itemControllable
+        let maps = mapController.itemDataModel.items.filter { !mapsBefore.contains($0) }
+            .compactMap { mapController.itemSync(for: $0) as? MapModel }
+            .filter { $0.category != .folder }
+        let roomCounts = maps.map { $0.entries.filter { !$0.isHexGrid }.count }
+        #expect(roomCounts.sorted() == [7, 15], "\(maps.map(\.name)) \(roomCounts)")
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        let text = saved.entries.map(\.content).joined(separator: "\n")
+        for map in maps {
+            #expect(text.contains(LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)), "no link to \(map.name)")
+            for room in map.entries where !room.isHexGrid {
+                #expect(text.contains(LinkBuilder.markdown(name: room.name, module: .map, itemId: map.id, entryId: room.id)), "no link to \(room.name)")
+            }
+        }
     }
 
     @Test("An Adventure without tables makes no Table")

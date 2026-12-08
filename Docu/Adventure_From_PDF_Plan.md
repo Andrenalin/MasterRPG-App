@@ -21,9 +21,9 @@ The result is an Adventure whose entries are `AdventureEntryModel(name: title, c
 `AdventureImageText` (GeneratorRPG). PDFKit sees neither a title set as a picture nor one drawn as outlines,
 so the page is read as it is shown:
 
-1. A page is read when it has picture lines (where the picture titles are) or when its rendering has ink
-   (0.4 % of the page, `AdventureImageText.minimumInkShare`) outside the lines and pictures the text layer knows.
-   Pages of plain text are skipped: Gammaslayers (234 pages) takes 65 s, of that about 0.4 s for each page read.
+1. Every page is read: it is the second pass after the text layer (user decision, December 2026). The earlier ink
+   check (read a page only when it had picture lines or ink outside the layer) missed text on pictures and some
+   outlines. It costs about 0.4 s a page: Gammaslayers (234 pages) takes about 95 s more than before.
 2. `PdfPageImage.render` (1800 px) and `PdfTextRecognizer.lines` (Vision, accurate: the fast level misses
    section titles).
 3. A line is a candidate when the text layer has no line in its place (35 % overlap). The heights of the lines the
@@ -40,6 +40,15 @@ so the page is read as it is shown:
    confidence 0.5 and two letters or digits (a lone digit needs 0.8), not in the footer band, and not a line the page's
    own text has already (letters-only comparison, 6 letters or more). Stat blocks and tables drawn as outlines are in
    the text now, in reading order with the rest; Vision reads small type with mistakes ("Karm deres machen").
+7. Regions: every picture and drawn box of 1.5 % to 70 % of the page is read again on its own at 4.3 px/pt (at most
+   3000 px), and its lines replace the whole-page lines in that region: stat blocks drawn as pictures are read almost
+   without mistakes. Vision reads the cells of a table one by one ("KÖR:", "5"): the fragments that are no picture
+   labels are put into rows by `PdfLayerLines` like the words of the text layer.
+8. A word Vision read apart ("LUFTE LEMENTARDIENER") is joined when together it is a word of the text layer (6 letters
+   or more) and one part is not.
+
+The iOS simulator's Vision reads worse than macOS's and (likely) a device's: small type and spaced capitals are
+garbled there. The truth scores of the tests run on the simulator, so they understate the reader.
 
 Shared with the Character import: `PdfPageImage` and `PdfTextRecognizer` in `GeneratorRPG/BasicAI/Providers/PdfPageOcr.swift`
 (public). `CharacterSheetGeometryReader` uses them for scanned sheets. They are not in the PDF module because that
@@ -68,16 +77,39 @@ columns of a stat block are read as lines in column order, so the label and its 
 
 ### 1.1 What the reader does
 
-1. `AdventurePdfPageReader` — lines of each page with place, font size and weight (PDFKit). Lines PDFKit
-   joined across a column gutter are split again; a title set in a large font at the start of a text line
-   ("EINLEITUNG Findet ein Akolyth…") becomes a title line and a text line.
+1. `AdventurePdfPageReader` — lines of each page with place, font size and weight. The words come from the shared
+   reader `PdfLayerReader` (`GeneratorRPG/BasicAI/Providers/PdfLayerText.swift`), which the Character and Table
+   imports use too: every word is placed through a selection of its own range (`characterBounds(at:)` drifts out of
+   step with `page.string` on damaged PDFs), a word on two lines keeps its second part (`selectionsByLine`).
+   `PdfLayerLines` builds the lines: rows by baseline and size, cut at a column gutter only where the gap is a white
+   channel in the rows above and below (or between two drawn boxes, `PdfLayerBoxes`), so stat block grids stay rows;
+   a title set in a large font at the start of a text line ("EINLEITUNG Findet ein Akolyth…") becomes a title line
+   and a text line. Also in the shared reader:
+   - a token whose font size jumps (a name in 20 pt and the class beside it in 8 pt with no space: "Balthus
+     EichblattNekromant 14") is split at the jump; a final letter set large ("Gold" + "e") is joined back;
+   - display words that touch (gap under 0.05 em: "D" "RACHE" "N" with a large initial and final letter) are one word;
+   - a word box much higher than its type (3×) is the box of another line and is cut to its type's height;
+   - words set upright at the edge of the page (chapter tabs) are one line of their own;
+   - in a drawn box, two rows whose cells run over both lines ("Hellebarde (WB+2), Lang-" over "bogen (WB+2)") are one
+     row cell by cell, when the parting joins a cut word or closes a bracket.
+   - the number of a list entry stays with its text, though the numbers stand in a column of their own ("1 Piraten?");
+   - upright lines are marked (`isUpright`) and left out like running headers.
+1b. `AdventurePictureLabels` — sparse text on a picture of 1.5 % to 70 % of the page (at most 5 words a line, and at
+   most 20 % of the picture's area — 35 % in type 1.8 times the body's — or at most 5 words in all) leaves the text and
+   becomes `AdventureText.labels`: room numbers and level names of a map ("EBENE 1"), logos, for the Map import. Three
+   lines with field names ("KÖR:", "AGI: 8") make a stat block, no labels. Its letters count as dropped, not lost.
+   `AdventurePictureAssignment.map(shownBy:)` gives two maps on one page their own level by the room numbers on them.
 2. `AdventureTextCleaner` — pictures (U+FFFC), soft hyphens, ligature glyphs, odd spaces, symbol-font
    characters, letter-spaced titles, dot leaders; words broken at the end of a line are joined
    (`Werk-`/`bänken` → `Werkbänken`, `Fallen-`/`Schriftrolle` keeps its hyphen).
 3. `AdventureReadingOrder` — XY cut: a page falls into columns and bands along its widest empty strips;
-   pictures count as obstacles, a header with a narrow margin only cuts when columns fall apart below it.
+   pictures count as obstacles, a header with a narrow margin only cuts when columns fall apart below it. When nothing
+   cuts (a map under two columns beside a third that runs past it), the text is cut without the pictures and each
+   picture goes with the part it overlaps most. A picture in the lowest 7 % of the page (a footer logo) is no obstacle.
+   A line with a large initial comes after the smaller line beside the initial.
 4. `AdventureTextAssembler` — page numbers and repeated headers/footers are left out (and counted), paragraphs
-   and titles are built per column, a paragraph cut by a column or page break is joined again.
+   and titles are built per column, a paragraph cut by a column or page break is joined again. A row of values
+   ("KÖR: 5 AGI:", "21 13 6") is no heading however large or bold.
 5. `AdventureTextSections` — title plus the paragraphs below it; two titles in a row become "A – B".
 6. `AdventureTextValidator` — `AdventureTextReport`:
    - `lostText`: letters of PDFKit's page text that no line has (per letter, so extra letters cannot hide a
@@ -93,9 +125,11 @@ every page with text, 234 pages in 4.7 s.
 ### Known limits of 1.1
 
 - **Titles that are no text** (pictures, outlines): solved by 1.2.
-- **Hyphens missing from the text layer** (Wurzelnest: "Kul tes", "unterir dische"). The word is cut in two,
-  nothing in the text tells it from two words. Needs a dictionary or the model.
-- Title art on a cover (Wurzelnest) comes out as one long garbled title.
+- **Hyphens missing from the text layer** (Wurzelnest: "Kul tes", "unterir dische"): solved by the shared reader,
+  `page.string` has the word whole and its selection's second line is kept with it.
+- Title art on a cover: the title lines of Wurzelnest and Drachenfeste come out in another order than the page shows
+  them (a few words per cover, see the page truth scores).
+- Map numbers drawn small or in a decorative type (Asche der Drachen) are not read by Vision, also not in a region.
 - Stat blocks, tables and number grids are read as running text, line by line.
 - A PDF without a text layer (scan) is reported, not read: OCR of whole pages is not part of phase 1.
 
@@ -121,7 +155,10 @@ Rules that the fixtures forced: one label in a sentence ("(SW: 8)") is no stat l
 value; a run goes on into a section with no title or a numeric one ("15 18" is the values of a stat block read as a
 heading); titles of more than 6 words are no level (cover, map labels), "Durchgang zu Ebene 2" is no level; room numbers
 read twice (a misread) do not start a new map, only a number back to 1 or 2 or another letter does; the rooms of one area
-("A2 … A13") go on past sections that are none of them; a title of more than 8 words (joined contents headings) is no name.
+("A2 … A13") go on past sections that are none of them; rooms with a plain number go on past at most 2 such sections
+when the next number follows (a heading inside the key: "3 - Haupthalle", "Blutechsen-Quartiere", "4 - Fressplatte"); a
+title joined from a heading without text and a room ("Blutechsen-Quartiere – 4 - Fressplatte") is that room, named by
+its room part; a title of more than 8 words (joined contents headings) is no name.
 
 Known limits: a creature section that Phase 1 cut (a title Vision missed) loses its name; map groups follow the
 sections, so a level whose title Vision missed is a part of the one before; "1 – …, 2 – …" room lists in one paragraph are
@@ -191,6 +228,26 @@ go in a folder named like the PDF (`CharacterRootModel.importStatBlocks`); the e
 (module `value`). Measured: Barcamar 32 stat blocks, Sternenmeer 16. Full character sheets inside an adventure (pre-generated
 heroes with a sheet page) still go through "New Character from PDF" only. Maps and dice formulas are still open.
 
+**Monsters & NPCs from PDF (done, 2026-12-08):** the same reader as a standalone extractor, like "New Map from PDF".
+Decided with the user: a **separate entry** "New Monsters & NPCs from PDF…" in the Character list's "…" menu (the sheet
+import stays), **rules only** (no model), the **whole PDF**. `PdfCreatureContent` (PdfRPG) holds the creatures
+(`AdventureCharacter`), their portraits and the portraits' picture indices; `PdfRootModel.creatureContent(for:)` reads the
+text, labels it and extracts only the `.character` pictures. `PdfAdventureContent.creatures` is built by the same init, and
+`saveImportedAdventure` passes it to `CharacterRootModel.importPdfCreatures` (by segment index, for the links). The Character
+module saves with `saveImportedCreatures` (folder named like the PDF, "Creature on page N" for an unnamed one, progress per
+Character); `CreaturePdfImportModel` + `CreaturesFromPdfPresentationModifier` are the choose → progress → alert flow. A stat
+block needs at least 2 number values: the headings of a blank character sheet ("STÄRKE / + ST ( LP)") are no creature
+(found in the simulator on the Gassner-Späher sheet). Tests: `CreaturePdfImportTests` (model, save, Sturmrufer end-to-end).
+Verified in the iPhone simulator: menu entry, PDF picker, progress, "no stat blocks" alert; the success path with a real
+adventure PDF only by tests (no such PDF in the simulator data).
+
+**Photo folder (2026-12-08):** the Photos a PDF import makes go into a Photo folder named like the PDF, like its
+Characters, Maps and Tables (`PhotoRootModel.fileImportedPhotos`; a lone Photo stays at the top, the fallback name is
+"Photos from PDF"). The Adventure files all its Photos in one folder: the story pictures, the Map backgrounds
+(`MapPdfImportedMap.photoId`) and the portraits (`CharacterPdfImportedCreature.photoId`); `importPdfMaps` and
+`importPdfCreatures` leave filing to it (`filesPhotos: false`). "New Map from PDF" and "New Monsters & NPCs from PDF" file
+their own Photos the same way. "New Character from PDF" makes one portrait and is unchanged.
+
 **Maps (done):** `AdventureMapReader` (GeneratorRPG) turns each map group of phase 2 that has a picture with use `.map(map:)`
 into an `AdventureMap`: name = the picture's name ("<PDF> – <level>"), background = the largest picture of the level, rooms =
 the sections whose title is a room key (or the paragraphs of the level section that start with a key; the name is the key plus
@@ -199,7 +256,9 @@ map (its rooms stay Adventure text). This is the one reader for "New Map from PD
 "…" menu, `MapRootModel.saveImportedMaps`: Photo + `resetImageSize` + hex grid like a quick map, folder named like the PDF when
 there are several, rooms as entries without a place) and for the Adventure (`PdfAdventureContent.maps`, saved by
 `MapRootModel.importPdfMaps`; the picture is not saved as a Photo of the Adventure; the entry of the level's first section links
-to the Map, module `map`). The standalone run extracts the pictures of maps only (`AdventurePdfPictures.read(including:)`).
+to the Map, module `map`, and the entry of each room's section (`AdventureMapRoom.sectionIndex`) links to the room's entry on
+the Map (`MapPdfImportedMap.roomIds`, link with `entryId`; `AdventureRootModel.mapLinks`). End-to-end test from the PDF item:
+`AdventurePdfImportTests.drachenfesteMaps` (2 Maps, 15 + 7 rooms, every Map and room linked). The standalone run extracts the pictures of maps only (`AdventurePdfPictures.read(including:)`).
 Measured (text layer): Sternenmeer 5 of 8 level groups have a picture, Asche 1 of 1; a map drawn as vectors has no picture and
 is not made. Rooms get no pins: placing them needs the number found on the picture (open).
 

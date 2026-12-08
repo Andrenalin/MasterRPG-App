@@ -70,7 +70,11 @@ enum AdventurePictureAssignment {
     static func placement(of rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification) -> Placement {
         let sectionIndex = section(of: rect, page: page, in: text.sections)
         let caption = caption(for: rect, page: page, in: text.sections)
-        let use = sectionIndex.map { use(ofSection: $0, classification: classification) } ?? .adventure
+        let use: AdventurePictureUse = if let map = map(shownBy: rect, page: page, in: text, classification: classification) {
+            .map(map: map)
+        } else {
+            sectionIndex.map { use(ofSection: $0, classification: classification) } ?? .adventure
+        }
         let name = name(caption: caption, sectionIndex: sectionIndex, page: page, use: use, text: text, classification: classification)
         return Placement(sectionIndex: sectionIndex, caption: caption, name: name, use: use)
     }
@@ -138,6 +142,35 @@ enum AdventurePictureAssignment {
         if trimmed.hasSuffix(".") && words.count > 4 { return nil }
         let caption = trimmed.hasSuffix(".") ? String(trimmed.dropLast()) : trimmed
         return caption.isEmpty ? nil : caption
+    }
+
+    // MARK: - Map by its labels
+
+    /// A picture is the map of a level when at least this many of its labels are keys of the level's rooms.
+    static let minimumSharedKeys = 3
+
+    /// The map (`AdventureClassification.maps`) whose room keys the picture shows as labels
+    /// (`AdventureText.labels`): two levels side by side on one page each get their own picture.
+    static func map(shownBy rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification) -> Int? {
+        let shown = Set(text.labels
+            .filter { $0.page == page && rect.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }
+            .compactMap { key(of: $0.text) })
+        guard shown.count >= minimumSharedKeys else { return nil }
+        var best: (map: Int, shared: Int)?
+        for (index, group) in classification.maps.enumerated() {
+            let keys = Set(AdventureMapReader.rooms(of: group, in: text).rooms.compactMap { key(of: $0.name) })
+            let shared = keys.intersection(shown).count
+            if shared >= minimumSharedKeys, shared > best?.shared ?? 0 { best = (index, shared) }
+        }
+        return best?.map
+    }
+
+    /// The key of a room name or a label: its first word without stops ("1. Eingang" is "1", "B12" is
+    /// "b12"), when it has a digit and is short.
+    static func key(of text: String) -> String? {
+        guard let first = text.split(whereSeparator: \.isWhitespace).first else { return nil }
+        let key = first.trimmingCharacters(in: CharacterSet(charactersIn: ".:)-–")).lowercased()
+        return key.contains(where: \.isNumber) && key.count <= 4 ? key : nil
     }
 
     // MARK: - Use and name
