@@ -193,32 +193,7 @@ struct CreaturePdfImportTests {
         #expect(await root.importPdfCreatures(PdfCreatureContent(name: "Leer", creatures: [])).isEmpty)
     }
 
-    // MARK: - Real PDF
-
-    /// The whole run from the PDF item: the PDF of the Sturmrufer export is imported as a PDF item, read by
-    /// `PdfRootModel.creatureContent` (with Vision) and saved.
-    @Test("The Sturmrufer PDF gives its Luftelementardiener and Drachenwelpe as Characters with values")
-    func sturmrufer() async throws {
-        let root = try await MockRoot.importTestData()
-        let url = try #require(ResourcesDebug.adventurePdfFixtureUrl(named: "Der Turm des Sturmrufer"))
-        let pdfsBefore = Set(root.pdfRoot.itemControllable.itemDataModel.items)
-        _ = try await root.pdfRoot.importControllable.importUrl(from: url).value
-        let pdfController = root.pdfRoot.itemControllable
-        let pdfId = try #require(pdfController.itemDataModel.items.first { !pdfsBefore.contains($0) && pdfController.itemSync(for: $0)?.category != .folder })
-
-        let content = try await root.creaturePdfImportSteps.read(pdfId) { _ in }
-        let outcome = try #require(await root.saveImportedCreatures(content))
-
-        let characters = outcome.creatures.compactMap { root.itemController.itemSync(for: $0.id) }
-        let names = characters.map(\.name)
-        #expect((2...3).contains(characters.count), "\(names)")
-        #expect(names.contains { $0.localizedStandardContains("Luftelementardiener") }, "\(names)")
-        #expect(names.contains { $0.localizedStandardContains("Drachenwelpe") }, "\(names)")
-        for character in characters {
-            #expect(character.entries.contains { $0.name.localizedStandardContains("KÖR") }, "\(character.name) has no KÖR")
-            #expect(character.parentId == outcome.folderId)
-        }
-    }
+    // The run on a real PDF (Sturmrufer) is in PdfExtractionTests/Import/PdfImportRunTests.
 }
 
 #endif

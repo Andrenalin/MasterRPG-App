@@ -76,7 +76,7 @@ Measured on the DS4 core book: 130 spells, 99+29 talents, 36 potions, the 8 equi
    (`BEUTETABELLE A` → `Beutetabelle A`).
 4. `PdfRootModel.tableContent(for:)` (PdfRPG) → `TableRootModel.saveImportedTables` (TableRPG).
 
-## Measured (Dungeonslayers 4, 172 pages, `Resources/RPGResourcesDebug/Resources/TablePDFExtractor`)
+## Measured (Dungeonslayers 4, 172 pages, `Tests/PdfExtractionTests/Fixtures/TablePDFExtractor`)
 
 33 dice tables in the whole book (about 26 s with the lists), among them the loot tables A, B, C, D, M, R, E, EA, EB…EB5, ET,
 ET1, EZ, X, Z1…Z4, G, the potions (5W20, 38 rows) and the weapon tables WF, WN1, WN2. The hand-made reference

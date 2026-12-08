@@ -26,7 +26,7 @@ extension TableOutcomeFixture {
     /// in code (`TableOutcomeSimplifier`).
     static let all: [TableOutcomeFixture] = loot + others
 
-    /// Rolls on "Beutetabelle E" of `RPGResourcesDebug/Resources/TablePDFExtractor/TablesRefrences.gmz`
+    /// Rolls on "Beutetabelle E" of `Tests/PdfExtractionTests/Fixtures/TablePDFExtractor/TablesRefrences.gmz`
     /// (Dungeonslayers 4 magic loot), from the user's screenshot up to deep chains: the more
     /// tables a roll goes through, the more details the content must keep.
     static let loot: [TableOutcomeFixture] = [

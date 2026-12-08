@@ -72,8 +72,9 @@ columns of a stat block are read as lines in column order, so the label and its 
   without a title (text before the first title, or a title 1.2 could not read) is named "Page N".
 - Not saved, error alert: no sections, a scan (`noTextLayer`), a broken font encoding (`garbledEncoding`).
   Saved, with the alert saying the text may be incomplete or in the wrong order: `lostText`, `brokenFlow`.
-- Test fixtures: the two `.gmz` adventures in `Resources/RPGResourcesDebug/Resources/AbenteuerPDFextractor` are
-  tracked with Git LFS and are for the adventure tests only (not copied to `TestPdfs`).
+- Test fixtures: the `.gmz` adventures in `Tests/PdfExtractionTests/Fixtures/AbenteuerPDFextractor` are
+  tracked with Git LFS and are for the adventure tests only (not copied to `TestPdfs`). They are resources of the
+  `PdfExtractionTests` target, see "Test target" below.
 
 ### 1.1 What the reader does
 
@@ -303,7 +304,7 @@ Faults the set shows (open):
 
 ### 1.4b Hand-made adventures as reference
 
-The `.gmz` fixtures in `Resources/RPGResourcesDebug/Resources/AbenteuerPDFextractor` (Git LFS) are exports of the app: the
+The `.gmz` fixtures in `Tests/PdfExtractionTests/Fixtures/AbenteuerPDFextractor` (Git LFS) are exports of the app: the
 PDF plus the Adventures somebody made from it by hand. `AdventureGmzFixture` (tests) reads the frame (module header,
 items; PDFs are the files of module token 11, Adventures the items of token 4) and `AdventureReferenceCheck` asks whether
 the first and the last 60 letters of each hand-made entry with running text (150 letters or more, links and markdown
@@ -349,3 +350,22 @@ nächstes Mal!"). A line of words there (3 words, 12 characters) is text now; pa
 ("EINLETTUNG"), which is why the position check is part of the rule.
 
 Left out on purpose: the repeated web address of the footer, page numbers and running headers.
+
+## Test target
+
+The tests that read the real PDF fixtures take minutes (Vision on every page), so they are a test target of their own,
+`PdfExtractionTests` (2026-12-08), and not in the `MasterRPG` / `MasterRPGAndSnapshot` plans that CI runs. Run them with
+the `MasterPdfExtraction` plan (also part of `MasterAll`):
+
+```bash
+xcodebuild test -workspace MasterRPG.xcworkspace -scheme MasterRPG -testPlan MasterPdfExtraction -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
+- `Fixtures/`: `AbenteuerPDFextractor` and `TablePDFExtractor` (Git LFS), resources of the test bundle, not of
+  RPGResourcesDebug. `PdfExtractionFixtures.swift` finds them (`ResourcesDebug.adventurePdfFixtureUrl`,
+  `adventurePdfTruthUrl`, `tablePdfFixtureUrl`, an extension in the test target).
+- `AdventurePdf/`: page truth, completeness, text kinds, pictures, hand-made references, evaluation set, titles, maps
+  and stat blocks of the fixtures. `TablePdf/`: the Dungeonslayers 4 dice tables and lists.
+- `Import/PdfImportRunTests`: the whole runs from the PDF item to the saved items (rule book, Drachenfeste, Sturmrufer).
+- The fast tests of the readers (synthetic pages and words) stay in GeneratorRPGTests, the import models in
+  AdventureRPGTests, CharacterRPGTests and MapRPGTests, so CI still checks the logic.

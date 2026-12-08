@@ -4,6 +4,7 @@
 
 import Foundation
 import PDFKit
+import RPGResourcesDebug
 import Testing
 
 @testable import GeneratorRPG
@@ -110,7 +111,9 @@ struct AdventureEvaluationTests {
         case .adventureFixture:
             document = try AdventureImageTextFixtureTests.document(named: truth.name)
         case .testPdf:
-            let url = try #require(PdfTagFixture.bundledPdfUrl(named: truth.name))
+            // The bundle can store "Schüssel" decomposed.
+            let wanted = truth.name.precomposedStringWithCanonicalMapping
+            let url = try #require(ResourcesDebug.testPdfUrls.first { $0.lastPathComponent.precomposedStringWithCanonicalMapping == wanted })
             document = try #require(PDFDocument(url: url))
         }
         let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)

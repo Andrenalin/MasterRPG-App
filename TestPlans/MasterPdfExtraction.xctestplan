@@ -1,0 +1,104 @@
+{
+  "configurations": [
+    {
+      "id": "DC132396-A76B-4FDE-B39D-108FDBE397B0",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": {
+      "targets": [
+        {
+          "name": "AdventureRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8E79C4A12E6AEE0400893928"
+        },
+        {
+          "name": "AudioRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "593D0D2B2E31F2D000410232"
+        },
+        {
+          "name": "CharacterRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EA5A7D22E6A8EDB00E70E9C"
+        },
+        {
+          "name": "CoreRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8E3620AC2E1A80FF00E5C99A"
+        },
+        {
+          "name": "DiceRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EB640052E47471400799690"
+        },
+        {
+          "name": "GameRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "59CE1E9B2E84F011009C6CB5"
+        },
+        {
+          "name": "GeneratorRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "599DCACF2E8E30C00056E46C"
+        },
+        {
+          "name": "MapRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8E79C4812E6AEDD500893928"
+        },
+        {
+          "name": "PdfRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EEF8E042E3639E200393DAD"
+        },
+        {
+          "name": "PhotoRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8E3620DA2E1A9EAF00E5C99A"
+        },
+        {
+          "name": "RolePlayGameKit",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8ED3AB982E2B45AE00FF3AE8"
+        },
+        {
+          "name": "SpaceRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8E983DA52E27D057002B25C2"
+        },
+        {
+          "name": "RuleRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "59F400012FA0000000000001"
+        },
+        {
+          "name": "TableRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EA804502E62EBC60009479F"
+        },
+        {
+          "name": "WeatherRPG",
+          "containerPath": "container:MasterRPG.xcodeproj",
+          "identifier": "8EF512862E5E03C200B4CE44"
+        }
+      ]
+    },
+    "language": "en",
+    "region": "US",
+    "testExecutionOrdering": "random",
+    "testTimeoutsEnabled": true
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:MasterRPG.xcodeproj",
+        "identifier": "5A7E00012FB0000000000001",
+        "name": "PdfExtractionTests"
+      }
+    }
+  ],
+  "version": 1
+}

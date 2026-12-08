@@ -7,7 +7,7 @@ import Foundation
 import Testing
 
 /// A finished roll on "Beutetabelle M" of
-/// `RPGResourcesDebug/Resources/TablePDFExtractor/TablesRefrences.gmz` with the readable outcome
+/// `Tests/PdfExtractionTests/Fixtures/TablePDFExtractor/TablesRefrences.gmz` with the readable outcome
 /// it should give: a name, and the content as groups, each a name and a content.
 ///
 /// The nodes are what `TableGenerationModel.readableOutcomeNodes` hands the writer for that roll:
