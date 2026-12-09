@@ -209,6 +209,29 @@ struct EditToolBarViewModifierToggleTablePreviewButtonView: View {
     let editorModel: MapEditorSession
 
     @Environment(MapRootModel.self) private var root
+#if os(visionOS)
+    @Environment(ScenesManager.self) private var scenesManager
+
+    var body: some View {
+        // The preview is a window of its own here, so the editor stays editable next to it.
+        let isOpen = scenesManager.getSceneState(for: .mapTablePreview).isPresentedInGameMenu
+        Button {
+            mapEditController.toggleTablePreviewWindow(
+                editorModel: editorModel,
+                preview: root.tablePreview,
+                scenesManager: scenesManager
+            )
+        } label: {
+            Image(systemName: "view.3d")
+                .symbolVariant(isOpen ? .fill : .none)
+                .accessibilityLabel(
+                    isOpen
+                        ? Text("Close 3D Preview", bundle: .module)
+                        : Text("Show 3D Preview", bundle: .module)
+                )
+        }
+    }
+#else
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
@@ -229,6 +252,7 @@ struct EditToolBarViewModifierToggleTablePreviewButtonView: View {
             }
         }
     }
+#endif
 }
 
 #if os(iOS)

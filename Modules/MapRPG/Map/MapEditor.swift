@@ -196,6 +196,12 @@ struct MapEditor: View {
         )
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
+#if os(visionOS)
+        // The 3D preview window sees the map the way the editor's display mode shows it.
+        .onChange(of: session.displayMode) { _, displayMode in
+            root.tablePreview.update(displayMode: displayMode)
+        }
+#endif
     }
 }
 
@@ -270,6 +276,10 @@ private extension MapEditor {
         }
         session.disappear()
         session.installActionRouter(nil)
+#if os(visionOS)
+        // The preview window closes itself once there is no snapshot left to show.
+        root.tablePreview.clear()
+#endif
     }
 
     func installActionRouter() {

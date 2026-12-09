@@ -922,6 +922,22 @@
         }
       }
     },
+    "Close 3D Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Vorschau schließen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปิดตัวอย่าง 3 มิติ"
+          }
+        }
+      }
+    },
     "Color Picker not available" : {
       "localizations" : {
         "de" : {

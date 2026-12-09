@@ -187,6 +187,10 @@ public final class MapRootModel {
     /// How the map editor shows its 3D preview. Set once at startup by the app (GameRPG owns the
     /// table); `nil` where there is no 3D preview, which hides the editor's 2D/3D button.
     @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
+#if os(visionOS)
+    /// The map the editor's 3D preview window shows (visionOS), handed over by the editor.
+    public let tablePreview = MapTablePreviewModel()
+#endif
 
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel
