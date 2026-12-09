@@ -25,6 +25,23 @@ struct VolumeSlider: View {
             volume = scale.volume(for: scale.snapped(newPosition))
         }
         Group {
+            #if os(visionOS)
+            // visionOS restricts a slider with ticks to the tick values, so the single default
+            // tick would pin the thumb to the middle. `scale.snapped` still pulls drags onto it.
+            if let minIcon, let maxIcon {
+                Slider(value: position, in: 0...1) {
+                    Text("Volume", bundle: .module)
+                } minimumValueLabel: {
+                    Image(systemName: minIcon)
+                } maximumValueLabel: {
+                    Image(systemName: maxIcon)
+                }
+            } else {
+                Slider(value: position, in: 0...1) {
+                    Text("Volume", bundle: .module)
+                }
+            }
+            #else
             if let minIcon, let maxIcon {
                 Slider(value: position, in: 0...1) {
                     Text("Volume", bundle: .module)
@@ -42,6 +59,7 @@ struct VolumeSlider: View {
                     SliderTick(VolumeSliderScale.defaultPosition)
                 }
             }
+            #endif
         }
         // The "Volume" label is for VoiceOver only; the slider never shows it.
         .labelsHidden()
