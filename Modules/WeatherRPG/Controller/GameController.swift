@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import Foundation
 import Observation
@@ -60,7 +61,7 @@ final class WeatherGameModel {
 
 public protocol WeatherGameControllable: Sendable {
     /// Stable wire version of the complete Weather package: the Weather's sky and storm settings
-    /// plus its linked Photo asset.
+    /// plus its linked Photo and Audio assets.
     func weatherVersion(for itemId: UUID) async -> Int
     func shareWeather(id: UUID) async -> NetworkCodableDataType
     /// `@concurrent`, like `createGameData`. See CODE_AUDIT_18 §7.1.
@@ -106,14 +107,29 @@ extension GameController: GameControllable {
 
 extension GameController: WeatherGameControllable {
     /// The version players compare their cached copy with: the Weather's own settings plus the
-    /// linked Photo's version, so editing a Weather during a game reaches the players on the next
-    /// show. See CODE_AUDIT §5.7.
+    /// linked Photo's and sounds' versions, so editing a Weather during a game reaches the players
+    /// on the next show. See CODE_AUDIT §5.7.
     func weatherVersion(for itemId: UUID) async -> Int {
         // `gameItem(for:)` is itself `@MainActor` — `await` alone hops there, no
         // `MainActor.run` wrapper needed.
         let weather = await gameItem(for: itemId)
         let photoVersion = await linkedPhotoVersion(of: weather)
-        return await weather.contentVersion(photoVersion: photoVersion)
+        let ambientAudioVersion = await linkedAudioVersion(await weather.ambientAudioId)
+        let lightningAudioVersion = await linkedAudioVersion(await weather.lightningAudioId)
+        return await weather.contentVersion(
+            photoVersion: photoVersion,
+            ambientAudioVersion: ambientAudioVersion,
+            lightningAudioVersion: lightningAudioVersion
+        )
+    }
+
+    /// The linked Audio's version, `nil` without a sound or for an Audio that is gone.
+    private func linkedAudioVersion(_ audioId: UUID?) async -> Int? {
+        guard let audioId,
+              await exportController.audioRoot.itemControllable.item(for: audioId) != nil else {
+            return nil
+        }
+        return await exportController.audioRoot.gameControllable.networkVersion(for: audioId)
     }
 
     private func linkedPhotoVersion(of weather: WeatherModel) async -> Int {

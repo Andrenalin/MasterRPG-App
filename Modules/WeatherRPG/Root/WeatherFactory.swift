@@ -1,12 +1,13 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import PhotoRPG
 import SwiftUI
 
 public enum WeatherFactory {
-    @MainActor public static func root(tagController: TagController, photoRoot: PhotoRootModel) -> WeatherRootModel {
-        WeatherRootModel(tagController: tagController, photoRoot: photoRoot)
+    @MainActor public static func root(tagController: TagController, photoRoot: PhotoRootModel, audioRoot: AudioRootModel) -> WeatherRootModel {
+        WeatherRootModel(tagController: tagController, photoRoot: photoRoot, audioRoot: audioRoot)
     }
 
     @MainActor public static func rootView() -> some View {

@@ -41,6 +41,14 @@ public extension ViewController {
         let model = root.itemController.itemOrEmpty(for: itemId)
         return ViewerRootView(model: model, configuration: configuration, dismissAction: dismissAction)
     }
+
+    /// A drop area for one Audio, for an editor of another module (such as a weather's sounds):
+    /// `model` holds the chosen Audio.
+    @MainActor func dropSelectionView(root: AudioRootModel, model: ItemSelectionModel) -> some View {
+        DropChooseView(selectionModel: model)
+            .environment(model)
+            .environment(root)
+    }
 }
 
 // MARK: - Others

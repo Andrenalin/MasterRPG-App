@@ -18,7 +18,7 @@ struct ViewerRootView: View {
 
     var body: some View {
         VStack {
-            WeatherViewerContainer(model: model, useGame: configuration.isGame, isAnimating: $isAnimating) {
+            WeatherViewerContainer(model: model, useGame: configuration.isGame, isAnimating: $isAnimating, playsSound: true) {
                 $0.id(model.id)
             }
         }

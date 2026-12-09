@@ -33,7 +33,15 @@ extension EditController {
     @MainActor func add(photoId: UUID?, itemId: UUID, forceSave: Bool) {
         saveField(itemId: itemId, \.photoId, to: photoId, message: String(localized: "Change Photo", bundle: .module), forceSave: forceSave)
     }
-    
+
+    @MainActor func add(ambientAudioId: UUID?, itemId: UUID, forceSave: Bool) {
+        saveField(itemId: itemId, \.ambientAudioId, to: ambientAudioId, message: String(localized: "Change Ambient Sound", bundle: .module), forceSave: forceSave)
+    }
+
+    @MainActor func add(lightningAudioId: UUID?, itemId: UUID, forceSave: Bool) {
+        saveField(itemId: itemId, \.lightningAudioId, to: lightningAudioId, message: String(localized: "Change Lightning Sound", bundle: .module), forceSave: forceSave)
+    }
+
     @MainActor func reset(rainDirection: Bool, itemId: UUID, forceSave: Bool) {
         reset(
             \.rainDirection, value: rainDirection, itemId: itemId, forceSave: forceSave,

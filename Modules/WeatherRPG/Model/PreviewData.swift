@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import Foundation
 import PhotoRPG
@@ -9,22 +10,24 @@ public extension WeatherRootModel {
     static var preview: WeatherRootModel { previewFixture() }
 
     @MainActor
-    private static func makeWiredRoot(photoRoot: PhotoRootModel) -> WeatherRootModel {
-        let root = WeatherRootModel(tagController: .preview, photoRoot: photoRoot)
+    private static func makeWiredRoot(photoRoot: PhotoRootModel, audioRoot: AudioRootModel) -> WeatherRootModel {
+        let root = WeatherRootModel(tagController: .preview, photoRoot: photoRoot, audioRoot: audioRoot)
         let rootManager = RootManager.preview(fake: ItemRootController.fake)
         root.setUp(context: nil, rootManager: rootManager, adventureRootControllable: root, linkRegisterController: LinkRegisterController(root: rootManager))
-        let rootManagerReal = RootManager(adventureRoot: root, audioRoot: root, characterRoot: root, diceRoot: root, generatorRoot: root, mapRoot: root, pdfRoot: root, photoRoot: root.photoRoot, spaceRoot: root, tableRoot: root, weatherRoot: root)
+        let rootManagerReal = RootManager(adventureRoot: root, audioRoot: root.audioRoot, characterRoot: root, diceRoot: root, generatorRoot: root, mapRoot: root, pdfRoot: root, photoRoot: root.photoRoot, spaceRoot: root, tableRoot: root, weatherRoot: root)
         root.setUp(context: nil, rootManager: rootManagerReal, adventureRootControllable: root, linkRegisterController: LinkRegisterController(root: rootManagerReal))
         root.photoRoot.setUp(context: nil, rootManager: rootManagerReal, adventureRootControllable: root, linkRegisterController: LinkRegisterController(root: rootManagerReal))
+        root.audioRoot.setUp(context: nil, rootManager: rootManagerReal, adventureRootControllable: root, linkRegisterController: LinkRegisterController(root: rootManagerReal))
         return root
     }
 
     @MainActor
     internal static func previewFixture(
         models: [WeatherModel] = WeatherModel.previewFixtures,
-        photoRoot: PhotoRootModel = .preview
+        photoRoot: PhotoRootModel = .preview,
+        audioRoot: AudioRootModel = .preview
     ) -> WeatherRootModel {
-        let root = makeWiredRoot(photoRoot: photoRoot)
+        let root = makeWiredRoot(photoRoot: photoRoot, audioRoot: audioRoot)
         for model in models {
             root.itemController.replace(model: model, isInsert: true)
         }
@@ -34,8 +37,8 @@ public extension WeatherRootModel {
 
 #if DEBUG
     @MainActor
-    static func testRoot(photoRoot: PhotoRootModel) -> WeatherRootModel {
-        makeWiredRoot(photoRoot: photoRoot)
+    static func testRoot(photoRoot: PhotoRootModel, audioRoot: AudioRootModel = .testRoot()) -> WeatherRootModel {
+        makeWiredRoot(photoRoot: photoRoot, audioRoot: audioRoot)
     }
 #endif
 }

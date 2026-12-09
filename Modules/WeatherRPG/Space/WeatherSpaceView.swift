@@ -84,15 +84,22 @@ private struct WeatherSpaceContent: View {
                 .onChange(of: root.receivedLightning) { _, received in
                     guard let strike = received?.strike, strike.weatherId == model.id else { return }
                     incomingBolt = strike.bolt
+                    // The game master heard it at the tap; a player hears it with the strike.
+                    if isGamePlayer {
+                        root.playLightningSound(of: model)
+                    }
                 }
+                .weatherAmbientSound(root: root, audioId: model.ambientAudioId)
         } else {
             // Without a photo there is nothing to convert: the weather as the 2D viewer shows it.
-            WeatherViewerContainer(model: model, useGame: true, isAnimating: .constant(true))
+            WeatherViewerContainer(model: model, useGame: true, isAnimating: .constant(true), playsSound: true)
         }
     }
 
-    /// Shares a strike a tap started with the players. A player's tap is turned off.
+    /// Plays the lightning sound of a strike a tap started and shares the strike with the
+    /// players. A player's tap is turned off.
     private func shareLightning(_ bolt: LightningBoltSpec) {
+        root.playLightningSound(of: model)
         guard let networkActions else { return }
         let strike = WeatherLightningStrike(weatherId: model.id, bolt: bolt)
         networkActions.game(strike.networkData, .generic, nil)

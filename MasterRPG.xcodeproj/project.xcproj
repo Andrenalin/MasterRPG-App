@@ -289,6 +289,7 @@
             "AdventureRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "WeatherRPG/frameworks",
           ],
         }, {
           "path": "<PRODUCTS>/PdfRPG.framework",
@@ -2573,6 +2574,7 @@
       "product-type": "framework",
       "dependencies": [
         "RPGResources",
+        "AudioRPG",
         "PhotoRPG",
         "CoreRPG",
       ],

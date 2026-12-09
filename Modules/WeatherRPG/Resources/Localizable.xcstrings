@@ -141,6 +141,22 @@
         }
       }
     },
+    "Ambient Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebungsgeräusch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เสียงบรรยากาศ"
+          }
+        }
+      }
+    },
     "Angle" : {
       "localizations" : {
         "de" : {
@@ -171,6 +187,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แอนิเมต"
+          }
+        }
+      }
+    },
+    "Change Ambient Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändere Umgebungsgeräusch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเสียงบรรยากาศ"
           }
         }
       }
@@ -235,6 +267,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยนจำนวนสายฟ้าสูงสุด"
+          }
+        }
+      }
+    },
+    "Change Lightning Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändere Blitzgeräusch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเสียงฟ้าผ่า"
           }
         }
       }
@@ -588,6 +636,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "จำนวนฟ้าผ่าสูงสุด"
+          }
+        }
+      }
+    },
+    "Lightning Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blitzgeräusch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เสียงฟ้าผ่า"
           }
         }
       }

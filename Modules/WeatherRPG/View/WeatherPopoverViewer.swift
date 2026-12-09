@@ -13,7 +13,7 @@ struct WeatherPopoverViewer: View {
     @State private var isAnimating = false
 
     var body: some View {
-        WeatherViewerContainer(model: model, useGame: true, isAnimating: $isAnimating) {
+        WeatherViewerContainer(model: model, useGame: true, isAnimating: $isAnimating, playsSound: true) {
             $0.id(model.id)
         }
         .clipped()

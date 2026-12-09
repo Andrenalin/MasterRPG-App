@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import Foundation
 import PhotoRPG
@@ -8,6 +9,7 @@ import os.log
 
 struct LinkController: Sendable {
     let photoRoot: PhotoRootModel
+    let audioRoot: AudioRootModel
     let itemController: ItemController
     let gameController: GameController
 
@@ -45,17 +47,30 @@ extension LinkController: LinkControllable {
                     replacedItem.photoId = nil
                 }
             }
+            if let audioId = replacedItem.ambientAudioId, !audioRoot.linkControllable.validateLink(itemId: audioId) {
+                Logger.linkController.warning("Weather: \(replacedItem.name, privacy: .private) --> Ambient Audio \(audioId, privacy: .public) is gone. Reset AmbientAudioId, no recovery possible.")
+                replacedItem.ambientAudioId = nil
+            }
+            if let audioId = replacedItem.lightningAudioId, !audioRoot.linkControllable.validateLink(itemId: audioId) {
+                Logger.linkController.warning("Weather: \(replacedItem.name, privacy: .private) --> Lightning Audio \(audioId, privacy: .public) is gone. Reset LightningAudioId, no recovery possible.")
+                replacedItem.lightningAudioId = nil
+            }
             return replacedItem
         }
     }
 }
 
 extension LinkController {
+    /// The weather's links to `module`: its photo, or its ambient and lightning sounds.
     @MainActor func collectLinks(of module: NetworkModules, from itemId: UUID) -> [UUID] {
         guard let item = itemController.itemSync(for: itemId) else { return [] }
-        if let id = item.photoId {
-            return [id]
+        switch module {
+        case .photo:
+            return [item.photoId].compactMap { $0 }
+        case .audio:
+            return Array(Set([item.ambientAudioId, item.lightningAudioId].compactMap { $0 }))
+        default:
+            return []
         }
-        return []
     }
 }

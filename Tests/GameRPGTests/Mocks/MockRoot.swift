@@ -39,7 +39,7 @@ struct MockRoot {
         let pdfRoot = await PdfRootModel.testRoot()
         let photoRoot = await PhotoRootModel.testRoot()
         let spaceRoot = await SpaceRootModel.testRoot()
-        let weatherRoot = await WeatherRootModel.testRoot(photoRoot: photoRoot)
+        let weatherRoot = await WeatherRootModel.testRoot(photoRoot: photoRoot, audioRoot: audioRoot)
         let tableRoot = await TableRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot)
         let characterRoot = await CharacterRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot)
         let mapRoot = await MapRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)

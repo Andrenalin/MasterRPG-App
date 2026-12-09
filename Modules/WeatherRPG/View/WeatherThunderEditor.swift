@@ -19,6 +19,7 @@ struct WeatherThunderEditor: View {
 
     var body: some View {
         Section {
+            WeatherLightningSoundEditor(model: model)
             WeatherLightningFrequencyEditor(model: model, editModel: lightningFrequency)
             WeatherLightningMaxBoltsEditor(model: model, editModel: lightningMaxBolts)
             WeatherLightningForkEditor(model: model, editModel: lightningForkProbability)
@@ -63,6 +64,20 @@ struct WeatherThunderEditor: View {
         let editController = root.editController
         lightningForkProbability.reset(valueId: model.id, value: model.lightningForkProbability) { itemId, value in
             editController.reset(lightningForkProbability: value, itemId: itemId, forceSave: true)
+        }
+    }
+}
+
+/// The lightning sound: an Audio that plays once for each strike a tap starts.
+private struct WeatherLightningSoundEditor: View {
+    let model: WeatherModel
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Lightning Sound", bundle: .module)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            WeatherSoundDropArea(model: model, sound: .lightning)
         }
     }
 }

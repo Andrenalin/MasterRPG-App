@@ -28,6 +28,9 @@ import SwiftUI
         self.itemController = itemController
         let audioController = AudioController(itemController: itemController, model: audioPlayerModel)
         self.audioController = audioController
+        self.itemSoundController = ItemSoundController { [itemController] itemId in
+            await itemController.soundData(for: itemId)
+        }
         let sheetController = SheetController(itemController: itemController)
         self.sheetController = sheetController
         let exportController = ExportController(itemController: itemController)
@@ -134,6 +137,8 @@ import SwiftUI
     public let audioPlayerModel: AudioPlayerModel
 
     @ObservationIgnored let audioController: AudioController
+    /// Plays item sounds outside the playlist, such as a weather's ambient and lightning sounds.
+    @ObservationIgnored let itemSoundController: ItemSoundController
     @ObservationIgnored let itemController: ItemController
     @ObservationIgnored let editController: EditController
     @ObservationIgnored let exportController: ExportController

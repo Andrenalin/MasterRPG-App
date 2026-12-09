@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import CoreData
 import Foundation
@@ -8,7 +9,7 @@ import SwiftUI
 
 @MainActor @Observable
 public final class WeatherRootModel {
-    @MainActor init(tagController: TagController, photoRoot: PhotoRootModel) {
+    @MainActor init(tagController: TagController, photoRoot: PhotoRootModel, audioRoot: AudioRootModel) {
         let config = ModuleConfiguration()
         self.config = config
 
@@ -25,16 +26,17 @@ public final class WeatherRootModel {
         self.listDisplayModel = listDisplayModel
 
         self.photoRoot = photoRoot
+        self.audioRoot = audioRoot
 
         let itemController = ItemController(config: config)
         self.itemController = itemController
         let sheetController = SheetController(itemController: itemController)
         self.sheetController = sheetController
-        let exportController = ExportController(photoRoot: photoRoot, itemController: itemController)
+        let exportController = ExportController(photoRoot: photoRoot, audioRoot: audioRoot, itemController: itemController)
         self.exportController = exportController
         let gameController = GameController(itemController: itemController, exportController: exportController)
         self.gameController = gameController
-        let linkController = LinkController(photoRoot: photoRoot, itemController: itemController, gameController: gameController)
+        let linkController = LinkController(photoRoot: photoRoot, audioRoot: audioRoot, itemController: itemController, gameController: gameController)
         self.linkController = linkController
         let editController = EditController(itemController: itemController, tagController: tagController)
         self.editController = editController
@@ -125,6 +127,8 @@ public final class WeatherRootModel {
     let listDisplayModel: ListDisplayModel
 
     let photoRoot: PhotoRootModel
+    /// Plays the weather's ambient and lightning sounds and provides their drop areas.
+    let audioRoot: AudioRootModel
 
     let itemController: ItemController
     let sheetController: SheetController

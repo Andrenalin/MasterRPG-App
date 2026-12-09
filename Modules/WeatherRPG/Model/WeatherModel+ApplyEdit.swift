@@ -4,7 +4,7 @@ import CoreRPG
 import Foundation
 
 extension WeatherModel {
-    /// The editor window's forced save during a game: the weather settings and photo it changed
+    /// The editor window's forced save during a game: the weather settings, photo and sounds it changed
     /// reach the library too. See `ItemDataAccessible.applyEdit(from:to:)`.
     public func applyModuleEdit(from base: WeatherModel, to edited: WeatherModel) {
         if base.weatherUpdate_.wrappedValue != edited.weatherUpdate_.wrappedValue { weatherUpdate_ = edited.weatherUpdate_ }
@@ -17,5 +17,7 @@ extension WeatherModel {
         if base.lightningMaxBolts != edited.lightningMaxBolts { lightningMaxBolts = edited.lightningMaxBolts }
         if base.lightningForkProbability != edited.lightningForkProbability { lightningForkProbability = edited.lightningForkProbability }
         if base.photoId != edited.photoId { photoId = edited.photoId }
+        if base.ambientAudioId != edited.ambientAudioId { ambientAudioId = edited.ambientAudioId }
+        if base.lightningAudioId != edited.lightningAudioId { lightningAudioId = edited.lightningAudioId }
     }
 }

@@ -9,6 +9,12 @@ extension WeatherModel {
             ReviewCustomProperty(displayName: String(localized: "Photo", bundle: .module)) {
                 ReviewPropertyValue(photoId: ($0 as? WeatherModel)?.photoId)
             },
+            ReviewCustomProperty(displayName: String(localized: "Ambient Sound", bundle: .module)) {
+                .link((($0 as? WeatherModel)?.ambientAudioId).map { ItemRowModel(itemId: $0, typeId: .audio) })
+            },
+            ReviewCustomProperty(displayName: String(localized: "Lightning Sound", bundle: .module)) {
+                .link((($0 as? WeatherModel)?.lightningAudioId).map { ItemRowModel(itemId: $0, typeId: .audio) })
+            },
             ReviewCustomProperty(displayName: String(localized: "Time", bundle: .module)) {
                 ReviewPropertyValue(($0 as? WeatherModel)?.time ?? 0)
             },
