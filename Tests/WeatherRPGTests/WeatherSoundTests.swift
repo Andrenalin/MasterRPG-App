@@ -125,6 +125,46 @@ struct WeatherSoundTests {
         #expect(after.lightningAudioId == audioId)
     }
 
+    @Test("Editing a sound registers the Audio link with the weather as source; validating a gone Audio removes it")
+    func linkRegisterFollowsSounds() async throws {
+        let root = WeatherRootModel.testRoot(photoRoot: PhotoRootModel.testRoot())
+        let register = root.itemControllable.linkRegisterController
+        let audioId = await root.audioRoot.itemController.addNew(type: .item)
+        let weatherId = await root.itemController.addNew(type: .scenario)
+        root.editController.add(ambientAudioId: audioId, itemId: weatherId, forceSave: false)
+
+        let destination = ItemRowModel(itemId: audioId, typeId: .audio)
+        #expect(register.isUsed(link: destination))
+        #expect(register.model.items[audioId, default: []].map(\.source) == [ItemRowModel(itemId: weatherId, typeId: .weather)])
+
+        root.audioRoot.itemController.itemDataModel.items.removeAll { $0 == audioId }
+        root.audioRoot.itemController.itemDataModel.itemData[audioId] = nil
+        root.linkController.validateLinks(on: weatherId)
+
+        #expect(try #require(root.itemController.itemSync(for: weatherId)).ambientAudioId == nil)
+        #expect(!register.isUsed(link: destination))
+    }
+
+    @Test("Deleting an Audio that is both sounds repairs the weather through the link register")
+    func deletedAudioRepairsWeather() async throws {
+        let root = WeatherRootModel.testRoot(photoRoot: PhotoRootModel.testRoot())
+        let register = root.itemControllable.linkRegisterController
+        let audioId = await root.audioRoot.itemController.addNew(type: .item)
+        let weatherId = await root.itemController.addNew(type: .scenario)
+        root.editController.add(ambientAudioId: audioId, itemId: weatherId, forceSave: false)
+        root.editController.add(lightningAudioId: audioId, itemId: weatherId, forceSave: false)
+        #expect(register.isUsed(link: ItemRowModel(itemId: audioId, typeId: .audio)))
+
+        root.audioRoot.itemController.itemDataModel.items.removeAll { $0 == audioId }
+        root.audioRoot.itemController.itemDataModel.itemData[audioId] = nil
+        register.repairLinks(for: [ItemRowModel(itemId: audioId, typeId: .audio)])
+
+        let after = try #require(root.itemController.itemSync(for: weatherId))
+        #expect(after.ambientAudioId == nil)
+        #expect(after.lightningAudioId == nil)
+        #expect(register.model.items[audioId, default: []].isEmpty)
+    }
+
     @Test("Exporting a weather takes its sounds along")
     func exportIncludesSounds() async throws {
         let root = WeatherRootModel.testRoot(photoRoot: PhotoRootModel.testRoot())
