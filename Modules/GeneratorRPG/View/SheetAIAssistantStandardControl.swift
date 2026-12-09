@@ -26,6 +26,12 @@ struct SheetAIAssistantStandardControl: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Whether the change is exactly one newline appended at the end, which is what pressing
+    /// Return on the keyboard produces. Pasted text and edits in the middle do not match.
+    static func isReturnKeyPress(from oldValue: String, to newValue: String) -> Bool {
+        newValue.count == oldValue.count + 1 && newValue == oldValue + "\n"
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             Button {
@@ -53,7 +59,14 @@ struct SheetAIAssistantStandardControl: View {
                 .textFieldStyle(.plain)
                 .focused($isTextFieldFocused)
                 .onSubmit(submitAction)
-#if os(iOS)
+#if os(iOS) || os(visionOS)
+                // A vertical-axis field inserts a newline for Return instead of calling
+                // `onSubmit`, so a Return typed at the end is turned back into a submit.
+                .onChange(of: messageText) { oldValue, newValue in
+                    guard Self.isReturnKeyPress(from: oldValue, to: newValue) else { return }
+                    messageText = oldValue
+                    submitAction()
+                }
                 .submitLabel(.send)
 #endif
                 .disabled(!generatorController.availability || generatorController.model.isLoading)
