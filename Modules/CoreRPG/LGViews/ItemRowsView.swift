@@ -9,6 +9,8 @@ struct ItemRowsView: View {
     let listModel: FolderListModel
     let menuController: ContextMenuMultiController
     var focusedRowId: FocusState<UUID?>.Binding
+    /// Deletes the row with this id: swipe to delete on iOS and visionOS 27, see `listRowSwipeDelete`.
+    let deleteRow: (UUID) -> Void
 
     var body: some View {
         if listModel.list.isEmpty && parentModel != nil {
@@ -36,6 +38,12 @@ struct ItemRowsView: View {
                 }
             }
             .id(item.id)
+            .listRowSwipeDelete(
+                isEnabled: !listController.listDisplayModel.isSelectionMode,
+                removesFromParent: parentModel != nil
+            ) {
+                deleteRow(item.id)
+            }
         }
     }
 
@@ -49,6 +57,47 @@ struct ItemRowsView: View {
         return CGFloat(valueFor(iOS: value, macOS: 4, tvOS: value, visionOS: value))
     }
 }
+
+private extension View {
+    /// Swipe to delete a row of the module list. The rows sit in a `LazyVStack`, not in a `List`:
+    /// iOS and visionOS 27 swipe them once the scroll view is a `swipeActionsContainer()`
+    /// (see `ListView`); before 27 the action has no effect. Other platforms have no swipe.
+    /// In a folder's or collection's list the row is removed from it, not deleted.
+    func listRowSwipeDelete(isEnabled: Bool, removesFromParent: Bool, action: @escaping () -> Void) -> some View {
+#if os(iOS) || os(visionOS)
+        modifier(ListRowSwipeDeleteModifier(isEnabled: isEnabled, removesFromParent: removesFromParent, action: action))
+#else
+        self
+#endif
+    }
+}
+
+#if os(iOS) || os(visionOS)
+private struct ListRowSwipeDeleteModifier: ViewModifier {
+    let isEnabled: Bool
+    let removesFromParent: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.swipeActions {
+            // Not in selection mode: the checked rows are deleted by the menu there.
+            if isEnabled {
+                Button(role: .destructive, action: action) {
+                    Label {
+                        if removesFromParent {
+                            Text("Remove", bundle: .module)
+                        } else {
+                            Text("Delete", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: removesFromParent ? "minus.circle" : "trash")
+                    }
+                }
+            }
+        }
+    }
+}
+#endif
 
 private struct DropHereView: View {
     @Environment(\.appTheme) private var theme
@@ -90,6 +139,7 @@ private struct DropHereView: View {
             itemController: fixture.itemController,
             listModel: fixture.folderListController.listModel
         ),
-        focusedRowId: $focusedRowId
+        focusedRowId: $focusedRowId,
+        deleteRow: { _ in }
     )
 }
