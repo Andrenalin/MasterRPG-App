@@ -22,10 +22,11 @@ extension LinkController: LinkControllable {
             // inline row (`SheetController`), which rolls and shares.
             return text
         } else {
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
-            let editLine = editAction?(ItemRowModel(itemId: itemId, entryId: entryId, typeId: itemController.config.module)) ?? false
-            let removeAction = editLine ? "\(specialLink(linkType: .remove, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
-            let result = "\(showAction)\(removeAction)"
+            // The link opens its inline row at once, and closes it with the next tap, like an
+            // audio's: the toggler runs on every tap, so there is no Show to tap.
+            let item = itemController.itemOrEmpty(for: itemId)
+            let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
+            let result = " \(item.description)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

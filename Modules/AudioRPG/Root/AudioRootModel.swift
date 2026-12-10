@@ -37,7 +37,7 @@ import SwiftUI
         self.exportController = exportController
         let gameController = GameController(itemController: itemController, audioController: audioController, exportController: exportController)
         self.gameController = gameController
-        let linkController = LinkController(itemController: itemController, audioController: audioController, gameController: gameController)
+        let linkController = LinkController(itemController: itemController)
         self.linkController = linkController
         let editController = EditController(itemController: itemController, tagController: tagController)
         self.editController = editController

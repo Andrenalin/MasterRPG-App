@@ -3,6 +3,7 @@
 import CoreRPG
 import Foundation
 import RPGResourcesDebug
+import Synchronization
 import Testing
 
 @testable import DiceRPG
@@ -20,9 +21,9 @@ struct LinkControllerTests {
         
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
-        // Nothing to offer without a toggler or an edit action: roll and share are no link actions.
+        // Roll and share are no link actions: the expanded link is the description alone.
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: nil, toggler: nil, editAction: nil)
-        #expect(result == "\(text)➡️⬅️")
+        #expect(result == "\(text)➡️ \(firstItem.description)⬅️")
         #expect(!result.contains("[Roll]"))
 
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: result, shareResult: nil, toggler: nil, editAction: nil)
@@ -49,20 +50,26 @@ struct LinkControllerTests {
         #expect(shared == staleRoll)
     }
     
-    @Test func toggleWithToggler() async throws {
+    /// The link opens its inline row at once and closes it with the next tap: the toggler runs on
+    /// every tap, and there is no Show action to tap.
+    @Test func everyTapTogglesTheInlineRow() async throws {
         let root = try await MockRoot.importTestData()
-        
+
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
-                
+        let calls = Mutex(0)
+        let counting: (UUID, NetworkModules) async -> Void = { _, _ in calls.withLock { $0 += 1 } }
+
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
-        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        let expectedText = "\(text)➡️[Show](RPG://DICE/600/\(Self.diceId)/show)⬅️"
-        #expect(result == expectedText)
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.show.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.show.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        #expect(result == expectedText)
+        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: counting, editAction: nil)
+        #expect(result == "\(text)➡️ \(firstItem.description)⬅️")
+        #expect(!result.contains("[Show]"))
+        #expect(await awaitCondition { calls.withLock { $0 } == 1 })
+
+        result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: result, shareResult: shareResult, toggler: counting, editAction: nil)
+        #expect(result == text)
+        #expect(await awaitCondition { calls.withLock { $0 } == 2 })
     }
 
     @Test func toggleWithTogglerAndEditAction() async throws {
@@ -74,7 +81,8 @@ struct LinkControllerTests {
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
-        let expectedText = "\(text)➡️[Show](RPG://DICE/600/\(Self.diceId)/show)[Remove](RPG://DICE/300/\(Self.diceId)/remove)⬅️"
+        // In the editor the link only offers Remove: opening is not tied to the tap there.
+        let expectedText = "\(text)➡️ \(firstItem.description) [Remove](RPG://DICE/300/\(Self.diceId)/remove)⬅️"
         #expect(result == expectedText)
 
         result = sut.toggleTextLink(linkNumber: LinkType.remove.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.remove.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: editAction())

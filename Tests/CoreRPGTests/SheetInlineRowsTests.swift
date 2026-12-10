@@ -6,19 +6,19 @@ import Testing
 
 @testable import CoreRPG
 
-/// A linked Audio has no header of its own (`showHeader: false`), but its playback row shows in
-/// the viewer too: in a game the adventure is viewed, and the expanded audio link showed nothing.
+/// A sheet without a header (`showHeader: false`) still shows its inline rows in the viewer: in a
+/// game the sheet is viewed, and a hidden header must not take the playback row with it.
 @Suite("Sheet inline rows")
 @MainActor
 struct SheetInlineRowsTests {
-    /// The shape AudioRPG's `SheetController` builds for an audio with a file.
+    /// A headerless sheet with an audio's inline row.
     private func audioSheet(isFolded: Bool = false) -> SheetModel {
         let source = ItemRowModel(itemId: UUID(), typeId: .audio)
         let inline = SheetModel(source: source, type: .audio, name: "Rain", description: "", entries: [])
         return SheetModel(source: source, isFolded: isFolded, canAdd: false, showHeader: false, name: "Rain", description: "", inlineEntries: [inline], entries: [])
     }
 
-    @Test("A linked audio shows its playback row in the viewer, without the header")
+    @Test("A headerless sheet shows its playback row in the viewer, without the header")
     func audioInViewer() {
         let sheet = audioSheet()
         #expect(sheet.showsInlineRows)
