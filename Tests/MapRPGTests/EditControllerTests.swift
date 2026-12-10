@@ -117,7 +117,7 @@ struct EditControllerTests {
         #expect(sut.canAddLink(module: .value, entryId: nil))
         #expect(sut.canAddLink(module: .table, entryId: nil))
         #expect(!sut.canAddLink(module: .value, entryId: entryId))
-        #expect(!sut.canAddLink(module: .table, entryId: entryId))
+        #expect(sut.canAddLink(module: .table, entryId: entryId))
         #expect(!sut.canAddLink(module: .weather, entryId: nil))
 
         let linkRoute = try #require(sut.linkSelectionDestination(itemRowModel: row) as? MapEditorRoute)
@@ -130,6 +130,37 @@ struct EditControllerTests {
         #expect(sut.create(name: "Hall", content: "North").name == "Hall")
         _ = sut.fileUrlDataController
         _ = sut.additionalRowView(for: row, entry: MapEntryModel.empty(entryId), textModel: nil)
+    }
+
+    @Test func inspectorOffersEveryLinkedModuleAndTheEntriesAMapAccepts() async throws {
+        let root = try await MockRoot.importTestData()
+        let inspector = root.editorLinkModel
+
+        // Every module a map links has a segment, the Pdf with its bookmarks.
+        #expect(Set(inspector.modulesRow) == Set(root.editController.linkModules))
+        #expect(inspector.pdfSelectionModel.allowEntrySelection)
+        #expect(root.editController.canAddLink(module: .pdf, entryId: UUID()))
+        // A table entry is offered to drag and accepted by the drop.
+        #expect(inspector.tableSelectionModel.allowEntrySelection)
+        #expect(root.editController.canAddLink(module: .table, entryId: UUID()))
+    }
+
+    @Test func addingATableEntryLinkStoresItInTheRoom() async throws {
+        let root = try await MockRoot.importTestData()
+        try await MockRoot.resetTestData(for: root)
+        let itemId = await root.itemController.addNew(type: .item)
+        let roomId = UUID()
+        var map = root.itemController.itemOrEmpty(for: itemId).copy()
+        map.entries = [MapEntryModel(id: roomId, name: "Vault", content: "", coordinates: [])]
+        root.itemController.replace(model: map, isInsert: false)
+        let tableId = UUID()
+        let tableEntryId = UUID()
+
+        root.editController.add(link: "Loot", module: .table, itemId: tableId, entryId: tableEntryId, destinationItemId: itemId, destinationEntryId: roomId, forceSave: false)
+
+        let content = root.itemController.itemOrEmpty(for: itemId)[roomId].content
+        let links = LinkReplaceController.links(for: content)
+        #expect(links.contains { $0.module == .table && $0.itemId == tableId && $0.entryId == tableEntryId })
     }
 
     @Test func resetDisplayPropertiesAndPhoto() async throws {
