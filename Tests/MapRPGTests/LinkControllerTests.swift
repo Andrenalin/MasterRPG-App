@@ -114,6 +114,30 @@ struct LinkControllerTests {
         #expect(shareCommand == itemText)
     }
 
+    @Test func itemLinkOffersNeitherShareNorShowButAnEntryLinkKeepsShow() async {
+        let root = makeRoot()
+        let entryId = UUID()
+        let map = MapModel(
+            id: UUID(),
+            name: "Vault Map",
+            description: "Hidden passage",
+            entries: [MapEntryModel(id: entryId, name: "Vault", content: "Entry contents", coordinates: [])]
+        )
+        root.itemController.replace(model: map, isInsert: true)
+        let toggler: (UUID, NetworkModules) async -> Void = { _, _ in }
+
+        let itemText = root.linkController.generateLinks(itemId: map.id, entryId: nil, into: "See ")
+        let expandedItem = root.linkController.toggleTextLink(linkNumber: 0, itemId: map.id, entryId: nil, command: nil, in: itemText, shareResult: ShareValueResult.preview(), toggler: toggler, editAction: { row in row.itemId == map.id })
+        #expect(!expandedItem.contains("[Share]"))
+        #expect(!expandedItem.contains("[Show]"))
+        #expect(expandedItem.contains("[Remove]"))
+
+        let entryText = root.linkController.generateLinks(itemId: map.id, entryId: entryId, into: "Open ")
+        let expandedEntry = root.linkController.toggleTextLink(linkNumber: 0, itemId: map.id, entryId: entryId, command: nil, in: entryText, shareResult: ShareValueResult.preview(), toggler: toggler, editAction: nil)
+        #expect(!expandedEntry.contains("[Share]"))
+        #expect(expandedEntry.contains("[Show]"))
+    }
+
     @Test func repairLinksDelegatesToPhotoRoot() async {
         let root = makeRoot()
         let oldPhotoId = await root.photoRoot.itemController.addNew(type: .item)

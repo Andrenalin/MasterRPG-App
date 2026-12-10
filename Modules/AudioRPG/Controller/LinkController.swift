@@ -23,9 +23,9 @@ extension LinkController: LinkControllable {
             return text
         } else {
             let item = itemController.itemOrEmpty(for: itemId)
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
+            // The toggler runs on every tap, so there is no Show to tap.
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
-            let result = "\(showAction) \(item.description)\(removeAction)"
+            let result = " \(item.description)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

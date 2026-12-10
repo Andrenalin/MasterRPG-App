@@ -7,7 +7,6 @@ import os.log
 
 struct LinkController: Sendable {
     let itemController: ItemController
-    let gameController: GameController
 
     public var itemControllable: any ItemControllable { itemController }
 }
@@ -18,28 +17,17 @@ extension LinkController: LinkControllable {
             if let handled = standardCommand(linkNumber: linkNumber, itemId: itemId, entryId: entryId, command: command, in: text, toggler: toggler) {
                 return handled
             }
-            guard command == LinkType.share.rawValue else { return text }
-            guard let shareResult else { return text }
-            LinkActionTasks.run {
-                if shareResult.gameModus == .master {
-                    await shareResult.networkActions?.shareId(gameController.share(id: itemId))
-                } else {
-                    // A failure is logged by `LinkActionTasks`.
-                    let result = try await gameController.createGameData(for: itemId)
-                    shareResult.networkActions?.game(result, .generic, nil)
-                }
-            }
+            // Share is no link action of a Pdf: its row in the sheet shares.
             return text
         } else {
             let item = itemController.itemOrEmpty(for: itemId)
-            let sendAction = ((shareResult?.showGame ?? false) && shareResult?.networkActions != nil) ? "\(specialLink(linkType: .share, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let showAction = (toggler != nil && entryId != nil) ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
             var description = item.description
             if let entryId {
                 description = item[entryId].content
             }
-            let result = "\(sendAction)\(showAction) \(description)\(removeAction)"
+            let result = "\(showAction) \(description)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

@@ -34,11 +34,12 @@ struct LinkControllerTests {
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
-        var expectedText = "\(text)➡️[Share](RPG://SPACES/500/B76C7CA1-D594-4123-9563-33545ADD23A3/share)[Show](RPG://SPACES/600/B76C7CA1-D594-4123-9563-33545ADD23A3/show)[Remove](RPG://SPACES/300/B76C7CA1-D594-4123-9563-33545ADD23A3/remove)⬅️"
+        // Share and Show are no link actions: an item link toggles its inline row by itself.
+        let expectedText = "\(text)➡️[Remove](RPG://SPACES/300/B76C7CA1-D594-4123-9563-33545ADD23A3/remove)⬅️"
         #expect(result == expectedText)
-        
+
+        // A link of an older text that still carries a share does nothing.
         result = sut.toggleTextLink(linkNumber: LinkType.share.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.share.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: editAction())
-        expectedText = "\(text)➡️[Share](RPG://SPACES/500/B76C7CA1-D594-4123-9563-33545ADD23A3/share)[Show](RPG://SPACES/600/B76C7CA1-D594-4123-9563-33545ADD23A3/show)[Remove](RPG://SPACES/300/B76C7CA1-D594-4123-9563-33545ADD23A3/remove)⬅️"
         #expect(result == expectedText)
 
         result = sut.toggleTextLink(linkNumber: LinkType.remove.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.remove.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: editAction())

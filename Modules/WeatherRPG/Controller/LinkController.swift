@@ -11,7 +11,6 @@ struct LinkController: Sendable {
     let photoRoot: PhotoRootModel
     let audioRoot: AudioRootModel
     let itemController: ItemController
-    let gameController: GameController
 
     public var itemControllable: any ItemControllable { itemController }
 }
@@ -22,17 +21,15 @@ extension LinkController: LinkControllable {
             if let handled = standardCommand(linkNumber: linkNumber, itemId: itemId, entryId: entryId, command: command, in: text, toggler: toggler) {
                 return handled
             }
-            guard command == LinkType.share.rawValue else { return text }
-            LinkActionTasks.run {
-                await shareResult?.networkActions?.shareId(gameController.share(id: itemId))
-            }
+            // Share is no link action of a weather: the link of a sheet shows the inline row,
+            // which shares.
             return text
         } else {
+            // The toggler runs on every tap (it opens and closes the inline row), so there is no
+            // Show to tap.
             let item = itemController.itemOrEmpty(for: itemId)
-            let sendAction = ((shareResult?.showGame ?? false) && shareResult?.networkActions != nil) ? "\(specialLink(linkType: .share, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction, removeActionSpacing: "")
-            let result = "\(sendAction)\(showAction) \(item.description) \(removeAction)"
+            let result = " \(item.description) \(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

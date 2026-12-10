@@ -3,6 +3,7 @@
 import CoreRPG
 import Foundation
 import RPGResourcesDebug
+import Synchronization
 import Testing
 
 @testable import AudioRPG
@@ -43,7 +44,27 @@ struct LinkControllerTests {
         #expect(root.audioController.model.playList.isEmpty)
     }
 
-    @Test func toggleTextLinkAddsShowAndRemoveActions() async throws {
+    /// The link opens its inline row at once and closes it with the next tap: the toggler runs on
+    /// every tap, and there is no Show action to tap.
+    @Test func everyTapTogglesTheInlineRow() async throws {
+        let root = try await MockRoot.importTestData()
+        let sut = root.linkController
+        let calls = Mutex(0)
+        let counting: (UUID, NetworkModules) async -> Void = { _, _ in calls.withLock { $0 += 1 } }
+        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let link = sut.generateLink(itemId: firstItem.id)
+
+        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: link, shareResult: nil, toggler: counting, editAction: nil)
+        #expect(result == "\(link)➡️ \(firstItem.description)⬅️")
+        #expect(!result.contains("[Show]"))
+        #expect(await awaitCondition { calls.withLock { $0 } == 1 })
+
+        result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: result, shareResult: nil, toggler: counting, editAction: nil)
+        #expect(result == link)
+        #expect(await awaitCondition { calls.withLock { $0 } == 2 })
+    }
+
+    @Test func toggleTextLinkAddsRemoveActionInTheEditor() async throws {
         let root = try await MockRoot.importTestData()
         let sut = root.linkController
         let shareResult = ShareValueResult.preview()
@@ -63,7 +84,7 @@ struct LinkControllerTests {
 
         #expect(!text.contains("[Share]"))
         #expect(!text.contains("[Play]"))
-        #expect(text.contains("[Show]"))
+        #expect(!text.contains("[Show]"))
         #expect(text.contains("[Remove]"))
         #expect(text.contains(firstItem.description))
 

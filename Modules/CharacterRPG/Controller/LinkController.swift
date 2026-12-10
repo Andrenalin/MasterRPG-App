@@ -42,8 +42,10 @@ extension LinkController: LinkControllable {
             let item = itemController.itemOrEmpty(for: itemId)
             // Character values never offer a per-link "Share" affordance —
             // there is nothing for a player to share to on their own sheet,
-            // and it made no player/master distinction on its own.
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
+            // and it made no player/master distinction on its own. An item link toggles by
+            // itself above, so it has no Show to tap either; an entry link does not toggle by
+            // itself and keeps its Show.
+            let showAction = (toggler != nil && entryId != nil) ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let editLine = editAction?(ItemRowModel(itemId: itemId, entryId: entryId, typeId: itemController.config.module)) ?? false
             let removeAction = editLine ? " \(specialLink(linkType: .remove, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let description: String

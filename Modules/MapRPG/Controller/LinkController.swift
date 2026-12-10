@@ -30,15 +30,15 @@ extension LinkController: LinkControllable {
             if let handled = standardCommand(linkNumber: linkNumber, itemId: itemId, entryId: entryId, command: command, in: text, toggler: toggler) {
                 return handled
             }
-            guard command == LinkType.share.rawValue else { return text }
-            LinkActionTasks.run {
-                await shareResult?.networkActions?.shareId(root.gameController.shareMap(id: itemId))
-            }
+            // Share is no link action of a map: the link of a sheet shows the inline row,
+            // which shares.
             return text
         } else {
             let item = itemController.itemOrEmpty(for: itemId)
-            let sendAction = ((shareResult?.showGame ?? false) && shareResult?.networkActions != nil) ? "\(specialLink(linkType: .share, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
+            // The toggler runs on every tap of an item link (it opens and closes the inline
+            // row), so there is no Show to tap. An entry link does not toggle by itself and
+            // keeps its Show.
+            let showAction = (toggler != nil && entryId != nil) ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
             let description: String
             if let entryId {
@@ -46,7 +46,7 @@ extension LinkController: LinkControllable {
             } else {
                 description = formatInlineDescription(description: item.description, entryCount: item.entries.count)
             }
-            let result = "\(sendAction)\(showAction) \(description)\(removeAction)"
+            let result = "\(showAction) \(description)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }
