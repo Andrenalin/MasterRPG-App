@@ -5,12 +5,18 @@ import Observation
 import SwiftUI
 
 public struct ViewController {
-    public let sharingViewType: SharingViewType = .share
+    /// Custom: the standard share only sends the dice reference, which does nothing for dice.
+    public let sharingViewType: SharingViewType = .custom
     public let thumbnailRowViewType: ThumbnailRowViewType = .custom
 }
 
 extension ViewController: ViewControllable {
     public var hasCustomSpaceAction: Bool { true }
+
+    @MainActor public func sharingView(for itemId: UUID) -> AnyView {
+        AnyView(DiceSharingActionView(itemId: itemId).equatable())
+    }
+
     @MainActor public func thumbnailRowView(for itemId: UUID) -> AnyView {
         AnyView(ThumbnailDiceRow(itemId: itemId).equatable())
     }
