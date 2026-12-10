@@ -28,8 +28,8 @@ public struct PdfAdventureContent: Sendable {
     /// The pictures of the PDF, named after the PDF, in reading order. Each says which section it
     /// sits in and whether it belongs to the story, to a creature or to a map.
     public let pictures: [AdventurePicture]
-    /// The dice tables and lists on the pages whose text is labelled as a table. The table reader read them from where the
-    /// words stand; the text of the section stays as it is.
+    /// The dice tables and lists of the whole PDF, the same as "New Table from PDF" finds. The table reader read them from
+    /// where the words stand; the text of the section stays as it is.
     public let tables: PdfTableContent
     /// The levels whose text is a map key and that have a picture, made by the same reader as "New Map from PDF" (their
     /// pictures are also in `pictures`, as `AdventureMap.pictureIndex` says).
@@ -51,20 +51,20 @@ public extension PdfRootModel {
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
         let pictures = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
-        let tables = try await tableContent(name: name, document: document, text: text, classification: classification, progress: progress)
+        let tables = try await tableContent(name: name, document: document, text: text, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
         let creatures = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
         return PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures)
     }
 
-    /// The sections the text reader labelled as tables go to the table reader: it reads the dice tables and lists on their
-    /// pages. A reader that fails leaves the Adventure without tables, not without text.
+    /// The table reader reads every page, like "New Table from PDF" does, so the Adventure gets the same Tables: the text
+    /// reader's labels only tell it which text is a map key or a stat block (no table). A reader that fails leaves the
+    /// Adventure without tables, not without text.
     private func tableContent(
-        name: String, document: sending PDFDocument, text: AdventureText, classification: AdventureClassification, progress: AdventurePdfProgressHandler?
+        name: String, document: sending PDFDocument, text: AdventureText, progress: AdventurePdfProgressHandler?
     ) async throws -> PdfTableContent {
-        let pages = classification.pages(of: .table, in: text)
-        guard !pages.isEmpty else { return PdfTableContent(name: name, tables: []) }
+        let pages = Set(1...max(1, document.pageCount))
         do {
             let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
                 progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total))

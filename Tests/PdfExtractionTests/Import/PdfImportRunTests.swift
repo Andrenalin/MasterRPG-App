@@ -19,13 +19,12 @@ import TableRPG
 @MainActor
 @Suite("PDF import runs on the fixtures")
 struct PdfImportRunTests {
-    /// What `PdfRootModel.adventureContent` hands over for the rule book: its text and the tables of its table sections.
+    /// What `PdfRootModel.adventureContent` hands over for the rule book: its text and the tables of all its pages.
     nonisolated static func ruleBookContent() async throws -> PdfAdventureContent {
         let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
         let document = try #require(PDFDocument(url: url))
         let text = try await AdventurePdfText.read(document, readsImageText: false)
-        let classification = text.classified()
-        let found = try await TablePdfImport.readAll(document, pageNumbers: classification.pages(of: .table, in: text), adventureText: text, readsImageText: false)
+        let found = try await TablePdfImport.readAll(document, pageNumbers: Set(1...document.pageCount), adventureText: text, readsImageText: false)
         return PdfAdventureContent(name: "Dungeonslayers 4", text: text, tables: PdfTableContent(name: "Dungeonslayers 4", tables: found.dice, lists: found.lists))
     }
 
@@ -73,6 +72,56 @@ struct PdfImportRunTests {
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let link = LinkBuilder.markdown(name: "Goblin", module: .value, itemId: goblin.id)
         #expect(saved.entries.contains { $0.content.contains(link) })
+    }
+
+    /// "New Adventure from PDF" reads the tables of the whole PDF, so it gets the Tables "New Table from PDF" gets (it was
+    /// only the pages of table-labelled sections: 1 Table of 5 on Barcamar, and a lone Table makes no folder).
+    @Test("The adventure run on Halle von Barcamar makes the Tables of New Table from PDF, in a folder")
+    func barcamarTables() async throws {
+        let fixture = try AdventureGmzFixture.load(named: "Halle von Barcamar")
+        let document = try fixture.document(at: 1)
+        let specialist = try await TablePdfImport.readAll(document, readsImageText: false)
+        let text = try await AdventurePdfText.read(document, readsImageText: false)
+        let adventure = try await TablePdfImport.readAll(document, pageNumbers: Set(1...document.pageCount), adventureText: text, readsImageText: false)
+
+        #expect(specialist.dice.count + specialist.lists.count > 1)
+        #expect(adventure.dice.map(\.name) == specialist.dice.map(\.name))
+        #expect(adventure.lists.map(\.name) == specialist.lists.map(\.name))
+        #expect(adventure.dice.contains { $0.name == "Zufallsbegegnungen" })
+    }
+
+    /// "New Adventure from PDF" hands over the maps and the creatures of the same readers as "New Map from PDF" and "New
+    /// Monsters & NPCs from PDF", so a PDF gives the same ones in both: the names, the rooms, the values, the portraits.
+    @Test("The adventure run gives the same maps and creatures as the Map and the Monsters & NPCs imports", arguments: [
+        "Die Schrecken der Drachenfeste", "Der Turm des Sturmrufer", "Asche der Drachen"
+    ])
+    func sameMapsAndCreatures(fixture: String) async throws {
+        let root = try await MockRoot.importTestData()
+        let pdfId = try await Self.importPdfItem(named: fixture, into: root)
+
+        let adventure = try await root.pdfRoot.adventureContent(for: pdfId)
+        let maps = try await root.pdfRoot.mapContent(for: pdfId)
+        let creatures = try await root.pdfRoot.creatureContent(for: pdfId)
+
+        #expect(adventure.maps.maps.map(\.name) == maps.maps.map(\.name))
+        #expect(adventure.maps.maps.map { $0.rooms.map(\.name) } == maps.maps.map { $0.rooms.map(\.name) })
+        #expect(adventure.maps.maps.map(\.picture.data) == maps.maps.map(\.picture.data))
+        #expect(adventure.creatures.creatures.map(\.name) == creatures.creatures.map(\.name))
+        #expect(adventure.creatures.creatures.map(\.description) == creatures.creatures.map(\.description))
+        // The ids of sections, entries and dice are made anew on each read; the values are what must agree.
+        func values(_ list: [AdventureCharacter]) -> [[String]] {
+            list.map { creature in
+                creature.result.sections.flatMap { section in
+                    [section.title] + section.entries.map { "\($0.name)=\($0.value) \($0.kind)" }
+                } + creature.result.pendingDice.map(\.text)
+            }
+        }
+        #expect(values(adventure.creatures.creatures) == values(creatures.creatures))
+        #expect(!adventure.creatures.creatures.isEmpty || !adventure.maps.maps.isEmpty, "\(fixture) gives neither a creature nor a map")
+        #expect(
+            adventure.creatures.creatures.map { adventure.creatures.portraits[$0.segmentIndex]?.data }
+                == creatures.creatures.map { creatures.portraits[$0.segmentIndex]?.data }
+        )
     }
 
     /// The whole run from the PDF item, as "New Adventure from PDF" does it: the PDF of the Drachenfeste export is imported
