@@ -131,7 +131,9 @@ public final class MapRootModel {
             pdfSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true),
             photoSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: false),
             tableSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true),
-            firstRow: [.map, .value, .table, .pdf, .photo, .audio, .dice],
+            // Split like the Adventure inspector: the story content first, the media second.
+            firstRow: [.map, .value, .table],
+            secondRow: [.audio, .dice, .pdf, .photo],
             selection: .value
         )
         self.openFileWindowModel = OpenFileWindowModel(windowId: NetworkModules.map.viewerWindowId, route: { DetailRoute.viewer($0) })
