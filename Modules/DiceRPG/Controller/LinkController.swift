@@ -18,25 +18,14 @@ extension LinkController: LinkControllable {
             if let handled = standardCommand(linkNumber: linkNumber, itemId: itemId, entryId: entryId, command: command, in: text, toggler: toggler) {
                 return handled
             }
-            if command == LinkType.roll.rawValue {
-                gameController.rollDice(itemId: itemId, networkActions: shareResult?.networkActions, resultCategory: nil, rollSynced: true)
-                let rollUrl = specialLink(linkType: .roll, linkNumber: linkNumber, itemId: itemId, entryId: entryId)
-                return text.toggleLink(url: rollUrl, with: gameController.resultText(itemId: itemId), replace: true)
-            }
-            guard command == LinkType.share.rawValue else { return text }
-            LinkActionTasks.run {
-                guard let shareResult else { return }
-                // A failed share is logged by `LinkActionTasks`. See CODE_AUDIT §5.8.
-                let result = try await gameController.createGameData(for: itemId, resultCategory: shareResult.resultCategory)
-                shareResult.networkActions?.game(result, .show, nil)
-            }
+            // Roll and share are no link actions of a dice: the dice link of a sheet shows the
+            // inline row (`SheetController`), which rolls and shares.
             return text
         } else {
-            let sendAction = ((shareResult?.showGame ?? false) && shareResult?.networkActions != nil) ? "\(specialLink(linkType: .share, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let editLine = editAction?(ItemRowModel(itemId: itemId, entryId: entryId, typeId: itemController.config.module)) ?? false
             let removeAction = editLine ? "\(specialLink(linkType: .remove, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
-            let result = "\(sendAction)\(showAction)\(specialLink(linkType: .roll, linkNumber: linkNumber, itemId: itemId, entryId: entryId))\(removeAction)"
+            let result = "\(showAction)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

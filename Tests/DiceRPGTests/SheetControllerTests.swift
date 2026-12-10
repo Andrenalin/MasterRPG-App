@@ -47,6 +47,29 @@ struct SheetControllerTests {
         #expect(model.isShown == false)
     }
 
+    @Test func diceSheetHasInlineRow() async throws {
+        let root = DiceRootModel.testRoot()
+
+        let sut = SheetController(itemController: root.itemController)
+
+        let itemId = Foundation.UUID()
+        let diceModel = DiceModel(id: itemId, name: "Test", description: "", category: .scenario, displayState: 0, dice: [])
+        root.itemController.itemDataModel.itemData[itemId] = diceModel
+
+        let model = sut.sheet(root: RootManager(anyRoot: root), itemId: itemId, destination: Optional<ItemRowModel>.none, level: 1, isShown: true, isEditor: false)
+
+        // The row that rolls and shares the dice, like a table's. Its header offers no share:
+        // sharing the dice reference does nothing.
+        let inline = try #require(model.inlineEntries.first)
+        #expect(model.inlineEntries.count == 1)
+        #expect(inline.sheetType == SheetModelType.dice)
+        #expect(inline.source.itemId == itemId)
+        #expect(inline.source.typeId == NetworkModules.dice)
+        #expect(inline.level == 1)
+        #expect(model.isShareable == false)
+        #expect(model.isFolded == false)
+    }
+
     @Test func diceSheetNoEntries() async throws {
         let root = DiceRootModel.testRoot()
 
@@ -60,7 +83,6 @@ struct SheetControllerTests {
 
         // Dice sheets have no sub-entries
         #expect(model.entries.isEmpty)
-        #expect(model.inlineEntries.isEmpty)
     }
 }
 #endif

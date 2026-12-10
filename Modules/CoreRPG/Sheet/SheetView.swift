@@ -42,7 +42,7 @@ struct SheetView<LinkType: LinkDataTransferable>: View {
         let _ = Self.printViewChangesOnlyInDebug()
 
         if sheetModel.showsHeaderRows(isEditor: isEditor) {
-            GameShareView(root: root, itemId: sheetModel.source.itemId) {
+            GameShareView(root: root, itemId: sheetModel.source.itemId, isShareable: sheetModel.isShareable) {
                 SheetNameRowView(rootModel: rootModel, sheetModel: sheetModel, isEditor: isEditor, focusedEntryId: focusedEntryId, shareResult: shareResult)
             }
             .sheetBorderColor(level: sheetModel.level)

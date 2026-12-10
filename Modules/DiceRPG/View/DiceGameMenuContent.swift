@@ -11,7 +11,8 @@ struct DiceGameMenuContent: View {
     let itemId: UUID
     /// The category the result is rolled and shared for; `nil` keeps the one the dice carries.
     let resultCategory: ResultCategory?
-    /// Rolls the dice. The caller decides what else follows a roll (an inline row shows the result).
+    /// Rolls the dice, after the menu has focused them. The caller decides what else follows a
+    /// roll (an inline row shows the result).
     let onRoll: () -> Void
     var onReset: () -> Void = {}
 
@@ -22,6 +23,10 @@ struct DiceGameMenuContent: View {
 
     var body: some View {
         Button {
+            // Like the player's button: the dice is the focus the result shows in.
+            withAnimation(Animation.default.reduced(if: reduceMotion)) {
+                root.gameController.gameModel.focusItemIds <=> [itemId]
+            }
             onRoll()
         } label: {
             Label { Text(rollShareTitle, bundle: .module) } icon: { Image(systemName: root.itemController.config.module.icon) }
