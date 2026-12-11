@@ -17,9 +17,50 @@ extension MapRootModel {
                 try await pdfRoot.mapContent(for: pdfId, progress: progress)
             },
             save: { [weak self] content, progress in
-                await self?.saveImportedMaps(content, progress: progress)
+                guard let self, let outcome = await saveImportedMaps(content, progress: progress) else { return nil }
+                await describeImportedMaps(outcome.maps, pdfName: outcome.pdfName, language: outcome.language) {
+                    progress(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
+                }
+                return outcome
             }
         )
+    }
+
+    /// The extractor of this module: a Map is analyzed from its rooms and the description of its picture.
+    @MainActor
+    public var summaryExtractor: ImportedSummaryExtractor {
+        let controller = itemController
+        let photoRoot = photoRoot
+        return ImportedSummaryExtractor(
+            module: .map,
+            itemController: controller,
+            editController: editController,
+            entriesText: { itemId in
+                guard let model = controller.itemSync(for: itemId) else { return "" }
+                return MapSheetText.text(for: model, photoRoot: photoRoot)
+            }
+        )
+    }
+
+    /// The maps of an import to be described, and their Photos before them (the text of a Map has the description of its
+    /// picture), in the language of the PDF.
+    @MainActor
+    func summaryGroups(of maps: [MapPdfImportedMap]) -> [ImportedSummaryExtractor.Group] {
+        [
+            photoRoot.summaryGroup(of: maps.compactMap { map in map.photoId.map { ($0, map.page) } }),
+            ImportedSummaryExtractor.Group(
+                extractor: summaryExtractor,
+                items: maps.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+            )
+        ]
+    }
+
+    /// Runs "Extract Information" on the maps of an import and their Photos.
+    @MainActor
+    private func describeImportedMaps(
+        _ maps: [MapPdfImportedMap], pdfName: String, language: OutputLanguage, progress: (Int, Int) -> Void
+    ) async {
+        await ImportedSummaryExtractor.run(summaryGroups(of: maps), pdfName: pdfName, language: language, progress: progress)
     }
 
     /// Saves the maps a PDF was read into, in the library also during a game. The maps go into a folder named like the PDF
@@ -38,7 +79,7 @@ extension MapRootModel {
         for (done, map) in content.maps.enumerated() {
             if let (model, roomIds, photoId) = await makeModel(of: map) {
                 models.append(model)
-                imported.append(MapPdfImportedMap(id: model.id, name: model.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: photoId))
+                imported.append(MapPdfImportedMap(id: model.id, name: model.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: photoId, page: map.page))
             }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.maps.count))
         }
@@ -66,7 +107,9 @@ extension MapRootModel {
             firstMapId: first.id,
             folderName: folder?.name ?? first.name,
             mapCount: models.count,
-            maps: imported
+            maps: imported,
+            pdfName: pdfName,
+            language: content.language
         )
     }
 

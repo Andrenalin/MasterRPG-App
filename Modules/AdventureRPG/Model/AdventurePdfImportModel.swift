@@ -56,6 +56,7 @@ final class AdventurePdfImportModel {
             (progress?.total ?? 0) > 0
                 ? String(localized: "Saving the pictures", bundle: .module)
                 : String(localized: "Saving the adventure", bundle: .module)
+        case .describing: String(localized: "Describing the adventure", bundle: .module)
         }
     }
 
@@ -70,6 +71,8 @@ final class AdventurePdfImportModel {
             return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
         case .extractingPictures, .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
+        case .describing:
+            return String(localized: "\(progress.completed) of \(progress.total) items", bundle: .module)
         }
     }
 

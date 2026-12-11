@@ -10,13 +10,17 @@ import PdfRPG
 
 /// A Map that "New Map from PDF" made, with the level of the PDF it was read from (`AdventureMap.mapIndex`).
 public struct MapPdfImportedMap: Sendable, Equatable {
-    public init(id: UUID, name: String, mapIndex: Int, roomIds: [UUID] = [], photoId: UUID? = nil) {
+    public init(id: UUID, name: String, mapIndex: Int, roomIds: [UUID] = [], photoId: UUID? = nil, page: Int? = nil) {
         self.id = id
         self.name = name
         self.mapIndex = mapIndex
         self.roomIds = roomIds
         self.photoId = photoId
+        self.page = page
     }
+
+    /// The page of the PDF the map's level starts on (1-based).
+    public var page: Int?
 
     public var id: UUID
     public var name: String
@@ -35,6 +39,9 @@ struct MapPdfImportOutcome: Equatable {
     var mapCount: Int
     /// Every map that was made, in the order of the PDF.
     var maps: [MapPdfImportedMap] = []
+    /// The name of the PDF and the language it is written in: the maps and their Photos are described in it.
+    var pdfName = ""
+    var language = OutputLanguage.forCurrentLocale()
 }
 
 /// The steps of "New Map from PDF". The default steps use the real modules (see `MapRootModel.pdfImportSteps`); tests
@@ -76,6 +83,7 @@ final class MapPdfImportModel {
         case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
         case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
         case .readingTables, .savingPictures: String(localized: "Saving the maps", bundle: .module)
+        case .describing: String(localized: "Describing the maps", bundle: .module)
         }
     }
 
@@ -92,6 +100,8 @@ final class MapPdfImportModel {
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
         case .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) maps", bundle: .module)
+        case .describing:
+            return String(localized: "\(progress.completed) of \(progress.total) items", bundle: .module)
         }
     }
 

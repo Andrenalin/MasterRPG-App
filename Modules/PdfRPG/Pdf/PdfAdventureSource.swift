@@ -37,6 +37,8 @@ public struct PdfAdventureContent: Sendable {
     /// The creatures and persons of the stat blocks, made by the same reader as "New Monsters & NPCs from PDF" (their
     /// portraits are also in `pictures`, as `PdfCreatureContent.portraitIndices` says).
     public let creatures: PdfCreatureContent
+    /// The language the PDF is written in: the items of the import get their name, description and tags in it.
+    public var language = OutputLanguage.forCurrentLocale()
 }
 
 public extension PdfRootModel {
@@ -48,6 +50,7 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
+        let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
         let pictures = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
@@ -55,7 +58,9 @@ public extension PdfRootModel {
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
         let creatures = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
-        return PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures)
+        var content = PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures)
+        content.language = language
+        return content
     }
 
     /// The table reader reads every page, like "New Table from PDF" does, so the Adventure gets the same Tables: the text

@@ -133,8 +133,8 @@ struct TablePdfImportTests {
         custom.addBookmarks = { id, tables in
             log.events.append("bookmarks \(id == pdfId) \(tables.map(\.name))")
         }
-        custom.describe = { ids, progress in
-            log.events.append("describe \(ids == [first, second])")
+        custom.describe = { outcome, progress in
+            log.events.append("describe \(outcome.tables.map(\.id) == [first, second])")
             progress(1, 2)
             progress(2, 2)
         }

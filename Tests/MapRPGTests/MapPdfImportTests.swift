@@ -59,7 +59,7 @@ struct MapPdfImportTests {
         #expect(rooms.map(\.content) == ["Text von 1. Vorrat", "Text von 2. Wein"])
         #expect(rooms.allSatisfy { $0.coordinates.isEmpty })
         #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 1)
-        #expect(outcome.maps == [MapPdfImportedMap(id: outcome.firstMapId, name: "Turm – Keller", mapIndex: 0, roomIds: rooms.map(\.id), photoId: saved.photoId)])
+        #expect(outcome.maps == [MapPdfImportedMap(id: outcome.firstMapId, name: "Turm – Keller", mapIndex: 0, roomIds: rooms.map(\.id), photoId: saved.photoId, page: 1)])
     }
 
     @Test("Several maps go into a folder named like the PDF")

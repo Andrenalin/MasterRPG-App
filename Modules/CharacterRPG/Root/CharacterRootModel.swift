@@ -348,7 +348,16 @@ extension CharacterRootModel {
                 guard let self else { return UUID() }
                 return await editController.saveImportedCharacter(result: result, name: name, portraitData: portrait)
             },
-            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
+            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" },
+            describe: { [weak self] id, content in
+                guard let self else { return }
+                // A sheet is not on one page: the note says where the Character comes from, not a page.
+                let photos = itemController.itemSync(for: id)?.photoId.map { [($0, nil as Int?)] } ?? []
+                await ImportedSummaryExtractor.run(
+                    summaryGroups(photos: photos, characters: [ImportedSummaryExtractor.Item(id: id)]),
+                    pdfName: content.name, language: content.language
+                )
+            }
         )
     }
 }

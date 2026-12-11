@@ -24,7 +24,7 @@ struct AdventurePdfProgressTests {
             }
         }
         #expect(AdventurePdfProgress(step: .readingText, completed: 0, total: 10).fraction == 0)
-        #expect(abs(AdventurePdfProgress(step: .savingPictures, completed: 5, total: 5).fraction - 1) < 0.0001)
+        #expect(abs(AdventurePdfProgress(step: .describing, completed: 5, total: 5).fraction - 1) < 0.0001)
     }
 
     @Test("A step with nothing to do counts as done, a count that is too large as full")

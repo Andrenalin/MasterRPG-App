@@ -18,6 +18,8 @@ public struct PdfTableContent: Sendable {
     public let name: String
     public let tables: [PdfExtractedTable]
     public let lists: [PdfExtractedList]
+    /// The language the PDF is written in: the item's name, description and tags are generated in it.
+    public var language = OutputLanguage.forCurrentLocale()
 
     /// Nothing was found.
     public var isEmpty: Bool { tables.isEmpty && lists.isEmpty }
@@ -33,8 +35,20 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
+        let language = await documentLanguage(for: itemId)
         let found = try await TablePdfImport.readAll(document, progress: progress)
-        return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
+        var content = PdfTableContent(name: name, tables: found.dice, lists: found.lists)
+        content.language = language
+        return content
+    }
+
+    /// The language the PDF item `itemId` is written in (`PdfDocumentLanguage`), the app's language when it is not clear. It
+    /// reads a document of its own, so the document of the import stays free to be handed to the readers.
+    func documentLanguage(for itemId: UUID) async -> OutputLanguage {
+        guard let document = await itemController.pdfDocument(for: itemId, downloadsPlaceholder: false) else {
+            return .forCurrentLocale()
+        }
+        return await PdfDocumentLanguage.detect(in: document)
     }
 
     /// Adds a bookmark to the PDF item `itemId` for each of `sections` (heading = the bookmark's name, `pageNumber` = the

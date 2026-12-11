@@ -21,6 +21,8 @@ public struct PdfSourceContent: Sendable {
     public let pairs: [CharacterSheetPair]
     /// The largest image of the first pages (JPEG or JPEG 2000 bytes), usually the portrait.
     public let portraitImageData: Data?
+    /// The language the PDF is written in: the Character's name, description and tags are generated in it.
+    public var language = OutputLanguage.forCurrentLocale()
 }
 
 public enum PdfSourceError: LocalizedError {
@@ -41,9 +43,12 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
+        let language = await documentLanguage(for: itemId)
         let pairs = try await Self.sheetPairs(in: document, knownLabels: knownLabels)
         let portrait = await Self.portraitImageData(in: document)
-        return PdfSourceContent(name: name, pairs: pairs, portraitImageData: portrait)
+        var content = PdfSourceContent(name: name, pairs: pairs, portraitImageData: portrait)
+        content.language = language
+        return content
     }
 
     /// Reads the pieces of text and form fields with their places and pairs them. `PDFDocument` is

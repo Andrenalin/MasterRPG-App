@@ -18,16 +18,19 @@ public struct AdventurePdfProgress: Sendable, Equatable {
         case readingTables
         /// The Photos, the Tables and the Adventure are saved.
         case savingPictures
+        /// "Extract Information" runs on what was saved: name, description and tags in the language of the PDF.
+        case describing
 
         /// The share of the whole run a step takes, as measured on the fixtures (Vision takes most).
         var weight: Double {
             switch self {
-            case .readingText: 0.05
-            case .readingImageText: 0.55
-            case .findingPictures: 0.05
-            case .extractingPictures: 0.2
-            case .readingTables: 0.05
-            case .savingPictures: 0.1
+            case .readingText: 0.04
+            case .readingImageText: 0.4
+            case .findingPictures: 0.04
+            case .extractingPictures: 0.14
+            case .readingTables: 0.04
+            case .savingPictures: 0.06
+            case .describing: 0.28
             }
         }
     }

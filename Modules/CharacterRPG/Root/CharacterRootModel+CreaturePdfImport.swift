@@ -17,9 +17,43 @@ extension CharacterRootModel {
                 try await pdfRoot.creatureContent(for: pdfId, progress: progress)
             },
             save: { [weak self] content, progress in
-                await self?.saveImportedCreatures(content, progress: progress)
+                guard let self, let outcome = await saveImportedCreatures(content, progress: progress) else { return nil }
+                let characters = outcome.creatures.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+                let photos = outcome.creatures.compactMap { creature in creature.photoId.map { ($0, creature.page) } }
+                await ImportedSummaryExtractor.run(
+                    summaryGroups(photos: photos, characters: characters), pdfName: outcome.pdfName, language: outcome.language
+                ) {
+                    progress(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
+                }
+                return outcome
             }
         )
+    }
+
+    /// The extractor of this module: a Character is analyzed from its values and the description of its portrait.
+    @MainActor
+    public var summaryExtractor: ImportedSummaryExtractor {
+        let controller = itemController
+        let photoRoot = photoRoot
+        return ImportedSummaryExtractor(
+            module: .value,
+            itemController: controller,
+            editController: editController,
+            entriesText: { itemId in
+                guard let model = controller.itemSync(for: itemId) else { return "" }
+                return CharacterSheetText.text(for: model, photoRoot: photoRoot) { controller.itemSync(for: $0) }
+            }
+        )
+    }
+
+    /// The Photos (portraits) and the Characters of an import to be described, the Photos first: the text of a Character has
+    /// the description of its portrait.
+    @MainActor
+    func summaryGroups(photos: [(id: UUID, page: Int?)], characters: [ImportedSummaryExtractor.Item]) -> [ImportedSummaryExtractor.Group] {
+        [
+            photoRoot.summaryGroup(of: photos),
+            ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: characters)
+        ]
     }
 
     /// Saves the creatures and persons a PDF was read into as Characters, in the library also during a game: their entries
@@ -34,7 +68,10 @@ extension CharacterRootModel {
         let saved = await saveStatBlocks(blocks, folderName: content.name, progress: progress)
         let creatures = zip(content.creatures, blocks).compactMap { creature, block in
             saved.ids[block.key].map {
-                CharacterPdfImportedCreature(id: $0, name: block.name, segmentIndex: creature.segmentIndex, photoId: itemController.itemSync(for: $0)?.photoId)
+                CharacterPdfImportedCreature(
+                    id: $0, name: block.name, segmentIndex: creature.segmentIndex,
+                    photoId: itemController.itemSync(for: $0)?.photoId, page: creature.page
+                )
             }
         }
         guard let first = creatures.first else { return nil }
@@ -45,7 +82,9 @@ extension CharacterRootModel {
             folderId: saved.folder?.id,
             firstCharacterId: first.id,
             folderName: saved.folder?.name ?? first.name,
-            creatures: creatures
+            creatures: creatures,
+            pdfName: content.name,
+            language: content.language
         )
     }
 

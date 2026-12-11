@@ -588,6 +588,22 @@
         }
       }
     },
+    "Describing the adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abenteuer wird beschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอธิบายการผจญภัย"
+          }
+        }
+      }
+    },
     "Dice" : {
       "localizations" : {
         "de" : {
@@ -1045,6 +1061,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เควสต์"
+          }
+        }
+      }
+    },
+    "%lld of %lld items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Elementen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รายการ"
           }
         }
       }

@@ -39,6 +39,8 @@ public struct PdfCreatureContent: Sendable {
     /// The index of a creature's portrait in the pictures it was chosen from, by its `segmentIndex`: an Adventure saves
     /// no Photo of its own for it.
     public let portraitIndices: [Int: Int]
+    /// The language the PDF is written in: the item's name, description and tags are generated in it.
+    public var language = OutputLanguage.forCurrentLocale()
 
     /// Nothing was found.
     public var isEmpty: Bool { creatures.isEmpty }
@@ -55,6 +57,7 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
+        let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
         guard classification.segments.contains(where: { $0.kind == .character }) else {
@@ -67,7 +70,9 @@ public extension PdfRootModel {
             progress: progress
         )
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
-        return PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
+        var content = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
+        content.language = language
+        return content
     }
 }
 

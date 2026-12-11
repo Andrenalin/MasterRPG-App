@@ -46,6 +46,11 @@ extension AdventureRootModel {
         // Every Photo the import makes (the pictures, the backgrounds of the Maps, the portraits): they go into one Photo
         // folder named like the PDF at the end, like the Characters, Maps and Tables of the import.
         var photoIds: [UUID] = []
+        // What the import made, to be described at the end ("Extract Information", in the language of the PDF).
+        var describedPhotos: [(id: UUID, page: Int?)] = []
+        var describedTables: [TablePdfImportedTable] = []
+        var describedMaps: [MapPdfImportedMap] = []
+        var describedCreatures: [CharacterPdfImportedCreature] = []
         let classification = content.text.classified()
         // The stat blocks the text reader found become Characters (monsters, persons), made by the code of "New Monsters &
         // NPCs from PDF"; the picture of one is its portrait, so it is not saved as a Photo of its own.
@@ -61,6 +66,7 @@ extension AdventureRootModel {
             // A picture whose file cannot be written is left out; the rest of the import goes on.
             if let photoId = await photoRoot.addPhoto(data: picture.data, name: picture.name) {
                 photoIds.append(photoId)
+                describedPhotos.append((photoId, picture.page))
                 if picture.use == .adventure, let sectionIndex = picture.sectionIndex {
                     links[sectionIndex, default: []].append(LinkBuilder.markdown(name: picture.name, module: .photo, itemId: photoId))
                 }
@@ -70,7 +76,9 @@ extension AdventureRootModel {
         // The tables the table reader found are made like "New Table from PDF" makes them. The paragraphs of the table
         // segments of their section are left out of the Adventure, which gets an entry with the link instead.
         if !content.tables.isEmpty {
-            for table in await tableRoot.importPdfTables(content.tables) {
+            let importedTables = await tableRoot.importPdfTables(content.tables)
+            describedTables = importedTables
+            for table in importedTables {
                 guard let sectionIndex = classification.sectionIndex(ofTableOnPage: table.page, in: content.text) else { continue }
                 let segments = classification.segments.indices.filter {
                     classification.segments[$0].kind == .table && classification.segments[$0].sectionRange.contains(sectionIndex)
@@ -88,7 +96,11 @@ extension AdventureRootModel {
             let saved = await mapRoot.importPdfMaps(content.maps)
             for map in content.maps.maps {
                 guard let imported = saved[map.mapIndex] else { continue }
-                if let photoId = imported.photoId { photoIds.append(photoId) }
+                describedMaps.append(imported)
+                if let photoId = imported.photoId {
+                    photoIds.append(photoId)
+                    describedPhotos.append((photoId, imported.page))
+                }
                 var sections = Set(classification.maps.indices.contains(map.mapIndex) ? classification.maps[map.mapIndex].sectionIndices : [])
                 sections.insert(map.sectionIndex)
                 pieces.append(AdventurePdfPiece(
@@ -103,7 +115,11 @@ extension AdventureRootModel {
             let saved = await characterRoot.importPdfCreatures(content.creatures)
             for creature in content.creatures.creatures {
                 guard let imported = saved[creature.segmentIndex] else { continue }
-                if let photoId = imported.photoId { photoIds.append(photoId) }
+                describedCreatures.append(imported)
+                if let photoId = imported.photoId {
+                    photoIds.append(photoId)
+                    describedPhotos.append((photoId, imported.page))
+                }
                 pieces.append(AdventurePdfPiece(
                     kind: .character, name: imported.name, link: LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id),
                     sectionIndex: creature.sectionIndex, removedSegments: [creature.segmentIndex]
@@ -118,7 +134,32 @@ extension AdventureRootModel {
             entries: entries
         )
         itemController.replace(model: model, isInsert: true, forceSave: true)
+
+        // "Extract Information" on everything the import made: Photos first (the text of a Map or a Character has the
+        // description of its picture), the Adventure last. All of it in the language of the PDF.
+        let groups = [
+            photoRoot.summaryGroup(of: describedPhotos),
+            tableRoot.summaryGroup(of: describedTables),
+            ImportedSummaryExtractor.Group(
+                extractor: mapRoot.summaryExtractor,
+                items: describedMaps.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+            ),
+            ImportedSummaryExtractor.Group(
+                extractor: characterRoot.summaryExtractor,
+                items: describedCreatures.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+            ),
+            ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: [ImportedSummaryExtractor.Item(id: model.id)])
+        ]
+        await ImportedSummaryExtractor.run(groups, pdfName: content.name, language: content.language) {
+            progress?(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
+        }
         return model.id
+    }
+
+    /// The extractor of this module: an Adventure is analyzed from the names and texts of its entries.
+    @MainActor
+    var summaryExtractor: ImportedSummaryExtractor {
+        ImportedSummaryExtractor(module: .adventure, itemController: itemController, editController: editController)
     }
 
     /// The text with a line of links at the end (the links alone when there is no text).

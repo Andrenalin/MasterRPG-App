@@ -16,6 +16,8 @@ public struct PdfMapContent: Sendable {
 
     public let name: String
     public let maps: [AdventureMap]
+    /// The language the PDF is written in: the item's name, description and tags are generated in it.
+    public var language = OutputLanguage.forCurrentLocale()
 
     /// Nothing was found.
     public var isEmpty: Bool { maps.isEmpty }
@@ -32,6 +34,7 @@ public extension PdfRootModel {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
+        let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
         guard !classification.maps.isEmpty else { return PdfMapContent(name: name, maps: []) }
@@ -42,7 +45,9 @@ public extension PdfRootModel {
             progress: progress
         )
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
-        return PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
+        var content = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
+        content.language = language
+        return content
     }
 }
 

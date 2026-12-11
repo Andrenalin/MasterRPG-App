@@ -14,6 +14,9 @@ public struct TablePdfImportedTable: Sendable, Equatable {
     public var id: UUID
     public var name: String
     public var page: Int
+    /// What to check about the table (missing rolls, an entry without text), in the language of the app. Stays under the
+    /// generated description.
+    public var checks: [String] = []
 }
 
 struct TablePdfImportOutcome: Equatable {
@@ -25,6 +28,9 @@ struct TablePdfImportOutcome: Equatable {
     var hasWarnings: Bool
     /// Every table that was made, dice tables first, then lists.
     var tables: [TablePdfImportedTable] = []
+    /// The name of the PDF and the language it is written in: the tables are described in it.
+    var pdfName = ""
+    var language = OutputLanguage.forCurrentLocale()
 }
 
 /// The steps of "New Table from PDF". The default steps use the real modules (see
@@ -36,9 +42,9 @@ struct TablePdfImportSteps {
     var save: @MainActor (PdfTableContent) async -> TablePdfImportOutcome?
     /// Adds a bookmark for each table to the PDF (name and page of the table).
     var addBookmarks: @MainActor (UUID, [TablePdfImportedTable]) async -> Void = { _, _ in }
-    /// Runs "Extract Information" on the saved tables for their description and tags. Tells how many are done and the total.
-    /// Stops early when the task is cancelled; what is written stays.
-    var describe: @MainActor ([UUID], @escaping @MainActor (Int, Int) -> Void) async -> Void = { _, _ in }
+    /// Runs "Extract Information" on the saved tables (name, description and tags in the language of the PDF). Tells how many
+    /// are done and the total. Stops early when the task is cancelled; what is written stays.
+    var describe: @MainActor (TablePdfImportOutcome, @escaping @MainActor (Int, Int) -> Void) async -> Void = { _, _ in }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen first; `cancel` ends the run
@@ -163,9 +169,8 @@ final class TablePdfImportModel {
             // The tables exist from here on: a failure or a cancel below must not lose them.
             savedOutcome = outcome
             await steps.addBookmarks(pdfId, outcome.tables)
-            let ids = outcome.tables.map(\.id)
-            describing = (0, ids.count)
-            await steps.describe(ids) { [weak self] completed, total in
+            describing = (0, outcome.tables.count)
+            await steps.describe(outcome) { [weak self] completed, total in
                 guard let self, isRunning else { return }
                 self.describing = (completed, total)
             }

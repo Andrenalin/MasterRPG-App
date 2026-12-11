@@ -11,12 +11,16 @@ import PdfRPG
 /// A Character that "New Monsters & NPCs from PDF" made, with the stat block it was read from
 /// (`AdventureCharacter.segmentIndex`).
 public struct CharacterPdfImportedCreature: Sendable, Equatable {
-    public init(id: UUID, name: String, segmentIndex: Int, photoId: UUID? = nil) {
+    public init(id: UUID, name: String, segmentIndex: Int, photoId: UUID? = nil, page: Int? = nil) {
         self.id = id
         self.name = name
         self.segmentIndex = segmentIndex
         self.photoId = photoId
+        self.page = page
     }
+
+    /// The page of the PDF the stat block is on (1-based).
+    public var page: Int?
 
     public var id: UUID
     public var name: String
@@ -32,6 +36,9 @@ struct CreaturePdfImportOutcome: Equatable {
     var folderName: String
     /// Every Character that was made, in the order of the PDF.
     var creatures: [CharacterPdfImportedCreature]
+    /// The name of the PDF and the language it is written in: the Characters and their portraits are described in it.
+    var pdfName = ""
+    var language = OutputLanguage.forCurrentLocale()
 
     var count: Int { creatures.count }
 }
@@ -75,6 +82,7 @@ final class CreaturePdfImportModel {
         case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
         case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
         case .readingTables, .savingPictures: String(localized: "Saving the characters", bundle: .module)
+        case .describing: String(localized: "Describing the characters", bundle: .module)
         }
     }
 
@@ -91,6 +99,8 @@ final class CreaturePdfImportModel {
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
         case .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) characters", bundle: .module)
+        case .describing:
+            return String(localized: "\(progress.completed) of \(progress.total) items", bundle: .module)
         }
     }
 

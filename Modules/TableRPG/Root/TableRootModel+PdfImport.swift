@@ -26,17 +26,27 @@ extension TableRootModel {
                     .map { PdfSection(heading: $0.element.name, summary: "", pageNumber: $0.element.page) }
                 await pdfRoot.addBookmarks(sections, to: pdfId)
             },
-            describe: { [weak self] ids, progress in
+            describe: { [weak self] outcome, progress in
                 guard let self else { return }
-                // Description and tags like "Extract Information"; the source line and what to check stay under the description.
-                await ImportedItemSummaryExtraction.run(
-                    module: .table,
-                    ids: ids,
-                    itemController: itemController,
-                    editController: editController,
-                    progress: progress
+                await ImportedSummaryExtractor.run(
+                    [summaryGroup(of: outcome.tables)], pdfName: outcome.pdfName, language: outcome.language, progress: progress
                 )
             }
+        )
+    }
+
+    /// The extractor of this module: the entries of a table are the text it is analyzed from.
+    @MainActor
+    var summaryExtractor: ImportedSummaryExtractor {
+        ImportedSummaryExtractor(module: .table, itemController: itemController, editController: editController)
+    }
+
+    /// The tables of an import, to be described: name, description and tags are generated in the language of the PDF.
+    @MainActor
+    public func summaryGroup(of tables: [TablePdfImportedTable]) -> ImportedSummaryExtractor.Group {
+        ImportedSummaryExtractor.Group(
+            extractor: summaryExtractor,
+            items: tables.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page, checks: $0.checks) }
         )
     }
 
@@ -66,7 +76,7 @@ extension TableRootModel {
                 diceId: diceId,
                 entries: entries
             ))
-            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: table.page))
+            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: table.page, checks: Self.checks(of: table)))
         }
 
         for list in content.lists {
@@ -79,7 +89,7 @@ extension TableRootModel {
                 tableType: .list,
                 entries: entries
             ))
-            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: list.page))
+            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: list.page, checks: Self.checks(of: list)))
         }
 
         var folder: TableModel?
@@ -104,7 +114,9 @@ extension TableRootModel {
             folderName: folder?.name ?? first.name,
             tableCount: models.count,
             hasWarnings: content.tables.contains { !$0.isClean } || content.lists.contains { !$0.isClean },
-            tables: imported
+            tables: imported,
+            pdfName: pdfName,
+            language: content.language
         )
     }
 
@@ -160,14 +172,15 @@ extension TableRootModel {
         return candidate
     }
 
-    /// What the table is, where it comes from, and what to check.
+    /// What the table is, where it comes from, and what to check. This is what the table has until "Extract Information"
+    /// has written its description (it needs Apple Intelligence).
     static func description(of table: PdfExtractedTable, pdfName: String) -> String {
         var lines: [String] = []
         if !table.detail.isEmpty { lines.append(table.detail) }
         lines.append(pdfName.isEmpty
             ? String(localized: "From page \(table.page) of a PDF.", bundle: .module)
             : String(localized: "From page \(table.page) of \(pdfName).", bundle: .module))
-        lines += table.issues.compactMap(Self.text(of:))
+        lines += checks(of: table)
         return lines.joined(separator: "\n")
     }
 
@@ -178,7 +191,18 @@ extension TableRootModel {
         lines.append(pdfName.isEmpty
             ? String(localized: "From page \(list.page) of a PDF.", bundle: .module)
             : String(localized: "From page \(list.page) of \(pdfName).", bundle: .module))
-        lines += list.issues.map { issue in
+        lines += checks(of: list)
+        return lines.joined(separator: "\n")
+    }
+
+    /// What to check about a table: the lines that stay under the generated description.
+    static func checks(of table: PdfExtractedTable) -> [String] {
+        table.issues.compactMap(Self.text(of:))
+    }
+
+    /// What to check about a list.
+    static func checks(of list: PdfExtractedList) -> [String] {
+        list.issues.map { issue in
             switch issue {
             case let .emptyContent(name):
                 String(localized: "Check the list: the entry \(name) has no text.", bundle: .module)
@@ -186,7 +210,6 @@ extension TableRootModel {
                 String(localized: "Check the list: the name \(name) is used twice.", bundle: .module)
             }
         }
-        return lines.joined(separator: "\n")
     }
 
     private static func text(of issue: PdfTableIssue) -> String? {

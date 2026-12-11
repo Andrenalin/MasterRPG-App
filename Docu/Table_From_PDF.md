@@ -14,16 +14,25 @@ a folder. The description of a table has its header, its page, and what to check
 
 ## After the save: bookmarks and "Extract Information"
 
-Once the tables are saved (`TablePdfImportModel.run`, only in "New Table from PDF", not in the adventure hand-over):
+Once the tables are saved (`TablePdfImportModel.run`):
 
-1. **Bookmarks:** the source PDF gets a bookmark for each table (name and page of the table, in page order) through
-   `PdfRootModel.addBookmarks`, which uses the batch's `PdfBookmarkMerge`: a bookmark with the same name and page is not added
-   twice, existing bookmarks stay.
-2. **Extract Information:** `ImportedItemSummaryExtraction.run` (GeneratorRPG) runs the Table analyzer on each saved table, with
-   the apply rules of the batch (`BatchSummaryMerge`): description and tags are replaced, the name is kept. The old description
-   (source page, "Check the table: …") is appended under the generated one so the warnings are not lost. Without Apple
-   Intelligence this step does nothing. A table the model fails on keeps what the import wrote.
-3. The progress sheet shows "Describing the tables, n of m tables". Cancel there ends the import with the saved tables.
+1. **Bookmarks** (only "New Table from PDF"): the source PDF gets a bookmark for each table (name and page, in page order)
+   through `PdfRootModel.addBookmarks`, which uses the batch's `PdfBookmarkMerge` (same name and page is not added twice).
+2. **Extract Information** (every import from a PDF, see below): `ImportedSummaryExtractor` (GeneratorRPG) runs the
+   analyzer of the module on each new item **in the language of the PDF** (`PdfDocumentLanguage`: `NLLanguageRecognizer` over the
+   first pages, one of `OutputLanguage.supported`, else the app's language). It fills the name only when empty, **replaces
+   the description** with the generated one + a note where the item comes from in the language of the document
+   (`ImportedSourceNote`: "Von Seite 4 aus Regelwerk." / "From page 4 of Rulebook."; no page: "From Rulebook.") + the lines that
+   tell what to check (tables), and **replaces the tags**. Without Apple Intelligence the text analysis does nothing; an item
+   the model fails on keeps what the import wrote. Photos are analyzed from the picture (OS 27; Private Cloud Compute only with
+   the stored consent).
+3. The progress sheet shows the step ("Describing the tables", n of m). Cancel there ends the import with what is saved.
+
+Which imports run it, and on what: Table from PDF (the tables), New Map from PDF (maps + their background Photos), Monsters &
+NPCs from PDF (Characters + portraits), New Character from PDF (the Character + portrait; note without a page), New Adventure
+from PDF (all Photos, Tables, Maps, Characters and the Adventure; Photos first because the text of a Map or Character has its
+photo's description). Items: `ImportedSummaryExtractor.Item`, one `summaryExtractor` per module root. The language travels in the
+`Pdf*Content.language` of the read step.
 
 ## From the adventure import
 

@@ -22,6 +22,9 @@ struct CharacterPdfImportSteps {
     var save: @MainActor (CharacterImportResult, String, Data?) async -> UUID
     /// The name of a saved Character.
     var name: @MainActor (UUID) -> String
+    /// Runs "Extract Information" on the saved Character and its portrait: name, description and tags in the language of the
+    /// PDF. A cancel stops it; what is written stays.
+    var describe: @MainActor (UUID, PdfSourceContent) async -> Void = { _, _ in }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen before `start`; `cancel`
@@ -165,6 +168,9 @@ final class CharacterPdfImportModel {
 
             stepTitle = String(localized: "Saving the character", bundle: .module)
             let id = await steps.save(result, content.name, content.portraitImageData)
+            stepTitle = String(localized: "Describing the character", bundle: .module)
+            await steps.describe(id, content)
+            // Cancel during the description ends the import with the saved Character.
             phase = .finished(characterId: id, name: steps.name(id))
         } catch is CancellationError {
             if isRunning { phase = .idle }
