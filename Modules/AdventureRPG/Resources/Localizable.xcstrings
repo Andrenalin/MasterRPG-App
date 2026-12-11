@@ -588,6 +588,22 @@
         }
       }
     },
+    "Looking at the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden angesehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
     "Describing the adventure" : {
       "localizations" : {
         "de" : {

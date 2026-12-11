@@ -101,8 +101,13 @@ extension AdventureRootModel {
                     photoIds.append(photoId)
                     describedPhotos.append((photoId, imported.page))
                 }
-                var sections = Set(classification.maps.indices.contains(map.mapIndex) ? classification.maps[map.mapIndex].sectionIndices : [])
-                sections.insert(map.sectionIndex)
+                // A map without a group of the text (a floor plan the model or its label found) takes no text away from the
+                // Adventure: its entry only links to it.
+                var sections = Set<Int>()
+                if classification.maps.indices.contains(map.mapIndex) {
+                    sections = Set(classification.maps[map.mapIndex].sectionIndices)
+                    sections.insert(map.sectionIndex)
+                }
                 pieces.append(AdventurePdfPiece(
                     kind: .map, name: imported.name, link: LinkBuilder.markdown(name: imported.name, module: .map, itemId: imported.id),
                     sectionIndex: map.sectionIndex, removedSections: sections

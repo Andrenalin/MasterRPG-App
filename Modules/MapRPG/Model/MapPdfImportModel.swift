@@ -82,6 +82,7 @@ final class MapPdfImportModel {
         case .readingImageText: String(localized: "Recognizing text in pictures", bundle: .module)
         case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
         case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
+        case .classifyingPictures: String(localized: "Looking at the pictures", bundle: .module)
         case .readingTables, .savingPictures: String(localized: "Saving the maps", bundle: .module)
         case .describing: String(localized: "Describing the maps", bundle: .module)
         }
@@ -96,7 +97,7 @@ final class MapPdfImportModel {
         switch progress.step {
         case .readingText, .readingImageText, .findingPictures, .readingTables:
             return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
-        case .extractingPictures:
+        case .extractingPictures, .classifyingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
         case .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) maps", bundle: .module)

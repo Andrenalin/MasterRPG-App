@@ -51,6 +51,7 @@ final class AdventurePdfImportModel {
         case .readingImageText: String(localized: "Recognizing text in pictures", bundle: .module)
         case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
         case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
+        case .classifyingPictures: String(localized: "Looking at the pictures", bundle: .module)
         case .readingTables: String(localized: "Reading the tables", bundle: .module)
         case .savingPictures:
             (progress?.total ?? 0) > 0
@@ -69,7 +70,7 @@ final class AdventurePdfImportModel {
         switch progress.step {
         case .readingText, .readingImageText, .findingPictures, .readingTables:
             return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
-        case .extractingPictures, .savingPictures:
+        case .extractingPictures, .classifyingPictures, .savingPictures:
             return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
         case .describing:
             return String(localized: "\(progress.completed) of \(progress.total) items", bundle: .module)

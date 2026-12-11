@@ -68,8 +68,14 @@ struct AdventureMapReaderTests {
         let classification = adventure.classified()
 
         #expect(AdventureMapReader.maps(in: adventure, classification: classification, pictures: []).isEmpty)
-        // A picture of the story, or of another level, does not make this one a map.
-        #expect(AdventureMapReader.maps(in: adventure, classification: classification, pictures: [picture("x", map: 1)]).isEmpty)
+        // A picture of the story does not make this one a map. A map picture that no group of the text goes with is a map
+        // of its own, without rooms: the text of this level stays text.
+        let story = AdventurePicture(page: 1, name: "x", use: .adventure, pixelWidth: 400, pixelHeight: 300, data: Data([1]))
+        #expect(AdventureMapReader.maps(in: adventure, classification: classification, pictures: [story]).isEmpty)
+        let other = AdventureMapReader.maps(in: adventure, classification: classification, pictures: [picture("x", map: 1)])
+        #expect(other.count == 1)
+        #expect(other.first?.mapIndex == 1)
+        #expect(other.first?.rooms.isEmpty == true)
 
         let maps = AdventureMapReader.maps(
             in: adventure, classification: classification,

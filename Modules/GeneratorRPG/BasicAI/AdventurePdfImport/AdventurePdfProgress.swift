@@ -14,6 +14,8 @@ public struct AdventurePdfProgress: Sendable, Equatable {
         case findingPictures
         /// The pixels of each picture that was chosen.
         case extractingPictures
+        /// The on-device model looks at the pictures: a map, a creature, a stat block, an illustration.
+        case classifyingPictures
         /// The dice tables and lists on the pages whose text is labelled as a table.
         case readingTables
         /// The Photos, the Tables and the Adventure are saved.
@@ -27,7 +29,8 @@ public struct AdventurePdfProgress: Sendable, Equatable {
             case .readingText: 0.04
             case .readingImageText: 0.4
             case .findingPictures: 0.04
-            case .extractingPictures: 0.14
+            case .extractingPictures: 0.1
+            case .classifyingPictures: 0.04
             case .readingTables: 0.04
             case .savingPictures: 0.06
             case .describing: 0.28

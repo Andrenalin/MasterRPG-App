@@ -17,7 +17,7 @@ public enum AdventurePictureUse: Sendable, Equatable {
 public struct AdventurePicture: Sendable, Equatable {
     public init(
         page: Int, name: String, caption: String? = nil, sectionIndex: Int? = nil, use: AdventurePictureUse = .adventure,
-        pixelWidth: Int, pixelHeight: Int, data: Data
+        pixelWidth: Int, pixelHeight: Int, data: Data, bounds: CGRect? = nil, levelName: String? = nil
     ) {
         self.page = page
         self.name = name
@@ -27,7 +27,15 @@ public struct AdventurePicture: Sendable, Equatable {
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.data = data
+        self.bounds = bounds
+        self.levelName = levelName
     }
+
+    /// Where the picture is drawn on its page, in PDF coordinates; `nil` when it is not known.
+    public internal(set) var bounds: CGRect?
+    /// The level the picture shows as a map of it labels it ("Erdgeschoss", "1. Stock"). A picture with a level name is
+    /// named by it, without the name of the PDF in front.
+    public internal(set) var levelName: String?
 
     /// 1-based.
     public internal(set) var page: Int
@@ -65,11 +73,25 @@ enum AdventurePictureAssignment {
         var caption: String?
         var name: String
         var use: AdventurePictureUse
+        /// The level the picture is labelled with, when it is a map of a level.
+        var levelName: String?
     }
 
-    static func placement(of rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification) -> Placement {
+    /// - Parameter standaloneMaps: how many maps without a text of their own were made before this picture: a map that
+    ///   the labels name but whose level the text has no title for gets the next index after those of the text's maps
+    ///   (`AdventureClassification.maps`), so it is no group and takes no text away from the Adventure.
+    static func placement(
+        of rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification, standaloneMaps: Int = 0
+    ) -> Placement {
         let sectionIndex = section(of: rect, page: page, in: text.sections)
         let caption = caption(for: rect, page: page, in: text.sections)
+        // The room numbers on a picture tell its group surely; only a picture without them is looked at for a level name.
+        // A picture that a level name stands on is the map of that level, whatever the text around it is.
+        if map(shownBy: rect, page: page, in: text, classification: classification) == nil,
+           let level = level(labelling: rect, page: page, in: text) {
+            let map = group(of: level, in: text, classification: classification) ?? classification.maps.count + standaloneMaps
+            return Placement(sectionIndex: sectionIndex, caption: caption, name: level.name, use: .map(map: map), levelName: level.name)
+        }
         let use: AdventurePictureUse = if let map = map(shownBy: rect, page: page, in: text, classification: classification) {
             .map(map: map)
         } else {
@@ -77,6 +99,36 @@ enum AdventurePictureAssignment {
         }
         let name = name(caption: caption, sectionIndex: sectionIndex, page: page, use: use, text: text, classification: classification)
         return Placement(sectionIndex: sectionIndex, caption: caption, name: name, use: use)
+    }
+
+    // MARK: - Level by its label
+
+    /// The picture is the map of a level when the label of that level stands on it and covers most of it: a picture
+    /// that holds the name of a level and little else.
+    static let minimumLabelledShare: CGFloat = 0.8
+
+    /// The level that a label of `text` names on the picture at `rect`, the first one in reading order.
+    static func level(labelling rect: CGRect, page: Int, in text: AdventureText) -> AdventureLevelName.Level? {
+        for label in text.labels where label.page == page && shares(label.picture, rect) {
+            if let level = AdventureLevelName.label(from: label.text) { return level }
+        }
+        return nil
+    }
+
+    /// Whether `first` and `second` are the same picture: their overlap is at least `minimumLabelledShare` of the larger.
+    static func shares(_ first: CGRect, _ second: CGRect) -> Bool {
+        let overlap = first.intersection(second)
+        guard !overlap.isNull else { return false }
+        let larger = max(first.width * first.height, second.width * second.height)
+        return larger > 0 && overlap.width * overlap.height / larger >= minimumLabelledShare
+    }
+
+    /// The group of `AdventureClassification.maps` whose first section is titled with the level, `nil` without one.
+    static func group(of level: AdventureLevelName.Level, in text: AdventureText, classification: AdventureClassification) -> Int? {
+        classification.maps.indices.first { index in
+            guard let first = classification.maps[index].sectionIndices.first, text.sections.indices.contains(first) else { return false }
+            return AdventureLevelName.title(text.sections[first].title, names: level)
+        }
     }
 
     // MARK: - Section
@@ -192,7 +244,7 @@ enum AdventurePictureAssignment {
         case .character(let segment):
             if let name = classification.segments[segment].name, !name.isEmpty { return name }
         case .map(let map):
-            if let name = classification.maps[map].name, !name.isEmpty { return name }
+            if classification.maps.indices.contains(map), let name = classification.maps[map].name, !name.isEmpty { return name }
         case .adventure:
             break
         }
@@ -221,11 +273,13 @@ enum AdventurePictureAssignment {
 
     /// `names` with the name of the PDF in front and a number behind names that come again:
     /// "Asche der Drachen – Gruft", "Asche der Drachen – Gruft 2".
-    static func finalNames(_ names: [String], pdfName: String) -> [String] {
+    static func finalNames(_ names: [String], pdfName: String, levelNames: [String?]? = nil) -> [String] {
         var counts: [String: Int] = [:]
-        return names.map { name in
+        return names.enumerated().map { index, name in
             counts[name, default: 0] += 1
             let numbered = counts[name]! > 1 ? "\(name) \(counts[name]!)" : name
+            // A map that a level name labels is called by it: "Erdgeschoss", "1. Stock", not "Rules – Erdgeschoss".
+            if let levelNames, levelNames.indices.contains(index), levelNames[index] != nil { return numbered }
             return pdfName.isEmpty ? numbered : "\(pdfName) – \(numbered)"
         }
     }

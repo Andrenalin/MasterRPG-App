@@ -37,13 +37,22 @@ public extension PdfRootModel {
         let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
-        guard !classification.maps.isEmpty else { return PdfMapContent(name: name, maps: []) }
-        // The pixels of the pictures of the maps only: the others are not wanted here.
-        let pictures = try await AdventurePdfPictures.read(
-            document, text: text, classification: classification,
-            including: { if case .map = $0 { true } else { false } },
-            progress: progress
-        )
+        // A level name on a picture (a floor plan labelled "Erdgeschoss") and the model finish what the key of the rooms
+        // does not: without a group of the text, a labelled or classified picture is still a map.
+        let classifies = PdfPictureClassifier.isAvailable
+        guard !classification.maps.isEmpty || classifies || !text.labels.isEmpty else { return PdfMapContent(name: name, maps: []) }
+        // The pixels of the pictures of the maps only, unless the model looks at the others for maps.
+        let found: [AdventurePicture]
+        if classifies {
+            found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
+        } else {
+            found = try await AdventurePdfPictures.read(
+                document, text: text, classification: classification,
+                including: { if case .map = $0 { true } else { false } },
+                progress: progress
+            )
+        }
+        let pictures = try await AdventurePdfPictures.refined(found, classification: classification, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         var content = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
         content.language = language

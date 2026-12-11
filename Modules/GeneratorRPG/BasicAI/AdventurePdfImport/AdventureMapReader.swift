@@ -81,15 +81,41 @@ public enum AdventureMapReader {
                 pictureIndex: chosen.index
             ))
         }
+        // A picture that is a map but that no group of the text goes with (the level has no title in the text, or the model
+        // saw a map): a map of its own, named like the picture, without rooms. Its index is behind those of the groups, so
+        // it takes no section away from the Adventure.
+        let standalone = Set(pictures.compactMap { picture -> Int? in
+            if case .map(let map) = picture.use, map >= classification.maps.count { map } else { nil }
+        }).sorted()
+        for index in standalone {
+            guard let chosen = largestPicture(ofMap: index, in: pictures) else { continue }
+            maps.append(AdventureMap(
+                name: chosen.picture.name,
+                rooms: [],
+                page: chosen.picture.page,
+                mapIndex: index,
+                sectionIndex: chosen.picture.sectionIndex ?? 0,
+                picture: chosen.picture,
+                pictureIndex: chosen.index
+            ))
+        }
+        // The levels of a tower come in the order of their pictures ("Erdgeschoss", "1. Stock", "2. Stock", "3. Stock" even
+        // when the text has no title for the third).
+        if !standalone.isEmpty { maps.sort { $0.pictureIndex < $1.pictureIndex } }
         return maps
     }
 
-    /// The pictures put with map `index`: the one with the most pixels is the level's picture.
+    /// The pictures put with map `index`: the one that a level name labels, else the one with the most pixels, is the
+    /// level's picture.
     static func largestPicture(ofMap index: Int, in pictures: [AdventurePicture]) -> (index: Int, picture: AdventurePicture)? {
         var best: (index: Int, picture: AdventurePicture)?
         for (position, picture) in pictures.enumerated() where picture.use == .map(map: index) {
-            let pixels = picture.pixelWidth * picture.pixelHeight
-            if let current = best, current.picture.pixelWidth * current.picture.pixelHeight >= pixels { continue }
+            if let current = best {
+                if current.picture.levelName != nil, picture.levelName == nil { continue }
+                let isBetterKind = current.picture.levelName == nil && picture.levelName != nil
+                let pixels = picture.pixelWidth * picture.pixelHeight
+                if !isBetterKind, current.picture.pixelWidth * current.picture.pixelHeight >= pixels { continue }
+            }
             best = (position, picture)
         }
         return best

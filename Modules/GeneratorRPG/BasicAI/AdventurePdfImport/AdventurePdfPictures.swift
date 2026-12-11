@@ -70,8 +70,13 @@ public enum AdventurePdfPictures {
         }
         var pictures: [AdventurePicture] = []
         // What each is for is known from where it is, before its pixels are read.
+        var standaloneMaps = 0
         let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount)).compactMap { slot in
-            let placement = AdventurePictureAssignment.placement(of: slot.rect, page: slot.page, in: text, classification: classification)
+            let placement = AdventurePictureAssignment.placement(
+                of: slot.rect, page: slot.page, in: text, classification: classification, standaloneMaps: standaloneMaps
+            )
+            // A map that no text group of the PDF goes with takes the next index after the groups.
+            if case .map(let map) = placement.use, map >= classification.maps.count { standaloneMaps += 1 }
             return including?(placement.use) ?? true ? (slot, placement) : nil
         }
         await progress?(AdventurePdfProgress(step: .extractingPictures, completed: 0, total: chosen.count))
@@ -80,7 +85,8 @@ public enum AdventurePdfPictures {
             if let page = document.page(at: slot.page - 1), let data = PdfPageImageFinder.jpegData(of: placed[slot.index], on: page) {
                 pictures.append(AdventurePicture(
                     page: slot.page, name: placement.name, caption: placement.caption, sectionIndex: placement.sectionIndex,
-                    use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data
+                    use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data,
+                    bounds: slot.rect, levelName: placement.levelName
                 ))
             }
             await progress?(AdventurePdfProgress(step: .extractingPictures, completed: done + 1, total: chosen.count))
@@ -91,7 +97,7 @@ public enum AdventurePdfPictures {
     /// `pictures` with the name of the PDF in front of every name and a number behind a name that
     /// comes again: "Asche der Drachen – Gruft", "Asche der Drachen – Gruft 2".
     public static func named(_ pictures: [AdventurePicture], pdfName: String) -> [AdventurePicture] {
-        let names = AdventurePictureAssignment.finalNames(pictures.map(\.name), pdfName: pdfName)
+        let names = AdventurePictureAssignment.finalNames(pictures.map(\.name), pdfName: pdfName, levelNames: pictures.map(\.levelName))
         return zip(pictures, names).map { picture, name in
             var named = picture
             named.name = name

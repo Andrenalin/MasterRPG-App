@@ -64,11 +64,13 @@ public extension PdfRootModel {
             return PdfCreatureContent(name: name, creatures: [])
         }
         // The pixels of the portraits only: the other pictures are not wanted here.
-        let pictures = try await AdventurePdfPictures.read(
+        let found = try await AdventurePdfPictures.read(
             document, text: text, classification: classification,
             including: { if case .character = $0 { true } else { false } },
             progress: progress
         )
+        // A picture the model sees as a map is no portrait.
+        let pictures = try await AdventurePdfPictures.refined(found, classification: classification, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         var content = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
         content.language = language

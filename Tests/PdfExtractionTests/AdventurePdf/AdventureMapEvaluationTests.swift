@@ -50,6 +50,20 @@ struct AdventureMapEvaluationTests {
         #expect(!nazammar.rooms[4].content.contains("Brunnenschacht"), "room 5 still holds the title of room 6")
     }
 
+    /// The floors of the tower are pictures with the name of the floor printed on them; the text has no title for the third one.
+    /// The labels alone do it, without the model: the maps are named like the floors and come in their order.
+    @Test("Der verlassene Magierturm: one map for each floor, named like the label on its picture")
+    func magierturm() async throws {
+        let name = "Der verlassen Magierturm"
+        let (text, classification) = try await AdventureClassificationTests.classified(named: name, pdfIndex: 0)
+        let document = try AdventureGmzFixture.load(named: name).document(at: 0)
+        let pictures = try await AdventurePdfPictures.read(document, text: text, classification: classification)
+        let maps = AdventureMapReader.maps(in: text, classification: classification, pictures: AdventurePdfPictures.named(pictures, pdfName: name))
+        #expect(maps.map(\.name) == ["Erdgeschoss", "1. Stock", "2. Stock", "3. Stock", "4. Stock", "5. Stock"], "\(maps.map(\.name))")
+        // A drawing of the tower and the portraits of the monsters are no maps.
+        #expect(maps.allSatisfy { $0.picture.levelName != nil })
+    }
+
     @Test("Asche der Drachen: the twelve rooms with their picture are one map")
     func asche() async throws {
         let maps = try await maps(of: "Asche der Drachen", document: 0)
