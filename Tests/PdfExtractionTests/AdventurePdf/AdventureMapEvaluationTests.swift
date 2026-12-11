@@ -35,6 +35,21 @@ struct AdventureMapEvaluationTests {
         #expect(caves.rooms.first?.name.hasPrefix("B1") == true || caves.rooms.first?.name.hasPrefix("C1") == true)
     }
 
+    /// The room titles are bold and many wrap over two lines in the narrow columns ("6 Brunnenschacht und Hyänen-" / "zwinger"),
+    /// and the first one stands right under the large chapter title: none of them may be left in the text of the room before.
+    @Test("Halle von Barcamar: the rooms of every map are numbered from 1 without a gap")
+    func barcamar() async throws {
+        let maps = try await maps(of: "Halle von Barcamar", document: 1)
+        // Orakel, Silberstein, Kohlesenke, the temple (7, 7A, 7B, 7C), Nazammar, the laboratory. The text layer alone puts
+        // pictures with Silberstein and the temple too; with Vision on the pages the two have none.
+        let numbers = maps.map { map in Set(map.rooms.compactMap { Int($0.name.prefix { $0.isNumber }) }) }
+        #expect(maps.count == 6, "\(maps.map(\.name))")
+        #expect(numbers == [18, 11, 11, 10, 26, 11].map { Set(1...$0) }, "\(numbers.map { $0.sorted() })")
+        let nazammar = try #require(maps.first { $0.rooms.count == 26 })
+        #expect(nazammar.rooms[5].name.hasPrefix("6 Brunnenschacht und Hyänenzwinger"), "\(nazammar.rooms[5].name)")
+        #expect(!nazammar.rooms[4].content.contains("Brunnenschacht"), "room 5 still holds the title of room 6")
+    }
+
     @Test("Asche der Drachen: the twelve rooms with their picture are one map")
     func asche() async throws {
         let maps = try await maps(of: "Asche der Drachen", document: 0)

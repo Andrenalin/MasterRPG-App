@@ -281,6 +281,7 @@ enum AdventureTextAssembler {
         }
 
         var previous: AdventureLayoutLine?
+        var wrappedHeadingLinesLeft = 0
         for (index, entry) in sequence.enumerated() {
             let line: AdventureLayoutLine
             switch entry {
@@ -297,11 +298,18 @@ enum AdventureTextAssembler {
             let pitch = previous.map { $0.bounds.minY - line.bounds.minY }
             // The distance between two lines of one paragraph, in the size of the line before.
             let typicalPitch = leading * (previous?.fontSize ?? line.fontSize)
-            let hasGapBefore = pitch.map { $0 > typicalPitch * 1.3 } ?? true
+            // Type that is smaller than the line before it starts a new block, though the leading of the larger type is wide
+            // (a bold room title right under the chapter title).
+            let followsLargerType = previous.map { $0.fontSize >= line.fontSize * 1.15 } ?? false
+            let hasGapBefore = followsLargerType || (pitch.map { $0 > typicalPitch * 1.3 } ?? true)
             let isLarge = line.fontSize >= bodySize * 1.15
 
             var isHeading = isLarge
-            if !isHeading, line.isBold, hasGapBefore, line.text.count <= 90,
+            if wrappedHeadingLinesLeft > 0 {
+                // The second or third line of a bold title that did not fit on one line.
+                isHeading = true
+                wrappedHeadingLinesLeft -= 1
+            } else if !isHeading, line.isBold, hasGapBefore, line.text.count <= 90,
                line.fontSize >= bodySize * 0.9,
                !AdventureTextCleaner.startsLowercase(line.text),
                !AdventureTextCleaner.endsSentence(line.text) {
@@ -311,6 +319,13 @@ enum AdventureTextAssembler {
                     isHeading = nextGap || !next.isBold
                 } else {
                     isHeading = true
+                }
+                if !isHeading {
+                    let more = wrappedHeadingLines(after: index, of: line, in: sequence, leading: leading)
+                    if more > 0 {
+                        isHeading = true
+                        wrappedHeadingLinesLeft = more
+                    }
                 }
             }
             // A row of values ("KÖR: 8 AGI: 6 GEI: 6", "21 13 6 4") is no title, however large or bold.
@@ -337,6 +352,30 @@ enum AdventureTextAssembler {
         flush(&heading, kind: .heading)
         return blocks
     }
+
+    /// A bold title in a narrow column wraps ("6 Brunnenschacht und Hyänen-" / "zwinger"): the bold line at `index` goes on
+    /// in at most `maximumHeadingLines - 1` more bold lines of its size that follow without a gap, and then a gap or a line
+    /// that is not bold comes. How many lines go on; 0 when `line` is not the start of such a title (a bold lead-in of a
+    /// paragraph goes on in plain text after one line, a bold list or stat block does not end).
+    private static func wrappedHeadingLines(
+        after index: Int, of line: AdventureLayoutLine, in sequence: [Entry], leading: CGFloat
+    ) -> Int {
+        var last = line
+        var count = 0
+        while count < maximumHeadingLines - 1, case .line(let next)? = sequence[safe: index + 1 + count],
+              next.isBold, abs(next.fontSize - line.fontSize) <= 1,
+              last.bounds.minY - next.bounds.minY <= leading * last.fontSize * 1.3,
+              !AdventureTextCleaner.endsSentence(last.text), next.text.count <= 90 {
+            count += 1
+            last = next
+            guard case .line(let after)? = sequence[safe: index + 1 + count] else { return count }
+            let gap = last.bounds.minY - after.bounds.minY > leading * last.fontSize * 1.3
+            if gap || !after.isBold { return count }
+        }
+        return 0
+    }
+
+    private static let maximumHeadingLines = 3
 
     private static func startsNewParagraph(_ line: AdventureLayoutLine, after last: AdventureLayoutLine, pitch: CGFloat, typicalPitch: CGFloat, columnMinX: CGFloat, columnWidth: CGFloat) -> Bool {
         if pitch > typicalPitch * 1.3 { return true }

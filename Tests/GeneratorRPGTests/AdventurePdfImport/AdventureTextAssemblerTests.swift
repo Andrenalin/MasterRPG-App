@@ -62,6 +62,38 @@ struct AdventureTextAssemblerTests {
         #expect(text.sections[0].content == "Zusätzlich schweben 4 Schwärme fliegender Bücher (je SCW = 20) durch den Raum und greifen an.")
     }
 
+    @Test("A bold title that wraps over two lines is one title; a bold lead-in that goes on in plain text is not")
+    func wrappedBoldTitle() {
+        let column = lines(["Die SC betreten den Gang."], x: 50)
+            + lines(["6 Brunnenschacht und Hyänen-", "zwinger"], x: 50, top: 700 - 40, bold: true)
+            + lines(["Beim Betreten des Raumes sind", "Gnollkrieger im Raum verteilt."], x: 50, top: 700 - 40 - 26)
+        let text = AdventurePdfText.text(from: [page(1, lines: column)])
+
+        #expect(text.sections.map(\.title) == ["", "6 Brunnenschacht und Hyänenzwinger"])
+        #expect(text.sections[1].content == "Beim Betreten des Raumes sind Gnollkrieger im Raum verteilt.")
+
+        let leadIn = lines(["Dermar Donnerfang, 1 Gnollhexer", "und 1 Gnollkrieger"], x: 50, top: 700 - 90, bold: true)
+            + lines(["sich hier. Die Treppen werden blockiert."], x: 50, top: 700 - 90 - 26)
+        let inParagraph = AdventurePdfText.text(from: [page(1, lines: lines(["Hier befindet sich das Lager. Es sprechen"], x: 50, top: 700 - 90 + 13) + leadIn)])
+        #expect(inParagraph.sections.count == 1)
+    }
+
+    @Test("A bold title right under a large chapter title is a title too, joined with it, and not the start of the text")
+    func boldTitleUnderChapterTitle() throws {
+        let column = lines(["Die Zwergenhallen"], x: 50, size: 24)
+            + lines(["1 Das Tor von Barcamar"], x: 50, top: 700 - 40, bold: true)
+            + lines(["Der Eingang nach Barcamar besteht", "aus einem alten Turm."], x: 50, top: 700 - 40 - 13)
+        let text = AdventurePdfText.text(from: [page(1, lines: column)])
+
+        let section = try #require(text.sections.first)
+        #expect(text.sections.count == 1)
+        #expect(section.title == "Die Zwergenhallen – 1 Das Tor von Barcamar")
+        #expect(section.content == "Der Eingang nach Barcamar besteht aus einem alten Turm.")
+        // The map reader names the room by the last part of a joined title.
+        #expect(AdventureMapRules.role(of: section.title) == .room(prefix: "", number: 1))
+        #expect(AdventureMapRules.roomName(of: section.title) == "1 Das Tor von Barcamar")
+    }
+
     @Test("A picture the size of a title becomes an untitled section that remembers the picture")
     func pictureTitle() {
         let picture = CGRect(x: 50, y: 660, width: 120, height: 24)
