@@ -18,6 +18,24 @@ extension TableRootModel {
             },
             save: { [weak self] content in
                 await self?.saveImportedTables(content)
+            },
+            addBookmarks: { [pdfRoot] pdfId, tables in
+                // In the order of the PDF, so the bookmark list reads like the book.
+                let sections = tables.enumerated()
+                    .sorted { ($0.element.page, $0.offset) < ($1.element.page, $1.offset) }
+                    .map { PdfSection(heading: $0.element.name, summary: "", pageNumber: $0.element.page) }
+                await pdfRoot.addBookmarks(sections, to: pdfId)
+            },
+            describe: { [weak self] ids, progress in
+                guard let self else { return }
+                // Description and tags like "Extract Information"; the source line and what to check stay under the description.
+                await ImportedItemSummaryExtraction.run(
+                    module: .table,
+                    ids: ids,
+                    itemController: itemController,
+                    editController: editController,
+                    progress: progress
+                )
             }
         )
     }

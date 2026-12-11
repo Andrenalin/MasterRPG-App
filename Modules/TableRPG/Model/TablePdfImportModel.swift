@@ -34,6 +34,11 @@ struct TablePdfImportSteps {
     var read: @MainActor (UUID, @escaping TablePdfProgressHandler) async throws -> PdfTableContent
     /// Saves the folder and the tables. Nothing is saved before this step.
     var save: @MainActor (PdfTableContent) async -> TablePdfImportOutcome?
+    /// Adds a bookmark for each table to the PDF (name and page of the table).
+    var addBookmarks: @MainActor (UUID, [TablePdfImportedTable]) async -> Void = { _, _ in }
+    /// Runs "Extract Information" on the saved tables for their description and tags. Tells how many are done and the total.
+    /// Stops early when the task is cancelled; what is written stays.
+    var describe: @MainActor ([UUID], @escaping @MainActor (Int, Int) -> Void) async -> Void = { _, _ in }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen first; `cancel` ends the run
@@ -55,18 +60,31 @@ final class TablePdfImportModel {
     /// The sheet that asks for the PDF is shown.
     var isChoosing = false
     private(set) var progress: TablePdfProgress?
+    /// How many tables have their description and tags, and how many there are; `nil` until the tables are saved.
+    private(set) var describing: (completed: Int, total: Int)?
 
-    /// 0...1 of the whole run, for the progress bar.
-    var fractionCompleted: Double { progress?.fraction ?? 0 }
+    /// The tables are saved and "Extract Information" runs on them.
+    var isDescribing: Bool { describing != nil }
 
-    /// "3 of 12 pages"; `nil` until the first page has been reported.
+    /// 0...1 of the current step, for the progress bar.
+    var fractionCompleted: Double {
+        if let describing { return describing.total > 0 ? Double(describing.completed) / Double(describing.total) : 0 }
+        return progress?.fraction ?? 0
+    }
+
+    /// "3 of 12 pages" or "3 of 12 tables"; `nil` until the first one has been reported.
     var detail: String? {
+        if let describing, describing.total > 0 {
+            return String(localized: "\(describing.completed) of \(describing.total) tables", bundle: .module)
+        }
         guard let progress, progress.total > 0 else { return nil }
         return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
     }
 
     private let steps: TablePdfImportSteps
     private var task: Task<Void, Never>?
+    /// The outcome of the save, while the tables are being described. Cancel ends with it then, because the tables exist.
+    private var savedOutcome: TablePdfImportOutcome?
     /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
     /// present a sheet in the same transaction that dismisses another one.
     private var chosenPdfId: UUID?
@@ -104,16 +122,26 @@ final class TablePdfImportModel {
         guard !isRunning else { return }
         phase = .running
         progress = nil
+        describing = nil
+        savedOutcome = nil
         task = Task { [weak self] in
             await self?.run(pdfId: pdfId)
         }
     }
 
-    /// Stops a running import. Nothing was saved yet, so nothing is left behind.
+    /// Stops a running import. Before the tables are saved nothing is left behind. Once they are saved, Cancel only stops
+    /// the descriptions and tags: the tables stay and the import is finished.
     func cancel() {
         task?.cancel()
         task = nil
-        if isRunning { phase = .idle }
+        guard isRunning else { return }
+        if let savedOutcome {
+            phase = .finished(savedOutcome)
+        } else {
+            phase = .idle
+        }
+        describing = nil
+        savedOutcome = nil
     }
 
     func dismissResult() {
@@ -132,12 +160,25 @@ final class TablePdfImportModel {
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noTables }
             guard let outcome = await steps.save(content) else { throw ImportError.notSaved }
+            // The tables exist from here on: a failure or a cancel below must not lose them.
+            savedOutcome = outcome
+            await steps.addBookmarks(pdfId, outcome.tables)
+            let ids = outcome.tables.map(\.id)
+            describing = (0, ids.count)
+            await steps.describe(ids) { [weak self] completed, total in
+                guard let self, isRunning else { return }
+                self.describing = (completed, total)
+            }
+            // Cancel has already ended the import with the saved tables.
+            guard !Task.isCancelled else { return }
             phase = .finished(outcome)
         } catch is CancellationError {
             if isRunning { phase = .idle }
         } catch {
             phase = .failed(error.localizedDescription)
         }
+        describing = nil
+        savedOutcome = nil
         task = nil
     }
 

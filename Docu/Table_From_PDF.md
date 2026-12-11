@@ -12,6 +12,19 @@ It finds **dice tables** in the PDF (a column of rolls `1`, `2-3`, … with the 
 `tableType = .list` tables of them. Several tables go in a folder named like the PDF; a lone table is not put in
 a folder. The description of a table has its header, its page, and what to check.
 
+## After the save: bookmarks and "Extract Information"
+
+Once the tables are saved (`TablePdfImportModel.run`, only in "New Table from PDF", not in the adventure hand-over):
+
+1. **Bookmarks:** the source PDF gets a bookmark for each table (name and page of the table, in page order) through
+   `PdfRootModel.addBookmarks`, which uses the batch's `PdfBookmarkMerge`: a bookmark with the same name and page is not added
+   twice, existing bookmarks stay.
+2. **Extract Information:** `ImportedItemSummaryExtraction.run` (GeneratorRPG) runs the Table analyzer on each saved table, with
+   the apply rules of the batch (`BatchSummaryMerge`): description and tags are replaced, the name is kept. The old description
+   (source page, "Check the table: …") is appended under the generated one so the warnings are not lost. Without Apple
+   Intelligence this step does nothing. A table the model fails on keeps what the import wrote.
+3. The progress sheet shows "Describing the tables, n of m tables". Cancel there ends the import with the saved tables.
+
 ## From the adventure import
 
 `New Adventure from PDF` hands the pages of the sections that its text reader labelled as tables to

@@ -117,6 +117,59 @@ struct TablePdfImportTests {
         #expect(model.phase == .idle)
     }
 
+    @Test("After the save the tables are bookmarked in the PDF, then described")
+    func bookmarksThenDescribes() async {
+        let first = UUID(), second = UUID()
+        let made = TablePdfImportOutcome(
+            folderId: UUID(), firstTableId: first, folderName: "Regeln", tableCount: 2, hasWarnings: false,
+            tables: [
+                TablePdfImportedTable(id: first, name: "A", page: 3),
+                TablePdfImportedTable(id: second, name: "B", page: 5)
+            ]
+        )
+        let pdfId = UUID()
+        let log = StepLog()
+        var custom = steps(tables: [extracted("A")], outcome: made)
+        custom.addBookmarks = { id, tables in
+            log.events.append("bookmarks \(id == pdfId) \(tables.map(\.name))")
+        }
+        custom.describe = { ids, progress in
+            log.events.append("describe \(ids == [first, second])")
+            progress(1, 2)
+            progress(2, 2)
+        }
+        let model = TablePdfImportModel(steps: custom)
+        model.start(pdfId: pdfId)
+        await waitUntilDone(model)
+        #expect(log.events == ["bookmarks true [\"A\", \"B\"]", "describe true"])
+        #expect(model.phase == .finished(made))
+        #expect(!model.isDescribing)
+    }
+
+    @Test("Cancel while the tables are described ends with the saved tables")
+    func cancelWhileDescribing() async {
+        let made = TablePdfImportOutcome(
+            folderId: nil, firstTableId: UUID(), folderName: "A", tableCount: 1, hasWarnings: false,
+            tables: [TablePdfImportedTable(id: UUID(), name: "A", page: 1)]
+        )
+        var custom = steps(tables: [extracted("A")], outcome: made)
+        custom.describe = { _, progress in
+            progress(0, 1)
+            try? await Task.sleep(for: .seconds(30))
+        }
+        let model = TablePdfImportModel(steps: custom)
+        model.start(pdfId: UUID())
+        for _ in 0..<500 where !model.isDescribing { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(model.isDescribing)
+        model.cancel()
+        #expect(model.phase == .finished(made))
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(model.phase == .finished(made))
+        #expect(!model.isDescribing)
+    }
+
+    @MainActor final class StepLog { var events: [String] = [] }
+
     @Test("The progress shows pages and a fraction")
     func progress() async {
         let model = TablePdfImportModel(steps: steps(tables: [extracted("A")], outcome: outcome))

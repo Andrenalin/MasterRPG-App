@@ -155,7 +155,11 @@ private struct TablePdfImportProgressView: View {
         VStack {
             Spacer()
             ProgressView(value: model.fractionCompleted) {
-                Text("Looking for tables", bundle: .module)
+                if model.isDescribing {
+                    Text("Describing the tables", bundle: .module)
+                } else {
+                    Text("Looking for tables", bundle: .module)
+                }
             } currentValueLabel: {
                 if let detail = model.detail {
                     Text(detail)
