@@ -37,7 +37,7 @@ enum AdventureTextClassifier {
 
         var paragraphs: [Paragraph] = []
         for (index, section) in sections.enumerated() {
-            for part in section.content.components(separatedBy: "\n\n") where !part.isEmpty {
+            for part in section.paragraphs {
                 paragraphs.append(Paragraph(section: index, text: part))
             }
         }
@@ -53,7 +53,12 @@ enum AdventureTextClassifier {
                 paragraphs[index].evidence = maps[mapIndex].evidence
             }
         }
-        return AdventureClassification(segments: segments(from: paragraphs, mapOfSection: mapOfSection), maps: maps)
+        let built = segments(from: paragraphs, mapOfSection: mapOfSection)
+        var paragraphSegments = [[Int]](repeating: [], count: sections.count)
+        for (paragraph, segment) in zip(paragraphs, built.segmentOfParagraph) {
+            paragraphSegments[paragraph.section].append(segment)
+        }
+        return AdventureClassification(segments: built.segments, maps: maps, paragraphSegments: paragraphSegments)
     }
 
     // MARK: - Stat blocks
@@ -152,8 +157,11 @@ enum AdventureTextClassifier {
 
     // MARK: - Segments
 
-    private static func segments(from paragraphs: [Paragraph], mapOfSection: [Int: Int]) -> [AdventureTextSegment] {
+    private static func segments(
+        from paragraphs: [Paragraph], mapOfSection: [Int: Int]
+    ) -> (segments: [AdventureTextSegment], segmentOfParagraph: [Int]) {
         var segments: [AdventureTextSegment] = []
+        var segmentOfParagraph: [Int] = []
         var previous: Paragraph?
         for paragraph in paragraphs {
             let continues: Bool
@@ -176,8 +184,9 @@ enum AdventureTextClassifier {
                     evidence: paragraph.evidence
                 ))
             }
+            segmentOfParagraph.append(segments.count - 1)
             previous = paragraph
         }
-        return segments
+        return (segments, segmentOfParagraph)
     }
 }

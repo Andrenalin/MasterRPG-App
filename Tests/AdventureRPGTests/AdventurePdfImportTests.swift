@@ -352,11 +352,12 @@ struct AdventurePdfImportTests {
         #expect(encounters.tableType == .dice)
         #expect(encounters.entries.map(\.name) == ["1-10", "11-20"])
         #expect(weapons.tableType == .list)
-        // The text of the section stays; its entry ends with the link to the table on its page.
+        // The rows are on the Table, not in the Adventure: its section is one entry named like the Table whose content is the
+        // link. The list is no text of its page (the section stays as it is), so it has an entry after that section.
         let encountersLink = LinkBuilder.markdown(name: "Zufallsbegegnungen am Turm", module: .table, itemId: encounters.id)
         let weaponsLink = LinkBuilder.markdown(name: "Hellebardenliste", module: .table, itemId: weapons.id)
-        #expect(saved.entries[1].content == "1-10: Wölfe\n\n11-20: Bären\n\n\(encountersLink)")
-        #expect(saved.entries[0].content == "Eine große Halle.\n\n\(weaponsLink)")
+        #expect(saved.entries.map(\.name) == ["Die Halle", "Hellebardenliste", "Zufallsbegegnungen am Turm"])
+        #expect(saved.entries.map(\.content) == ["Eine große Halle.", weaponsLink, encountersLink])
     }
 
     static let wolfStats = "KÖR: 5 AGI: 7 GEI: 2 ST: 1 BE: 0 VE: 6\n\nBewaffnung Panzerung Biss (WB+1) Fell (PA+1)\n\nTalente: Witterung I\n\nBeute: BW: 1A:5 GH: 6 GK: no EP: 78"
@@ -390,8 +391,10 @@ struct AdventurePdfImportTests {
         // The picture is the portrait of the Character; it makes one Photo, not two.
         #expect(wolf.photoId != nil)
         #expect(root.photoRoot.itemControllable.itemDataModel.items.count == photosBefore + 1)
+        // The stat block is on the Character: the story stays, and an entry named like the Character holds only the link.
         let link = LinkBuilder.markdown(name: "Der Wolf", module: .value, itemId: wolf.id)
-        #expect(saved.entries[0].content.hasSuffix(link))
+        #expect(saved.entries.map(\.name) == ["Der Wolf", "Der Wolf"])
+        #expect(saved.entries.map(\.content) == ["Ein grauer Wolf lauert.", link])
     }
 
     @Test("A level with a picture and numbered rooms becomes a Map: the picture is its background, not a Photo of the Adventure, and the entry links to it")
@@ -440,40 +443,110 @@ struct AdventurePdfImportTests {
         #expect(storyPhotos.count == 1)
         #expect(storyPhotos.first?.parentId == photoFolderId)
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        // The rooms are on the Map: the level and its rooms are one entry named like the Map, with the link to the Map (and
+        // the link to the picture of the level's story, which has no entry of its own any more).
         let link = LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)
-        #expect(saved.entries[0].content.contains(link))
-        #expect(!saved.entries[1].content.contains(link))
-        // Each room's entry links to its room on the Map.
-        let rooms = map.entries.filter { !$0.isHexGrid }
-        for (entry, room) in zip(saved.entries.dropFirst(), rooms) {
-            #expect(entry.content.hasSuffix(LinkBuilder.markdown(name: room.name, module: .map, itemId: map.id, entryId: room.id)))
-        }
+        let storyPhotoLink = LinkBuilder.markdown(name: "Turm – Wappen", module: .photo, itemId: try #require(storyPhotos.first).id)
+        #expect(saved.entries.map(\.name) == ["Turm – Erdgeschoss"])
+        #expect(saved.entries.map(\.content) == ["\(link) · \(storyPhotoLink)"])
     }
 
-    @Test("Rooms that are paragraphs of one section all link from that section, after the link to the Map")
-    func mapLinksOfParagraphRooms() {
-        let picture = Self.picture("Turm – Keller", section: 0, use: .map(map: 0), data: Data())
-        let map = AdventureMap(
-            name: "Turm – Keller",
-            rooms: [
-                AdventureMapRoom(name: "1. Gruft", content: "Staub.", page: 2, sectionIndex: 4),
-                AdventureMapRoom(name: "2. Gang", content: "Leer.", page: 2, sectionIndex: 4),
-                AdventureMapRoom(name: "3. Tür", content: "Zu.", page: 2),
-            ],
-            sectionIndex: 4,
-            picture: picture
+    // MARK: - Entries of imported parts
+
+    /// A text and its classification for the planner tests: the sections as given, each with its paragraphs.
+    static func planned(_ sections: [(String, String)], pieces: [AdventurePdfPiece], pictureLinks: [Int: [String]] = [:]) -> [AdventureEntryModel] {
+        let text = AdventureText(sections: sections.map { Self.section($0.0, $0.1) }, report: Self.report())
+        return AdventureRootModel.importedEntries(text: text, classification: text.classified(), pictureLinks: pictureLinks, pieces: pieces)
+    }
+
+    @Test("All sections of a level are one entry named like the Map; what its rooms hold is linked from it")
+    func levelIsOneEntry() {
+        let sections = [
+            ("Einleitung", "Der Turm ist alt."),
+            ("ERDGESCHOSS", "Feucht und kalt."),
+            ("1. Eingangshalle", "Eine hohe Halle."),
+            ("2. Wachraum", "Zwei Wachen."),
+            ("Der Hof", "Ein Brunnen."),
+        ]
+        let piece = AdventurePdfPiece(kind: .map, name: "Turm – Erdgeschoss", link: "[map]", sectionIndex: 1, removedSections: [1, 2, 3])
+        let entries = Self.planned(sections, pieces: [piece], pictureLinks: [2: ["[bild]"]])
+
+        #expect(entries.map(\.name) == ["Einleitung", "Turm – Erdgeschoss", "Der Hof"])
+        #expect(entries.map(\.content) == ["Der Turm ist alt.", "[map] · [bild]", "Ein Brunnen."])
+    }
+
+    @Test("A Map or Table that the entry before mentions is linked from that entry and has none of its own")
+    func mentionedInTheBlockBefore() {
+        let keller = ("Der Keller", "Die Karte Erdgeschoss zeigt den Weg.")
+        let mentioned = Self.planned(
+            [keller, ("ERDGESCHOSS", "Feucht.")],
+            pieces: [AdventurePdfPiece(kind: .map, name: "Turm – Erdgeschoss", link: "[map]", sectionIndex: 1, removedSections: [1])]
         )
-        let mapId = UUID()
-        let roomIds = [UUID(), UUID(), UUID()]
+        #expect(mentioned.map(\.name) == ["Der Keller"])
+        #expect(mentioned.map(\.content) == ["Die Karte Erdgeschoss zeigt den Weg.\n\n[map]"])
 
-        let links = AdventureRootModel.mapLinks(of: map, imported: MapPdfImportedMap(id: mapId, name: "Turm – Keller", mapIndex: 0, roomIds: roomIds))
+        // Not mentioned: an entry of its own, named like the Table or the Map.
+        let unmentioned = Self.planned(
+            [keller, ("Der Hof", "Ein Brunnen."), ("DACHBODEN", "Staub.")],
+            pieces: [
+                AdventurePdfPiece(kind: .table, name: "Zufallsbegegnungen", link: "[tabelle]", sectionIndex: 1),
+                AdventurePdfPiece(kind: .map, name: "Turm – Dachboden", link: "[map]", sectionIndex: 2, removedSections: [2]),
+            ]
+        )
+        #expect(unmentioned.map(\.name) == ["Der Keller", "Der Hof", "Zufallsbegegnungen", "Turm – Dachboden"])
+        #expect(unmentioned.map(\.content) == ["Die Karte Erdgeschoss zeigt den Weg.", "Ein Brunnen.", "[tabelle]", "[map]"])
+    }
 
-        #expect(links.map(\.sectionIndex) == [4, 4, 4])
-        #expect(links.map(\.link) == [
-            LinkBuilder.markdown(name: "Turm – Keller", module: .map, itemId: mapId),
-            LinkBuilder.markdown(name: "1. Gruft", module: .map, itemId: mapId, entryId: roomIds[0]),
-            LinkBuilder.markdown(name: "2. Gang", module: .map, itemId: mapId, entryId: roomIds[1]),
-        ])
+    @Test("A stat block is left out of its section and has an entry of its own, even when the story before it mentions it")
+    func characterIsAlwaysItsOwnEntry() throws {
+        let text = AdventureText(sections: [Self.section("Der Wolf", "Ein Wolf lauert.\n\n" + Self.wolfStats)], report: Self.report())
+        let classification = text.classified()
+        let segment = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let piece = AdventurePdfPiece(kind: .character, name: "Wolf", link: "[wolf]", sectionIndex: 0, removedSegments: [segment])
+
+        let entries = AdventureRootModel.importedEntries(text: text, classification: classification, pictureLinks: [0: ["[bild]"]], pieces: [piece])
+
+        #expect(entries.map(\.name) == ["Der Wolf", "Wolf"])
+        #expect(entries.map(\.content) == ["Ein Wolf lauert.\n\n[bild]", "[wolf]"])
+    }
+
+    @Test("A section that is only a stat block is the entry of the Character; its picture link goes there")
+    func sectionOfOnlyAStatBlock() throws {
+        let text = AdventureText(sections: [Self.section("Der Wolf", Self.wolfStats)], report: Self.report())
+        let classification = text.classified()
+        let segment = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let piece = AdventurePdfPiece(kind: .character, name: "Wolf", link: "[wolf]", sectionIndex: 0, removedSegments: [segment])
+
+        let entries = AdventureRootModel.importedEntries(text: text, classification: classification, pictureLinks: [0: ["[bild]"]], pieces: [piece])
+
+        #expect(entries.map(\.name) == ["Wolf"])
+        #expect(entries.map(\.content) == ["[wolf] · [bild]"])
+    }
+
+    @Test("A creature or table inside the rooms of a level is linked from the entry of the level")
+    func piecesInsideALevel() throws {
+        let text = AdventureText(sections: [
+            Self.section("ERDGESCHOSS", "Feucht."),
+            Self.section("1. Eingangshalle", "Eine Halle.\n\n" + Self.wolfStats),
+        ], report: Self.report())
+        let classification = text.classified()
+        let segment = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let map = AdventurePdfPiece(kind: .map, name: "Turm – Erdgeschoss", link: "[map]", sectionIndex: 0, removedSections: [0, 1])
+        let wolf = AdventurePdfPiece(kind: .character, name: "Wolf", link: "[wolf]", sectionIndex: 1, removedSegments: [segment])
+
+        let entries = AdventureRootModel.importedEntries(text: text, classification: classification, pictureLinks: [:], pieces: [wolf, map])
+
+        #expect(entries.map(\.name) == ["Turm – Erdgeschoss"])
+        #expect(entries.map(\.content) == ["[map] · [wolf]"])
+    }
+
+    @Test("A name is found in the text whole or by its last part, and a short one is not looked for")
+    func mentions() {
+        #expect(AdventureRootModel.mentions("Siehe die Karte Erdgeschoss.", name: "Turm – Erdgeschoss"))
+        #expect(AdventureRootModel.mentions("Würfle auf Zufallsbegegnungen.", name: "Zufallsbegegnungen"))
+        #expect(!AdventureRootModel.mentions("Ein Raum.", name: "Turm – Erdgeschoss"))
+        #expect(!AdventureRootModel.mentions("Keller und Hof.", name: "Hof"))
+        #expect(!AdventureRootModel.mentions("", name: "Zufallsbegegnungen"))
     }
 
     // The runs on the real PDF fixtures (rule book, Drachenfeste) are in PdfExtractionTests/Import/PdfImportRunTests.
@@ -486,11 +559,11 @@ struct AdventurePdfImportTests {
         #expect(root.tableRoot.itemControllable.itemDataModel.items.count == before)
     }
 
-    @Test("A section with no text gets only the line of links")
+    @Test("An entry with no text gets only the line of links")
     func entryContent() {
-        let section = Self.section("Bild", "")
-        #expect(AdventureRootModel.entryContent(of: section, links: ["[a](b)"]) == "[a](b)")
-        #expect(AdventureRootModel.entryContent(of: section, links: []) == "")
+        #expect(AdventureRootModel.entryContent(text: "", links: ["[a](b)"]) == "[a](b)")
+        #expect(AdventureRootModel.entryContent(text: "", links: []) == "")
+        #expect(AdventureRootModel.entryContent(text: "Text", links: ["[a](b)", "[c](d)"]) == "Text\n\n[a](b) · [c](d)")
     }
 }
 

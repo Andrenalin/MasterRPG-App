@@ -29,7 +29,7 @@ public struct PdfAdventureContent: Sendable {
     /// sits in and whether it belongs to the story, to a creature or to a map.
     public let pictures: [AdventurePicture]
     /// The dice tables and lists of the whole PDF, the same as "New Table from PDF" finds. The table reader read them from
-    /// where the words stand; the text of the section stays as it is.
+    /// where the words stand; the Adventure leaves the paragraphs the text reader labelled as table out and links the Table.
     public let tables: PdfTableContent
     /// The levels whose text is a map key and that have a picture, made by the same reader as "New Map from PDF" (their
     /// pictures are also in `pictures`, as `AdventureMap.pictureIndex` says).

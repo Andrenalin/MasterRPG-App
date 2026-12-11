@@ -47,13 +47,31 @@ public struct AdventureMapGroup: Sendable, Equatable {
 public struct AdventureClassification: Sendable, Equatable {
     public internal(set) var segments: [AdventureTextSegment]
     public internal(set) var maps: [AdventureMapGroup]
+    /// For each section the index in `segments` of each of its paragraphs, in order (see `AdventureTextSection.paragraphs`).
+    public internal(set) var paragraphSegments: [[Int]] = []
 
     public func segments(of kind: AdventureTextKind) -> [AdventureTextSegment] {
         segments.filter { $0.kind == kind }
     }
 }
 
+extension AdventureTextSection {
+    /// The paragraphs of the content: the parts between blank lines. This is the unit the classification labels.
+    public var paragraphs: [String] {
+        content.components(separatedBy: "\n\n").filter { !$0.isEmpty }
+    }
+}
+
 extension AdventureClassification {
+    /// The paragraphs of section `index` with the segment each is in. Empty when the classification does not know the
+    /// section (it was made from other text).
+    public func paragraphs(ofSection index: Int, in text: AdventureText) -> [(text: String, segmentIndex: Int)] {
+        guard text.sections.indices.contains(index), paragraphSegments.indices.contains(index) else { return [] }
+        let paragraphs = text.sections[index].paragraphs
+        guard paragraphs.count == paragraphSegments[index].count else { return [] }
+        return Array(zip(paragraphs, paragraphSegments[index]))
+    }
+
     /// The indices of the sections that hold a segment of `kind`.
     public func sectionIndices(of kind: AdventureTextKind) -> [Int] {
         Array(Set(segments(of: kind).flatMap { $0.sectionRange })).sorted()

@@ -37,6 +37,28 @@ struct AdventureTextClassifierTests {
         #expect(characters.first?.text.contains("Anfällig: Erhält doppelten Schaden") == true)
     }
 
+    @Test("Each paragraph of each section knows its segment, so a part of a section can be told from the rest")
+    func paragraphSegments() throws {
+        let input = text([("ZWEITE ETAGE", [story]), ("LUFTELEMENTARDIENER", fragments)])
+        let result = input.classified()
+
+        #expect(result.paragraphSegments.count == input.sections.count)
+        for (index, section) in input.sections.enumerated() {
+            #expect(result.paragraphSegments[index].count == section.paragraphs.count)
+            let paragraphs = result.paragraphs(ofSection: index, in: input)
+            #expect(paragraphs.map(\.text) == section.paragraphs)
+            // The paragraph is part of the text of its segment.
+            for paragraph in paragraphs {
+                #expect(result.segments[paragraph.segmentIndex].text.contains(paragraph.text))
+            }
+        }
+        let character = try #require(result.segments.firstIndex { $0.kind == .character })
+        #expect(result.paragraphSegments[0].allSatisfy { $0 != character })
+        #expect(result.paragraphSegments[1].allSatisfy { $0 == character })
+        // Text that is not the text the classification was made from has no paragraphs.
+        #expect(result.paragraphs(ofSection: 5, in: input).isEmpty)
+    }
+
     @Test("A stat block that starts in the section before the name of the creature is one character")
     func statBlockAcrossSections() {
         let result = text([

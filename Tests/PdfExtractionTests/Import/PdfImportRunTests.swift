@@ -68,10 +68,13 @@ struct PdfImportRunTests {
             #expect(!table.entries.contains { ($0.content + " " + $0.name).contains("KÖR:") }, "\(table.name) holds a stat block")
         }
 
-        // The entry of the section of the Goblin links to its Character.
+        // The Adventure has an entry named like the Goblin whose content is the link to its Character, no stat block.
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let link = LinkBuilder.markdown(name: "Goblin", module: .value, itemId: goblin.id)
-        #expect(saved.entries.contains { $0.content.contains(link) })
+        let entry = try #require(saved.entries.first { $0.content.contains(link) })
+        #expect(entry.name == "Goblin")
+        #expect(entry.content.hasPrefix(link))
+        #expect(!entry.content.contains("KÖR:"))
     }
 
     /// "New Adventure from PDF" reads the tables of the whole PDF, so it gets the Tables "New Table from PDF" gets (it was
@@ -143,11 +146,15 @@ struct PdfImportRunTests {
         let roomCounts = maps.map { $0.entries.filter { !$0.isHexGrid }.count }
         #expect(roomCounts.sorted() == [7, 15], "\(maps.map(\.name)) \(roomCounts)")
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
-        let text = saved.entries.map(\.content).joined(separator: "\n")
+        // A level is one entry named like its Map, whose content is the link; the rooms are on the Map only.
         for map in maps {
-            #expect(text.contains(LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)), "no link to \(map.name)")
+            let link = LinkBuilder.markdown(name: map.name, module: .map, itemId: map.id)
+            let levelEntries = saved.entries.filter { $0.content.contains(link) }
+            #expect(levelEntries.count == 1, "\(map.name) is linked from \(levelEntries.count) entries")
+            // Its own entry, unless the entry before it names the Map and carries the link.
+            if levelEntries.first?.name == map.name { #expect(levelEntries.first?.content.hasPrefix(link) == true) }
             for room in map.entries where !room.isHexGrid {
-                #expect(text.contains(LinkBuilder.markdown(name: room.name, module: .map, itemId: map.id, entryId: room.id)), "no link to \(room.name)")
+                #expect(!saved.entries.contains { $0.name == room.name }, "the room \(room.name) is still an entry")
             }
         }
     }

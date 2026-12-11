@@ -210,11 +210,26 @@ neighbour's text can show if it lies on top.
 
 ## Phase 4 — items and links (tables done, rest open)
 
+**Link-only entries (2026-12-11, user: "If a map is identified the adventure should not keep the room description … only 1
+entry title map name and content is the map link. The same for tables. … Character blocks also only a link"):** what an
+import made out of the text is no text of the Adventure any more (`AdventureRootModel.importedEntries`, planner in
+`AdventureRootModel+PdfEntries.swift`; `AdventurePdfPiece` says what an import made and which sections / segments it took).
+- **Map:** all sections of the level (`AdventureClassification.maps[…].sectionIndices`) are ONE entry, title = the Map's name,
+  content = the link to the Map. The links of what those sections held (story pictures, creatures, tables) follow it in the
+  same line. No link to single rooms any more.
+- **Table, Character:** the paragraphs of the `.table` segments of the table's section / of the stat block's segment are
+  left out (`AdventureClassification.paragraphSegments`, `paragraphs(ofSection:in:)`); each Table and Character has an entry
+  after its section's story, title = its name, content = the link. The story of the section stays (user decision). A table the
+  classification did not put in a section with table segments keeps the text and still gets its entry.
+- **Mention (user decision):** a Map or Table whose name (whole, or the last part of "PDF – Level", ≥ 4 letters) the entry
+  right before it mentions has no entry: its link is appended to that entry. Characters always have their own entry.
+- Links of a section's pictures end its entry; with no entry of the section left they go to the entry that took its place.
+
 **Tables (done):** the pages of the sections that phase 2 labelled as tables go to the table reader
 (`TablePdfImport.readAll(_:pageNumbers:adventureText:)`, see `Table_From_PDF.md`), with the adventure text so that map
 keys and stat blocks stay out. The dice tables and lists it finds are saved like "New Table from PDF" does (folder named
 like the PDF, Dice items found or made), and the entry of the section they stand in ends with a line of links to them
-(after the picture links). The text of the section stays. A table that is not in a labelled section is not made; the
+(after the picture links; since 2026-12-11 an entry of its own, see "Link-only entries"). A table that is not in a labelled section is not made; the
 progress has its own step "Reading the tables".
 
 **Characters (done, short version):** each `character` segment of phase 2 (a stat block) is read by
@@ -256,10 +271,9 @@ the words up to the first stop, max 6), description = the level text before the 
 map (its rooms stay Adventure text). This is the one reader for "New Map from PDF" (`PdfRootModel.mapContent`, the Map list's
 "…" menu, `MapRootModel.saveImportedMaps`: Photo + `resetImageSize` + hex grid like a quick map, folder named like the PDF when
 there are several, rooms as entries without a place) and for the Adventure (`PdfAdventureContent.maps`, saved by
-`MapRootModel.importPdfMaps`; the picture is not saved as a Photo of the Adventure; the entry of the level's first section links
-to the Map, module `map`, and the entry of each room's section (`AdventureMapRoom.sectionIndex`) links to the room's entry on
-the Map (`MapPdfImportedMap.roomIds`, link with `entryId`; `AdventureRootModel.mapLinks`). End-to-end test from the PDF item:
-`AdventurePdfImportTests.drachenfesteMaps` (2 Maps, 15 + 7 rooms, every Map and room linked). The standalone run extracts the pictures of maps only (`AdventurePdfPictures.read(including:)`).
+`MapRootModel.importPdfMaps`; the picture is not saved as a Photo of the Adventure; the level is one link-only entry of the Adventure, module `map`
+(see "Link-only entries"). End-to-end test from the PDF item:
+`PdfImportRunTests.drachenfesteMaps` (2 Maps, 15 + 7 rooms, each Map linked from one entry, no room entry left). The standalone run extracts the pictures of maps only (`AdventurePdfPictures.read(including:)`).
 Measured (text layer): Sternenmeer 5 of 8 level groups have a picture, Asche 1 of 1; a map drawn as vectors has no picture and
 is not made. Rooms get no pins: placing them needs the number found on the picture (open).
 
