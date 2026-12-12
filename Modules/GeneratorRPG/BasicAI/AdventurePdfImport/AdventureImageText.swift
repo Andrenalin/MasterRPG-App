@@ -100,7 +100,7 @@ enum AdventureImageText {
     /// Whether `line` is body text the text layer lacks: readable, not in the footer and not the
     /// page's own text read a second time. `knownLetters` are the page's own letters, folded
     /// (`foldedLetters`).
-    static func isText(_ line: Recognized, pageSize: CGSize, knownLetters: String) -> Bool {
+    static func isText(_ line: Recognized, pageSize: CGSize, knownLetters: String, pictures: [CGRect] = []) -> Bool {
         let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let characters = text.filter { $0.isLetter || $0.isNumber }
         if line.bounds.minY < pageSize.height * footerShare {
@@ -115,8 +115,24 @@ enum AdventureImageText {
         } else {
             guard let only = characters.first, only.isNumber, line.confidence >= minimumDigitConfidence else { return false }
         }
+        // A name on a picture is a label of it even where the text has the same words ("Friedhof von Crimlak" on the map, and
+        // in the paragraph about it): the picture is where Vision reads it, not the text layer a second time.
+        if isOn(line, pictures: pictures) { return true }
         let folded = foldedLetters(text)
         return !(folded.count >= minimumDuplicateLetters && knownLetters.contains(folded))
+    }
+
+    /// Whether the middle of `line` lies on one of `pictures`.
+    static func isOn(_ line: Recognized, pictures: [CGRect]) -> Bool {
+        let center = CGPoint(x: line.bounds.midX, y: line.bounds.midY)
+        return pictures.contains { $0.contains(center) }
+    }
+
+    /// `text` without the ornaments Vision reads at the edges of lettering on a picture ("@Friedhof»").
+    static func trimmedOrnaments(_ text: String) -> String {
+        // Only decoration: the colon of "KÖR:", the stops and brackets of a stat block or a key stay.
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ":;.,()+-–%'’!?/")).inverted)
     }
 
     /// Only the letters, lowercased and without diacritics: a text compared across Vision's reading
@@ -217,6 +233,7 @@ enum AdventureImageText {
             guard let result = byNumber[layout.number] else { return layout }
             var page = layout
             let knownLetters = foldedLetters(layout.rawText)
+            let pictures = regions(of: layout)
             // Vision reads the cells of a table ("KÖR:", "5", "AGI:") as lines of their own: they are
             // put into rows like the words of the text layer.
             var fragments: [PdfLayerWord] = []
@@ -229,8 +246,9 @@ enum AdventureImageText {
                     page.readPictures += page.pictures.filter { $0.contains(center) }
                     page.pictures.removeAll { $0.contains(center) }
                     titleCount += 1
-                } else if isText(line, pageSize: layout.size, knownLetters: knownLetters) {
-                    let text = mended(rejoined(line.text.trimmingCharacters(in: .whitespacesAndNewlines), knownWords: known), vocabulary: vocabulary)
+                } else if isText(line, pageSize: layout.size, knownLetters: knownLetters, pictures: pictures) {
+                    let raw = isOn(line, pictures: pictures) ? trimmedOrnaments(line.text) : line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let text = mended(rejoined(raw, knownWords: known), vocabulary: vocabulary)
                     fragments.append(PdfLayerWord(text: text, rect: line.bounds, fontSize: bodyFontSize, isBold: false, isItalic: false))
                     textLineCount += 1
                 }

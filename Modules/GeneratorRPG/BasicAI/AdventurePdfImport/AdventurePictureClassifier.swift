@@ -68,7 +68,8 @@ public struct PdfPictureClassifier: Sendable {
             // The default guardrails refuse some harmless pictures of monsters; the permissive mode answers with text.
             let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
             let session = LanguageModelSession(model: model, instructions: Self.instructions)
-            let response = try await session.respond {
+            // The same picture gets the same answer: the maps of a PDF do not change from one import to the next.
+            let response = try await session.respond(options: GenerationOptions(sampling: .greedy)) {
                 Self.prompt
                 Attachment(image)
             }
@@ -92,7 +93,7 @@ public struct PdfPictureClassifier: Sendable {
     creature (a drawing or painting of a monster, a creature or a person),
     statblock (a table with the numbers and abilities of a game character),
     illustration (a landscape, a building, an object, a scene or a handout),
-    other (a logo, a frame, an ornament or a page background).
+    other (a logo, a title banner or cover with large lettering, a frame, an ornament or a page background).
     """
 }
 
@@ -133,8 +134,22 @@ public extension AdventurePdfPictures {
     /// characters first.
     /// - Parameter progress: told after each picture the model looked at (`AdventurePdfProgress.Step.classifyingPictures`).
     static func refined(
-        _ pictures: [AdventurePicture], classification: AdventureClassification,
+        _ pictures: [AdventurePicture], text: AdventureText, classification: AdventureClassification,
         classifier: PdfPictureClassifier = PdfPictureClassifier(), progress: AdventurePdfProgressHandler? = nil
+    ) async throws -> [AdventurePicture] {
+        let classified = try await classified(pictures, classification: classification, classifier: classifier, progress: progress)
+        // The maps are known now: a level whose numbers the labels did not place goes with the map that shows most of them…
+        let claimed = AdventurePictureAssignment.claimingLevels(
+            AdventurePictureAssignment.namingFormerMaps(classified, in: text, classification: classification),
+            in: text, classification: classification
+        )
+        // …and each is named by its level label, the title printed on it or the heading of its level.
+        return AdventureMapNaming.apply(to: claimed, text: text, classification: classification)
+    }
+
+    private static func classified(
+        _ pictures: [AdventurePicture], classification: AdventureClassification, classifier: PdfPictureClassifier,
+        progress: AdventurePdfProgressHandler?
     ) async throws -> [AdventurePicture] {
         guard PdfPictureClassifier.isAvailable, !pictures.isEmpty else { return pictures }
         // Pictures the text is sure of (a level name on them) are not asked about.

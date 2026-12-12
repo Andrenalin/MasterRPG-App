@@ -55,7 +55,7 @@ public extension PdfRootModel {
         let classification = text.classified()
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
         // The on-device model says what each picture shows: a map the text does not know, no map for a drawing of a tower.
-        let pictures = try await AdventurePdfPictures.refined(found, classification: classification, progress: progress)
+        let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
         let tables = try await tableContent(name: name, document: document, text: text, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))

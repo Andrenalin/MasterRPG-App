@@ -43,6 +43,12 @@ enum AdventureLevelName {
         return Level(name: written(repaired), number: number(of: repaired))
     }
 
+    /// Whether `raw` is the level name and nothing else: "EBENE 2" and "1. STOCK" are, "11 11 EBENE 3 12" is the level name
+    /// with the room numbers of the map around it.
+    static func isClean(_ raw: String) -> Bool {
+        raw.split(whereSeparator: \.isWhitespace).filter { $0.allSatisfy { $0.isNumber || $0 == "." } }.count <= 1
+    }
+
     /// The number of the level a title names: "Erdgeschoss - Empfang" is 0, "Erster Stock - Gästequartiere" and "1. Stock" are 1,
     /// "Ebene 2" is 2, "Keller" is -1. `nil` when the title has no number.
     static func number(of title: String) -> Int? {

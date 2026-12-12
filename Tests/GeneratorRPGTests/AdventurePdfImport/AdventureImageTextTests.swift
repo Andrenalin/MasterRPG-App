@@ -141,6 +141,21 @@ struct AdventureImageTextTests {
         AdventureImageText.isText(line, pageSize: size, knownLetters: known)
     }
 
+    @Test("A name on a picture is a label even when the text of the page has the same words; elsewhere it is a repeat")
+    func nameOnPicture() {
+        let line = recognized("von Crimlak", height: 10)
+        let known = AdventureImageText.foldedLetters("Gruft von Crimlak am Friedhof")
+        #expect(!AdventureImageText.isText(line, pageSize: size, knownLetters: known))
+        #expect(AdventureImageText.isText(line, pageSize: size, knownLetters: known, pictures: [CGRect(x: 0, y: 450, width: 300, height: 100)]))
+        #expect(!AdventureImageText.isText(line, pageSize: size, knownLetters: known, pictures: [CGRect(x: 0, y: 0, width: 300, height: 100)]))
+        #expect(AdventureImageText.trimmedOrnaments("@Friedhof»") == "Friedhof")
+        #expect(AdventureImageText.trimmedOrnaments("¿Friedhof") == "Friedhof")
+        #expect(AdventureImageText.trimmedOrnaments("B12") == "B12")
+        // The colon of a field name and the brackets of a value stay.
+        #expect(AdventureImageText.trimmedOrnaments("KÖR:") == "KÖR:")
+        #expect(AdventureImageText.trimmedOrnaments("(SW 20)") == "(SW 20)")
+    }
+
     @Test("Readable lines are body text, also short ones; a lone digit needs a sure reading")
     func bodyText() {
         #expect(isText(recognized("Anfällig: Erhält doppelten Schaden durch Erd-, Fels und Steinangriffe.", height: 10)))

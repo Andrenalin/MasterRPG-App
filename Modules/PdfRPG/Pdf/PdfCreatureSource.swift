@@ -70,7 +70,7 @@ public extension PdfRootModel {
             progress: progress
         )
         // A picture the model sees as a map is no portrait.
-        let pictures = try await AdventurePdfPictures.refined(found, classification: classification, progress: progress)
+        let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         var content = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
         content.language = language

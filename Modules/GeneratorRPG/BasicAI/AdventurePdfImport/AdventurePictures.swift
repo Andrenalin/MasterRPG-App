@@ -107,12 +107,16 @@ enum AdventurePictureAssignment {
     /// that holds the name of a level and little else.
     static let minimumLabelledShare: CGFloat = 0.8
 
-    /// The level that a label of `text` names on the picture at `rect`, the first one in reading order.
+    /// The level that a label of `text` names on the picture at `rect`, the first one in reading order; a label that is only
+    /// the level name wins over one that has the numbers of the map in it ("EBENE 2" over "11 11 EBENE 3 12").
     static func level(labelling rect: CGRect, page: Int, in text: AdventureText) -> AdventureLevelName.Level? {
+        var first: AdventureLevelName.Level?
         for label in text.labels where label.page == page && shares(label.picture, rect) {
-            if let level = AdventureLevelName.label(from: label.text) { return level }
+            guard let level = AdventureLevelName.label(from: label.text) else { continue }
+            if AdventureLevelName.isClean(label.text) { return level }
+            first = first ?? level
         }
-        return nil
+        return first
     }
 
     /// Whether `first` and `second` are the same picture: their overlap is at least `minimumLabelledShare` of the larger.
@@ -204,17 +208,95 @@ enum AdventurePictureAssignment {
     /// The map (`AdventureClassification.maps`) whose room keys the picture shows as labels
     /// (`AdventureText.labels`): two levels side by side on one page each get their own picture.
     static func map(shownBy rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification) -> Int? {
-        let shown = Set(text.labels
-            .filter { $0.page == page && rect.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }
-            .compactMap { key(of: $0.text) })
+        let labels = labels(on: rect, page: page, in: text)
+        let shown = Set(labels.compactMap { key(of: $0.text) })
         guard shown.count >= minimumSharedKeys else { return nil }
-        var best: (map: Int, shared: Int)?
+        let shownTexts = Set(labels.map { AdventureStatBlockRules.fold($0.text) })
+        var best: (map: Int, shared: Int, names: Int, distance: Int)?
         for (index, group) in classification.maps.enumerated() {
-            let keys = Set(AdventureMapReader.rooms(of: group, in: text).rooms.compactMap { key(of: $0.name) })
-            let shared = keys.intersection(shown).count
-            if shared >= minimumSharedKeys, shared > best?.shared ?? 0 { best = (index, shared) }
+            let rooms = AdventureMapReader.rooms(of: group, in: text).rooms
+            let shared = Set(rooms.compactMap { key(of: $0.name) }).intersection(shown).count
+            guard shared >= minimumSharedKeys else { continue }
+            // The rooms of two levels are both numbered from 1 and share as many keys with the picture. Then the level whose
+            // rooms the picture names ("2 Konsultation") is its, and then the one whose text is closest to the picture's page.
+            let names = rooms.filter { shownTexts.contains(AdventureStatBlockRules.fold($0.name)) }.count
+            let distance = group.sectionIndices.compactMap { section -> Int? in
+                guard text.sections.indices.contains(section) else { return nil }
+                let pages = text.sections[section].firstPage...max(text.sections[section].firstPage, text.sections[section].lastPage)
+                return pages.contains(page) ? 0 : min(abs(page - pages.lowerBound), abs(page - pages.upperBound))
+            }.min() ?? Int.max
+            if let current = best, (shared, names, -distance) <= (current.shared, current.names, -current.distance) { continue }
+            best = (index, shared, names, distance)
         }
         return best?.map
+    }
+
+    /// The labels that stand on the picture at `rect`.
+    static func labels(on rect: CGRect, page: Int, in text: AdventureText) -> [AdventurePictureLabel] {
+        text.labels.filter { $0.page == page && rect.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }
+    }
+
+    /// A level whose room numbers no picture shows (Vision misses the numbers set in large outlined type) goes with the map
+    /// picture that shows at least this many of them and the most.
+    static let minimumKeysToClaim = 2
+    /// A level has at least this many rooms to be claimed so.
+    static let minimumRoomsToClaim = 3
+
+    /// `pictures` where every level whose rooms the labels do not place (`map(shownBy:)` needs `minimumSharedKeys` of them) goes
+    /// with the map picture that shows most of its room numbers, when at least `minimumKeysToClaim`. The text near a picture
+    /// had put the level with the wrong one: the drawing of a trap in room 9 sat in the text of the level, the map of the
+    /// whole dungeon beside the "Hintergrund" did not. The pictures that were put with the level by the text alone, and that
+    /// show none of its numbers, become illustrations of the Adventure: a drawing of one room is no map of the level.
+    static func claimingLevels(_ pictures: [AdventurePicture], in text: AdventureText, classification: AdventureClassification) -> [AdventurePicture] {
+        var result = pictures
+        for (index, group) in classification.maps.enumerated() {
+            let rooms = AdventureMapReader.rooms(of: group, in: text).rooms
+            guard rooms.count >= minimumRoomsToClaim else { continue }
+            let keys = Set(rooms.compactMap { key(of: $0.name) })
+            func shared(_ picture: AdventurePicture) -> Int {
+                guard let rect = picture.bounds else { return 0 }
+                return Set(labels(on: rect, page: picture.page, in: text).compactMap { key(of: $0.text) }).intersection(keys).count
+            }
+            let members = result.indices.filter { result[$0].use == .map(map: index) }
+            if members.contains(where: { shared(result[$0]) >= minimumSharedKeys }) { continue }
+            // The maps of another level, or with a level name of their own, are not this level's.
+            let candidates = result.indices.filter { position in
+                guard result[position].levelName == nil, case .map(let map) = result[position].use else { return false }
+                return map == index || map >= classification.maps.count
+            }
+            let chosen = candidates.map { ($0, shared(result[$0]), result[$0].pixelWidth * result[$0].pixelHeight) }
+                .filter { $0.1 >= minimumKeysToClaim }
+                .max { ($0.1, $0.2) < ($1.1, $1.2) }?.0
+            guard let chosen else { continue }
+            for member in members where member != chosen {
+                result[member].use = .adventure
+                result[member].name = name(
+                    caption: result[member].caption, sectionIndex: result[member].sectionIndex, page: result[member].page,
+                    use: .adventure, text: text, classification: classification
+                )
+            }
+            result[chosen].use = .map(map: index)
+            result[chosen].name = name(
+                caption: result[chosen].caption, sectionIndex: result[chosen].sectionIndex, page: result[chosen].page,
+                use: .map(map: index), text: text, classification: classification
+            )
+        }
+        return result
+    }
+
+    /// `pictures` where a picture that is no map any more but was named as the map of a level nothing names (the model saw an
+    /// illustration) is named by its caption or its section again.
+    static func namingFormerMaps(_ pictures: [AdventurePicture], in text: AdventureText, classification: AdventureClassification) -> [AdventurePicture] {
+        pictures.map { picture in
+            guard picture.name.isEmpty else { return picture }
+            if case .map = picture.use { return picture }
+            var named = picture
+            named.name = name(
+                caption: picture.caption, sectionIndex: picture.sectionIndex, page: picture.page, use: picture.use,
+                text: text, classification: classification
+            )
+            return named
+        }
     }
 
     /// The key of a room name or a label: its first word without stops ("1. Eingang" is "1", "B12" is
@@ -244,7 +326,11 @@ enum AdventurePictureAssignment {
         case .character(let segment):
             if let name = classification.segments[segment].name, !name.isEmpty { return name }
         case .map(let map):
-            if classification.maps.indices.contains(map), let name = classification.maps[map].name, !name.isEmpty { return name }
+            if classification.maps.indices.contains(map) {
+                if let name = classification.maps[map].name, !name.isEmpty { return name }
+                // The rooms of a level that nothing names: the text next to the picture ("Hintergrund", a room) is no name of it.
+                return caption.map(shortened) ?? ""
+            }
         case .adventure:
             break
         }
@@ -277,6 +363,8 @@ enum AdventurePictureAssignment {
         var counts: [String: Int] = [:]
         return names.enumerated().map { index, name in
             counts[name, default: 0] += 1
+            // A picture without a name of its own (the map of a level that nothing in the book names) is called by the PDF.
+            if name.isEmpty { return counts[name]! > 1 ? "\(pdfName) \(counts[name]!)" : pdfName }
             let numbered = counts[name]! > 1 ? "\(name) \(counts[name]!)" : name
             // A map that a level name labels is called by it: "Erdgeschoss", "1. Stock", not "Rules – Erdgeschoss".
             if let levelNames, levelNames.indices.contains(index), levelNames[index] != nil { return numbered }

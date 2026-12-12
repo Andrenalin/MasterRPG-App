@@ -52,7 +52,7 @@ public extension PdfRootModel {
                 progress: progress
             )
         }
-        let pictures = try await AdventurePdfPictures.refined(found, classification: classification, progress: progress)
+        let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
         let named = AdventurePdfPictures.named(pictures, pdfName: name)
         var content = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
         content.language = language
