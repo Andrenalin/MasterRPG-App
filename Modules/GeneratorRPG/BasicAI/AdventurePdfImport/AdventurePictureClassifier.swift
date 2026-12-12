@@ -69,7 +69,7 @@ public struct PdfPictureClassifier: Sendable {
             let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
             let session = LanguageModelSession(model: model, instructions: Self.instructions)
             // The same picture gets the same answer: the maps of a PDF do not change from one import to the next.
-            let response = try await session.respond(options: GenerationOptions(sampling: .greedy)) {
+            let response = try await session.respond(options: GenerationOptions(samplingMode: .greedy)) {
                 Self.prompt
                 Attachment(image)
             }
