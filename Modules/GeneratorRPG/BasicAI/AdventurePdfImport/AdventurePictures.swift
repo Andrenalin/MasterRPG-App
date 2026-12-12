@@ -264,9 +264,21 @@ enum AdventurePictureAssignment {
                 guard result[position].levelName == nil, case .map(let map) = result[position].use else { return false }
                 return map == index || map >= classification.maps.count
             }
-            let chosen = candidates.map { ($0, shared(result[$0]), result[$0].pixelWidth * result[$0].pixelHeight) }
+            var chosen = candidates.map { ($0, shared(result[$0]), result[$0].pixelWidth * result[$0].pixelHeight) }
                 .filter { $0.1 >= minimumKeysToClaim }
                 .max { ($0.1, $0.2) < ($1.1, $1.2) }?.0
+            // A level that no picture is put with, and that the numbers do not place: the one map the model found on the pages of
+            // its text is its map, when it is the only one ("Hauptdeck" over three pages, its deck plan in the middle).
+            if chosen == nil, members.isEmpty {
+                let pages = group.sectionIndices.filter(text.sections.indices.contains).flatMap {
+                    text.sections[$0].firstPage...max(text.sections[$0].firstPage, text.sections[$0].lastPage)
+                }
+                let onItsPages = candidates.filter { position in
+                    if case .map(let map) = result[position].use, map >= classification.maps.count { return pages.contains(result[position].page) }
+                    return false
+                }
+                if onItsPages.count == 1 { chosen = onItsPages[0] }
+            }
             guard let chosen else { continue }
             for member in members where member != chosen {
                 result[member].use = .adventure
@@ -280,16 +292,22 @@ enum AdventurePictureAssignment {
                 caption: result[chosen].caption, sectionIndex: result[chosen].sectionIndex, page: result[chosen].page,
                 use: .map(map: index), text: text, classification: classification
             )
+            // A level that its text titles ("Die Seeteufel – Hauptdeck") is called so, without the name of the PDF in front.
+            let claimedName = result[chosen].name
+            if AdventureLevelName.label(from: claimedName.components(separatedBy: " – ").last ?? claimedName) != nil {
+                result[chosen].levelName = claimedName
+            }
         }
         return result
     }
 
-    /// `pictures` where a picture that is no map any more but was named as the map of a level nothing names (the model saw an
-    /// illustration) is named by its caption or its section again.
-    static func namingFormerMaps(_ pictures: [AdventurePicture], in text: AdventureText, classification: AdventureClassification) -> [AdventurePicture] {
+    /// `pictures` named for what they are now that the model has said what each shows: a map the model found is named as a map
+    /// (no line of a blurb for a name), and a picture that is no map any more but was named as the map of a level nothing names
+    /// (the model saw an illustration) is named by its caption or its section again. A picture that a level name labels keeps its name.
+    static func namingByUse(_ pictures: [AdventurePicture], in text: AdventureText, classification: AdventureClassification) -> [AdventurePicture] {
         pictures.map { picture in
-            guard picture.name.isEmpty else { return picture }
-            if case .map = picture.use { return picture }
+            guard picture.levelName == nil else { return picture }
+            if case .map = picture.use {} else if !picture.name.isEmpty { return picture }
             var named = picture
             named.name = name(
                 caption: picture.caption, sectionIndex: picture.sectionIndex, page: picture.page, use: picture.use,
@@ -335,9 +353,22 @@ enum AdventurePictureAssignment {
             break
         }
         if let caption { return shortened(caption) }
-        if let sectionIndex, let title = title(forSection: sectionIndex, in: text.sections) { return title }
+        if let sectionIndex, let title = title(forSection: sectionIndex, in: text.sections) {
+            // A line of the blurb on a cover ("EINE FINSTERE MACHT, DIE SICH NACH RACHE SEHNT …") is no name of a map.
+            if case .map = use, isSentence(title) { return "" }
+            return title
+        }
         return "\(page)"
     }
+
+    /// A title with a trailing ellipsis or more than `maximumTitleWords` words reads as a sentence ("D4, D5, D6 Unterwasserhöhlen" is
+    /// a name, a comma does not make it a sentence).
+    static func isSentence(_ title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        return trimmed.hasSuffix("..") || trimmed.hasSuffix("…") || trimmed.split(whereSeparator: \.isWhitespace).count > maximumTitleWords
+    }
+
+    static let maximumTitleWords = 6
 
     /// The title of the section, or of the closest section before it that has one. Headings that
     /// follow each other make one title joined with " – " (a cover, a list of contents): the last

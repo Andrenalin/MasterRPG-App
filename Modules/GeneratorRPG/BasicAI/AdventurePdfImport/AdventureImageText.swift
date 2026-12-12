@@ -84,9 +84,16 @@ enum AdventureImageText {
             guard text.split(separator: " ").count <= maximumMixedCaseWords,
                   !text.dropLast().contains(where: { ":;".contains($0) }) else { return false }
         }
+        // The heading of a level set in the type of the body ("ERSTE ETAGE", read "ERSTE ETABE" at 11 pt over a body of 10.9 pt) is
+        // a title: capitals that name a level are no body text.
+        if isCapitals, text.split(separator: " ").count >= 2, AdventureLevelName.label(from: text) != nil,
+           line.bounds.height >= bodyHeight * levelHeadingHeightFactor { return true }
         let factor = isCapitals ? capitalsHeightFactor : mixedHeightFactor
         return line.bounds.height >= bodyHeight * factor
     }
+
+    /// A heading in capitals of two words or more that names a level is at least this much higher than the body text.
+    static let levelHeadingHeightFactor: CGFloat = 0.95
 
     /// Least confidence of a lone digit (a stat value that stands apart from its label): Vision is
     /// often wrong about a single character.
@@ -240,7 +247,11 @@ enum AdventureImageText {
             for line in result.uncovered {
                 if isTitle(line, bodyHeight: bodyHeight, pageSize: layout.size) {
                     let size = bodyFontSize * max(leastTitleFactor, line.bounds.height / bodyHeight)
-                    let text = mended(rejoined(cleaned(line.text), knownWords: known), vocabulary: vocabulary)
+                    var text = mended(rejoined(cleaned(line.text), knownWords: known), vocabulary: vocabulary)
+                    // A level heading read with a slip ("ERSTE ETABE") is written as the level it is.
+                    if text.filter(\.isLetter).allSatisfy(\.isUppercase), let level = AdventureLevelName.label(from: text) {
+                        text = level.name.uppercased()
+                    }
                     page.lines.append(AdventureLayoutLine(text: text, bounds: line.bounds, fontSize: size, isBold: true, isItalic: false))
                     let center = CGPoint(x: line.bounds.midX, y: line.bounds.midY)
                     page.readPictures += page.pictures.filter { $0.contains(center) }
@@ -385,9 +396,13 @@ struct AdventureOcrVocabulary: Sendable {
     /// A word is mended only with this many letters or more.
     static let minimumLetters = 5
 
+    /// The words as the text layer writes them, in lower case: a word that is one of them is right as it is.
+    private var written: Set<String> = []
+
     init(_ text: String) {
         for token in text.split(whereSeparator: { !$0.isLetter }) {
             let folded = AdventureImageText.foldedLetters(String(token))
+            if folded.count >= Self.minimumLetters { written.insert(token.lowercased()) }
             guard folded.count >= Self.minimumLetters, spelling[folded] == nil else { continue }
             spelling[folded] = String(token)
             for mask in Self.masks(of: folded) { masks[mask, default: []].insert(folded) }
@@ -399,12 +414,30 @@ struct AdventureOcrVocabulary: Sendable {
     /// (that is another form of the word: "deformierter", "deformierten"). `nil` otherwise.
     func correction(of word: String) -> String? {
         let folded = AdventureImageText.foldedLetters(word)
-        guard folded.count >= Self.minimumLetters, spelling[folded] == nil else { return nil }
+        guard folded.count >= Self.minimumLetters else { return nil }
+        if let known = spelling[folded] {
+            // The word is a word of the text layer; Vision may have lost its umlaut ("Ubersichtskarte" for "Übersichtskarte").
+            let lost = !written.contains(word.lowercased()) && word.lowercased() == folded
+            return lost ? known : nil
+        }
         var candidates: Set<String> = []
         for mask in Self.masks(of: folded).dropLast() { candidates.formUnion(masks[mask] ?? []) }
+        // A letter Vision added ("Kohllesenke" for "Kohlesenke"): the word without one of its letters is a word of the text layer.
+        if folded.count >= Self.minimumLettersToDrop {
+            let letters = Array(folded)
+            // Not the last letter: that is another form of the word ("Tavernen", "Taverne").
+            for index in letters.indices.dropLast() {
+                var shorter = letters
+                shorter.remove(at: index)
+                if spelling[String(shorter)] != nil { candidates.insert(String(shorter)) }
+            }
+        }
         guard candidates.count == 1, let only = candidates.first else { return nil }
         return spelling[only]
     }
+
+    /// A word with a letter too many is mended only with this many letters or more.
+    static let minimumLettersToDrop = 7
 
     private static func masks(of word: String) -> [String] {
         let letters = Array(word)

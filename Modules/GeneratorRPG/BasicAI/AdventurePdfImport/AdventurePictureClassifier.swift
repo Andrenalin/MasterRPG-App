@@ -140,7 +140,7 @@ public extension AdventurePdfPictures {
         let classified = try await classified(pictures, classification: classification, classifier: classifier, progress: progress)
         // The maps are known now: a level whose numbers the labels did not place goes with the map that shows most of them…
         let claimed = AdventurePictureAssignment.claimingLevels(
-            AdventurePictureAssignment.namingFormerMaps(classified, in: text, classification: classification),
+            AdventurePictureAssignment.namingByUse(classified, in: text, classification: classification),
             in: text, classification: classification
         )
         // …and each is named by its level label, the title printed on it or the heading of its level.

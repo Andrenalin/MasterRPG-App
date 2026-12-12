@@ -154,14 +154,33 @@ struct AdventureMapNamingTests {
         #expect(AdventurePictureAssignment.claimingLevels(pictures, in: bare, classification: classification) == pictures)
     }
 
-    @Test("A picture that the model took from the maps is named by its section again")
-    func formerMap() {
-        let adventure = text([section("Die Halle")])
+    @Test("A level with no picture and no numbers on any goes with the only map the model found on the pages of its text")
+    func claimingByPage() {
+        let adventure = text((1...4).map { section("H\($0) Raum", page: 2) } + [section("Anderes", page: 5)])
+        let group = AdventureMapGroup(name: "Hauptdeck", sectionIndices: [0, 1, 2, 3], evidence: [])
+        let classification = AdventureClassification(segments: [], maps: [group])
+        func picture(page: Int, map: Int) -> AdventurePicture {
+            AdventurePicture(page: page, name: "Old", use: .map(map: map), pixelWidth: 10, pixelHeight: 10, data: Data([1]), bounds: rect)
+        }
+        let one = AdventurePictureAssignment.claimingLevels([picture(page: 2, map: 1), picture(page: 5, map: 2)], in: adventure, classification: classification)
+        #expect(one.map(\.use) == [.map(map: 0), .map(map: 2)])
+        #expect(one[0].name == "Hauptdeck")
+        #expect(one[0].levelName == "Hauptdeck")
+        // Two maps on its pages: nothing says which is its.
+        let two = AdventurePictureAssignment.claimingLevels([picture(page: 2, map: 1), picture(page: 2, map: 2)], in: adventure, classification: classification)
+        #expect(two.map(\.use) == [.map(map: 1), .map(map: 2)])
+    }
+
+    @Test("A picture that the model took from the maps is named by its section again; a map is not named by a line of a blurb")
+    func namedByUse() {
+        let adventure = text([section("Die Halle"), section("EINE FINSTERE MACHT, DIE SICH NACH RACHE SEHNT ..")])
         let classification = AdventureClassification(segments: [], maps: [])
         let picture = AdventurePicture(page: 1, name: "", sectionIndex: 0, use: .adventure, pixelWidth: 10, pixelHeight: 10, data: Data([1]))
-        let map = AdventurePicture(page: 1, name: "", sectionIndex: 0, use: .map(map: 0), pixelWidth: 10, pixelHeight: 10, data: Data([1]))
-        let result = AdventurePictureAssignment.namingFormerMaps([picture, map], in: adventure, classification: classification)
-        #expect(result.map(\.name) == ["Die Halle", ""])
+        let map = AdventurePicture(page: 1, name: "Old", sectionIndex: 0, use: .map(map: 0), pixelWidth: 10, pixelHeight: 10, data: Data([1]))
+        let blurb = AdventurePicture(page: 2, name: "Old", sectionIndex: 1, use: .map(map: 1), pixelWidth: 10, pixelHeight: 10, data: Data([1]))
+        let kept = AdventurePicture(page: 1, name: "Keep", sectionIndex: 0, use: .adventure, pixelWidth: 10, pixelHeight: 10, data: Data([1]))
+        let result = AdventurePictureAssignment.namingByUse([picture, map, blurb, kept], in: adventure, classification: classification)
+        #expect(result.map(\.name) == ["Die Halle", "Die Halle", "", "Keep"])
     }
 
     @Test("A picture without a name of its own is called by the PDF")

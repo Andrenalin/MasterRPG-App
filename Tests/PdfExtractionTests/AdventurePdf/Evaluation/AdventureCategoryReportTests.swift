@@ -42,6 +42,18 @@ struct AdventureCategoryReportTests {
         let named = AdventurePdfPictures.named(pictures, pdfName: testCase.name)
         let maps = AdventureMapReader.maps(in: text, classification: classification, pictures: named)
         let isDump = ProcessInfo.processInfo.environment["CATEGORY_DUMP"] == "1"
+        // CATEGORY_LINES=<page>: what Vision read on that page that the text layer lacks, and whether each line is a title.
+        if let number = ProcessInfo.processInfo.environment["CATEGORY_LINES"].flatMap({ Int($0) }), let pdfPage = document.page(at: number - 1) {
+            let layout = AdventurePdfPageReader.layout(of: pdfPage, number: number)
+            if let result = try await AdventureImageText.read(page: pdfPage, layout: layout) {
+                let body = AdventureImageText.bodyHeight(of: [result]) ?? 0
+                print("LINES \(testCase.name) | page \(number) body height \(body) regions \(AdventureImageText.regions(of: layout).map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height))" })")
+                for line in result.uncovered {
+                    let verdict = AdventureImageText.isTitle(line, bodyHeight: body, pageSize: layout.size)
+                    print("LINES \(testCase.name) | \(Int(line.bounds.minX)),\(Int(line.bounds.minY)) \(Int(line.bounds.width))x\(Int(line.bounds.height)) conf \(line.confidence) title \(verdict) '\(line.text.prefix(60))'")
+                }
+            }
+        }
         let tables = isDump ? PdfExtractedTables() : try await TablePdfImport.readAll(document, pageNumbers: Set(1...max(1, pageCount)), adventureText: text)
 
         // Share of the letters of the text by what the labelling says.

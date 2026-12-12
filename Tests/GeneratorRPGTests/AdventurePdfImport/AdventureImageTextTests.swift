@@ -31,6 +31,16 @@ struct AdventureImageTextTests {
         #expect(!isTitle(recognized("Panzerung", height: 11)))
     }
 
+    @Test("The heading of a level in the height of the body text is a title, read with a slip or not; other capitals are not")
+    func levelHeading() {
+        #expect(isTitle(recognized("ERSTE ETABE", height: 10.6)))
+        #expect(isTitle(recognized("ERSTE ETAGE", height: 10.6)))
+        #expect(!isTitle(recognized("DER ENDKAMPF", height: 10.6)))
+        // A single word needs the height of any title.
+        #expect(!isTitle(recognized("KELLER", height: 10.6)))
+        #expect(!isTitle(recognized("ERSTE ETAGE", height: 8)))
+    }
+
     @Test("Stat labels, numbers, the footer, low confidence and garbled text are no titles")
     func notTitles() {
         #expect(!isTitle(recognized("KÖR:", height: 14)))
@@ -235,6 +245,17 @@ struct AdventureImageTextTests {
         // Another ending is another form of the word, no misreading.
         let forms = AdventureOcrVocabulary("Der deformierten Drachenwelpe.")
         #expect(AdventureImageText.mended("DEFORMIERTER", vocabulary: forms) == "DEFORMIERTER")
+    }
+
+    @Test("A lost umlaut and a letter too many are mended; a word the text layer has stays, and so does another form of a word")
+    func mendedUmlautAndExtraLetter() {
+        let vocabulary = AdventureOcrVocabulary("Die Übersichtskarte zeigt das Zwergenviertel Kohlesenke. Die Taverne, die Mutter und die Mütter.")
+        #expect(AdventureImageText.mended("Ubersichtskarte Barcamar", vocabulary: vocabulary) == "Übersichtskarte Barcamar")
+        #expect(AdventureImageText.mended("UBERSICHTSKARTE", vocabulary: vocabulary) == "ÜBERSICHTSKARTE")
+        #expect(AdventureImageText.mended("Zwergenviertel Kohllesenke", vocabulary: vocabulary) == "Zwergenviertel Kohlesenke")
+        // "Mutter" is in the text layer as it is, whatever "Mütter" folds to.
+        #expect(AdventureImageText.mended("Mutter", vocabulary: vocabulary) == "Mutter")
+        #expect(AdventureImageText.mended("Tavernen", vocabulary: vocabulary) == "Tavernen")
     }
 
     @Test("A row in capitals of three words or more is a title, a stat block header or a row of values is not")
