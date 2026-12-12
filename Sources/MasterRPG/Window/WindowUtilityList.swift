@@ -46,13 +46,13 @@ struct WindowUtilityList: Scene {
             .defaultSize(CGSize(width: 600, height: 800))
 
             WindowGroup(
-                "Review Adventure",
-                id: SceneId.adventurePdfReview.rawValue,
+                "New Adventure from PDF",
+                id: SceneId.adventurePdfImport.rawValue,
                 for: WindowItemSelection.self
             ) { $selection in
                 DataBaseAppStoreAvailable(appModel: appModel) { appModel in
-                    AdventurePdfReviewWindowContent(root: appModel.adventureRoot, adventureId: selection?.itemId)
-                        .sceneTracker(for: SceneId.adventurePdfReview)
+                    AdventurePdfImportWindowContent(root: appModel.adventureRoot)
+                        .sceneTracker(for: SceneId.adventurePdfImport)
                 }
                 .environment(appModel.scenesManager)
                 .environment(appModel)

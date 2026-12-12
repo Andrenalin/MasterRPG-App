@@ -26,8 +26,8 @@ extension SceneId {
     public static var spaceViewer: Self { .init(rawValue: "spaceViewer") }
     public static var tableViewer: Self { .init(rawValue: "tableViewer") }
     public static var tableGenerator: Self { .init(rawValue: "tableGenerator") }
-    /// macOS, visionOS: the review of an Adventure made from a PDF, next to the PDF page it was read from.
-    public static var adventurePdfReview: Self { .init(rawValue: "adventurePdfReview") }
+    /// macOS, visionOS: "New Adventure from PDF": choosing the PDF, reading it and the review of the result.
+    public static var adventurePdfImport: Self { .init(rawValue: "adventurePdfImport") }
     public static var valueViewer: Self { .init(rawValue: "valueViewer") }
     public static var weatherViewer: Self { .init(rawValue: "weatherViewer") }
     /// visionOS: a weather's photo in spatial 3D with the weather in front of it.

@@ -44,12 +44,17 @@ public enum AdventurePdfPictures {
         await progress?(AdventurePdfProgress(step: .findingPictures, completed: 0, total: document.pageCount))
         for index in 0..<document.pageCount {
             try Task.checkCancellation()
+            var onPage = 0
             if let page = document.page(at: index) {
                 let number = index + 1
                 pages[number] = AdventureImageSelection.Page(size: page.bounds(for: .mediaBox).size, blockCount: 0)
-                placed += PdfPageImageFinder.images(on: page, number: number)
+                let images = PdfPageImageFinder.images(on: page, number: number)
+                onPage = images.count
+                placed += images
             }
-            await progress?(AdventurePdfProgress(step: .findingPictures, completed: index + 1, total: document.pageCount))
+            await progress?(AdventurePdfProgress(
+                step: .findingPictures, completed: index + 1, total: document.pageCount, page: index + 1, highlight: .pictures(onPage)
+            ))
         }
         for section in text.sections {
             for region in section.regions { pages[region.page]?.blockCount += 1 }
@@ -82,14 +87,18 @@ public enum AdventurePdfPictures {
         await progress?(AdventurePdfProgress(step: .extractingPictures, completed: 0, total: chosen.count))
         for (done, (slot, placement)) in chosen.enumerated() {
             try Task.checkCancellation()
+            var taken: Data?
             if let page = document.page(at: slot.page - 1), let data = PdfPageImageFinder.jpegData(of: placed[slot.index], on: page) {
+                taken = data
                 pictures.append(AdventurePicture(
                     page: slot.page, name: placement.name, caption: placement.caption, sectionIndex: placement.sectionIndex,
                     use: placement.use, pixelWidth: slot.pixelWidth, pixelHeight: slot.pixelHeight, data: data,
                     bounds: slot.rect, levelName: placement.levelName
                 ))
             }
-            await progress?(AdventurePdfProgress(step: .extractingPictures, completed: done + 1, total: chosen.count))
+            await progress?(AdventurePdfProgress(
+                step: .extractingPictures, completed: done + 1, total: chosen.count, page: slot.page, highlight: taken.map { .picture($0) }
+            ))
         }
         return pictures
     }

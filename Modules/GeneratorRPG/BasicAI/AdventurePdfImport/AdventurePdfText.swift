@@ -80,8 +80,12 @@ extension AdventurePdfText {
         for index in 0..<pageCount {
             try Task.checkCancellation()
             guard let page = document.document.page(at: index) else { continue }
-            layouts.append(AdventurePdfPageReader.layout(of: page, number: index + 1))
-            await progress?(AdventurePdfProgress(step: .readingText, completed: index + 1, total: pageCount))
+            let layout = AdventurePdfPageReader.layout(of: page, number: index + 1)
+            layouts.append(layout)
+            let wordCount = layout.lines.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
+            await progress?(AdventurePdfProgress(
+                step: .readingText, completed: index + 1, total: pageCount, page: index + 1, highlight: .words(wordCount)
+            ))
         }
         var titleCount = 0
         var textLineCount = 0
@@ -90,16 +94,23 @@ extension AdventurePdfText {
             await progress?(AdventurePdfProgress(step: .readingImageText, completed: 0, total: layouts.count))
             for (done, layout) in layouts.enumerated() {
                 try Task.checkCancellation()
+                var recognized: String?
                 if let page = document.document.page(at: layout.number - 1) {
                     do {
-                        if let result = try await AdventureImageText.read(page: page, layout: layout) { results.append(result) }
+                        if let result = try await AdventureImageText.read(page: page, layout: layout) {
+                            results.append(result)
+                            recognized = result.uncovered.max { $0.bounds.height < $1.bounds.height }?.text
+                        }
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
                         // A page Vision cannot read keeps the text it has: the text is still the text.
                     }
                 }
-                await progress?(AdventurePdfProgress(step: .readingImageText, completed: done + 1, total: layouts.count))
+                await progress?(AdventurePdfProgress(
+                    step: .readingImageText, completed: done + 1, total: layouts.count, page: layout.number,
+                    highlight: recognized.map { .recognized($0) }
+                ))
             }
             let merged = AdventureImageText.merged(layouts, with: results, bodyFontSize: AdventureTextAssembler.bodyFontSize(of: layouts))
             layouts = merged.layouts

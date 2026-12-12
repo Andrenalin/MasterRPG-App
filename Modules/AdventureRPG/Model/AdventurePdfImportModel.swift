@@ -2,11 +2,30 @@
 
 #if !os(tvOS)
 
+import CoreGraphics
 import CoreRPG
 import Foundation
 import GeneratorRPG
+import ImageIO
 import Observation
 import PdfRPG
+
+/// What the save step tells the screen: where it is, and each item it has made.
+@MainActor
+struct AdventurePdfSaveReporter {
+    var tell: AdventurePdfProgressHandler
+    /// A Photo, Map, Character, Table or the Adventure was saved.
+    var made: @MainActor (AdventureReviewItem) -> Void
+
+    init(tell: @escaping AdventurePdfProgressHandler = { _ in }, made: @escaping @MainActor (AdventureReviewItem) -> Void = { _ in }) {
+        self.tell = tell
+        self.made = made
+    }
+
+    func callAsFunction(_ progress: AdventurePdfProgress) {
+        tell(progress)
+    }
+}
 
 /// The steps of "New Adventure from PDF". The default steps use the real modules (see
 /// `AdventureRootModel.pdfImportSteps`); tests replace them.
@@ -14,22 +33,64 @@ struct AdventurePdfImportSteps {
     /// The name, the text and the pictures of the PDF item. Tells the progress page by page.
     var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfAdventureContent
     /// Saves the Adventure and returns its id with what was made, for the review. Nothing is saved before this step.
-    /// Tells the progress picture by picture.
-    var save: @MainActor (PdfAdventureContent, @escaping AdventurePdfProgressHandler) async -> AdventurePdfImportResult
+    /// Tells the progress picture by picture, and each item as it is made.
+    var save: @MainActor (PdfAdventureContent, AdventurePdfSaveReporter) async -> AdventurePdfImportResult
     /// The name of a saved Adventure.
     var name: @MainActor (UUID) -> String
+    /// The name of a PDF item, for the header of the screen.
+    var title: @MainActor (UUID) -> String = { _ in "" }
+    /// A renderer for the pages of the PDF, to show the one that is read. `nil` when the file is not available.
+    var pages: @MainActor (UUID) async -> PdfPageSnapshotter? = { _ in nil }
+    /// The review of a saved import; `nil` when there is none to show.
+    var review: @MainActor (AdventurePdfReviewSession, PdfPageSnapshotter?) -> AdventurePdfReviewModel? = { _, _ in nil }
+    /// How long the screen shows that everything is saved before the review comes.
+    var completionPause: Duration = .seconds(1)
 }
 
-/// Runs one import and tells the screen where it is. The PDF is chosen first; `cancel` ends the run
-/// without saving anything.
+/// What the PDF showed so far, for the numbers on the screen of the run.
+struct AdventurePdfFindings: Equatable {
+    var pages = 0
+    var words = 0
+    var pictures = 0
+    var sections = 0
+    var maps = 0
+    var tables = 0
+    var characters = 0
+
+    init() {}
+
+    /// What the finished reading has: it replaces the running counts of pictures (the page by page count includes logos), the
+    /// pages and the words stay.
+    mutating func finishReading(_ content: PdfAdventureContent) {
+        pages = max(pages, content.text.report.pages.count)
+        sections = content.text.sections.count
+        pictures = content.pictures.count
+        maps = content.maps.maps.count
+        tables = content.tables.count
+        characters = content.creatures.creatures.count
+    }
+}
+
+/// A picture that was taken from the PDF, small, for the strip on the screen of the run.
+struct AdventurePdfThumbnail: Identifiable, Sendable {
+    let id = UUID()
+    let image: CGImage
+    let page: Int?
+}
+
+/// Runs one import and tells the screen where it is. The screen has three parts that follow one another: the PDF is chosen,
+/// the PDF is read and saved, the result is reviewed. `cancel` ends the run without saving anything, as long as nothing is
+/// saved; after that the review comes.
 @MainActor @Observable
 final class AdventurePdfImportModel {
     enum Phase: Equatable {
         case idle
+        /// The PDF is asked for.
+        case choosing
         case running
-        /// The Adventure was saved. `hasWarnings`: the text checks found something that may make
+        /// The Adventure was saved and is checked. `hasWarnings`: the text checks found something that may make
         /// the text incomplete or out of order.
-        case finished(adventureId: UUID, name: String, hasWarnings: Bool)
+        case reviewing(adventureId: UUID, name: String, hasWarnings: Bool)
         case failed(String)
     }
 
@@ -38,37 +99,63 @@ final class AdventurePdfImportModel {
     }
 
     private(set) var phase: Phase = .idle
+    /// Names the screen of the current flow: a window opens for it.
+    private(set) var flowId = UUID()
     /// What the last finished run made, for the review.
     private(set) var result: AdventurePdfReviewSession?
-    /// The sheet that asks for the PDF is shown.
-    var isChoosing = false
+    /// The review of what the run made, in the phase `reviewing`.
+    private(set) var review: AdventurePdfReviewModel?
+    /// The PDF that is read, and its name for the header.
+    private(set) var pdfId: UUID?
+    private(set) var pdfTitle = ""
     /// Where the run is; `nil` until the first page has been reported.
     private(set) var progress: AdventurePdfProgress?
+    /// Shows an Adventure in the app: set by the list that started the flow, since a window has no way to route.
+    var openAdventure: (@MainActor (UUID) -> Void)?
+    private var pendingAdventureId: UUID?
+
+    // MARK: - What the run shows
+
+    /// The page that is being read, or the page of the item that was made last.
+    private(set) var scanSnapshot: PdfPageSnapshot?
+    private(set) var scanPage: Int?
+    /// Where the item that was made last is on the page.
+    private(set) var scanAreas: [PdfPageArea] = []
+    private(set) var findings = AdventurePdfFindings()
+    /// A line Vision read from a picture, with its page.
+    private(set) var recognizedText: (text: String, page: Int)?
+    /// The pictures taken from the PDF, the newest last.
+    private(set) var thumbnails: [AdventurePdfThumbnail] = []
+    /// What was saved so far, the newest last.
+    private(set) var madeItems: [AdventureReviewItem] = []
+    /// Everything is saved and described; the review comes next.
+    private(set) var isCompleted = false
 
     /// The step the screen shows while running.
     var stepTitle: String {
+        if isCompleted { return String(localized: "Ready to review", bundle: .module) }
         switch progress?.step {
-        case nil: String(localized: "Reading the PDF", bundle: .module)
-        case .readingText: String(localized: "Reading the text", bundle: .module)
-        case .readingImageText: String(localized: "Recognizing text in pictures", bundle: .module)
-        case .findingPictures: String(localized: "Finding the pictures", bundle: .module)
-        case .extractingPictures: String(localized: "Extracting the pictures", bundle: .module)
-        case .classifyingPictures: String(localized: "Looking at the pictures", bundle: .module)
-        case .readingTables: String(localized: "Reading the tables", bundle: .module)
+        case nil: return String(localized: "Reading the PDF", bundle: .module)
+        case .readingText: return String(localized: "Reading the text", bundle: .module)
+        case .readingImageText: return String(localized: "Recognizing text in pictures", bundle: .module)
+        case .findingPictures: return String(localized: "Finding the pictures", bundle: .module)
+        case .extractingPictures: return String(localized: "Extracting the pictures", bundle: .module)
+        case .classifyingPictures: return String(localized: "Looking at the pictures", bundle: .module)
+        case .readingTables: return String(localized: "Reading the tables", bundle: .module)
         case .savingPictures:
-            (progress?.total ?? 0) > 0
-                ? String(localized: "Saving the pictures", bundle: .module)
+            return (progress?.total ?? 0) > 0 || !madeItems.isEmpty
+                ? String(localized: "Saving what was found", bundle: .module)
                 : String(localized: "Saving the adventure", bundle: .module)
-        case .describing: String(localized: "Describing the adventure", bundle: .module)
+        case .describing: return String(localized: "Describing the adventure", bundle: .module)
         }
     }
 
     /// 0...1 of the whole run, for the progress bar.
-    var fractionCompleted: Double { progress?.fraction ?? 0 }
+    var fractionCompleted: Double { isCompleted ? 1 : progress?.fraction ?? 0 }
 
     /// "3 of 12 pages" or "2 of 9 pictures"; `nil` when the step has nothing to count.
     var detail: String? {
-        guard let progress, progress.total > 0 else { return nil }
+        guard let progress, progress.total > 0, !isCompleted else { return nil }
         switch progress.step {
         case .readingText, .readingImageText, .findingPictures, .readingTables:
             return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
@@ -81,82 +168,245 @@ final class AdventurePdfImportModel {
 
     private let steps: AdventurePdfImportSteps
     private var task: Task<Void, Never>?
-    /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
-    /// present a sheet in the same transaction that dismisses another one.
-    private var chosenPdfId: UUID?
+    /// Tells a run from the one before it: a late report of a cancelled run must not change the next one.
+    private var runId = UUID()
+    /// The renderer of the pages of the PDF that is read; the review takes it over.
+    private var pages: PdfPageSnapshotter?
+    private var pageLoader: Task<Void, Never>?
+    private var wantedPage: Int?
+    private var wantedAreas: [PdfPageArea] = []
+    /// Nothing is saved before this; a cancel from then on goes on to the review.
+    private var hasStartedSaving = false
+    private static let maximumThumbnails = 16
+    /// Long side of the page pictures of the run, in pixels.
+    private static let pageSide: CGFloat = 1000
 
     var isRunning: Bool { phase == .running }
+    var isChoosing: Bool { phase == .choosing }
+    /// The screen of the flow is up.
+    var isActive: Bool { phase != .idle }
 
-    /// "New Adventure from PDF": asks for the PDF. Ignored while an import runs.
+    // MARK: - Flow
+
+    /// "New Adventure from PDF": asks for the PDF. Ignored while a flow is up.
     func begin() {
-        guard !isRunning else { return }
-        chosenPdfId = nil
-        isChoosing = true
+        guard phase == .idle else { return }
+        flowId = UUID()
+        resetRun()
+        phase = .choosing
     }
 
-    /// The PDF is chosen; the sheet closes and the import starts.
+    /// The PDF is chosen: the import starts.
     func choosePdf(_ pdfId: UUID) {
         guard isChoosing else { return }
-        chosenPdfId = pdfId
-        isChoosing = false
-    }
-
-    /// The choice sheet has finished closing: starts the import when a PDF was chosen.
-    func sheetDidDismiss() {
-        guard let pdfId = chosenPdfId else { return }
-        chosenPdfId = nil
         start(pdfId: pdfId)
-    }
-
-    /// Ends the choice without starting.
-    func cancelChoosing() {
-        chosenPdfId = nil
-        isChoosing = false
     }
 
     func start(pdfId: UUID) {
         guard !isRunning else { return }
+        resetRun()
+        self.pdfId = pdfId
+        pdfTitle = steps.title(pdfId)
         phase = .running
-        progress = nil
+        let id = UUID()
+        runId = id
         task = Task { [weak self] in
-            await self?.run(pdfId: pdfId)
+            await self?.run(pdfId: pdfId, runId: id)
         }
     }
 
-    /// Stops a running import. Nothing was saved yet, so nothing is left behind.
+    /// Ends the choice or stops a running import. Nothing was saved yet, so nothing is left behind. Once the import is
+    /// saving, the items exist: the run stops describing them and the review comes.
     func cancel() {
+        switch phase {
+        case .choosing:
+            close()
+        case .running where hasStartedSaving:
+            task?.cancel()
+        case .running:
+            close()
+        case .failed:
+            close()
+        case .idle, .reviewing:
+            break
+        }
+    }
+
+    /// The review is done: its last edit is saved, the screen closes. With `opening` the new Adventure is shown once the screen
+    /// has closed (`screenDidClose`).
+    func finishReview(opening: Bool = true) {
+        review?.finish()
+        if opening, case .reviewing(let adventureId, _, _) = phase { pendingAdventureId = adventureId }
+        close()
+    }
+
+    /// The screen (the full screen cover, the window) has closed: shows the Adventure when the review asked for it.
+    func screenDidClose() {
+        guard let adventureId = pendingAdventureId else { return }
+        pendingAdventureId = nil
+        openAdventure?(adventureId)
+    }
+
+    /// The window was closed by the user, not by the flow: a review keeps what was typed, anything else ends.
+    func windowDidClose() {
+        switch phase {
+        case .idle: break
+        case .reviewing: finishReview(opening: false)
+        case .choosing, .running, .failed: close()
+        }
+        screenDidClose()
+    }
+
+    /// The screen closes (by Cancel, Done, or its window): whatever is left of the flow is dropped.
+    func close() {
         task?.cancel()
         task = nil
-        if isRunning { phase = .idle }
-    }
-
-    func dismissResult() {
-        guard !isRunning else { return }
+        pageLoader?.cancel()
+        pageLoader = nil
+        runId = UUID()
+        review?.commit()
+        review = nil
+        pages = nil
         phase = .idle
+        resetRun()
     }
 
-    private func run(pdfId: UUID) async {
+    private func resetRun() {
+        result = nil
+        pdfId = nil
+        pdfTitle = ""
+        progress = nil
+        scanSnapshot = nil
+        scanPage = nil
+        scanAreas = []
+        findings = AdventurePdfFindings()
+        recognizedText = nil
+        thumbnails = []
+        madeItems = []
+        isCompleted = false
+        hasStartedSaving = false
+        wantedPage = nil
+        wantedAreas = []
+    }
+
+    // MARK: - Run
+
+    private func run(pdfId: UUID, runId id: UUID) async {
         do {
+            pages = await steps.pages(pdfId)
             let tell: AdventurePdfProgressHandler = { [weak self] progress in
                 // A late report of a cancelled run must not show up in the next one.
-                guard let self, isRunning else { return }
-                self.progress = progress
+                guard let self, runId == id, isRunning else { return }
+                receive(progress)
             }
             let content = try await steps.read(pdfId, tell)
             try Task.checkCancellation()
             try Self.requireText(content.text)
+            guard runId == id else { return }
 
-            let saved = await steps.save(content, tell)
-            let id = saved.adventureId
-            let report = content.text.report
-            result = AdventurePdfReviewSession(adventureId: id, pdfId: pdfId, name: steps.name(id), items: saved.items)
-            phase = .finished(adventureId: id, name: steps.name(id), hasWarnings: !report.blockingIssues.isEmpty)
+            findings.finishReading(content)
+            hasStartedSaving = true
+            let reporter = AdventurePdfSaveReporter(
+                tell: tell,
+                made: { [weak self] item in
+                    guard let self, runId == id, isRunning else { return }
+                    madeItems.append(item)
+                    show(page: item.page, areas: item.areas.filter { $0.page == item.page })
+                }
+            )
+            let saved = await steps.save(content, reporter)
+            guard runId == id else { return }
+            let adventureId = saved.adventureId
+            let name = steps.name(adventureId)
+            let session = AdventurePdfReviewSession(adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items)
+            result = session
+            isCompleted = true
+            // A moment to see that it is done; a cancel ends it.
+            try? await Task.sleep(for: steps.completionPause)
+            guard runId == id else { return }
+            review = steps.review(session, pages)
+            phase = .reviewing(adventureId: adventureId, name: name, hasWarnings: !content.text.report.blockingIssues.isEmpty)
         } catch is CancellationError {
-            if isRunning { phase = .idle }
+            if runId == id, isRunning { close() }
         } catch {
-            phase = .failed(error.localizedDescription)
+            if runId == id { phase = .failed(error.localizedDescription) }
         }
-        task = nil
+        if runId == id { task = nil }
+    }
+
+    /// Takes in what a step tells: the bar, the page that is read, the numbers.
+    private func receive(_ progress: AdventurePdfProgress) {
+        self.progress = progress
+        if progress.step == .readingText { findings.pages = max(findings.pages, progress.total) }
+        if let page = progress.page { show(page: page) }
+        switch progress.highlight {
+        case .words(let count):
+            findings.words += count
+        case .recognized(let text):
+            if let page = progress.page { recognizedText = (text, page) }
+        case .pictures(let count):
+            findings.pictures += count
+        case .picture(let data):
+            addThumbnail(of: data, page: progress.page)
+        case nil:
+            break
+        }
+    }
+
+    // MARK: - Pages and pictures
+
+    /// Shows `page`. While a page is rendered only the newest wish is kept, so a fast step shows some of its pages, not a
+    /// queue of old ones.
+    private func show(page: Int, areas: [PdfPageArea] = []) {
+        wantedPage = page
+        wantedAreas = areas
+        guard pageLoader == nil else { return }
+        pageLoader = Task { [weak self] in
+            await self?.loadWantedPages()
+        }
+    }
+
+    private func loadWantedPages() async {
+        while let page = wantedPage, !Task.isCancelled {
+            let areas = wantedAreas
+            wantedPage = nil
+            if page == scanPage, scanSnapshot != nil {
+                scanAreas = areas
+                continue
+            }
+            guard let pages else { break }
+            let snapshot = await pages.snapshot(pageNumber: page, longSide: Self.pageSide)
+            // Asked for another page meanwhile: this one is old.
+            if wantedPage != nil { continue }
+            if let snapshot, phase == .running {
+                scanSnapshot = snapshot
+                scanPage = page
+                scanAreas = areas
+            }
+        }
+        pageLoader = nil
+    }
+
+    private func addThumbnail(of data: Data, page: Int?) {
+        let id = runId
+        Task { [weak self] in
+            guard let image = await Self.thumbnail(of: data) else { return }
+            guard let self, runId == id else { return }
+            thumbnails.append(AdventurePdfThumbnail(image: image, page: page))
+            if thumbnails.count > Self.maximumThumbnails { thumbnails.removeFirst(thumbnails.count - Self.maximumThumbnails) }
+        }
+    }
+
+    /// A small picture of JPEG `data`, decoded off the caller's actor.
+    @concurrent
+    private static func thumbnail(of data: Data) async -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 400
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     /// The text must have something to make an Adventure of. A scan and a PDF with a broken font

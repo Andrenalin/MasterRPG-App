@@ -30,77 +30,71 @@ extension AdventureReviewItem.Kind {
     }
 }
 
-/// The review of an Adventure made from a PDF, as the content of the review window (macOS, visionOS). It looks the review up by
-/// the id of the Adventure that the window was opened for.
-public struct AdventurePdfReviewWindowContent: View {
-    public init(root: AdventureRootModel, adventureId: UUID?) {
-        self.root = root
-        self.adventureId = adventureId
+extension AdventureReviewItem.Kind {
+    /// The icon of the module the item belongs to.
+    var systemImage: String {
+        switch self {
+        case .photo: NetworkModules.photo.icon
+        case .map: NetworkModules.map.icon
+        case .character: NetworkModules.value.icon
+        case .table: NetworkModules.table.icon
+        case .entry: NetworkModules.adventure.icon
+        }
     }
 
-    let root: AdventureRootModel
-    let adventureId: UUID?
-
-    @Environment(\.dismiss) private var dismiss
-
-    public var body: some View {
-        if let adventureId, let model = root.pdfReviews[adventureId] {
-            AdventurePdfReviewView(model: model) {
-                root.pdfReviews[adventureId] = nil
-                dismiss()
-            }
-        } else {
-            ContentUnavailableView {
-                Label {
-                    Text("Nothing to Review", bundle: .module)
-                } icon: {
-                    Image(systemName: "checklist")
-                }
-            }
+    var color: Color {
+        switch self {
+        case .photo: .pink
+        case .map: .green
+        case .character: .orange
+        case .table: .blue
+        case .entry: .purple
         }
     }
 }
 
 /// The page of the PDF with the place of the item marked, and next to it (regular width) or below it (compact width) what was
-/// extracted: name, description, keep or delete.
+/// extracted: name, description, keep or delete. It is the last part of the import flow, whose toolbar has its Done.
 struct AdventurePdfReviewView: View {
     let model: AdventurePdfReviewModel
-    let onClose: () -> Void
+    /// The text checks found something that may make the text incomplete or out of order.
+    var hasWarnings = false
 
 #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 #endif
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if model.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text("Nothing to Review", bundle: .module)
-                        } icon: {
-                            Image(systemName: "checklist")
-                        }
-                    } description: {
-                        Text("The import found nothing to check.", bundle: .module)
+        Group {
+            if model.isEmpty {
+                ContentUnavailableView {
+                    Label {
+                        Text("Nothing to Review", bundle: .module)
+                    } icon: {
+                        Image(systemName: "checklist")
                     }
-                } else {
-                    layout {
-                        AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
-                        AdventureReviewItemPanel(model: model)
-                    }
+                } description: {
+                    Text("The import found nothing to check.", bundle: .module)
+                }
+            } else {
+                layout {
+                    AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
+                    AdventureReviewItemPanel(model: model)
                 }
             }
-            .navigationTitle(Text(model.name))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        model.finish()
-                        onClose()
-                    } label: {
-                        Text("Done", bundle: .module)
-                    }
+        }
+        .safeAreaInset(edge: .top) {
+            if hasWarnings {
+                Label {
+                    Text("The text may be incomplete or in the wrong order. Check the entries.", bundle: .module)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
                 }
+                .font(.callout)
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.bar)
             }
         }
         .task { await model.show() }

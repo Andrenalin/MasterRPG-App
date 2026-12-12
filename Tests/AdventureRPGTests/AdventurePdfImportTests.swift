@@ -28,6 +28,10 @@ struct AdventurePdfImportTests {
         var savedContent: PdfAdventureContent?
         /// What the read step reports before it ends.
         var readProgress: [AdventurePdfProgress] = []
+        /// The items the save step says it made.
+        var madeItems: [AdventureReviewItem] = []
+        /// The save step waits while this is set.
+        var holdSave = false
     }
 
     struct Failure: LocalizedError {
@@ -76,9 +80,14 @@ struct AdventurePdfImportTests {
                 recorder.saved += 1
                 recorder.savedContent = saved
                 progress(AdventurePdfProgress(step: .savingPictures, completed: 0, total: saved.pictures.count))
+                for item in recorder.madeItems { progress.made(item) }
+                // A cancelled task's sleep ends at once, so this yields instead.
+                while recorder.holdSave { await Task.yield() }
                 return AdventurePdfImportResult(adventureId: UUID())
             },
-            name: { _ in "Der Turm" }
+            name: { _ in "Der Turm" },
+            title: { _ in "Der Turm (PDF)" },
+            completionPause: .zero
         )
     }
 
@@ -88,34 +97,158 @@ struct AdventurePdfImportTests {
 
     // MARK: - Model
 
-    @Test("The PDF is chosen, its sheet closes, then the import starts")
+    @Test("The PDF is chosen in the flow, the import starts, and the review follows")
     func choices() async throws {
         let recorder = Recorder()
         let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
 
-        // A choice without the sheet is ignored.
+        // A choice before the flow asks for it is ignored.
         model.choosePdf(UUID())
-        model.sheetDidDismiss()
         #expect(!model.isRunning)
+        #expect(!model.isActive)
 
         model.begin()
         #expect(model.isChoosing)
+        #expect(model.isActive)
         model.choosePdf(UUID())
         #expect(!model.isChoosing)
-        // The import waits until the sheet that closes has been dismissed.
-        #expect(!model.isRunning)
-        model.sheetDidDismiss()
         #expect(model.isRunning)
+        #expect(model.pdfTitle == "Der Turm (PDF)")
         try await Self.finish(model)
 
-        guard case .finished(_, let name, let hasWarnings) = model.phase else {
-            Issue.record("expected finished, got \(model.phase)")
+        guard case .reviewing(_, let name, let hasWarnings) = model.phase else {
+            Issue.record("expected reviewing, got \(model.phase)")
             return
         }
         #expect(name == "Der Turm")
         #expect(!hasWarnings)
         #expect(recorder.saved == 1)
         #expect(recorder.savedContent?.text.sections.map(\.title) == ["Einleitung"])
+        // The review is part of the run: the flow stays up until it is finished.
+        #expect(model.isActive)
+        #expect(model.result?.name == "Der Turm")
+        model.finishReview(opening: false)
+        #expect(model.phase == .idle)
+    }
+
+    @Test("Done in the review shows the new Adventure once the screen has closed")
+    func doneOpensAdventure() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        var opened: [UUID] = []
+        model.openAdventure = { opened.append($0) }
+        model.start(pdfId: UUID())
+        try await Self.finish(model)
+        guard case .reviewing(let adventureId, _, _) = model.phase else {
+            Issue.record("expected reviewing, got \(model.phase)")
+            return
+        }
+
+        model.finishReview()
+        #expect(model.phase == .idle)
+        // Not before the cover or window has closed.
+        #expect(opened.isEmpty)
+        model.screenDidClose()
+        #expect(opened == [adventureId])
+        model.screenDidClose()
+        #expect(opened == [adventureId])
+    }
+
+    @Test("Closing the window of a review keeps the review's edits and opens nothing")
+    func windowClosedInReview() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        var opened: [UUID] = []
+        model.openAdventure = { opened.append($0) }
+        model.start(pdfId: UUID())
+        try await Self.finish(model)
+
+        model.windowDidClose()
+        #expect(model.phase == .idle)
+        #expect(opened.isEmpty)
+    }
+
+    @Test("Closing the window while the PDF is read cancels the import")
+    func windowClosedWhileRunning() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder, wait: true))
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { recorder.readCalls == 1 })
+
+        model.windowDidClose()
+
+        #expect(model.phase == .idle)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(recorder.saved == 0)
+    }
+
+    @Test("The screen follows the page, the numbers, the pictures taken and each item that is saved")
+    func liveData() async throws {
+        let recorder = Recorder()
+        recorder.readProgress = [
+            AdventurePdfProgress(step: .readingText, completed: 1, total: 4, page: 1, highlight: .words(120)),
+            AdventurePdfProgress(step: .readingText, completed: 2, total: 4, page: 2, highlight: .words(80)),
+            AdventurePdfProgress(step: .readingImageText, completed: 2, total: 4, page: 2, highlight: .recognized("Die Gruft")),
+            AdventurePdfProgress(step: .findingPictures, completed: 2, total: 4, page: 2, highlight: .pictures(3))
+        ]
+        recorder.madeItems = [
+            AdventureReviewItem(kind: .photo, name: "Gruft", page: 2),
+            AdventureReviewItem(kind: .map, name: "Erdgeschoss", page: 3)
+        ]
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        model.start(pdfId: UUID())
+        try await Self.finish(model)
+
+        // The numbers stay for the transition to the review. The count of pictures is the one of the finished reading, not
+        // the sum of the pages (which counts logos).
+        #expect(model.findings.words == 200)
+        #expect(model.findings.pictures == 0)
+        #expect(model.findings.sections == 1)
+        #expect(model.findings.pages == 4)
+        #expect(model.madeItems.map(\.name) == ["Gruft", "Erdgeschoss"])
+        #expect(model.isCompleted)
+        #expect(model.fractionCompleted == 1)
+        #expect(model.recognizedText?.text == "Die Gruft")
+        model.close()
+        #expect(model.findings == AdventurePdfFindings())
+        #expect(model.madeItems.isEmpty)
+    }
+
+    @Test("A cancel after the saving has begun goes on to the review")
+    func cancelWhileSaving() async throws {
+        let recorder = Recorder()
+        recorder.holdSave = true
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { recorder.saved == 1 })
+
+        model.cancel()
+        // Items exist: the flow does not vanish, the review comes.
+        #expect(model.isRunning)
+        recorder.holdSave = false
+        try await Self.finish(model)
+
+        guard case .reviewing = model.phase else {
+            Issue.record("expected reviewing, got \(model.phase)")
+            return
+        }
+    }
+
+    @Test("Cancel is there until the review; the review cannot be cancelled")
+    func cancelIsNotInTheReview() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        #expect(!model.canCancel)
+        model.begin()
+        #expect(model.canCancel)
+        model.choosePdf(UUID())
+        #expect(model.canCancel)
+        try await Self.finish(model)
+        #expect(model.isReviewing)
+        #expect(!model.canCancel)
+
+        model.cancel()
+        #expect(model.isReviewing)
     }
 
     @Test("The progress bar follows what the steps report, page by page")
@@ -156,9 +289,12 @@ struct AdventurePdfImportTests {
         let recorder = Recorder()
         let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
         model.begin()
-        model.cancelChoosing()
-        model.sheetDidDismiss()
+        model.cancel()
         #expect(!model.isChoosing)
+        #expect(!model.isActive)
+        #expect(!model.isRunning)
+        // A late choice of the closed flow starts nothing.
+        model.choosePdf(UUID())
         #expect(!model.isRunning)
         #expect(recorder.readCalls == 0)
     }
@@ -201,7 +337,8 @@ struct AdventurePdfImportTests {
         #expect(model.phase == .failed("boom"))
         #expect(recorder.saved == 0)
 
-        model.dismissResult()
+        // Cancel closes the failure.
+        model.cancel()
         #expect(model.phase == .idle)
     }
 
@@ -222,15 +359,15 @@ struct AdventurePdfImportTests {
         }
     }
 
-    @Test("Text that may be incomplete is saved and the alert says so")
+    @Test("Text that may be incomplete is saved and the review says so")
     func warnings() async throws {
         for issue in [AdventureTextIssue.lostText, .brokenFlow] {
             let recorder = Recorder()
             let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder, content: Self.content(issues: [issue])))
             model.start(pdfId: UUID())
             try await Self.finish(model)
-            guard case .finished(_, _, let hasWarnings) = model.phase else {
-                Issue.record("expected finished for \(issue), got \(model.phase)")
+            guard case .reviewing(_, _, let hasWarnings) = model.phase else {
+                Issue.record("expected reviewing for \(issue), got \(model.phase)")
                 continue
             }
             #expect(hasWarnings)
@@ -241,8 +378,8 @@ struct AdventurePdfImportTests {
         let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder, content: Self.content(issues: [.pictureTitles, .orderDiffersFromPdf])))
         model.start(pdfId: UUID())
         try await Self.finish(model)
-        guard case .finished(_, _, let hasWarnings) = model.phase else {
-            Issue.record("expected finished, got \(model.phase)")
+        guard case .reviewing(_, _, let hasWarnings) = model.phase else {
+            Issue.record("expected reviewing, got \(model.phase)")
             return
         }
         #expect(!hasWarnings)

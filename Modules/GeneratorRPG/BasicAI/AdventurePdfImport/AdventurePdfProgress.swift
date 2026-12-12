@@ -38,15 +38,32 @@ public struct AdventurePdfProgress: Sendable, Equatable {
         }
     }
 
+    /// Something worth showing that a step found on the way, for the screen of the run.
+    public enum Highlight: Sendable, Equatable {
+        /// Words the text layer of the page has.
+        case words(Int)
+        /// A line Vision read from a picture of the page, text the layer does not have.
+        case recognized(String)
+        /// Pictures the page draws.
+        case pictures(Int)
+        /// A picture that was taken from the page (JPEG data).
+        case picture(Data)
+    }
+
     public var step: Step
     /// Pages, or pictures, done in this step.
     public var completed: Int
     public var total: Int
+    /// The page (1-based) the report is about; `nil` when it is about no single page.
+    public var page: Int?
+    public var highlight: Highlight?
 
-    public init(step: Step, completed: Int, total: Int) {
+    public init(step: Step, completed: Int, total: Int, page: Int? = nil, highlight: Highlight? = nil) {
         self.step = step
         self.completed = completed
         self.total = total
+        self.page = page
+        self.highlight = highlight
     }
 
     /// 0...1 of the whole run. A step that has nothing to do counts as done.

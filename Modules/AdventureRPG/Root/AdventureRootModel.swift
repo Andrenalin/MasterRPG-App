@@ -163,8 +163,9 @@ public final class AdventureRootModel {
     let weatherRoot: WeatherRootModel
 
 #if !os(tvOS)
-    /// The reviews of the imports from a PDF that are open, by the id of the Adventure: the review window finds its model here.
-    @ObservationIgnored var pdfReviews: [UUID: AdventurePdfReviewModel] = [:]
+    /// "New Adventure from PDF": choosing the PDF, reading it and reviewing the result. The list's menu starts it; the screen
+    /// (a full screen cover on iOS, a window on macOS and visionOS) shows it.
+    @ObservationIgnored lazy var pdfImport = AdventurePdfImportModel(steps: pdfImportSteps)
 #endif
 
     public let config: ModuleConfiguration

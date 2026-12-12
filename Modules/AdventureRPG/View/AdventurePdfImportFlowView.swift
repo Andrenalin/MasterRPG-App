@@ -1,0 +1,183 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import PdfRPG
+import SwiftUI
+
+/// "New Adventure from PDF" as one screen with three parts that follow one another: the PDF is chosen, the PDF is read and
+/// saved while the screen shows what is going on, the result is reviewed. It is a full screen cover on iOS and the content of
+/// a window on macOS and visionOS (`AdventurePdfImportWindowContent`). The review cannot be left out: the run goes on to it.
+struct AdventurePdfImportFlowView: View {
+    let root: AdventureRootModel
+    let model: AdventurePdfImportModel
+
+    @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
+
+    var body: some View {
+        ManagedNavigationStack(name: "AdventurePdfImport") {
+            ZStack {
+                switch model.phase {
+                case .idle:
+                    Color.clear
+                case .choosing:
+                    AdventurePdfChooseView(root: root, selection: pdfSelection)
+                        .transition(.opacity)
+                case .running:
+                    AdventurePdfExtractionView(model: model)
+                        .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
+                case .reviewing(_, _, let hasWarnings):
+                    if let review = model.review {
+                        AdventurePdfReviewView(model: review, hasWarnings: hasWarnings)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else {
+                        AdventurePdfNothingToReviewView()
+                    }
+                case .failed(let message):
+                    AdventurePdfFailedView(message: message) { model.close() }
+                        .transition(.opacity)
+                }
+            }
+            .animation(.smooth, value: model.phase)
+            .navigationTitle(model.pdfTitle.isEmpty ? Text("Choose a PDF", bundle: .module) : Text(verbatim: model.pdfTitle))
+            .navigationBarTitleDisplayModeAll(.inline)
+            .toolbar {
+                AdventurePdfImportToolbar(model: model)
+            }
+            .onChange(of: pdfSelection.itemId) {
+                guard let itemId = pdfSelection.itemId else { return }
+                pdfSelection.resetSelection(itemId: nil, entryId: nil)
+                model.choosePdf(itemId)
+            }
+        }
+    }
+}
+
+/// Cancel (also with Escape) until the review; Done in the review.
+struct AdventurePdfImportToolbar: ToolbarContent {
+    let model: AdventurePdfImportModel
+
+    var body: some ToolbarContent {
+        if model.canCancel {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(role: .cancel) {
+                    model.cancel()
+                } label: {
+                    Text("Cancel", bundle: .module)
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+        }
+        if model.isReviewing {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    model.finishReview()
+                } label: {
+                    Text("Done", bundle: .module)
+                }
+            }
+        }
+    }
+}
+
+/// The PDF is chosen from the list of PDFs, below a header.
+struct AdventurePdfChooseView: View {
+    let root: AdventureRootModel
+    let selection: ItemSelectionModel
+
+    var body: some View {
+        VStack {
+            AdventurePdfHeaderView(
+                systemImage: "doc.text.magnifyingglass",
+                tint: .accentColor,
+                title: Text("New Adventure from PDF", bundle: .module),
+                subtitle: Text("Choose the PDF to read. Its pictures, maps, characters, tables and text become items.", bundle: .module)
+            )
+            root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: selection)
+                .clipShape(.rect(cornerRadius: 12))
+        }
+        .scenePadding()
+    }
+}
+
+struct AdventurePdfFailedView: View {
+    let message: String
+    let onClose: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text("The PDF could not be read", bundle: .module)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+        } description: {
+            Text(message)
+        } actions: {
+            Button {
+                onClose()
+            } label: {
+                Text("OK", bundle: .module)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+struct AdventurePdfNothingToReviewView: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text("Nothing to Review", bundle: .module)
+            } icon: {
+                Image(systemName: "checklist")
+            }
+        }
+    }
+}
+
+/// The window of the flow on macOS and visionOS. It shows the flow that `root.pdfImport` runs, and closes when the flow ends.
+public struct AdventurePdfImportWindowContent: View {
+    public init(root: AdventureRootModel) {
+        self.root = root
+    }
+
+    let root: AdventureRootModel
+
+    @Environment(\.dismiss) private var dismiss
+
+    public var body: some View {
+        let model = root.pdfImport
+        Group {
+            if model.isActive {
+                AdventurePdfImportFlowView(root: root, model: model)
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear {
+            if !model.isActive { dismiss() }
+        }
+        .onChange(of: model.isActive) { _, isActive in
+            if !isActive { dismiss() }
+        }
+        .onDisappear { model.windowDidClose() }
+    }
+}
+
+extension AdventurePdfImportModel {
+    var isReviewing: Bool {
+        if case .reviewing = phase { true } else { false }
+    }
+
+    /// Cancel is there until the review, which cannot be left out.
+    var canCancel: Bool {
+        switch phase {
+        case .choosing, .running, .failed: true
+        case .idle, .reviewing: false
+        }
+    }
+}
+
+#endif

@@ -49,6 +49,18 @@ public extension PdfRootModel {
         return await PdfPageImage.snapshot(of: document, pageNumber: number, longSide: longSide)
     }
 
+    /// A renderer for the pages of the PDF item `itemId` that keeps the file open, `nil` when the file is not available. The
+    /// screen of "New Adventure from PDF" shows the pages with it while they are read.
+    func pageSnapshotter(of itemId: UUID) async -> PdfPageSnapshotter? {
+        guard let document = await itemController.pdfDocument(for: itemId) else { return nil }
+        return PdfPageSnapshotter(document: document)
+    }
+
+    /// The name of the PDF item `itemId`.
+    func pdfName(of itemId: UUID) -> String {
+        itemController.nameSync(itemId: itemId)
+    }
+
     /// The text and the pictures of the PDF item `itemId`. Downloads the file when it is only an
     /// iCloud placeholder. Both are read off the main actor; `progress` tells where the reading is,
     /// page by page.

@@ -177,7 +177,9 @@ public extension AdventurePdfPictures {
                     current: pictures[index].use, kind: kind, hasLevelName: false, nextStandaloneMap: &nextStandaloneMap
                 )
             }
-            await progress?(AdventurePdfProgress(step: .classifyingPictures, completed: done + 1, total: order.count))
+            await progress?(AdventurePdfProgress(
+                step: .classifyingPictures, completed: done + 1, total: order.count, page: pictures[index].page
+            ))
         }
         return result
     }

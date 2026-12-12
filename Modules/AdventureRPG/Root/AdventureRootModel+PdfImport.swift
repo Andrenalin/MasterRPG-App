@@ -19,11 +19,14 @@ extension AdventureRootModel {
             read: { [pdfRoot] pdfId, progress in
                 try await pdfRoot.adventureContent(for: pdfId, progress: progress)
             },
-            save: { [weak self] content, progress in
+            save: { [weak self] content, reporter in
                 guard let self else { return AdventurePdfImportResult(adventureId: UUID()) }
-                return await importAdventure(content, progress: progress)
+                return await importAdventure(content, progress: reporter.tell, made: reporter.made)
             },
-            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
+            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" },
+            title: { [pdfRoot] pdfId in pdfRoot.pdfName(of: pdfId) },
+            pages: { [pdfRoot] pdfId in await pdfRoot.pageSnapshotter(of: pdfId) },
+            review: { [weak self] session, pages in self?.makePdfReview(session, pages: pages) }
         )
     }
 
@@ -47,8 +50,16 @@ extension AdventureRootModel {
     /// `saveImportedAdventure` that also tells what was made, for the review: every Photo, Map, Character and Table with the
     /// place it was found at, and the entries that hold text.
     @MainActor
-    func importAdventure(_ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil) async -> AdventurePdfImportResult {
+    func importAdventure(
+        _ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil,
+        made: (@MainActor (AdventureReviewItem) -> Void)? = nil
+    ) async -> AdventurePdfImportResult {
+        // The screen of the import shows each item when it is made.
         var reviewItems: [AdventureReviewItem] = []
+        func record(_ item: AdventureReviewItem) {
+            reviewItems.append(item)
+            if item.kind != .entry { made?(item) }
+        }
         var links: [Int: [String]] = [:]
         var pieces: [AdventurePdfPiece] = []
         // Every Photo the import makes (the pictures, the backgrounds of the Maps, the portraits): they go into one Photo
@@ -83,7 +94,7 @@ extension AdventureRootModel {
                     links[sectionIndex, default: []].append(markdown)
                     link = markdown
                 }
-                reviewItems.append(AdventureReviewItem(
+                record(AdventureReviewItem(
                     kind: .photo, itemId: photoId, name: pictureName, page: picture.page,
                     areas: picture.bounds.map { [PdfPageArea(page: picture.page, rect: $0)] } ?? [], link: link
                 ))
@@ -104,7 +115,7 @@ extension AdventureRootModel {
                 pieces.append(AdventurePdfPiece(
                     kind: .table, name: table.name, link: link, sectionIndex: sectionIndex, removedSegments: Set(segments)
                 ))
-                reviewItems.append(AdventureReviewItem(
+                record(AdventureReviewItem(
                     kind: .table, itemId: table.id, name: table.name, page: table.page,
                     areas: AdventureReviewAreas.areas(ofSegments: segments, in: content.text, classification: classification), link: link,
                     sourceText: AdventureReviewAreas.text(ofSegments: segments, classification: classification)
@@ -142,7 +153,7 @@ extension AdventureRootModel {
                 pieces.append(AdventurePdfPiece(
                     kind: .map, name: imported.name, link: link, sectionIndex: map.sectionIndex, removedSections: sections
                 ))
-                reviewItems.append(AdventureReviewItem(
+                record(AdventureReviewItem(
                     kind: .map, itemId: imported.id, name: imported.name, page: imported.page ?? map.picture.page,
                     areas: map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? [], link: link,
                     sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId
@@ -165,7 +176,7 @@ extension AdventureRootModel {
                     kind: .character, name: imported.name, link: link, sectionIndex: creature.sectionIndex,
                     removedSegments: [creature.segmentIndex]
                 ))
-                reviewItems.append(AdventureReviewItem(
+                record(AdventureReviewItem(
                     kind: .character, itemId: imported.id, name: imported.name, page: imported.page ?? creature.page,
                     areas: AdventureReviewAreas.areas(ofSegments: [creature.segmentIndex], in: content.text, classification: classification),
                     link: link, sourceText: AdventureReviewAreas.text(ofSegments: [creature.segmentIndex], classification: classification),
@@ -178,7 +189,7 @@ extension AdventureRootModel {
         let entries = drafts.map(\.entry)
         for draft in drafts {
             guard let sectionIndex = draft.sectionIndex, content.text.sections.indices.contains(sectionIndex) else { continue }
-            reviewItems.append(AdventureReviewItem(
+            record(AdventureReviewItem(
                 kind: .entry, entryId: draft.entry.id, name: draft.entry.name, page: content.text.sections[sectionIndex].firstPage,
                 areas: AdventureReviewAreas.areas(ofSections: [sectionIndex], in: content.text)
             ))
@@ -189,6 +200,7 @@ extension AdventureRootModel {
             entries: entries
         )
         itemController.replace(model: model, isInsert: true, forceSave: true)
+        made?(AdventureReviewItem(kind: .entry, entryId: nil, name: model.name, page: 1))
 
         // "Extract Information" on everything the import made: Photos first (the text of a Map or a Character has the
         // description of its picture), the Adventure last. All of it in the language of the PDF.
@@ -211,16 +223,17 @@ extension AdventureRootModel {
         return AdventurePdfImportResult(adventureId: model.id, items: reviewItems)
     }
 
-    /// Makes the review of the import `session` ready for its screen or window, which find it by the id of the Adventure.
-    @discardableResult
-    func beginPdfReview(_ session: AdventurePdfReviewSession) -> AdventurePdfReviewModel {
-        let review = AdventurePdfReviewModel(
+    /// The review of the import `session`. `pages` renders the pages of the PDF without loading the file again; without it
+    /// each page loads the file.
+    func makePdfReview(_ session: AdventurePdfReviewSession, pages: PdfPageSnapshotter? = nil) -> AdventurePdfReviewModel {
+        AdventurePdfReviewModel(
             session: session,
             controller: AdventurePdfReviewController(root: self),
-            loadPage: { [pdfRoot] page in await pdfRoot.pageSnapshot(of: session.pdfId, pageNumber: page) }
+            loadPage: { [pdfRoot] page in
+                if let pages { return await pages.snapshot(pageNumber: page, longSide: 1800) }
+                return await pdfRoot.pageSnapshot(of: session.pdfId, pageNumber: page)
+            }
         )
-        pdfReviews[session.adventureId] = review
-        return review
     }
 
     /// The extractor of this module: an Adventure is analyzed from the names and texts of its entries.
