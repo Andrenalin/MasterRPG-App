@@ -175,7 +175,7 @@ enum TablePdfValidator {
 /// them in capitals ("BEUTETABELLE A").
 enum TablePdfNaming {
     /// Words that stay small inside a name (German and English).
-    private static let smallWords: Set<String> = [
+    static let smallWords: Set<String> = [
         "der", "die", "das", "den", "dem", "des", "ein", "eine", "und", "oder", "von", "vom", "zu", "zum", "zur", "auf", "bei",
         "mit", "ohne", "für", "im", "in", "am", "an", "bzw.", "bzw", "the", "of", "and", "or", "for", "with", "to", "at",
     ]

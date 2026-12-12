@@ -74,6 +74,13 @@ public enum AdventureStatBlockReader {
     private static let minimumNameLetters = 3
 
     /// The entries and the description of one stat block; `nil` when it has no value to make an entry of.
+    /// The creature of `text`, a stat block the user says an entry of the Adventure is (the review): named `name`, on `page`;
+    /// `nil` when the text is no stat block.
+    public static func character(from text: String, name: String?, page: Int) -> AdventureCharacter? {
+        guard let parsed = parse(text) else { return nil }
+        return AdventureCharacter(segmentIndex: 0, name: name, sectionIndex: 0, page: page, result: parsed.result, description: parsed.description)
+    }
+
     static func parse(_ text: String) -> (result: CharacterImportResult, description: String)? {
         var entries: [CharacterImportResult.Entry] = []
         var taken = Set<String>()

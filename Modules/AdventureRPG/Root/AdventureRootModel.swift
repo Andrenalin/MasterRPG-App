@@ -162,6 +162,11 @@ public final class AdventureRootModel {
     let characterRoot: CharacterRootModel
     let weatherRoot: WeatherRootModel
 
+#if !os(tvOS)
+    /// The reviews of the imports from a PDF that are open, by the id of the Adventure: the review window finds its model here.
+    @ObservationIgnored var pdfReviews: [UUID: AdventurePdfReviewModel] = [:]
+#endif
+
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel
     @ObservationIgnored public var itemSelectionModel: ItemSelectionModel

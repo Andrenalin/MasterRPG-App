@@ -1,0 +1,185 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import GeneratorRPG
+import Observation
+
+/// The review of one import: the items in the order of the steps (Photos, Maps, Characters, Tables, entries of the Adventure),
+/// the one that is shown, and what the user typed for it.
+@MainActor @Observable
+final class AdventurePdfReviewModel {
+    init(
+        session: AdventurePdfReviewSession, controller: AdventurePdfReviewController,
+        loadPage: @escaping @MainActor (Int) async -> PdfPageSnapshot?
+    ) {
+        adventureId = session.adventureId
+        pdfId = session.pdfId
+        name = session.name
+        self.controller = controller
+        self.loadPage = loadPage
+        // Stable: the items of a step stay in the order of the text.
+        items = AdventureReviewItem.Kind.allCases.flatMap { kind in session.items.filter { $0.kind == kind } }
+        position = 0
+        loadDraft()
+    }
+
+    let adventureId: UUID
+    let pdfId: UUID
+    let name: String
+    private(set) var items: [AdventureReviewItem]
+    /// Index of the shown item in `items`.
+    private(set) var position: Int
+    /// What the user types for the shown item; saved when the item is left (`commit`).
+    var draftName = ""
+    var draftDescription = ""
+    /// The page shown next to the item.
+    private(set) var snapshot: PdfPageSnapshot?
+    /// What went wrong with the last change, for an alert.
+    var failure: String?
+    private(set) var isFinished = false
+
+    private let controller: AdventurePdfReviewController
+    private let loadPage: @MainActor (Int) async -> PdfPageSnapshot?
+    private var snapshots: [Int: PdfPageSnapshot] = [:]
+    /// The name and description the draft started with: only a changed draft is saved.
+    private var savedName = ""
+    private var savedDescription = ""
+
+    // MARK: - Position
+
+    var current: AdventureReviewItem? { items.indices.contains(position) ? items[position] : nil }
+
+    /// The kinds that have items, in the order of the steps.
+    var steps: [AdventureReviewItem.Kind] {
+        AdventureReviewItem.Kind.allCases.filter { kind in items.contains { $0.kind == kind } }
+    }
+
+    /// "2 of 7": where the shown item is among those of its step.
+    var stepPosition: (number: Int, count: Int)? {
+        guard let current else { return nil }
+        let sameKind = items.filter { $0.kind == current.kind }
+        guard let number = sameKind.firstIndex(where: { $0.id == current.id }) else { return nil }
+        return (number + 1, sameKind.count)
+    }
+
+    var canGoBack: Bool { position > 0 }
+    var canGoForward: Bool { position < items.count - 1 }
+    var isEmpty: Bool { items.isEmpty }
+
+    /// The area of the shown item on the shown page.
+    var areasOnPage: [PdfPageArea] {
+        guard let current else { return [] }
+        return current.areas.filter { $0.page == current.page }
+    }
+
+    func goForward() async {
+        guard canGoForward else { return }
+        commit()
+        position += 1
+        await show()
+    }
+
+    func goBack() async {
+        guard canGoBack else { return }
+        commit()
+        position -= 1
+        await show()
+    }
+
+    func go(to kind: AdventureReviewItem.Kind) async {
+        guard let first = items.firstIndex(where: { $0.kind == kind }) else { return }
+        commit()
+        position = first
+        await show()
+    }
+
+    /// Shows the item at `position`: its fields, its page.
+    func show() async {
+        loadDraft()
+        guard let page = current?.page else {
+            snapshot = nil
+            return
+        }
+        if let cached = snapshots[page] {
+            snapshot = cached
+            return
+        }
+        snapshot = nil
+        let loaded = await loadPage(page)
+        // The user may have gone on while the page rendered.
+        guard current?.page == page else { return }
+        if let loaded { snapshots[page] = loaded }
+        snapshot = loaded
+    }
+
+    // MARK: - Change
+
+    /// Saves what the user typed for the shown item.
+    func commit() {
+        guard let current, draftName != savedName || draftDescription != savedDescription else { return }
+        let changed = controller.change(current, name: draftName, description: draftDescription, adventureId: adventureId)
+        items[position] = changed
+        savedName = draftName
+        savedDescription = draftDescription
+    }
+
+    /// Deletes the shown item (and its link in the Adventure) and shows the next one.
+    func deleteCurrent() async {
+        guard let current else { return }
+        await controller.delete(current, adventureId: adventureId)
+        items.remove(at: position)
+        position = min(position, max(0, items.count - 1))
+        await show()
+    }
+
+    /// The types the shown item can be made into.
+    var retypes: [AdventurePdfReviewController.Retype] {
+        current.map { AdventurePdfReviewController.retypes(of: $0.kind) } ?? []
+    }
+
+    /// Makes the shown item an item of another type. When that works the new item is shown; when it does not, `failure` says why.
+    func retypeCurrent(to target: AdventurePdfReviewController.Retype) async {
+        guard let current else { return }
+        commit()
+        let outcome = await controller.retype(self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId)
+        switch outcome {
+        case .removed:
+            items.remove(at: position)
+            position = min(position, max(0, items.count - 1))
+        case .replaced(let replacements):
+            items.remove(at: position)
+            items = AdventureReviewItem.Kind.allCases.flatMap { kind in
+                (items + replacements).filter { $0.kind == kind }
+            }
+            position = items.firstIndex { item in replacements.contains { $0.id == item.id } } ?? min(position, max(0, items.count - 1))
+        case .failed(let message):
+            failure = message
+            return
+        }
+        await show()
+    }
+
+    func finish() {
+        commit()
+        isFinished = true
+    }
+
+    private func loadDraft() {
+        guard let current, let fields = controller.fields(of: current, adventureId: adventureId) else {
+            draftName = ""
+            draftDescription = ""
+            savedName = ""
+            savedDescription = ""
+            return
+        }
+        draftName = fields.name
+        draftDescription = fields.description
+        savedName = fields.name
+        savedDescription = fields.description
+    }
+}
+
+#endif

@@ -121,6 +121,19 @@ extension MapRootModel {
         return Dictionary(uniqueKeysWithValues: (outcome?.maps ?? []).map { ($0.mapIndex, $0) })
     }
 
+    /// A Map whose background is the existing Photo `photoId` (a picture of a PDF that the review of an Adventure says is a
+    /// map): no rooms, the size of the photo. Saved in the library also during a game.
+    /// - Returns: the id of the Map.
+    @MainActor
+    public func addMap(named name: String, photoId: UUID) async -> UUID {
+        let model = MapModel(id: UUID(), name: name, description: "", entries: [], degrees: 0)
+        await editController.resetImageSize(photoId: photoId, updateModel: model)
+        if model.photoId == nil { model.photoId = photoId }
+        editController.createHexMap(model: model, hexMapScale: 0)
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
     /// The Map of one level: its picture is saved as a Photo (a picture that cannot be written leaves no Map), and the map
     /// takes the size of the photo. Gives the ids of the room entries too, in the order of `map.rooms`, and the Photo.
     @MainActor

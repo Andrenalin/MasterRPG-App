@@ -89,6 +89,28 @@ struct AdventureCategoryReportTests {
             print("REPORT-PICTURE \(name) | #\(index) p\(picture.page) \(use) \(picture.pixelWidth)x\(picture.pixelHeight) '\(picture.name)'")
         }
         print("REPORT-SECTIONS \(name) | \(text.sections.count): " + text.sections.map { "p\($0.firstPage) \($0.title.prefix(30))" }.joined(separator: " ; "))
+        // The names the import gives its items: written like names, with no capital left inside a word. Prints what changed
+        // and what is still mixed up after `AdventureTitleCase.normalized`.
+        var names: [(kind: String, page: Int, name: String)] = text.sections.map { ("entry", $0.firstPage, $0.title) }
+        names += named.map { ("picture", $0.page, $0.name) }
+        names += maps.map { ("map", $0.page, $0.name) }
+        names += tables.dice.map { ("dice", $0.page, $0.name) }
+        names += tables.lists.map { ("list", $0.page, $0.name) }
+        names += AdventureStatBlockReader.characters(in: text, classification: classification).compactMap { creature in
+            creature.name.map { ("character", creature.page, $0) }
+        }
+        var changed = 0
+        var remaining = 0
+        for (kind, page, original) in names where !original.isEmpty {
+            let written = AdventureTitleCase.normalized(original)
+            let inner = AdventureTitleCase.wordsWithInnerCapitals(in: written)
+            if written != original { changed += 1 }
+            if !inner.isEmpty { remaining += 1 }
+            if written != original || !inner.isEmpty {
+                print("REPORT-CASE \(name) | \(kind) p\(page) '\(original)' -> '\(written)'\(inner.isEmpty ? "" : " STILL \(inner)")")
+            }
+        }
+        print("REPORT-CASE-SUMMARY \(name) | names \(names.count) changed \(changed) still mixed \(remaining)")
         if ProcessInfo.processInfo.environment["CATEGORY_DUMP"] == "1" {
             for (index, picture) in named.enumerated() {
                 print("DUMP-PICTURE \(name) | #\(index) p\(picture.page) bounds \(picture.bounds.map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height))" } ?? "-") use \(picture.use) level \(picture.levelName ?? "-") caption \(picture.caption ?? "-") section \(picture.sectionIndex.map(String.init) ?? "-")")

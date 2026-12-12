@@ -42,6 +42,13 @@ public struct PdfAdventureContent: Sendable {
 }
 
 public extension PdfRootModel {
+    /// Page `number` (1-based) of the PDF item `itemId` as a picture, `nil` when the file or the page is not available. The
+    /// review of an Adventure made from the PDF shows it.
+    func pageSnapshot(of itemId: UUID, pageNumber number: Int, longSide: CGFloat = 1800) async -> PdfPageSnapshot? {
+        guard let document = await itemController.pdfDocument(for: itemId) else { return nil }
+        return await PdfPageImage.snapshot(of: document, pageNumber: number, longSide: longSide)
+    }
+
     /// The text and the pictures of the PDF item `itemId`. Downloads the file when it is only an
     /// iCloud placeholder. Both are read off the main actor; `progress` tells where the reading is,
     /// page by page.

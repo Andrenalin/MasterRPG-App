@@ -41,10 +41,19 @@ extension AdventureRootModel {
     static func importedEntries(
         text: AdventureText, classification: AdventureClassification, pictureLinks: [Int: [String]], pieces: [AdventurePdfPiece]
     ) -> [AdventureEntryModel] {
+        importedEntryDrafts(text: text, classification: classification, pictureLinks: pictureLinks, pieces: pieces).map(\.entry)
+    }
+
+    /// `importedEntries` with the section each entry's text comes from: `nil` for an entry that only holds the link to a Map,
+    /// Table or Character.
+    static func importedEntryDrafts(
+        text: AdventureText, classification: AdventureClassification, pictureLinks: [Int: [String]], pieces: [AdventurePdfPiece]
+    ) -> [(entry: AdventureEntryModel, sectionIndex: Int?)] {
         struct Draft {
             var name: String
             var text: String
             var links: [String]
+            var sectionIndex: Int?
         }
         // In the order of the text; in one section the Map first (what else the section holds is linked from its entry), then
         // the pieces in the order of their paragraphs.
@@ -91,10 +100,10 @@ extension AdventureRootModel {
                 let paragraphs = classification.paragraphs(ofSection: index, in: text)
                 let kept = paragraphs.filter { !removedSegments.contains($0.segmentIndex) }
                 if kept.count == paragraphs.count {
-                    append(Draft(name: entryName(of: section), text: section.content, links: storyLinks))
+                    append(Draft(name: entryName(of: section), text: section.content, links: storyLinks, sectionIndex: index))
                     storyLinks = []
                 } else if !kept.isEmpty {
-                    append(Draft(name: entryName(of: section), text: kept.map(\.text).joined(separator: "\n\n"), links: storyLinks))
+                    append(Draft(name: entryName(of: section), text: kept.map(\.text).joined(separator: "\n\n"), links: storyLinks, sectionIndex: index))
                     storyLinks = []
                 }
             }
@@ -117,7 +126,7 @@ extension AdventureRootModel {
             add(storyLinks, afterLeaving: index)
         }
         return drafts.map {
-            AdventureEntryModel(id: UUID(), name: $0.name, content: entryContent(text: $0.text, links: $0.links))
+            (AdventureEntryModel(id: UUID(), name: $0.name, content: entryContent(text: $0.text, links: $0.links)), $0.sectionIndex)
         }
     }
 

@@ -13,9 +13,9 @@ import PdfRPG
 struct AdventurePdfImportSteps {
     /// The name, the text and the pictures of the PDF item. Tells the progress page by page.
     var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfAdventureContent
-    /// Saves the Adventure and returns its id. Nothing is saved before this step. Tells the progress
-    /// picture by picture.
-    var save: @MainActor (PdfAdventureContent, @escaping AdventurePdfProgressHandler) async -> UUID
+    /// Saves the Adventure and returns its id with what was made, for the review. Nothing is saved before this step.
+    /// Tells the progress picture by picture.
+    var save: @MainActor (PdfAdventureContent, @escaping AdventurePdfProgressHandler) async -> AdventurePdfImportResult
     /// The name of a saved Adventure.
     var name: @MainActor (UUID) -> String
 }
@@ -38,6 +38,8 @@ final class AdventurePdfImportModel {
     }
 
     private(set) var phase: Phase = .idle
+    /// What the last finished run made, for the review.
+    private(set) var result: AdventurePdfReviewSession?
     /// The sheet that asks for the PDF is shown.
     var isChoosing = false
     /// Where the run is; `nil` until the first page has been reported.
@@ -144,8 +146,10 @@ final class AdventurePdfImportModel {
             try Task.checkCancellation()
             try Self.requireText(content.text)
 
-            let id = await steps.save(content, tell)
+            let saved = await steps.save(content, tell)
+            let id = saved.adventureId
             let report = content.text.report
+            result = AdventurePdfReviewSession(adventureId: id, pdfId: pdfId, name: steps.name(id), items: saved.items)
             phase = .finished(adventureId: id, name: steps.name(id), hasWarnings: !report.blockingIssues.isEmpty)
         } catch is CancellationError {
             if isRunning { phase = .idle }

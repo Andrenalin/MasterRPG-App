@@ -18,7 +18,10 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
     let root: AdventureRootModel
 
     @Environment(\.routeActions) private var routeActions
+    @Environment(ScenesManager.self) private var scenesManager
 
+    /// The Adventure whose review is shown in a full screen cover (iOS); macOS and visionOS open a window instead.
+    @State private var reviewedAdventureId: UUID?
     @State private var model: AdventurePdfImportModel
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
@@ -57,6 +60,11 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
                 } label: {
                     Text("Go to Adventure", bundle: .module)
                 }
+                Button {
+                    review(adventureId: finished.adventureId)
+                } label: {
+                    Text("Review", bundle: .module)
+                }
             } message: { finished in
                 if finished.hasWarnings {
                     Text("The adventure \(finished.name) was created from the PDF. Its text may be incomplete or in the wrong order. Go to the adventure?", bundle: .module)
@@ -75,6 +83,35 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
             } message: { message in
                 Text(message)
             }
+#if os(iOS)
+            .fullScreenCover(isPresented: isReviewing) {
+                if let adventureId = reviewedAdventureId, let review = root.pdfReviews[adventureId] {
+                    AdventurePdfReviewView(model: review) { closeReview() }
+                }
+            }
+#endif
+    }
+
+    // MARK: - Review
+
+    /// Opens the review of the import that made `adventureId`: a full screen cover on iOS, a window on macOS and visionOS.
+    private func review(adventureId: UUID) {
+        guard let session = model.result, session.adventureId == adventureId else { return }
+        root.beginPdfReview(session)
+#if os(iOS)
+        reviewedAdventureId = adventureId
+#else
+        scenesManager.openWindow(.adventurePdfReview, selection: WindowItemSelection(itemId: adventureId))
+#endif
+    }
+
+    private func closeReview() {
+        if let adventureId = reviewedAdventureId { root.pdfReviews[adventureId] = nil }
+        reviewedAdventureId = nil
+    }
+
+    private var isReviewing: Binding<Bool> {
+        Binding(get: { reviewedAdventureId != nil }, set: { if !$0 { closeReview() } })
     }
 
     // MARK: - Action

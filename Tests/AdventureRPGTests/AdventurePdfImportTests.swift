@@ -76,7 +76,7 @@ struct AdventurePdfImportTests {
                 recorder.saved += 1
                 recorder.savedContent = saved
                 progress(AdventurePdfProgress(step: .savingPictures, completed: 0, total: saved.pictures.count))
-                return UUID()
+                return AdventurePdfImportResult(adventureId: UUID())
             },
             name: { _ in "Der Turm" }
         )
@@ -268,6 +268,26 @@ struct AdventurePdfImportTests {
         #expect(saved.entries.dropFirst().map(\.name) == ["Die Halle", "Der Keller"])
         #expect(saved.entries.map(\.content) == ["Vor dem ersten Titel.", "Eine große Halle.", "Dunkel."])
         #expect(Set(saved.entries.map(\.id)).count == 3)
+    }
+
+    @Test("Titles and picture names printed in capitals are written like names; abbreviations stay")
+    func saveTitleCase() async throws {
+        let root = try await MockRoot.importTestData()
+        let data = try Self.jpegData()
+        let content = PdfAdventureContent(
+            name: "Der Turm",
+            text: AdventureText(
+                sections: [Self.section("DER TURM VON BARCAMAR", "Text."), Self.section("WERTE FÜR KÖR", "Text.")],
+                report: Self.report()
+            ),
+            pictures: [Self.picture("Der Turm – GROSSE HALLE", section: 0, use: .adventure, data: data)]
+        )
+
+        let id = await root.saveImportedAdventure(content)
+
+        let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
+        #expect(saved.entries.map(\.name) == ["Der Turm von Barcamar", "Werte für KÖR"])
+        #expect(saved.entries[0].content.contains("[Der Turm – Grosse Halle]"))
     }
 
     static func jpegData() throws -> Data {

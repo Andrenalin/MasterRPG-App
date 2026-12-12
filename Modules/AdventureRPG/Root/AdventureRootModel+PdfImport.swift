@@ -20,8 +20,8 @@ extension AdventureRootModel {
                 try await pdfRoot.adventureContent(for: pdfId, progress: progress)
             },
             save: { [weak self] content, progress in
-                guard let self else { return UUID() }
-                return await saveImportedAdventure(content, progress: progress)
+                guard let self else { return AdventurePdfImportResult(adventureId: UUID()) }
+                return await importAdventure(content, progress: progress)
             },
             name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" }
         )
@@ -41,6 +41,14 @@ extension AdventureRootModel {
     /// - Returns: the new Adventure's id.
     @MainActor
     func saveImportedAdventure(_ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil) async -> UUID {
+        await importAdventure(content, progress: progress).adventureId
+    }
+
+    /// `saveImportedAdventure` that also tells what was made, for the review: every Photo, Map, Character and Table with the
+    /// place it was found at, and the entries that hold text.
+    @MainActor
+    func importAdventure(_ content: PdfAdventureContent, progress: AdventurePdfProgressHandler? = nil) async -> AdventurePdfImportResult {
+        var reviewItems: [AdventureReviewItem] = []
         var links: [Int: [String]] = [:]
         var pieces: [AdventurePdfPiece] = []
         // Every Photo the import makes (the pictures, the backgrounds of the Maps, the portraits): they go into one Photo
@@ -63,13 +71,22 @@ extension AdventureRootModel {
                 progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
                 continue
             }
-            // A picture whose file cannot be written is left out; the rest of the import goes on.
-            if let photoId = await photoRoot.addPhoto(data: picture.data, name: picture.name) {
+            // A picture whose file cannot be written is left out; the rest of the import goes on. Its name is written like a
+            // name, not in the capitals of the heading it was taken from.
+            let pictureName = AdventureTitleCase.normalized(picture.name)
+            if let photoId = await photoRoot.addPhoto(data: picture.data, name: pictureName) {
                 photoIds.append(photoId)
                 describedPhotos.append((photoId, picture.page))
+                var link: String?
                 if picture.use == .adventure, let sectionIndex = picture.sectionIndex {
-                    links[sectionIndex, default: []].append(LinkBuilder.markdown(name: picture.name, module: .photo, itemId: photoId))
+                    let markdown = LinkBuilder.markdown(name: pictureName, module: .photo, itemId: photoId)
+                    links[sectionIndex, default: []].append(markdown)
+                    link = markdown
                 }
+                reviewItems.append(AdventureReviewItem(
+                    kind: .photo, itemId: photoId, name: pictureName, page: picture.page,
+                    areas: picture.bounds.map { [PdfPageArea(page: picture.page, rect: $0)] } ?? [], link: link
+                ))
             }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
         }
@@ -83,9 +100,14 @@ extension AdventureRootModel {
                 let segments = classification.segments.indices.filter {
                     classification.segments[$0].kind == .table && classification.segments[$0].sectionRange.contains(sectionIndex)
                 }
+                let link = LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id)
                 pieces.append(AdventurePdfPiece(
-                    kind: .table, name: table.name, link: LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id),
-                    sectionIndex: sectionIndex, removedSegments: Set(segments)
+                    kind: .table, name: table.name, link: link, sectionIndex: sectionIndex, removedSegments: Set(segments)
+                ))
+                reviewItems.append(AdventureReviewItem(
+                    kind: .table, itemId: table.id, name: table.name, page: table.page,
+                    areas: AdventureReviewAreas.areas(ofSegments: segments, in: content.text, classification: classification), link: link,
+                    sourceText: AdventureReviewAreas.text(ofSegments: segments, classification: classification)
                 ))
             }
         }
@@ -93,7 +115,15 @@ extension AdventureRootModel {
         // picture is the background and the rooms are entries. All the sections of the level are one entry of the Adventure
         // that links to the Map.
         if !content.maps.isEmpty {
-            let saved = await mapRoot.importPdfMaps(content.maps)
+            // The names of the levels are written like names too ("ERDGESCHOSS" is "Erdgeschoss").
+            var writtenMaps = PdfMapContent(name: content.maps.name, maps: content.maps.maps.map { map in
+                AdventureMap(
+                    name: AdventureTitleCase.normalized(map.name), description: map.description, rooms: map.rooms, page: map.page,
+                    mapIndex: map.mapIndex, sectionIndex: map.sectionIndex, picture: map.picture, pictureIndex: map.pictureIndex
+                )
+            })
+            writtenMaps.language = content.maps.language
+            let saved = await mapRoot.importPdfMaps(writtenMaps)
             for map in content.maps.maps {
                 guard let imported = saved[map.mapIndex] else { continue }
                 describedMaps.append(imported)
@@ -108,9 +138,14 @@ extension AdventureRootModel {
                     sections = Set(classification.maps[map.mapIndex].sectionIndices)
                     sections.insert(map.sectionIndex)
                 }
+                let link = LinkBuilder.markdown(name: imported.name, module: .map, itemId: imported.id)
                 pieces.append(AdventurePdfPiece(
-                    kind: .map, name: imported.name, link: LinkBuilder.markdown(name: imported.name, module: .map, itemId: imported.id),
-                    sectionIndex: map.sectionIndex, removedSections: sections
+                    kind: .map, name: imported.name, link: link, sectionIndex: map.sectionIndex, removedSections: sections
+                ))
+                reviewItems.append(AdventureReviewItem(
+                    kind: .map, itemId: imported.id, name: imported.name, page: imported.page ?? map.picture.page,
+                    areas: map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? [], link: link,
+                    sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId
                 ))
             }
         }
@@ -125,14 +160,29 @@ extension AdventureRootModel {
                     photoIds.append(photoId)
                     describedPhotos.append((photoId, imported.page))
                 }
+                let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
                 pieces.append(AdventurePdfPiece(
-                    kind: .character, name: imported.name, link: LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id),
-                    sectionIndex: creature.sectionIndex, removedSegments: [creature.segmentIndex]
+                    kind: .character, name: imported.name, link: link, sectionIndex: creature.sectionIndex,
+                    removedSegments: [creature.segmentIndex]
+                ))
+                reviewItems.append(AdventureReviewItem(
+                    kind: .character, itemId: imported.id, name: imported.name, page: imported.page ?? creature.page,
+                    areas: AdventureReviewAreas.areas(ofSegments: [creature.segmentIndex], in: content.text, classification: classification),
+                    link: link, sourceText: AdventureReviewAreas.text(ofSegments: [creature.segmentIndex], classification: classification),
+                    photoId: imported.photoId
                 ))
             }
         }
         await photoRoot.fileImportedPhotos(photoIds, folderName: content.name)
-        let entries = Self.importedEntries(text: content.text, classification: classification, pictureLinks: links, pieces: pieces)
+        let drafts = Self.importedEntryDrafts(text: content.text, classification: classification, pictureLinks: links, pieces: pieces)
+        let entries = drafts.map(\.entry)
+        for draft in drafts {
+            guard let sectionIndex = draft.sectionIndex, content.text.sections.indices.contains(sectionIndex) else { continue }
+            reviewItems.append(AdventureReviewItem(
+                kind: .entry, entryId: draft.entry.id, name: draft.entry.name, page: content.text.sections[sectionIndex].firstPage,
+                areas: AdventureReviewAreas.areas(ofSections: [sectionIndex], in: content.text)
+            ))
+        }
         let model = AdventureModel(
             id: UUID(),
             name: content.name.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -158,7 +208,19 @@ extension AdventureRootModel {
         await ImportedSummaryExtractor.run(groups, pdfName: content.name, language: content.language) {
             progress?(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
         }
-        return model.id
+        return AdventurePdfImportResult(adventureId: model.id, items: reviewItems)
+    }
+
+    /// Makes the review of the import `session` ready for its screen or window, which find it by the id of the Adventure.
+    @discardableResult
+    func beginPdfReview(_ session: AdventurePdfReviewSession) -> AdventurePdfReviewModel {
+        let review = AdventurePdfReviewModel(
+            session: session,
+            controller: AdventurePdfReviewController(root: self),
+            loadPage: { [pdfRoot] page in await pdfRoot.pageSnapshot(of: session.pdfId, pageNumber: page) }
+        )
+        pdfReviews[session.adventureId] = review
+        return review
     }
 
     /// The extractor of this module: an Adventure is analyzed from the names and texts of its entries.
@@ -177,7 +239,7 @@ extension AdventureRootModel {
     /// The section's title. A section without one (its title is a picture, or the text comes
     /// before the first title) is named after its page.
     static func entryName(of section: AdventureTextSection) -> String {
-        let title = section.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = AdventureTitleCase.normalized(section.title)
         return title.isEmpty ? String(localized: "Page \(section.firstPage)", bundle: .module) : title
     }
 }

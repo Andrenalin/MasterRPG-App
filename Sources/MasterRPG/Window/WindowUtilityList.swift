@@ -44,6 +44,22 @@ struct WindowUtilityList: Scene {
             .restorationBehaviorAll(.disabled)
             .defaultLaunchBehavior(.suppressed)
             .defaultSize(CGSize(width: 600, height: 800))
+
+            WindowGroup(
+                "Review Adventure",
+                id: SceneId.adventurePdfReview.rawValue,
+                for: WindowItemSelection.self
+            ) { $selection in
+                DataBaseAppStoreAvailable(appModel: appModel) { appModel in
+                    AdventurePdfReviewWindowContent(root: appModel.adventureRoot, adventureId: selection?.itemId)
+                        .sceneTracker(for: SceneId.adventurePdfReview)
+                }
+                .environment(appModel.scenesManager)
+                .environment(appModel)
+            }
+            .restorationBehaviorAll(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .defaultSize(CGSize(width: 1100, height: 800))
 #endif
 
             WindowGroup("Map Editor", id: SceneId.mapEditor.rawValue) {
