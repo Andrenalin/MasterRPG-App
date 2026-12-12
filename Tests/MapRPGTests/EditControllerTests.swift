@@ -150,7 +150,7 @@ struct EditControllerTests {
         try await MockRoot.resetTestData(for: root)
         let itemId = await root.itemController.addNew(type: .item)
         let roomId = UUID()
-        var map = root.itemController.itemOrEmpty(for: itemId).copy()
+        let map = root.itemController.itemOrEmpty(for: itemId).copy()
         map.entries = [MapEntryModel(id: roomId, name: "Vault", content: "", coordinates: [])]
         root.itemController.replace(model: map, isInsert: false)
         let tableId = UUID()
