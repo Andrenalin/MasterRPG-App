@@ -1,0 +1,110 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreGraphics
+import Foundation
+import PDFKit
+import Testing
+
+@testable import GeneratorRPG
+
+/// Runs the whole Adventure from PDF reading on every fixture and prints what each category got: the share of the text
+/// and the items with their pages. Opt-in (`TEST_RUNNER_CATEGORY_REPORT=1`), minutes long, prints only.
+@Suite("Category report of the fixtures", .serialized, .enabled(if: ProcessInfo.processInfo.environment["CATEGORY_REPORT"] == "1"))
+struct AdventureCategoryReportTests {
+    struct Case: Sendable, CustomTestStringConvertible {
+        var name: String
+        var pdfIndex = 0
+        var testDescription: String { name }
+    }
+
+    static let cases = [
+        Case(name: "Der Turm des Sturmrufer"),
+        Case(name: "Der verlassen Magierturm"),
+        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1),
+        Case(name: "Asche der Drachen"),
+        Case(name: "Die Schrecken der Drachenfeste"),
+        Case(name: "Schrecken des Sternenmeers"),
+        Case(name: "Halle von Barcamar", pdfIndex: 1)
+    ]
+
+    @Test("Report", arguments: cases)
+    func report(_ testCase: Case) async throws {
+        if let only = ProcessInfo.processInfo.environment["CATEGORY_ONLY"], !only.split(separator: ",").contains(where: { testCase.name.hasPrefix($0) }) { return }
+        let fixture = try AdventureGmzFixture.load(named: testCase.name)
+        let document = try fixture.document(at: testCase.pdfIndex)
+        let pageCount = document.pageCount
+        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let classification = text.classified()
+        let found = try await AdventurePdfPictures.read(document, text: text, classification: classification)
+        let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification)
+        let named = AdventurePdfPictures.named(pictures, pdfName: testCase.name)
+        let maps = AdventureMapReader.maps(in: text, classification: classification, pictures: named)
+        let isDump = ProcessInfo.processInfo.environment["CATEGORY_DUMP"] == "1"
+        let tables = isDump ? PdfExtractedTables() : try await TablePdfImport.readAll(document, pageNumbers: Set(1...max(1, pageCount)), adventureText: text)
+
+        // Share of the letters of the text by what the labelling says.
+        var letters: [AdventureTextKind: Int] = [:]
+        for segment in classification.segments {
+            letters[segment.kind, default: 0] += segment.text.filter(\.isLetter).count
+        }
+        let total = max(1, letters.values.reduce(0, +))
+        func share(_ kind: AdventureTextKind) -> String { String(format: "%.0f%%", Double(letters[kind] ?? 0) * 100 / Double(total)) }
+        let name = testCase.name
+        print("REPORT \(name) | pages \(pageCount) | letters \(total) | text share adventure \(share(.adventure)) map \(share(.map)) character \(share(.character)) table \(share(.table))")
+
+        func page(of segment: AdventureTextSegment) -> Int {
+            text.sections.indices.contains(segment.sectionRange.lowerBound) ? text.sections[segment.sectionRange.lowerBound].firstPage : 0
+        }
+        for segment in classification.segments(of: .character) {
+            print("REPORT-CHARACTER \(name) | p\(page(of: segment)) \(segment.name ?? "-") (\(segment.text.count) chars)")
+        }
+        for segment in classification.segments(of: .table) {
+            print("REPORT-TABLETEXT \(name) | p\(page(of: segment)) \(segment.name ?? "-") (\(segment.text.count) chars)")
+        }
+        for map in maps {
+            print("REPORT-MAP \(name) | p\(map.page) '\(map.name)' rooms \(map.rooms.count) picture \(map.picture.pixelWidth)x\(map.picture.pixelHeight)")
+        }
+        for table in tables.dice { print("REPORT-DICE \(name) | p\(table.page) '\(table.name)' die \(table.die ?? "-") rows \(table.rows.count)") }
+        for list in tables.lists { print("REPORT-LIST \(name) | p\(list.page) '\(list.name)' entries \(list.entries.count)") }
+        for (index, picture) in named.enumerated() {
+            let use: String = switch picture.use {
+            case .adventure: "photo"
+            case .character: "portrait"
+            case .map: "map"
+            }
+            print("REPORT-PICTURE \(name) | #\(index) p\(picture.page) \(use) \(picture.pixelWidth)x\(picture.pixelHeight) '\(picture.name)'")
+        }
+        print("REPORT-SECTIONS \(name) | \(text.sections.count): " + text.sections.map { "p\($0.firstPage) \($0.title.prefix(30))" }.joined(separator: " ; "))
+        if ProcessInfo.processInfo.environment["CATEGORY_DUMP"] == "1" {
+            for (index, picture) in named.enumerated() {
+                print("DUMP-PICTURE \(name) | #\(index) p\(picture.page) bounds \(picture.bounds.map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height))" } ?? "-") use \(picture.use) level \(picture.levelName ?? "-") caption \(picture.caption ?? "-") section \(picture.sectionIndex.map(String.init) ?? "-")")
+            }
+            for (index, section) in text.sections.enumerated() {
+                for region in section.regions where region.isTitle {
+                    print("DUMP-TITLE \(name) | s\(index) p\(region.page) \(Int(region.bounds.minX)),\(Int(region.bounds.minY)) \(Int(region.bounds.width))x\(Int(region.bounds.height)) '\(region.text)'")
+                }
+            }
+            for (index, section) in text.sections.enumerated() {
+                for region in section.regions where !region.isTitle && region.text.localizedStandardContains("erste etage") {
+                    print("DUMP-ETAGE \(name) | s\(index) p\(region.page) \(Int(region.bounds.minX)),\(Int(region.bounds.minY)) \(Int(region.bounds.width))x\(Int(region.bounds.height)) '\(region.text.prefix(120))'")
+                }
+            }
+            for (index, picture) in named.enumerated() {
+                guard case .map = picture.use, let rect = picture.bounds else { continue }
+                let shown = Set(text.labels.filter { $0.page == picture.page && rect.contains(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY)) }.compactMap { AdventurePictureAssignment.key(of: $0.text) })
+                for (groupIndex, group) in classification.maps.enumerated() {
+                    let keys = Set(AdventureMapReader.rooms(of: group, in: text).rooms.compactMap { AdventurePictureAssignment.key(of: $0.name) })
+                    print("DUMP-SHARED \(name) | picture #\(index) p\(picture.page) group \(groupIndex) shared \(keys.intersection(shown).sorted()) of keys \(keys.sorted())")
+                }
+            }
+            for label in text.labels { print("DUMP-LABEL \(name) | p\(label.page) \(Int(label.bounds.minX)),\(Int(label.bounds.minY)) \(Int(label.bounds.width))x\(Int(label.bounds.height)) '\(label.text)'") }
+            for (index, group) in classification.maps.enumerated() {
+                print("DUMP-GROUP \(name) | #\(index) '\(group.name ?? "-")' sections \(group.sectionIndices)")
+            }
+        }
+    }
+}
+
+#endif
