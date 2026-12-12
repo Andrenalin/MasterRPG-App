@@ -18,6 +18,7 @@ final class AdventurePdfReviewModel {
         adventureId = session.adventureId
         pdfId = session.pdfId
         name = session.name
+        language = session.language
         self.controller = controller
         self.loadPage = loadPage
         // Stable: the items of a step stay in the order of the text.
@@ -29,6 +30,8 @@ final class AdventurePdfReviewModel {
     let adventureId: UUID
     let pdfId: UUID
     let name: String
+    /// The language the import described the items in, also used for what the review makes.
+    let language: OutputLanguage?
     private(set) var items: [AdventureReviewItem]
     /// Index of the shown item in `items`.
     private(set) var position: Int
@@ -144,7 +147,7 @@ final class AdventurePdfReviewModel {
     func retypeCurrent(to target: AdventurePdfReviewController.Retype) async {
         guard let current else { return }
         commit()
-        let outcome = await controller.retype(self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId)
+        let outcome = await controller.retype(self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language)
         switch outcome {
         case .removed:
             items.remove(at: position)

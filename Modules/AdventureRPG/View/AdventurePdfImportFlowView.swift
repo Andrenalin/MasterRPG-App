@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreRPG
+import GeneratorRPG
 import PdfRPG
 import SwiftUI
 
@@ -24,12 +25,15 @@ struct AdventurePdfImportFlowView: View {
                 case .choosing:
                     AdventurePdfChooseView(root: root, selection: pdfSelection)
                         .transition(.opacity)
+                case .preparing:
+                    AdventurePdfPrepareView(model: model)
+                        .transition(.opacity)
                 case .running:
                     AdventurePdfExtractionView(model: model)
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
                 case .reviewing(_, _, let hasWarnings):
                     if let review = model.review {
-                        AdventurePdfReviewView(model: review, hasWarnings: hasWarnings)
+                        AdventurePdfReviewView(model: review, root: root, hasWarnings: hasWarnings) { model.finishReview() }
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     } else {
                         AdventurePdfNothingToReviewView()
@@ -96,6 +100,52 @@ struct AdventurePdfChooseView: View {
             )
             root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: selection)
                 .clipShape(.rect(cornerRadius: 12))
+        }
+        .scenePadding()
+    }
+}
+
+/// The PDF is chosen: the language of the items is asked for (the language of the PDF is offered) before it is read.
+struct AdventurePdfPrepareView: View {
+    @Bindable var model: AdventurePdfImportModel
+
+    var body: some View {
+        VStack {
+            AdventurePdfHeaderView(
+                systemImage: "doc.text.magnifyingglass",
+                tint: .accentColor,
+                title: Text(verbatim: model.pdfTitle),
+                subtitle: Text("New Adventure from PDF", bundle: .module)
+            )
+            if model.isDetectingLanguage {
+                LabeledContent {
+                    ProgressView()
+                } label: {
+                    Text("Output Language", bundle: .module)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                OutputLanguagePickerView(selectedLanguage: $model.language)
+            }
+            Text(
+                "Names, descriptions and tags of what is found are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
+                bundle: .module
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer()
+            Button {
+                model.start()
+            } label: {
+                Text("Start", bundle: .module)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(model.isDetectingLanguage)
         }
         .scenePadding()
     }
@@ -174,7 +224,7 @@ extension AdventurePdfImportModel {
     /// Cancel is there until the review, which cannot be left out.
     var canCancel: Bool {
         switch phase {
-        case .choosing, .running, .failed: true
+        case .choosing, .preparing, .running, .failed: true
         case .idle, .reviewing: false
         }
     }

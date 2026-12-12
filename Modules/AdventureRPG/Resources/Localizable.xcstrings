@@ -1906,16 +1906,6 @@
         }
       }
     },
-    "Delete %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ löschen"
-          }
-        }
-      }
-    },
     "Delete %@?" : {
       "localizations" : {
         "de" : {
@@ -1986,14 +1976,40 @@
         }
       }
     },
-    "Next" : {
+    "Zoom in" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weiter"
-          }
-        }
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Vergrößern" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ซูมเข้า" } }
+      }
+    },
+    "Zoom out" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Verkleinern" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ซูมออก" } }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Behalten" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เก็บไว้" } }
+      }
+    },
+    "Output Language" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Ausgabesprache" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ภาษาของผลลัพธ์" } }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Starten" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เริ่ม" } }
+      }
+    },
+    "Names, descriptions and tags of what is found are written in this language. It was recognized from the text of the PDF; change it if it is wrong." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Namen, Beschreibungen und Tags des Gefundenen werden in dieser Sprache geschrieben. Sie wurde aus dem Text des PDFs erkannt; ändere sie, wenn sie nicht stimmt." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ชื่อ คำอธิบาย และแท็กของสิ่งที่พบจะเขียนด้วยภาษานี้ ระบบรู้จำจากข้อความของ PDF หากไม่ถูกต้องให้เปลี่ยน" } }
       }
     },
     "No table was found on page %lld." : {

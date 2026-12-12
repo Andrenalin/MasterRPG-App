@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import GeneratorRPG
 
 /// A place on a page of the PDF, in PDF coordinates (the origin is at the bottom left).
 struct PdfPageArea: Sendable, Equatable {
@@ -66,6 +67,8 @@ struct AdventurePdfReviewSession: Sendable, Equatable {
     var pdfId: UUID
     var name: String
     var items: [AdventureReviewItem]
+    /// The language the items are described in; `nil` when the review may detect it.
+    var language: OutputLanguage?
 }
 
 #endif

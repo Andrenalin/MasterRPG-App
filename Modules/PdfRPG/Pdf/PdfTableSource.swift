@@ -44,12 +44,12 @@ public extension PdfRootModel {
 
     /// The dice tables and the lists on the pages `pageNumbers` (1-based) of the PDF item `itemId`: the review of an Adventure
     /// made from the PDF reads the pages of an entry that is said to be a table.
-    func tableContent(for itemId: UUID, pageNumbers: Set<Int>) async throws -> PdfTableContent {
+    func tableContent(for itemId: UUID, pageNumbers: Set<Int>, language chosen: OutputLanguage? = nil) async throws -> PdfTableContent {
         guard let document = await itemController.pdfDocument(for: itemId) else {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
-        let language = await documentLanguage(for: itemId)
+        let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let found = try await TablePdfImport.readAll(document, pageNumbers: pageNumbers)
         var content = PdfTableContent(name: name, tables: found.dice, lists: found.lists)
         content.language = language

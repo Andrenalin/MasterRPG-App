@@ -116,27 +116,21 @@ struct AdventurePdfReviewController {
     /// The types an item of `kind` can be made into.
     static func retypes(of kind: AdventureReviewItem.Kind) -> [Retype] {
         switch kind {
-        case .photo: [.map]
+        case .photo: []
         case .map: [.photo, .text]
         case .character, .table: [.text]
         case .entry: [.table, .character]
         }
     }
 
-    /// Makes `item` an item of another type. A Photo becomes a Map with the Photo as background, a Map a Photo (its rooms
-    /// become text of the Adventure), a Map, Table or Character text of the Adventure; the text of an entry is read as a
-    /// Table of the pages it is on, or as the stat block of a Character, and the entry keeps the link instead of the text.
-    func retype(_ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID) async -> RetypeOutcome {
+    /// Makes `item` an item of another type. A Map becomes a Photo (its rooms become text of the Adventure), a Map, Table or
+    /// Character text of the Adventure; the text of an entry is read as a Table of the pages it is on (described in `language`,
+    /// the language of the PDF when it is `nil`), or as the stat block of a Character, and the entry keeps the link instead of
+    /// the text. A Photo stays a Photo.
+    func retype(
+        _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil
+    ) async -> RetypeOutcome {
         switch (item.kind, target) {
-        case (.photo, .map):
-            guard let photoId = item.itemId else { return .failed(Self.missing) }
-            let mapId = await root.mapRoot.addMap(named: item.name, photoId: photoId)
-            var map = AdventureReviewItem(kind: .map, itemId: mapId, name: item.name, page: item.page, areas: item.areas, photoId: photoId)
-            if let old = item.link {
-                map.link = LinkBuilder.markdown(name: item.name, module: .map, itemId: mapId)
-                replaceLink(old, with: map.link ?? old, adventureId: adventureId)
-            }
-            return .replaced([map])
         case (.map, .photo):
             guard let mapId = item.itemId, let photoId = item.photoId else { return .failed(Self.missing) }
             // The Photo is the Map's background and stays; the Map and its rooms go.
@@ -154,7 +148,7 @@ struct AdventurePdfReviewController {
             await delete(item, adventureId: adventureId, restoresText: true)
             return .removed
         case (.entry, .table):
-            return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId)
+            return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId, language: language)
         case (.entry, .character):
             return await entryAsCharacter(item, adventureId: adventureId)
         default:
@@ -166,12 +160,14 @@ struct AdventurePdfReviewController {
         String(localized: "This item cannot be changed.", bundle: .module)
     }
 
-    private func entryAsTable(_ item: AdventureReviewItem, adventureId: UUID, pdfId: UUID) async -> RetypeOutcome {
+    private func entryAsTable(
+        _ item: AdventureReviewItem, adventureId: UUID, pdfId: UUID, language: OutputLanguage?
+    ) async -> RetypeOutcome {
         guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
         let pages = Set(item.areas.map(\.page) + [item.page])
         let content: PdfTableContent
         do {
-            content = try await root.pdfRoot.tableContent(for: pdfId, pageNumbers: pages)
+            content = try await root.pdfRoot.tableContent(for: pdfId, pageNumbers: pages, language: language)
         } catch {
             return .failed(error.localizedDescription)
         }

@@ -30,8 +30,11 @@ struct AdventurePdfSaveReporter {
 /// The steps of "New Adventure from PDF". The default steps use the real modules (see
 /// `AdventureRootModel.pdfImportSteps`); tests replace them.
 struct AdventurePdfImportSteps {
-    /// The name, the text and the pictures of the PDF item. Tells the progress page by page.
-    var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfAdventureContent
+    /// The name, the text and the pictures of the PDF item. The items are described in the given language. Tells the progress
+    /// page by page.
+    var read: @MainActor (UUID, OutputLanguage, @escaping AdventurePdfProgressHandler) async throws -> PdfAdventureContent
+    /// The language the PDF is written in, offered as the language of the items.
+    var language: @MainActor (UUID) async -> OutputLanguage = { _ in .forCurrentLocale() }
     /// Saves the Adventure and returns its id with what was made, for the review. Nothing is saved before this step.
     /// Tells the progress picture by picture, and each item as it is made.
     var save: @MainActor (PdfAdventureContent, AdventurePdfSaveReporter) async -> AdventurePdfImportResult
@@ -87,6 +90,8 @@ final class AdventurePdfImportModel {
         case idle
         /// The PDF is asked for.
         case choosing
+        /// The PDF is chosen; the language of the items is asked for before it is read.
+        case preparing
         case running
         /// The Adventure was saved and is checked. `hasWarnings`: the text checks found something that may make
         /// the text incomplete or out of order.
@@ -108,6 +113,10 @@ final class AdventurePdfImportModel {
     /// The PDF that is read, and its name for the header.
     private(set) var pdfId: UUID?
     private(set) var pdfTitle = ""
+    /// The language the items are described in: the language of the PDF until the user picks another one.
+    var language = OutputLanguage.forCurrentLocale()
+    /// The language of the PDF is being detected; the choice waits for it.
+    private(set) var isDetectingLanguage = false
     /// Where the run is; `nil` until the first page has been reported.
     private(set) var progress: AdventurePdfProgress?
     /// Shows an Adventure in the app: set by the list that started the flow, since a window has no way to route.
@@ -183,6 +192,7 @@ final class AdventurePdfImportModel {
 
     var isRunning: Bool { phase == .running }
     var isChoosing: Bool { phase == .choosing }
+    var isPreparing: Bool { phase == .preparing }
     /// The screen of the flow is up.
     var isActive: Bool { phase != .idle }
 
@@ -196,14 +206,36 @@ final class AdventurePdfImportModel {
         phase = .choosing
     }
 
-    /// The PDF is chosen: the import starts.
+    /// The PDF is chosen: the language the items are described in is asked for, with the language of the PDF offered. `start`
+    /// reads the PDF.
     func choosePdf(_ pdfId: UUID) {
         guard isChoosing else { return }
+        resetRun()
+        self.pdfId = pdfId
+        pdfTitle = steps.title(pdfId)
+        language = .forCurrentLocale()
+        isDetectingLanguage = true
+        phase = .preparing
+        let id = UUID()
+        runId = id
+        task = Task { [weak self] in
+            guard let detected = await self?.steps.language(pdfId) else { return }
+            guard let self, runId == id, isPreparing else { return }
+            language = detected
+            isDetectingLanguage = false
+            task = nil
+        }
+    }
+
+    /// Reads the PDF the user chose, describing the items in `language`.
+    func start() {
+        guard isPreparing, !isDetectingLanguage, let pdfId else { return }
         start(pdfId: pdfId)
     }
 
     func start(pdfId: UUID) {
         guard !isRunning else { return }
+        task?.cancel()
         resetRun()
         self.pdfId = pdfId
         pdfTitle = steps.title(pdfId)
@@ -219,7 +251,7 @@ final class AdventurePdfImportModel {
     /// saving, the items exist: the run stops describing them and the review comes.
     func cancel() {
         switch phase {
-        case .choosing:
+        case .choosing, .preparing:
             close()
         case .running where hasStartedSaving:
             task?.cancel()
@@ -252,7 +284,7 @@ final class AdventurePdfImportModel {
         switch phase {
         case .idle: break
         case .reviewing: finishReview(opening: false)
-        case .choosing, .running, .failed: close()
+        case .choosing, .preparing, .running, .failed: close()
         }
         screenDidClose()
     }
@@ -272,6 +304,7 @@ final class AdventurePdfImportModel {
     }
 
     private func resetRun() {
+        isDetectingLanguage = false
         result = nil
         pdfId = nil
         pdfTitle = ""
@@ -299,7 +332,7 @@ final class AdventurePdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 receive(progress)
             }
-            let content = try await steps.read(pdfId, tell)
+            let content = try await steps.read(pdfId, language, tell)
             try Task.checkCancellation()
             try Self.requireText(content.text)
             guard runId == id else { return }
@@ -318,7 +351,7 @@ final class AdventurePdfImportModel {
             guard runId == id else { return }
             let adventureId = saved.adventureId
             let name = steps.name(adventureId)
-            let session = AdventurePdfReviewSession(adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items)
+            let session = AdventurePdfReviewSession(adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language)
             result = session
             isCompleted = true
             // A moment to see that it is done; a cancel ends it.

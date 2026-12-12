@@ -4,6 +4,7 @@
 
 import CoreRPG
 import GeneratorRPG
+import PhotoRPG
 import SwiftUI
 
 extension AdventureReviewItem.Kind {
@@ -57,8 +58,11 @@ extension AdventureReviewItem.Kind {
 /// extracted: name, description, keep or delete. It is the last part of the import flow, whose toolbar has its Done.
 struct AdventurePdfReviewView: View {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
     /// The text checks found something that may make the text incomplete or out of order.
     var hasWarnings = false
+    /// The last item was kept: the flow ends.
+    let onFinish: () -> Void
 
 #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -78,8 +82,8 @@ struct AdventurePdfReviewView: View {
                 }
             } else {
                 layout {
-                    AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
-                    AdventureReviewItemPanel(model: model)
+                    AdventureReviewSourceView(model: model, root: root)
+                    AdventureReviewItemPanel(model: model, onFinish: onFinish)
                 }
             }
         }
@@ -108,6 +112,114 @@ struct AdventurePdfReviewView: View {
 #else
         AnyLayout(HStackLayout())
 #endif
+    }
+}
+
+/// What the item was made from, to compare it with the data: the Photo itself for a Photo (with the zoom of the photo viewer),
+/// else the page of the PDF with the place of the item marked. Both zoom with a pinch.
+struct AdventureReviewSourceView: View {
+    let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+
+    var body: some View {
+        if let current = model.current, current.kind == .photo, let photoId = current.itemId {
+            AdventureReviewPhotoView(root: root, photoId: photoId)
+                .id(current.id)
+        } else {
+            AdventureReviewZoomView {
+                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
+            }
+            .id(model.current?.id)
+        }
+    }
+}
+
+/// The Photo in the viewer of the Photos module: pinch to zoom, drag to move, double tap to zoom in and out.
+struct AdventureReviewPhotoView: View {
+    let root: AdventureRootModel
+    let photoId: UUID
+
+    var body: some View {
+        GeometryReader { proxy in
+            root.photoRoot.viewController.photoDetailView(root: root.photoRoot, for: photoId, size: proxy.size)
+                .environment(root.photoRoot)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}
+
+/// Shows `content` so it can be zoomed with a pinch (a trackpad pinch on the Mac), moved with a drag while it is zoomed, and
+/// zoomed in and out with a double tap. The content keeps what it draws over itself (the marked places of a page) in place.
+struct AdventureReviewZoomView<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    @State private var zoom = 1.0
+    @State private var offset = CGSize.zero
+    @GestureState private var pinch = 1.0
+    @GestureState private var drag = CGSize.zero
+
+    private static var maximumZoom: Double { 6 }
+    private static var doubleTapZoom: Double { 2.5 }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let currentZoom = Self.clamped(zoom * pinch)
+            let currentOffset = Self.clamped(
+                CGSize(width: offset.width + drag.width, height: offset.height + drag.height), zoom: currentZoom, in: size
+            )
+            content
+                .frame(width: size.width, height: size.height)
+                .scaleEffect(currentZoom)
+                .offset(currentOffset)
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .contentShape(.rect)
+                .gesture(
+                    MagnifyGesture()
+                        .updating($pinch) { value, state, _ in state = value.magnification }
+                        .onEnded { value in
+                            zoom = Self.clamped(zoom * value.magnification)
+                            offset = Self.clamped(offset, zoom: zoom, in: size)
+                        }
+                        .simultaneously(
+                            with: DragGesture()
+                                .updating($drag) { value, state, _ in state = zoom > 1 ? value.translation : .zero }
+                                .onEnded { value in
+                                    guard zoom > 1 else { return }
+                                    offset = Self.clamped(
+                                        CGSize(width: offset.width + value.translation.width, height: offset.height + value.translation.height),
+                                        zoom: zoom, in: size
+                                    )
+                                }
+                        )
+                )
+                .onTapGesture(count: 2) {
+                    withAnimation(.smooth) {
+                        zoom = zoom > 1 ? 1 : Self.doubleTapZoom
+                        offset = .zero
+                    }
+                }
+                .accessibilityAction(named: Text("Zoom in", bundle: .module)) {
+                    zoom = Self.clamped(zoom * 1.5)
+                }
+                .accessibilityAction(named: Text("Zoom out", bundle: .module)) {
+                    zoom = Self.clamped(zoom / 1.5)
+                    offset = Self.clamped(offset, zoom: zoom, in: size)
+                }
+        }
+    }
+
+    /// 1...maximum: the content is never smaller than the view.
+    static func clamped(_ zoom: Double) -> Double {
+        min(max(zoom, 1), maximumZoom)
+    }
+
+    /// The offset that keeps the zoomed content over the whole view.
+    static func clamped(_ offset: CGSize, zoom: Double, in size: CGSize) -> CGSize {
+        let limitX = size.width * (zoom - 1) / 2
+        let limitY = size.height * (zoom - 1) / 2
+        return CGSize(width: min(max(offset.width, -limitX), limitX), height: min(max(offset.height, -limitY), limitY))
     }
 }
 
@@ -166,9 +278,11 @@ struct AdventureReviewAreasOverlay: View {
     }
 }
 
-/// The item that is shown: its step and place in it, name, description, and the choices to keep it, delete it or go on.
+/// The item that is shown: its step and place in it, name and description; the bottom bar keeps it, deletes it or goes back.
 struct AdventureReviewItemPanel: View {
     @Bindable var model: AdventurePdfReviewModel
+    /// The last item was kept: the review is done.
+    let onFinish: () -> Void
 
     @State private var confirmsDelete = false
 
@@ -195,22 +309,20 @@ struct AdventureReviewItemPanel: View {
                     }
                     .lineLimit(3...12)
                 }
-                Section {
-                    Menu {
-                        ForEach(model.retypes, id: \.title) { target in
-                            Button {
-                                Task { await model.retypeCurrent(to: target) }
-                            } label: {
-                                Text(target.title)
+                // A Photo stays a Photo: it has no types to change into.
+                if !model.retypes.isEmpty {
+                    Section {
+                        Menu {
+                            ForEach(model.retypes, id: \.title) { target in
+                                Button {
+                                    Task { await model.retypeCurrent(to: target) }
+                                } label: {
+                                    Text(target.title)
+                                }
                             }
+                        } label: {
+                            Text("Change Type", bundle: .module)
                         }
-                    } label: {
-                        Text("Change Type", bundle: .module)
-                    }
-                    Button(role: .destructive) {
-                        confirmsDelete = true
-                    } label: {
-                        Text("Delete \(current.kind.singularTitle)", bundle: .module)
                     }
                 }
             }
@@ -227,7 +339,7 @@ struct AdventureReviewItemPanel: View {
             }
             .formStyle(.grouped)
             .safeAreaInset(edge: .bottom) {
-                AdventureReviewNavigationBar(model: model)
+                AdventureReviewNavigationBar(model: model, confirmsDelete: $confirmsDelete, onFinish: onFinish)
             }
             .confirmationDialog(
                 Text("Delete \(current.name)?", bundle: .module), isPresented: $confirmsDelete, titleVisibility: .visible
@@ -244,9 +356,11 @@ struct AdventureReviewItemPanel: View {
     }
 }
 
-/// Back and next, over all the steps in order.
+/// Back, delete and keep, over all the steps in order. Keep goes on to the next item; on the last one it ends the review.
 struct AdventureReviewNavigationBar: View {
     let model: AdventurePdfReviewModel
+    @Binding var confirmsDelete: Bool
+    let onFinish: () -> Void
 
     var body: some View {
         HStack {
@@ -261,18 +375,32 @@ struct AdventureReviewNavigationBar: View {
             }
             .disabled(!model.canGoBack)
             Spacer()
-            Button {
-                Task { await model.goForward() }
+            Button(role: .destructive) {
+                confirmsDelete = true
             } label: {
                 Label {
-                    Text("Next", bundle: .module)
+                    Text("Delete", bundle: .module)
                 } icon: {
-                    Image(systemName: "chevron.forward")
+                    Image(systemName: "trash")
                 }
-                .labelStyle(.titleAndIcon)
             }
-            .disabled(!model.canGoForward)
+            Spacer()
+            Button {
+                if model.canGoForward {
+                    Task { await model.goForward() }
+                } else {
+                    onFinish()
+                }
+            } label: {
+                Label {
+                    Text("Keep", bundle: .module)
+                } icon: {
+                    Image(systemName: "checkmark")
+                }
+            }
+            .buttonStyle(.borderedProminent)
         }
+        .labelStyle(.titleAndIcon)
         .buttonStyle(.bordered)
         .padding()
         .background(.bar)

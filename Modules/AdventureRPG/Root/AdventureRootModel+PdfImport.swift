@@ -16,9 +16,10 @@ extension AdventureRootModel {
     @MainActor
     var pdfImportSteps: AdventurePdfImportSteps {
         AdventurePdfImportSteps(
-            read: { [pdfRoot] pdfId, progress in
-                try await pdfRoot.adventureContent(for: pdfId, progress: progress)
+            read: { [pdfRoot] pdfId, language, progress in
+                try await pdfRoot.adventureContent(for: pdfId, language: language, progress: progress)
             },
+            language: { [pdfRoot] pdfId in await pdfRoot.documentLanguage(for: pdfId) },
             save: { [weak self] content, reporter in
                 guard let self else { return AdventurePdfImportResult(adventureId: UUID()) }
                 return await importAdventure(content, progress: reporter.tell, made: reporter.made)

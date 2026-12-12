@@ -136,7 +136,8 @@ struct PdfImportRunTests {
         let pdfId = try await Self.importPdfItem(named: "Die Schrecken der Drachenfeste", into: root)
         let mapsBefore = Set(root.mapRoot.itemControllable.itemDataModel.items)
 
-        let content = try await root.pdfImportSteps.read(pdfId) { _ in }
+        let language = await root.pdfImportSteps.language(pdfId)
+        let content = try await root.pdfImportSteps.read(pdfId, language) { _ in }
         let id = await root.saveImportedAdventure(content)
 
         let mapController = root.mapRoot.itemControllable

@@ -63,13 +63,15 @@ public extension PdfRootModel {
 
     /// The text and the pictures of the PDF item `itemId`. Downloads the file when it is only an
     /// iCloud placeholder. Both are read off the main actor; `progress` tells where the reading is,
-    /// page by page.
-    func adventureContent(for itemId: UUID, progress: AdventurePdfProgressHandler? = nil) async throws -> PdfAdventureContent {
+    /// page by page. `language` is the language the items are described in; when it is `nil` the language of the PDF is detected.
+    func adventureContent(
+        for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
+    ) async throws -> PdfAdventureContent {
         guard let document = await itemController.pdfDocument(for: itemId) else {
             throw PdfSourceError.unavailable
         }
         let name = itemController.nameSync(itemId: itemId)
-        let language = await documentLanguage(for: itemId)
+        let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = text.classified()
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)

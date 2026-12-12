@@ -32,6 +32,10 @@ struct AdventurePdfImportTests {
         var madeItems: [AdventureReviewItem] = []
         /// The save step waits while this is set.
         var holdSave = false
+        /// The language the language step finds in the PDF.
+        var detectedLanguage = OutputLanguage.supported[1]
+        /// The language the read step was asked to describe the items in.
+        var readLanguage: OutputLanguage?
     }
 
     struct Failure: LocalizedError {
@@ -69,13 +73,15 @@ struct AdventurePdfImportTests {
         wait: Bool = false
     ) -> AdventurePdfImportSteps {
         AdventurePdfImportSteps(
-            read: { _, progress in
+            read: { _, language, progress in
                 recorder.readCalls += 1
+                recorder.readLanguage = language
                 for report in recorder.readProgress { progress(report) }
                 if wait { try await Task.sleep(for: .seconds(30)) }
                 if let readError { throw readError }
                 return content
             },
+            language: { _ in recorder.detectedLanguage },
             save: { saved, progress in
                 recorder.saved += 1
                 recorder.savedContent = saved
@@ -112,8 +118,16 @@ struct AdventurePdfImportTests {
         #expect(model.isActive)
         model.choosePdf(UUID())
         #expect(!model.isChoosing)
-        #expect(model.isRunning)
+        // The language is asked for before the PDF is read.
+        #expect(model.isPreparing)
+        #expect(!model.isRunning)
         #expect(model.pdfTitle == "Der Turm (PDF)")
+        model.start()
+        #expect(model.isPreparing)
+        #expect(recorder.readCalls == 0)
+        try #require(await awaitCondition { !model.isDetectingLanguage })
+        model.start()
+        #expect(model.isRunning)
         try await Self.finish(model)
 
         guard case .reviewing(_, let name, let hasWarnings) = model.phase else {
@@ -129,6 +143,36 @@ struct AdventurePdfImportTests {
         #expect(model.result?.name == "Der Turm")
         model.finishReview(opening: false)
         #expect(model.phase == .idle)
+    }
+
+    @Test("The language of the PDF is offered, and the one the user picks is what the PDF is read with")
+    func chosenLanguage() async throws {
+        let recorder = Recorder()
+        recorder.detectedLanguage = OutputLanguage.supported[1]
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        model.begin()
+        model.choosePdf(UUID())
+        try #require(await awaitCondition { !model.isDetectingLanguage })
+        #expect(model.language == OutputLanguage.supported[1])
+
+        // The detection was wrong: the user picks English.
+        model.language = OutputLanguage.supported[0]
+        model.start()
+        try await Self.finish(model)
+        #expect(recorder.readLanguage == OutputLanguage.supported[0])
+        model.finishReview(opening: false)
+    }
+
+    @Test("Cancel in the language step ends the flow without reading the PDF")
+    func cancelLanguageStep() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        model.begin()
+        model.choosePdf(UUID())
+        try #require(await awaitCondition { !model.isDetectingLanguage })
+        model.cancel()
+        #expect(model.phase == .idle)
+        #expect(recorder.readCalls == 0)
     }
 
     @Test("Done in the review shows the new Adventure once the screen has closed")
@@ -242,6 +286,9 @@ struct AdventurePdfImportTests {
         model.begin()
         #expect(model.canCancel)
         model.choosePdf(UUID())
+        #expect(model.canCancel)
+        try #require(await awaitCondition { !model.isDetectingLanguage })
+        model.start()
         #expect(model.canCancel)
         try await Self.finish(model)
         #expect(model.isReviewing)

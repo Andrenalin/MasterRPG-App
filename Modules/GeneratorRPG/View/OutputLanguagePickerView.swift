@@ -10,10 +10,14 @@ import SwiftUI
 /// compensating accessibility label, so VoiceOver announced only the selected language, not
 /// what it controls. `LabeledContent` ties the label and picker together the way
 /// `ValuePickerEditor` already does elsewhere in the codebase. See CODE_AUDIT_9 §8.1/§8.3.
-struct OutputLanguagePickerView: View {
+public struct OutputLanguagePickerView: View {
     @Binding var selectedLanguage: OutputLanguage
 
-    var body: some View {
+    public init(selectedLanguage: Binding<OutputLanguage>) {
+        _selectedLanguage = selectedLanguage
+    }
+
+    public var body: some View {
         LabeledContent {
             Picker(selection: $selectedLanguage) {
                 ForEach(OutputLanguage.supported) { language in
