@@ -6,7 +6,7 @@ import SwiftUI
 /// volume popover. Its label is always hidden (VoiceOver still reads it). Callers apply
 /// their own layout (`.frame`, `.padding`, `.tint`) externally. See CODE_AUDIT_Audio §8.2.
 ///
-/// The slider moves along `VolumeSliderScale`: the default volume sits at the middle tick,
+/// The slider moves along `VolumeSliderScale`: the default volume sits at the middle (no tick is drawn),
 /// the upper half is linear up to full volume, the lower half logarithmic down to silence.
 struct VolumeSlider: View {
     @Binding var volume: Double
@@ -25,9 +25,6 @@ struct VolumeSlider: View {
             volume = scale.volume(for: scale.snapped(newPosition))
         }
         Group {
-            #if os(visionOS)
-            // visionOS restricts a slider with ticks to the tick values, so the single default
-            // tick would pin the thumb to the middle. `scale.snapped` still pulls drags onto it.
             if let minIcon, let maxIcon {
                 Slider(value: position, in: 0...1) {
                     Text("Volume", bundle: .module)
@@ -41,25 +38,6 @@ struct VolumeSlider: View {
                     Text("Volume", bundle: .module)
                 }
             }
-            #else
-            if let minIcon, let maxIcon {
-                Slider(value: position, in: 0...1) {
-                    Text("Volume", bundle: .module)
-                } minimumValueLabel: {
-                    Image(systemName: minIcon)
-                } maximumValueLabel: {
-                    Image(systemName: maxIcon)
-                } ticks: {
-                    SliderTick(VolumeSliderScale.defaultPosition)
-                }
-            } else {
-                Slider(value: position, in: 0...1) {
-                    Text("Volume", bundle: .module)
-                } ticks: {
-                    SliderTick(VolumeSliderScale.defaultPosition)
-                }
-            }
-            #endif
         }
         // The "Volume" label is for VoiceOver only; the slider never shows it.
         .labelsHidden()
