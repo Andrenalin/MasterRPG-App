@@ -76,23 +76,24 @@ struct SoundEffectTests {
         }
     }
 
-    @Test("A sound effect file is at most 136,000 bytes: three chunks with a typical envelope")
+    @Test("A sound effect file is at most 400,000 bytes: nine chunks with a typical envelope")
     func sizeLimit() {
         #expect(GameSoundEffect.chunkByteCount == SharePlaySingleQueuePackageSender.packageSize)
-        #expect(GameSoundEffect.maximumMessageByteCount == 192_000)
-        #expect(GameSoundEffect.maximumByteCount == 136_000)
-        #expect(GameSoundEffect.fits(byteCount: 136_000))
-        #expect(!GameSoundEffect.fits(byteCount: 136_001))
+        #expect(GameSoundEffect.maximumMessageByteCount == 576_000)
+        #expect(GameSoundEffect.maximumByteCount == 400_000)
+        #expect(GameSoundEffect.envelopeReserve == 40_000)
+        #expect(GameSoundEffect.fits(byteCount: 400_000))
+        #expect(!GameSoundEffect.fits(byteCount: 400_001))
         #expect(!GameSoundEffect.fits(byteCount: 0))
         #expect(!GameSoundEffect.fits(byteCount: nil))
     }
 
     @Test("The chunk check counts the payload in Base64 beside the envelope")
     func chunkCheck() {
-        // 141,000 bytes are 188,000 in Base64.
-        #expect(GameSoundEffect.fitsChunks(payloadByteCount: 141_000, envelopeByteCount: 4_000))
-        #expect(!GameSoundEffect.fitsChunks(payloadByteCount: 141_000, envelopeByteCount: 4_001))
-        #expect(!GameSoundEffect.fitsChunks(payloadByteCount: 141_001, envelopeByteCount: 4_000))
+        // 420,000 bytes are 560,000 in Base64.
+        #expect(GameSoundEffect.fitsChunks(payloadByteCount: 420_000, envelopeByteCount: 16_000))
+        #expect(!GameSoundEffect.fitsChunks(payloadByteCount: 420_000, envelopeByteCount: 16_001))
+        #expect(!GameSoundEffect.fitsChunks(payloadByteCount: 420_001, envelopeByteCount: 16_000))
     }
 
     // MARK: - Message flow
@@ -167,8 +168,8 @@ struct SoundEffectTests {
         return id
     }
 
-    @Test("The largest sound effect takes exactly three SharePlay chunks")
-    func largestEffectTakesThreeChunks() async throws {
+    @Test("The largest sound effect takes exactly nine SharePlay chunks")
+    func largestEffectTakesNineChunks() async throws {
         let env = try await MultiConnectionAudioTests.preparedEnvironment()
         let audioId = try await Self.largestSoundEffectId(in: env.masterRoot)
         let reference = await env.masterRoot.audioRoot.gameController.share(id: audioId)
@@ -189,14 +190,14 @@ struct SoundEffectTests {
         ))
     }
 
-    @Test("With a roster too large for three chunks, the id goes out without the package")
+    @Test("With a roster too large for nine chunks, the id goes out without the package")
     func largeRosterSendsIdOnly() async throws {
         let env = try await MultiConnectionAudioTests.preparedEnvironment()
         let audioId = try await Self.largestSoundEffectId(in: env.masterRoot)
         let reference = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         try await MultiConnectionAudioTests.reportAvailability(in: env, audioId: audioId, availablePlayerIds: [])
         let longName = String(repeating: "N", count: GameSenderModel.maxNameLength)
-        let extraPlayers = (0..<64).map { _ in
+        let extraPlayers = (0..<400).map { _ in
             PlayerGameModel(id: UUID(), type: .player, name: longName, characterId: UUID(), supporterTier: .none, companions: [])
         }
         env.masterRoot.gameModel.gameRoster = GameRosterModel(players: env.masterRoot.gameModel.gameRoster.players + extraPlayers)
