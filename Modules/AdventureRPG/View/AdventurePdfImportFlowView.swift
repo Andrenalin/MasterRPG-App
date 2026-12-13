@@ -26,7 +26,7 @@ struct AdventurePdfImportFlowView: View {
                     AdventurePdfChooseView(root: root, selection: pdfSelection)
                         .transition(.opacity)
                 case .preparing:
-                    AdventurePdfPrepareView(model: model)
+                    AdventurePdfPrepareView(model: model, root: root)
                         .transition(.opacity)
                 case .running:
                     AdventurePdfExtractionView(model: model)
@@ -108,6 +108,7 @@ struct AdventurePdfChooseView: View {
 /// The PDF is chosen: the language of the items is asked for (the language of the PDF is offered) before it is read.
 struct AdventurePdfPrepareView: View {
     @Bindable var model: AdventurePdfImportModel
+    let root: AdventureRootModel
 
     var body: some View {
         VStack {
@@ -135,6 +136,7 @@ struct AdventurePdfPrepareView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            AdventurePdfTemplateChoiceView(model: model, root: root)
             Spacer()
             Button {
                 model.start()

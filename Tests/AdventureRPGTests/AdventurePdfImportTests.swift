@@ -163,6 +163,32 @@ struct AdventurePdfImportTests {
         model.finishReview(opening: false)
     }
 
+    @Test("The reference Character chosen before the start is what the stat blocks are saved with, and the review keeps it")
+    func chosenTemplate() async throws {
+        let recorder = Recorder()
+        let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
+        let first = UUID()
+        let second = UUID()
+        model.begin()
+        model.choosePdf(UUID())
+        try #require(await awaitCondition { !model.isDetectingLanguage })
+        model.chooseTemplate(first)
+        // The user changes their mind, then takes the choice back and chooses again.
+        model.chooseTemplate(nil)
+        model.chooseTemplate(second)
+
+        model.start()
+        try await Self.finish(model)
+        #expect(recorder.savedContent?.templateId == second)
+        #expect(model.result?.templateId == second)
+        model.finishReview(opening: false)
+
+        // A new flow starts without the choice of the last one.
+        model.begin()
+        #expect(model.templateId == nil)
+        model.cancel()
+    }
+
     @Test("Cancel in the language step ends the flow without reading the PDF")
     func cancelLanguageStep() async throws {
         let recorder = Recorder()

@@ -1,0 +1,63 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import Foundation
+import Testing
+
+@testable import GeneratorRPG
+
+/// A stat block read into the structure of a reference Character, by the code of "New Character from PDF".
+@MainActor
+@Suite("Adventure stat block template")
+struct AdventureStatBlockTemplateTests {
+    private func creature(_ values: [(String, String)]) -> AdventureCharacter {
+        let entries = values.map { CharacterSheetEntries.entry(name: $0.0, value: $0.1) }
+        let result = CharacterImportResult(sections: [CharacterImportResult.Section(id: UUID(), title: "", entries: entries)], pendingDice: [])
+        return AdventureCharacter(segmentIndex: 0, name: "Goblin", sectionIndex: 0, page: 3, result: result, description: "")
+    }
+
+    private func entry(_ name: String, _ kind: CharacterTemplate.ValueKind = .number) -> CharacterTemplate.Entry {
+        CharacterTemplate.Entry(name: name, kind: kind, supportsDice: false)
+    }
+
+    /// Körper, Agilität and Lebenspunkte of the Character itself, and a group "Waffen".
+    private var template: CharacterTemplate {
+        CharacterTemplate(sections: [
+            CharacterTemplate.Section(title: "", entries: [entry("Körper"), entry("Agilität"), entry("Lebenspunkte")]),
+            CharacterTemplate.Section(title: "Waffen", entries: [entry("Axt", .text), entry("Dolch", .text)])
+        ])
+    }
+
+    @Test("The entries of the block go into the reference's groups and order, and nothing is lost")
+    func result() async {
+        // The sheet import matches a label to an entry by its name, without case and accents; the label keeps its spelling.
+        let block = creature([("Lebenspunkte", "20"), ("körper", "8"), ("AGILITAT", "7"), ("Axt", "WB+1"), ("Dunkelsicht", "Sieht im Dunkeln.")])
+
+        let imported = await AdventureStatBlockTemplate.result(for: block, template: template)
+
+        let own = imported.sections.first { $0.title.isEmpty }?.entries ?? []
+        // In the order of the reference, not of the block.
+        #expect(own.map(\.name).starts(with: ["körper", "AGILITAT", "Lebenspunkte"]))
+        #expect(own.first { $0.name == "körper" }?.kind == .number)
+        #expect(own.first { $0.name == "körper" }?.value == "8")
+        // Unknown to the reference: an entry of the Character itself, not of the group before it.
+        #expect(own.contains { $0.name == "Dunkelsicht" })
+        let weapons = imported.sections.first { $0.title == "Waffen" }?.entries ?? []
+        #expect(weapons.map(\.name) == ["Axt"])
+        #expect(weapons.first?.value == "WB+1")
+        let names = imported.sections.flatMap(\.entries).map(\.name)
+        #expect(Set(names) == ["körper", "AGILITAT", "Lebenspunkte", "Axt", "Dunkelsicht"])
+    }
+
+    @Test("A stat block with nothing the reference knows keeps all its entries")
+    func nothingShared() async {
+        let block = creature([("KÖR", "5"), ("AGI", "7")])
+
+        let imported = await AdventureStatBlockTemplate.result(for: block, template: template)
+
+        #expect(Set(imported.sections.flatMap(\.entries).map(\.name)) == ["KÖR", "AGI"])
+    }
+}
+
+#endif

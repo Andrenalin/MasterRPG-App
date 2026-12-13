@@ -42,6 +42,8 @@ struct AdventurePdfImportSteps {
     var name: @MainActor (UUID) -> String
     /// The name of a PDF item, for the header of the screen.
     var title: @MainActor (UUID) -> String = { _ in "" }
+    /// The name of a reference Character chosen as a template, for the choice on the screen.
+    var templateName: @MainActor (UUID) -> String = { _ in "" }
     /// A renderer for the pages of the PDF, to show the one that is read. `nil` when the file is not available.
     var pages: @MainActor (UUID) async -> PdfPageSnapshotter? = { _ in nil }
     /// The review of a saved import; `nil` when there is none to show.
@@ -117,6 +119,19 @@ final class AdventurePdfImportModel {
     var language = OutputLanguage.forCurrentLocale()
     /// The language of the PDF is being detected; the choice waits for it.
     private(set) var isDetectingLanguage = false
+    /// The reference Character the stat blocks are read into (its structure, as "New Character from PDF" does). Chosen before
+    /// the PDF is read; none reads a stat block as it is.
+    private(set) var templateId: UUID?
+
+    /// The name of the chosen reference Character; empty when none is chosen.
+    var templateName: String {
+        templateId.map { steps.templateName($0) } ?? ""
+    }
+
+    /// Chooses the reference Character (`nil` takes the choice back).
+    func chooseTemplate(_ itemId: UUID?) {
+        templateId = itemId
+    }
     /// Where the run is; `nil` until the first page has been reported.
     private(set) var progress: AdventurePdfProgress?
     /// Shows an Adventure in the app: set by the list that started the flow, since a window has no way to route.
@@ -203,6 +218,7 @@ final class AdventurePdfImportModel {
         guard phase == .idle else { return }
         flowId = UUID()
         resetRun()
+        templateId = nil
         phase = .choosing
     }
 
@@ -332,7 +348,8 @@ final class AdventurePdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 receive(progress)
             }
-            let content = try await steps.read(pdfId, language, tell)
+            var content = try await steps.read(pdfId, language, tell)
+            content.templateId = templateId
             try Task.checkCancellation()
             try Self.requireText(content.text)
             guard runId == id else { return }
@@ -351,7 +368,9 @@ final class AdventurePdfImportModel {
             guard runId == id else { return }
             let adventureId = saved.adventureId
             let name = steps.name(adventureId)
-            let session = AdventurePdfReviewSession(adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language)
+            let session = AdventurePdfReviewSession(
+                adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language, templateId: content.templateId
+            )
             result = session
             isCompleted = true
             // A moment to see that it is done; a cancel ends it.

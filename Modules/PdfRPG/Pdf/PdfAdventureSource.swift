@@ -39,6 +39,9 @@ public struct PdfAdventureContent: Sendable {
     public let creatures: PdfCreatureContent
     /// The language the PDF is written in: the items of the import get their name, description and tags in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// The reference Character the user chose as the template of the stat blocks (their Characters are read into its structure);
+    /// `nil` reads them as they are.
+    public var templateId: UUID?
 }
 
 public extension PdfRootModel {

@@ -128,7 +128,8 @@ struct AdventurePdfReviewController {
     /// the language of the PDF when it is `nil`), or as the stat block of a Character, and the entry keeps the link instead of
     /// the text. A Photo stays a Photo.
     func retype(
-        _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil
+        _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil,
+        templateId: UUID? = nil
     ) async -> RetypeOutcome {
         switch (item.kind, target) {
         case (.map, .photo):
@@ -150,7 +151,7 @@ struct AdventurePdfReviewController {
         case (.entry, .table):
             return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId, language: language)
         case (.entry, .character):
-            return await entryAsCharacter(item, adventureId: adventureId)
+            return await entryAsCharacter(item, adventureId: adventureId, templateId: templateId)
         default:
             return .failed(Self.missing)
         }
@@ -189,12 +190,12 @@ struct AdventurePdfReviewController {
         return .replaced(linked)
     }
 
-    private func entryAsCharacter(_ item: AdventureReviewItem, adventureId: UUID) async -> RetypeOutcome {
+    private func entryAsCharacter(_ item: AdventureReviewItem, adventureId: UUID, templateId: UUID?) async -> RetypeOutcome {
         guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
         guard let creature = AdventureStatBlockReader.character(from: entry.content, name: entry.name, page: item.page) else {
             return .failed(String(localized: "The text of this entry is no stat block.", bundle: .module))
         }
-        let saved = await root.characterRoot.importPdfCreatures(PdfCreatureContent(name: entry.name, creatures: [creature]))
+        let saved = await root.characterRoot.importPdfCreatures(PdfCreatureContent(name: entry.name, creatures: [creature]), templateId: templateId)
         guard let imported = saved[creature.segmentIndex] else { return .failed(Self.missing) }
         let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
         setContent(of: entryId, to: link, adventureId: adventureId)

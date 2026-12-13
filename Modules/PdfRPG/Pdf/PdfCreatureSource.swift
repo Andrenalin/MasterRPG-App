@@ -33,7 +33,7 @@ public struct PdfCreatureContent: Sendable {
 
     public let name: String
     /// The creatures in the order of the text.
-    public let creatures: [AdventureCharacter]
+    public var creatures: [AdventureCharacter]
     /// The portrait of a creature, by its `AdventureCharacter.segmentIndex`.
     public let portraits: [Int: AdventurePicture]
     /// The index of a creature's portrait in the pictures it was chosen from, by its `segmentIndex`: an Adventure saves

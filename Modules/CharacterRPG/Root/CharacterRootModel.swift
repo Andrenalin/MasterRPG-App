@@ -323,6 +323,12 @@ extension CharacterRootModel {
         return CharacterTemplateBuilder.build(from: reference, resolve: { [itemController] in itemController.itemSync(for: $0) }).template
     }
 
+    /// The name of the Character `itemId`; empty when there is none. Shown where a Character is chosen as a template.
+    @MainActor
+    public func templateName(for itemId: UUID) -> String {
+        itemController.itemSync(for: itemId)?.name ?? ""
+    }
+
     /// The real modules behind "New Character from PDF": the PDF module's text and portrait, the
     /// Table and Dice modules for the model's tools, and this module's save.
     @MainActor

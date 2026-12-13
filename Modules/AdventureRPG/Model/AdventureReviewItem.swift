@@ -69,6 +69,8 @@ struct AdventurePdfReviewSession: Sendable, Equatable {
     var items: [AdventureReviewItem]
     /// The language the items are described in; `nil` when the review may detect it.
     var language: OutputLanguage?
+    /// The reference Character the stat blocks were read into; `nil` when the user chose none.
+    var templateId: UUID?
 }
 
 #endif

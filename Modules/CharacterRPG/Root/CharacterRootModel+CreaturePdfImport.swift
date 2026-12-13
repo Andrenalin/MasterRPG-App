@@ -62,8 +62,13 @@ extension CharacterRootModel {
     /// leaves nothing behind.
     /// - Parameter filesPhotos: the portraits go into a Photo folder named like the PDF too; `false` when the caller files
     ///   them with the other Photos of its import.
+    /// - Parameter templateId: the reference Character the entries of the stat blocks are put into (see `templated`); none by default.
     @MainActor
-    func saveImportedCreatures(_ content: PdfCreatureContent, filesPhotos: Bool = true, progress: AdventurePdfProgressHandler? = nil) async -> CreaturePdfImportOutcome? {
+    func saveImportedCreatures(
+        _ content: PdfCreatureContent, templateId: UUID? = nil, filesPhotos: Bool = true,
+        progress: AdventurePdfProgressHandler? = nil
+    ) async -> CreaturePdfImportOutcome? {
+        let content = await templated(content, with: templateId)
         let blocks = Self.statBlocks(of: content)
         let saved = await saveStatBlocks(blocks, folderName: content.name, progress: progress)
         let creatures = zip(content.creatures, blocks).compactMap { creature, block in
@@ -92,9 +97,31 @@ extension CharacterRootModel {
     /// from PDF" does. Gives the Character each stat block became, by its `AdventureCharacter.segmentIndex`, so the caller
     /// can link it.
     @MainActor
-    public func importPdfCreatures(_ content: PdfCreatureContent) async -> [Int: CharacterPdfImportedCreature] {
-        let outcome = await saveImportedCreatures(content, filesPhotos: false)
+    public func importPdfCreatures(
+        _ content: PdfCreatureContent, templateId: UUID? = nil
+    ) async -> [Int: CharacterPdfImportedCreature] {
+        let outcome = await saveImportedCreatures(content, templateId: templateId, filesPhotos: false)
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
+    /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Stays as it was read when there is no template, it
+    /// is gone, or it has no entries.
+    @MainActor
+    func templated(_ content: PdfCreatureContent, with templateId: UUID?) async -> PdfCreatureContent {
+        guard !content.creatures.isEmpty, let template = importTemplate(referenceId: templateId), template.entryCount > 0 else {
+            return content
+        }
+        let tableLookup = CharacterTableImportLookup(tableRoot: tableRoot)
+        let diceLookup = CharacterDiceImportLookup(diceRoot: diceRoot)
+        var templated = content
+        for index in templated.creatures.indices {
+            let creature = templated.creatures[index]
+            templated.creatures[index].result = await AdventureStatBlockTemplate.result(
+                for: creature, template: template, tableLookup: tableLookup, diceLookup: diceLookup
+            )
+        }
+        return templated
     }
 
     /// The stat blocks of `content` as Characters to save; a creature that nothing names is named after its page.

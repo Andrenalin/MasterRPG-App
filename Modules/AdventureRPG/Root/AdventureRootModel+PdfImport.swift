@@ -26,6 +26,7 @@ extension AdventureRootModel {
             },
             name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" },
             title: { [pdfRoot] pdfId in pdfRoot.pdfName(of: pdfId) },
+            templateName: { [weak self] id in self?.characterRoot.templateName(for: id) ?? "" },
             pages: { [pdfRoot] pdfId in await pdfRoot.pageSnapshotter(of: pdfId) },
             review: { [weak self] session, pages in self?.makePdfReview(session, pages: pages) }
         )
@@ -164,7 +165,7 @@ extension AdventureRootModel {
         // Each stat block is a Character with the values of the block; its paragraphs are left out of the Adventure, which
         // gets an entry with the link instead.
         if !content.creatures.isEmpty {
-            let saved = await characterRoot.importPdfCreatures(content.creatures)
+            let saved = await characterRoot.importPdfCreatures(content.creatures, templateId: content.templateId)
             for creature in content.creatures.creatures {
                 guard let imported = saved[creature.segmentIndex] else { continue }
                 describedCreatures.append(imported)

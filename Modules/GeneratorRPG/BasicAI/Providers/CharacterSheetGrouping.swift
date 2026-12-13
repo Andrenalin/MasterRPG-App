@@ -37,7 +37,10 @@ public struct CharacterSheetGrouped: Sendable, Equatable {
 /// A reference Character adds its words on top of the common list: a label that is an entry of
 /// the reference goes into the reference's group of that entry. Everything works without one.
 public enum CharacterSheetGrouping {
-    public static func group(_ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil) -> CharacterSheetGrouped {
+    /// - Parameter inheritsGroup: a label on no list takes the group of the label before it (a sheet puts what belongs
+    ///   together side by side); `false` makes it an entry of the Character itself (a stat block's abilities follow its numbers,
+    ///   they do not belong to the last of them).
+    public static func group(_ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil, inheritsGroup: Bool = true) -> CharacterSheetGrouped {
         let language = Self.language(of: pairs)
         let templateGroups = Self.templateGroups(template)
         let templateKinds = Self.templateKinds(template)
@@ -89,7 +92,7 @@ public enum CharacterSheetGrouping {
             if let hit = CharacterSheetVocabulary.kind(ofLabel: pair.label) {
                 previousKey = addKind(pair, hit.kind)
                 previousPage = pair.page
-            } else if let key = previousKey, previousPage == pair.page, let descriptor = descriptors[key] {
+            } else if inheritsGroup, let key = previousKey, previousPage == pair.page, let descriptor = descriptors[key] {
                 add(pair, key: key, kind: descriptor.kind, title: descriptor.title)
             } else {
                 previousKey = addKind(pair, .profile)

@@ -21,15 +21,17 @@ public enum CharacterSheetImport {
     ///   - tableChooser: asks the user which table holds a group's entries when the library has several
     ///     and nothing tells them apart; without it such a group links only what one table has.
     ///   - diceLookup: the library's dice, for the dice; no dice without it.
+    ///   - inheritsGroup: see `CharacterSheetGrouping.group`.
     @MainActor
     public static func result(
         from pairs: [CharacterSheetPair],
         template: CharacterTemplate? = nil,
         tableLookup: (any CharacterImportTableLookup)? = nil,
         tableChooser: CharacterTableChooser? = nil,
-        diceLookup: (any CharacterImportDiceLookup)? = nil
+        diceLookup: (any CharacterImportDiceLookup)? = nil,
+        inheritsGroup: Bool = true
     ) async -> CharacterImportResult {
-        let grouped = CharacterSheetGrouping.group(pairs, template: template)
+        let grouped = CharacterSheetGrouping.group(pairs, template: template, inheritsGroup: inheritsGroup)
         let ordered = CharacterSheetOrdering.ordered(grouped, template: template)
         var groups = CharacterSheetEntries.entries(of: ordered)
         if let tableLookup { await CharacterSheetLinks.apply(to: &groups, lookup: tableLookup, template: template, chooser: tableChooser) }

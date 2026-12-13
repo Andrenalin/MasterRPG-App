@@ -193,6 +193,66 @@ struct CreaturePdfImportTests {
         #expect(await root.importPdfCreatures(PdfCreatureContent(name: "Leer", creatures: [])).isEmpty)
     }
 
+    // MARK: - Templates
+
+    private func reference(_ name: String, _ entries: [(String, ValueEntryModel.ValueType)], in root: CharacterRootModel) -> UUID {
+        let model = ValueModel(
+            id: UUID(), name: name,
+            entries: entries.map { ValueEntryModel(id: UUID(), name: $0.0, type: $0.1, value: $0.1 == .text ? "" : "0") }
+        )
+        root.itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
+    private func entryNames(of saved: CharacterPdfImportedCreature?, in root: CharacterRootModel) -> [String] {
+        saved.flatMap { root.itemController.itemSync(for: $0.id) }?.entries.map(\.name) ?? []
+    }
+
+    @Test("A stat block is read into the reference Character: its groups and order, its values, nothing lost")
+    func template() async throws {
+        let root = try await MockRoot.importTestData()
+        let referenceId = reference("Monster", [("Körper", .number), ("Lebenspunkte", .number)], in: root)
+        let content = PdfCreatureContent(name: "Turm", creatures: [
+            Self.creature(1, "Wolf", values: [("Lebenspunkte", "12"), ("körper", "5"), ("Beute", "Fell")]),
+            Self.creature(2, "Meister", values: [("Körper", "4"), ("Klasse", "Magier"), ("AGI", "6")]),
+        ])
+
+        let saved = await root.importPdfCreatures(content, templateId: referenceId)
+
+        let wolf = try #require(saved[1].flatMap { root.itemController.itemSync(for: $0.id) })
+        // The order of the reference (Körper before Lebenspunkte); the label keeps its spelling.
+        #expect(wolf.entries.map(\.name).starts(with: ["körper", "Lebenspunkte"]))
+        #expect(Set(wolf.entries.map(\.name)) == ["körper", "Lebenspunkte", "Beute"])
+        #expect(wolf.entries.first { $0.name == "körper" }?.value == "5")
+        #expect(wolf.entries.first { $0.name == "körper" }?.type == .number)
+        // The same template for every block.
+        let master = try #require(saved[2].flatMap { root.itemController.itemSync(for: $0.id) })
+        #expect(Set(master.entries.map(\.name)) == ["Körper", "Klasse", "AGI"])
+    }
+
+    @Test("Without a template the labels stay as they were read")
+    func noTemplate() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = PdfCreatureContent(name: "Turm", creatures: [Self.creature(1, "Meister", values: [("körper", "4"), ("Klasse", "Magier")])])
+
+        let plain = await root.importPdfCreatures(content)
+
+        #expect(entryNames(of: plain[1], in: root) == ["körper", "Klasse"])
+    }
+
+    @Test("A template that is gone or has no entries leaves the stat block as it was read")
+    func emptyTemplate() async throws {
+        let root = try await MockRoot.importTestData()
+        let emptyId = reference("Leer", [], in: root)
+        let content = PdfCreatureContent(name: "Turm", creatures: [Self.creature(1, "Wolf", values: [("KÖR", "5"), ("AGI", "7")])])
+
+        let empty = await root.importPdfCreatures(content, templateId: emptyId)
+        let gone = await root.importPdfCreatures(content, templateId: UUID())
+
+        #expect(entryNames(of: empty[1], in: root) == ["KÖR", "AGI"])
+        #expect(entryNames(of: gone[1], in: root) == ["KÖR", "AGI"])
+    }
+
     // The run on a real PDF (Sturmrufer) is in PdfExtractionTests/Import/PdfImportRunTests.
 }
 
