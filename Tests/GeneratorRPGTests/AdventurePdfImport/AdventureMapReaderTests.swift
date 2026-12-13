@@ -45,6 +45,28 @@ struct AdventureMapReaderTests {
         #expect(map?.page == 1)
     }
 
+    @Test("A level without room keys has its text as the entry of one room, not as the description of the map")
+    func levelWithoutKeys() {
+        let adventure = text([
+            ("Erdgeschoss - Empfang", "Die SC stehen in einem gemütlichen Empfangsbereich."),
+            ("Erster Stock - Gästequartiere", "Dieses Stockwerk ist den alltäglichen Bedürfnissen gewidmet.\n\nDie Küche ist still."),
+        ])
+        let classification = adventure.classified()
+        #expect(classification.maps.count == 2)
+
+        let maps = AdventureMapReader.maps(
+            in: adventure, classification: classification, pictures: [picture("Erdgeschoss", map: 0), picture("1. Stock", map: 1)]
+        )
+
+        #expect(maps.count == 2)
+        #expect(maps.allSatisfy { $0.description.isEmpty })
+        #expect(maps.first?.rooms.map(\.name) == ["Erdgeschoss - Empfang"])
+        #expect(maps.first?.rooms.first?.content == "Die SC stehen in einem gemütlichen Empfangsbereich.")
+        #expect(maps.last?.rooms.map(\.name) == ["Erster Stock - Gästequartiere"])
+        #expect(maps.last?.rooms.first?.content.contains("Die Küche ist still.") == true)
+        #expect(maps.first?.rooms.first?.sectionIndex == 0)
+    }
+
     @Test("A level whose rooms are paragraphs gives a room for each paragraph that starts with a key")
     func roomsAsParagraphs() {
         let adventure = text([
