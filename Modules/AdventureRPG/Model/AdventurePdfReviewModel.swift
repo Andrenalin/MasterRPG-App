@@ -43,6 +43,8 @@ final class AdventurePdfReviewModel {
     var draftDescription = ""
     /// The page shown next to the item.
     private(set) var snapshot: PdfPageSnapshot?
+    /// The page of the item that `snapshot` is (1-based): the first one when the item is shown, another when the user chooses it.
+    private(set) var shownPage: Int?
     /// What went wrong with the last change, for an alert.
     var failure: String?
     private(set) var isFinished = false
@@ -75,10 +77,17 @@ final class AdventurePdfReviewModel {
     var canGoForward: Bool { position < items.count - 1 }
     var isEmpty: Bool { items.isEmpty }
 
-    /// The area of the shown item on the shown page.
-    var areasOnPage: [PdfPageArea] {
+    /// The pages the shown item is on, in order: its first page and every page with a marked place of it (text goes on over
+    /// several pages).
+    var pages: [Int] {
         guard let current else { return [] }
-        return current.areas.filter { $0.page == current.page }
+        return Array(Set([current.page] + current.areas.map(\.page))).sorted()
+    }
+
+    /// The areas of the shown item on the shown page.
+    var areasOnPage: [PdfPageArea] {
+        guard let current, let shownPage else { return [] }
+        return current.areas.filter { $0.page == shownPage }
     }
 
     func goForward() async {
@@ -105,7 +114,19 @@ final class AdventurePdfReviewModel {
     /// Shows the item at `position`: its fields, its page.
     func show() async {
         loadDraft()
-        guard let page = current?.page else {
+        shownPage = current?.page
+        await loadShownPage()
+    }
+
+    /// Shows another page of the shown item, with the places of the item on it.
+    func showPage(_ page: Int) async {
+        guard pages.contains(page), page != shownPage else { return }
+        shownPage = page
+        await loadShownPage()
+    }
+
+    private func loadShownPage() async {
+        guard let page = shownPage else {
             snapshot = nil
             return
         }
@@ -116,7 +137,7 @@ final class AdventurePdfReviewModel {
         snapshot = nil
         let loaded = await loadPage(page)
         // The user may have gone on while the page rendered.
-        guard current?.page == page else { return }
+        guard shownPage == page else { return }
         if let loaded { snapshots[page] = loaded }
         snapshot = loaded
     }

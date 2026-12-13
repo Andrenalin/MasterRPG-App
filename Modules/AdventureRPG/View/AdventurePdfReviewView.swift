@@ -126,10 +126,41 @@ struct AdventureReviewSourceView: View {
             AdventureReviewPhotoView(root: root, photoId: photoId)
                 .id(current.id)
         } else {
-            AdventureReviewZoomView {
-                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
+            VStack(spacing: 0) {
+                AdventureReviewZoomView {
+                    AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
+                }
+                .id("\(model.current?.id.uuidString ?? "")-\(model.shownPage ?? 0)")
+                AdventureReviewPagePicker(model: model)
             }
-            .id(model.current?.id)
+        }
+    }
+}
+
+/// The pages of an item that is on more than one: the user chooses which one is shown, each with the places of the item on it.
+struct AdventureReviewPagePicker: View {
+    @Bindable var model: AdventurePdfReviewModel
+
+    private var selection: Binding<Int> {
+        Binding {
+            model.shownPage ?? model.pages.first ?? 1
+        } set: { page in
+            Task { await model.showPage(page) }
+        }
+    }
+
+    var body: some View {
+        if model.pages.count > 1 {
+            Picker(selection: selection) {
+                ForEach(model.pages, id: \.self) { page in
+                    Text("Page \(page)", bundle: .module).tag(page)
+                }
+            } label: {
+                Text("PDF page", bundle: .module)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding()
         }
     }
 }

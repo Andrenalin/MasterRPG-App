@@ -212,6 +212,43 @@ struct AdventurePdfReviewTests {
         #expect(model.steps == [.table])
         #expect(model.current?.kind == .table)
     }
+
+    @Test("An item on several pages shows its first page and lets the user see the others, each with its own places")
+    func pagesOfAnItem() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let item = AdventureReviewItem(
+            kind: .entry, name: "Die Halle", page: 2,
+            areas: [
+                PdfPageArea(page: 2, rect: CGRect(x: 10, y: 10, width: 100, height: 50)),
+                PdfPageArea(page: 3, rect: CGRect(x: 20, y: 20, width: 100, height: 50)),
+                PdfPageArea(page: 3, rect: CGRect(x: 20, y: 90, width: 100, height: 50))
+            ]
+        )
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: [item])
+        var loaded: [Int] = []
+        let model = AdventurePdfReviewModel(
+            session: session, controller: AdventurePdfReviewController(root: root),
+            loadPage: { page in
+                loaded.append(page)
+                return nil
+            }
+        )
+
+        await model.show()
+        #expect(model.pages == [2, 3])
+        #expect(model.shownPage == 2)
+        #expect(model.areasOnPage.count == 1)
+
+        await model.showPage(3)
+        #expect(model.shownPage == 3)
+        #expect(model.areasOnPage.count == 2)
+
+        // A page the item is not on is not shown.
+        await model.showPage(7)
+        #expect(model.shownPage == 3)
+        #expect(loaded == [2, 3])
+    }
 }
 
 #endif
