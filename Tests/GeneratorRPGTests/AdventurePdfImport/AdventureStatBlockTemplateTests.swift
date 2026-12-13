@@ -50,6 +50,18 @@ struct AdventureStatBlockTemplateTests {
         #expect(Set(names) == ["körper", "AGILITAT", "Lebenspunkte", "Axt", "Dunkelsicht"])
     }
 
+    @Test("A label the reference does not have is not sorted by the words of a sheet")
+    func abbreviationsStayOwn() async {
+        // On a sheet `ST` is an attribute, `EP` is currency and weapons and armor are groups; on a stat block they are numbers
+        // and a row of the Character, so the reference's words alone place a label.
+        let block = creature([("Körper", "5"), ("ST", "2"), ("GE", "1"), ("Bewaffnung / Panzerung", "Luftstoß (WB+1)"), ("EP", "53")])
+
+        let imported = await AdventureStatBlockTemplate.result(for: block, template: template)
+
+        #expect(imported.sections.map(\.title) == [""])
+        #expect(imported.sections.first?.entries.map(\.name) == ["Körper", "ST", "GE", "Bewaffnung / Panzerung", "EP"])
+    }
+
     @Test("A stat block with nothing the reference knows keeps all its entries")
     func nothingShared() async {
         let block = creature([("KÖR", "5"), ("AGI", "7")])

@@ -40,7 +40,12 @@ public enum CharacterSheetGrouping {
     /// - Parameter inheritsGroup: a label on no list takes the group of the label before it (a sheet puts what belongs
     ///   together side by side); `false` makes it an entry of the Character itself (a stat block's abilities follow its numbers,
     ///   they do not belong to the last of them).
-    public static func group(_ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil, inheritsGroup: Bool = true) -> CharacterSheetGrouped {
+    /// - Parameter usesVocabulary: a label the reference does not have goes into the group the common words list gives it
+    ///   (`ST` is an attribute, `EP` is currency); `false` leaves it an entry of the Character itself, because the list is made for
+    ///   the labels of a sheet, not for a stat block's abbreviations.
+    public static func group(
+        _ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil, inheritsGroup: Bool = true, usesVocabulary: Bool = true
+    ) -> CharacterSheetGrouped {
         let language = Self.language(of: pairs)
         let templateGroups = Self.templateGroups(template)
         let templateKinds = Self.templateKinds(template)
@@ -89,7 +94,7 @@ public enum CharacterSheetGrouping {
                 }
                 continue
             }
-            if let hit = CharacterSheetVocabulary.kind(ofLabel: pair.label) {
+            if usesVocabulary, let hit = CharacterSheetVocabulary.kind(ofLabel: pair.label) {
                 previousKey = addKind(pair, hit.kind)
                 previousPage = pair.page
             } else if inheritsGroup, let key = previousKey, previousPage == pair.page, let descriptor = descriptors[key] {

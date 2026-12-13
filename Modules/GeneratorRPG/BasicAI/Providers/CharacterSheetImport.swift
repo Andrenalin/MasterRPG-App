@@ -22,6 +22,7 @@ public enum CharacterSheetImport {
     ///     and nothing tells them apart; without it such a group links only what one table has.
     ///   - diceLookup: the library's dice, for the dice; no dice without it.
     ///   - inheritsGroup: see `CharacterSheetGrouping.group`.
+    ///   - usesVocabulary: see `CharacterSheetGrouping.group`.
     @MainActor
     public static func result(
         from pairs: [CharacterSheetPair],
@@ -29,9 +30,10 @@ public enum CharacterSheetImport {
         tableLookup: (any CharacterImportTableLookup)? = nil,
         tableChooser: CharacterTableChooser? = nil,
         diceLookup: (any CharacterImportDiceLookup)? = nil,
-        inheritsGroup: Bool = true
+        inheritsGroup: Bool = true,
+        usesVocabulary: Bool = true
     ) async -> CharacterImportResult {
-        let grouped = CharacterSheetGrouping.group(pairs, template: template, inheritsGroup: inheritsGroup)
+        let grouped = CharacterSheetGrouping.group(pairs, template: template, inheritsGroup: inheritsGroup, usesVocabulary: usesVocabulary)
         let ordered = CharacterSheetOrdering.ordered(grouped, template: template)
         var groups = CharacterSheetEntries.entries(of: ordered)
         if let tableLookup { await CharacterSheetLinks.apply(to: &groups, lookup: tableLookup, template: template, chooser: tableChooser) }
