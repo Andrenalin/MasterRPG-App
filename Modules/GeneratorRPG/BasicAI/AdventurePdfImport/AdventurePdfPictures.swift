@@ -76,12 +76,14 @@ public enum AdventurePdfPictures {
         var pictures: [AdventurePicture] = []
         // What each is for is known from where it is, before its pixels are read.
         var standaloneMaps = 0
-        let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount)).compactMap { slot in
+        let chosen = Array(AdventureImageSelection.select(slots, pages: pages).prefix(maximumCount)).compactMap { slot -> (AdventureImageSelection.Slot, AdventurePictureAssignment.Placement)? in
             let placement = AdventurePictureAssignment.placement(
                 of: slot.rect, page: slot.page, in: text, classification: classification, standaloneMaps: standaloneMaps
             )
             // A map that no text group of the PDF goes with takes the next index after the groups.
             if case .map(let map) = placement.use, map >= classification.maps.count { standaloneMaps += 1 }
+            // The picture of a stat block is no photo: its text became the values of the Character.
+            if placement.isStatBlockPicture { return nil }
             return including?(placement.use) ?? true ? (slot, placement) : nil
         }
         await progress?(AdventurePdfProgress(step: .extractingPictures, completed: 0, total: chosen.count))

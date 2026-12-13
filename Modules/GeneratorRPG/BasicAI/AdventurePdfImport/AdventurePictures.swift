@@ -75,6 +75,30 @@ enum AdventurePictureAssignment {
         var use: AdventurePictureUse
         /// The level the picture is labelled with, when it is a map of a level.
         var levelName: String?
+        /// The picture is the stat block itself, drawn as a picture: its text is the Character's values, so there is nothing
+        /// more of it to keep as a photo.
+        var isStatBlockPicture = false
+    }
+
+    /// A stat block that is set as a picture holds its own text: this share of the letters the stat block's section has on the
+    /// page lies on the picture, at least this many letters.
+    static let minimumStatBlockShare: CGFloat = 0.3
+    static let minimumStatBlockLetters = 40
+
+    /// Whether the picture at `rect` is the stat block `segment` itself (its text lies on the picture, as the reading of the
+    /// picture's pixels gave it), not a portrait of the creature.
+    static func holdsStatBlock(_ rect: CGRect, page: Int, in text: AdventureText, classification: AdventureClassification, segment: Int) -> Bool {
+        guard classification.segments.indices.contains(segment) else { return false }
+        var inside = 0
+        var total = 0
+        for index in classification.segments[segment].sectionRange where text.sections.indices.contains(index) {
+            for region in text.sections[index].regions where region.page == page && !region.isTitle {
+                let letters = region.text.filter(\.isLetter).count
+                total += letters
+                if rect.contains(CGPoint(x: region.bounds.midX, y: region.bounds.midY)) { inside += letters }
+            }
+        }
+        return inside >= minimumStatBlockLetters && CGFloat(inside) >= CGFloat(total) * minimumStatBlockShare
     }
 
     /// - Parameter standaloneMaps: how many maps without a text of their own were made before this picture: a map that
@@ -98,7 +122,11 @@ enum AdventurePictureAssignment {
             sectionIndex.map { use(ofSection: $0, classification: classification) } ?? .adventure
         }
         let name = name(caption: caption, sectionIndex: sectionIndex, page: page, use: use, text: text, classification: classification)
-        return Placement(sectionIndex: sectionIndex, caption: caption, name: name, use: use)
+        var placement = Placement(sectionIndex: sectionIndex, caption: caption, name: name, use: use)
+        if case .character(let segment) = use {
+            placement.isStatBlockPicture = holdsStatBlock(rect, page: page, in: text, classification: classification, segment: segment)
+        }
+        return placement
     }
 
     // MARK: - Level by its label
