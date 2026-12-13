@@ -145,7 +145,10 @@ struct AdventureLevelMapTests {
         #expect(maps.map(\.name) == ["Erdgeschoss", "1. Stock", "2. Stock"])
         #expect(maps.map(\.mapIndex) == [0, 1, 2])
         #expect(maps.last?.rooms.isEmpty == true)
-        #expect(maps.first?.description == "Text 0")
+        // The text of a level without room keys is the entry of its room, not the description of the Map.
+        #expect(maps.first?.description.isEmpty == true)
+        #expect(maps.first?.rooms.map(\.name) == ["Erdgeschoss - Empfang"])
+        #expect(maps.first?.rooms.first?.content == "Text 0")
     }
 
     @Test("Of two pictures of a level, the one with its name on it is the map")

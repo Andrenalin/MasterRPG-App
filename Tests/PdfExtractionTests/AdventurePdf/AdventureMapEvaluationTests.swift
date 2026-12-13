@@ -62,6 +62,9 @@ struct AdventureMapEvaluationTests {
         #expect(maps.map(\.name) == ["Erdgeschoss", "1. Stock", "2. Stock", "3. Stock", "4. Stock", "5. Stock"], "\(maps.map(\.name))")
         // A drawing of the tower and the portraits of the monsters are no maps.
         #expect(maps.allSatisfy { $0.picture.levelName != nil })
+        // The floors have no room keys: the text of a floor is its room, not the description of the Map.
+        #expect(maps.allSatisfy { $0.description.isEmpty }, "\(maps.map { $0.description.prefix(40) })")
+        #expect(maps.filter { !$0.rooms.isEmpty }.count >= 5, "\(maps.map { $0.rooms.map(\.name) })")
     }
 
     @Test("Asche der Drachen: the twelve rooms with their picture are one map")

@@ -153,7 +153,23 @@ public enum AdventureMapReader {
                 if let current { rooms.append(current) }
             }
         }
+        if rooms.isEmpty {
+            return ("", unnumberedRooms(of: group, in: text))
+        }
         return (description.joined(separator: "\n\n"), rooms)
+    }
+
+    /// A level whose text has no room keys ("Erdgeschoss – Empfang" and the one room it describes): the text of each of its
+    /// sections is a room named like the section, so the text is the room's entry and not the description of the Map.
+    private static func unnumberedRooms(of group: AdventureMapGroup, in text: AdventureText) -> [AdventureMapRoom] {
+        group.sectionIndices.compactMap { index in
+            guard text.sections.indices.contains(index) else { return nil }
+            let section = text.sections[index]
+            let content = section.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !content.isEmpty else { return nil }
+            let title = section.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return AdventureMapRoom(name: AdventureMapRules.roomName(of: title), content: content, page: section.firstPage, sectionIndex: index)
+        }
     }
 
     /// A paragraph that starts with a room key: the name of the room and the rest of it. The name ends before the first full
