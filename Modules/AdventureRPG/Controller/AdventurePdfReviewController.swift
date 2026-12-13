@@ -116,22 +116,32 @@ struct AdventurePdfReviewController {
     /// The types an item of `kind` can be made into.
     static func retypes(of kind: AdventureReviewItem.Kind) -> [Retype] {
         switch kind {
-        case .photo: []
+        case .photo: [.map]
         case .map: [.photo, .text]
         case .character, .table: [.text]
         case .entry: [.table, .character]
         }
     }
 
-    /// Makes `item` an item of another type. A Map becomes a Photo (its rooms become text of the Adventure), a Map, Table or
-    /// Character text of the Adventure; the text of an entry is read as a Table of the pages it is on (described in `language`,
+    /// Makes `item` an item of another type. A Photo becomes a Map (its background, no rooms), a Map becomes a Photo (its rooms
+    /// become text of the Adventure), a Map, Table or Character text of the Adventure; the text of an entry is read as a Table of the pages it is on (described in `language`,
     /// the language of the PDF when it is `nil`), or as the stat block of a Character, and the entry keeps the link instead of
-    /// the text. A Photo stays a Photo.
+    /// the text.
     func retype(
         _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil,
         templateId: UUID? = nil
     ) async -> RetypeOutcome {
         switch (item.kind, target) {
+        case (.photo, .map):
+            guard let photoId = item.itemId else { return .failed(Self.missing) }
+            // The Photo stays as the background of the Map.
+            let mapId = await root.mapRoot.addMap(named: item.name, photoId: photoId)
+            var map = AdventureReviewItem(kind: .map, itemId: mapId, name: item.name, page: item.page, areas: item.areas, photoId: photoId)
+            if let old = item.link {
+                map.link = LinkBuilder.markdown(name: item.name, module: .map, itemId: mapId)
+                replaceLink(old, with: map.link ?? old, adventureId: adventureId)
+            }
+            return .replaced([map])
         case (.map, .photo):
             guard let mapId = item.itemId, let photoId = item.photoId else { return .failed(Self.missing) }
             // The Photo is the Map's background and stays; the Map and its rooms go.

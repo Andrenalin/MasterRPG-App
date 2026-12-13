@@ -125,7 +125,7 @@ struct AdventurePdfReviewTests {
         #expect(!adventure.entries.contains { $0.content.contains(oldLink) })
     }
 
-    @Test("A map becomes a photo (the background stays); a photo cannot change its type")
+    @Test("A photo becomes a map and back (the photo is the background and stays)")
     func photoAndMap() async throws {
         let root = try await MockRoot.importTestData()
         let data = try AdventurePdfImportTests.jpegData()
@@ -143,14 +143,20 @@ struct AdventurePdfReviewTests {
         let photoLink = try #require(photo.link)
         let controller = AdventurePdfReviewController(root: root)
 
-        #expect(AdventurePdfReviewController.retypes(of: .photo).isEmpty)
+        #expect(AdventurePdfReviewController.retypes(of: .photo) == [.map])
 
-        let mapId = await root.mapRoot.addMap(named: photo.name, photoId: photoId)
-        let map = AdventureReviewItem(
-            kind: .map, itemId: mapId, name: photo.name, page: photo.page, areas: photo.areas, link: photoLink, photoId: photoId
-        )
+        guard case .replaced(let maps) = await controller.retype(photo, to: .map, adventureId: result.adventureId, pdfId: UUID()),
+              let map = maps.first, let mapId = map.itemId else {
+            Issue.record("expected a map")
+            return
+        }
+        #expect(map.kind == .map)
+        #expect(map.photoId == photoId)
         #expect(root.mapRoot.itemControllable.itemSync(for: mapId)?.name == "Der Turm – Halle")
         var adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        let mapLink = try #require(map.link)
+        #expect(adventure.entries.contains { $0.content.contains(mapLink) })
+        #expect(!adventure.entries.contains { $0.content.contains(photoLink) })
 
         guard case .replaced(let photos) = await controller.retype(map, to: .photo, adventureId: result.adventureId, pdfId: UUID()),
               let back = photos.first else {

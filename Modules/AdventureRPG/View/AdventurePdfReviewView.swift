@@ -309,20 +309,9 @@ struct AdventureReviewItemPanel: View {
                     }
                     .lineLimit(3...12)
                 }
-                // A Photo stays a Photo: it has no types to change into.
                 if !model.retypes.isEmpty {
                     Section {
-                        Menu {
-                            ForEach(model.retypes, id: \.title) { target in
-                                Button {
-                                    Task { await model.retypeCurrent(to: target) }
-                                } label: {
-                                    Text(target.title)
-                                }
-                            }
-                        } label: {
-                            Text("Change Type", bundle: .module)
-                        }
+                        AdventureReviewTypeMenu(model: model)
                     }
                 }
             }
@@ -352,6 +341,63 @@ struct AdventureReviewItemPanel: View {
             } message: {
                 Text("It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure.", bundle: .module)
             }
+        }
+    }
+}
+
+/// The types of the shown item. A picture is a Map or an Adventure picture (a Photo): the two are toggles, the checkmark is on
+/// the one it is now. What else the item can be made into follows as buttons.
+struct AdventureReviewTypeMenu: View {
+    @Bindable var model: AdventurePdfReviewModel
+
+    private var isPicture: Bool {
+        model.current.map { $0.kind == .photo || $0.kind == .map } ?? false
+    }
+
+    var body: some View {
+        Menu {
+            if isPicture {
+                Toggle(isOn: pictureBinding(.map)) {
+                    Text("Map", bundle: .module)
+                }
+                Toggle(isOn: pictureBinding(.photo)) {
+                    Text("Adventure", bundle: .module)
+                }
+                let others = model.retypes.filter { $0 != .map && $0 != .photo }
+                if !others.isEmpty {
+                    Divider()
+                    ForEach(others, id: \.title) { target in
+                        button(for: target)
+                    }
+                }
+            } else {
+                ForEach(model.retypes, id: \.title) { target in
+                    button(for: target)
+                }
+            }
+        } label: {
+            Text("Change Type", bundle: .module)
+        }
+    }
+
+    private func button(for target: AdventurePdfReviewController.Retype) -> some View {
+        Button {
+            Task { await model.retypeCurrent(to: target) }
+        } label: {
+            Text(target.title)
+        }
+    }
+
+    /// On when the shown item is `target`; turning it on changes the item into it, turning off the one that is on does nothing.
+    private func pictureBinding(_ target: AdventurePdfReviewController.Retype) -> Binding<Bool> {
+        Binding {
+            switch (model.current?.kind, target) {
+            case (.map?, .map), (.photo?, .photo): true
+            default: false
+            }
+        } set: { isOn in
+            guard isOn else { return }
+            Task { await model.retypeCurrent(to: target) }
         }
     }
 }
