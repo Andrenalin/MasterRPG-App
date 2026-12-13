@@ -494,6 +494,22 @@
         }
       }
     },
+    "Character for This Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Character für dieses Foto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครสำหรับรูปภาพนี้"
+          }
+        }
+      }
+    },
     "Characters" : {
       "localizations" : {
         "de" : {
@@ -566,6 +582,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือก PDF ที่จะอ่าน รูปภาพ แผนที่ ตัวละคร ตาราง และข้อความจะกลายเป็นรายการ"
+          }
+        }
+      }
+    },
+    "Confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยืนยัน"
           }
         }
       }
@@ -1036,6 +1068,22 @@
         }
       }
     },
+    "Map for This Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte für dieses Foto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่สำหรับรูปภาพนี้"
+          }
+        }
+      }
+    },
     "Maps" : {
       "localizations" : {
         "de" : {
@@ -1140,6 +1188,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "การผจญภัยใหม่จาก PDF…"
+          }
+        }
+      }
+    },
+    "New Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Character"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครใหม่"
+          }
+        }
+      }
+    },
+    "New Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Karte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่ใหม่"
           }
         }
       }
@@ -2034,6 +2114,22 @@
         }
       }
     },
+    "The Character is made from the Photo and the text next to it. Check it in the step of the Characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Character wird aus dem Foto und dem Text daneben erstellt. Prüfe ihn im Schritt der Characters."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครสร้างจากรูปภาพและข้อความที่อยู่ข้างๆ ตรวจสอบได้ในขั้นตอนตัวละคร"
+          }
+        }
+      }
+    },
     "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF." : {
       "localizations" : {
         "de" : {
@@ -2067,6 +2163,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Import hat nichts zum Prüfen gefunden."
+          }
+        }
+      }
+    },
+    "The Map is made from the Photo. Check it in the step of the Maps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte wird aus dem Foto erstellt. Prüfe sie im Schritt der Karten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่สร้างจากรูปภาพ ตรวจสอบได้ในขั้นตอนแผนที่"
           }
         }
       }

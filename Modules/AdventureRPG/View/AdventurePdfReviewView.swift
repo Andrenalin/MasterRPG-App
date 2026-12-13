@@ -326,7 +326,12 @@ struct AdventureReviewItemPanel: View {
                             Text("\(position.number) of \(position.count)", bundle: .module)
                         }
                     } label: {
-                        Text(current.kind.title)
+                        Label {
+                            Text(current.kind.title)
+                        } icon: {
+                            Image(systemName: current.kind.systemImage)
+                                .foregroundStyle(current.kind.color)
+                        }
                     }
                     Text("Page \(current.page)", bundle: .module)
                         .foregroundStyle(.secondary)
@@ -358,6 +363,11 @@ struct AdventureReviewItemPanel: View {
                 Text(message)
             }
             .formStyle(.grouped)
+            .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
+                if let target = model.assignmentTarget {
+                    AdventureReviewOwnerSheet(model: model, target: target)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 AdventureReviewNavigationBar(model: model, confirmsDelete: $confirmsDelete, onFinish: onFinish)
             }
@@ -376,8 +386,9 @@ struct AdventureReviewItemPanel: View {
     }
 }
 
-/// The types of the shown item. A picture is a Map or an Adventure picture (a Photo): the two are toggles, the checkmark is on
-/// the one it is now. What else the item can be made into follows as buttons.
+/// The types of the shown item. A picture is an Adventure picture (a Photo), a Character or a Map: toggles, the checkmark is
+/// on the one it is now. A Photo made a Character or Map asks who gets it first (`AdventureReviewOwnerSheet`). What else the
+/// item can be made into follows as buttons.
 struct AdventureReviewTypeMenu: View {
     @Bindable var model: AdventurePdfReviewModel
 
@@ -385,26 +396,44 @@ struct AdventureReviewTypeMenu: View {
         model.current.map { $0.kind == .photo || $0.kind == .map } ?? false
     }
 
+    /// The type the shown item has now, as the menu names it.
+    private var currentTitle: Text {
+        switch model.current?.kind {
+        case .photo?: Text("Adventure", bundle: .module)
+        case let kind?: Text(kind.singularTitle)
+        case nil: Text(verbatim: "")
+        }
+    }
+
     var body: some View {
-        Menu {
-            if isPicture {
-                Toggle(isOn: pictureBinding(.map)) {
-                    Text("Map", bundle: .module)
-                }
-                Toggle(isOn: pictureBinding(.photo)) {
-                    Text("Adventure", bundle: .module)
-                }
-                let others = model.retypes.filter { $0 != .map && $0 != .photo }
-                if !others.isEmpty {
-                    Divider()
-                    ForEach(others, id: \.title) { target in
+        LabeledContent {
+            Menu {
+                if isPicture {
+                    Toggle(isOn: pictureBinding(.photo)) {
+                        Text("Adventure", bundle: .module)
+                    }
+                    if model.current?.kind == .photo {
+                        Toggle(isOn: pictureBinding(.character)) {
+                            Text("Character", bundle: .module)
+                        }
+                    }
+                    Toggle(isOn: pictureBinding(.map)) {
+                        Text("Map", bundle: .module)
+                    }
+                    let others = model.retypes.filter { $0 != .map && $0 != .photo }
+                    if !others.isEmpty {
+                        Divider()
+                        ForEach(others, id: \.title) { target in
+                            button(for: target)
+                        }
+                    }
+                } else {
+                    ForEach(model.retypes, id: \.title) { target in
                         button(for: target)
                     }
                 }
-            } else {
-                ForEach(model.retypes, id: \.title) { target in
-                    button(for: target)
-                }
+            } label: {
+                currentTitle
             }
         } label: {
             Text("Change Type", bundle: .module)
@@ -419,7 +448,8 @@ struct AdventureReviewTypeMenu: View {
         }
     }
 
-    /// On when the shown item is `target`; turning it on changes the item into it, turning off the one that is on does nothing.
+    /// On when the shown item is `target`; turning it on changes the item into it (a Photo to a Character or Map asks who
+    /// gets it), turning off the one that is on does nothing.
     private func pictureBinding(_ target: AdventurePdfReviewController.Retype) -> Binding<Bool> {
         Binding {
             switch (model.current?.kind, target) {
@@ -428,8 +458,104 @@ struct AdventureReviewTypeMenu: View {
             }
         } set: { isOn in
             guard isOn else { return }
-            Task { await model.retypeCurrent(to: target) }
+            if model.current?.kind == .photo, target == .character || target == .map {
+                model.assignmentTarget = target
+            } else {
+                Task { await model.retypeCurrent(to: target) }
+            }
         }
+    }
+}
+
+/// Who gets a Photo that the import did not recognise as a Character or a Map: one of the Characters or Maps the import made
+/// that has no Photo, or a new one, made from the Photo and the text boxes next to it. Confirming makes it, with its
+/// description, like the import does; the Character or Map is checked afterwards in its step of the review.
+struct AdventureReviewOwnerSheet: View {
+    let model: AdventurePdfReviewModel
+    let target: AdventurePdfReviewController.Retype
+
+    @State private var choice: AdventurePdfReviewController.PhotoOwner?
+
+    private var owners: [AdventureReviewItem] {
+        model.owners(for: target)
+    }
+
+    private var isCharacter: Bool { target == .character }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker(selection: selection) {
+                    ForEach(owners) { owner in
+                        Text(owner.name).tag(AdventurePdfReviewController.PhotoOwner.existing(owner.id))
+                    }
+                    Label {
+                        if isCharacter {
+                            Text("New Character", bundle: .module)
+                        } else {
+                            Text("New Map", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: "plus")
+                    }
+                    .tag(AdventurePdfReviewController.PhotoOwner.new)
+                } label: {
+                    if isCharacter {
+                        Text("Character for This Photo", bundle: .module)
+                    } else {
+                        Text("Map for This Photo", bundle: .module)
+                    }
+                }
+                .pickerStyle(.inline)
+                if choice ?? defaultChoice == .new {
+                    Section {
+                    } footer: {
+                        if isCharacter {
+                            Text("The Character is made from the Photo and the text next to it. Check it in the step of the Characters.", bundle: .module)
+                        } else {
+                            Text("The Map is made from the Photo. Check it in the step of the Maps.", bundle: .module)
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .disabled(model.isWorking)
+            .overlay {
+                if model.isWorking {
+                    ProgressView()
+                        .padding()
+                        .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        model.assignmentTarget = nil
+                    } label: {
+                        Text("Cancel", bundle: .module)
+                    }
+                    .disabled(model.isWorking)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task { await model.assignCurrentPhoto(as: target, to: choice ?? defaultChoice) }
+                    } label: {
+                        Text("Confirm", bundle: .module)
+                    }
+                    .disabled(model.isWorking)
+                }
+            }
+        }
+        .interactiveDismissDisabled(model.isWorking)
+    }
+
+    /// The first Character or Map without a Photo; a new one when there is none.
+    private var defaultChoice: AdventurePdfReviewController.PhotoOwner {
+        owners.first.map { .existing($0.id) } ?? .new
+    }
+
+    private var selection: Binding<AdventurePdfReviewController.PhotoOwner> {
+        Binding { choice ?? defaultChoice } set: { choice = $0 }
     }
 }
 

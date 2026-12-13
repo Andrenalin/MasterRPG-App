@@ -47,6 +47,10 @@ final class AdventurePdfReviewModel {
     private(set) var shownPage: Int?
     /// What went wrong with the last change, for an alert.
     var failure: String?
+    /// The type a Photo is to be made (Character or Map) while the user chooses who gets it; `nil` when no choice is open.
+    var assignmentTarget: AdventurePdfReviewController.Retype?
+    /// A Character or Map is being made: the buttons wait.
+    private(set) var isWorking = false
     private(set) var isFinished = false
 
     private let controller: AdventurePdfReviewController
@@ -172,6 +176,33 @@ final class AdventurePdfReviewModel {
         guard let current else { return }
         commit()
         let outcome = await controller.retype(self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId)
+        guard apply(outcome) else { return }
+        await show()
+    }
+
+    /// The Characters or Maps the shown Photo can be given to: the ones of the import that have no Photo.
+    func owners(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
+        AdventurePdfReviewController.owners(for: target, in: items)
+    }
+
+    /// Gives the shown Photo to a Character or Map (an existing one without a Photo, or a new one made from the Photo and the
+    /// text boxes next to it) and shows the result, to be checked in the step of the Characters or Maps. `failure` says why not.
+    func assignCurrentPhoto(as target: AdventurePdfReviewController.Retype, to owner: AdventurePdfReviewController.PhotoOwner) async {
+        guard let current, !isWorking else { return }
+        commit()
+        isWorking = true
+        defer { isWorking = false }
+        let outcome = await controller.assign(
+            self.current ?? current, as: target, to: owner, items: items, adventureId: adventureId, pdfName: name,
+            language: language, templateId: templateId
+        )
+        guard apply(outcome) else { return }
+        assignmentTarget = nil
+        await show()
+    }
+
+    /// Puts what a change gave in place of the shown item. `false` when it failed, which `failure` tells.
+    private func apply(_ outcome: AdventurePdfReviewController.RetypeOutcome) -> Bool {
         switch outcome {
         case .removed:
             items.remove(at: position)
@@ -182,11 +213,19 @@ final class AdventurePdfReviewModel {
                 (items + replacements).filter { $0.kind == kind }
             }
             position = items.firstIndex { item in replacements.contains { $0.id == item.id } } ?? min(position, max(0, items.count - 1))
+        case .assigned(let updated):
+            items.remove(at: position)
+            if let index = items.firstIndex(where: { $0.id == updated.id }) {
+                items[index] = updated
+                position = index
+            } else {
+                position = min(position, max(0, items.count - 1))
+            }
         case .failed(let message):
             failure = message
-            return
+            return false
         }
-        await show()
+        return true
     }
 
     func finish() {

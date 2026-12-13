@@ -7,6 +7,7 @@ import Foundation
 import Testing
 
 @testable import AdventureRPG
+@testable import CharacterRPG
 @testable import GeneratorRPG
 import MapRPG
 import PdfRPG
@@ -40,7 +41,7 @@ struct AdventurePdfReviewTests {
 
     // MARK: - Import and review
 
-    static func tableContent() -> PdfAdventureContent {
+    static func tableContent(pictures: [AdventurePicture] = []) -> PdfAdventureContent {
         let sections = [
             AdventureTextSection(title: "Die Halle", content: "Eine große Halle.", firstPage: 3, lastPage: 3),
             AdventureTextSection(title: "Zufallsbegegnungen", content: "1-10: Wölfe\n\n11-20: Bären", firstPage: 4, lastPage: 4)
@@ -53,6 +54,7 @@ struct AdventurePdfReviewTests {
         return PdfAdventureContent(
             name: "Der Turm",
             text: AdventureText(sections: sections, report: AdventurePdfImportTests.report()),
+            pictures: pictures,
             tables: PdfTableContent(name: "Der Turm", tables: [table])
         )
     }
@@ -248,6 +250,143 @@ struct AdventurePdfReviewTests {
         await model.showPage(7)
         #expect(model.shownPage == 3)
         #expect(loaded == [2, 3])
+    }
+
+    // MARK: - A Photo for a Character or a Map
+
+    private static func photo(_ name: String, section: Int?, bounds: CGRect, page: Int = 3) throws -> AdventurePicture {
+        AdventurePicture(
+            page: page, name: name, caption: nil, sectionIndex: section, use: .adventure, pixelWidth: 64, pixelHeight: 64,
+            data: try AdventurePdfImportTests.jpegData(), bounds: bounds
+        )
+    }
+
+    @Test("A Photo is given to a Character without a portrait: it is the portrait, its link leaves the Adventure, the Character is described")
+    func photoToExistingCharacter() async throws {
+        let root = try await MockRoot.importTestData()
+        let text = AdventureText(
+            sections: [AdventureTextSection(title: "Der Wolf", content: "Ein grauer Wolf lauert.\n\n" + AdventurePdfImportTests.wolfStats, firstPage: 3, lastPage: 3)],
+            report: AdventurePdfImportTests.report()
+        )
+        let content = PdfAdventureContent(
+            name: "Der Turm", text: text, pictures: [try Self.photo("Der Turm – Wolf", section: 0, bounds: CGRect(x: 40, y: 400, width: 200, height: 150))]
+        )
+        let result = await root.importAdventure(content)
+        let photo = try #require(result.items.first { $0.kind == .photo })
+        let wolf = try #require(result.items.first { $0.kind == .character })
+        let photoId = try #require(photo.itemId)
+        let wolfId = try #require(wolf.itemId)
+        let photoLink = try #require(photo.link)
+        #expect(wolf.photoId == nil)
+        let controller = AdventurePdfReviewController(root: root)
+        #expect(AdventurePdfReviewController.owners(for: .character, in: result.items).map(\.id) == [wolf.id])
+        #expect(AdventurePdfReviewController.owners(for: .map, in: result.items).isEmpty)
+
+        let outcome = await controller.assign(
+            photo, as: .character, to: .existing(wolf.id), items: result.items, adventureId: result.adventureId, pdfName: "Der Turm",
+            language: nil, templateId: nil
+        )
+
+        guard case .assigned(let updated) = outcome else {
+            Issue.record("expected the Character to take the Photo, got \(outcome)")
+            return
+        }
+        #expect(updated.id == wolf.id)
+        #expect(updated.photoId == photoId)
+        #expect(updated.areas.contains { $0.rect == CGRect(x: 40, y: 400, width: 200, height: 150) })
+        let character = try #require(root.characterRoot.itemControllable.itemSync(for: wolfId) as? ValueModel)
+        #expect(character.photoId == photoId)
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(!adventure.entries.contains { $0.content.contains(photoLink) })
+        // A Character is given a Photo of a Photo's own kind only.
+        let again = await controller.assign(
+            photo, as: .character, to: .existing(wolf.id), items: result.items.map { $0.id == updated.id ? updated : $0 }, adventureId: result.adventureId,
+            pdfName: "Der Turm", language: nil, templateId: nil
+        )
+        guard case .failed = again else {
+            Issue.record("a Character with a portrait takes no second one, got \(again)")
+            return
+        }
+    }
+
+    @Test("A Photo made a new Character takes the values of the stat block next to it, and the box holds the link")
+    func photoToNewCharacter() async throws {
+        let root = try await MockRoot.importTestData()
+        let photoBounds = CGRect(x: 40, y: 400, width: 200, height: 150)
+        let content = Self.tableContent(pictures: [try Self.photo("Der Turm – Wolf", section: 0, bounds: photoBounds)])
+        let result = await root.importAdventure(content)
+        let photo = try #require(result.items.first { $0.kind == .photo })
+        let photoId = try #require(photo.itemId)
+        // The text box next to the picture holds a stat block the reader did not find.
+        var box = try #require(result.items.first { $0.kind == .entry && $0.name == "Die Halle" })
+        box.areas = [PdfPageArea(page: 3, rect: CGRect(x: 260, y: 420, width: 200, height: 120))]
+        let boxEntryId = try #require(box.entryId)
+        root.editController.update(itemId: result.adventureId, entryId: boxEntryId, name: "Der Wolf", content: AdventurePdfImportTests.wolfStats, forceSave: true)
+        // A far away box is not next to the Photo.
+        let far = AdventureReviewItem(
+            kind: .entry, name: "Fern", page: 3, areas: [PdfPageArea(page: 3, rect: CGRect(x: 40, y: 10, width: 200, height: 40))]
+        )
+        let items = [photo, box, far]
+        #expect(AdventurePdfReviewController.entriesNext(to: photo, in: items).map(\.id) == [box.id])
+        let controller = AdventurePdfReviewController(root: root)
+
+        let outcome = await controller.assign(
+            photo, as: .character, to: .new, items: items, adventureId: result.adventureId, pdfName: "Der Turm", language: nil, templateId: nil
+        )
+
+        guard case .replaced(let made) = outcome, let item = made.first, let characterId = item.itemId else {
+            Issue.record("expected a new Character, got \(outcome)")
+            return
+        }
+        #expect(item.kind == .character)
+        #expect(item.photoId == photoId)
+        #expect(item.name == "Der Wolf")
+        let character = try #require(root.characterRoot.itemControllable.itemSync(for: characterId) as? ValueModel)
+        #expect(character.photoId == photoId)
+        let values = Dictionary(uniqueKeysWithValues: character.entries.map { ($0.name, $0.value) })
+        #expect(values["KÖR"] == "5")
+        #expect(values["EP"] == "78")
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        let link = try #require(item.link)
+        #expect(adventure.entries.first { $0.id == boxEntryId }?.content == link)
+        #expect(!adventure.entries.contains { $0.content.contains(try! #require(photo.link)) })
+    }
+
+    @Test("A Photo made a new Character without a stat block next to it is a Character with its name and portrait; a new Map has the Photo as background")
+    func photoToNewCharacterAndMapWithoutText() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = Self.tableContent(pictures: [
+            try Self.photo("Der Turm – Wächter", section: 0, bounds: CGRect(x: 40, y: 400, width: 200, height: 150)),
+            try Self.photo("Der Turm – Plan", section: 1, bounds: CGRect(x: 40, y: 100, width: 200, height: 150), page: 4)
+        ])
+        let result = await root.importAdventure(content)
+        let guardian = try #require(result.items.first { $0.kind == .photo && $0.name.contains("Wächter") })
+        let plan = try #require(result.items.first { $0.kind == .photo && $0.name.contains("Plan") })
+        let controller = AdventurePdfReviewController(root: root)
+
+        guard case .replaced(let characters) = await controller.assign(
+            guardian, as: .character, to: .new, items: result.items, adventureId: result.adventureId, pdfName: "Der Turm", language: nil, templateId: nil
+        ), let character = characters.first, let characterId = character.itemId else {
+            Issue.record("expected a Character")
+            return
+        }
+        #expect(character.photoId == guardian.itemId)
+        let model = try #require(root.characterRoot.itemControllable.itemSync(for: characterId) as? ValueModel)
+        #expect(model.name == "Der Turm – Wächter")
+        #expect(model.photoId == guardian.itemId)
+
+        guard case .replaced(let maps) = await controller.assign(
+            plan, as: .map, to: .new, items: result.items, adventureId: result.adventureId, pdfName: "Der Turm", language: nil, templateId: nil
+        ), let map = maps.first, let mapId = map.itemId else {
+            Issue.record("expected a Map")
+            return
+        }
+        #expect(map.kind == .map)
+        #expect(map.photoId == plan.itemId)
+        #expect((root.mapRoot.itemControllable.itemSync(for: mapId) as? MapModel)?.photoId == plan.itemId)
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        let mapLink = try #require(map.link)
+        #expect(adventure.entries.contains { $0.content.contains(mapLink) })
     }
 }
 

@@ -104,6 +104,16 @@ extension CharacterRootModel {
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Makes the existing Photo `photoId` the portrait of the Character `characterId` (a Photo the review of an Adventure
+    /// from PDF gives to a Character).
+    @MainActor
+    public func setPortrait(_ photoId: UUID, ofCharacter characterId: UUID) {
+        guard let model = itemController.copy(of: characterId) else { return }
+        model.photoId = photoId
+        if !model.photos.contains(photoId) { model.photos.append(photoId) }
+        itemController.replace(model: model, isInsert: false, forceSave: true)
+    }
+
     /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
     /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Stays as it was read when there is no template, it
     /// is gone, or it has no entries.

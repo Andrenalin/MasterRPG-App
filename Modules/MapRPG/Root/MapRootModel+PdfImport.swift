@@ -134,6 +134,16 @@ extension MapRootModel {
         return model.id
     }
 
+    /// Makes the existing Photo `photoId` the background of the Map `mapId`, which takes the size of the photo (a Photo the
+    /// review of an Adventure from PDF gives to a Map that has none).
+    @MainActor
+    public func setBackground(_ photoId: UUID, ofMap mapId: UUID) async {
+        guard let model = itemController.copy(of: mapId) else { return }
+        await editController.resetImageSize(photoId: photoId, updateModel: model)
+        if model.photoId == nil { model.photoId = photoId }
+        itemController.replace(model: model, isInsert: false, forceSave: true)
+    }
+
     /// The Map of one level: its picture is saved as a Photo (a picture that cannot be written leaves no Map), and the map
     /// takes the size of the photo. Gives the ids of the room entries too, in the order of `map.rooms`, and the Photo.
     @MainActor
