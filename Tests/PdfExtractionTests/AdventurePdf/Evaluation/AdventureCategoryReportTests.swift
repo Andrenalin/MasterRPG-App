@@ -54,6 +54,15 @@ struct AdventureCategoryReportTests {
                 }
             }
         }
+        print("REPORT-RUNNING \(testCase.name) | \(text.report.removedRunningLines)")
+        // CATEGORY_PAGE=<page>: the blocks of the text on that page, in order (what the reader made of it).
+        if let number = ProcessInfo.processInfo.environment["CATEGORY_PAGE"].flatMap({ Int($0) }) {
+            for section in text.sections {
+                for region in section.regions where region.page == number {
+                    print("PAGE \(testCase.name) | \(region.isTitle ? "#" : "-") \(Int(region.bounds.minX)),\(Int(region.bounds.minY)) \(Int(region.bounds.width))x\(Int(region.bounds.height)) '\(region.text)'")
+                }
+            }
+        }
         let tables = isDump ? PdfExtractedTables() : try await TablePdfImport.readAll(document, pageNumbers: Set(1...max(1, pageCount)), adventureText: text)
 
         // Share of the letters of the text by what the labelling says.

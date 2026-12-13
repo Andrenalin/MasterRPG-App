@@ -38,6 +38,8 @@ enum AdventurePictureLabels {
         var labels: [(index: Int, picture: CGRect)] = []
         for picture in pictures {
             let onIt = layout.lines.indices.filter { !taken.contains($0) && isOn(layout.lines[$0], picture) }
+            // A picture with a title on it is the title set as a picture (the cover's lettering): all its lines are text.
+            guard !onIt.contains(where: { isTitle(layout.lines[$0], bodyHeight: body) }) else { continue }
             guard !onIt.isEmpty, isSparse(onIt.map { layout.lines[$0] }, on: picture, bodyHeight: body) else { continue }
             for index in onIt {
                 taken.insert(index)
@@ -52,6 +54,18 @@ enum AdventurePictureLabels {
         }
         return result
     }
+
+    /// A line in the type of a heading (bold, at least `titleHeightFactor` times the body height) of two words or more that names no
+    /// level is a title set as a picture ("DER VERLASSENE MAGIERTURM" over the cover), not a label of it. A level name ("ERDGESCHOSS")
+    /// on a map is one.
+    static func isTitle(_ line: AdventureLayoutLine, bodyHeight: CGFloat) -> Bool {
+        guard line.isBold, bodyHeight > 0, line.bounds.height >= bodyHeight * titleHeightFactor,
+              line.text.split(separator: " ").count >= minimumTitleWords else { return false }
+        return AdventureLevelName.label(from: line.text) == nil
+    }
+
+    static let titleHeightFactor: CGFloat = 1.5
+    static let minimumTitleWords = 2
 
     /// A picture smaller than this share of the page is an icon or an ornament: what stands on it is text.
     static let minimumPictureShare: CGFloat = 0.015

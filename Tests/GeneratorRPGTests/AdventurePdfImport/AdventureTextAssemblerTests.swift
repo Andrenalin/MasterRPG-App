@@ -154,6 +154,32 @@ struct AdventureTextAssemblerTests {
         #expect(!text.report.issues.contains(.lostText))
     }
 
+    @Test("A title set as a picture is no label of it; a level name and a one-word logo on a picture are")
+    func titlePictureIsNoLabel() {
+        let body = lines(["Die SC werden angeheuert, einen Turm zu durchsuchen.", "Wichtig dabei ist der Zauber Öffnen."], x: 50, top: 400, width: 300)
+        let banner = CGRect(x: 138, y: 721, width: 405, height: 55)
+        let logo = CGRect(x: 50, y: 700, width: 100, height: 100)
+        let map = CGRect(x: 220, y: 450, width: 324, height: 250)
+        let title = AdventureLayoutLine(text: "DER VERLASSENE MAGIERTURM", bounds: CGRect(x: 138, y: 729, width: 389, height: 36), fontSize: 36, isBold: true, isItalic: false)
+        let word = AdventureLayoutLine(text: "DUNGEON", bounds: CGRect(x: 58, y: 763, width: 68, height: 19), fontSize: 19, isBold: true, isItalic: false)
+        let level = AdventureLayoutLine(text: "ERDGESCHOSS", bounds: CGRect(x: 222, y: 664, width: 98, height: 20), fontSize: 20, isBold: true, isItalic: false)
+        var layout = page(1, lines: body + [title, word, level])
+        layout.images = [banner, logo, map]
+
+        let separated = AdventurePictureLabels.separated(layout)
+
+        #expect(separated.labels.map(\.text).sorted() == ["DUNGEON", "ERDGESCHOSS"])
+        #expect(separated.lines.map(\.text).contains("DER VERLASSENE MAGIERTURM"))
+
+        // The other short lines of a picture that holds a title are text too: they are the cover's lettering.
+        let cover = CGRect(x: 234, y: 631, width: 323, height: 175)
+        let lettering = [("EIN 4-SEITEN-DUNGEON", 787.0, 12.0), ("DER TURM DES", 741.0, 33.0), ("STURMRUFERS", 700.0, 40.0), ("EIN DS ABENTEUER VON AGONIRA FÜR DIE STUFEN 1-4", 636.0, 20.0)]
+            .map { AdventureLayoutLine(text: $0.0, bounds: CGRect(x: 240, y: $0.1, width: 300, height: $0.2), fontSize: $0.2, isBold: true, isItalic: false) }
+        var front = page(1, lines: body + lettering)
+        front.images = [cover]
+        #expect(AdventurePictureLabels.separated(front).labels.isEmpty)
+    }
+
     @Test("Small value lines that cover much of a picture are a stat block; large lettering that covers as much is labels")
     func statBlockPictureIsNoLabels() {
         let picture = CGRect(x: 380, y: 300, width: 160, height: 200)

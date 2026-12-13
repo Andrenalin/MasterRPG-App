@@ -259,9 +259,9 @@ enum AdventureImageText {
                     titleCount += 1
                 } else if isText(line, pageSize: layout.size, knownLetters: knownLetters, pictures: pictures) {
                     let raw = isOn(line, pictures: pictures) ? trimmedOrnaments(line.text) : line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let text = AdventureStatBlockLabelMender.mended(
+                    let text = withStatFigures(AdventureStatBlockLabelMender.mended(
                         mended(rejoined(raw, knownWords: known), vocabulary: vocabulary), knownWords: known
-                    )
+                    ))
                     fragments.append(PdfLayerWord(text: text, rect: line.bounds, fontSize: bodyFontSize, isBold: false, isItalic: false))
                     textLineCount += 1
                 }
@@ -483,6 +483,70 @@ enum AdventureImageText {
         )
     }
 
+    // MARK: - Stat values read again
+
+    /// A number that Vision is unsure of is read again when it is at least this sure ("15" of a stat block icon: 0.3 on the page,
+    /// 1.0 in a crop of its own).
+    static let minimumRereadDigitConfidence: Float = 0.2
+    /// Pixels per point a number is read again at, the first that gives a sure number wins.
+    static let valueScales: [CGFloat] = [3, 2.5, 3.5, 6]
+    /// A crop for the value of a label reaches this far to the right.
+    static let valueReach: CGFloat = 40
+    /// A value needs at least this much room beside its label to be looked for.
+    static let minimumValueRoom: CGFloat = 6
+    /// The margin of a crop around a number, to the sides and up and down.
+    static let valueMarginX: CGFloat = 20
+    static let valueMarginY: CGFloat = 10
+    /// The parts of the label's line that a crop for its value holds, from its right end back: Vision reads a lone value in the
+    /// crop of one size and not in another, so each is tried.
+    static let labelContexts: [CGFloat] = [26, 60]
+
+    /// Whether the last word of `text` is a label of a stat block with a colon and no value after it ("ST: 2 BE:", "AU:").
+    static func endsWithDanglingLabel(_ text: String) -> Bool {
+        guard let last = text.split(separator: " ").last, last.hasSuffix(":") else { return false }
+        return AdventureStatBlockRules.label(of: last) != nil
+    }
+
+    /// The value `text` reads as: a number, or a letter that old-style figures make of one ("o" for 0, "l" for 1; the type of a stat
+    /// block has no lining figures). `nil` for anything else.
+    static func statValue(from text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard !trimmed.isEmpty else { return nil }
+        switch trimmed {
+        case "o", "O", "0": return "0"
+        case "l", "I", "|", "ı", "1": return "1"
+        default: break
+        }
+        let digits = trimmed.replacingOccurrences(of: ",", with: ".")
+        let parts = digits.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count), parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }),
+              digits.count <= 5 else { return nil }
+        return digits
+    }
+
+    /// `text` with the value after a stat label written as a number when Vision read it as the letter old-style figures make of one
+    /// ("BE: o" for "BE: 0", "GH: l" for "GH: 1"). Only the word right after a label with a colon is changed.
+    static func withStatFigures(_ text: String) -> String {
+        var words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        for index in words.indices.dropFirst() where words[index].count == 1 {
+            guard words[index - 1].hasSuffix(":"), AdventureStatBlockRules.label(of: Substring(words[index - 1])) != nil,
+                  let value = statValue(from: words[index]) else { continue }
+            words[index] = value
+        }
+        return words.joined(separator: " ")
+    }
+
+    /// The crop beside `label` (to the right, as far as `valueReach` or the next line on its height), `nil` with no room.
+    static func valueArea(after label: CGRect, others: [CGRect], page: CGRect) -> CGRect? {
+        var right = label.maxX + valueReach
+        for other in others where other.minX >= label.maxX - 1 && other.maxY > label.minY && other.minY < label.maxY {
+            right = min(right, other.minX)
+        }
+        right = min(right, page.maxX)
+        guard right - label.maxX >= minimumValueRoom else { return nil }
+        return CGRect(x: label.maxX - 1, y: label.minY - 3, width: right - label.maxX + 1, height: label.height + 6)
+    }
+
     /// Two readings of one line: each covers most of the other.
     private static func isSameLine(_ first: CGRect, _ second: CGRect) -> Bool {
         let shared = first.intersection(second)
@@ -579,6 +643,72 @@ extension AdventureImageText {
         )
     }
 
+    /// `recognized` with the values of the stat blocks of the pictures that Vision lost: a label with no value after it gets the
+    /// value read from a crop that holds the label and the room beside it (Vision reads a lone "o" or digit only with something
+    /// beside it), and a number Vision is unsure of is read again in a crop with room around it, at two scales.
+    static func rereadStatValues(_ recognized: [Recognized], page: PDFPage, layout: AdventurePageLayout) async throws -> [Recognized] {
+        let pictureRegions = regions(of: layout)
+        guard !pictureRegions.isEmpty else { return recognized }
+        let bounds = page.bounds(for: .mediaBox)
+        var updated = recognized
+        var added: [Recognized] = []
+        for (index, line) in recognized.enumerated() where isOn(line, pictures: pictureRegions) {
+            try Task.checkCancellation()
+            if endsWithDanglingLabel(line.text) {
+                let others = recognized.filter { $0 != line }.map(\.bounds)
+                guard let room = valueArea(after: line.bounds, others: others, page: bounds) else { continue }
+                // The crop starts before the room, so the label is in it.
+                for context in labelContexts {
+                    let start = max(line.bounds.minX, line.bounds.maxX - context)
+                    let area = CGRect(x: start, y: room.minY, width: room.maxX - start, height: room.height)
+                    if let value = try await readValue(afterLabelIn: area, row: line.bounds, page: page) {
+                        added.append(Recognized(text: value.text, bounds: value.bounds, confidence: 1))
+                        break
+                    }
+                }
+            } else if line.confidence < minimumDigitConfidence, line.confidence >= minimumRereadDigitConfidence,
+                      statValue(from: line.text) != nil {
+                let area = line.bounds.insetBy(dx: -valueMarginX, dy: -valueMarginY).intersection(bounds)
+                if let value = try await readNumber(in: area, near: line.bounds, page: page) {
+                    updated[index] = Recognized(text: value, bounds: line.bounds, confidence: 1)
+                }
+            }
+        }
+        return updated + added
+    }
+
+    /// The value after the label in the crop `area`: the crop is read at `valueScales`, and the first line on the row of the label
+    /// whose last word is a value (`statValue(from:)`) and that has a word before it that is a label gives it.
+    private static func readValue(afterLabelIn area: CGRect, row: CGRect, page: PDFPage) async throws -> (text: String, bounds: CGRect)? {
+        for scale in valueScales {
+            let side = min(max(area.width, area.height) * scale, maximumRegionSide)
+            guard let picture = PdfPageImage.render(page, longSide: side, region: area) else { continue }
+            let lines = try await PdfTextRecognizer.lines(in: picture, quality: .accurate, correctsLanguage: false).map { placed($0, in: area) }
+            for line in lines where line.confidence >= minimumDigitConfidence && line.bounds.midY >= row.minY && line.bounds.midY <= row.maxY {
+                let words = line.text.split(separator: " ")
+                guard words.count >= 2, let last = words.last, endsWithDanglingLabel(words.dropLast().joined(separator: " ")),
+                      let value = statValue(from: String(last)) else { continue }
+                // The value stands where the last word of the line is: right of the label.
+                let width = max(4, line.bounds.width * CGFloat(last.count) / CGFloat(max(1, line.text.count)))
+                return (value, CGRect(x: line.bounds.maxX - width, y: line.bounds.minY, width: width, height: line.bounds.height))
+            }
+        }
+        return nil
+    }
+
+    /// The number a crop of its own gives where Vision was unsure: the line of the crop that is a value and lies nearest to `line`.
+    private static func readNumber(in area: CGRect, near line: CGRect, page: PDFPage) async throws -> String? {
+        for scale in valueScales {
+            let side = min(max(area.width, area.height) * scale, maximumRegionSide)
+            guard let picture = PdfPageImage.render(page, longSide: side, region: area) else { continue }
+            let lines = try await PdfTextRecognizer.lines(in: picture, quality: .accurate, correctsLanguage: false).map { placed($0, in: area) }
+            let values = lines.filter { $0.confidence >= minimumDigitConfidence && statValue(from: $0.text) != nil }
+            let nearest = values.min { abs($0.bounds.midX - line.midX) + abs($0.bounds.midY - line.midY) < abs($1.bounds.midX - line.midX) + abs($1.bounds.midY - line.midY) }
+            if let nearest, abs(nearest.bounds.midX - line.midX) <= line.width + 4, let value = statValue(from: nearest.text) { return value }
+        }
+        return nil
+    }
+
     /// Longest side of the picture Vision reads, in pixels.
     static let recognitionSide: CGFloat = 1800
 
@@ -602,6 +732,7 @@ extension AdventureImageText {
             recognized = replaced(recognized, in: area, with: lines, knownWords: known)
         }
         recognized = try await rereadDisplayLines(recognized, page: page, layout: layout, knownWords: known)
+        recognized = try await rereadStatValues(recognized, page: page, layout: layout)
         return result(number: layout.number, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
     }
 }

@@ -294,6 +294,49 @@ struct AdventureImageTextTests {
         #expect(AdventureImageText.joinedRow(of: [], matching: row) == nil)
     }
 
+    @Test("A stat label without a value is found, and a value is a number or the letter old-style figures make of one")
+    func statValues() {
+        #expect(AdventureImageText.endsWithDanglingLabel("ST: 2 BE:"))
+        #expect(AdventureImageText.endsWithDanglingLabel("AU:"))
+        #expect(!AdventureImageText.endsWithDanglingLabel("AU: 0"))
+        #expect(!AdventureImageText.endsWithDanglingLabel("Anfällig:"))
+        #expect(!AdventureImageText.endsWithDanglingLabel("Er sagt:"))
+
+        #expect(AdventureImageText.statValue(from: "o") == "0")
+        #expect(AdventureImageText.statValue(from: "O") == "0")
+        #expect(AdventureImageText.statValue(from: "l") == "1")
+        #expect(AdventureImageText.statValue(from: " 15 ") == "15")
+        #expect(AdventureImageText.statValue(from: "3,5") == "3.5")
+        #expect(AdventureImageText.statValue(from: "53") == "53")
+        #expect(AdventureImageText.statValue(from: "kl") == nil)
+        #expect(AdventureImageText.statValue(from: "GE:") == nil)
+        #expect(AdventureImageText.statValue(from: "1.2.3") == nil)
+        #expect(AdventureImageText.statValue(from: "") == nil)
+
+        let page = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let label = CGRect(x: 343, y: 748, width: 102, height: 9)
+        // Room to the right, up to the next line of the row; none when the next line is right there.
+        let free = AdventureImageText.valueArea(after: label, others: [], page: page)
+        #expect(free?.minX == 444)
+        #expect(free.map { abs($0.maxX - 485) < 0.001 } == true)
+        let limited = AdventureImageText.valueArea(after: label, others: [CGRect(x: 460, y: 748, width: 39, height: 8)], page: page)
+        #expect(limited?.maxX == 460)
+        #expect(AdventureImageText.valueArea(after: label, others: [CGRect(x: 448, y: 748, width: 39, height: 8)], page: page) == nil)
+        // A line above or below does not limit it.
+        #expect(AdventureImageText.valueArea(after: label, others: [CGRect(x: 448, y: 700, width: 39, height: 8)], page: page)?.maxX == 485)
+    }
+
+    @Test("The value after a stat label that Vision read as a letter is written as the number")
+    func statFigures() {
+        #expect(AdventureImageText.withStatFigures("ST: 2 BE: o VE: 2") == "ST: 2 BE: 0 VE: 2")
+        #expect(AdventureImageText.withStatFigures("AU: O") == "AU: 0")
+        #expect(AdventureImageText.withStatFigures("GH: l GK: kl EP: 53") == "GH: 1 GK: kl EP: 53")
+        // A letter that is a word of a sentence stays, and so does one after something that is no label.
+        #expect(AdventureImageText.withStatFigures("Er sagt: o weh") == "Er sagt: o weh")
+        #expect(AdventureImageText.withStatFigures("ein o und ein l") == "ein o und ein l")
+        #expect(AdventureImageText.withStatFigures("BE: oo") == "BE: oo")
+    }
+
     @Test("A label of a stat block that Vision misread is written as the label, a word of the book and a short word without colon stay")
     func mendedStatBlockLabels() {
         let known: Set<String> = ["bewachung"]

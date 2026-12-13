@@ -3295,7 +3295,8 @@
       "product-type": "bundle.unit-test",
       "dependencies": [
         "RPGResourcesDebug",
-        "MasterRPG",
+        { "target": "MasterRPG", "platforms": [ "ios", "xros" ] },
+        { "target": "MasterMac", "platforms": [ "macos" ] },
       ],
       "build-phases": [
         "compile-sources",

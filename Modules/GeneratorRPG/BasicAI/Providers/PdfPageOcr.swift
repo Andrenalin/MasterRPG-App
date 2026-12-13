@@ -61,19 +61,21 @@ public enum PdfTextRecognizer {
         case fast
     }
 
-    public static func lines(in image: CGImage, quality: Quality = .accurate) async throws -> [PdfRecognizedLine] {
-        lines(of: try await request(quality: quality).perform(on: image, orientation: nil))
+    /// - Parameter correctsLanguage: `false` reads the characters as they are, with no help of a language model: a lone number
+    ///   ("15" in a stat block icon) is dropped or turned into a word by the correction.
+    public static func lines(in image: CGImage, quality: Quality = .accurate, correctsLanguage: Bool = true) async throws -> [PdfRecognizedLine] {
+        lines(of: try await request(quality: quality, correctsLanguage: correctsLanguage).perform(on: image, orientation: nil))
     }
 
     public static func lines(inImageAt url: URL, quality: Quality = .accurate) async throws -> [PdfRecognizedLine] {
         lines(of: try await request(quality: quality).perform(on: url, orientation: nil))
     }
 
-    private static func request(quality: Quality) -> RecognizeTextRequest {
+    private static func request(quality: Quality, correctsLanguage: Bool = true) -> RecognizeTextRequest {
         var request = RecognizeTextRequest()
         request.recognitionLevel = quality == .accurate ? .accurate : .fast
-        request.automaticallyDetectsLanguage = true
-        request.usesLanguageCorrection = true
+        request.automaticallyDetectsLanguage = correctsLanguage
+        request.usesLanguageCorrection = correctsLanguage
         return request
     }
 
