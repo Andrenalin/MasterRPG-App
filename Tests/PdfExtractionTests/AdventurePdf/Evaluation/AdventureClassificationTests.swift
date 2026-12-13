@@ -15,9 +15,7 @@ struct AdventureClassificationTests {
     /// The text and its labels, for a PDF of an export. Reading takes a while (Vision), so it is the
     /// same text for every test of one case.
     static func classified(named name: String, pdfIndex: Int = 0) async throws -> (text: AdventureText, result: AdventureClassification) {
-        let fixture = try AdventureGmzFixture.load(named: name)
-        let document = try fixture.document(at: pdfIndex)
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: name, pdfIndex: pdfIndex)
         return (text, text.classified())
     }
 

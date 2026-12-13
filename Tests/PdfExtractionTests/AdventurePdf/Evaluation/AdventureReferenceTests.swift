@@ -89,7 +89,7 @@ struct AdventureReferenceTests {
     func reference(_ testCase: Case) async throws {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
         let document = try fixture.document(at: testCase.pdfIndex)
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
         let result = AdventureReferenceCheck.check(fixture.entries, against: text)
 
         print("REFERENCE \(testCase.name): recall \(result.recall), start \(result.startRecall), \(result.summary)")
@@ -103,7 +103,7 @@ struct AdventureReferenceTests {
     func coverage(_ testCase: Case) async throws {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
         let document = try fixture.document(at: testCase.pdfIndex)
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
         let coverage = AdventureReferenceCheck.coverage(of: fixture.entries, in: text)
 
         for entry in coverage {
@@ -124,7 +124,7 @@ struct AdventureReferenceTests {
     func longBooks(name: String, minimumSections: Int) async throws {
         let fixture = try AdventureGmzFixture.load(named: name)
         let document = try fixture.document(at: 0)
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: name)
 
         print("REFERENCE \(name): \(text.sections.count) sections, \(text.report.issues), \(document.pageCount) pages")
         #expect(text.report.isUsable, "\(text.report.blockingIssues)")

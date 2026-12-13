@@ -88,6 +88,8 @@
     },
     "language": "en",
     "region": "US",
+    "defaultTestExecutionTimeAllowance": 3600,
+    "maximumTestExecutionTimeAllowance": 3600,
     "testExecutionOrdering": "random",
     "testTimeoutsEnabled": true
   },

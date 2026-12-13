@@ -251,10 +251,15 @@ extension AdventureRootModel {
         return text.isEmpty ? line : text + "\n\n" + line
     }
 
+    /// A title of this many parts or more ("Ein 4-Seiten-Dungeon – Der Turm des Sturmrufers – Ein DS-Abenteuer von …") on the
+    /// first page is the banner of the cover, the lines of its lettering put together, no name of a section.
+    static let minimumCoverBannerParts = 3
+
     /// The section's title. A section without one (its title is a picture, or the text comes
-    /// before the first title) is named after its page.
-    static func entryName(of section: AdventureTextSection) -> String {
-        let title = AdventureTitleCase.normalized(section.title)
+    /// before the first title) or whose title is the banner of the cover (`firstPage` is the page of the cover) is named after its page.
+    static func entryName(of section: AdventureTextSection, coverPage: Int? = nil) -> String {
+        var title = AdventureTitleCase.normalized(section.title)
+        if section.firstPage == coverPage, title.components(separatedBy: " – ").count >= minimumCoverBannerParts { title = "" }
         return title.isEmpty ? String(localized: "Page \(section.firstPage)", bundle: .module) : title
     }
 }

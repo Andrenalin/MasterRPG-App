@@ -162,8 +162,7 @@ struct PdfPageTruthTests {
     @Test("The text is the page truth, word for word and in order", arguments: cases)
     func matchesTruth(_ testCase: Case) async throws {
         guard let truth = try PdfPageTruth.load(named: testCase.name) else { return }
-        let document = try AdventureGmzFixture.load(named: testCase.name).document(at: truth.document)
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: truth.document)
         let score = PdfTruthScorer.score(text, against: truth)
         print("TRUTH \(testCase.name): \(score.summary)")
         for run in score.missing { print("TRUTH MISSING \(testCase.name) p\(run.page): \(run.text)") }
@@ -175,6 +174,16 @@ struct PdfPageTruthTests {
         print("TRUTH \(testCase.name) is perfect: \(score.isPerfect)")
         #expect(score.recall >= testCase.minimumScore, "\(score.summary)")
         #expect(score.precision >= testCase.minimumScore, "\(score.summary)")
+
+        // The scores of the last accepted run: lower fails, higher is told.
+        let baseline = PdfScoreBaseline.load()
+        if let problem = baseline.regression(of: testCase.name, recall: score.recall, precision: score.precision) {
+            Issue.record("\(testCase.name): \(problem)")
+        }
+        if baseline.improvement(of: testCase.name, recall: score.recall, precision: score.precision) {
+            print("BASELINE \(testCase.name) improved: recall \(PdfScoreBaseline.percent(score.recall)), precision \(PdfScoreBaseline.percent(score.precision))")
+        }
+        PdfScoreBaseline.record(fixture: testCase.name, recall: score.recall, precision: score.precision)
     }
 }
 

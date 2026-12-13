@@ -259,7 +259,9 @@ enum AdventureImageText {
                     titleCount += 1
                 } else if isText(line, pageSize: layout.size, knownLetters: knownLetters, pictures: pictures) {
                     let raw = isOn(line, pictures: pictures) ? trimmedOrnaments(line.text) : line.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let text = mended(rejoined(raw, knownWords: known), vocabulary: vocabulary)
+                    let text = AdventureStatBlockLabelMender.mended(
+                        mended(rejoined(raw, knownWords: known), vocabulary: vocabulary), knownWords: known
+                    )
                     fragments.append(PdfLayerWord(text: text, rect: line.bounds, fontSize: bodyFontSize, isBold: false, isItalic: false))
                     textLineCount += 1
                 }
@@ -370,6 +372,115 @@ enum AdventureImageText {
             }
         }
         return result
+    }
+
+    // MARK: - Display lines read again
+
+    /// A line this much higher than the body text is display type (a heading) and is read again on its own.
+    static let displayHeightFactor: CGFloat = 1.15
+    /// A page has at most this many lines read again (a page of outlined stat blocks has many tall lines).
+    static let maximumRereadLines = 12
+    /// The crop of a line reaches this far past each of its edges: up and down by a share of its height…
+    static let rereadVerticalPadding: CGFloat = 0.5
+    /// …and to the right at least this many points or this share of its width, since Vision cuts a display line short at the end
+    /// ("GÄSTEQUARTIERE" read "GASTEC"): the crop is clamped to the next column.
+    static let rereadMinimumExtension: CGFloat = 40
+    static let rereadExtensionShare: CGFloat = 0.6
+
+    /// The crop (page coordinates) to read `line` again in, `nil` when it is the same as the line. `obstacles` are the boxes of what is
+    /// beside it (the lines of the text layer, the pictures): the crop stops before one that stands to its right on the same height.
+    static func rereadArea(for line: CGRect, page: CGRect, obstacles: [CGRect]) -> CGRect {
+        let padding = max(2, line.height * rereadVerticalPadding)
+        var right = line.maxX + max(rereadMinimumExtension, line.width * rereadExtensionShare)
+        for obstacle in obstacles where obstacle.minX >= line.maxX - 1 && obstacle.maxY > line.minY && obstacle.minY < line.maxY {
+            right = min(right, obstacle.minX - 2)
+        }
+        right = max(min(right, page.maxX), line.maxX)
+        let area = CGRect(x: line.minX - 4, y: line.minY - padding, width: right - line.minX + 4, height: line.height + 2 * padding)
+        return area.intersection(page)
+    }
+
+    /// The reading of `line` to keep: `second` (the crop alone, at a larger scale) when it covers the line, is sure enough, not much
+    /// shorter, and has at least as many words of the text layer (`knownWords`) as the first. Vision reads a large line better
+    /// on the whole page now and then ("ERSTE ETAGE", in the crop "ERSTE ETABE"), so the page's reading stays where it has more
+    /// known words. The line keeps its place and height (the crop's box is tight around the letters, lower than a title is
+    /// measured) and reaches as far right as the crop's reading does.
+    static func betterReading(of line: Recognized, from second: Recognized, knownWords: Set<String>) -> Recognized {
+        let shared = line.bounds.intersection(second.bounds)
+        guard second.confidence >= minimumConfidence, !shared.isNull, shared.width * shared.height >= line.bounds.width * line.bounds.height * 0.5 else {
+            return line
+        }
+        let first = foldedLetters(line.text).count
+        let again = foldedLetters(second.text).count
+        guard Double(again) >= Double(first) * 0.8 else { return line }
+        let firstKnown = knownCount(line.text, knownWords)
+        let secondKnown = knownCount(second.text, knownWords)
+        // Better is: more known words, or more letters (the end the page's reading cut off), or the same letters with a diacritic
+        // the page's reading lost ("MAGIERGEMACHER", "MAGIERGEMÄCHER"). Anything else is a different slip, and the page's reading stays
+        // ("HINTERGRUND", in the crop "MINTERGRUND").
+        let isBetter: Bool
+        if secondKnown != firstKnown {
+            isBetter = secondKnown > firstKnown
+        } else if again != first {
+            isBetter = again > first
+        } else {
+            isBetter = diacriticCount(second.text) > diacriticCount(line.text)
+        }
+        guard isBetter else { return line }
+        var bounds = line.bounds
+        bounds.size.width = max(bounds.width, second.bounds.maxX - bounds.minX)
+        return Recognized(text: second.text, bounds: bounds, confidence: min(line.confidence, second.confidence))
+    }
+
+    /// How many letters of `text` carry a diacritic (ä, é; ß has none: it has no base letter to lose).
+    private static func diacriticCount(_ text: String) -> Int {
+        text.decomposedStringWithCanonicalMapping.unicodeScalars.filter { (0x300...0x36F).contains($0.value) }.count
+    }
+
+    /// `recognized` with the display lines (the headings that the text layer lacks) read again each in its own crop. A page read as a
+    /// whole at about two pixels a point cuts a line of heavy display type short or misreads a letter; the same line alone at 4.3
+    /// pixels a point is read right.
+    static func rereadDisplayLines(
+        _ recognized: [Recognized], page: PDFPage, layout: AdventurePageLayout, knownWords: Set<String>
+    ) async throws -> [Recognized] {
+        let bounds = page.bounds(for: .mediaBox)
+        let first = result(number: layout.number, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
+        guard let body = bodyHeight(of: [first]), body > 0 else { return recognized }
+        let pictureRegions = regions(of: layout)
+        let candidates = first.uncovered.filter { line in
+            line.bounds.height >= body * displayHeightFactor
+                && foldedLetters(line.text).count >= minimumLetters
+                && !isOn(line, pictures: pictureRegions)
+        }.prefix(maximumRereadLines)
+        guard !candidates.isEmpty else { return recognized }
+        var updated = recognized
+        for line in candidates {
+            try Task.checkCancellation()
+            let others = layout.lines.map(\.bounds) + pictureRegions
+            let area = rereadArea(for: line.bounds, page: bounds, obstacles: others)
+            let side = min(max(area.width, area.height) * regionPixelsPerPoint, maximumRegionSide)
+            guard area.width > 0, area.height > 0, let picture = PdfPageImage.render(page, longSide: side, region: area) else { continue }
+            let lines = try await PdfTextRecognizer.lines(in: picture, quality: .accurate).map { placed($0, in: area) }
+            // The crop may show a sliver of the lines above and below, and Vision may split a display line in two: the readings on
+            // the row of the line are put together from left to right.
+            guard let again = joinedRow(of: lines, matching: line.bounds), let index = updated.firstIndex(of: line) else { continue }
+            updated[index] = betterReading(of: line, from: again, knownWords: knownWords)
+        }
+        return updated
+    }
+
+    /// The lines of `lines` whose middle lies on the height of `row` (and not left of it), as one line from left to right; `nil` when
+    /// there is none.
+    static func joinedRow(of lines: [Recognized], matching row: CGRect) -> Recognized? {
+        let onRow = lines
+            .filter { $0.bounds.midY >= row.minY && $0.bounds.midY <= row.maxY && $0.bounds.maxX > row.minX }
+            .sorted { $0.bounds.minX < $1.bounds.minX }
+        guard let first = onRow.first else { return nil }
+        return Recognized(
+            text: onRow.map { $0.text.trimmingCharacters(in: .whitespaces) }.joined(separator: " "),
+            bounds: onRow.dropFirst().reduce(first.bounds) { $0.union($1.bounds) },
+            confidence: onRow.map(\.confidence).min() ?? first.confidence
+        )
     }
 
     /// Two readings of one line: each covers most of the other.
@@ -490,6 +601,7 @@ extension AdventureImageText {
             let lines = try await PdfTextRecognizer.lines(in: picture, quality: .accurate).map { placed($0, in: area) }
             recognized = replaced(recognized, in: area, with: lines, knownWords: known)
         }
+        recognized = try await rereadDisplayLines(recognized, page: page, layout: layout, knownWords: known)
         return result(number: layout.number, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
     }
 }

@@ -35,7 +35,7 @@ struct AdventureCategoryReportTests {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
         let document = try fixture.document(at: testCase.pdfIndex)
         let pageCount = document.pageCount
-        let text = try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: true)
+        let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
         let classification = text.classified()
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification)
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification)

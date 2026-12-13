@@ -94,16 +94,17 @@ extension AdventureRootModel {
             }
         }
 
+        let coverPage = text.sections.map(\.firstPage).min()
         for (index, section) in text.sections.enumerated() {
             var storyLinks = pictureLinks[index] ?? []
             if !levelOfSection.keys.contains(index) {
                 let paragraphs = classification.paragraphs(ofSection: index, in: text)
                 let kept = paragraphs.filter { !removedSegments.contains($0.segmentIndex) }
                 if kept.count == paragraphs.count {
-                    append(Draft(name: entryName(of: section), text: section.content, links: storyLinks, sectionIndex: index))
+                    append(Draft(name: entryName(of: section, coverPage: coverPage), text: section.content, links: storyLinks, sectionIndex: index))
                     storyLinks = []
                 } else if !kept.isEmpty {
-                    append(Draft(name: entryName(of: section), text: kept.map(\.text).joined(separator: "\n\n"), links: storyLinks, sectionIndex: index))
+                    append(Draft(name: entryName(of: section, coverPage: coverPage), text: kept.map(\.text).joined(separator: "\n\n"), links: storyLinks, sectionIndex: index))
                     storyLinks = []
                 }
             }

@@ -145,6 +145,20 @@ struct AdventurePdfImportTests {
         #expect(model.phase == .idle)
     }
 
+    @Test("The banner of the cover, the lines of its lettering put together, names no entry; a title of two parts or of another page does")
+    func coverBannerIsNoName() {
+        let banner = Self.section("EIN 4-SEITER DUNGEON – DER TURM DES – EIN DS-ABENTEUER VON AGONIRA", "Der Turm ist dazu gedacht.")
+        let pageName = AdventureRootModel.entryName(of: Self.section("", "Text"))
+        #expect(AdventureRootModel.entryName(of: banner, coverPage: 1) == pageName)
+        // Not on the cover page, or no coverPage known: the title is the name.
+        let later = Self.section("A – B – C", "Text", page: 3)
+        #expect(AdventureRootModel.entryName(of: later, coverPage: 1) == AdventureTitleCase.normalized("A – B – C"))
+        #expect(AdventureRootModel.entryName(of: banner) != pageName)
+        // A title of two parts on the cover is a name ("Der Turm – Eingang").
+        let two = Self.section("Der Turm – Eingang", "Text")
+        #expect(AdventureRootModel.entryName(of: two, coverPage: 1) == AdventureTitleCase.normalized("Der Turm – Eingang"))
+    }
+
     @Test("The language of the PDF is offered, and the one the user picks is what the PDF is read with")
     func chosenLanguage() async throws {
         let recorder = Recorder()

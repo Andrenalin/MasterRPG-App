@@ -232,6 +232,81 @@ struct AdventureImageTextTests {
         #expect(AdventureImageText.rejoined("KÖR: 5 AGI: 5", knownWords: known) == "KÖR: 5 AGI: 5")
     }
 
+    @Test("A display line read again keeps its place and height, reaches as far as the new reading, and a worse reading is dropped")
+    func rereadDisplayLine() {
+        typealias Recognized = AdventureImageText.Recognized
+        let cut = Recognized(text: "ERSTER STOCK - GASTEC", bounds: CGRect(x: 218, y: 522, width: 104, height: 16), confidence: 1)
+        let whole = Recognized(text: "ERSTER STOCK - GÄSTEQUARTIERE", bounds: CGRect(x: 219, y: 524, width: 145, height: 12), confidence: 1)
+
+        let better = AdventureImageText.betterReading(of: cut, from: whole, knownWords: [])
+        #expect(better.text == "ERSTER STOCK - GÄSTEQUARTIERE")
+        #expect(better.bounds.height == 16)
+        #expect(better.bounds.minX == 218)
+        #expect(better.bounds.maxX == 364)
+        // Fewer known words, much shorter, or unsure: the first reading stays.
+        let known: Set<String> = ["erster", "stock"]
+        let worse = Recognized(text: "FRSTFR STOGK", bounds: whole.bounds, confidence: 1)
+        #expect(AdventureImageText.betterReading(of: cut, from: worse, knownWords: known) == cut)
+        let unsure = Recognized(text: whole.text, bounds: whole.bounds, confidence: 0.3)
+        #expect(AdventureImageText.betterReading(of: cut, from: unsure, knownWords: []) == cut)
+        // The same letters with a lost diacritic come back; another slip in the same length does not.
+        let page = Recognized(text: "ZWEITER STOCK - MAGIERGEMACHER", bounds: CGRect(x: 218, y: 207, width: 154, height: 14), confidence: 1)
+        let umlaut = Recognized(text: "ZWEITER STOCK - MAGIERGEMÄCHER", bounds: page.bounds, confidence: 1)
+        #expect(AdventureImageText.betterReading(of: page, from: umlaut, knownWords: []).text == umlaut.text)
+        let hinter = Recognized(text: "HINTERGRUND", bounds: CGRect(x: 61, y: 489, width: 56, height: 14), confidence: 1)
+        let slip = Recognized(text: "MINTERGRUND", bounds: hinter.bounds, confidence: 1)
+        #expect(AdventureImageText.betterReading(of: hinter, from: slip, knownWords: []) == hinter)
+        let elsewhere = Recognized(text: whole.text, bounds: CGRect(x: 219, y: 600, width: 145, height: 12), confidence: 1)
+        #expect(AdventureImageText.betterReading(of: cut, from: elsewhere, knownWords: []) == cut)
+    }
+
+    @Test("The crop to read a display line again reaches to the right up to the next text or picture")
+    func rereadArea() {
+        let page = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let line = CGRect(x: 218, y: 522, width: 104, height: 16)
+
+        let free = AdventureImageText.rereadArea(for: line, page: page, obstacles: [])
+        #expect(free.minX == 214)
+        #expect(abs(free.maxX - 384.4) < 0.001)
+        #expect(free.minY < line.minY && free.maxY > line.maxY)
+        // A text line beside it stops the crop; one above or below does not.
+        let beside = AdventureImageText.rereadArea(for: line, page: page, obstacles: [CGRect(x: 340, y: 520, width: 100, height: 11)])
+        #expect(beside.maxX == 338)
+        let below = AdventureImageText.rereadArea(for: line, page: page, obstacles: [CGRect(x: 340, y: 480, width: 100, height: 11)])
+        #expect(abs(below.maxX - free.maxX) < 0.001)
+        // The page edge.
+        let edge = AdventureImageText.rereadArea(for: CGRect(x: 500, y: 522, width: 90, height: 16), page: page, obstacles: [])
+        #expect(edge.maxX == 595)
+    }
+
+    @Test("The pieces of a display line on its row are put together from left to right")
+    func joinedRow() {
+        typealias Recognized = AdventureImageText.Recognized
+        let row = CGRect(x: 218, y: 522, width: 104, height: 16)
+        let lines = [
+            Recognized(text: "QUARTIERE", bounds: CGRect(x: 280, y: 524, width: 60, height: 12), confidence: 0.9),
+            Recognized(text: "ERSTER STOCK - GÄSTE", bounds: CGRect(x: 219, y: 524, width: 60, height: 12), confidence: 1),
+            Recognized(text: "Zeile darunter", bounds: CGRect(x: 219, y: 500, width: 90, height: 12), confidence: 1)
+        ]
+        let joined = AdventureImageText.joinedRow(of: lines, matching: row)
+        #expect(joined?.text == "ERSTER STOCK - GÄSTE QUARTIERE")
+        #expect(joined?.confidence == 0.9)
+        #expect(AdventureImageText.joinedRow(of: [], matching: row) == nil)
+    }
+
+    @Test("A label of a stat block that Vision misread is written as the label, a word of the book and a short word without colon stay")
+    func mendedStatBlockLabels() {
+        let known: Set<String> = ["bewachung"]
+        #expect(AdventureStatBlockLabelMender.mended("Bewatinung Keine", knownWords: known) == "Bewaffnung Keine")
+        #expect(AdventureStatBlockLabelMender.mended("BEWATINUNG", knownWords: known) == "BEWAFFNUNG")
+        #expect(AdventureStatBlockLabelMender.mended("Beuta: 2 Gold", knownWords: known) == "Beute: 2 Gold")
+        #expect(AdventureStatBlockLabelMender.mended("Bewaffnung Panzerung", knownWords: known) == "Bewaffnung Panzerung")
+        // A word of the book is right, and a short word is no label without a colon.
+        #expect(AdventureStatBlockLabelMender.mended("Bewachung", knownWords: known) == "Bewachung")
+        #expect(AdventureStatBlockLabelMender.mended("Beuta", knownWords: known) == "Beuta")
+        #expect(AdventureStatBlockLabelMender.mended("Zaubern Heute", knownWords: known) == "Zaubern Heute")
+    }
+
     @Test("A word Vision misread in one letter is written as the text layer has it, in Vision's case")
     func mendedWords() {
         let vocabulary = AdventureOcrVocabulary("Im Dachgeschoss wartet ein Drachenwelpe. Die erste Etage ist leer. Eine Bande an Land, ein Lande-Platz.")
