@@ -127,6 +127,9 @@ private struct ToolbarItemListActionMenuView: View {
     let parentModel: (any ItemDataAccessible)?
     let modal: Bool
 
+    /// The module's other ways to make an item, such as "New Adventure from PDF".
+    @Environment(\.newItemSourceAction) private var newItemSourceAction
+
     private var listModel: FolderListModel {
         listController.listModel
     }
@@ -165,6 +168,17 @@ private struct ToolbarItemListActionMenuView: View {
                 }
                 #endif
                 if parentModel == nil && modal == false {
+                    ForEach(newItemSourceAction.choices) { choice in
+                        Button {
+                            newItemSourceAction(choice.id)
+                        } label: {
+                            Label {
+                                Text(choice.title)
+                            } icon: {
+                                Image(systemName: choice.systemImage)
+                            }
+                        }
+                    }
                     addItemButton(for: .folder, root: root, listController: listController, parentModel: parentModel)
                         .disabled(listDisplayModel.isListMode)
                     addItemButton(for: .collection, root: root, listController: listController, parentModel: parentModel)

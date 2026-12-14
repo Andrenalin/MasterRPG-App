@@ -53,6 +53,13 @@ struct WindowUtilityList: Scene {
                 DataBaseAppStoreAvailable(appModel: appModel) { appModel in
                     AdventurePdfImportWindowContent(root: appModel.adventureRoot)
                         .sceneTracker(for: SceneId.adventurePdfImport)
+                        .modifier(
+                            WindowViewerSetUpViewModifier(
+                                model: appModel,
+                                module: .adventure,
+                                showsWindowToolbarBackground: true
+                            )
+                        )
                 }
                 .environment(appModel.scenesManager)
                 .environment(appModel)
