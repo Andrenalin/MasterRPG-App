@@ -57,8 +57,9 @@ extension AdventureReviewItem.Kind {
     }
 }
 
-/// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and next to it
-/// (regular width) or below it (compact width) the editor of the item's module.
+/// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and the editor of the
+/// item's module. Regular width: page left, editor right. Compact width: the editor fills the screen and the page is a panel
+/// that slides up from the bottom edge, like the panels of the game screen.
 struct AdventureReviewDetailView: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
@@ -70,25 +71,169 @@ struct AdventureReviewDetailView: View {
 #endif
 
     var body: some View {
-        layout {
-            AdventureReviewSourceView(model: model)
-            AdventureReviewItemPanel(model: model, root: root)
+        Group {
+            if isCompact {
+                AdventureReviewItemPanel(model: model, root: root)
+                    .modifier(AdventureReviewBottomPanelModifier(model: model))
+            } else {
+                HStack {
+                    AdventureReviewSourceView(model: model)
+                    AdventureReviewItemPanel(model: model, root: root)
+                }
+            }
         }
         .navigationTitle(Text(verbatim: model.shownName))
         .navigationBarTitleDisplayModeAll(.inline)
         .task(id: itemId) { await model.select(itemId) }
     }
 
-    /// Compact width: the page above, the data below. Otherwise: page left, data right. One layout type for both, so the
-    /// fields keep what is typed when the width changes.
-    private var layout: AnyLayout {
+    private var isCompact: Bool {
 #if os(iOS)
-        horizontalSizeClass == .compact ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+        horizontalSizeClass == .compact
 #else
-        AnyLayout(HStackLayout())
+        false
 #endif
     }
 }
+
+#if os(iOS)
+/// The page of the PDF as a panel at the bottom edge, drawn like the bottom panel of the game screen: a thin material with
+/// rounded top corners and a shadow, a grabber on its top edge that resizes it (a double tap sets the height back), and a
+/// bottom safe-area inset of its height, so the editor above it scrolls clear of it.
+struct AdventureReviewBottomPanelModifier: ViewModifier {
+    let model: AdventurePdfReviewModel
+
+    /// The height of the panel as a part of the height of the screen.
+    @State private var heightFraction = AdventureReviewBottomPanelSizes.defaultFraction
+    @State private var containerHeight: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                AdventureReviewBottomPanel(
+                    model: model,
+                    height: panelHeight,
+                    onResize: { height in
+                        guard containerHeight > 0 else { return }
+                        heightFraction = AdventureReviewBottomPanelSizes.clamped(height / containerHeight)
+                    },
+                    onReset: { heightFraction = AdventureReviewBottomPanelSizes.defaultFraction }
+                )
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                containerHeight = height
+            }
+    }
+
+    private var panelHeight: CGFloat {
+        containerHeight * heightFraction
+    }
+}
+
+enum AdventureReviewBottomPanelSizes {
+    static let defaultFraction: CGFloat = 0.4
+    static let minimumFraction: CGFloat = 0.15
+    static let maximumFraction: CGFloat = 0.75
+
+    static func clamped(_ fraction: CGFloat) -> CGFloat {
+        min(max(fraction, minimumFraction), maximumFraction)
+    }
+}
+
+struct AdventureReviewBottomPanel: View {
+    let model: AdventurePdfReviewModel
+    let height: CGFloat
+    let onResize: (CGFloat) -> Void
+    let onReset: () -> Void
+
+    /// Rounded on the top edge only, as the bottom panel of the game screen.
+    private static var shape: UnevenRoundedRectangle {
+        .rect(topLeadingRadius: 14, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 14)
+    }
+
+    var body: some View {
+        AdventureReviewSourceView(model: model)
+            // Clear of the grabber on the top edge.
+            .padding(.top, AdventureReviewPanelHandle.edgeReservation)
+            .frame(height: height)
+            .clipShape(Self.shape)
+            // The material goes on under the home indicator.
+            .background {
+                Self.shape
+                    .fill(.ultraThinMaterial)
+                    .ignoresSafeArea(edges: .bottom)
+                    .shadow(radius: 8)
+            }
+            .overlay(alignment: .top) {
+                AdventureReviewPanelHandle(height: height, onChange: onResize, onReset: onReset)
+            }
+    }
+}
+
+/// The grabber of the panel: a short, slim capsule just inside its top edge, in the quiet tint of the grabbers of the game
+/// screen, firmer while it is dragged. Dragging it up makes the panel taller.
+struct AdventureReviewPanelHandle: View {
+    let height: CGFloat
+    let onChange: (CGFloat) -> Void
+    let onReset: () -> Void
+
+    @State private var startHeight: CGFloat?
+
+    /// How far one step of the accessibility adjustment moves.
+    private static let accessibilityStep: CGFloat = 40
+    private static let gripThickness: CGFloat = 5
+    private static let gripLength: CGFloat = 36
+    private static let gripInset: CGFloat = 6
+    /// The strip along the edge that the grabber needs: the inset, the grabber and a gap.
+    static let edgeReservation: CGFloat = 16
+    private static let touchThickness: CGFloat = 24
+    private static let touchLength: CGFloat = 64
+
+    var body: some View {
+        Capsule()
+            // A fixed color, so the grabber matches the ones of the game screen wherever it sits.
+            .fill(Color.primary.opacity(startHeight == nil ? 0.25 : 0.45))
+            .frame(width: Self.gripLength, height: Self.gripThickness)
+            .padding(.top, Self.gripInset)
+            .frame(width: Self.touchLength, height: Self.touchThickness, alignment: .top)
+            .contentShape(.rect)
+            .gesture(drag)
+            .onTapGesture(count: 2, perform: onReset)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Resize Panel", bundle: .module))
+            .accessibilityAdjustableAction { adjustment in
+                switch adjustment {
+                case .increment: onChange(height + Self.accessibilityStep)
+                case .decrement: onChange(height - Self.accessibilityStep)
+                @unknown default: break
+                }
+            }
+    }
+
+    private var drag: some Gesture {
+        // The global space: the handle moves with the panel it resizes, so its own space would feed back.
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { gesture in
+                let start = startHeight ?? height
+                startHeight = start
+                onChange(start - gesture.translation.height)
+            }
+            .onEnded { _ in
+                startHeight = nil
+            }
+    }
+}
+#else
+struct AdventureReviewBottomPanelModifier: ViewModifier {
+    let model: AdventurePdfReviewModel
+
+    func body(content: Content) -> some View {
+        content
+    }
+}
+#endif
 
 /// What the item was made from, to compare it with the data: the page of the PDF with the place of the item marked, for every
 /// kind of item (a Photo too; the Photo itself is in the form). It zooms with a pinch.
@@ -305,94 +450,41 @@ struct AdventureReviewItemPanel: View {
     }
 }
 
-/// The types of the shown item. A picture is an Adventure picture (a Photo), a Character or a Map: toggles, the checkmark is
-/// on the one it is now. A Photo made a Character or Map asks who gets it first (`AdventureReviewOwnerSheet`). What else the
-/// item can be made into follows as buttons.
-struct AdventureReviewTypeMenu: View {
-    @Bindable var model: AdventurePdfReviewModel
-    /// The item of the row the menu is in.
+/// The type of an item of a row, as a segmented control: the type it has now is on, a tap on another one changes the item into
+/// it. A Photo made a Character or Map asks who gets it first (`AdventureReviewOwnerSheet`).
+struct AdventureReviewTypePicker: View {
+    let model: AdventurePdfReviewModel
+    /// The item of the row the control is in.
     let item: AdventureReviewItem
 
-    private var isPicture: Bool {
-        item.kind == .photo || item.kind == .map
-    }
-
-    private var retypes: [AdventurePdfReviewController.Retype] {
-        model.retypes(of: item)
-    }
-
-    /// The type the item has now, as the menu names it.
-    private var currentTitle: Text {
-        switch item.kind {
-        case .photo: Text("Adventure", bundle: .module)
-        default: Text(item.kind.singularTitle)
-        }
-    }
-
     var body: some View {
-        Menu {
-            if isPicture {
-                Toggle(isOn: pictureBinding(.photo)) {
-                    Text("Adventure", bundle: .module)
-                }
-                if item.kind == .photo {
-                    Toggle(isOn: pictureBinding(.character)) {
-                        Text("Character", bundle: .module)
-                    }
-                }
-                Toggle(isOn: pictureBinding(.map)) {
-                    Text("Map", bundle: .module)
-                }
-                let others = retypes.filter { $0 != .map && $0 != .photo }
-                if !others.isEmpty {
-                    Divider()
-                    ForEach(others, id: \.title) { target in
-                        button(for: target)
-                    }
-                }
-            } else {
-                ForEach(retypes, id: \.title) { target in
-                    button(for: target)
-                }
+        Picker(selection: selection) {
+            ForEach(model.typeChoices(of: item), id: \.self) { target in
+                title(of: target)
+                    .tag(target)
             }
         } label: {
-            Label {
-                currentTitle
-            } icon: {
-                Image(systemName: "chevron.up.chevron.down")
-            }
-            .labelStyle(.titleAndIcon)
-            .font(.caption)
+            Text("Change Type", bundle: .module)
         }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(Text("Change Type", bundle: .module))
-        .accessibilityValue(currentTitle)
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .font(.caption)
     }
 
-    private func button(for target: AdventurePdfReviewController.Retype) -> some View {
-        Button {
-            Task { await model.retype(item, to: target) }
-        } label: {
-            Text(target.title)
-        }
-    }
-
-    /// On when the item is `target`; turning it on changes the item into it (a Photo to a Character or Map asks who gets it),
-    /// turning off the one that is on does nothing.
-    private func pictureBinding(_ target: AdventurePdfReviewController.Retype) -> Binding<Bool> {
+    /// The segment that is on; choosing another one changes the item.
+    private var selection: Binding<AdventurePdfReviewController.Retype> {
         Binding {
-            switch (item.kind, target) {
-            case (.map, .map), (.photo, .photo): true
-            default: false
-            }
-        } set: { isOn in
-            guard isOn else { return }
-            if item.kind == .photo, target == .character || target == .map {
-                model.focus(item)
-                model.assignmentTarget = target
-            } else {
-                Task { await model.retype(item, to: target) }
-            }
+            model.type(of: item)
+        } set: { target in
+            Task { await model.choose(target, for: item) }
+        }
+    }
+
+    /// A Photo is an Adventure picture in the control, as it was in the menu of the type before.
+    private func title(of target: AdventurePdfReviewController.Retype) -> Text {
+        switch target {
+        case .photo: Text("Adventure", bundle: .module)
+        default: Text(target.title)
         }
     }
 }

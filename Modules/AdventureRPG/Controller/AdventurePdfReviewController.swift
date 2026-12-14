@@ -118,7 +118,7 @@ struct AdventurePdfReviewController {
     // MARK: - Change the type
 
     /// What an item can be made into.
-    enum Retype: Sendable, Equatable {
+    enum Retype: Sendable, Hashable {
         case photo, map, character, table
         /// Text of the Adventure.
         case text
@@ -154,6 +154,29 @@ struct AdventurePdfReviewController {
         case .map: [.photo, .text]
         case .character, .table: [.text]
         case .entry: [.table, .character]
+        }
+    }
+
+    /// What an item of `kind` is now, in the terms of `retypes(of:)`: the text of an entry is text of the Adventure.
+    static func type(of kind: AdventureReviewItem.Kind) -> Retype {
+        switch kind {
+        case .photo: .photo
+        case .map: .map
+        case .character: .character
+        case .table: .table
+        case .entry: .text
+        }
+    }
+
+    /// The segments of the type control of a row: the type the item has now and the ones it can be made into, in a fixed order
+    /// so that a segment does not move when it is chosen. A picture is an Adventure picture (a Photo), a Character or a Map.
+    static func choices(of kind: AdventureReviewItem.Kind) -> [Retype] {
+        switch kind {
+        case .photo: [.photo, .character, .map]
+        case .map: [.photo, .map, .text]
+        case .character: [.character, .text]
+        case .table: [.table, .text]
+        case .entry: [.text, .table, .character]
         }
     }
 

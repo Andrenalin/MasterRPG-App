@@ -250,6 +250,28 @@ final class AdventurePdfReviewModel {
         AdventurePdfReviewController.retypes(of: item.kind)
     }
 
+    /// The segments of the type control of the item's row.
+    func typeChoices(of item: AdventureReviewItem) -> [AdventurePdfReviewController.Retype] {
+        AdventurePdfReviewController.choices(of: item.kind)
+    }
+
+    /// The segment that is on: the type the item has now.
+    func type(of item: AdventureReviewItem) -> AdventurePdfReviewController.Retype {
+        AdventurePdfReviewController.type(of: item.kind)
+    }
+
+    /// The choice of a segment. The one that is on does nothing; a Photo made a Character or Map asks who gets it first
+    /// (`assignmentTarget`); every other change is made at once, and `failure` tells why it could not be.
+    func choose(_ target: AdventurePdfReviewController.Retype, for item: AdventureReviewItem) async {
+        guard target != type(of: item), typeChoices(of: item).contains(target) else { return }
+        if item.kind == .photo, target == .character || target == .map {
+            focus(item)
+            assignmentTarget = target
+        } else {
+            await retype(item, to: target)
+        }
+    }
+
     /// Makes the item an item of another type; the change is told by `failure` when it cannot be made.
     func retype(_ item: AdventureReviewItem, to target: AdventurePdfReviewController.Retype) async {
         focus(item)
@@ -329,6 +351,11 @@ final class AdventurePdfReviewModel {
     /// The name of the item as it is now: the editor of its module may have renamed it.
     func name(of item: AdventureReviewItem) -> String {
         controller.fields(of: item, adventureId: adventureId)?.name ?? item.name
+    }
+
+    /// The description of the item as it is now, or the text of an entry.
+    func description(of item: AdventureReviewItem) -> String {
+        controller.fields(of: item, adventureId: adventureId)?.description ?? ""
     }
 
     /// The id of what the shown item is in its module, for the editor of the module in the review: the Photo, Map, Character

@@ -136,6 +136,37 @@ struct AdventurePdfReviewTests {
         #expect(after.entries.contains { $0.content.contains("Wölfe") })
     }
 
+    @Test("The type control of a row offers the type the item has and the ones it can become; the one that is on does nothing")
+    func typeChoices() async throws {
+        #expect(AdventurePdfReviewController.choices(of: .photo) == [.photo, .character, .map])
+        #expect(AdventurePdfReviewController.choices(of: .map) == [.photo, .map, .text])
+        #expect(AdventurePdfReviewController.choices(of: .entry) == [.text, .table, .character])
+        for kind in AdventureReviewItem.Kind.allCases {
+            #expect(AdventurePdfReviewController.choices(of: kind).contains(AdventurePdfReviewController.type(of: kind)))
+        }
+
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let table = try #require(result.items.first { $0.kind == .table })
+        let tableId = try #require(table.itemId)
+        let link = try #require(table.link)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        #expect(model.type(of: table) == .table)
+        await model.choose(.table, for: table)
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
+
+        // A choice the row does not offer changes nothing.
+        await model.choose(.map, for: table)
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
+
+        await model.choose(.text, for: table)
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) == nil)
+        let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(!after.entries.contains { $0.content.contains(link) })
+    }
+
     @Test("Discarding the import deletes the Adventure and everything made for it")
     func discardAll() async throws {
         let root = try await MockRoot.importTestData()

@@ -59,7 +59,7 @@ struct AdventurePdfReviewView: View {
                     Text("The import found nothing to check.", bundle: .module)
                 }
             } else {
-                AdventureReviewList(model: model)
+                AdventureReviewList(model: model, root: root)
             }
         }
         .safeAreaInset(edge: .top) {
@@ -106,13 +106,17 @@ struct AdventurePdfReviewView: View {
 /// The items by type, each group under a header with its icon, name and count.
 struct AdventureReviewList: View {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+
+    /// The rows show tags and description like the item list does at its largest size.
+    @State private var listDisplayModel = ListDisplayModel(displayMode: .regular)
 
     var body: some View {
         List {
             ForEach(model.groups, id: \.kind) { group in
                 Section {
                     ForEach(group.items) { item in
-                        AdventureReviewRow(model: model, item: item)
+                        AdventureReviewRow(model: model, root: root, listDisplayModel: listDisplayModel, item: item)
                             .listRowBackground(item.kind.color.opacity(0.12))
                     }
                 } header: {
@@ -134,66 +138,84 @@ struct AdventureReviewList: View {
     }
 }
 
-/// One item: its name and page, whether it is kept or removed (a tap switches it) and the menu that changes its type. A tap on
-/// the rest of the row opens the item.
+/// One item, looking like a row of the item list: thumbnail, name, tags and description. Under it the switch that keeps or
+/// removes the item and, on its own line, the segmented control that changes its type. A tap on the item opens it.
 struct AdventureReviewRow: View {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+    let listDisplayModel: ListDisplayModel
     let item: AdventureReviewItem
 
     var body: some View {
         let isRemoved = model.isRemoved(item)
-        NavigationLink(to: AdventureReviewRoute.detail(item.id)) {
-            HStack {
-                Image(systemName: item.kind.systemImage)
-                    .foregroundStyle(item.kind.color)
-                VStack(alignment: .leading) {
-                    Text(verbatim: model.name(of: item))
-                        .font(.headline)
-                        .strikethrough(isRemoved)
-                    HStack {
-                        Text("Page \(item.page)", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        AdventureReviewStatusButton(model: model, item: item)
-                        AdventureReviewTypeMenu(model: model, item: item)
-                    }
-                }
-                Spacer()
+        VStack(alignment: .leading) {
+            NavigationLink(to: AdventureReviewRoute.detail(item.id)) {
+                AdventureReviewItemSummary(model: model, root: root, listDisplayModel: listDisplayModel, item: item)
             }
-            .opacity(isRemoved ? 0.6 : 1)
+            .opacity(isRemoved ? 0.5 : 1)
+            AdventureReviewKeepSwitch(model: model, item: item)
+            AdventureReviewTypePicker(model: model, item: item)
         }
     }
 }
 
-/// "Keep" or "Remove" on a row: a tap switches it.
-struct AdventureReviewStatusButton: View {
+/// The item as the item list of its module shows it. The text of an entry of the Adventure is no item of a module, so it shows
+/// its name and the start of its text.
+struct AdventureReviewItemSummary: View {
+    let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+    let listDisplayModel: ListDisplayModel
+    let item: AdventureReviewItem
+
+    var body: some View {
+        if let itemRoot = itemRoot, let itemId = item.itemId {
+            let resolved = itemRoot.itemControllable.itemOrEmpty(for: itemId)
+            ItemRowView(
+                root: itemRoot,
+                model: resolved,
+                cacheItemListModel: itemRoot.folderLinkControllable.cacheListItemModel,
+                listDisplayModel: listDisplayModel,
+                searchModel: itemRoot.folderLinkControllable.searchModel
+            ) {
+                if itemRoot.viewControllable.thumbnailRowViewType == .custom {
+                    itemRoot.viewControllable.thumbnailRowView(for: itemId)
+                } else if itemRoot.viewControllable.thumbnailRowViewType == .photo, let cacheController = itemRoot.cacheControllable {
+                    ThumbnailRowPhotoView(cacheController: cacheController, model: resolved, listDisplayModel: listDisplayModel)
+                }
+            }
+        } else {
+            VStack(alignment: .leading) {
+                Text(verbatim: model.name(of: item))
+                    .font(.headline)
+                Text(verbatim: model.description(of: item))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var itemRoot: (any ItemRootControllable)? {
+        switch item.kind {
+        case .photo: root.photoRoot
+        case .map: root.mapRoot
+        case .character: root.characterRoot
+        case .table: root.tableRoot
+        case .entry: nil
+        }
+    }
+}
+
+/// Keeps the item or marks it to be removed: the switch is on while the item is kept. The item is deleted when the review is done.
+struct AdventureReviewKeepSwitch: View {
     let model: AdventurePdfReviewModel
     let item: AdventureReviewItem
 
     var body: some View {
-        let isRemoved = model.isRemoved(item)
-        Button {
-            model.toggleRemoved(item)
-        } label: {
-            if isRemoved {
-                Label {
-                    Text("Remove", bundle: .module)
-                } icon: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .foregroundStyle(.red)
-            } else {
-                Label {
-                    Text("Keep", bundle: .module)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
-                }
-                .foregroundStyle(.green)
-            }
+        Toggle(isOn: Binding(get: { !model.isRemoved(item) }, set: { model.setRemoved(!$0, for: item) })) {
+            Text("Keep", bundle: .module)
         }
-        .labelStyle(.titleAndIcon)
-        .font(.caption)
-        .buttonStyle(.borderless)
     }
 }
 
