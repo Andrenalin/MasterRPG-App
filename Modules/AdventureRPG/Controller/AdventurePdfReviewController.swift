@@ -232,13 +232,14 @@ struct AdventurePdfReviewController {
     /// when it is `nil`.
     func retype(
         _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil,
-        templateId: UUID? = nil, pdfName: String = ""
+        templateId: UUID? = nil, pdfName: String = "", items: [AdventureReviewItem] = []
     ) async -> RetypeOutcome {
         switch (item.kind, target) {
         case (.photo, .map):
             guard let photoId = item.itemId else { return .failed(Self.missing) }
             // The Photo stays as the background of the Map.
             let mapId = await root.mapRoot.addMap(named: item.name, photoId: photoId)
+            await file(mapId, as: .map, among: items, pdfName: pdfName)
             var map = AdventureReviewItem(kind: .map, itemId: mapId, name: item.name, page: item.page, areas: item.areas, photoId: photoId)
             map.link = LinkBuilder.markdown(name: item.name, module: .map, itemId: mapId)
             if let old = item.link {
@@ -267,11 +268,11 @@ struct AdventurePdfReviewController {
             await delete(item, adventureId: adventureId, restoresText: true)
             return .removed
         case (.entry, .table):
-            return await entryAsNewItem(item, as: .table, adventureId: adventureId, pdfName: pdfName, language: language)
+            return await entryAsNewItem(item, as: .table, adventureId: adventureId, pdfName: pdfName, language: language, items: items)
         case (.entry, .character):
-            return await entryAsNewItem(item, as: .character, adventureId: adventureId, pdfName: pdfName, language: language)
+            return await entryAsNewItem(item, as: .character, adventureId: adventureId, pdfName: pdfName, language: language, items: items)
         case (.entry, .map):
-            return await entryAsNewItem(item, as: .map, adventureId: adventureId, pdfName: pdfName, language: language)
+            return await entryAsNewItem(item, as: .map, adventureId: adventureId, pdfName: pdfName, language: language, items: items)
         default:
             return .failed(Self.missing)
         }
@@ -361,8 +362,8 @@ struct AdventurePdfReviewController {
             result = existing
         case .new:
             let made = kind == .character
-                ? await newCharacter(from: photo, photoId: photoId, items: items, adventureId: adventureId, templateId: templateId)
-                : await newMap(from: photo, photoId: photoId, adventureId: adventureId)
+                ? await newCharacter(from: photo, photoId: photoId, items: items, adventureId: adventureId, templateId: templateId, pdfName: pdfName)
+                : await newMap(from: photo, photoId: photoId, items: items, adventureId: adventureId, pdfName: pdfName)
             guard let made else { return .failed(Self.missing) }
             result = made
         }
@@ -384,7 +385,7 @@ struct AdventurePdfReviewController {
     /// is the Character's entry of the Adventure from then on, like for an entry made a Character); without one it is a
     /// Character with a name and the portrait only.
     private func newCharacter(
-        from photo: AdventureReviewItem, photoId: UUID, items: [AdventureReviewItem], adventureId: UUID, templateId: UUID?
+        from photo: AdventureReviewItem, photoId: UUID, items: [AdventureReviewItem], adventureId: UUID, templateId: UUID?, pdfName: String
     ) async -> AdventureReviewItem? {
         var creature: AdventureCharacter?
         var box: AdventureReviewItem?
@@ -405,6 +406,7 @@ struct AdventurePdfReviewController {
         let content = PdfCreatureContent(name: name, creatures: [creature ?? blank])
         let saved = await root.characterRoot.importPdfCreatures(content, templateId: templateId)
         guard let imported = saved[(creature ?? blank).segmentIndex] else { return nil }
+        await file(imported.id, as: .character, among: items, pdfName: pdfName)
         root.characterRoot.setPortrait(photoId, ofCharacter: imported.id)
         let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
         if let box, let entryId = box.entryId {
@@ -421,8 +423,11 @@ struct AdventurePdfReviewController {
     }
 
     /// A Map with the Photo as its background.
-    private func newMap(from photo: AdventureReviewItem, photoId: UUID, adventureId: UUID) async -> AdventureReviewItem? {
+    private func newMap(
+        from photo: AdventureReviewItem, photoId: UUID, items: [AdventureReviewItem], adventureId: UUID, pdfName: String
+    ) async -> AdventureReviewItem? {
         let mapId = await root.mapRoot.addMap(named: photo.name, photoId: photoId)
+        await file(mapId, as: .map, among: items, pdfName: pdfName)
         let link = LinkBuilder.markdown(name: photo.name, module: .map, itemId: mapId)
         if let old = photo.link {
             replaceLink(old, with: link, adventureId: adventureId)
@@ -434,6 +439,34 @@ struct AdventurePdfReviewController {
         )
     }
 
+    // MARK: - Folder of the PDF
+
+    /// Puts an item the review made into the folder of its type that the import made for the PDF (named like the PDF), so it is
+    /// where the other Maps, Characters and Tables of the import are. The folder is the one the other items of the import of
+    /// that type are in; when they are in none (the import made one item of the type, which is not put in a folder) a new
+    /// folder named like the PDF takes them and the new item.
+    /// - Parameter items: the items of the review, for the folder the import made.
+    func file(_ itemId: UUID, as kind: AdventureReviewItem.Kind, among items: [AdventureReviewItem], pdfName: String) async {
+        guard kind != .entry, let itemRoot = itemRoot(of: kind) else { return }
+        let itemControllable = itemRoot.itemControllable
+        let siblings = items.compactMap { $0.kind == kind ? $0.itemId : nil }.filter { $0 != itemId && itemControllable.itemSync(for: $0) != nil }
+        for siblingId in siblings {
+            if let parentId = itemControllable.itemSync(for: siblingId)?.parentId, itemControllable.itemSync(for: parentId) != nil {
+                itemRoot.editControllable.addItem(itemId: itemId, parentId: parentId)
+                return
+            }
+        }
+        let trimmed = pdfName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let folderId = await itemControllable.addNew(type: .folder)
+        itemRoot.editControllable.reset(
+            name: trimmed.isEmpty ? String(localized: "Items from PDF", bundle: .module) : trimmed,
+            description: nil, tags: nil, itemId: folderId, forceSave: true
+        )
+        for id in siblings + [itemId] {
+            itemRoot.editControllable.addItem(itemId: id, parentId: folderId)
+        }
+    }
+
     private static var missing: String {
         String(localized: "This item cannot be changed.", bundle: .module)
     }
@@ -442,7 +475,8 @@ struct AdventurePdfReviewController {
     /// name and the text of the entry of the Adventure. The entry of the Adventure keeps a link to the new item instead of the
     /// text, and the item keeps the text, to give it back when it is deleted. The new item is described ("Extract Information").
     private func entryAsNewItem(
-        _ item: AdventureReviewItem, as kind: AdventureReviewItem.Kind, adventureId: UUID, pdfName: String, language: OutputLanguage?
+        _ item: AdventureReviewItem, as kind: AdventureReviewItem.Kind, adventureId: UUID, pdfName: String, language: OutputLanguage?,
+        items: [AdventureReviewItem]
     ) async -> RetypeOutcome {
         guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId,
               let module = Self.module(of: kind), let itemRoot = itemRoot(of: kind),
@@ -454,6 +488,7 @@ struct AdventurePdfReviewController {
         case .character: itemId = root.characterRoot.addCharacter(named: entry.name)
         case .photo, .entry: return .failed(Self.missing)
         }
+        await file(itemId, as: kind, among: items, pdfName: pdfName)
         guard let newEntryId = editable.insertEntry(itemId: itemId, name: entry.name, content: entry.content, position: .end, forceSave: true) else {
             await itemRoot.editControllable.delete(itemId: itemId)
             return .failed(Self.missing)

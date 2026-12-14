@@ -343,7 +343,7 @@ final class AdventurePdfReviewModel {
         defer { isWorking = false }
         let outcome = await controller.retype(
             self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId,
-            pdfName: name
+            pdfName: name, items: items
         )
         guard apply(outcome) else { return }
         await show()
@@ -379,7 +379,8 @@ final class AdventurePdfReviewModel {
             outcome = controller.appendText(of: entry, to: existing, adventureId: adventureId)
         case .new:
             outcome = await controller.retype(
-                entry, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId, pdfName: name
+                entry, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId, pdfName: name,
+                items: items
             )
         }
         assignmentTarget = nil

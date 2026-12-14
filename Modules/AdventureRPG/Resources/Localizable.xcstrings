@@ -930,6 +930,16 @@
         }
       }
     },
+    "Items from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objekte aus PDF"
+          }
+        }
+      }
+    },
     "It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure." : {
       "extractionState" : "stale",
       "localizations" : {

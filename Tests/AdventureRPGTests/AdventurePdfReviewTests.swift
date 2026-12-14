@@ -496,6 +496,37 @@ struct AdventurePdfReviewTests {
         #expect(item.sourceText == original.content)
     }
 
+    @Test("A new item the review makes goes into the folder named like the PDF, with the item of its type the import made")
+    func newItemIsFiledInFolderOfPdf() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let controller = AdventurePdfReviewController(root: root)
+        let entry = try #require(result.items.first { $0.kind == .entry && $0.entryId != nil })
+        let table = try #require(result.items.first { $0.kind == .table })
+        let tableId = try #require(table.itemId)
+        // The import made one Table, which is not in a folder.
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId)?.parentId == nil)
+
+        guard case .replaced(let made) = await controller.retype(
+            entry, to: .table, adventureId: result.adventureId, pdfId: UUID(), pdfName: "Der Turm", items: result.items
+        ), let newId = made.first?.itemId else {
+            Issue.record("expected a new table")
+            return
+        }
+        let folderId = try #require(root.tableRoot.itemControllable.itemSync(for: newId)?.parentId)
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId)?.parentId == folderId)
+        #expect(root.tableRoot.itemControllable.itemSync(for: folderId)?.name == "Der Turm")
+
+        // A second new Table joins the same folder.
+        guard case .replaced(let again) = await controller.retype(
+            entry, to: .table, adventureId: result.adventureId, pdfId: UUID(), pdfName: "Der Turm", items: result.items + made
+        ), let secondId = again.first?.itemId else {
+            Issue.record("expected a second table")
+            return
+        }
+        #expect(root.tableRoot.itemControllable.itemSync(for: secondId)?.parentId == folderId)
+    }
+
     @Test("A table can be made text of the Adventure again")
     func tableToText() async throws {
         let root = try await MockRoot.importTestData()
