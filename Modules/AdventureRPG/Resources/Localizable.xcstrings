@@ -110,6 +110,7 @@
       }
     },
     "%lld of %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -167,6 +168,9 @@
         }
       }
     },
+    "(%lld)" : {
+
+    },
     "A game is already running." : {
       "localizations" : {
         "de" : {
@@ -183,18 +187,18 @@
         }
       }
     },
-    "add" : {
+    "Add Tags" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hinzufügen"
+            "value" : "Tags hinzufügen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "เพิ่ม"
+            "value" : "เพิ่มแท็ก"
           }
         }
       }
@@ -211,22 +215,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เพิ่มส่วน ${sectionName} ไปยัง ${target}"
-          }
-        }
-      }
-    },
-    "Add Tags" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tags hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เพิ่มแท็ก"
           }
         }
       }
@@ -301,22 +289,6 @@
         }
       }
     },
-    "adventure" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abenteuer"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การผจญภัย"
-          }
-        }
-      }
-    },
     "Adventure" : {
       "localizations" : {
         "de" : {
@@ -380,27 +352,12 @@
       }
     },
     "Back" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zurück"
-          }
-        }
-      }
-    },
-    "campaign" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kampagne"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แคมเปญ"
           }
         }
       }
@@ -434,22 +391,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยกเลิก"
-          }
-        }
-      }
-    },
-    "change" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ändern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยน"
           }
         }
       }
@@ -494,22 +435,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยนรูปภาพแล้ว"
-          }
-        }
-      }
-    },
-    "chapter" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapitel"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "บท"
           }
         }
       }
@@ -719,6 +644,7 @@
       }
     },
     "Delete" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -729,6 +655,7 @@
       }
     },
     "Delete %@?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -845,6 +772,7 @@
       }
     },
     "Description" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -912,22 +840,6 @@
         }
       }
     },
-    "edit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bearbeiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แก้ไข"
-          }
-        }
-      }
-    },
     "Entry" : {
       "localizations" : {
         "de" : {
@@ -950,22 +862,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังดึงรูปภาพ"
-          }
-        }
-      }
-    },
-    "find" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "finden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ค้นหา"
           }
         }
       }
@@ -1034,23 +930,8 @@
         }
       }
     },
-    "game master" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spielleiter"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เกมมาสเตอร์"
-          }
-        }
-      }
-    },
     "It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1205,22 +1086,6 @@
         }
       }
     },
-    "new" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neu"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ใหม่"
-          }
-        }
-      }
-    },
     "New Adventure from PDF" : {
       "localizations" : {
         "de" : {
@@ -1339,22 +1204,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่พบข้อความใน PDF"
-          }
-        }
-      }
-    },
-    "note" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notiz"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "โน้ต"
           }
         }
       }
@@ -1517,6 +1366,16 @@
         }
       }
     },
+    "PDF page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite"
+          }
+        }
+      }
+    },
     "Page %lld" : {
       "localizations" : {
         "de" : {
@@ -1545,16 +1404,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หน้า"
-          }
-        }
-      }
-    },
-    "PDF page" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF-Seite"
           }
         }
       }
@@ -1613,38 +1462,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพที่ดึงออกมา"
-          }
-        }
-      }
-    },
-    "play" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "spielen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เล่น"
-          }
-        }
-      }
-    },
-    "quest" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quest"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ภารกิจ"
           }
         }
       }
@@ -1746,22 +1563,6 @@
         }
       }
     },
-    "remove" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบ"
-          }
-        }
-      }
-    },
     "Remove" : {
       "localizations" : {
         "de" : {
@@ -1790,22 +1591,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบแท็ก"
-          }
-        }
-      }
-    },
-    "rename" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "umbenennen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนชื่อ"
           }
         }
       }
@@ -1918,22 +1703,6 @@
         }
       }
     },
-    "scene" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Szene"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ฉาก"
-          }
-        }
-      }
-    },
     "Search Adventures" : {
       "comment" : "Short title for the search adventures shortcut.",
       "isCommentAutoGenerated" : true,
@@ -1982,38 +1751,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ส่วน"
-          }
-        }
-      }
-    },
-    "session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitzung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เซสชัน"
-          }
-        }
-      }
-    },
-    "show" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zeigen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แสดง"
           }
         }
       }
@@ -2100,22 +1837,6 @@
         }
       }
     },
-    "story" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geschichte"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เรื่องราว"
-          }
-        }
-      }
-    },
     "Story" : {
       "comment" : "Label for the story parameter in the Create Adventure intent.",
       "isCommentAutoGenerated" : true,
@@ -2154,22 +1875,6 @@
         }
       }
     },
-    "tag" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แท็ก"
-          }
-        }
-      }
-    },
     "Template" : {
       "localizations" : {
         "de" : {
@@ -2204,16 +1909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text für die Räume der Karte"
-          }
-        }
-      }
-    },
-    "The text next to the Photo. Each one you choose becomes a room of the Map; the entry of the Adventure links to the Map instead." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Text neben dem Foto. Jeder gewählte Text wird ein Raum der Karte; der Eintrag des Abenteuers verlinkt stattdessen die Karte."
           }
         }
       }
@@ -2271,36 +1966,6 @@
         }
       }
     },
-    "The import found nothing to check." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Import hat nichts zum Prüfen gefunden."
-          }
-        }
-      }
-    },
-    "The new item has the title of the text. The text becomes its entry, and the entry of the Adventure links to the new item." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das neue Element hat den Titel des Textes. Der Text wird sein Eintrag, und der Eintrag des Abenteuers verlinkt das neue Element."
-          }
-        }
-      }
-    },
-    "The text becomes a new entry of it. The entry of the Adventure links to it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Text wird ein neuer Eintrag darin. Der Eintrag des Abenteuers verweist darauf."
-          }
-        }
-      }
-    },
     "The Map is made from the Photo. Check it in the step of the Maps." : {
       "localizations" : {
         "de" : {
@@ -2349,6 +2014,26 @@
         }
       }
     },
+    "The import found nothing to check." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Import hat nichts zum Prüfen gefunden."
+          }
+        }
+      }
+    },
+    "The new item has the title of the text. The text becomes its entry, and the entry of the Adventure links to the new item." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das neue Element hat den Titel des Textes. Der Text wird sein Eintrag, und der Eintrag des Abenteuers verlinkt das neue Element."
+          }
+        }
+      }
+    },
     "The summary of the story. Formatting is kept." : {
       "localizations" : {
         "de" : {
@@ -2365,6 +2050,16 @@
         }
       }
     },
+    "The text becomes a new entry of it. The entry of the Adventure links to it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text wird ein neuer Eintrag darin. Der Eintrag des Abenteuers verweist darauf."
+          }
+        }
+      }
+    },
     "The text may be incomplete or in the wrong order. Check the entries." : {
       "localizations" : {
         "de" : {
@@ -2377,6 +2072,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ข้อความอาจไม่ครบหรือเรียงผิด โปรดตรวจสอบรายการ"
+          }
+        }
+      }
+    },
+    "The text next to the Photo. Each one you choose becomes a room of the Map; the entry of the Adventure links to the Map instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text neben dem Foto. Jeder gewählte Text wird ein Raum der Karte; der Eintrag des Abenteuers verlinkt stattdessen die Karte."
           }
         }
       }
@@ -2445,22 +2150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Element lässt sich nicht ändern."
-          }
-        }
-      }
-    },
-    "trash" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Papierkorb"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถังขยะ"
           }
         }
       }
@@ -2629,6 +2318,326 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ซูมออก"
+          }
+        }
+      }
+    },
+    "add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่ม"
+          }
+        }
+      }
+    },
+    "adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abenteuer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การผจญภัย"
+          }
+        }
+      }
+    },
+    "campaign" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampagne"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แคมเปญ"
+          }
+        }
+      }
+    },
+    "change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยน"
+          }
+        }
+      }
+    },
+    "chapter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บท"
+          }
+        }
+      }
+    },
+    "edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bearbeiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไข"
+          }
+        }
+      }
+    },
+    "find" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "game master" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielleiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เกมมาสเตอร์"
+          }
+        }
+      }
+    },
+    "new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neu"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใหม่"
+          }
+        }
+      }
+    },
+    "note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โน้ต"
+          }
+        }
+      }
+    },
+    "play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spielen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เล่น"
+          }
+        }
+      }
+    },
+    "quest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quest"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภารกิจ"
+          }
+        }
+      }
+    },
+    "remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบ"
+          }
+        }
+      }
+    },
+    "rename" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "umbenennen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนชื่อ"
+          }
+        }
+      }
+    },
+    "scene" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szene"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ฉาก"
+          }
+        }
+      }
+    },
+    "session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เซสชัน"
+          }
+        }
+      }
+    },
+    "show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดง"
+          }
+        }
+      }
+    },
+    "story" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschichte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เรื่องราว"
+          }
+        }
+      }
+    },
+    "tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แท็ก"
+          }
+        }
+      }
+    },
+    "trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierkorb"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถังขยะ"
           }
         }
       }
