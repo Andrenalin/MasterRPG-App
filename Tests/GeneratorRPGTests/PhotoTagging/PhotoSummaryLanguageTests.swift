@@ -52,13 +52,36 @@ struct PhotoSummaryLanguageTests {
         #expect(summary.contains("into German"))
         #expect(summary.contains("A tower in the mist."))
 
-        let rest = PhotoSummaryLanguage.titleAndTagsPrompt(
-            title: "Tower", tags: ["Ruin", "Mist"], summary: "Ein Turm im Nebel.", language: "German"
-        )
-        #expect(rest.contains("Title: Tower"))
-        #expect(rest.contains("Tags: Ruin, Mist"))
-        #expect(rest.contains("Description: Ein Turm im Nebel."))
-        #expect(rest.contains("in German"))
+        let title = PhotoSummaryLanguage.titlePrompt(title: "Tower", summary: "Ein Turm im Nebel.", language: "German")
+        #expect(title.contains("Description: Ein Turm im Nebel."))
+        #expect(title.contains("in German"))
+
+        let tags = PhotoSummaryLanguage.tagsPrompt(tags: ["Ruin", "Mist"], summary: "Ein Turm im Nebel.", language: "German")
+        #expect(tags.contains("Write 2 short keywords in German"))
+        #expect(tags.contains("Keywords in another language: Ruin, Mist"))
+        #expect(tags.contains("Description: Ein Turm im Nebel."))
+    }
+
+    @Test("A title is read from the answer with or without a label, bullet or quotes")
+    func titleAnswers() {
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "Turm aus Stein") == "Turm aus Stein")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "Titel: Wappen des Verlieses  \n") == "Wappen des Verlieses")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "\n\"Der Steinturm\"") == "Der Steinturm")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "- Der Steinturm.") == "Der Steinturm")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "2. Stock") == "2. Stock")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "Turm: Eingang") == "Eingang")
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "   \n") == nil)
+        #expect(PhotoSummaryLanguage.title(fromAnswer: "Hier ist ein Titel mit viel zu vielen Wörtern für ein Foto") == nil)
+    }
+
+    @Test("Tags are read from commas or lines, without labels, bullets, numbers, quotes and doubles")
+    func tagAnswers() {
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "Fantasy, Turm, Wald, Schatten") == ["Fantasy", "Turm", "Wald", "Schatten"])
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "Schlagwörter: Turm, Wald, Nebel") == ["Turm", "Wald", "Nebel"])
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "- Turm\n- Wald\n- \"Nebel\"") == ["Turm", "Wald", "Nebel"])
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "Turm, turm, Wald, Wald") == ["Turm", "Wald"])
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "Turm, ein sehr langer Satz als Schlagwort, Wald") == ["Turm", "Wald"])
+        #expect(PhotoSummaryLanguage.tags(fromAnswer: "").isEmpty)
     }
 }
 

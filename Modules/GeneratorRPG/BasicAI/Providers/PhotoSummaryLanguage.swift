@@ -74,18 +74,63 @@ enum PhotoSummaryLanguage {
         """
     }
 
-    static func titleAndTagsPrompt(title: String, tags: [String], summary: String, language: String) -> String {
+    /// One question for the title and one for the tags, each answered with the text alone: the model answers a question with
+    /// two labelled lines in the language of the labels ("Titel:") or leaves one of them out, which no parser can rely on.
+    static func titlePrompt(title: String, summary: String, language: String) -> String {
         """
-        Here are a title, a description and tags of a picture. The description is written in \(language); the title and the \
-        tags may be in another language. Write the title and every tag in \(language), with the words of the description \
-        where you can. The title has 2 to 5 words. Keep the number of tags. Answer in exactly two lines:
-        Title: <the title in \(language)>
-        Tags: <the tags in \(language), separated by commas>
+        Write a title of 2 to 5 words in \(language) for the picture that this description tells about. Use the words of the \
+        description where you can. Answer with the title only.
 
-        Title: \(title)
         Description: \(summary)
-        Tags: \(tags.joined(separator: ", "))
+        Title in another language: \(title)
         """
+    }
+
+    static func tagsPrompt(tags: [String], summary: String, language: String) -> String {
+        """
+        Write \(tags.count) short keywords in \(language) for the picture that this description tells about, each of one to \
+        three words. Use the words of the description where you can. Answer with the keywords only, separated by commas.
+
+        Description: \(summary)
+        Keywords in another language: \(tags.joined(separator: ", "))
+        """
+    }
+
+    /// The title out of an answer: its first line, without a label ("Titel:"), bullet or quotes.
+    static func title(fromAnswer answer: String) -> String? {
+        guard let line = answer.split(whereSeparator: \.isNewline).map({ String($0) }).first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
+            return nil
+        }
+        let title = withoutDecoration(line)
+        return title.isEmpty || title.split(separator: " ").count > 8 ? nil : title
+    }
+
+    /// The tags out of an answer: separated by commas or lines, without labels, bullets, numbers or quotes.
+    static func tags(fromAnswer answer: String) -> [String] {
+        let parts = answer.split(whereSeparator: { $0 == "," || $0 == "\n" || $0 == ";" }).map { withoutDecoration(String($0)) }
+        var seen = Set<String>()
+        return parts.filter { !$0.isEmpty && $0.split(separator: " ").count <= GeneratedTagRules.maximumWordsPerTag }
+            .filter { seen.insert($0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)).inserted }
+    }
+
+    /// `text` without a leading label up to a colon ("Schlagwörter: Turm"), bullet or number, and without quotes and a final dot.
+    private static func withoutDecoration(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A label is one word before a colon ("Titel:", "Schlagwörter:").
+        if let colon = result.firstIndex(of: ":") {
+            let label = result[..<colon]
+            if !label.isEmpty, label.count <= 20, !label.contains(" ") { result = String(result[result.index(after: colon)...]) }
+        }
+        result = result.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let first = result.first, "-•*–—".contains(first) {
+            result.removeFirst()
+            result = result.trimmingCharacters(in: .whitespaces)
+        }
+        // A list number ("1. Dunkler Turm"), but not the number of a short name ("2. Stock").
+        if result.split(separator: " ").count > 2, let match = result.range(of: #"^\d{1,2}[.)]\s+"#, options: .regularExpression) {
+            result.removeSubrange(match)
+        }
+        return result.trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”„‚‘’«» .*"))
     }
 
     // MARK: - Private
@@ -109,14 +154,26 @@ enum PhotoSummaryLanguage {
             model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
             instructions: "You write catalogue entries for fantasy artwork. Every word of your answer is written in \(language)."
         )
-        let response = try await session.respond(
-            to: titleAndTagsPrompt(title: analysis.title, tags: analysis.tags, summary: summary, language: language)
-        )
-        // The reader of the photo answer wants a description too: the two lines are read with the one that is known.
-        guard let read = PhotoSummaryTextFormat.analysis(from: response.content + "\nDescription: " + summary) else {
-            throw PhotoSummaryAnalysisError.declinedByModel
+        // Two questions, each answered with the text alone. An answer that cannot be used is asked once more; a title or tags
+        // that stay unusable are the ones that were there, still in the wrong language but not lost.
+        var title = analysis.title
+        for _ in 0..<2 {
+            let answer = try await session.respond(to: titlePrompt(title: analysis.title, summary: summary, language: language))
+            if let read = Self.title(fromAnswer: answer.content) {
+                title = read
+                break
+            }
         }
-        return (read.title.isEmpty ? analysis.title : read.title, read.tags)
+        var tags = analysis.tags
+        for _ in 0..<2 {
+            let answer = try await session.respond(to: tagsPrompt(tags: analysis.tags, summary: summary, language: language))
+            let read = Self.tags(fromAnswer: answer.content)
+            if read.count >= GeneratedTagRules.countRange.lowerBound {
+                tags = read
+                break
+            }
+        }
+        return (title, tags)
     }
 }
 
