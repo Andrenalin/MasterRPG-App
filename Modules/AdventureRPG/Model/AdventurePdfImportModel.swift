@@ -320,7 +320,12 @@ final class AdventurePdfImportModel {
     func windowDidClose() {
         switch phase {
         case .idle: break
-        case .reviewing: finishReview(opening: false)
+        case .reviewing:
+            // Items marked to be removed stay (only Done deletes them), but the links to what the review deleted already (the
+            // rooms of a deleted Map) and the names of renamed items are cleaned like Done does.
+            let review = review
+            finishReview(opening: false)
+            Task { await review?.cleanLinks() }
         case .choosing, .preparing, .running, .failed: close()
         }
         screenDidClose()

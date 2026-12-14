@@ -164,6 +164,46 @@ struct AdventurePdfReviewTests {
         #expect(old.content.contains("Siehe \(table.name) für Würfe."))
     }
 
+    @Test("Done leaves no link in the Adventure to a removed Photo, Table, Character, Map or entry, and renamed items get their name")
+    func doneFixesLinksOfEveryKind() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = Self.tableContent(pictures: [
+            try Self.photo("Der Turm – Hof", section: 0, bounds: CGRect(x: 40, y: 400, width: 200, height: 150)),
+            try Self.photo("Der Turm – Keller", section: 0, bounds: CGRect(x: 40, y: 100, width: 200, height: 150))
+        ])
+        let result = await root.importAdventure(content)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        let hall = try #require(model.items.first { $0.kind == .entry && $0.entryId != nil })
+        let photos = model.items.filter { $0.kind == .photo }
+        #expect(photos.count == 2)
+
+        // A Map and a Character made in the review, from a Photo and from the text of the entry.
+        await model.retype(photos[0], to: .map)
+        await model.retype(hall, to: .character)
+        let map = try #require(model.items.first { $0.kind == .map })
+        let character = try #require(model.items.first { $0.kind == .character })
+        let table = try #require(model.items.first { $0.kind == .table })
+        let keptPhoto = try #require(model.items.first { $0.kind == .photo })
+        // One is renamed behind the review's back; the others are removed.
+        let keptId = try #require(keptPhoto.itemId)
+        root.photoRoot.editControllable.reset(name: "Neuer Keller", description: nil, tags: nil, itemId: keptId, forceSave: true)
+        for item in [map, character, table] { model.setRemoved(true, for: item) }
+
+        await model.removeMarked()
+        await model.cleanLinks()
+
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        for item in [map, character, table] {
+            let link = try #require(item.link)
+            #expect(!adventure.entries.contains { $0.content.contains(link) })
+            let itemId = try #require(item.itemId)
+            #expect(!adventure.entries.contains { $0.content.contains(itemId.uuidString) })
+        }
+        let renamed = LinkBuilder.markdown(name: "Neuer Keller", module: .photo, itemId: keptId)
+        #expect(adventure.entries.contains { $0.content.contains(renamed) })
+    }
+
     @Test("The cleaner gives the links of a renamed item its new name")
     func cleanerFollowsRenames() async throws {
         let root = try await MockRoot.importTestData()
