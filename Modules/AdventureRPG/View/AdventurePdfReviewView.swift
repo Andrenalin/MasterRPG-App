@@ -162,43 +162,29 @@ struct AdventureReviewPagePicker: View {
     }
 }
 
-/// What the shown item is in its module, inline in the review: the viewer of the module, as a window or the game shows it
-/// (the Photo with its zoom, the Map, the Character, the Table, the Adventure). It is a row of the form, so it has the shape
-/// of a page.
-struct AdventureReviewItemViewer: View {
+/// What the shown item is in its module, in the review: the editor the detail of the library shows for it (`DetailListView`),
+/// so the name, description, tags and content are changed where the module changes them. It scrolls by itself.
+struct AdventureReviewItemEditor: View {
     let root: AdventureRootModel
     let kind: AdventureReviewItem.Kind
     let itemId: UUID
 
-    private static var configuration: ViewerConfiguration {
-        ViewerConfiguration(closeButton: false, addToolbar: false, isInline: true)
-    }
-
-    /// The shape of the row, width to height.
-    private static var aspectRatio: Double { 3.0 / 4.0 }
-
     var body: some View {
-        content
-            .aspectRatio(Self.aspectRatio, contentMode: .fit)
-    }
-
-    @ViewBuilder
-    private var content: some View {
         switch kind {
         case .photo:
-            root.photoRoot.viewController.viewer(root: root.photoRoot, itemId: itemId, configuration: Self.configuration)
+            root.photoRoot.viewController.detailEditorView(root: root.photoRoot, itemId: itemId)
                 .environment(root.photoRoot)
         case .map:
-            root.mapRoot.viewController.viewer(root: root.mapRoot, itemId: itemId, configuration: Self.configuration)
+            root.mapRoot.viewController.detailEditorView(root: root.mapRoot, itemId: itemId)
                 .environment(root.mapRoot)
         case .character:
-            root.characterRoot.viewController.viewer(root: root.characterRoot, itemId: itemId, configuration: Self.configuration)
+            root.characterRoot.viewController.detailEditorView(root: root.characterRoot, itemId: itemId)
                 .environment(root.characterRoot)
         case .table:
-            root.tableRoot.viewController.viewer(root: root.tableRoot, itemId: itemId, configuration: Self.configuration)
+            root.tableRoot.viewController.detailEditorView(root: root.tableRoot, itemId: itemId)
                 .environment(root.tableRoot)
         case .entry:
-            root.viewController.viewer(root: root, itemId: itemId, configuration: Self.configuration)
+            root.viewController.detailEditorView(root: root, itemId: itemId)
                 .environment(root)
         }
     }
@@ -345,41 +331,12 @@ struct AdventureReviewItemPanel: View {
 
     var body: some View {
         if let current = model.current {
-            Form {
-                Section {
-                    LabeledContent {
-                        if let position = model.stepPosition {
-                            Text("\(position.number) of \(position.count)", bundle: .module)
-                        }
-                    } label: {
-                        Label {
-                            Text(current.kind.title)
-                        } icon: {
-                            Image(systemName: current.kind.systemImage)
-                                .foregroundStyle(current.kind.color)
-                        }
-                    }
-                    Text("Page \(current.page)", bundle: .module)
-                        .foregroundStyle(.secondary)
-                    if !model.retypes.isEmpty {
-                        AdventureReviewTypeMenu(model: model)
-                    }
-                }
-                // The item itself, as its module shows it: the source above is always the page of the PDF.
+            VStack(spacing: 0) {
+                AdventureReviewHeaderView(model: model, current: current)
+                // The item itself, as the detail of its module shows it: the source is always the page of the PDF.
                 if let itemId = model.viewedItemId {
-                    Section {
-                        AdventureReviewItemViewer(root: root, kind: current.kind, itemId: itemId)
-                            .id(current.id)
-                    }
-                }
-                Section {
-                    TextField(text: $model.draftName) {
-                        Text("Name", bundle: .module)
-                    }
-                    TextField(text: $model.draftDescription, axis: .vertical) {
-                        Text("Description", bundle: .module)
-                    }
-                    .lineLimit(3...12)
+                    AdventureReviewItemEditor(root: root, kind: current.kind, itemId: itemId)
+                        .id(current.id)
                 }
             }
             .alert(
@@ -393,7 +350,6 @@ struct AdventureReviewItemPanel: View {
             } message: { message in
                 Text(message)
             }
-            .formStyle(.grouped)
             .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
                 if let target = model.assignmentTarget {
                     AdventureReviewOwnerSheet(model: model, target: target)
@@ -403,7 +359,7 @@ struct AdventureReviewItemPanel: View {
                 AdventureReviewNavigationBar(model: model, confirmsDelete: $confirmsDelete, onFinish: onFinish)
             }
             .confirmationDialog(
-                Text("Delete \(current.name)?", bundle: .module), isPresented: $confirmsDelete, titleVisibility: .visible
+                Text("Delete \(model.shownName)?", bundle: .module), isPresented: $confirmsDelete, titleVisibility: .visible
             ) {
                 Button(role: .destructive) {
                     Task { await model.deleteCurrent() }
@@ -414,6 +370,38 @@ struct AdventureReviewItemPanel: View {
                 Text("It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure.", bundle: .module)
             }
         }
+    }
+}
+
+/// Above the editor: the step of the shown item and its place in it, its page and the type it can be changed to.
+struct AdventureReviewHeaderView: View {
+    let model: AdventurePdfReviewModel
+    let current: AdventureReviewItem
+
+    var body: some View {
+        VStack {
+            LabeledContent {
+                HStack {
+                    Text("Page \(current.page)", bundle: .module)
+                    if let position = model.stepPosition {
+                        Text("\(position.number) of \(position.count)", bundle: .module)
+                    }
+                }
+                .foregroundStyle(.secondary)
+            } label: {
+                Label {
+                    Text(current.kind.title)
+                } icon: {
+                    Image(systemName: current.kind.systemImage)
+                        .foregroundStyle(current.kind.color)
+                }
+            }
+            if !model.retypes.isEmpty {
+                AdventureReviewTypeMenu(model: model)
+            }
+        }
+        .padding()
+        .background(.bar)
     }
 }
 

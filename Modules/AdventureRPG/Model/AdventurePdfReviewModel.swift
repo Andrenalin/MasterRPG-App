@@ -235,7 +235,13 @@ final class AdventurePdfReviewModel {
 
     // MARK: - The item in its module
 
-    /// The id of what the shown item is in its module, for the viewer of the module in the review: the Photo, Map, Character
+    /// The name of the shown item as it is now: the editor of its module may have renamed it.
+    var shownName: String {
+        guard let current else { return "" }
+        return controller.fields(of: current, adventureId: adventureId)?.name ?? current.name
+    }
+
+    /// The id of what the shown item is in its module, for the editor of the module in the review: the Photo, Map, Character
     /// or Table, or the Adventure for one of its entries.
     var viewedItemId: UUID? {
         switch current?.kind {

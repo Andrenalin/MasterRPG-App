@@ -117,6 +117,13 @@ public extension ViewController {
         ViewerRootView(model: root.itemController.itemOrEmpty(for: itemId), configuration: configuration, dismissAction: dismissAction)
     }
     
+    /// The Photo as the detail of the library shows it (`DetailListView` without its toolbar), to be a part of another screen
+    /// such as the review of an import.
+    @MainActor func detailEditorView(root: PhotoRootModel, itemId: UUID) -> some View {
+        DetailFolderListView(root: root, model: root.itemController.itemOrEmpty(for: itemId), folderListController: root.folderListController)
+            .moduleTint(root.configurable.module)
+    }
+
     @MainActor func windowViewer(root: PhotoRootModel, selection: WindowItemSelection) -> some View {
         ViewerRootView(model: root.itemController.itemOrEmpty(for: selection.itemId), configuration: ViewerConfiguration(closeButton: false))
     }
