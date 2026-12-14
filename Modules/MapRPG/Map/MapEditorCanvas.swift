@@ -34,6 +34,15 @@ struct MapEditorCanvas: View {
         session.viewport.configuration.containerSize
     }
 
+    /// The whole window the canvas fills, including the part a sidebar covers. `viewportSize`
+    /// leaves that part out, as it is only for fit, focus and menus. The map image runs under
+    /// the sidebar, so the room boundary and fog layers have to as well, or the map shows
+    /// uncovered between where they end and the sidebar.
+    private var renderSize: CGSize {
+        let measured = session.measuredContainerSize
+        return measured.isFiniteAndPositive ? measured : viewportSize
+    }
+
     var body: some View {
         // Only this transparent window plane participates in layout. The
         // logical map has a fixed (often very large) size and must not be
@@ -69,7 +78,7 @@ struct MapEditorCanvas: View {
                     degrees: degrees,
                     phase: .base,
                     transform: displayedTransform,
-                    viewportSize: viewportSize
+                    viewportSize: renderSize
                 )
             }
             .overlay(alignment: .topLeading) {
@@ -93,7 +102,7 @@ struct MapEditorCanvas: View {
                     degrees: degrees,
                     phase: .fog,
                     transform: displayedTransform,
-                    viewportSize: viewportSize
+                    viewportSize: renderSize
                 )
             }
             .overlay(alignment: .topLeading) {
@@ -110,7 +119,7 @@ struct MapEditorCanvas: View {
                     image: image,
                     degrees: degrees,
                     transform: displayedTransform,
-                    viewportSize: viewportSize
+                    viewportSize: renderSize
                 )
             }
             .overlay(alignment: .topLeading) {
