@@ -85,6 +85,26 @@ struct AdventureReviewDetailView: View {
         .navigationTitle(Text(verbatim: model.shownName))
         .navigationBarTitleDisplayModeAll(.inline)
         .task(id: itemId) { await model.select(itemId) }
+        // The entry selected in the editor is marked on the page.
+        .onChange(of: editorSelectedEntryId) { _, entryId in
+            Task { await model.selectEntry(entryId) }
+        }
+    }
+
+    /// The entry selected in the editor of the shown item (an entry of the Adventure, a room of a Map, an entry of a Character
+    /// or Table); `nil` when nothing is selected or the selected row is of another item, such as a linked one.
+    private var editorSelectedEntryId: UUID? {
+        guard let current = model.current, let viewedId = model.viewedItemId else { return nil }
+        let editorModel: ItemEditorModel
+        switch current.kind {
+        case .photo: editorModel = root.photoRoot.editControllable.editorModel
+        case .map: editorModel = root.mapRoot.editControllable.editorModel
+        case .character: editorModel = root.characterRoot.editControllable.editorModel
+        case .table: editorModel = root.tableRoot.editControllable.editorModel
+        case .entry: editorModel = root.editController.editorModel
+        }
+        guard let source = editorModel.sheetRootModel?.selectedSource, source.itemId == viewedId else { return nil }
+        return source.entryId
     }
 
     private var isCompact: Bool {
@@ -243,7 +263,7 @@ struct AdventureReviewSourceView: View {
     var body: some View {
         VStack(spacing: 0) {
             AdventureReviewZoomView {
-                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
+                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage, highlighted: model.highlightedAreas)
             }
             .id("\(model.current?.id.uuidString ?? "")-\(model.shownPage ?? 0)")
             AdventureReviewPagePicker(model: model)
@@ -386,6 +406,8 @@ struct AdventureReviewZoomView<Content: View>: View {
 struct AdventureReviewPageView: View {
     let snapshot: PdfPageSnapshot?
     let areas: [PdfPageArea]
+    /// The place of the entry selected in the editor: marked on top of the places of the item.
+    var highlighted: [PdfPageArea] = []
 
     var body: some View {
         if let snapshot {
@@ -394,6 +416,9 @@ struct AdventureReviewPageView: View {
                 .scaledToFit()
                 .overlay {
                     AdventureReviewAreasOverlay(areas: areas, pageSize: snapshot.size)
+                }
+                .overlay {
+                    AdventureReviewAreasOverlay(areas: highlighted, pageSize: snapshot.size, isHighlight: true)
                 }
                 .accessibilityLabel(Text("PDF page", bundle: .module))
         } else {
@@ -407,14 +432,16 @@ struct AdventureReviewPageView: View {
 struct AdventureReviewAreasOverlay: View {
     let areas: [PdfPageArea]
     let pageSize: CGSize
+    /// The place of the selected entry: a firmer mark in another color than the places of the item.
+    var isHighlight = false
 
     var body: some View {
         GeometryReader { proxy in
             ForEach(Array(areas.enumerated()), id: \.offset) { _, area in
                 let frame = Self.frame(of: area.rect, pageSize: pageSize, in: proxy.size)
                 Rectangle()
-                    .fill(.tint.opacity(0.25))
-                    .overlay { Rectangle().stroke(.tint) }
+                    .fill(isHighlight ? AnyShapeStyle(Color.orange.opacity(0.4)) : AnyShapeStyle(.tint.opacity(0.25)))
+                    .overlay { Rectangle().stroke(isHighlight ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.tint), lineWidth: isHighlight ? 3 : 1) }
                     .frame(width: frame.width, height: frame.height)
                     .position(x: frame.midX, y: frame.midY)
             }
@@ -480,10 +507,12 @@ struct AdventureReviewTypePicker: View {
         }
     }
 
-    /// A Photo is an Adventure picture in the control, as it was in the menu of the type before.
+    /// A Photo is an Adventure picture in the control, as it was in the menu of the type before; text of the Adventure is short,
+    /// so that four segments fit.
     private func title(of target: AdventurePdfReviewController.Retype) -> Text {
         switch target {
         case .photo: Text("Adventure", bundle: .module)
+        case .text: Text("Text", bundle: .module)
         default: Text(target.title)
         }
     }
@@ -577,6 +606,111 @@ struct AdventureReviewOwnerSheet: View {
     }
 
     private var selection: Binding<AdventurePdfReviewController.PhotoOwner> {
+        Binding { choice ?? defaultChoice } set: { choice = $0 }
+    }
+}
+
+/// Where the text of an entry of the Adventure goes when it is made a Map, Table or Character: one of the ones the import made,
+/// which gets the text as a new entry, or, for a Table and a Character, a new one read from the text. A Map has no new one: it
+/// needs a picture.
+struct AdventureReviewTextTargetSheet: View {
+    let model: AdventurePdfReviewModel
+    let target: AdventurePdfReviewController.Retype
+
+    @State private var choice: AdventurePdfReviewController.TextDestination?
+
+    private var targets: [AdventureReviewItem] {
+        model.textTargets(for: target)
+    }
+
+    /// A new one can be made from the text of a Table or Character, not of a Map.
+    private var offersNew: Bool { target != .map }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker(selection: selection) {
+                    ForEach(targets) { item in
+                        Text(item.name).tag(AdventurePdfReviewController.TextDestination.existing(item.id))
+                    }
+                    if offersNew {
+                        Label {
+                            if target == .table {
+                                Text("New Table", bundle: .module)
+                            } else {
+                                Text("New Character", bundle: .module)
+                            }
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                        .tag(AdventurePdfReviewController.TextDestination.new)
+                    }
+                } label: {
+                    switch target {
+                    case .map: Text("Add the Text to a Map", bundle: .module)
+                    case .table: Text("Add the Text to a Table", bundle: .module)
+                    default: Text("Add the Text to a Character", bundle: .module)
+                    }
+                }
+                .pickerStyle(.inline)
+                if targets.isEmpty && !offersNew {
+                    Section {
+                    } footer: {
+                        Text("The import made no Maps.", bundle: .module)
+                    }
+                } else if choice ?? defaultChoice == .new {
+                    Section {
+                    } footer: {
+                        if target == .table {
+                            Text("The Table is read from the pages of the text. Check it in the step of the Tables.", bundle: .module)
+                        } else {
+                            Text("The Character is read from the stat block in the text. Check it in the step of the Characters.", bundle: .module)
+                        }
+                    }
+                } else {
+                    Section {
+                    } footer: {
+                        Text("The text becomes a new entry of it. The entry of the Adventure links to it.", bundle: .module)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .disabled(model.isWorking)
+            .overlay {
+                if model.isWorking {
+                    ProgressView()
+                        .padding()
+                        .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        model.assignmentTarget = nil
+                    } label: {
+                        Text("Cancel", bundle: .module)
+                    }
+                    .disabled(model.isWorking)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task { await model.addCurrentText(as: target, to: choice ?? defaultChoice) }
+                    } label: {
+                        Text("Confirm", bundle: .module)
+                    }
+                    .disabled(model.isWorking || (targets.isEmpty && !offersNew))
+                }
+            }
+        }
+        .interactiveDismissDisabled(model.isWorking)
+    }
+
+    /// The first one the import made; a new one when there is none (a Table or Character).
+    private var defaultChoice: AdventurePdfReviewController.TextDestination {
+        targets.first.map { .existing($0.id) } ?? .new
+    }
+
+    private var selection: Binding<AdventurePdfReviewController.TextDestination> {
         Binding { choice ?? defaultChoice } set: { choice = $0 }
     }
 }

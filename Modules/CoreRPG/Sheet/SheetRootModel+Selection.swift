@@ -5,6 +5,12 @@ import SwiftUI
 extension SheetRootModel {
     // MARK: - Selection
 
+    /// What the selected row shows: the item and, for an entry, the entry. `nil` when no row is selected. Observable, so a
+    /// screen next to the sheet can follow the selection (the review of an import marks the entry on the page of the PDF).
+    public var selectedSource: ItemRowModel? {
+        selectedEntryModel?.source
+    }
+
     /// Exclusively selects `entryModel`, clearing whichever entry was previously selected
     /// (anywhere in the tree, including the root sheetModel itself). `parent` is threaded
     /// explicitly by the caller (who already has it in scope) rather than looked up, since

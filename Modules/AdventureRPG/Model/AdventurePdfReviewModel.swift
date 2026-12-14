@@ -85,13 +85,53 @@ final class AdventurePdfReviewModel {
     /// several pages).
     var pages: [Int] {
         guard let current else { return [] }
-        return Array(Set([current.page] + current.areas.map(\.page))).sorted()
+        return Array(Set([current.page] + current.areas.map(\.page) + (highlightSource ?? []).map(\.page))).sorted()
     }
 
     /// The areas of the shown item on the shown page.
     var areasOnPage: [PdfPageArea] {
         guard let current, let shownPage else { return [] }
         return current.areas.filter { $0.page == shownPage }
+    }
+
+    // MARK: - The selected entry
+
+    /// The entry the user selected in the editor next to the page: its place on the page is marked, apart from the places of
+    /// the item.
+    private(set) var selectedEntryId: UUID?
+
+    /// The place of the entry that has one of its own: an entry of the Adventure (the text box it was made from) or a room of
+    /// a Map (the section it was read from). `nil` for an entry without one, such as the entries of a Character or a Table.
+    func ownAreas(ofEntry entryId: UUID) -> [PdfPageArea]? {
+        if let item = items.first(where: { $0.kind == .entry && $0.entryId == entryId }), !item.areas.isEmpty {
+            return item.areas
+        }
+        if let areas = current?.entryAreas[entryId], !areas.isEmpty {
+            return areas
+        }
+        return nil
+    }
+
+    /// What is marked for the selected entry: its own place, or the places of the whole item when it has none.
+    private var highlightSource: [PdfPageArea]? {
+        guard let selectedEntryId, let current else { return nil }
+        return ownAreas(ofEntry: selectedEntryId) ?? current.areas
+    }
+
+    /// The marked places of the selected entry on the shown page.
+    var highlightedAreas: [PdfPageArea] {
+        guard let shownPage else { return [] }
+        return (highlightSource ?? []).filter { $0.page == shownPage }
+    }
+
+    /// The user selected an entry of the shown item in its editor, or none (`nil`). The page of its place is shown when the
+    /// entry is on another page than the shown one.
+    func selectEntry(_ entryId: UUID?) async {
+        guard entryId != selectedEntryId else { return }
+        selectedEntryId = entryId
+        guard let source = highlightSource, !source.isEmpty, let shownPage, !source.contains(where: { $0.page == shownPage }),
+              let page = source.map(\.page).min() else { return }
+        await showPage(page)
     }
 
     func goForward() async {
@@ -118,6 +158,7 @@ final class AdventurePdfReviewModel {
     /// Shows the item at `position`: its fields, its page.
     func show() async {
         loadDraft()
+        selectedEntryId = nil
         shownPage = current?.page
         await loadShownPage()
     }
@@ -210,6 +251,16 @@ final class AdventurePdfReviewModel {
         position = min(position, max(0, items.count - 1))
     }
 
+    /// The cleaner of Done: links to items that are gone leave the Adventure, links of renamed items get the new name, and the
+    /// modules repair the links of what is left. Call it after `removeMarked`.
+    @discardableResult
+    func cleanLinks() async -> AdventurePdfReviewController.CleanReport {
+        isWorking = true
+        defer { isWorking = false }
+        commit()
+        return controller.cleanLinks(adventureId: adventureId, items: items)
+    }
+
     /// Deletes everything the import made: the Adventure, its Photos, Maps, Characters and Tables, and the folders that held
     /// them.
     func discardAll() async {
@@ -264,7 +315,12 @@ final class AdventurePdfReviewModel {
     /// (`assignmentTarget`); every other change is made at once, and `failure` tells why it could not be.
     func choose(_ target: AdventurePdfReviewController.Retype, for item: AdventureReviewItem) async {
         guard target != type(of: item), typeChoices(of: item).contains(target) else { return }
+        // The text of the Adventure goes to a Map, Table or Character that is asked for: an existing one or, for a Table and
+        // Character, a new one.
         if item.kind == .photo, target == .character || target == .map {
+            focus(item)
+            assignmentTarget = target
+        } else if item.kind == .entry, target == .map || target == .table || target == .character {
             focus(item)
             assignmentTarget = target
         } else {
@@ -280,9 +336,15 @@ final class AdventurePdfReviewModel {
 
     /// Makes the shown item an item of another type. When that works the new item is shown; when it does not, `failure` says why.
     func retypeCurrent(to target: AdventurePdfReviewController.Retype) async {
-        guard let current else { return }
+        guard let current, !isWorking else { return }
         commit()
-        let outcome = await controller.retype(self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId)
+        // The new item is described by the model, which takes a while.
+        isWorking = true
+        defer { isWorking = false }
+        let outcome = await controller.retype(
+            self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId,
+            pdfName: name
+        )
         guard apply(outcome) else { return }
         await show()
     }
@@ -291,6 +353,38 @@ final class AdventurePdfReviewModel {
     /// to be removed.
     func owners(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
         AdventurePdfReviewController.owners(for: target, in: items.filter { !removedIds.contains($0.id) })
+    }
+
+    /// The Maps, Tables or Characters the shown text of the Adventure can be added to: the ones of the import that are not marked
+    /// to be removed.
+    func textTargets(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
+        AdventurePdfReviewController.textTargets(for: target, in: items.filter { !removedIds.contains($0.id) })
+    }
+
+    /// Puts the shown text of the Adventure into a Map, Table or Character: as a new entry of an existing one, or in a new Table
+    /// or Character read from the text. The sheet that asked closes; `failure` says why it did not work.
+    func addCurrentText(as target: AdventurePdfReviewController.Retype, to destination: AdventurePdfReviewController.TextDestination) async {
+        guard let current, current.kind == .entry, !isWorking else { return }
+        commit()
+        isWorking = true
+        defer { isWorking = false }
+        let entry = self.current ?? current
+        let outcome: AdventurePdfReviewController.RetypeOutcome
+        switch destination {
+        case .existing(let reviewId):
+            guard let existing = items.first(where: { $0.id == reviewId }) else {
+                assignmentTarget = nil
+                return
+            }
+            outcome = controller.appendText(of: entry, to: existing, adventureId: adventureId)
+        case .new:
+            outcome = await controller.retype(
+                entry, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId, pdfName: name
+            )
+        }
+        assignmentTarget = nil
+        guard apply(outcome) else { return }
+        await show()
     }
 
     /// Gives the shown Photo to a Character or Map (an existing one without a Photo, or a new one made from the Photo and the

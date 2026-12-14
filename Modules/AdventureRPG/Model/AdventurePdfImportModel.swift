@@ -286,9 +286,11 @@ final class AdventurePdfImportModel {
     /// The user asked to cancel the review: the screen asks before it deletes what the import made.
     var isConfirmingDiscard = false
 
-    /// Done in the review: the items marked to be removed are deleted, then the review ends and the Adventure is shown.
+    /// Done in the review: the items marked to be removed are deleted, the links of the Adventure are cleaned (links to what is
+    /// gone leave, renamed items get their new name in the links), then the review ends and the Adventure is shown.
     func completeReview() async {
         await review?.removeMarked()
+        await review?.cleanLinks()
         finishReview()
     }
 

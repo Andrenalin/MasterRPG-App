@@ -157,10 +157,17 @@ extension AdventureRootModel {
                 ))
                 // The review marks the picture and the text of the rooms (the sections that became the Map's entries).
                 let pictureAreas = map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? []
+                // Each room of the Map is marked by the section it was read from, when the entry of the room is selected.
+                var roomAreas: [UUID: [PdfPageArea]] = [:]
+                for (room, roomId) in zip(map.rooms, imported.roomIds) {
+                    guard let sectionIndex = room.sectionIndex else { continue }
+                    roomAreas[roomId] = AdventureReviewAreas.areas(ofSections: [sectionIndex], in: content.text)
+                }
                 record(AdventureReviewItem(
                     kind: .map, itemId: imported.id, name: imported.name, page: imported.page ?? map.picture.page,
                     areas: pictureAreas + AdventureReviewAreas.areas(ofSections: sections.sorted(), in: content.text), link: link,
-                    sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId
+                    sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId,
+                    entryAreas: roomAreas
                 ))
             }
         }

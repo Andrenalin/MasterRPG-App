@@ -89,7 +89,12 @@ struct AdventurePdfReviewView: View {
         }
         .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
             if let target = model.assignmentTarget {
-                AdventureReviewOwnerSheet(model: model, target: target)
+                // A Photo asks who gets it; the text of an entry asks where it goes.
+                if model.current?.kind == .entry {
+                    AdventureReviewTextTargetSheet(model: model, target: target)
+                } else {
+                    AdventureReviewOwnerSheet(model: model, target: target)
+                }
             }
         }
         .overlay {
@@ -153,6 +158,7 @@ struct AdventureReviewRow: View {
                 AdventureReviewItemSummary(model: model, root: root, listDisplayModel: listDisplayModel, item: item)
             }
             .opacity(isRemoved ? 0.5 : 1)
+            Divider()
             AdventureReviewKeepSwitch(model: model, item: item)
             AdventureReviewTypePicker(model: model, item: item)
         }
@@ -235,13 +241,49 @@ struct AdventureReviewKeepSwitch: View {
     .environment(SearchBarVisibleModel())
 }
 
+#Preview("Where the text goes", traits: .mockData) {
+    @Previewable @Environment(AdventureRootModel.self) var root
+    let items = [
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Hall", page: 5),
+        AdventureReviewItem(kind: .table, itemId: root.tableRoot.itemControllable.itemDataModel.items[0], name: "Table", page: 3)
+    ]
+    let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: items)
+    let review = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+    AdventureReviewTextTargetSheet(model: review, target: .table)
+        .preferredColorScheme(.dark)
+        .environment(AppGameStateModel())
+}
+
+#Preview("Review list of text", traits: .mockData) {
+    @Previewable @Environment(AdventureRootModel.self) var root
+    let items = [
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Hall", page: 5),
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Cellar", page: 6)
+    ]
+    let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: items)
+    let review = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+    ManagedNavigationStack {
+        AdventurePdfReviewView(model: review, root: root)
+            .navigationTitle(Text(verbatim: "PDF"))
+    }
+    .preferredColorScheme(.dark)
+    .environment(review)
+    .environment(root)
+    .environment(AppWindowSizeModel())
+    .environment(AppGameStateModel())
+    .environment(AppFocusModel())
+    .environment(ScenesManager())
+    .environment(SearchBarVisibleModel())
+}
+
 #Preview("Review list", traits: .mockData) {
     @Previewable @Environment(AdventureRootModel.self) var root
     let items = [
         AdventureReviewItem(kind: .photo, itemId: root.photoRoot.itemControllable.itemDataModel.items[0], name: "Photo", page: 2),
         AdventureReviewItem(kind: .map, itemId: root.mapRoot.itemControllable.itemDataModel.items[0], name: "Map", page: 1),
         AdventureReviewItem(kind: .table, itemId: root.tableRoot.itemControllable.itemDataModel.items[0], name: "Table", page: 3),
-        AdventureReviewItem(kind: .character, itemId: root.characterRoot.itemControllable.itemDataModel.items[0], name: "Character", page: 4)
+        AdventureReviewItem(kind: .character, itemId: root.characterRoot.itemControllable.itemDataModel.items[0], name: "Character", page: 4),
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Hall", page: 5)
     ]
     let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: items)
     let review = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })

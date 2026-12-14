@@ -176,8 +176,50 @@ struct AdventurePdfReviewController {
         case .map: [.photo, .map, .text]
         case .character: [.character, .text]
         case .table: [.table, .text]
-        case .entry: [.text, .table, .character]
+        case .entry: [.text, .table, .character, .map]
         }
+    }
+
+    // MARK: - The text of an entry for a Map, Table or Character
+
+    /// Where the text of an entry goes: a Map, Table or Character the import made (the id of its `AdventureReviewItem`), which
+    /// gets it as a new entry, or a new Table or Character read from the text, as an entry made a Table or Character before.
+    enum TextDestination: Hashable, Sendable {
+        case existing(UUID)
+        case new
+    }
+
+    /// The Maps, Tables or Characters of `items` the text of an entry can be added to.
+    static func textTargets(for target: Retype, in items: [AdventureReviewItem]) -> [AdventureReviewItem] {
+        let kind: AdventureReviewItem.Kind
+        switch target {
+        case .map: kind = .map
+        case .table: kind = .table
+        case .character: kind = .character
+        case .photo, .text: return []
+        }
+        return items.filter { $0.kind == kind && $0.itemId != nil }
+    }
+
+    /// Adds the text of the entry `item` as a new entry of `target` (named like the entry). The entry of the Adventure keeps a
+    /// link to `target` instead of the text, and `target` keeps the text, to give it back when `target` is deleted.
+    /// - Returns: `.assigned` with `target` changed, in place of `item`.
+    func appendText(of item: AdventureReviewItem, to target: AdventureReviewItem, adventureId: UUID) -> RetypeOutcome {
+        guard item.kind == .entry, let entryId = item.entryId, let entry = entry(of: item, adventureId: adventureId),
+              let targetId = target.itemId, let module = Self.module(of: target.kind), target.kind != .photo, target.kind != .entry,
+              let editable = itemRoot(of: target.kind)?.editControllable as? any EntryDataEditable else { return .failed(Self.missing) }
+        guard let newEntryId = editable.insertEntry(itemId: targetId, name: entry.name, content: entry.content, position: .end, forceSave: true) else {
+            return .failed(Self.missing)
+        }
+        let link = target.link ?? LinkBuilder.markdown(name: target.name, module: module, itemId: targetId)
+        setContent(of: entryId, to: link, adventureId: adventureId)
+        var updated = target
+        updated.link = link
+        updated.areas += item.areas
+        // The new entry is marked by the place the text was found at, when it is selected.
+        updated.entryAreas[newEntryId] = item.areas
+        updated.sourceText = [target.sourceText, entry.content].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        return .assigned(updated)
     }
 
     /// Makes `item` an item of another type. A Photo becomes a Map (its background, no rooms), a Map becomes a Photo (its rooms
@@ -186,7 +228,7 @@ struct AdventurePdfReviewController {
     /// the text.
     func retype(
         _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil,
-        templateId: UUID? = nil
+        templateId: UUID? = nil, pdfName: String = ""
     ) async -> RetypeOutcome {
         switch (item.kind, target) {
         case (.photo, .map):
@@ -194,19 +236,24 @@ struct AdventurePdfReviewController {
             // The Photo stays as the background of the Map.
             let mapId = await root.mapRoot.addMap(named: item.name, photoId: photoId)
             var map = AdventureReviewItem(kind: .map, itemId: mapId, name: item.name, page: item.page, areas: item.areas, photoId: photoId)
+            map.link = LinkBuilder.markdown(name: item.name, module: .map, itemId: mapId)
             if let old = item.link {
-                map.link = LinkBuilder.markdown(name: item.name, module: .map, itemId: mapId)
                 replaceLink(old, with: map.link ?? old, adventureId: adventureId)
+            } else {
+                addLinkEntry(map.link, named: item.name, adventureId: adventureId)
             }
+            await describe(.map, id: mapId, page: item.page, pdfName: pdfName, language: language)
             return .replaced([map])
         case (.map, .photo):
             guard let mapId = item.itemId, let photoId = item.photoId else { return .failed(Self.missing) }
             // The Photo is the Map's background and stays; the Map and its rooms go.
             await root.mapRoot.editControllable.delete(itemId: mapId)
             var photo = AdventureReviewItem(kind: .photo, itemId: photoId, name: item.name, page: item.page, areas: item.areas)
+            photo.link = LinkBuilder.markdown(name: item.name, module: .photo, itemId: photoId)
             if let old = item.link {
-                photo.link = LinkBuilder.markdown(name: item.name, module: .photo, itemId: photoId)
                 replaceLink(old, with: photo.link ?? old, adventureId: adventureId)
+            } else {
+                addLinkEntry(photo.link, named: item.name, adventureId: adventureId)
             }
             if !item.sourceText.isEmpty {
                 changeEntries(of: adventureId) { $0.append(AdventureEntryModel(id: UUID(), name: item.name, content: item.sourceText)) }
@@ -216,9 +263,9 @@ struct AdventurePdfReviewController {
             await delete(item, adventureId: adventureId, restoresText: true)
             return .removed
         case (.entry, .table):
-            return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId, language: language)
+            return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId, pdfName: pdfName, language: language)
         case (.entry, .character):
-            return await entryAsCharacter(item, adventureId: adventureId, templateId: templateId)
+            return await entryAsCharacter(item, adventureId: adventureId, pdfName: pdfName, language: language, templateId: templateId)
         default:
             return .failed(Self.missing)
         }
@@ -310,7 +357,7 @@ struct AdventurePdfReviewController {
     }
 
     /// "Extract Information" on the Character or Map, in the language of the PDF.
-    private func describe(_ kind: AdventureReviewItem.Kind, id: UUID, page: Int, pdfName: String, language: OutputLanguage?) async {
+    func describe(_ kind: AdventureReviewItem.Kind, id: UUID, page: Int, pdfName: String, language: OutputLanguage?) async {
         let extractor = kind == .character ? root.characterRoot.summaryExtractor : root.mapRoot.summaryExtractor
         await ImportedSummaryExtractor.run(
             [ImportedSummaryExtractor.Group(extractor: extractor, items: [ImportedSummaryExtractor.Item(id: id, page: page)])],
@@ -362,10 +409,13 @@ struct AdventurePdfReviewController {
     private func newMap(from photo: AdventureReviewItem, photoId: UUID, adventureId: UUID) async -> AdventureReviewItem? {
         let mapId = await root.mapRoot.addMap(named: photo.name, photoId: photoId)
         let link = LinkBuilder.markdown(name: photo.name, module: .map, itemId: mapId)
-        if let old = photo.link { replaceLink(old, with: link, adventureId: adventureId) }
+        if let old = photo.link {
+            replaceLink(old, with: link, adventureId: adventureId)
+        } else {
+            addLinkEntry(link, named: photo.name, adventureId: adventureId)
+        }
         return AdventureReviewItem(
-            kind: .map, itemId: mapId, name: photo.name, page: photo.page, areas: photo.areas, link: photo.link == nil ? nil : link,
-            photoId: photoId
+            kind: .map, itemId: mapId, name: photo.name, page: photo.page, areas: photo.areas, link: link, photoId: photoId
         )
     }
 
@@ -374,7 +424,7 @@ struct AdventurePdfReviewController {
     }
 
     private func entryAsTable(
-        _ item: AdventureReviewItem, adventureId: UUID, pdfId: UUID, language: OutputLanguage?
+        _ item: AdventureReviewItem, adventureId: UUID, pdfId: UUID, pdfName: String, language: OutputLanguage?
     ) async -> RetypeOutcome {
         guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
         let pages = Set(item.areas.map(\.page) + [item.page])
@@ -399,10 +449,16 @@ struct AdventurePdfReviewController {
         var linked = items
         for index in linked.indices.dropFirst() { linked[index].sourceText = "" }
         setContent(of: entryId, to: linked.compactMap(\.link).joined(separator: " · "), adventureId: adventureId)
+        // "Extract Information" on the new Tables, like the import does for the ones it made.
+        await ImportedSummaryExtractor.run(
+            [root.tableRoot.summaryGroup(of: imported)], pdfName: pdfName, language: language ?? .forCurrentLocale()
+        )
         return .replaced(linked)
     }
 
-    private func entryAsCharacter(_ item: AdventureReviewItem, adventureId: UUID, templateId: UUID?) async -> RetypeOutcome {
+    private func entryAsCharacter(
+        _ item: AdventureReviewItem, adventureId: UUID, pdfName: String, language: OutputLanguage?, templateId: UUID?
+    ) async -> RetypeOutcome {
         guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
         guard let creature = AdventureStatBlockReader.character(from: entry.content, name: entry.name, page: item.page) else {
             return .failed(String(localized: "The text of this entry is no stat block.", bundle: .module))
@@ -411,6 +467,7 @@ struct AdventurePdfReviewController {
         guard let imported = saved[creature.segmentIndex] else { return .failed(Self.missing) }
         let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
         setContent(of: entryId, to: link, adventureId: adventureId)
+        await describe(.character, id: imported.id, page: item.page, pdfName: pdfName, language: language)
         return .replaced([AdventureReviewItem(
             kind: .character, itemId: imported.id, name: imported.name, page: item.page, areas: item.areas, link: link,
             sourceText: entry.content, photoId: imported.photoId
@@ -454,6 +511,15 @@ struct AdventurePdfReviewController {
         }
     }
 
+    /// Writes `link` as an entry of the Adventure named `name`, unless an entry holds it already.
+    func addLinkEntry(_ link: String?, named name: String, adventureId: UUID) {
+        guard let link else { return }
+        changeEntries(of: adventureId) { entries in
+            guard !entries.contains(where: { $0.content.contains(link) }) else { return }
+            entries.append(AdventureEntryModel(id: UUID(), name: name, content: link))
+        }
+    }
+
     func replaceLink(_ link: String, with replacement: String, adventureId: UUID) {
         changeEntries(of: adventureId) { entries in
             for index in entries.indices where entries[index].content.contains(link) {
@@ -475,7 +541,7 @@ struct AdventurePdfReviewController {
     }
 
     /// The entries of the Adventure, changed by `change` and saved.
-    private func changeEntries(of adventureId: UUID, _ change: (inout [AdventureEntryModel]) -> Void) {
+    func changeEntries(of adventureId: UUID, _ change: (inout [AdventureEntryModel]) -> Void) {
         guard let original = root.itemController.itemSync(for: adventureId, noGame: true) else { return }
         var entries = original.entries
         change(&entries)

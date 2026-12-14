@@ -37,11 +37,15 @@ struct AdventureReviewItem: Identifiable, Sendable, Equatable {
     var sourceText: String
     /// The Photo that belongs to the item (the background of a Map, the portrait of a Character): it goes with it.
     var photoId: UUID?
+    /// The places of the entries of the item that have one of their own, by the id of the entry (the rooms of a Map). An entry
+    /// of the Adventure has its place in the `areas` of its own review item; the entries of a Character or Table have none.
+    var entryAreas: [UUID: [PdfPageArea]]
 
     init(
         kind: Kind, itemId: UUID? = nil, entryId: UUID? = nil, name: String, page: Int, areas: [PdfPageArea] = [], link: String? = nil,
-        sourceText: String = "", photoId: UUID? = nil
+        sourceText: String = "", photoId: UUID? = nil, entryAreas: [UUID: [PdfPageArea]] = [:]
     ) {
+        self.entryAreas = entryAreas
         self.id = UUID()
         self.kind = kind
         self.itemId = itemId
