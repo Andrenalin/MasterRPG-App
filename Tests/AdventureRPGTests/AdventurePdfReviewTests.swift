@@ -363,6 +363,60 @@ struct AdventurePdfReviewTests {
         #expect(!adventure.entries.contains { $0.content.contains(oldLink) })
     }
 
+    /// How a Photo of the import is deleted before Done.
+    enum PhotoDeletion: CaseIterable, Sendable {
+        /// Switched to Remove in the list.
+        case markedRemove
+        /// Deleted for good somewhere else (the review does not know).
+        case deletedElsewhere
+        /// Deleted in its editor: it is in the Trash, where it is still found.
+        case trashedInEditor
+    }
+
+    @Test("Done leaves no link to a deleted Photo in the entries of the Adventure", arguments: PhotoDeletion.allCases, ["Der Turm – Halle", "Plan (Erdgeschoss) [A]"])
+    func doneRemovesLinksToDeletedPhotos(_ deletion: PhotoDeletion, _ photoName: String) async throws {
+        let root = try await MockRoot.importTestData()
+        let data = try AdventurePdfImportTests.jpegData()
+        let content = PdfAdventureContent(
+            name: "Der Turm",
+            text: AdventureText(
+                sections: [AdventureTextSection(title: "Die Halle", content: "Eine große Halle.", firstPage: 1, lastPage: 1)],
+                report: AdventurePdfImportTests.report()
+            ),
+            pictures: [
+                AdventurePdfImportTests.picture(photoName, section: 0, use: .adventure, data: data),
+                AdventurePdfImportTests.picture("Der Turm – Tor", section: 0, use: .adventure, data: data)
+            ]
+        )
+        let result = await root.importAdventure(content)
+        let photos = result.items.filter { $0.kind == .photo }
+        try #require(photos.count == 2)
+        let removed = photos[0]
+        let removedId = try #require(removed.itemId)
+        let kept = photos[1]
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        let before = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(before.entries.contains { $0.content.contains(removedId.uuidString) })
+        // In the app the register lists the links of the Adventure (it was filled by an edit, a restart, Validate).
+        root.linkControllable.validateLinks(on: result.adventureId)
+
+        switch deletion {
+        case .markedRemove: model.setRemoved(true, for: removed)
+        case .deletedElsewhere: await root.photoRoot.editControllable.delete(itemId: removedId)
+        case .trashedInEditor: root.photoRoot.editControllable.markForDeletion(itemId: removedId, forceSave: true)
+        }
+        await model.removeMarked()
+        await model.cleanLinks()
+
+        if deletion != .trashedInEditor { #expect(root.photoRoot.itemControllable.itemSync(for: removedId) == nil) }
+        let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(!after.entries.contains { $0.content.localizedStandardContains(removedId.uuidString) })
+        // Not even its name is left behind as text where the link was.
+        #expect(!after.entries.contains { $0.content.contains(removed.name) }, "left: \(after.entries.map(\.content))")
+        #expect(after.entries.contains { $0.content.contains(kept.itemId?.uuidString ?? "-") })
+    }
+
     @Test("A photo becomes a map and back (the photo is the background and stays)")
     func photoAndMap() async throws {
         let root = try await MockRoot.importTestData()
@@ -409,18 +463,44 @@ struct AdventurePdfReviewTests {
         #expect(adventure.entries.contains { $0.content.contains(photoLink) })
     }
 
-    @Test("A table can be made text of the Adventure again; a text that is no stat block is not a character")
-    func tableToTextAndEntryToCharacter() async throws {
+    @Test("The text of an entry becomes a new Map, Table or Character with its title and one entry of the same title and text", arguments: [AdventurePdfReviewController.Retype.map, .table, .character])
+    func entryToNewItem(_ target: AdventurePdfReviewController.Retype) async throws {
         let root = try await MockRoot.importTestData()
         let result = await root.importAdventure(Self.tableContent())
         let controller = AdventurePdfReviewController(root: root)
+        let entry = try #require(result.items.first { $0.kind == .entry && $0.entryId != nil })
+        let entryId = try #require(entry.entryId)
+        let original = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true)?.entries.first { $0.id == entryId })
 
-        let entry = try #require(result.items.first { $0.kind == .entry })
-        let outcome = await controller.retype(entry, to: .character, adventureId: result.adventureId, pdfId: UUID())
-        guard case .failed = outcome else {
-            Issue.record("expected a failure, got \(outcome)")
+        guard case .replaced(let made) = await controller.retype(entry, to: target, adventureId: result.adventureId, pdfId: UUID(), pdfName: "Der Turm"),
+              let item = made.first, let itemId = item.itemId, let link = item.link else {
+            Issue.record("expected a new item")
             return
         }
+
+        #expect(item.kind == AdventureReviewItem.Kind.allCases.first { AdventurePdfReviewController.type(of: $0) == target })
+        // The title is the title of the text; the one entry has the title and the text.
+        let model = try #require(
+            item.kind == .map ? root.mapRoot.itemControllable.itemSync(for: itemId)
+                : item.kind == .table ? root.tableRoot.itemControllable.itemSync(for: itemId)
+                : root.characterRoot.itemControllable.itemSync(for: itemId)
+        )
+        #expect(model.name == original.name)
+        // A Map has the cells of its hex grid as entries too: they are no rooms.
+        let entries = model.entries.filter { ($0 as? MapEntryModel)?.isHexGrid != true }
+        #expect(entries.count == 1)
+        #expect(entries.first?.name == original.name)
+        #expect(entries.first?.content == original.content)
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(adventure.entries.first { $0.id == entryId }?.content == link)
+        #expect(item.sourceText == original.content)
+    }
+
+    @Test("A table can be made text of the Adventure again")
+    func tableToText() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let controller = AdventurePdfReviewController(root: root)
 
         let table = try #require(result.items.first { $0.kind == .table })
         #expect(await controller.retype(table, to: .text, adventureId: result.adventureId, pdfId: UUID()) == .removed)

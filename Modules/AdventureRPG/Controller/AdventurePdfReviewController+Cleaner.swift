@@ -33,7 +33,8 @@ extension AdventurePdfReviewController {
                     // Identical links are dealt with together.
                     guard handled.insert(link.originalMarkDown).inserted else { continue }
                     guard link.command == nil, let kind = Self.kind(of: link.module), let itemRoot = itemRoot(of: kind) else { continue }
-                    guard let target = itemRoot.itemControllable.itemSync(for: link.itemId, noGame: true) else {
+                    // An item the user deleted in its editor is in the Trash, where it is still found: for the Adventure it is gone.
+                    guard let target = itemRoot.itemControllable.itemSync(for: link.itemId, noGame: true), !target.isHidden else {
                         content = Self.withoutLink(link.originalMarkDown, named: link.name, in: content)
                         report.removed += 1
                         continue

@@ -183,7 +183,7 @@ struct AdventurePdfReviewController {
     // MARK: - The text of an entry for a Map, Table or Character
 
     /// Where the text of an entry goes: a Map, Table or Character the import made (the id of its `AdventureReviewItem`), which
-    /// gets it as a new entry, or a new Table or Character read from the text, as an entry made a Table or Character before.
+    /// gets it as a new entry, or a new Map, Table or Character with the title of the text and the text as its entry.
     enum TextDestination: Hashable, Sendable {
         case existing(UUID)
         case new
@@ -226,9 +226,10 @@ struct AdventurePdfReviewController {
     }
 
     /// Makes `item` an item of another type. A Photo becomes a Map (its background, no rooms), a Map becomes a Photo (its rooms
-    /// become text of the Adventure), a Map, Table or Character text of the Adventure; the text of an entry is read as a Table of the pages it is on (described in `language`,
-    /// the language of the PDF when it is `nil`), or as the stat block of a Character, and the entry keeps the link instead of
-    /// the text.
+    /// become text of the Adventure), a Map, Table or Character text of the Adventure; the text of an entry becomes a new Map,
+    /// Table or Character named like the entry, with one entry of its own that has the name and the text of the entry of the
+    /// Adventure, which keeps the link instead of the text. What is made is described in `language`, the language of the PDF
+    /// when it is `nil`.
     func retype(
         _ item: AdventureReviewItem, to target: Retype, adventureId: UUID, pdfId: UUID, language: OutputLanguage? = nil,
         templateId: UUID? = nil, pdfName: String = ""
@@ -266,9 +267,11 @@ struct AdventurePdfReviewController {
             await delete(item, adventureId: adventureId, restoresText: true)
             return .removed
         case (.entry, .table):
-            return await entryAsTable(item, adventureId: adventureId, pdfId: pdfId, pdfName: pdfName, language: language)
+            return await entryAsNewItem(item, as: .table, adventureId: adventureId, pdfName: pdfName, language: language)
         case (.entry, .character):
-            return await entryAsCharacter(item, adventureId: adventureId, pdfName: pdfName, language: language, templateId: templateId)
+            return await entryAsNewItem(item, as: .character, adventureId: adventureId, pdfName: pdfName, language: language)
+        case (.entry, .map):
+            return await entryAsNewItem(item, as: .map, adventureId: adventureId, pdfName: pdfName, language: language)
         default:
             return .failed(Self.missing)
         }
@@ -435,55 +438,41 @@ struct AdventurePdfReviewController {
         String(localized: "This item cannot be changed.", bundle: .module)
     }
 
-    private func entryAsTable(
-        _ item: AdventureReviewItem, adventureId: UUID, pdfId: UUID, pdfName: String, language: OutputLanguage?
+    /// The text of the entry `item` as a new Map, Table or Character: named like the entry, with one entry of its own that has the
+    /// name and the text of the entry of the Adventure. The entry of the Adventure keeps a link to the new item instead of the
+    /// text, and the item keeps the text, to give it back when it is deleted. The new item is described ("Extract Information").
+    private func entryAsNewItem(
+        _ item: AdventureReviewItem, as kind: AdventureReviewItem.Kind, adventureId: UUID, pdfName: String, language: OutputLanguage?
     ) async -> RetypeOutcome {
-        guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
-        let pages = Set(item.areas.map(\.page) + [item.page])
-        let content: PdfTableContent
-        do {
-            content = try await root.pdfRoot.tableContent(for: pdfId, pageNumbers: pages, language: language)
-        } catch {
-            return .failed(error.localizedDescription)
+        guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId,
+              let module = Self.module(of: kind), let itemRoot = itemRoot(of: kind),
+              let editable = itemRoot.editControllable as? any EntryDataEditable else { return .failed(Self.missing) }
+        let itemId: UUID
+        switch kind {
+        case .map: itemId = root.mapRoot.addMap(named: entry.name)
+        case .table: itemId = root.tableRoot.addTable(named: entry.name)
+        case .character: itemId = root.characterRoot.addCharacter(named: entry.name)
+        case .photo, .entry: return .failed(Self.missing)
         }
-        guard !content.isEmpty else {
-            return .failed(String(localized: "No table was found on page \(item.page).", bundle: .module))
+        guard let newEntryId = editable.insertEntry(itemId: itemId, name: entry.name, content: entry.content, position: .end, forceSave: true) else {
+            await itemRoot.editControllable.delete(itemId: itemId)
+            return .failed(Self.missing)
         }
-        let imported = await root.tableRoot.importPdfTables(content)
-        guard !imported.isEmpty else { return .failed(Self.missing) }
-        let items = imported.map { table in
-            AdventureReviewItem(
-                kind: .table, itemId: table.id, name: table.name, page: table.page, areas: item.areas,
-                link: LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id), sourceText: entry.content
-            )
-        }
-        // The text of the entry is the table now: only the first table carries it back, should the user delete it.
-        var linked = items
-        for index in linked.indices.dropFirst() { linked[index].sourceText = "" }
-        setContent(of: entryId, to: linked.compactMap(\.link).joined(separator: " · "), adventureId: adventureId)
-        // "Extract Information" on the new Tables, like the import does for the ones it made.
-        await ImportedSummaryExtractor.run(
-            [root.tableRoot.summaryGroup(of: imported)], pdfName: pdfName, language: language ?? .forCurrentLocale()
-        )
-        return .replaced(linked)
-    }
-
-    private func entryAsCharacter(
-        _ item: AdventureReviewItem, adventureId: UUID, pdfName: String, language: OutputLanguage?, templateId: UUID?
-    ) async -> RetypeOutcome {
-        guard let entry = entry(of: item, adventureId: adventureId), let entryId = item.entryId else { return .failed(Self.missing) }
-        guard let creature = AdventureStatBlockReader.character(from: entry.content, name: entry.name, page: item.page) else {
-            return .failed(String(localized: "The text of this entry is no stat block.", bundle: .module))
-        }
-        let saved = await root.characterRoot.importPdfCreatures(PdfCreatureContent(name: entry.name, creatures: [creature]), templateId: templateId)
-        guard let imported = saved[creature.segmentIndex] else { return .failed(Self.missing) }
-        let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
+        let link = LinkBuilder.markdown(name: entry.name, module: module, itemId: itemId)
         setContent(of: entryId, to: link, adventureId: adventureId)
-        await describe(.character, id: imported.id, page: item.page, pdfName: pdfName, language: language)
-        return .replaced([AdventureReviewItem(
-            kind: .character, itemId: imported.id, name: imported.name, page: item.page, areas: item.areas, link: link,
-            sourceText: entry.content, photoId: imported.photoId
-        )])
+        if kind == .table {
+            await ImportedSummaryExtractor.run(
+                [root.tableRoot.summaryGroup(ofTables: [(itemId, item.page)])], pdfName: pdfName, language: language ?? .forCurrentLocale()
+            )
+        } else {
+            await describe(kind, id: itemId, page: item.page, pdfName: pdfName, language: language)
+        }
+        var made = AdventureReviewItem(
+            kind: kind, itemId: itemId, name: entry.name, page: item.page, areas: item.areas, link: link, sourceText: entry.content
+        )
+        // The entry of the new item is marked by the place the text was found at, when it is selected.
+        made.entryAreas[newEntryId] = item.areas
+        return .replaced([made])
     }
 
     private func setContent(of entryId: UUID, to content: String, adventureId: UUID) {

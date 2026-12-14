@@ -134,6 +134,17 @@ extension MapRootModel {
         return model.id
     }
 
+    /// A new Map named `name` without a picture and without rooms (the review of an Adventure from PDF makes one from the text
+    /// of an entry and adds the entry as a room). Saved in the library also during a game.
+    /// - Returns: the id of the Map.
+    @MainActor
+    public func addMap(named name: String) -> UUID {
+        let model = MapModel(id: UUID(), name: name, description: "", entries: [], degrees: 0)
+        editController.createHexMap(model: model, hexMapScale: 0)
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
     /// Makes the existing Photo `photoId` the background of the Map `mapId`, which takes the size of the photo (a Photo the
     /// review of an Adventure from PDF gives to a Map that has none).
     @MainActor

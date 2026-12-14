@@ -669,8 +669,7 @@ struct AdventureReviewRoomTextToggle: View {
 }
 
 /// Where the text of an entry of the Adventure goes when it is made a Map, Table or Character: one of the ones the import made,
-/// which gets the text as a new entry, or, for a Table and a Character, a new one read from the text. A Map has no new one: it
-/// needs a picture.
+/// which gets the text as a new entry, or a new one with the title of the text and the text as its entry.
 struct AdventureReviewTextTargetSheet: View {
     let model: AdventurePdfReviewModel
     let target: AdventurePdfReviewController.Retype
@@ -681,9 +680,6 @@ struct AdventureReviewTextTargetSheet: View {
         model.textTargets(for: target)
     }
 
-    /// A new one can be made from the text of a Table or Character, not of a Map.
-    private var offersNew: Bool { target != .map }
-
     var body: some View {
         NavigationStack {
             Form {
@@ -691,18 +687,16 @@ struct AdventureReviewTextTargetSheet: View {
                     ForEach(targets) { item in
                         Text(item.name).tag(AdventurePdfReviewController.TextDestination.existing(item.id))
                     }
-                    if offersNew {
-                        Label {
-                            if target == .table {
-                                Text("New Table", bundle: .module)
-                            } else {
-                                Text("New Character", bundle: .module)
-                            }
-                        } icon: {
-                            Image(systemName: "plus")
+                    Label {
+                        switch target {
+                        case .map: Text("New Map", bundle: .module)
+                        case .table: Text("New Table", bundle: .module)
+                        default: Text("New Character", bundle: .module)
                         }
-                        .tag(AdventurePdfReviewController.TextDestination.new)
+                    } icon: {
+                        Image(systemName: "plus")
                     }
+                    .tag(AdventurePdfReviewController.TextDestination.new)
                 } label: {
                     switch target {
                     case .map: Text("Add the Text to a Map", bundle: .module)
@@ -711,19 +705,10 @@ struct AdventureReviewTextTargetSheet: View {
                     }
                 }
                 .pickerStyle(.inline)
-                if targets.isEmpty && !offersNew {
+                if choice ?? defaultChoice == .new {
                     Section {
                     } footer: {
-                        Text("The import made no Maps.", bundle: .module)
-                    }
-                } else if choice ?? defaultChoice == .new {
-                    Section {
-                    } footer: {
-                        if target == .table {
-                            Text("The Table is read from the pages of the text. Check it in the step of the Tables.", bundle: .module)
-                        } else {
-                            Text("The Character is read from the stat block in the text. Check it in the step of the Characters.", bundle: .module)
-                        }
+                        Text("The new item has the title of the text. The text becomes its entry, and the entry of the Adventure links to the new item.", bundle: .module)
                     }
                 } else {
                     Section {
@@ -756,14 +741,14 @@ struct AdventureReviewTextTargetSheet: View {
                     } label: {
                         Text("Confirm", bundle: .module)
                     }
-                    .disabled(model.isWorking || (targets.isEmpty && !offersNew))
+                    .disabled(model.isWorking)
                 }
             }
         }
         .interactiveDismissDisabled(model.isWorking)
     }
 
-    /// The first one the import made; a new one when there is none (a Table or Character).
+    /// The first one the import made; a new one when there is none.
     private var defaultChoice: AdventurePdfReviewController.TextDestination {
         targets.first.map { .existing($0.id) } ?? .new
     }

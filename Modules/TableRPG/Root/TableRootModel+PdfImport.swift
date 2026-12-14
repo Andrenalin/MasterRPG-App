@@ -128,6 +128,25 @@ extension TableRootModel {
         await saveImportedTables(content)?.tables ?? []
     }
 
+    /// A new list Table named `name` without entries (the review of an Adventure from PDF makes one from the text of an entry
+    /// and adds the entry). Saved in the library also during a game.
+    /// - Returns: the id of the Table.
+    @MainActor
+    public func addTable(named name: String) -> UUID {
+        let model = TableModel(id: UUID(), name: name, tableType: .list, entries: [])
+        itemController.replace(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
+    /// The Tables `ids` (with the page they come from) to be described, like the ones an import made.
+    @MainActor
+    public func summaryGroup(ofTables tables: [(id: UUID, page: Int?)]) -> ImportedSummaryExtractor.Group {
+        ImportedSummaryExtractor.Group(
+            extractor: summaryExtractor,
+            items: tables.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+        )
+    }
+
     /// The Dice item of `die` (`W20`, `5W20`): one with that notation, or a new one. `nil` when the die is unknown.
     @MainActor
     private func diceId(for die: String?, cache: inout [String: UUID]) async -> UUID? {

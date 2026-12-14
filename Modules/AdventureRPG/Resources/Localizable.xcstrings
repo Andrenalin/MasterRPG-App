@@ -1327,16 +1327,6 @@
         }
       }
     },
-    "No table was found on page %lld." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf Seite %lld wurde keine Tabelle gefunden."
-          }
-        }
-      }
-    },
     "No text was found in the PDF." : {
       "localizations" : {
         "de" : {
@@ -2291,32 +2281,12 @@
         }
       }
     },
-    "The Character is read from the stat block in the text. Check it in the step of the Characters." : {
+    "The new item has the title of the text. The text becomes its entry, and the entry of the Adventure links to the new item." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Charakter wird aus dem Werteblock im Text gelesen. Prüfe ihn im Schritt der Charaktere."
-          }
-        }
-      }
-    },
-    "The import made no Maps." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Import hat keine Karten erstellt."
-          }
-        }
-      }
-    },
-    "The Table is read from the pages of the text. Check it in the step of the Tables." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Tabelle wird von den Seiten des Textes gelesen. Prüfe sie im Schritt der Tabellen."
+            "value" : "Das neue Element hat den Titel des Textes. Der Text wird sein Eintrag, und der Eintrag des Abenteuers verlinkt das neue Element."
           }
         }
       }
@@ -2439,16 +2409,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ข้อความของส่วนนี้ การจัดรูปแบบจะยังคงอยู่"
-          }
-        }
-      }
-    },
-    "The text of this entry is no stat block." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Text dieses Eintrags ist kein Werteblock."
           }
         }
       }

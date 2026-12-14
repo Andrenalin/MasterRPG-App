@@ -104,6 +104,16 @@ extension CharacterRootModel {
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// A new Character named `name` without entries (the review of an Adventure from PDF makes one from the text of an entry
+    /// and adds the entry). Saved in the library also during a game.
+    /// - Returns: the id of the Character.
+    @MainActor
+    public func addCharacter(named name: String) -> UUID {
+        let model = ValueModel(id: UUID(), name: name)
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
     /// Makes the existing Photo `photoId` the portrait of the Character `characterId` (a Photo the review of an Adventure
     /// from PDF gives to a Character).
     @MainActor
