@@ -88,7 +88,7 @@ struct AdventureReferenceTests {
     @Test("The text has what was made of the PDF by hand", arguments: cases)
     func reference(_ testCase: Case) async throws {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
-        let document = try fixture.document(at: testCase.pdfIndex)
+        _ = try fixture.document(at: testCase.pdfIndex)
         let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
         let result = AdventureReferenceCheck.check(fixture.entries, against: text)
 
@@ -102,7 +102,7 @@ struct AdventureReferenceTests {
     @Test("All the text of the hand-made entries is somewhere in the text", arguments: cases)
     func coverage(_ testCase: Case) async throws {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
-        let document = try fixture.document(at: testCase.pdfIndex)
+        _ = try fixture.document(at: testCase.pdfIndex)
         let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
         let coverage = AdventureReferenceCheck.coverage(of: fixture.entries, in: text)
 

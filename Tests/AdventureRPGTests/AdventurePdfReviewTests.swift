@@ -255,12 +255,12 @@ struct AdventurePdfReviewTests {
         #expect(model.highlightedAreas.isEmpty)
 
         // An entry of the Adventure with a place of its own on another page: that page is shown.
-        await model.selectEntry(try #require(secondEntry.entryId))
+        await model.selectEntry(secondEntry.entryId)
         #expect(model.shownPage == 2)
         #expect(model.highlightedAreas == [second])
 
         // The entry of the shown item itself.
-        await model.selectEntry(try #require(firstEntry.entryId))
+        await model.selectEntry(firstEntry.entryId)
         #expect(model.shownPage == 1)
         #expect(model.highlightedAreas == [first])
 
