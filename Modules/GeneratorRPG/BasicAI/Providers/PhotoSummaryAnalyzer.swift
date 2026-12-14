@@ -118,11 +118,13 @@ public struct PhotoSummaryAnalyzer: Sendable {
                 guard SystemLanguageModel.default.availability == .available else {
                     throw PhotoSummaryAnalysisError.modelUnavailable
                 }
-                return try await respondOnDevice(
+                let analysis = try await respondOnDevice(
                     instructions: activeInstructions,
                     image: image,
                     outputLanguage: outputLanguage
                 )
+                // The model answers in English now and then whatever it is told: checked in code, translated when it did.
+                return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
             case .privateCloud:
                 guard Self.isPrivateCloudComputeEnabled else {
                     throw PhotoSummaryAnalysisError.modelUnavailable
@@ -131,11 +133,12 @@ public struct PhotoSummaryAnalyzer: Sendable {
                 guard cloudModel.availability == .available else {
                     throw PhotoSummaryAnalysisError.modelUnavailable
                 }
-                return try await respond(
+                let analysis = try await respond(
                     session: LanguageModelSession(model: cloudModel, instructions: activeInstructions),
                     image: image,
                     outputLanguage: outputLanguage
                 )
+                return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
             }
         } catch let error as PhotoSummaryAnalysisError {
             throw error
