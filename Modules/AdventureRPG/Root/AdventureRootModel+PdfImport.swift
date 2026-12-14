@@ -155,9 +155,11 @@ extension AdventureRootModel {
                 pieces.append(AdventurePdfPiece(
                     kind: .map, name: imported.name, link: link, sectionIndex: map.sectionIndex, removedSections: sections
                 ))
+                // The review marks the picture and the text of the rooms (the sections that became the Map's entries).
+                let pictureAreas = map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? []
                 record(AdventureReviewItem(
                     kind: .map, itemId: imported.id, name: imported.name, page: imported.page ?? map.picture.page,
-                    areas: map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? [], link: link,
+                    areas: pictureAreas + AdventureReviewAreas.areas(ofSections: sections.sorted(), in: content.text), link: link,
                     sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId
                 ))
             }

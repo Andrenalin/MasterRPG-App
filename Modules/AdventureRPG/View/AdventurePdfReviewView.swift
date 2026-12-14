@@ -162,55 +162,32 @@ struct AdventureReviewPagePicker: View {
     }
 }
 
-/// The Photo in the viewer of the Photos module: pinch to zoom, drag to move, double tap to zoom in and out.
-struct AdventureReviewPhotoView: View {
-    let root: AdventureRootModel
-    let photoId: UUID
-
-    var body: some View {
-        GeometryReader { proxy in
-            root.photoRoot.viewController.photoDetailView(root: root.photoRoot, for: photoId, size: proxy.size)
-                .environment(root.photoRoot)
-                .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .aspectRatio(Self.aspectRatio, contentMode: .fit)
-    }
-
-    /// The shape of the space the Photo is shown in, in a list of fields.
-    private static var aspectRatio: Double { 4.0 / 3.0 }
-}
-
-/// What the shown item is in its module, opened in a sheet: the viewer of the module with its editing, as a window or the game
-/// shows it. The sheet has its own navigation, so what the viewer opens (the map editor) does not land in the import flow.
-struct AdventureReviewItemSheet: View {
+/// What the shown item is in its module, inline in the review: the viewer of the module, as a window or the game shows it
+/// (the Photo with its zoom, the Map, the Character, the Table, the Adventure). It is a row of the form, so it has the shape
+/// of a page.
+struct AdventureReviewItemViewer: View {
     let root: AdventureRootModel
     let kind: AdventureReviewItem.Kind
     let itemId: UUID
 
-    @Environment(\.dismiss) private var dismiss
-
     private static var configuration: ViewerConfiguration {
-        ViewerConfiguration(closeButton: false, addToolbar: true)
+        ViewerConfiguration(closeButton: false, addToolbar: false, isInline: true)
     }
 
+    /// The shape of the row, width to height.
+    private static var aspectRatio: Double { 3.0 / 4.0 }
+
     var body: some View {
-        ManagedNavigationStack(name: "AdventurePdfReviewItem") {
-            content
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Text("Done", bundle: .module)
-                        }
-                    }
-                }
-        }
+        content
+            .aspectRatio(Self.aspectRatio, contentMode: .fit)
     }
 
     @ViewBuilder
     private var content: some View {
         switch kind {
+        case .photo:
+            root.photoRoot.viewController.viewer(root: root.photoRoot, itemId: itemId, configuration: Self.configuration)
+                .environment(root.photoRoot)
         case .map:
             root.mapRoot.viewController.viewer(root: root.mapRoot, itemId: itemId, configuration: Self.configuration)
                 .environment(root.mapRoot)
@@ -223,8 +200,6 @@ struct AdventureReviewItemSheet: View {
         case .entry:
             root.viewController.viewer(root: root, itemId: itemId, configuration: Self.configuration)
                 .environment(root)
-        case .photo:
-            AdventureReviewPhotoView(root: root, photoId: itemId)
         }
     }
 }
@@ -389,12 +364,12 @@ struct AdventureReviewItemPanel: View {
                     if !model.retypes.isEmpty {
                         AdventureReviewTypeMenu(model: model)
                     }
-                    if model.openableItemId != nil {
-                        Button {
-                            model.openItem()
-                        } label: {
-                            Text("Open \(current.kind == .entry ? current.kind.title : current.kind.singularTitle)", bundle: .module)
-                        }
+                }
+                // The item itself, as its module shows it: the source above is always the page of the PDF.
+                if let itemId = model.viewedItemId {
+                    Section {
+                        AdventureReviewItemViewer(root: root, kind: current.kind, itemId: itemId)
+                            .id(current.id)
                     }
                 }
                 Section {
@@ -405,15 +380,6 @@ struct AdventureReviewItemPanel: View {
                         Text("Description", bundle: .module)
                     }
                     .lineLimit(3...12)
-                }
-                // The Photo itself: the source above is always the page of the PDF.
-                if current.kind == .photo, let photoId = current.itemId {
-                    Section {
-                        AdventureReviewPhotoView(root: root, photoId: photoId)
-                            .id(current.id)
-                    } header: {
-                        Text("Photo", bundle: .module)
-                    }
                 }
             }
             .alert(
@@ -431,11 +397,6 @@ struct AdventureReviewItemPanel: View {
             .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
                 if let target = model.assignmentTarget {
                     AdventureReviewOwnerSheet(model: model, target: target)
-                }
-            }
-            .sheet(isPresented: $model.isShowingItem, onDismiss: { model.itemClosed() }) {
-                if let itemId = model.openableItemId {
-                    AdventureReviewItemSheet(root: root, kind: current.kind, itemId: itemId)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -678,6 +639,24 @@ struct AdventureReviewNavigationBar: View {
         .padding()
         .background(.bar)
     }
+}
+
+#Preview("Review of a Map", traits: .mockData) {
+    @Previewable @Environment(AdventureRootModel.self) var root
+    let mapId = root.mapRoot.itemControllable.itemDataModel.items[0]
+    let item = AdventureReviewItem(kind: .map, itemId: mapId, name: "Map", page: 1)
+    let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: [item])
+    ManagedNavigationStack {
+        AdventurePdfReviewView(
+            model: AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil }),
+            root: root
+        ) {}
+    }
+    .environment(AppWindowSizeModel())
+    .environment(AppGameStateModel())
+    .environment(AppFocusModel())
+    .environment(ScenesManager())
+    .environment(SearchBarVisibleModel())
 }
 
 #endif

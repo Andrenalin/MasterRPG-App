@@ -309,6 +309,45 @@ struct AdventurePdfReviewTests {
         }
     }
 
+    @Test("The review of a Map marks the picture and the text of its rooms, on every page they are on")
+    func mapMarksPictureAndRooms() async throws {
+        let root = try await MockRoot.importTestData()
+        let pictureBounds = CGRect(x: 40, y: 300, width: 300, height: 400)
+        let firstRoom = CGRect(x: 360, y: 500, width: 200, height: 80)
+        let secondRoom = CGRect(x: 40, y: 100, width: 250, height: 90)
+        func section(_ title: String, _ content: String, page: Int, bounds: CGRect) -> AdventureTextSection {
+            var section = AdventurePdfImportTests.section(title, content, page: page)
+            section.regions = [AdventureTextRegion(page: page, bounds: bounds, text: content, isTitle: false)]
+            return section
+        }
+        let text = AdventureText(
+            sections: [
+                AdventurePdfImportTests.section("ERDGESCHOSS", "Feucht und kalt.", page: 3),
+                section("1. Eingangshalle", "Eine hohe Halle.", page: 3, bounds: firstRoom),
+                section("2. Wachraum", "Zwei Wachen.", page: 4, bounds: secondRoom)
+            ],
+            report: AdventurePdfImportTests.report()
+        )
+        let pictures = [try Self.photo("Turm – Erdgeschoss", section: 1, bounds: pictureBounds)].map { picture in
+            var level = picture
+            level.use = .map(map: 0)
+            return level
+        }
+        let maps = AdventureMapReader.maps(in: text, classification: text.classified(), pictures: pictures)
+        let content = PdfAdventureContent(name: "Turm", text: text, pictures: pictures, maps: PdfMapContent(name: "Turm", maps: maps))
+
+        let result = await root.importAdventure(content)
+
+        let map = try #require(result.items.first { $0.kind == .map })
+        #expect(map.areas.contains { $0.page == 3 && $0.rect == pictureBounds })
+        #expect(map.areas.contains { $0.page == 3 && $0.rect == firstRoom })
+        #expect(map.areas.contains { $0.page == 4 && $0.rect == secondRoom })
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        await model.go(to: .map)
+        #expect(model.pages == [3, 4])
+    }
+
     @Test("A Photo made a new Map leaves the review in the Photos: it goes on with the next Photo, like Keep does")
     func photoToNewMapStaysInPhotos() async throws {
         let root = try await MockRoot.importTestData()

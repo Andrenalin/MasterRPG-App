@@ -27,7 +27,8 @@ public struct ViewerConfiguration: Hashable, Sendable {
         isGame: Bool = false,
         aiExtractor: Bool = false,
         canBookmark: Bool = false,
-        isWindow: Bool = false
+        isWindow: Bool = false,
+        isInline: Bool = false
     ) {
         self.closeButton = closeButton
         self.addToolbar = addToolbar
@@ -35,6 +36,7 @@ public struct ViewerConfiguration: Hashable, Sendable {
         self.aiExtractor = aiExtractor
         self.canBookmark = canBookmark
         self.isWindow = isWindow
+        self.isInline = isInline
     }
     
     public let closeButton: Bool
@@ -45,6 +47,9 @@ public struct ViewerConfiguration: Hashable, Sendable {
     /// The viewer fills its own window (Mac, visionOS, iPad), so the window title names the item
     /// even when `isGame` is set: the 2D game screen supplies its own title, a window does not.
     public let isWindow: Bool
+    /// The viewer is a part of another screen (the review of an import): it adds no search field and no title to the
+    /// navigation bar it sits in.
+    public let isInline: Bool
 }
 
 public protocol ViewControllable: Sendable {

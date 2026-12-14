@@ -49,8 +49,6 @@ final class AdventurePdfReviewModel {
     var failure: String?
     /// The type a Photo is to be made (Character or Map) while the user chooses who gets it; `nil` when no choice is open.
     var assignmentTarget: AdventurePdfReviewController.Retype?
-    /// The shown item is open in a sheet of its module (the viewer with its editing).
-    var isShowingItem = false
     /// A Character or Map is being made: the buttons wait.
     private(set) var isWorking = false
     private(set) var isFinished = false
@@ -237,28 +235,14 @@ final class AdventurePdfReviewModel {
 
     // MARK: - The item in its module
 
-    /// The id of what the shown item is in its module, to open it: the Map, Character or Table, or the Adventure for one of
-    /// its entries. `nil` for a Photo, which the review shows itself.
-    var openableItemId: UUID? {
+    /// The id of what the shown item is in its module, for the viewer of the module in the review: the Photo, Map, Character
+    /// or Table, or the Adventure for one of its entries.
+    var viewedItemId: UUID? {
         switch current?.kind {
-        case .map?, .character?, .table?: current?.itemId
+        case .photo?, .map?, .character?, .table?: current?.itemId
         case .entry?: adventureId
-        case .photo?, nil: nil
+        case nil: nil
         }
-    }
-
-    /// Opens the shown item in a sheet. What was typed is saved first, so the sheet shows it.
-    func openItem() {
-        guard openableItemId != nil else { return }
-        commit()
-        isShowingItem = true
-    }
-
-    /// The sheet was closed: the item may have been changed there, so the fields are read again.
-    func itemClosed() {
-        guard let current, let fields = controller.fields(of: current, adventureId: adventureId) else { return }
-        loadDraft()
-        if items[position].name != fields.name { items[position].name = fields.name }
     }
 
     func finish() {

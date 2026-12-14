@@ -95,7 +95,11 @@ private struct TableRootSheetContent: View {
     var body: some View {
 
         // The Apple TV game view is a display for the table: no search field there.
-        TableSheetView(root: root, model: sheetRootModel, addSearchable: valueFor(iOS: true, macOS: configuration.addToolbar, tvOS: !configuration.isGame, visionOS: true))
+        TableSheetView(
+            root: root, model: sheetRootModel,
+            addSearchable: !configuration.isInline
+                && valueFor(iOS: true, macOS: configuration.addToolbar, tvOS: !configuration.isGame, visionOS: true)
+        )
 #if os(macOS) || os(visionOS)
             .padding(.top)
 #endif
@@ -106,7 +110,7 @@ private struct TableRootSheetContent: View {
             .toolbar {
                 toolbarContent
             }
-            .applyIf(!configuration.isGame || configuration.isWindow) {
+            .applyIf((!configuration.isGame || configuration.isWindow) && !configuration.isInline) {
                 $0.navigationTitle(Text(verbatim: sheetRootModel.sheetModel.name))
             }
             .navigationVisibility(true)
