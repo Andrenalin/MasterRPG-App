@@ -166,9 +166,94 @@ final class AdventurePdfReviewModel {
         await show()
     }
 
+    // MARK: - Keep or remove
+
+    /// The review ids of the items that are marked to be removed. Nothing is deleted before `removeMarked`.
+    private(set) var removedIds: Set<UUID> = []
+
+    func isRemoved(_ item: AdventureReviewItem) -> Bool {
+        removedIds.contains(item.id)
+    }
+
+    /// Marks the item to be removed when the review is done, or keeps it.
+    func setRemoved(_ isRemoved: Bool, for item: AdventureReviewItem) {
+        if isRemoved {
+            removedIds.insert(item.id)
+        } else {
+            removedIds.remove(item.id)
+        }
+    }
+
+    func toggleRemoved(_ item: AdventureReviewItem) {
+        setRemoved(!isRemoved(item), for: item)
+    }
+
+    var removedCount: Int { items.filter { removedIds.contains($0.id) }.count }
+
+    /// The items of the list, by step in the order of the steps.
+    var groups: [(kind: AdventureReviewItem.Kind, items: [AdventureReviewItem])] {
+        steps.map { kind in (kind, items.filter { $0.kind == kind }) }
+    }
+
+    /// Deletes the items marked to be removed, with their links in the Adventure; the text of the PDF they were made from
+    /// goes back into the Adventure.
+    func removeMarked() async {
+        guard !isWorking else { return }
+        commit()
+        isWorking = true
+        defer { isWorking = false }
+        for item in items where removedIds.contains(item.id) {
+            await controller.delete(item, adventureId: adventureId)
+        }
+        items.removeAll { removedIds.contains($0.id) }
+        removedIds = []
+        position = min(position, max(0, items.count - 1))
+    }
+
+    /// Deletes everything the import made: the Adventure, its Photos, Maps, Characters and Tables, and the folders that held
+    /// them.
+    func discardAll() async {
+        guard !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+        await controller.discard(items, adventureId: adventureId)
+        items = []
+        removedIds = []
+        position = 0
+    }
+
+    // MARK: - Select
+
+    /// Makes the item the shown one, without loading its page: for a change from the list.
+    func focus(_ item: AdventureReviewItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }), index != position else { return }
+        commit()
+        position = index
+        loadDraft()
+        shownPage = current?.page
+    }
+
+    /// Shows the item with the id: its fields and its page, for the screen of one item.
+    func select(_ itemId: UUID) async {
+        guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
+        commit()
+        position = index
+        await show()
+    }
+
     /// The types the shown item can be made into.
     var retypes: [AdventurePdfReviewController.Retype] {
-        current.map { AdventurePdfReviewController.retypes(of: $0.kind) } ?? []
+        current.map { retypes(of: $0) } ?? []
+    }
+
+    func retypes(of item: AdventureReviewItem) -> [AdventurePdfReviewController.Retype] {
+        AdventurePdfReviewController.retypes(of: item.kind)
+    }
+
+    /// Makes the item an item of another type; the change is told by `failure` when it cannot be made.
+    func retype(_ item: AdventureReviewItem, to target: AdventurePdfReviewController.Retype) async {
+        focus(item)
+        await retypeCurrent(to: target)
     }
 
     /// Makes the shown item an item of another type. When that works the new item is shown; when it does not, `failure` says why.
@@ -180,9 +265,10 @@ final class AdventurePdfReviewModel {
         await show()
     }
 
-    /// The Characters or Maps the shown Photo can be given to: the ones of the import that have no Photo.
+    /// The Characters or Maps the shown Photo can be given to: the ones of the import that have no Photo and are not marked
+    /// to be removed.
     func owners(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
-        AdventurePdfReviewController.owners(for: target, in: items)
+        AdventurePdfReviewController.owners(for: target, in: items.filter { !removedIds.contains($0.id) })
     }
 
     /// Gives the shown Photo to a Character or Map (an existing one without a Photo, or a new one made from the Photo and the
@@ -237,8 +323,12 @@ final class AdventurePdfReviewModel {
 
     /// The name of the shown item as it is now: the editor of its module may have renamed it.
     var shownName: String {
-        guard let current else { return "" }
-        return controller.fields(of: current, adventureId: adventureId)?.name ?? current.name
+        current.map { name(of: $0) } ?? ""
+    }
+
+    /// The name of the item as it is now: the editor of its module may have renamed it.
+    func name(of item: AdventureReviewItem) -> String {
+        controller.fields(of: item, adventureId: adventureId)?.name ?? item.name
     }
 
     /// The id of what the shown item is in its module, for the editor of the module in the review: the Photo, Map, Character

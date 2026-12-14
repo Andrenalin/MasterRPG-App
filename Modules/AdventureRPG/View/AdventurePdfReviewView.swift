@@ -57,54 +57,26 @@ extension AdventureReviewItem.Kind {
     }
 }
 
-/// The page of the PDF with the place of the item marked, and next to it (regular width) or below it (compact width) what was
-/// extracted: name, description, keep or delete. It is the last part of the import flow, whose toolbar has its Done.
-struct AdventurePdfReviewView: View {
+/// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and next to it
+/// (regular width) or below it (compact width) the editor of the item's module.
+struct AdventureReviewDetailView: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
-    /// The text checks found something that may make the text incomplete or out of order.
-    var hasWarnings = false
-    /// The last item was kept: the flow ends.
-    let onFinish: () -> Void
+    /// The item that was tapped in the list.
+    let itemId: UUID
 
 #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 #endif
 
     var body: some View {
-        Group {
-            if model.isEmpty {
-                ContentUnavailableView {
-                    Label {
-                        Text("Nothing to Review", bundle: .module)
-                    } icon: {
-                        Image(systemName: "checklist")
-                    }
-                } description: {
-                    Text("The import found nothing to check.", bundle: .module)
-                }
-            } else {
-                layout {
-                    AdventureReviewSourceView(model: model)
-                    AdventureReviewItemPanel(model: model, root: root, onFinish: onFinish)
-                }
-            }
+        layout {
+            AdventureReviewSourceView(model: model)
+            AdventureReviewItemPanel(model: model, root: root)
         }
-        .safeAreaInset(edge: .top) {
-            if hasWarnings {
-                Label {
-                    Text("The text may be incomplete or in the wrong order. Check the entries.", bundle: .module)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.yellow)
-                }
-                .font(.callout)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.bar)
-            }
-        }
-        .task { await model.show() }
+        .navigationTitle(Text(verbatim: model.shownName))
+        .navigationBarTitleDisplayModeAll(.inline)
+        .task(id: itemId) { await model.select(itemId) }
     }
 
     /// Compact width: the page above, the data below. Otherwise: page left, data right. One layout type for both, so the
@@ -320,14 +292,11 @@ struct AdventureReviewAreasOverlay: View {
     }
 }
 
-/// The item that is shown: its step and place in it, name and description; the bottom bar keeps it, deletes it or goes back.
+/// The item that is shown: its step and place in it and the editor of its module; the bottom bar keeps or removes it and goes
+/// to the one before or after it.
 struct AdventureReviewItemPanel: View {
-    @Bindable var model: AdventurePdfReviewModel
+    let model: AdventurePdfReviewModel
     let root: AdventureRootModel
-    /// The last item was kept: the review is done.
-    let onFinish: () -> Void
-
-    @State private var confirmsDelete = false
 
     var body: some View {
         if let current = model.current {
@@ -339,69 +308,37 @@ struct AdventureReviewItemPanel: View {
                         .id(current.id)
                 }
             }
-            .alert(
-                Text("This could not be changed", bundle: .module),
-                isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
-                presenting: model.failure
-            ) { _ in
-                Button {} label: {
-                    Text("OK", bundle: .module)
-                }
-            } message: { message in
-                Text(message)
-            }
-            .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
-                if let target = model.assignmentTarget {
-                    AdventureReviewOwnerSheet(model: model, target: target)
-                }
-            }
             .safeAreaInset(edge: .bottom) {
-                AdventureReviewNavigationBar(model: model, confirmsDelete: $confirmsDelete, onFinish: onFinish)
-            }
-            .confirmationDialog(
-                Text("Delete \(model.shownName)?", bundle: .module), isPresented: $confirmsDelete, titleVisibility: .visible
-            ) {
-                Button(role: .destructive) {
-                    Task { await model.deleteCurrent() }
-                } label: {
-                    Text("Delete", bundle: .module)
-                }
-            } message: {
-                Text("It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure.", bundle: .module)
+                AdventureReviewNavigationBar(model: model)
             }
         }
     }
 }
 
-/// Above the editor: the step of the shown item and its place in it, its page and the type it can be changed to.
+/// Above the editor: the step of the shown item and its place in it, its page, and whether it is kept.
 struct AdventureReviewHeaderView: View {
     let model: AdventurePdfReviewModel
     let current: AdventureReviewItem
 
     var body: some View {
-        VStack {
-            LabeledContent {
-                HStack {
-                    Text("Page \(current.page)", bundle: .module)
-                    if let position = model.stepPosition {
-                        Text("\(position.number) of \(position.count)", bundle: .module)
-                    }
-                }
-                .foregroundStyle(.secondary)
-            } label: {
-                Label {
-                    Text(current.kind.title)
-                } icon: {
-                    Image(systemName: current.kind.systemImage)
-                        .foregroundStyle(current.kind.color)
+        LabeledContent {
+            HStack {
+                Text("Page \(current.page)", bundle: .module)
+                if let position = model.stepPosition {
+                    Text("\(position.number) of \(position.count)", bundle: .module)
                 }
             }
-            if !model.retypes.isEmpty {
-                AdventureReviewTypeMenu(model: model)
+            .foregroundStyle(.secondary)
+        } label: {
+            Label {
+                Text(current.kind.title)
+            } icon: {
+                Image(systemName: current.kind.systemImage)
+                    .foregroundStyle(current.kind.color)
             }
         }
         .padding()
-        .background(.bar)
+        .background(current.kind.color.opacity(0.12))
     }
 }
 
@@ -410,77 +347,88 @@ struct AdventureReviewHeaderView: View {
 /// item can be made into follows as buttons.
 struct AdventureReviewTypeMenu: View {
     @Bindable var model: AdventurePdfReviewModel
+    /// The item of the row the menu is in.
+    let item: AdventureReviewItem
 
     private var isPicture: Bool {
-        model.current.map { $0.kind == .photo || $0.kind == .map } ?? false
+        item.kind == .photo || item.kind == .map
     }
 
-    /// The type the shown item has now, as the menu names it.
+    private var retypes: [AdventurePdfReviewController.Retype] {
+        model.retypes(of: item)
+    }
+
+    /// The type the item has now, as the menu names it.
     private var currentTitle: Text {
-        switch model.current?.kind {
-        case .photo?: Text("Adventure", bundle: .module)
-        case let kind?: Text(kind.singularTitle)
-        case nil: Text(verbatim: "")
+        switch item.kind {
+        case .photo: Text("Adventure", bundle: .module)
+        default: Text(item.kind.singularTitle)
         }
     }
 
     var body: some View {
-        LabeledContent {
-            Menu {
-                if isPicture {
-                    Toggle(isOn: pictureBinding(.photo)) {
-                        Text("Adventure", bundle: .module)
+        Menu {
+            if isPicture {
+                Toggle(isOn: pictureBinding(.photo)) {
+                    Text("Adventure", bundle: .module)
+                }
+                if item.kind == .photo {
+                    Toggle(isOn: pictureBinding(.character)) {
+                        Text("Character", bundle: .module)
                     }
-                    if model.current?.kind == .photo {
-                        Toggle(isOn: pictureBinding(.character)) {
-                            Text("Character", bundle: .module)
-                        }
-                    }
-                    Toggle(isOn: pictureBinding(.map)) {
-                        Text("Map", bundle: .module)
-                    }
-                    let others = model.retypes.filter { $0 != .map && $0 != .photo }
-                    if !others.isEmpty {
-                        Divider()
-                        ForEach(others, id: \.title) { target in
-                            button(for: target)
-                        }
-                    }
-                } else {
-                    ForEach(model.retypes, id: \.title) { target in
+                }
+                Toggle(isOn: pictureBinding(.map)) {
+                    Text("Map", bundle: .module)
+                }
+                let others = retypes.filter { $0 != .map && $0 != .photo }
+                if !others.isEmpty {
+                    Divider()
+                    ForEach(others, id: \.title) { target in
                         button(for: target)
                     }
                 }
-            } label: {
-                currentTitle
+            } else {
+                ForEach(retypes, id: \.title) { target in
+                    button(for: target)
+                }
             }
         } label: {
-            Text("Change Type", bundle: .module)
+            Label {
+                currentTitle
+            } icon: {
+                Image(systemName: "chevron.up.chevron.down")
+            }
+            .labelStyle(.titleAndIcon)
+            .font(.caption)
         }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text("Change Type", bundle: .module))
+        .accessibilityValue(currentTitle)
     }
 
     private func button(for target: AdventurePdfReviewController.Retype) -> some View {
         Button {
-            Task { await model.retypeCurrent(to: target) }
+            Task { await model.retype(item, to: target) }
         } label: {
             Text(target.title)
         }
     }
 
-    /// On when the shown item is `target`; turning it on changes the item into it (a Photo to a Character or Map asks who
-    /// gets it), turning off the one that is on does nothing.
+    /// On when the item is `target`; turning it on changes the item into it (a Photo to a Character or Map asks who gets it),
+    /// turning off the one that is on does nothing.
     private func pictureBinding(_ target: AdventurePdfReviewController.Retype) -> Binding<Bool> {
         Binding {
-            switch (model.current?.kind, target) {
-            case (.map?, .map), (.photo?, .photo): true
+            switch (item.kind, target) {
+            case (.map, .map), (.photo, .photo): true
             default: false
             }
         } set: { isOn in
             guard isOn else { return }
-            if model.current?.kind == .photo, target == .character || target == .map {
+            if item.kind == .photo, target == .character || target == .map {
+                model.focus(item)
                 model.assignmentTarget = target
             } else {
-                Task { await model.retypeCurrent(to: target) }
+                Task { await model.retype(item, to: target) }
             }
         }
     }
@@ -578,11 +526,9 @@ struct AdventureReviewOwnerSheet: View {
     }
 }
 
-/// Back, delete and keep, over all the steps in order. Keep goes on to the next item; on the last one it ends the review.
+/// Back and next, over all the items in the order of the list, and the choice to keep or remove the shown item.
 struct AdventureReviewNavigationBar: View {
     let model: AdventurePdfReviewModel
-    @Binding var confirmsDelete: Bool
-    let onFinish: () -> Void
 
     var body: some View {
         HStack {
@@ -597,30 +543,20 @@ struct AdventureReviewNavigationBar: View {
             }
             .disabled(!model.canGoBack)
             Spacer()
-            Button(role: .destructive) {
-                confirmsDelete = true
-            } label: {
-                Label {
-                    Text("Delete", bundle: .module)
-                } icon: {
-                    Image(systemName: "trash")
-                }
+            if let current = model.current {
+                AdventureReviewKeepButton(model: model, item: current)
             }
             Spacer()
             Button {
-                if model.canGoForward {
-                    Task { await model.goForward() }
-                } else {
-                    onFinish()
-                }
+                Task { await model.goForward() }
             } label: {
                 Label {
-                    Text("Keep", bundle: .module)
+                    Text("Next", bundle: .module)
                 } icon: {
-                    Image(systemName: "checkmark")
+                    Image(systemName: "chevron.forward")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .disabled(!model.canGoForward)
         }
         .labelStyle(.titleAndIcon)
         .buttonStyle(.bordered)
@@ -629,22 +565,32 @@ struct AdventureReviewNavigationBar: View {
     }
 }
 
-#Preview("Review of a Map", traits: .mockData) {
-    @Previewable @Environment(AdventureRootModel.self) var root
-    let mapId = root.mapRoot.itemControllable.itemDataModel.items[0]
-    let item = AdventureReviewItem(kind: .map, itemId: mapId, name: "Map", page: 1)
-    let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: [item])
-    ManagedNavigationStack {
-        AdventurePdfReviewView(
-            model: AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil }),
-            root: root
-        ) {}
+/// Switches an item between kept and removed. The item is deleted when the review is done, not before.
+struct AdventureReviewKeepButton: View {
+    let model: AdventurePdfReviewModel
+    let item: AdventureReviewItem
+
+    var body: some View {
+        let isRemoved = model.isRemoved(item)
+        Button(role: isRemoved ? nil : .destructive) {
+            model.toggleRemoved(item)
+        } label: {
+            if isRemoved {
+                Label {
+                    Text("Keep", bundle: .module)
+                } icon: {
+                    Image(systemName: "checkmark")
+                }
+            } else {
+                Label {
+                    Text("Remove", bundle: .module)
+                } icon: {
+                    Image(systemName: "trash")
+                }
+            }
+        }
+        .buttonStyle(.borderedProminent)
     }
-    .environment(AppWindowSizeModel())
-    .environment(AppGameStateModel())
-    .environment(AppFocusModel())
-    .environment(ScenesManager())
-    .environment(SearchBarVisibleModel())
 }
 
 #endif

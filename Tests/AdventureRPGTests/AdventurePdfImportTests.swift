@@ -318,8 +318,8 @@ struct AdventurePdfImportTests {
         }
     }
 
-    @Test("Cancel is there until the review; the review cannot be cancelled")
-    func cancelIsNotInTheReview() async throws {
+    @Test("Cancel is there in every part; in the review it asks before it discards the import")
+    func cancelInTheReviewAsks() async throws {
         let recorder = Recorder()
         let model = AdventurePdfImportModel(steps: Self.steps(recorder: recorder))
         #expect(!model.canCancel)
@@ -332,10 +332,15 @@ struct AdventurePdfImportTests {
         #expect(model.canCancel)
         try await Self.finish(model)
         #expect(model.isReviewing)
-        #expect(!model.canCancel)
+        #expect(model.canCancel)
 
+        // Cancel only asks; the review stays until the discard is confirmed.
         model.cancel()
         #expect(model.isReviewing)
+        #expect(model.isConfirmingDiscard)
+        await model.discardImport()
+        #expect(model.phase == .idle)
+        #expect(!model.isConfirmingDiscard)
     }
 
     @Test("The progress bar follows what the steps report, page by page")

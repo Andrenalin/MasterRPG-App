@@ -275,9 +275,28 @@ final class AdventurePdfImportModel {
             close()
         case .failed:
             close()
-        case .idle, .reviewing:
+        case .reviewing:
+            // Deleting what the import made is asked for first (`discardImport`).
+            isConfirmingDiscard = true
+        case .idle:
             break
         }
+    }
+
+    /// The user asked to cancel the review: the screen asks before it deletes what the import made.
+    var isConfirmingDiscard = false
+
+    /// Done in the review: the items marked to be removed are deleted, then the review ends and the Adventure is shown.
+    func completeReview() async {
+        await review?.removeMarked()
+        finishReview()
+    }
+
+    /// Cancel in the review, confirmed: everything the import made is deleted and the screen closes.
+    func discardImport() async {
+        isConfirmingDiscard = false
+        await review?.discardAll()
+        close()
     }
 
     /// The review is done: its last edit is saved, the screen closes. With `opening` the new Adventure is shown once the screen
@@ -316,6 +335,7 @@ final class AdventurePdfImportModel {
         review = nil
         pages = nil
         phase = .idle
+        isConfirmingDiscard = false
         resetRun()
     }
 

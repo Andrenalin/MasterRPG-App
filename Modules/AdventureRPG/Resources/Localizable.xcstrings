@@ -834,6 +834,26 @@
         }
       }
     },
+    "Discard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen"
+          }
+        }
+      }
+    },
+    "Discard the Import?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import verwerfen?"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "de" : {
@@ -1236,6 +1256,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อใหม่"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
           }
         }
       }
@@ -2110,6 +2140,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แม่แบบ"
+          }
+        }
+      }
+    },
+    "The Adventure and everything made from the PDF are deleted: its Photos, Maps, Characters and Tables." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer und alles, was aus der PDF gemacht wurde, wird gelöscht: seine Fotos, Karten, Charaktere und Tabellen."
           }
         }
       }

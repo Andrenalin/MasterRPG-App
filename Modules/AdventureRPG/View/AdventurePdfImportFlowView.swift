@@ -17,6 +17,7 @@ struct AdventurePdfImportFlowView: View {
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
     var body: some View {
+        @Bindable var model = model
         ManagedNavigationStack(name: "AdventurePdfImport") {
             ZStack {
                 switch model.phase {
@@ -33,7 +34,7 @@ struct AdventurePdfImportFlowView: View {
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
                 case .reviewing(_, _, let hasWarnings):
                     if let review = model.review {
-                        AdventurePdfReviewView(model: review, root: root, hasWarnings: hasWarnings) { model.finishReview() }
+                        AdventurePdfReviewView(model: review, root: root, hasWarnings: hasWarnings)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     } else {
                         AdventurePdfNothingToReviewView()
@@ -54,11 +55,26 @@ struct AdventurePdfImportFlowView: View {
                 pdfSelection.resetSelection(itemId: nil, entryId: nil)
                 model.choosePdf(itemId)
             }
+            .confirmationDialog(
+                Text("Discard the Import?", bundle: .module), isPresented: $model.isConfirmingDiscard, titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    Task { await model.discardImport() }
+                } label: {
+                    Text("Discard", bundle: .module)
+                }
+            } message: {
+                Text("The Adventure and everything made from the PDF are deleted: its Photos, Maps, Characters and Tables.", bundle: .module)
+            }
         }
+        // A pushed screen takes its environment from outside the stack: the screen of one item of the review needs these.
+        .environment(model.review)
+        .environment(root)
     }
 }
 
-/// Cancel (also with Escape) until the review; Done in the review.
+/// Cancel (also with Escape) and, in the review, Done. Cancel in the review asks before it deletes what the import made; Done
+/// deletes the items marked as removed.
 struct AdventurePdfImportToolbar: ToolbarContent {
     let model: AdventurePdfImportModel
 
@@ -76,7 +92,7 @@ struct AdventurePdfImportToolbar: ToolbarContent {
         if model.isReviewing {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    model.finishReview()
+                    Task { await model.completeReview() }
                 } label: {
                     Text("Done", bundle: .module)
                 }
@@ -223,11 +239,11 @@ extension AdventurePdfImportModel {
         if case .reviewing = phase { true } else { false }
     }
 
-    /// Cancel is there until the review, which cannot be left out.
+    /// Cancel is there in every part; in the review it discards the import.
     var canCancel: Bool {
         switch phase {
-        case .choosing, .preparing, .running, .failed: true
-        case .idle, .reviewing: false
+        case .choosing, .preparing, .running, .failed, .reviewing: true
+        case .idle: false
         }
     }
 }

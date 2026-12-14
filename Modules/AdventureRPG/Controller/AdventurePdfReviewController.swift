@@ -64,6 +64,36 @@ struct AdventurePdfReviewController {
         return changed
     }
 
+    // MARK: - Discard
+
+    /// Deletes everything the import made: its Photos, Maps, Characters and Tables (with the Photos that belong to them), the
+    /// Adventure, and the folders the import made for them once they are empty.
+    func discard(_ items: [AdventureReviewItem], adventureId: UUID) async {
+        var folders: [(root: any ItemRootControllable, id: UUID)] = []
+        func noteFolder(of itemId: UUID, in itemRoot: any ItemRootControllable) {
+            guard let parentId = itemRoot.itemControllable.itemSync(for: itemId)?.parentId,
+                  !folders.contains(where: { $0.id == parentId }) else { return }
+            folders.append((itemRoot, parentId))
+        }
+        for item in items where item.kind != .entry {
+            if let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) {
+                noteFolder(of: itemId, in: itemRoot)
+                await itemRoot.editControllable.delete(itemId: itemId)
+            }
+            if let photoId = item.photoId {
+                noteFolder(of: photoId, in: root.photoRoot)
+                await root.photoRoot.editControllable.delete(itemId: photoId)
+            }
+        }
+        await root.editControllable.delete(itemId: adventureId)
+        for folder in folders {
+            let controllable = folder.root.itemControllable
+            guard controllable.itemSync(for: folder.id) != nil,
+                  !controllable.itemDataModel.items.contains(where: { controllable.itemSync(for: $0)?.parentId == folder.id }) else { continue }
+            await folder.root.editControllable.delete(itemId: folder.id)
+        }
+    }
+
     // MARK: - Delete
 
     /// Deletes the item. A Photo, Map, Character or Table is deleted with the Photo that belongs to it, its link is taken out

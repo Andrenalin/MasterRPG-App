@@ -15,9 +15,9 @@ struct PdfPageArea: Sendable, Equatable {
 /// What "New Adventure from PDF" made that the user can check afterwards: one Photo, Map, Character or Table, or one entry
 /// of the Adventure that holds text.
 struct AdventureReviewItem: Identifiable, Sendable, Equatable {
-    /// The kinds in the order of the review: pictures first.
+    /// The kinds in the order of the review: Photos, Tables, Characters, Maps, then the entries of the Adventure.
     enum Kind: Int, CaseIterable, Sendable {
-        case photo, map, character, table, entry
+        case photo, table, character, map, entry
     }
 
     let id: UUID

@@ -93,6 +93,64 @@ struct AdventurePdfReviewTests {
         #expect(after.entries.contains { $0.content.contains("Wölfe") })
     }
 
+    @Test("The list groups the items by type: Photos, Tables, Characters, Maps, then the Adventure")
+    func listGroups() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        #expect(model.groups.map(\.kind) == [.table, .entry])
+        #expect(model.groups.first?.items.count == 1)
+        #expect(AdventureReviewItem.Kind.allCases == [.photo, .table, .character, .map, .entry])
+    }
+
+    @Test("An item marked as removed stays until Done; switching it back keeps it; Done deletes the marked ones with their links")
+    func removeMarked() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let table = try #require(result.items.first { $0.kind == .table })
+        let tableId = try #require(table.itemId)
+        let link = try #require(table.link)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        model.setRemoved(true, for: table)
+        #expect(model.isRemoved(table))
+        #expect(model.removedCount == 1)
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
+
+        model.toggleRemoved(table)
+        #expect(!model.isRemoved(table))
+        await model.removeMarked()
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
+
+        model.setRemoved(true, for: table)
+        await model.removeMarked()
+
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) == nil)
+        #expect(!model.items.contains { $0.id == table.id })
+        #expect(model.removedCount == 0)
+        let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(!after.entries.contains { $0.content.contains(link) })
+        #expect(after.entries.contains { $0.content.contains("Wölfe") })
+    }
+
+    @Test("Discarding the import deletes the Adventure and everything made for it")
+    func discardAll() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let tableId = try #require(result.items.first { $0.kind == .table }?.itemId)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        await model.discardAll()
+
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) == nil)
+        #expect(root.itemController.itemSync(for: result.adventureId, noGame: true) == nil)
+        #expect(model.isEmpty)
+    }
+
     @Test("Deleting an entry removes it from the Adventure")
     func deleteEntry() async throws {
         let root = try await MockRoot.importTestData()
