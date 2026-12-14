@@ -2,10 +2,13 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import GeneratorRPG
+import MapRPG
 import PhotoRPG
 import SwiftUI
+import TableRPG
 
 extension AdventureReviewItem.Kind {
     /// The name of the step in the review.
@@ -82,8 +85,8 @@ struct AdventurePdfReviewView: View {
                 }
             } else {
                 layout {
-                    AdventureReviewSourceView(model: model, root: root)
-                    AdventureReviewItemPanel(model: model, onFinish: onFinish)
+                    AdventureReviewSourceView(model: model)
+                    AdventureReviewItemPanel(model: model, root: root, onFinish: onFinish)
                 }
             }
         }
@@ -115,24 +118,18 @@ struct AdventurePdfReviewView: View {
     }
 }
 
-/// What the item was made from, to compare it with the data: the Photo itself for a Photo (with the zoom of the photo viewer),
-/// else the page of the PDF with the place of the item marked. Both zoom with a pinch.
+/// What the item was made from, to compare it with the data: the page of the PDF with the place of the item marked, for every
+/// kind of item (a Photo too; the Photo itself is in the form). It zooms with a pinch.
 struct AdventureReviewSourceView: View {
     let model: AdventurePdfReviewModel
-    let root: AdventureRootModel
 
     var body: some View {
-        if let current = model.current, current.kind == .photo, let photoId = current.itemId {
-            AdventureReviewPhotoView(root: root, photoId: photoId)
-                .id(current.id)
-        } else {
-            VStack(spacing: 0) {
-                AdventureReviewZoomView {
-                    AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
-                }
-                .id("\(model.current?.id.uuidString ?? "")-\(model.shownPage ?? 0)")
-                AdventureReviewPagePicker(model: model)
+        VStack(spacing: 0) {
+            AdventureReviewZoomView {
+                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage)
             }
+            .id("\(model.current?.id.uuidString ?? "")-\(model.shownPage ?? 0)")
+            AdventureReviewPagePicker(model: model)
         }
     }
 }
@@ -175,6 +172,59 @@ struct AdventureReviewPhotoView: View {
             root.photoRoot.viewController.photoDetailView(root: root.photoRoot, for: photoId, size: proxy.size)
                 .environment(root.photoRoot)
                 .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .aspectRatio(Self.aspectRatio, contentMode: .fit)
+    }
+
+    /// The shape of the space the Photo is shown in, in a list of fields.
+    private static var aspectRatio: Double { 4.0 / 3.0 }
+}
+
+/// What the shown item is in its module, opened in a sheet: the viewer of the module with its editing, as a window or the game
+/// shows it. The sheet has its own navigation, so what the viewer opens (the map editor) does not land in the import flow.
+struct AdventureReviewItemSheet: View {
+    let root: AdventureRootModel
+    let kind: AdventureReviewItem.Kind
+    let itemId: UUID
+
+    @Environment(\.dismiss) private var dismiss
+
+    private static var configuration: ViewerConfiguration {
+        ViewerConfiguration(closeButton: false, addToolbar: true)
+    }
+
+    var body: some View {
+        ManagedNavigationStack(name: "AdventurePdfReviewItem") {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text("Done", bundle: .module)
+                        }
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch kind {
+        case .map:
+            root.mapRoot.viewController.viewer(root: root.mapRoot, itemId: itemId, configuration: Self.configuration)
+                .environment(root.mapRoot)
+        case .character:
+            root.characterRoot.viewController.viewer(root: root.characterRoot, itemId: itemId, configuration: Self.configuration)
+                .environment(root.characterRoot)
+        case .table:
+            root.tableRoot.viewController.viewer(root: root.tableRoot, itemId: itemId, configuration: Self.configuration)
+                .environment(root.tableRoot)
+        case .entry:
+            root.viewController.viewer(root: root, itemId: itemId, configuration: Self.configuration)
+                .environment(root)
+        case .photo:
+            AdventureReviewPhotoView(root: root, photoId: itemId)
         }
     }
 }
@@ -312,6 +362,7 @@ struct AdventureReviewAreasOverlay: View {
 /// The item that is shown: its step and place in it, name and description; the bottom bar keeps it, deletes it or goes back.
 struct AdventureReviewItemPanel: View {
     @Bindable var model: AdventurePdfReviewModel
+    let root: AdventureRootModel
     /// The last item was kept: the review is done.
     let onFinish: () -> Void
 
@@ -335,6 +386,16 @@ struct AdventureReviewItemPanel: View {
                     }
                     Text("Page \(current.page)", bundle: .module)
                         .foregroundStyle(.secondary)
+                    if !model.retypes.isEmpty {
+                        AdventureReviewTypeMenu(model: model)
+                    }
+                    if model.openableItemId != nil {
+                        Button {
+                            model.openItem()
+                        } label: {
+                            Text("Open \(current.kind == .entry ? current.kind.title : current.kind.singularTitle)", bundle: .module)
+                        }
+                    }
                 }
                 Section {
                     TextField(text: $model.draftName) {
@@ -345,9 +406,13 @@ struct AdventureReviewItemPanel: View {
                     }
                     .lineLimit(3...12)
                 }
-                if !model.retypes.isEmpty {
+                // The Photo itself: the source above is always the page of the PDF.
+                if current.kind == .photo, let photoId = current.itemId {
                     Section {
-                        AdventureReviewTypeMenu(model: model)
+                        AdventureReviewPhotoView(root: root, photoId: photoId)
+                            .id(current.id)
+                    } header: {
+                        Text("Photo", bundle: .module)
                     }
                 }
             }
@@ -366,6 +431,11 @@ struct AdventureReviewItemPanel: View {
             .sheet(isPresented: Binding(get: { model.assignmentTarget != nil }, set: { if !$0 { model.assignmentTarget = nil } })) {
                 if let target = model.assignmentTarget {
                     AdventureReviewOwnerSheet(model: model, target: target)
+                }
+            }
+            .sheet(isPresented: $model.isShowingItem, onDismiss: { model.itemClosed() }) {
+                if let itemId = model.openableItemId {
+                    AdventureReviewItemSheet(root: root, kind: current.kind, itemId: itemId)
                 }
             }
             .safeAreaInset(edge: .bottom) {

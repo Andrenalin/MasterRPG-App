@@ -49,6 +49,8 @@ final class AdventurePdfReviewModel {
     var failure: String?
     /// The type a Photo is to be made (Character or Map) while the user chooses who gets it; `nil` when no choice is open.
     var assignmentTarget: AdventurePdfReviewController.Retype?
+    /// The shown item is open in a sheet of its module (the viewer with its editing).
+    var isShowingItem = false
     /// A Character or Map is being made: the buttons wait.
     private(set) var isWorking = false
     private(set) var isFinished = false
@@ -202,7 +204,11 @@ final class AdventurePdfReviewModel {
     }
 
     /// Puts what a change gave in place of the shown item. `false` when it failed, which `failure` tells.
+    ///
+    /// A Photo that became a Character or Map is handled like a Photo that was kept: the review stays where it is and goes on
+    /// with the item that followed the Photo. The new Character or Map is checked in its own step.
     private func apply(_ outcome: AdventurePdfReviewController.RetypeOutcome) -> Bool {
+        let nextId = current?.kind == .photo && items.indices.contains(position + 1) ? items[position + 1].id : nil
         switch outcome {
         case .removed:
             items.remove(at: position)
@@ -212,12 +218,13 @@ final class AdventurePdfReviewModel {
             items = AdventureReviewItem.Kind.allCases.flatMap { kind in
                 (items + replacements).filter { $0.kind == kind }
             }
-            position = items.firstIndex { item in replacements.contains { $0.id == item.id } } ?? min(position, max(0, items.count - 1))
+            position = items.firstIndex { $0.id == nextId } ?? items.firstIndex { item in replacements.contains { $0.id == item.id } }
+                ?? min(position, max(0, items.count - 1))
         case .assigned(let updated):
             items.remove(at: position)
             if let index = items.firstIndex(where: { $0.id == updated.id }) {
                 items[index] = updated
-                position = index
+                position = items.firstIndex { $0.id == nextId } ?? index
             } else {
                 position = min(position, max(0, items.count - 1))
             }
@@ -226,6 +233,32 @@ final class AdventurePdfReviewModel {
             return false
         }
         return true
+    }
+
+    // MARK: - The item in its module
+
+    /// The id of what the shown item is in its module, to open it: the Map, Character or Table, or the Adventure for one of
+    /// its entries. `nil` for a Photo, which the review shows itself.
+    var openableItemId: UUID? {
+        switch current?.kind {
+        case .map?, .character?, .table?: current?.itemId
+        case .entry?: adventureId
+        case .photo?, nil: nil
+        }
+    }
+
+    /// Opens the shown item in a sheet. What was typed is saved first, so the sheet shows it.
+    func openItem() {
+        guard openableItemId != nil else { return }
+        commit()
+        isShowingItem = true
+    }
+
+    /// The sheet was closed: the item may have been changed there, so the fields are read again.
+    func itemClosed() {
+        guard let current, let fields = controller.fields(of: current, adventureId: adventureId) else { return }
+        loadDraft()
+        if items[position].name != fields.name { items[position].name = fields.name }
     }
 
     func finish() {

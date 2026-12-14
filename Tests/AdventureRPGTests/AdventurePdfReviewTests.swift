@@ -309,6 +309,39 @@ struct AdventurePdfReviewTests {
         }
     }
 
+    @Test("A Photo made a new Map leaves the review in the Photos: it goes on with the next Photo, like Keep does")
+    func photoToNewMapStaysInPhotos() async throws {
+        let root = try await MockRoot.importTestData()
+        let text = AdventureText(
+            sections: [AdventureTextSection(title: "Der Hof", content: "Ein stiller Hof.", firstPage: 3, lastPage: 3)],
+            report: AdventurePdfImportTests.report()
+        )
+        let content = PdfAdventureContent(
+            name: "Der Turm", text: text,
+            pictures: [
+                try Self.photo("Der Turm – Hof", section: 0, bounds: CGRect(x: 40, y: 400, width: 200, height: 150)),
+                try Self.photo("Der Turm – Tor", section: 0, bounds: CGRect(x: 40, y: 100, width: 200, height: 150))
+            ]
+        )
+        let result = await root.importAdventure(content)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        let photos = result.items.filter { $0.kind == .photo }
+        try #require(photos.count == 2)
+        #expect(model.current?.id == photos[0].id)
+
+        await model.assignCurrentPhoto(as: .map, to: .new)
+
+        #expect(model.steps.contains(.map))
+        #expect(model.current?.id == photos[1].id)
+        #expect(model.current?.kind == .photo)
+        #expect(model.items.filter { $0.kind == .photo }.count == 1)
+
+        // The last Photo made a Map: no Photo follows, the review goes on with the Maps.
+        await model.assignCurrentPhoto(as: .map, to: .new)
+        #expect(model.current?.kind == .map)
+    }
+
     @Test("A Photo made a new Character takes the values of the stat block next to it, and the box holds the link")
     func photoToNewCharacter() async throws {
         let root = try await MockRoot.importTestData()
