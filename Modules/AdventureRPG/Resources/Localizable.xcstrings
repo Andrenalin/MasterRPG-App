@@ -1260,16 +1260,6 @@
         }
       }
     },
-    "Next" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weiter"
-          }
-        }
-      }
-    },
     "No Entries" : {
       "localizations" : {
         "de" : {

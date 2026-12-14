@@ -292,53 +292,16 @@ struct AdventureReviewAreasOverlay: View {
     }
 }
 
-/// The item that is shown: its step and place in it and the editor of its module; the bottom bar keeps or removes it and goes
-/// to the one before or after it.
+/// The item that is shown: the editor of its module, as the user edits the item in the library, and nothing else.
 struct AdventureReviewItemPanel: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
 
     var body: some View {
-        if let current = model.current {
-            VStack(spacing: 0) {
-                AdventureReviewHeaderView(model: model, current: current)
-                // The item itself, as the detail of its module shows it: the source is always the page of the PDF.
-                if let itemId = model.viewedItemId {
-                    AdventureReviewItemEditor(root: root, kind: current.kind, itemId: itemId)
-                        .id(current.id)
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                AdventureReviewNavigationBar(model: model)
-            }
+        if let current = model.current, let itemId = model.viewedItemId {
+            AdventureReviewItemEditor(root: root, kind: current.kind, itemId: itemId)
+                .id(current.id)
         }
-    }
-}
-
-/// Above the editor: the step of the shown item and its place in it, its page, and whether it is kept.
-struct AdventureReviewHeaderView: View {
-    let model: AdventurePdfReviewModel
-    let current: AdventureReviewItem
-
-    var body: some View {
-        LabeledContent {
-            HStack {
-                Text("Page \(current.page)", bundle: .module)
-                if let position = model.stepPosition {
-                    Text("\(position.number) of \(position.count)", bundle: .module)
-                }
-            }
-            .foregroundStyle(.secondary)
-        } label: {
-            Label {
-                Text(current.kind.title)
-            } icon: {
-                Image(systemName: current.kind.systemImage)
-                    .foregroundStyle(current.kind.color)
-            }
-        }
-        .padding()
-        .background(current.kind.color.opacity(0.12))
     }
 }
 
@@ -523,73 +486,6 @@ struct AdventureReviewOwnerSheet: View {
 
     private var selection: Binding<AdventurePdfReviewController.PhotoOwner> {
         Binding { choice ?? defaultChoice } set: { choice = $0 }
-    }
-}
-
-/// Back and next, over all the items in the order of the list, and the choice to keep or remove the shown item.
-struct AdventureReviewNavigationBar: View {
-    let model: AdventurePdfReviewModel
-
-    var body: some View {
-        HStack {
-            Button {
-                Task { await model.goBack() }
-            } label: {
-                Label {
-                    Text("Back", bundle: .module)
-                } icon: {
-                    Image(systemName: "chevron.backward")
-                }
-            }
-            .disabled(!model.canGoBack)
-            Spacer()
-            if let current = model.current {
-                AdventureReviewKeepButton(model: model, item: current)
-            }
-            Spacer()
-            Button {
-                Task { await model.goForward() }
-            } label: {
-                Label {
-                    Text("Next", bundle: .module)
-                } icon: {
-                    Image(systemName: "chevron.forward")
-                }
-            }
-            .disabled(!model.canGoForward)
-        }
-        .labelStyle(.titleAndIcon)
-        .buttonStyle(.bordered)
-        .padding()
-        .background(.bar)
-    }
-}
-
-/// Switches an item between kept and removed. The item is deleted when the review is done, not before.
-struct AdventureReviewKeepButton: View {
-    let model: AdventurePdfReviewModel
-    let item: AdventureReviewItem
-
-    var body: some View {
-        let isRemoved = model.isRemoved(item)
-        Button(role: isRemoved ? nil : .destructive) {
-            model.toggleRemoved(item)
-        } label: {
-            if isRemoved {
-                Label {
-                    Text("Keep", bundle: .module)
-                } icon: {
-                    Image(systemName: "checkmark")
-                }
-            } else {
-                Label {
-                    Text("Remove", bundle: .module)
-                } icon: {
-                    Image(systemName: "trash")
-                }
-            }
-        }
-        .buttonStyle(.borderedProminent)
     }
 }
 
