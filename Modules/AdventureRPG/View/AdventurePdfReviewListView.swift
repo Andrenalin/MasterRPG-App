@@ -159,6 +159,7 @@ struct AdventureReviewRow: View {
             }
             .opacity(isRemoved ? 0.5 : 1)
             Divider()
+                .padding(4)
             AdventureReviewKeepSwitch(model: model, item: item)
             AdventureReviewTypePicker(model: model, item: item)
         }
