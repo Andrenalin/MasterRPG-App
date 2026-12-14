@@ -1144,6 +1144,17 @@
         }
       }
     },
+    "More Text of the Adventure" : {
+      "comment" : "Header in the sheet that makes a Map from a Photo: the other text of the Adventure that can become rooms of the Map.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterer Text des Abenteuers"
+          }
+        }
+      }
+    },
     "Moves adventures to the trash. They can be restored in the app." : {
       "localizations" : {
         "de" : {
@@ -2192,6 +2203,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text"
+          }
+        }
+      }
+    },
+    "Text for the Rooms of the Map" : {
+      "comment" : "Header in the sheet that makes a Map from a Photo: the text of the Adventure that becomes rooms of the Map.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text für die Räume der Karte"
+          }
+        }
+      }
+    },
+    "The text next to the Photo. Each one you choose becomes a room of the Map; the entry of the Adventure links to the Map instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text neben dem Foto. Jeder gewählte Text wird ein Raum der Karte; der Eintrag des Abenteuers verlinkt stattdessen die Karte."
           }
         }
       }

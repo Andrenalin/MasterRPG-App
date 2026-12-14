@@ -208,17 +208,20 @@ struct AdventurePdfReviewController {
         guard item.kind == .entry, let entryId = item.entryId, let entry = entry(of: item, adventureId: adventureId),
               let targetId = target.itemId, let module = Self.module(of: target.kind), target.kind != .photo, target.kind != .entry,
               let editable = itemRoot(of: target.kind)?.editControllable as? any EntryDataEditable else { return .failed(Self.missing) }
-        guard let newEntryId = editable.insertEntry(itemId: targetId, name: entry.name, content: entry.content, position: .end, forceSave: true) else {
+        let link = target.link ?? LinkBuilder.markdown(name: target.name, module: module, itemId: targetId)
+        // A link to the target in the text (the Photo's link became the Map's) is no part of what moves into it.
+        let stripped = Self.removing(link, from: entry.content)
+        let text = stripped.isEmpty ? entry.content : stripped
+        guard let newEntryId = editable.insertEntry(itemId: targetId, name: entry.name, content: text, position: .end, forceSave: true) else {
             return .failed(Self.missing)
         }
-        let link = target.link ?? LinkBuilder.markdown(name: target.name, module: module, itemId: targetId)
         setContent(of: entryId, to: link, adventureId: adventureId)
         var updated = target
         updated.link = link
         updated.areas += item.areas
         // The new entry is marked by the place the text was found at, when it is selected.
         updated.entryAreas[newEntryId] = item.areas
-        updated.sourceText = [target.sourceText, entry.content].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        updated.sourceText = [target.sourceText, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
         return .assigned(updated)
     }
 
@@ -304,6 +307,15 @@ struct AdventurePdfReviewController {
             return (item, nearest)
         }
         return found.sorted { $0.gap < $1.gap }.map(\.item)
+    }
+
+    /// The text of the Adventure a Map made from `photo` can take as its rooms: the entries next to the Photo, then the others in
+    /// the order of the text.
+    static func roomTexts(for photo: AdventureReviewItem, in items: [AdventureReviewItem]) -> (next: [AdventureReviewItem], others: [AdventureReviewItem]) {
+        let next = entriesNext(to: photo, in: items).filter { $0.entryId != nil }
+        let nextIds = Set(next.map(\.id))
+        let others = items.filter { $0.kind == .entry && $0.entryId != nil && !nextIds.contains($0.id) }
+        return (next, others)
     }
 
     /// The distance between two rectangles; 0 when they touch or overlap.

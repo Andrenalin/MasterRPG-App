@@ -617,6 +617,33 @@ struct AdventurePdfReviewTests {
         #expect(model.current?.kind == .map)
     }
 
+    @Test("A Photo made a new Map takes the text chosen for it as rooms; the entries of the Adventure keep a link to the Map")
+    func photoToNewMapWithRooms() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = Self.tableContent(pictures: [try Self.photo("Der Turm – Hof", section: 0, bounds: CGRect(x: 40, y: 400, width: 200, height: 150))])
+        let result = await root.importAdventure(content)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        let entry = try #require(result.items.first { $0.kind == .entry && $0.entryId != nil })
+        let entryId = try #require(entry.entryId)
+        let text = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true)?.entries.first { $0.id == entryId }?.content)
+
+        // The text of the Adventure is offered, next to the Photo or not.
+        let offered = model.roomTexts
+        #expect((offered.next + offered.others).contains { $0.id == entry.id })
+
+        await model.assignCurrentPhoto(as: .map, to: .new, rooms: [entry.id])
+
+        let map = try #require(model.items.first { $0.kind == .map })
+        let mapId = try #require(map.itemId)
+        let rooms = try #require(root.mapRoot.itemControllable.itemSync(for: mapId)?.entries)
+        let link = try #require(map.link)
+        // The text moved without the link to the Map, which the Photo's link in it had become.
+        #expect(rooms.contains { $0.name == entry.name && !$0.content.isEmpty && !$0.content.contains(link) && text.contains($0.content.prefix(20)) })
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        #expect(adventure.entries.first { $0.id == entryId }?.content == link)
+    }
+
     @Test("A Photo made a new Character takes the values of the stat block next to it, and the box holds the link")
     func photoToNewCharacter() async throws {
         let root = try await MockRoot.importTestData()

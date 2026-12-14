@@ -526,6 +526,8 @@ struct AdventureReviewOwnerSheet: View {
     let target: AdventurePdfReviewController.Retype
 
     @State private var choice: AdventurePdfReviewController.PhotoOwner?
+    /// For a Map: the text of the Adventure that becomes its rooms (review ids).
+    @State private var rooms: Set<UUID> = []
 
     private var owners: [AdventureReviewItem] {
         model.owners(for: target)
@@ -568,6 +570,9 @@ struct AdventureReviewOwnerSheet: View {
                         }
                     }
                 }
+                if !isCharacter {
+                    AdventureReviewRoomTextSections(model: model, rooms: $rooms)
+                }
             }
             .formStyle(.grouped)
             .disabled(model.isWorking)
@@ -589,7 +594,9 @@ struct AdventureReviewOwnerSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
-                        Task { await model.assignCurrentPhoto(as: target, to: choice ?? defaultChoice) }
+                        let selected = model.roomTexts.next + model.roomTexts.others
+                        let roomIds = selected.map(\.id).filter { rooms.contains($0) }
+                        Task { await model.assignCurrentPhoto(as: target, to: choice ?? defaultChoice, rooms: isCharacter ? [] : roomIds) }
                     } label: {
                         Text("Confirm", bundle: .module)
                     }
@@ -607,6 +614,57 @@ struct AdventureReviewOwnerSheet: View {
 
     private var selection: Binding<AdventurePdfReviewController.PhotoOwner> {
         Binding { choice ?? defaultChoice } set: { choice = $0 }
+    }
+}
+
+/// The text of the Adventure the Map made from a Photo can take as its rooms: the text next to the Photo first, then the rest.
+/// Each one chosen becomes a new entry of the Map; the entry of the Adventure keeps a link to the Map.
+struct AdventureReviewRoomTextSections: View {
+    let model: AdventurePdfReviewModel
+    @Binding var rooms: Set<UUID>
+
+    var body: some View {
+        let texts = model.roomTexts
+        if !texts.next.isEmpty {
+            Section {
+                ForEach(texts.next) { entry in
+                    AdventureReviewRoomTextToggle(model: model, entry: entry, rooms: $rooms)
+                }
+            } header: {
+                Text("Text for the Rooms of the Map", bundle: .module)
+            } footer: {
+                Text("The text next to the Photo. Each one you choose becomes a room of the Map; the entry of the Adventure links to the Map instead.", bundle: .module)
+            }
+        }
+        if !texts.others.isEmpty {
+            Section {
+                ForEach(texts.others) { entry in
+                    AdventureReviewRoomTextToggle(model: model, entry: entry, rooms: $rooms)
+                }
+            } header: {
+                if texts.next.isEmpty {
+                    Text("Text for the Rooms of the Map", bundle: .module)
+                } else {
+                    Text("More Text of the Adventure", bundle: .module)
+                }
+            }
+        }
+    }
+}
+
+struct AdventureReviewRoomTextToggle: View {
+    let model: AdventurePdfReviewModel
+    let entry: AdventureReviewItem
+    @Binding var rooms: Set<UUID>
+
+    var body: some View {
+        Toggle(isOn: Binding {
+            rooms.contains(entry.id)
+        } set: { isOn in
+            if isOn { rooms.insert(entry.id) } else { rooms.remove(entry.id) }
+        }) {
+            Text(verbatim: model.name(of: entry))
+        }
     }
 }
 

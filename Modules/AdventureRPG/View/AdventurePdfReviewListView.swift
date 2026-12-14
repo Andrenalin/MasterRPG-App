@@ -241,6 +241,20 @@ struct AdventureReviewKeepSwitch: View {
     .environment(SearchBarVisibleModel())
 }
 
+#Preview("Map for a Photo", traits: .mockData) {
+    @Previewable @Environment(AdventureRootModel.self) var root
+    let items = [
+        AdventureReviewItem(kind: .photo, itemId: root.photoRoot.itemControllable.itemDataModel.items[0], name: "Photo", page: 2),
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Hall", page: 2),
+        AdventureReviewItem(kind: .entry, entryId: UUID(), name: "The Cellar", page: 6)
+    ]
+    let session = AdventurePdfReviewSession(adventureId: root.itemController.itemDataModel.items[0], pdfId: UUID(), name: "PDF", items: items)
+    let review = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+    AdventureReviewOwnerSheet(model: review, target: .map)
+        .preferredColorScheme(.dark)
+        .environment(AppGameStateModel())
+}
+
 #Preview("Where the text goes", traits: .mockData) {
     @Previewable @Environment(AdventureRootModel.self) var root
     let items = [

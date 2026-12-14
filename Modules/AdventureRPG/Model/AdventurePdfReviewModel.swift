@@ -389,18 +389,52 @@ final class AdventurePdfReviewModel {
 
     /// Gives the shown Photo to a Character or Map (an existing one without a Photo, or a new one made from the Photo and the
     /// text boxes next to it) and shows the result, to be checked in the step of the Characters or Maps. `failure` says why not.
-    func assignCurrentPhoto(as target: AdventurePdfReviewController.Retype, to owner: AdventurePdfReviewController.PhotoOwner) async {
+    /// - Parameter rooms: for a Map, the review ids of the text of the Adventure that becomes rooms of it (new entries of the Map;
+    ///   the entry of the Adventure keeps a link to the Map instead of the text).
+    func assignCurrentPhoto(
+        as target: AdventurePdfReviewController.Retype, to owner: AdventurePdfReviewController.PhotoOwner, rooms: [UUID] = []
+    ) async {
         guard let current, !isWorking else { return }
         commit()
         isWorking = true
         defer { isWorking = false }
-        let outcome = await controller.assign(
+        var outcome = await controller.assign(
             self.current ?? current, as: target, to: owner, items: items, adventureId: adventureId, pdfName: name,
             language: language, templateId: templateId
         )
+        if target == .map { outcome = addingRooms(rooms, to: outcome) }
         guard apply(outcome) else { return }
         assignmentTarget = nil
         await show()
+    }
+
+    /// The text of the Adventure a Map made from the shown Photo can take as its rooms (`roomTexts(for:in:)`), without the items
+    /// marked to be removed.
+    var roomTexts: (next: [AdventureReviewItem], others: [AdventureReviewItem]) {
+        guard let current else { return ([], []) }
+        return AdventurePdfReviewController.roomTexts(for: current, in: items.filter { !removedIds.contains($0.id) })
+    }
+
+    /// The Map `outcome` made or gave a Photo to, with the text of the entries `rooms` added as its rooms.
+    private func addingRooms(_ rooms: [UUID], to outcome: AdventurePdfReviewController.RetypeOutcome) -> AdventurePdfReviewController.RetypeOutcome {
+        guard !rooms.isEmpty else { return outcome }
+        func filled(_ map: AdventureReviewItem) -> AdventureReviewItem {
+            var map = map
+            for reviewId in rooms {
+                guard let entry = items.first(where: { $0.id == reviewId }),
+                      case .assigned(let updated) = controller.appendText(of: entry, to: map, adventureId: adventureId) else { continue }
+                map = updated
+            }
+            return map
+        }
+        switch outcome {
+        case .replaced(let made) where made.count == 1 && made[0].kind == .map:
+            return .replaced([filled(made[0])])
+        case .assigned(let existing) where existing.kind == .map:
+            return .assigned(filled(existing))
+        default:
+            return outcome
+        }
     }
 
     /// Puts what a change gave in place of the shown item. `false` when it failed, which `failure` tells.
