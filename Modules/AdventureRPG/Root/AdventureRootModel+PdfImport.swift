@@ -219,9 +219,17 @@ extension AdventureRootModel {
             ),
             ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: [ImportedSummaryExtractor.Item(id: model.id)])
         ]
-        await ImportedSummaryExtractor.run(groups, pdfName: content.name, language: content.language) {
-            progress?(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
-        }
+        await ImportedSummaryExtractor.run(
+            groups, pdfName: content.name, language: content.language,
+            progress: {
+                progress?(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
+            },
+            // The page of the item the model works on is shown; the Adventure itself has none, the last page stays.
+            starting: { item, done, total in
+                guard let page = item.page else { return }
+                progress?(AdventurePdfProgress(step: .describing, completed: done, total: total, page: page))
+            }
+        )
         return AdventurePdfImportResult(adventureId: model.id, items: reviewItems)
     }
 

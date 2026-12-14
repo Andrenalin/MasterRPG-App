@@ -96,12 +96,15 @@ public struct ImportedSummaryExtractor {
     ///   - pdfName: the name of the PDF item, for the source note.
     ///   - language: the language of the document.
     ///   - progress: called with the number of items done and the total, before the first and after each item.
+    ///   - starting: called with the item, the number of items done and the total, before each item is described, so a screen
+    ///     can show where the item comes from while the model works on it.
     @discardableResult
     public static func run(
         _ groups: [Group],
         pdfName: String,
         language: OutputLanguage,
-        progress: (Int, Int) -> Void = { _, _ in }
+        progress: (Int, Int) -> Void = { _, _ in },
+        starting: (Item, Int, Int) -> Void = { _, _, _ in }
     ) async -> Report {
         let total = groups.reduce(0) { $0 + $1.items.count }
         var report = Report()
@@ -110,6 +113,7 @@ public struct ImportedSummaryExtractor {
         for group in groups {
             for item in group.items {
                 guard !Task.isCancelled else { return report }
+                starting(item, done, total)
                 switch await group.extractor.describe(item, pdfName: pdfName, language: language) {
                 case .skipped: break
                 case .failed:
