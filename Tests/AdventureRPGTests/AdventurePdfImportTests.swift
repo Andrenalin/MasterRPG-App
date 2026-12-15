@@ -789,6 +789,48 @@ struct AdventurePdfImportTests {
         #expect(entries.map(\.content) == ["[map] · [wolf]"])
     }
 
+    @Test("The box next to a stat block (\"Erfahrungspunkte:\") is an entry of its own, behind the entry of the Character")
+    func boxAfterStatBlockIsAnEntry() throws {
+        let box = "Erfahrungspunkte:\n\nPro Kampf 10 EP, pro Stockwerk 10 EP."
+        let text = AdventureText(sections: [Self.section("Der Wolf", Self.wolfStats + "\n\n" + box)], report: Self.report())
+        let classification = text.classified()
+        let segment = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let piece = AdventurePdfPiece(kind: .character, name: "Wolf", link: "[wolf]", sectionIndex: 0, removedSegments: [segment])
+
+        let entries = AdventureRootModel.importedEntries(text: text, classification: classification, pictureLinks: [:], pieces: [piece])
+
+        #expect(entries.map(\.name) == ["Wolf", "Erfahrungspunkte"])
+        #expect(entries.map(\.content) == ["[wolf]", "Pro Kampf 10 EP, pro Stockwerk 10 EP."])
+    }
+
+    @Test("The text of a level behind a stat block is part of the Map, not of the entry of the creature")
+    func levelTextBehindStatBlockLeavesTheCreatureSection() throws {
+        let sections = [
+            ("VIERTER STOCK - LABORATORIUM", "Dieser Raum beherbergt ein Labor mit diversen Apparaturen und Phiolen."),
+            ("Bücherschwarm", Self.wolfStats + "\n\n2 Kristallgolems sind unter zwei Bodenplatten verborgen und greifen die SC an."),
+        ]
+        let text = AdventureText(sections: sections.map { Self.section($0.0, $0.1) }, report: Self.report())
+        let classification = text.classified()
+        let character = try #require(classification.segments.firstIndex { $0.kind == .character })
+        let extra = try #require(classification.maps.first?.extra.first)
+        let map = AdventurePdfPiece(kind: .map, name: "Erdgeschoss", link: "[map]", sectionIndex: 0, removedSections: [0], removedSegments: [extra.segmentIndex])
+        let creature = AdventurePdfPiece(kind: .character, name: "Bücherschwarm", link: "[schwarm]", sectionIndex: 1, removedSegments: [character])
+
+        let entries = AdventureRootModel.importedEntries(text: text, classification: classification, pictureLinks: [:], pieces: [map, creature])
+
+        #expect(entries.map(\.name) == ["Erdgeschoss", "Bücherschwarm"])
+        #expect(entries.map(\.content) == ["[map]", "[schwarm]"])
+    }
+
+    @Test("The heading of a box is one short line that ends in a colon")
+    func boxHeading() {
+        #expect(AdventureRootModel.boxHeading("Erfahrungspunkte:") == "Erfahrungspunkte")
+        #expect(AdventureRootModel.boxHeading("  Pro Kampf:  ") == "Pro Kampf")
+        #expect(AdventureRootModel.boxHeading("Pro Kampf EP/SC Turmsteiger – Turm von oben betreten 10 EP") == nil)
+        #expect(AdventureRootModel.boxHeading("Ein sehr langer Titel mit vielen Worten:") == nil)
+        #expect(AdventureRootModel.boxHeading("kleinbuchstabe:") == nil)
+    }
+
     @Test("A name is found in the text whole or by its last part, and a short one is not looked for")
     func mentions() {
         #expect(AdventureRootModel.mentions("Siehe die Karte Erdgeschoss.", name: "Turm – Erdgeschoss"))

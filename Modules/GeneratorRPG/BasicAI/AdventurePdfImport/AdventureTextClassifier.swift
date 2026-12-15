@@ -25,11 +25,13 @@ enum AdventureTextClassifier {
         var name: String?
         /// Paragraphs of one run (a stat block, a table) are one segment, even across a section.
         var run: Int?
+        /// The group of a level whose text this paragraph goes on, when it stands in the section of a creature.
+        var extraOfMap: Int?
     }
 
     static func classify(_ text: AdventureText) -> AdventureClassification {
         let sections = text.sections
-        let maps = AdventureMapRules.groups(in: sections)
+        var maps = AdventureMapRules.groups(in: sections)
         var mapOfSection: [Int: Int] = [:]
         for (mapIndex, group) in maps.enumerated() {
             for section in group.sectionIndices { mapOfSection[section] = mapIndex }
@@ -45,6 +47,7 @@ enum AdventureTextClassifier {
         var nextRun = 0
         markCharacters(&paragraphs, sections: sections, nextRun: &nextRun)
         markTables(&paragraphs, sections: sections, nextRun: &nextRun)
+        markLevelText(&paragraphs, mapOfSection: mapOfSection)
 
         for index in paragraphs.indices where paragraphs[index].kind == .adventure {
             if let mapIndex = mapOfSection[paragraphs[index].section] {
@@ -54,6 +57,10 @@ enum AdventureTextClassifier {
             }
         }
         let built = segments(from: paragraphs, mapOfSection: mapOfSection)
+        for (index, paragraph) in paragraphs.enumerated() {
+            guard let mapIndex = paragraph.extraOfMap else { continue }
+            maps[mapIndex].extra.append(AdventureMapExtraText(segmentIndex: built.segmentOfParagraph[index], sectionIndex: paragraph.section, text: paragraph.text))
+        }
         var paragraphSegments = [[Int]](repeating: [], count: sections.count)
         for (paragraph, segment) in zip(paragraphs, built.segmentOfParagraph) {
             paragraphSegments[paragraph.section].append(segment)
@@ -72,18 +79,46 @@ enum AdventureTextClassifier {
             return !hasName(title) || (labelCount < AdventureStatBlockRules.minimumLabels && isCreatureTitle(title))
         }
         for run in runs {
+            // The stat block before it ran on over the start of this run (its abilities and its closing line, which the run
+            // joins with the next creature's numbers). What is left of the run must be a stat block by itself.
+            guard let start = run.range.first(where: { paragraphs[$0].kind == .adventure }) else { continue }
+            if start > run.range.lowerBound {
+                let labels = texts[start...run.range.upperBound].filter(AdventureStatBlockRules.isStatLine).reduce(into: Set<String>()) {
+                    $0.formUnion(AdventureStatBlockRules.labels(in: $1))
+                }
+                guard labels.count >= AdventureStatBlockRules.minimumLabels else { continue }
+            }
             var end = run.range.upperBound
-            let section = sectionOf[run.range.upperBound]
+            // The line of the closing values ends the stat block, also when a label of a box next to it follows in the run.
+            var closing = false
+            var seen: Set<String> = []
+            for index in start...run.range.upperBound where AdventureStatBlockRules.isStatLine(texts[index]) {
+                let found = AdventureStatBlockRules.labels(in: texts[index])
+                seen.formUnion(found)
+                if AdventureStatBlockRules.closesStatBlock(found), seen.count >= AdventureStatBlockRules.minimumLabels {
+                    end = index
+                    closing = true
+                    break
+                }
+            }
+            let section = sectionOf[end]
             // The creature is named by the last titled section of the run (an untitled one that
             // follows is the stat block going on after a page or column break).
             let titled = Set(sectionOf[run.range]).sorted().last { hasName(sections[$0].title) }
-            let titledStart = titled.flatMap { sectionOf.firstIndex(of: $0) } ?? run.range.lowerBound
-            let startsSection = run.range.lowerBound - titledStart < AdventureStatBlockRules.leadingParagraphs
+            let titledStart = titled.flatMap { sectionOf.firstIndex(of: $0) } ?? start
+            let startsSection = start - titledStart < AdventureStatBlockRules.leadingParagraphs
             if startsSection {
-                // The entry of a creature: what follows the numbers (abilities, loot) is part of it.
-                while end + 1 < paragraphs.count, sectionOf[end + 1] == section { end += 1 }
+                // The entry of a creature: what follows the numbers (abilities, loot) is part of it, up to the line of the
+                // closing values ("GH: 5 GK: kl EP: 93"). Only abilities may follow that line: a box next to the stat block
+                // ("Erfahrungspunkte: …") and the text of the room that the reading order put there are no part of it.
+                var isClosed = closing
+                while end + 1 < paragraphs.count, sectionOf[end + 1] == section {
+                    if isClosed, !AdventureStatBlockRules.isAbility(texts[end + 1]) || AdventureStatBlockRules.isStatLine(texts[end + 1]) { break }
+                    end += 1
+                    if AdventureStatBlockRules.closesStatBlock(AdventureStatBlockRules.labels(in: texts[end])) { isClosed = true }
+                }
                 // Sections with no name after it (values read as a heading, a break of the page) are its continuation.
-                while end + 1 < paragraphs.count, !hasName(sections[sectionOf[end + 1]].title) {
+                while !isClosed, end + 1 < paragraphs.count, !hasName(sections[sectionOf[end + 1]].title) {
                     let next = sectionOf[end + 1]
                     while end + 1 < paragraphs.count, sectionOf[end + 1] == next { end += 1 }
                 }
@@ -93,7 +128,7 @@ enum AdventureTextClassifier {
             let creature = startsSection ? titled.flatMap { name(of: sections[$0].title) } : nil
             let labels = run.labels.sorted()
             let evidence = ["\(labels.count) stat labels: \(labels.prefix(8).joined(separator: ", "))"]
-            for index in run.range.lowerBound...end where paragraphs[index].kind == .adventure {
+            for index in start...end where paragraphs[index].kind == .adventure {
                 paragraphs[index].kind = .character
                 paragraphs[index].confidence = min(1, 0.5 + Double(labels.count) * 0.06)
                 paragraphs[index].evidence = evidence
@@ -101,6 +136,24 @@ enum AdventureTextClassifier {
                 paragraphs[index].run = nextRun
             }
             nextRun += 1
+        }
+    }
+
+    /// The text of a level that the reading order put behind a stat block: the columns of a level hold the picture of a
+    /// creature between them, so the paragraph that goes on after it stands in the section of the creature. When the section
+    /// before the creature's is the last one of a level, the text right after the stat block goes on that level. A label
+    /// ("Erfahrungspunkte:") or anything after a paragraph that is no such text is not.
+    private static func markLevelText(_ paragraphs: inout [Paragraph], mapOfSection: [Int: Int]) {
+        for index in paragraphs.indices.dropFirst() where paragraphs[index].kind == .adventure {
+            let section = paragraphs[index].section
+            let before = paragraphs[index - 1]
+            guard mapOfSection[section] == nil, before.section == section, let mapIndex = mapOfSection[section - 1],
+                  before.kind == .character || before.extraOfMap == mapIndex,
+                  !AdventureStatBlockRules.isStatLine(paragraphs[index].text) else { continue }
+            paragraphs[index].kind = .map
+            paragraphs[index].extraOfMap = mapIndex
+            paragraphs[index].confidence = 0.6
+            paragraphs[index].evidence = ["text of the level after a stat block"]
         }
     }
 
@@ -179,7 +232,7 @@ enum AdventureTextClassifier {
                     text: paragraph.text,
                     sectionRange: paragraph.section...paragraph.section,
                     name: paragraph.name,
-                    mapIndex: paragraph.kind == .map ? mapOfSection[paragraph.section] : nil,
+                    mapIndex: paragraph.kind == .map ? (paragraph.extraOfMap ?? mapOfSection[paragraph.section]) : nil,
                     confidence: paragraph.confidence,
                     evidence: paragraph.evidence
                 ))

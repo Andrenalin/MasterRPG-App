@@ -62,6 +62,19 @@ struct MapPdfImportTests {
         #expect(outcome.maps == [MapPdfImportedMap(id: outcome.firstMapId, name: "Turm – Keller", mapIndex: 0, roomIds: rooms.map(\.id), photoId: saved.photoId, page: 1)])
     }
 
+    @Test("The title of a room printed in capitals is written like a name")
+    func roomNamesAreWrittenLikeNames() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = PdfMapContent(name: "Turm", maps: [
+            Self.map("Turm – 2. Stock", index: 0, rooms: ["ZWEITER STOCK - MAGIERGEMÄCHER", "3. Wein"], data: try Self.jpegData())
+        ])
+
+        let outcome = try #require(await root.saveImportedMaps(content))
+
+        let saved = try #require(root.itemController.itemSync(for: outcome.firstMapId))
+        #expect(saved.entries.filter { !$0.isHexGrid }.map(\.name) == ["Zweiter Stock - Magiergemächer", "3. Wein"])
+    }
+
     @Test("Several maps go into a folder named like the PDF")
     func folder() async throws {
         let root = try await MockRoot.importTestData()

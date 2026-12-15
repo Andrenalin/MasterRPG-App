@@ -116,6 +116,24 @@ struct AdventureTextAssemblerTests {
         #expect(result.continuedParagraphs == 1)
     }
 
+    @Test("Each part of a paragraph that a column or page break cut has its place, so the review marks all of it")
+    func continuedParagraphKeepsEveryPlace() {
+        let title = lines(["Der Eingang"], x: 50, size: 16)
+        let first = page(1, lines: title + lines(["Die SC öffnen die Tür und sehen", "einen langen"], x: 50, top: 700 - 30))
+        let second = page(2, lines: lines(["dunklen Gang, der in die Tiefe führt."], x: 50))
+        let text = AdventurePdfText.text(from: [first, second])
+
+        let section = text.sections[0]
+        let places = section.regions.filter { !$0.isTitle }
+        #expect(places.map(\.page) == [1, 2])
+        // The words of the whole paragraph are in the first place; the later one is marked as a part that was joined to it.
+        #expect(places.map(\.isContinuation) == [false, true])
+        #expect(places.last?.text == "dunklen Gang, der in die Tiefe führt.")
+        #expect(places.last?.bounds.minX == 50)
+        #expect(section.lastPage == 2)
+        #expect(section.content == "Die SC öffnen die Tür und sehen einen langen dunklen Gang, der in die Tiefe führt.")
+    }
+
     @Test("Rows of values are no titles, however large or bold; titles with a number are")
     func valueRows() {
         #expect(AdventureTextAssembler.isValueRow("KÖR: 8 AGI: 6 GEI: 6"))

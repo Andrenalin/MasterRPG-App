@@ -111,6 +111,81 @@ struct AdventureTextClassifierTests {
         #expect(characters.first?.text.hasPrefix("KÖR: 9") == true)
     }
 
+    /// The stat block "Sternenirrlicht" of the Magierturm: the numbers, abilities that no label starts, and the line of the closing
+    /// values; the box "Erfahrungspunkte" stands next to it, in the same section.
+    private let irrlicht = [
+        "KÖR: 4 AGI: 6 GEI: 8", "ST: 0 BE: 2 VE: 2", "HA: 2 GE: 3 AU: 0", "Bewaffnung Panzerung Keine feste Gestalt (PA+8)",
+        "Angst II: Kann einmal pro Kampf auf Sicht aktionsfrei Angst erzeugen und der Kampf beginnt mit einem Schrecken.",
+        "Zauber: Kettenblitz (+3), Schock (+1) GH: 19 GK: no EP: 582",
+        "Erfahrungspunkte:", "Pro Kampf EP/SC Turmsteiger – Turm von oben betreten 10 EP Pro Stockwerk je 10 EP"
+    ]
+
+    @Test("A stat block ends with its line of closing values: the box after it is no part of the character")
+    func statBlockEndsAtItsLastLine() {
+        let result = text([("STERNENIRRLICHT", irrlicht)]).classified()
+
+        let characters = result.segments(of: .character)
+        #expect(characters.count == 1)
+        #expect(characters.first?.text.hasSuffix("GH: 19 GK: no EP: 582") == true)
+        #expect(!(characters.first?.text.contains("Erfahrungspunkte") ?? true))
+        let rest = result.segments(of: .adventure).map(\.text).joined(separator: "\n")
+        #expect(rest.contains("Erfahrungspunkte:") && rest.contains("Pro Kampf EP/SC"))
+    }
+
+    /// The Gargyl of the rule book: the abilities between the numbers and the closing line are cut into paragraphs that no
+    /// label starts ("Geistesimmun:" and its text in the next one).
+    private let gargyl = [
+        "KÖR: 7 AGI: 7 GEI: 1", "ST: 2 BE: 1 VE: 0 HÄ: 2 GE: 2 AU: 1",
+        "10 13 8 4,5 11 Bewaffnung Panzerung Steinklaue (WB+2) Steinwesen (PA+4) Anfällig: Erhält doppelten Schaden durch Blitz-, Sturm- und Windangriffe.",
+        "Dunkelsicht: Kann selbst in völliger Dunkelheit noch sehen.",
+        "Geistesimmun:", "Effekte (Bezauberungen, Einschläferung, Hypnose usw.) und Zauber, die mit gekennzeichnet sind.",
+        "Sturzangriff:", "noch ein Angriff mit Schlagen + KÖR erfolgen, während der Bewegung, also nicht nur davor oder danach.",
+        "Beute: Trophäe (BW 1A:8)", "GH: 6 GK: kl EP: 91"
+    ]
+
+    @Test("The abilities between the numbers and the closing line are part of the stat block")
+    func abilitiesBeforeClosingLine() {
+        let result = text([("FLIEGENDES SCHWERT", ["Ein Schwert fliegt durch den Raum und greift an."]), ("GARGYL", gargyl)]).classified()
+
+        let characters = result.segments(of: .character)
+        #expect(characters.count == 1)
+        #expect(characters.first?.name == "GARGYL")
+        #expect(characters.first?.text.hasSuffix("GH: 6 GK: kl EP: 91") == true)
+        #expect(characters.first?.text.contains("Sturzangriff") == true)
+    }
+
+    @Test("Abilities after the line of closing values stay with the stat block")
+    func abilitiesAfterClosingLine() {
+        let block = ["KÖR: 5 AGI: 4 GEI: 2 ST: 1", "BE: 2 VE: 1 HÄ: 1 GE: 0", "GH: 5 GK: kl EP: 40", "Dunkelsicht: Kann selbst im Dunkeln sehen und jagen."]
+        let characters = text([("KOBOLD", block)]).classified().segments(of: .character)
+
+        #expect(characters.count == 1)
+        #expect(characters.first?.text.contains("Dunkelsicht") == true)
+    }
+
+    @Test("The text of a level that goes on after a stat block between its columns is a paragraph of the level")
+    func levelTextAfterStatBlock() throws {
+        let level = ("VIERTER STOCK - LABORATORIUM", ["Dieser Raum beherbergt ein Labor mit diversen Apparaturen und Phiolen."])
+        let creature = ("BÜCHERSCHWARM", Array(irrlicht.prefix(6)) + ["2 Kristallgolems (DS4 S. 114) sind unter zwei Bodenplatten verborgen und greifen die SC an."])
+        let result = text([level, creature, ("FÜNFTER STOCK - OBSERVATORIUM", [story])]).classified()
+
+        let group = try #require(result.maps.first)
+        let extra = try #require(group.extra.first)
+        #expect(group.extra.count == 1)
+        #expect(extra.text.hasPrefix("2 Kristallgolems"))
+        #expect(extra.sectionIndex == 1)
+        #expect(result.segments(of: .character).first?.text.contains("Kristallgolems") == false)
+        #expect(result.segments[extra.segmentIndex].kind == .map)
+    }
+
+    @Test("A box with a label after the stat block is not the text of the level before it")
+    func boxAfterStatBlockIsNoLevelText() {
+        let level = ("FÜNFTER STOCK - OBSERVATORIUM", [story])
+        let result = text([level, ("STERNENIRRLICHT", irrlicht)]).classified()
+
+        #expect(result.maps.first?.extra.isEmpty == true)
+    }
+
     @Test("Values of a stat block that were read as a heading do not cut it, and do not name it")
     func numericHeading() {
         let result = text([

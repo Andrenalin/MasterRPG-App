@@ -32,11 +32,53 @@ struct AdventureStatBlockReaderTests {
         #expect(byName["GK"]?.value == "no")
     }
 
-    @Test("The headings of two columns are one entry for the list of items under them")
+    @Test("The weapons under Bewaffnung and the armor under Panzerung are two entries")
     func equipment() throws {
-        let equipment = try #require(entries(krieger).entries.first { $0.name == "Bewaffnung / Panzerung" })
-        #expect(equipment.value.hasPrefix("Axt (WB+1) Metallhelm"))
-        #expect(!equipment.value.contains("Talente"))
+        let result = try entries(krieger).entries
+        #expect(result.first { $0.name == "Bewaffnung" }?.value == "Axt (WB+1)")
+        #expect(result.first { $0.name == "Panzerung" }?.value == "Metallhelm (PA+1, I-1), Kettenpanzer (PA+2, L-0,5m)")
+        #expect(!result.contains { $0.name == "Bewaffnung / Panzerung" })
+        #expect(result.first { $0.name == "Talente" }?.value == "Parade I, Einstecker I")
+    }
+
+    @Test("A list that is only armor leaves no entry for the weapons; a dash over it is no weapon")
+    func armorOnly() throws {
+        let result = try entries("KÖR: 4 AGI: 6 GEI: 8 ST: 0\n\nBewaffnung\n\nPanzerung - Keine feste Gestalt\n\n(PA+8)").entries
+        #expect(result.first { $0.name == "Panzerung" }?.value == "Keine feste Gestalt (PA+8)")
+        #expect(!result.contains { $0.name == "Bewaffnung" })
+    }
+
+    @Test("A bonus whose 0 was read as a letter is written with the 0")
+    func equipmentBonusRead() throws {
+        let result = try entries("KÖR: 4 AGI: 6 GEI: 8 ST: 0\n\nBewaffnung Panzerung Wahrheit (WB+o) Wissen (PA+O)").entries
+        #expect(result.first { $0.name == "Bewaffnung" }?.value == "Wahrheit (WB+0)")
+        #expect(result.first { $0.name == "Panzerung" }?.value == "Wissen (PA+0)")
+    }
+
+    @Test("Abilities that the reading ran together are entries of their own")
+    func runTogetherAbilities() throws {
+        let block = """
+        KÖR: 4 AGI: 6 GEI: 8 ST: 0
+
+        Bewaffnung Panzerung Wahrheit (WB+0) Wissen (PA+0) Fliegen: Kann, statt zu laufen, mit doppeltem Laufen-Wert fliegen. Geistesimmun: Immun gegen geistesbeeinflussende Effekte (Bezauberungen, Hypnose usw.).
+
+        Körperlos: Angriffe mit normalen Waffen sind wirkungslos. Schweben: Kann, statt zu laufen, auch schweben. Schwarm (fliegende Bücher): Gilt als einzelner Gegner.
+        """
+        let result = try entries(block).entries
+        #expect(result.first { $0.name == "Fliegen" }?.value == "Kann, statt zu laufen, mit doppeltem Laufen-Wert fliegen.")
+        #expect(result.first { $0.name == "Geistesimmun" }?.value == "Immun gegen geistesbeeinflussende Effekte (Bezauberungen, Hypnose usw.).")
+        #expect(result.first { $0.name == "Körperlos" }?.value == "Angriffe mit normalen Waffen sind wirkungslos.")
+        #expect(result.first { $0.name == "Schweben" }?.value == "Kann, statt zu laufen, auch schweben.")
+        #expect(result.first { $0.name == "Schwarm (fliegende Bücher)" }?.value == "Gilt als einzelner Gegner.")
+        #expect(result.first { $0.name == "Panzerung" }?.value == "Wissen (PA+0)")
+    }
+
+    @Test("A stat label after a sentence is read by its own rule, and the first word of a paragraph is no cut")
+    func abilityCutsLeaveLabels() {
+        #expect(AdventureStatBlockReader.abilityParagraphs(in: "Angst II: Kann Angst erzeugen. Beute: BW 2Z:20") == ["Angst II: Kann Angst erzeugen. Beute: BW 2Z:20"])
+        #expect(AdventureStatBlockReader.abilityParagraphs(in: "Fliegen: Kann fliegen. Schweben: Kann schweben.") == ["Fliegen: Kann fliegen. ", "Schweben: Kann schweben."])
+        // The name must follow a sentence or a bracket; in the middle of a sentence it is part of the text.
+        #expect(AdventureStatBlockReader.abilityParagraphs(in: "Immun gegen Effekte wie Hypnose: sie wirkt nicht.") == ["Immun gegen Effekte wie Hypnose: sie wirkt nicht."])
     }
 
     @Test("A long label takes its text up to the next label, a short label only its value")

@@ -101,6 +101,12 @@ enum AdventureStatBlockRules {
         var labels: Set<String>
     }
 
+    /// The line that ends a stat block of Dungeonslayers: hit dice, size and experience points ("GH: 5 GK: kl EP: 93"). What
+    /// follows it besides abilities (a box next to the stat block, text of the room) is no part of it.
+    static func closesStatBlock(_ labels: Set<String>) -> Bool {
+        labels.isSuperset(of: ["gh", "ep"])
+    }
+
     /// The runs of stat lines that have enough labels.
     /// - Parameters:
     ///   - paragraphs: the text of the paragraphs, in order.

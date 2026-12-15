@@ -24,6 +24,9 @@ public struct AdventureTextRegion: Sendable, Equatable {
     /// The text of the block; empty for a title that is drawn as a picture.
     public internal(set) var text: String
     public internal(set) var isTitle: Bool
+    /// The place of a part that a column or page break cut off a paragraph and that was joined to it: the words of the part
+    /// are in the text of the region where the paragraph starts, so the text of this one only tells what it marks.
+    public internal(set) var isContinuation = false
 }
 
 public struct AdventureTitlePicture: Sendable, Equatable {
@@ -279,13 +282,16 @@ enum AdventureTextSections {
                     sections.append(AdventureTextSection(title: block.text, content: "", firstPage: block.page, lastPage: block.page, titlePictures: picture, regions: [region]))
                 }
             case .paragraph:
-                let region = AdventureTextRegion(page: block.page, bounds: block.bounds, text: block.text, isTitle: false)
+                // The parts a column or page break cut off have a place of their own, so each is marked.
+                let regions = [AdventureTextRegion(page: block.page, bounds: block.bounds, text: block.text, isTitle: false)]
+                    + block.continuations.map { AdventureTextRegion(page: $0.page, bounds: $0.bounds, text: $0.text, isTitle: false, isContinuation: true) }
+                let lastPage = max(block.page, block.continuations.map(\.page).max() ?? block.page)
                 if sections.isEmpty {
-                    sections.append(AdventureTextSection(title: "", content: block.text, firstPage: block.page, lastPage: block.page, regions: [region]))
+                    sections.append(AdventureTextSection(title: "", content: block.text, firstPage: block.page, lastPage: lastPage, regions: regions))
                 } else {
                     sections[sections.count - 1].content += (sections[sections.count - 1].content.isEmpty ? "" : "\n\n") + block.text
-                    sections[sections.count - 1].lastPage = block.page
-                    sections[sections.count - 1].regions.append(region)
+                    sections[sections.count - 1].lastPage = lastPage
+                    sections[sections.count - 1].regions += regions
                 }
             }
         }

@@ -97,6 +97,8 @@ extension AdventureRootModel {
         let coverPage = text.sections.map(\.firstPage).min()
         for (index, section) in text.sections.enumerated() {
             var storyLinks = pictureLinks[index] ?? []
+            // Boxes next to a stat block ("Erfahrungspunkte: …"): entries of their own, behind the entry of the creature.
+            var boxDrafts: [Draft] = []
             if !levelOfSection.keys.contains(index) {
                 let paragraphs = classification.paragraphs(ofSection: index, in: text)
                 let kept = paragraphs.filter { !removedSegments.contains($0.segmentIndex) }
@@ -104,8 +106,28 @@ extension AdventureRootModel {
                     append(Draft(name: entryName(of: section, coverPage: coverPage), text: section.content, links: storyLinks, sectionIndex: index))
                     storyLinks = []
                 } else if !kept.isEmpty {
-                    append(Draft(name: entryName(of: section, coverPage: coverPage), text: kept.map(\.text).joined(separator: "\n\n"), links: storyLinks, sectionIndex: index))
-                    storyLinks = []
+                    var story: [String] = []
+                    var boxes: [(name: String, paragraphs: [String])] = []
+                    var followsCreature = false
+                    for paragraph in paragraphs {
+                        if removedSegments.contains(paragraph.segmentIndex) {
+                            followsCreature = classification.segments[paragraph.segmentIndex].kind == .character
+                            continue
+                        }
+                        if followsCreature, let name = boxHeading(paragraph.text) {
+                            boxes.append((name, []))
+                        } else if followsCreature || boxes.isEmpty {
+                            story.append(paragraph.text)
+                        } else {
+                            boxes[boxes.count - 1].paragraphs.append(paragraph.text)
+                        }
+                        followsCreature = false
+                    }
+                    if !story.isEmpty {
+                        append(Draft(name: entryName(of: section, coverPage: coverPage), text: story.joined(separator: "\n\n"), links: storyLinks, sectionIndex: index))
+                        storyLinks = []
+                    }
+                    boxDrafts = boxes.map { Draft(name: $0.name, text: $0.paragraphs.joined(separator: "\n\n"), links: [], sectionIndex: index) }
                 }
             }
             for (level, piece) in ordered.enumerated() where piece.sectionIndex == index {
@@ -124,12 +146,25 @@ extension AdventureRootModel {
                     if piece.kind == .map { draftOfLevel[level] = drafts.count - 1 }
                 }
             }
+            boxDrafts.forEach(append)
             add(storyLinks, afterLeaving: index)
         }
         return drafts.map {
             (AdventureEntryModel(id: UUID(), name: $0.name, content: entryContent(text: $0.text, links: $0.links)), $0.sectionIndex)
         }
     }
+
+    /// The heading of a box: one short line that ends in a colon ("Erfahrungspunkte:"), as its name; `nil` for any other text.
+    static func boxHeading(_ text: String) -> String? {
+        let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard line.hasSuffix(":"), !line.contains("\n"), line.first?.isUppercase == true else { return nil }
+        let name = line.dropLast().trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name.split(separator: " ").count <= maximumBoxHeadingWords, !name.contains(":") else { return nil }
+        return name
+    }
+
+    /// The heading of a box has at most this many words.
+    static let maximumBoxHeadingWords = 4
 
     /// Whether `text` mentions the Map or Table `name`: the whole name, or its last part when the name is "PDF – Level".
     static func mentions(_ text: String, name: String) -> Bool {

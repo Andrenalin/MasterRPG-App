@@ -160,7 +160,8 @@ extension MapRootModel {
     @MainActor
     private func makeModel(of map: AdventureMap) async -> (model: MapModel, roomIds: [UUID], photoId: UUID)? {
         guard let photoId = await photoRoot.addPhoto(data: map.picture.data, name: map.picture.name) else { return nil }
-        let rooms = map.rooms.map { MapEntryModel(id: UUID(), name: $0.name, content: $0.content, coordinates: []) }
+        // The title of a room is printed in capitals ("ZWEITER STOCK - MAGIERGEMÄCHER"): it is written like a name.
+        let rooms = map.rooms.map { MapEntryModel(id: UUID(), name: AdventureTitleCase.normalized($0.name), content: $0.content, coordinates: []) }
         let model = MapModel(id: UUID(), name: map.name, description: map.description, entries: rooms, degrees: 0)
         await editController.resetImageSize(photoId: photoId, updateModel: model)
         if model.photoId == nil { model.photoId = photoId }

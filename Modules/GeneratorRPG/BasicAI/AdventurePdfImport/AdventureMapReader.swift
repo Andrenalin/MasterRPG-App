@@ -153,10 +153,15 @@ public enum AdventureMapReader {
                 if let current { rooms.append(current) }
             }
         }
-        if rooms.isEmpty {
-            return ("", unnumberedRooms(of: group, in: text))
+        let level = rooms.isEmpty ? ("", unnumberedRooms(of: group, in: text)) : (description.joined(separator: "\n\n"), rooms)
+        // The text that goes on after the stat block between the columns is the end of the last room.
+        var result = level.1
+        if !result.isEmpty {
+            for extra in group.extra {
+                result[result.count - 1].content += result[result.count - 1].content.isEmpty ? extra.text : "\n\n" + extra.text
+            }
         }
-        return (description.joined(separator: "\n\n"), rooms)
+        return (level.0, result)
     }
 
     /// A level whose text has no room keys ("Erdgeschoss – Empfang" and the one room it describes): the text of each of its

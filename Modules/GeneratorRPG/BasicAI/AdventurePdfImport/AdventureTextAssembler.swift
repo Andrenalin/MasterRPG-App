@@ -18,6 +18,16 @@ struct AdventureTextBlock: Sendable, Equatable {
     var page: Int
     var bounds: CGRect
     var fontSize: CGFloat
+    /// The parts of the paragraph that a column or page break cut off and that were joined to it: where each stands, so the
+    /// review can mark all of them.
+    var continuations: [AdventureTextBlockPart] = []
+}
+
+/// The part of a paragraph that stands in another column or on another page than its start.
+struct AdventureTextBlockPart: Sendable, Equatable {
+    var page: Int
+    var bounds: CGRect
+    var text: String
 }
 
 /// What the assembly counted on one page, for `AdventureTextValidator`.
@@ -401,6 +411,7 @@ enum AdventureTextAssembler {
                !AdventureTextCleaner.endsSentence(last.text),
                AdventureTextCleaner.startsLowercase(block.text) || endsInCutWord(last.text) && block.text.first?.isLetter == true {
                 result[result.count - 1].text = AdventureTextCleaner.joined(last.text, block.text)
+                result[result.count - 1].continuations += [AdventureTextBlockPart(page: block.page, bounds: block.bounds, text: block.text)] + block.continuations
                 count += 1
             } else {
                 result.append(block)

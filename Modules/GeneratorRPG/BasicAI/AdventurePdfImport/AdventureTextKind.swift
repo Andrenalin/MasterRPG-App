@@ -42,6 +42,18 @@ public struct AdventureMapGroup: Sendable, Equatable {
     /// Indices into `AdventureText.sections`.
     public internal(set) var sectionIndices: [Int]
     public internal(set) var evidence: [String]
+    /// Text of the level that stands in a section of another kind: the reading order put the stat block of a creature between
+    /// the columns of the level, and the text that goes on after it is a paragraph of the creature's section.
+    public internal(set) var extra: [AdventureMapExtraText] = []
+}
+
+/// A paragraph that continues the text of a level but stands in the section of a creature behind it.
+public struct AdventureMapExtraText: Sendable, Equatable {
+    /// The index in `AdventureClassification.segments` of the paragraph (a segment of its own, labelled `map`).
+    public internal(set) var segmentIndex: Int
+    /// The section the paragraph stands in.
+    public internal(set) var sectionIndex: Int
+    public internal(set) var text: String
 }
 
 public struct AdventureClassification: Sendable, Equatable {

@@ -147,27 +147,37 @@ extension AdventureRootModel {
                 // A map without a group of the text (a floor plan the model or its label found) takes no text away from the
                 // Adventure: its entry only links to it.
                 var sections = Set<Int>()
+                // The paragraphs of the level that stand in the section of a creature (the text goes on after its stat block).
+                var extraSegments: [Int] = []
                 if classification.maps.indices.contains(map.mapIndex) {
                     sections = Set(classification.maps[map.mapIndex].sectionIndices)
                     sections.insert(map.sectionIndex)
+                    extraSegments = Array(Set(classification.maps[map.mapIndex].extra.map(\.segmentIndex))).sorted()
                 }
                 let link = LinkBuilder.markdown(name: imported.name, module: .map, itemId: imported.id)
                 pieces.append(AdventurePdfPiece(
-                    kind: .map, name: imported.name, link: link, sectionIndex: map.sectionIndex, removedSections: sections
+                    kind: .map, name: imported.name, link: link, sectionIndex: map.sectionIndex, removedSections: sections,
+                    removedSegments: Set(extraSegments)
                 ))
                 // The review marks the picture and the text of the rooms (the sections that became the Map's entries).
                 let pictureAreas = map.picture.bounds.map { [PdfPageArea(page: map.picture.page, rect: $0)] } ?? []
+                let extraAreas = AdventureReviewAreas.areas(ofSegments: extraSegments, in: content.text, classification: classification)
                 // Each room of the Map is marked by the section it was read from, when the entry of the room is selected.
                 var roomAreas: [UUID: [PdfPageArea]] = [:]
                 for (room, roomId) in zip(map.rooms, imported.roomIds) {
                     guard let sectionIndex = room.sectionIndex else { continue }
                     roomAreas[roomId] = AdventureReviewAreas.areas(ofSections: [sectionIndex], in: content.text)
                 }
+                // The last room goes on after the stat block: its mark has the text there too.
+                if !extraAreas.isEmpty, let lastRoom = imported.roomIds.last {
+                    roomAreas[lastRoom, default: []] += extraAreas
+                }
                 record(AdventureReviewItem(
                     kind: .map, itemId: imported.id, name: imported.name, page: imported.page ?? map.picture.page,
-                    areas: pictureAreas + AdventureReviewAreas.areas(ofSections: sections.sorted(), in: content.text), link: link,
-                    sourceText: AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), photoId: imported.photoId,
-                    entryAreas: roomAreas
+                    areas: pictureAreas + AdventureReviewAreas.areas(ofSections: sections.sorted(), in: content.text) + extraAreas, link: link,
+                    sourceText: ([AdventureReviewAreas.text(ofSections: sections.sorted(), in: content.text), AdventureReviewAreas.text(ofSegments: extraSegments, classification: classification)])
+                        .filter { !$0.isEmpty }.joined(separator: "\n\n"),
+                    photoId: imported.photoId, entryAreas: roomAreas
                 ))
             }
         }

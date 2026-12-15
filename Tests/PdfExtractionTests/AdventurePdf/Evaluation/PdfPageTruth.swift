@@ -80,7 +80,7 @@ struct PdfPageTruth: Sendable {
     static func draft(of text: AdventureText, pageCount: Int, name: String, document: Int) -> String {
         var pages: [Int: [String]] = [:]
         for section in text.sections {
-            for region in section.regions {
+            for region in section.regions where !region.isContinuation {
                 let flat = region.text.replacing("\n", with: " ").trimmingCharacters(in: .whitespaces)
                 if region.isTitle {
                     pages[region.page, default: []].append(flat.isEmpty ? "# [picture title]" : "# \(flat)")
@@ -173,7 +173,7 @@ enum PdfTruthScorer {
 
     /// The words of `text` on the pages the truth has, in the text's order.
     static func words(of text: AdventureText, pages: Set<Int>) -> [Word] {
-        text.sections.flatMap(\.regions).filter { pages.contains($0.page) }.flatMap { region in
+        text.sections.flatMap(\.regions).filter { pages.contains($0.page) && !$0.isContinuation }.flatMap { region in
             words(of: region.text).map { Word(word: $0, page: region.page, isHeading: region.isTitle) }
         }
     }
