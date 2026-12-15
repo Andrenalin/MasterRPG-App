@@ -38,11 +38,20 @@ enum PdfEmbeddedImageExtractor {
         let data: Data
         let pixelWidth: Int
         let pixelHeight: Int
-        var area: Int { pixelWidth * pixelHeight }
+        var area: Int { Self.product(pixelWidth, pixelHeight) }
+
+        /// `first * second`, or `Int.max` when a file claims sizes whose product no `Int` holds.
+        static func product(_ first: Int, _ second: Int) -> Int {
+            let (result, overflow) = first.multipliedReportingOverflow(by: second)
+            return overflow ? .max : result
+        }
     }
 
     /// The JPEG or JPEG 2000 bytes of the largest suitable image, or `nil`. Synchronous and
     /// CPU-bound: call it off the main actor.
+    ///
+    /// A cancelled task ends the search and the best image so far is returned (`nil` if there is none yet): the result of a
+    /// cancelled call is not to be used, so a caller checks `Task.checkCancellation()` after it before it saves anything.
     static func largestImageData(in document: PDFDocument, pageLimit: Int = Self.pageLimit) -> Data? {
         guard let pdf = document.documentRef, pdf.numberOfPages > 0 else { return nil }
         var best: Candidate?
@@ -90,8 +99,8 @@ enum PdfEmbeddedImageExtractor {
         var width: CGPDFInteger = 0
         var height: CGPDFInteger = 0
         guard CGPDFDictionaryGetInteger(dictionary, "Width", &width), CGPDFDictionaryGetInteger(dictionary, "Height", &height) else { return nil }
-        let pixelWidth = Int(width)
-        let pixelHeight = Int(height)
+        let pixelWidth = Int(clamping: width)
+        let pixelHeight = Int(clamping: height)
         guard min(pixelWidth, pixelHeight) >= minimumSide,
               isPortraitShaped(pixelWidth: pixelWidth, pixelHeight: pixelHeight),
               !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
@@ -171,7 +180,7 @@ enum PdfEmbeddedImageExtractor {
         let imageAspect = Double(pixelWidth) / Double(pixelHeight)
         let pageAspect = pageSize.width / pageSize.height
         guard abs(imageAspect - pageAspect) / pageAspect <= backgroundAspectTolerance else { return false }
-        return Double(pixelWidth * pixelHeight) >= backgroundCoverage * pageSize.width * pageSize.height
+        return Double(Candidate.product(pixelWidth, pixelHeight)) >= backgroundCoverage * pageSize.width * pageSize.height
     }
 
     // MARK: - Pixels
@@ -192,7 +201,8 @@ enum PdfEmbeddedImageExtractor {
         // A mask or a color key the samples would have to be combined with.
         var mask: CGPDFObjectRef?
         guard !CGPDFDictionaryGetObject(dictionary, "SMask", &mask), !CGPDFDictionaryGetObject(dictionary, "Mask", &mask) else { return nil }
-        guard let components = componentCount(of: dictionary), data.count >= pixelWidth * pixelHeight * components else { return nil }
+        guard let components = componentCount(of: dictionary),
+              data.count >= Candidate.product(Candidate.product(pixelWidth, pixelHeight), components) else { return nil }
 
         let colorSpace: CGColorSpace
         switch components {

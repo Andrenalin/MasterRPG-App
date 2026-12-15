@@ -62,7 +62,9 @@ public extension PdfRootModel {
     /// document while the import runs.
     @concurrent
     private static func portraitImageData(in document: PDFDocument) async -> Data? {
-        PdfEmbeddedImageExtractor.largestImageData(in: document)
+        let data = PdfEmbeddedImageExtractor.largestImageData(in: document)
+        // A search that a cancel cut short has found a part of the pictures only: no portrait is better than a wrong one.
+        return Task.isCancelled ? nil : data
     }
 }
 

@@ -45,6 +45,7 @@ public enum CharacterSheetGeometryReader {
         var pagePieces: [(number: Int, size: CGSize, pieces: [CharacterSheetPiece], fields: [CGRect], isForm: Bool)] = []
 
         for index in 0..<count {
+            try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
             let widgets = widgetPieces(of: page)
             let role: CharacterSheetPiece.Role = widgets.count >= minimumFormFields ? .label : .text
@@ -135,7 +136,7 @@ public enum CharacterSheetGeometryReader {
         typealias Token = TextToken
         // A sheet calls only a face named bold bold (not black or heavy).
         var tokens: [Token] = PdfLayerReader.words(of: page).words.map { word in
-            Token(text: word.text, rect: word.rect, isBold: word.fontName.localizedStandardContains("bold"), size: word.fontSize)
+            Token(text: word.text, rect: word.rect, isBold: word.fontName.range(of: "bold", options: .caseInsensitive) != nil, size: word.fontSize)
         }
         tokens = proseTokens(of: tokens, pageHeight: page.bounds(for: .mediaBox).height)
         tokens = mergingNumbers(of: tokens, inBoxes: valueBoxes)

@@ -72,35 +72,36 @@ extension AdventureRootModel {
         var describedTables: [TablePdfImportedTable] = []
         var describedMaps: [MapPdfImportedMap] = []
         var describedCreatures: [CharacterPdfImportedCreature] = []
-        let classification = content.text.classified()
+        let classification = content.classification
         // The stat blocks the text reader found become Characters (monsters, persons), made by the code of "New Monsters &
         // NPCs from PDF"; the picture of one is its portrait, so it is not saved as a Photo of its own.
         let portraitIndices = Set(content.creatures.portraitIndices.values)
         // The picture of a level is the background of its Map (the Map module makes the Photo), so it is no Photo of its own.
         let mapPictureIndices = Set(content.maps.maps.map(\.pictureIndex))
+        /// Saves the picture as a Photo of its own. A picture whose file cannot be written is left out; the rest of the import
+        /// goes on. Its name is written like a name, not in the capitals of the heading it was taken from.
+        func savePicture(_ picture: AdventurePicture) async {
+            let pictureName = AdventureTitleCase.normalized(picture.name)
+            guard let photoId = await photoRoot.addPhoto(data: picture.data, name: pictureName) else { return }
+            photoIds.append(photoId)
+            describedPhotos.append((photoId, picture.page))
+            var link: String?
+            if picture.use == .adventure, let sectionIndex = picture.sectionIndex {
+                let markdown = LinkBuilder.markdown(name: pictureName, module: .photo, itemId: photoId)
+                links[sectionIndex, default: []].append(markdown)
+                link = markdown
+            }
+            record(AdventureReviewItem(
+                kind: .photo, itemId: photoId, name: pictureName, page: picture.page,
+                areas: picture.bounds.map { [PdfPageArea(page: picture.page, rect: $0)] } ?? [], link: link
+            ))
+        }
+        // The pictures of a Map or a Character are saved with it. When that Map or Character cannot be saved, its picture
+        // is saved as a Photo after all, so the import does not lose it.
+        var unusedPictureIndices = portraitIndices.union(mapPictureIndices)
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: content.pictures.count))
         for (done, picture) in content.pictures.enumerated() {
-            if portraitIndices.contains(done) || mapPictureIndices.contains(done) {
-                progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
-                continue
-            }
-            // A picture whose file cannot be written is left out; the rest of the import goes on. Its name is written like a
-            // name, not in the capitals of the heading it was taken from.
-            let pictureName = AdventureTitleCase.normalized(picture.name)
-            if let photoId = await photoRoot.addPhoto(data: picture.data, name: pictureName) {
-                photoIds.append(photoId)
-                describedPhotos.append((photoId, picture.page))
-                var link: String?
-                if picture.use == .adventure, let sectionIndex = picture.sectionIndex {
-                    let markdown = LinkBuilder.markdown(name: pictureName, module: .photo, itemId: photoId)
-                    links[sectionIndex, default: []].append(markdown)
-                    link = markdown
-                }
-                record(AdventureReviewItem(
-                    kind: .photo, itemId: photoId, name: pictureName, page: picture.page,
-                    areas: picture.bounds.map { [PdfPageArea(page: picture.page, rect: $0)] } ?? [], link: link
-                ))
-            }
+            if !portraitIndices.contains(done), !mapPictureIndices.contains(done) { await savePicture(picture) }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.pictures.count))
         }
         // The tables the table reader found are made like "New Table from PDF" makes them. The paragraphs of the table
@@ -108,15 +109,27 @@ extension AdventureRootModel {
         if !content.tables.isEmpty {
             let importedTables = await tableRoot.importPdfTables(content.tables)
             describedTables = importedTables
+            // A table segment is the text of one table: the first table of a section takes the segments of the section, a
+            // second table on the same page does not get them again (they would be given back twice, and removed twice).
+            var claimedSegments = Set<Int>()
             for table in importedTables {
-                guard let sectionIndex = classification.sectionIndex(ofTableOnPage: table.page, in: content.text) else { continue }
-                let segments = classification.segments.indices.filter {
-                    classification.segments[$0].kind == .table && classification.segments[$0].sectionRange.contains(sectionIndex)
-                }
                 let link = LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id)
-                pieces.append(AdventurePdfPiece(
-                    kind: .table, name: table.name, link: link, sectionIndex: sectionIndex, removedSegments: Set(segments)
-                ))
+                // A table the text knows no section for is still a Table of the import: it is reviewed and linked, but takes no
+                // text away from the Adventure.
+                var segments: [Int] = []
+                if let sectionIndex = classification.sectionIndex(ofTableOnPage: table.page, in: content.text) {
+                    segments = classification.segments.indices.filter {
+                        classification.segments[$0].kind == .table && classification.segments[$0].sectionRange.contains(sectionIndex)
+                            && !claimedSegments.contains($0)
+                    }
+                    claimedSegments.formUnion(segments)
+                    pieces.append(AdventurePdfPiece(
+                        kind: .table, name: table.name, link: link, sectionIndex: sectionIndex, removedSegments: Set(segments)
+                    ))
+                } else if let sectionIndex = content.text.sections.lastIndex(where: { $0.firstPage <= table.page })
+                    ?? content.text.sections.indices.first {
+                    pieces.append(AdventurePdfPiece(kind: .table, name: table.name, link: link, sectionIndex: sectionIndex))
+                }
                 record(AdventureReviewItem(
                     kind: .table, itemId: table.id, name: table.name, page: table.page,
                     areas: AdventureReviewAreas.areas(ofSegments: segments, in: content.text, classification: classification), link: link,
@@ -139,6 +152,7 @@ extension AdventureRootModel {
             let saved = await mapRoot.importPdfMaps(writtenMaps)
             for map in content.maps.maps {
                 guard let imported = saved[map.mapIndex] else { continue }
+                unusedPictureIndices.remove(map.pictureIndex)
                 describedMaps.append(imported)
                 if let photoId = imported.photoId {
                     photoIds.append(photoId)
@@ -187,6 +201,7 @@ extension AdventureRootModel {
             let saved = await characterRoot.importPdfCreatures(content.creatures, templateId: content.templateId)
             for creature in content.creatures.creatures {
                 guard let imported = saved[creature.segmentIndex] else { continue }
+                if let index = content.creatures.portraitIndices[creature.segmentIndex] { unusedPictureIndices.remove(index) }
                 describedCreatures.append(imported)
                 if let photoId = imported.photoId {
                     photoIds.append(photoId)
@@ -204,6 +219,10 @@ extension AdventureRootModel {
                     photoId: imported.photoId
                 ))
             }
+        }
+        // A Map or Character that was not saved leaves its picture without an owner: it becomes a Photo.
+        for index in unusedPictureIndices.sorted() where content.pictures.indices.contains(index) {
+            await savePicture(content.pictures[index])
         }
         await photoRoot.fileImportedPhotos(photoIds, folderName: content.name)
         let drafts = Self.importedEntryDrafts(text: content.text, classification: classification, pictureLinks: links, pieces: pieces)
@@ -259,7 +278,7 @@ extension AdventureRootModel {
             session: session,
             controller: AdventurePdfReviewController(root: self),
             loadPage: { [pdfRoot] page in
-                if let pages { return await pages.snapshot(pageNumber: page, longSide: 1800) }
+                if let pages { return await pages.snapshot(pageNumber: page, longSide: PdfPageSnapshot.reviewLongSide) }
                 return await pdfRoot.pageSnapshot(of: session.pdfId, pageNumber: page)
             }
         )

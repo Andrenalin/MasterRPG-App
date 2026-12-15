@@ -127,7 +127,7 @@ public enum AdventureStatBlockReader {
                     let isBare = !token.contains(":")
                     if var previous = open, previous.isBare, isBare, previous.words.isEmpty {
                         // "Bewaffnung Panzerung": the headings of two columns over one list of items.
-                        if !previous.name.localizedStandardContains(printed) { previous.name += " / " + printed }
+                        if previous.name.range(of: printed, options: [.caseInsensitive, .diacriticInsensitive]) == nil { previous.name += " / " + printed }
                         open = previous
                         continue
                     }

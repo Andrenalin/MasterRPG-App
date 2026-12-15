@@ -139,7 +139,8 @@ enum AdventureTextAssembler {
         for line in layouts.flatMap(\.lines) where line.fontSize > 0 {
             weights[(line.fontSize * 2).rounded() / 2, default: 0] += line.text.count
         }
-        return weights.max { $0.value < $1.value }?.key ?? 10
+        // Dictionary order differs from run to run: a tie is decided by the larger size, so the same PDF reads the same.
+        return weights.max { ($0.value, $0.key) < ($1.value, $1.key) }?.key ?? 10
     }
 
     private static func letterCounts(of lines: [String]) -> [Character: Int] {

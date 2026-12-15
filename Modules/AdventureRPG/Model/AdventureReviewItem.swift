@@ -7,7 +7,7 @@ import Foundation
 import GeneratorRPG
 
 /// A place on a page of the PDF, in PDF coordinates (the origin is at the bottom left).
-struct PdfPageArea: Sendable, Equatable {
+struct PdfPageArea: Sendable, Hashable {
     var page: Int
     var rect: CGRect
 }

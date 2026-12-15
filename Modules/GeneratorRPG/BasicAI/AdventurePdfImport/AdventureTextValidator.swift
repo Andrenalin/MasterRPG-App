@@ -120,7 +120,8 @@ enum AdventureTextValidator {
     static let maximumBrokenFlowShare = 0.25
     /// Share of one-letter words before words count as cut into letters.
     static let maximumSingleLetterShare = 0.05
-    static let minimumLanguageConfidence = 0.6
+    /// The same limit the language of the items is chosen with (`PdfDocumentLanguage`), so a text is "unclear" for both or for neither.
+    static let minimumLanguageConfidence = PdfDocumentLanguage.minimumConfidence
 
     static func report(for assembly: AdventureAssembly, sections: [AdventureTextSection]) -> AdventureTextReport {
         let pages = assembly.pages.map(pageReport)

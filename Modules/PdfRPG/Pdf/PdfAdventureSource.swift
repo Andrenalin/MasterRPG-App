@@ -13,18 +13,22 @@ public struct PdfAdventureContent: Sendable {
     /// Without `creatures` the stat blocks of `text` are read here, with their portraits among `pictures`.
     public init(
         name: String, text: AdventureText, pictures: [AdventurePicture] = [], tables: PdfTableContent? = nil, maps: PdfMapContent? = nil,
-        creatures: PdfCreatureContent? = nil
+        creatures: PdfCreatureContent? = nil, classification: AdventureClassification? = nil
     ) {
+        let classification = classification ?? text.classified()
         self.name = name
         self.text = text
+        self.classification = classification
         self.pictures = pictures
         self.tables = tables ?? PdfTableContent(name: name, tables: [])
         self.maps = maps ?? PdfMapContent(name: name, maps: [])
-        self.creatures = creatures ?? PdfCreatureContent(name: name, text: text, classification: text.classified(), pictures: pictures)
+        self.creatures = creatures ?? PdfCreatureContent(name: name, text: text, classification: classification, pictures: pictures)
     }
 
     public let name: String
     public let text: AdventureText
+    /// What the text reader labelled the paragraphs of `text` as (`text.classified()`), kept so the save does not work it out again.
+    public let classification: AdventureClassification
     /// The pictures of the PDF, named after the PDF, in reading order. Each says which section it
     /// sits in and whether it belongs to the story, to a creature or to a map.
     public let pictures: [AdventurePicture]
@@ -44,10 +48,39 @@ public struct PdfAdventureContent: Sendable {
     public var templateId: UUID?
 }
 
+/// The steps that follow the reading of the text and the pictures of a PDF: labelling the paragraphs, naming the pictures,
+/// reading the maps and the stat blocks. They are CPU-bound work on values; `PdfRootModel` is main-actor, and a plain
+/// `async` function would run there too, so each one leaves the caller's actor.
+enum PdfAdventureAssembly {
+    @concurrent
+    static func classification(of text: AdventureText) async -> AdventureClassification {
+        text.classified()
+    }
+
+    @concurrent
+    static func named(_ pictures: [AdventurePicture], pdfName: String) async -> [AdventurePicture] {
+        AdventurePdfPictures.named(pictures, pdfName: pdfName)
+    }
+
+    @concurrent
+    static func maps(
+        name: String, text: AdventureText, classification: AdventureClassification, pictures: [AdventurePicture]
+    ) async -> PdfMapContent {
+        PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: pictures))
+    }
+
+    @concurrent
+    static func creatures(
+        name: String, text: AdventureText, classification: AdventureClassification, pictures: [AdventurePicture]
+    ) async -> PdfCreatureContent {
+        PdfCreatureContent(name: name, text: text, classification: classification, pictures: pictures)
+    }
+}
+
 public extension PdfRootModel {
     /// Page `number` (1-based) of the PDF item `itemId` as a picture, `nil` when the file or the page is not available. The
     /// review of an Adventure made from the PDF shows it.
-    func pageSnapshot(of itemId: UUID, pageNumber number: Int, longSide: CGFloat = 1800) async -> PdfPageSnapshot? {
+    func pageSnapshot(of itemId: UUID, pageNumber number: Int, longSide: CGFloat = PdfPageSnapshot.reviewLongSide) async -> PdfPageSnapshot? {
         guard let document = await itemController.pdfDocument(for: itemId) else { return nil }
         return await PdfPageImage.snapshot(of: document, pageNumber: number, longSide: longSide)
     }
@@ -65,8 +98,9 @@ public extension PdfRootModel {
     }
 
     /// The text and the pictures of the PDF item `itemId`. Downloads the file when it is only an
-    /// iCloud placeholder. Both are read off the main actor; `progress` tells where the reading is,
-    /// page by page. `language` is the language the items are described in; when it is `nil` the language of the PDF is detected.
+    /// iCloud placeholder. Everything that reads the document or works on what was read runs off the main actor (the readers
+    /// and `PdfAdventureAssembly`); `progress` tells where the reading is, page by page. `language` is the language the items
+    /// are described in; when it is `nil` the language of the PDF is detected.
     func adventureContent(
         for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfAdventureContent {
@@ -76,15 +110,17 @@ public extension PdfRootModel {
         let name = itemController.nameSync(itemId: itemId)
         let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let text = try await AdventurePdfText.read(document, progress: progress)
-        let classification = text.classified()
+        let classification = await PdfAdventureAssembly.classification(of: text)
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
         // The on-device model says what each picture shows: a map the text does not know, no map for a drawing of a tower.
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
         let tables = try await tableContent(name: name, document: document, text: text, progress: progress)
-        let named = AdventurePdfPictures.named(pictures, pdfName: name)
-        let maps = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
-        let creatures = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
-        var content = PdfAdventureContent(name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures)
+        let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
+        let maps = await PdfAdventureAssembly.maps(name: name, text: text, classification: classification, pictures: named)
+        let creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: named)
+        var content = PdfAdventureContent(
+            name: name, text: text, pictures: named, tables: tables, maps: maps, creatures: creatures, classification: classification
+        )
         content.language = language
         return content
     }

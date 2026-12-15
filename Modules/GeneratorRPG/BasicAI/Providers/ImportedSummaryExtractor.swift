@@ -148,7 +148,7 @@ public struct ImportedSummaryExtractor {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            Logger.generatorRPG.notice("Extract information after an import failed: \(error.localizedDescription, privacy: .public)")
+            Logger.generatorRPG.notice("Extract information after an import failed: \(error.localizedDescription, privacy: .private)")
             return .failed
         }
     }

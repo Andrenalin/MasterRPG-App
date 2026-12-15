@@ -197,13 +197,15 @@ final class AdventurePdfImportModel {
     /// The renderer of the pages of the PDF that is read; the review takes it over.
     private var pages: PdfPageSnapshotter?
     private var pageLoader: Task<Void, Never>?
+    /// The thumbnails that are being decoded.
+    private var thumbnailTasks: [UUID: Task<Void, Never>] = [:]
     private var wantedPage: Int?
     private var wantedAreas: [PdfPageArea] = []
     /// Nothing is saved before this; a cancel from then on goes on to the review.
     private var hasStartedSaving = false
     private static let maximumThumbnails = 16
     /// Long side of the page pictures of the run, in pixels.
-    private static let pageSide: CGFloat = 1000
+    private static let pageSide = PdfPageSnapshot.runLongSide
 
     var isRunning: Bool { phase == .running }
     var isChoosing: Bool { phase == .choosing }
@@ -234,8 +236,10 @@ final class AdventurePdfImportModel {
         phase = .preparing
         let id = UUID()
         runId = id
+        // Taken out first: the weak `self` must not be held across the wait.
+        let detectLanguage = steps.language
         task = Task { [weak self] in
-            guard let detected = await self?.steps.language(pdfId) else { return }
+            let detected = await detectLanguage(pdfId)
             guard let self, runId == id, isPreparing else { return }
             language = detected
             isDetectingLanguage = false
@@ -289,6 +293,8 @@ final class AdventurePdfImportModel {
     /// Done in the review: the items marked to be removed are deleted, the links of the Adventure are cleaned (links to what is
     /// gone leave, renamed items get their new name in the links), then the review ends and the Adventure is shown.
     func completeReview() async {
+        // A change that is still being made (a Character or Map made from a Photo) finishes first; the user taps Done again.
+        guard review?.isWorking != true else { return }
         await review?.removeMarked()
         await review?.cleanLinks()
         finishReview()
@@ -297,6 +303,9 @@ final class AdventurePdfImportModel {
     /// Cancel in the review, confirmed: everything the import made is deleted and the screen closes.
     func discardImport() async {
         isConfirmingDiscard = false
+        // The review is busy with a change: closing now would keep the import although the user asked to delete it. The screen
+        // stays up, and the user asks again.
+        guard review?.isWorking != true else { return }
         await review?.discardAll()
         close()
     }
@@ -317,6 +326,11 @@ final class AdventurePdfImportModel {
     }
 
     /// The window was closed by the user, not by the flow: a review keeps what was typed, anything else ends.
+    ///
+    /// A window that is closed while the items are being saved keeps what was made, like a window closed in the review does:
+    /// the save does not stop for a cancel, so the Adventure and its items end up in the library with the links they were saved
+    /// with, and no review is shown, since its window is gone and the flow is idle again (a new import can start). The user
+    /// deletes them like any other item when they are not wanted.
     func windowDidClose() {
         switch phase {
         case .idle: break
@@ -337,6 +351,7 @@ final class AdventurePdfImportModel {
         task = nil
         pageLoader?.cancel()
         pageLoader = nil
+        cancelThumbnails()
         runId = UUID()
         review?.commit()
         review = nil
@@ -468,12 +483,21 @@ final class AdventurePdfImportModel {
 
     private func addThumbnail(of data: Data, page: Int?) {
         let id = runId
-        Task { [weak self] in
-            guard let image = await Self.thumbnail(of: data) else { return }
-            guard let self, runId == id else { return }
+        let key = UUID()
+        thumbnailTasks[key] = Task { [weak self] in
+            let image = await Self.thumbnail(of: data)
+            guard let self else { return }
+            thumbnailTasks[key] = nil
+            guard let image, !Task.isCancelled, runId == id else { return }
             thumbnails.append(AdventurePdfThumbnail(image: image, page: page))
             if thumbnails.count > Self.maximumThumbnails { thumbnails.removeFirst(thumbnails.count - Self.maximumThumbnails) }
         }
+    }
+
+    /// The decodes that are under way are of no use once the flow ends.
+    private func cancelThumbnails() {
+        for thumbnailTask in thumbnailTasks.values { thumbnailTask.cancel() }
+        thumbnailTasks = [:]
     }
 
     /// A small picture of JPEG `data`, decoded off the caller's actor.

@@ -108,6 +108,8 @@ final class MapPdfImportModel {
 
     private let steps: MapPdfImportSteps
     private var task: Task<Void, Never>?
+    /// Tells the run that is current from one that was cancelled and has not ended yet.
+    private var runId = UUID()
     /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
     /// present a sheet in the same transaction that dismisses another one.
     private var chosenPdfId: UUID?
@@ -145,8 +147,10 @@ final class MapPdfImportModel {
         guard !isRunning else { return }
         phase = .running
         progress = nil
+        let id = UUID()
+        runId = id
         task = Task { [weak self] in
-            await self?.run(pdfId: pdfId)
+            await self?.run(pdfId: pdfId, id: id)
         }
     }
 
@@ -154,6 +158,7 @@ final class MapPdfImportModel {
     func cancel() {
         task?.cancel()
         task = nil
+        runId = UUID()
         if isRunning { phase = .idle }
     }
 
@@ -162,24 +167,27 @@ final class MapPdfImportModel {
         phase = .idle
     }
 
-    private func run(pdfId: UUID) async {
+    private func run(pdfId: UUID, id: UUID) async {
         do {
             let tell: AdventurePdfProgressHandler = { [weak self] progress in
                 // A late report of a cancelled run must not show up in the next one.
-                guard let self, isRunning else { return }
+                guard let self, runId == id, isRunning else { return }
                 self.progress = progress
             }
             let content = try await steps.read(pdfId, tell)
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noMaps }
-            guard let outcome = await steps.save(content, tell) else { throw ImportError.notSaved }
+            let outcome = await steps.save(content, tell)
+            // The save does not poll for a cancel: a run that was cancelled meanwhile must not end the one that follows it.
+            guard runId == id else { return }
+            guard let outcome else { throw ImportError.notSaved }
             phase = .finished(outcome)
         } catch is CancellationError {
-            if isRunning { phase = .idle }
+            if runId == id, isRunning { phase = .idle }
         } catch {
-            phase = .failed(error.localizedDescription)
+            if runId == id { phase = .failed(error.localizedDescription) }
         }
-        task = nil
+        if runId == id { task = nil }
     }
 
     enum ImportError: LocalizedError {

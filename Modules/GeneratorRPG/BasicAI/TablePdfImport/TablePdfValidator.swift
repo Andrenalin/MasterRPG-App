@@ -192,7 +192,7 @@ enum TablePdfNaming {
         let title = title.map { cased($0) } ?? ""
         let header = header.map { cased($0) } ?? ""
         if title.isEmpty { return (header, "") }
-        if header.isEmpty || title.localizedStandardContains(header) { return (title, "") }
+        if header.isEmpty || title.range(of: header, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return (title, "") }
         // A header that is only another table's letter ("T") or a column header such as "Bonus +1 Bonus +2" stays detail.
         return ("\(title): \(header)", header)
     }

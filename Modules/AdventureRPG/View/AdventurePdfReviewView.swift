@@ -437,7 +437,8 @@ struct AdventureReviewAreasOverlay: View {
 
     var body: some View {
         GeometryReader { proxy in
-            ForEach(Array(areas.enumerated()), id: \.offset) { _, area in
+            // Two equal places draw one mark: the area is its own identity.
+            ForEach(Self.unique(areas), id: \.self) { area in
                 let frame = Self.frame(of: area.rect, pageSize: pageSize, in: proxy.size)
                 Rectangle()
                     .fill(isHighlight ? AnyShapeStyle(Color.orange.opacity(0.4)) : AnyShapeStyle(.tint.opacity(0.25)))
@@ -448,6 +449,12 @@ struct AdventureReviewAreasOverlay: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// `areas` without a place that comes twice, in their order.
+    static func unique(_ areas: [PdfPageArea]) -> [PdfPageArea] {
+        var seen = Set<PdfPageArea>()
+        return areas.filter { seen.insert($0).inserted }
     }
 
     /// `rect` of a page of `pageSize` points, as drawn in a view of `size`.

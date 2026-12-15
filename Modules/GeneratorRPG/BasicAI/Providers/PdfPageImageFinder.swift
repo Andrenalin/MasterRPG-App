@@ -24,7 +24,11 @@ struct PdfPlacedImage: @unchecked Sendable {
     var identity: UInt
     var hasMask: Bool
 
-    var pixelArea: Int { pixelWidth * pixelHeight }
+    /// The number of pixels; `Int.max` when the file claims more than an `Int` can count.
+    var pixelArea: Int {
+        let (area, overflow) = pixelWidth.multipliedReportingOverflow(by: pixelHeight)
+        return overflow ? .max : area
+    }
 }
 
 /// Finds the images of a PDF page and gets their pixels. General PDF code (the Adventure import
@@ -45,6 +49,10 @@ enum PdfPageImageFinder {
     static let maximumRenderedSide: CGFloat = 3000
     static let minimumRenderedSide: CGFloat = 400
     static let jpegQuality = 0.85
+    /// Forms one page may draw, in total. A form can draw forms many times, so the depth limit alone does not bound the work.
+    static let maximumForms = 20_000
+    /// An image with more pixels than this is not copied to find out whether it repeats: its decoded stream would be huge.
+    static let maximumKeyedPixels = 64_000_000
 
     // MARK: - Find
 
@@ -65,6 +73,7 @@ enum PdfPageImageFinder {
         var ctm = CGAffineTransform.identity
         var stack: [CGAffineTransform] = []
         var depth = 0
+        var formsLeft = PdfPageImageFinder.maximumForms
         var images: [PdfPlacedImage] = []
 
         init(number: Int) {
@@ -130,14 +139,16 @@ enum PdfPageImageFinder {
             // The image is drawn in the unit square of the current matrix.
             let rect = CGRect(x: 0, y: 0, width: 1, height: 1).applying(state.ctm)
             state.images.append(PdfPlacedImage(
-                page: state.number, rect: rect, pixelWidth: Int(width), pixelHeight: Int(height),
+                page: state.number, rect: rect, pixelWidth: Int(clamping: width), pixelHeight: Int(clamping: height),
                 stream: stream, identity: unsafeBitCast(object, to: UInt.self), hasMask: hasMask
             ))
         case "Form":
             // A form without resources of its own would use those of the page; none of the PDFs
             // read so far has one that draws an image.
             var resources: CGPDFDictionaryRef?
-            guard state.depth < maximumDepth, CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources), let resources else { return }
+            guard state.depth < maximumDepth, state.formsLeft > 0,
+                  CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources), let resources else { return }
+            state.formsLeft -= 1
             let outerMatrix = state.ctm
             let outerStack = state.stack
             state.ctm = formMatrix(of: dictionary).concatenating(outerMatrix)
@@ -169,6 +180,8 @@ enum PdfPageImageFinder {
     /// bytes (a layout program often writes a logo into the PDF once for every page). Only good
     /// within one run: the key is not stable across platforms or releases.
     static func contentKey(of image: PdfPlacedImage) -> UInt {
+        // A picture this large is not copied (a compressed stream can decode to a huge size); it is its own object.
+        guard image.pixelArea <= maximumKeyedPixels else { return image.identity }
         var format = CGPDFDataFormat.raw
         guard let data = CGPDFStreamCopyData(image.stream, &format) as Data?, !data.isEmpty else { return image.identity }
         var hasher = Hasher()
@@ -191,6 +204,9 @@ enum PdfPageImageFinder {
 
     /// The bytes of the image object when it is a JPEG in a color space that needs no conversion.
     private static func originalJpeg(of image: PdfPlacedImage) -> Data? {
+        // The file's own bytes, also for a picture with a soft mask or a Decode array: the pictures are read with OCR (the stat
+        // blocks that are set as pictures), and what the page draws over a masked picture would be read with it. The mask only
+        // changes how the Photo looks.
         guard let dictionary = CGPDFStreamGetDictionary(image.stream), let components = componentCount(of: dictionary), components == 1 || components == 3 else { return nil }
         var format = CGPDFDataFormat.raw
         guard let data = CGPDFStreamCopyData(image.stream, &format) as Data?, format == .jpegEncoded, !data.isEmpty,

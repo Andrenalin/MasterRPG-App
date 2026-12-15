@@ -18,10 +18,14 @@ public enum PdfDocumentLanguage {
 
     /// The output language of the document: the language its text is written in when the model can write it
     /// (`OutputLanguage.supported`), else the language of the app.
-    @MainActor
-    public static func detect(in document: PDFDocument) async -> OutputLanguage {
+    ///
+    /// Reads the text of the first pages, which is PDFKit work: it leaves the caller's actor, and stops when the caller is
+    /// cancelled (the app's language is the answer then).
+    @concurrent
+    public static func detect(in document: sending PDFDocument) async -> OutputLanguage {
         var text = ""
         for index in 0..<min(document.pageCount, maximumPages) {
+            guard !Task.isCancelled else { return .forCurrentLocale() }
             if let pageText = document.page(at: index)?.string { text += pageText + "\n" }
             if text.count >= maximumCharacters { break }
         }

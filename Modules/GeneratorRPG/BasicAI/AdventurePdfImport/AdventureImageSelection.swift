@@ -20,7 +20,11 @@ enum AdventureImageSelection {
         /// The same for the same image object, whatever page draws it.
         var identity: UInt
 
-        var pixelArea: Int { pixelWidth * pixelHeight }
+        /// The number of pixels; `Int.max` when the file claims more than an `Int` can count.
+        var pixelArea: Int {
+            let (area, overflow) = pixelWidth.multipliedReportingOverflow(by: pixelHeight)
+            return overflow ? .max : area
+        }
     }
 
     struct Page: Sendable, Equatable {

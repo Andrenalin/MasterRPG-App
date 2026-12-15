@@ -59,7 +59,7 @@ public extension PdfRootModel {
         let name = itemController.nameSync(itemId: itemId)
         let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
-        let classification = text.classified()
+        let classification = await PdfAdventureAssembly.classification(of: text)
         guard classification.segments.contains(where: { $0.kind == .character }) else {
             return PdfCreatureContent(name: name, creatures: [])
         }
@@ -71,8 +71,8 @@ public extension PdfRootModel {
         )
         // A picture the model sees as a map is no portrait.
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-        let named = AdventurePdfPictures.named(pictures, pdfName: name)
-        var content = PdfCreatureContent(name: name, text: text, classification: classification, pictures: named)
+        let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
+        var content = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: named)
         content.language = language
         return content
     }

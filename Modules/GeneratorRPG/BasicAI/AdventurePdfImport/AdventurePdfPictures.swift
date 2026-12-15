@@ -62,7 +62,11 @@ public enum AdventurePdfPictures {
         // Two image objects with the same bytes are the same picture. Only the images that can
         // become pictures are read for that.
         var keys: [UInt: UInt] = [:]
-        let slots = placed.enumerated().map { index, image in
+        var slots: [AdventureImageSelection.Slot] = []
+        slots.reserveCapacity(placed.count)
+        for (index, image) in placed.enumerated() {
+            // Reading the bytes of a picture is the long part of this loop: it checks for a cancel before each one.
+            try Task.checkCancellation()
             var slot = AdventureImageSelection.Slot(
                 index: index, page: image.page, rect: image.rect,
                 pixelWidth: image.pixelWidth, pixelHeight: image.pixelHeight, identity: image.identity
@@ -71,7 +75,7 @@ public enum AdventurePdfPictures {
                 if keys[image.identity] == nil { keys[image.identity] = PdfPageImageFinder.contentKey(of: image) }
                 slot.identity = keys[image.identity] ?? image.identity
             }
-            return slot
+            slots.append(slot)
         }
         var pictures: [AdventurePicture] = []
         // What each is for is known from where it is, before its pixels are read.

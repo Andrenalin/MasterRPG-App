@@ -78,7 +78,7 @@ public struct PdfPictureClassifier: Sendable {
             throw CancellationError()
         } catch {
             try Task.checkCancellation()
-            Logger.generatorRPG.notice("Picture classification failed: \(error.localizedDescription, privacy: .public)")
+            Logger.generatorRPG.notice("Picture classification failed: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }
@@ -133,6 +133,9 @@ public extension AdventurePdfPictures {
     /// pictures come back as they are. The model looks at most `PdfPictureClassifier.maximumPictures` pictures, maps and
     /// characters first.
     /// - Parameter progress: told after each picture the model looked at (`AdventurePdfProgress.Step.classifyingPictures`).
+    ///
+    /// Decodes up to 60 pictures and works over the whole text, so it leaves the caller's actor.
+    @concurrent
     static func refined(
         _ pictures: [AdventurePicture], text: AdventureText, classification: AdventureClassification,
         classifier: PdfPictureClassifier = PdfPictureClassifier(), progress: AdventurePdfProgressHandler? = nil

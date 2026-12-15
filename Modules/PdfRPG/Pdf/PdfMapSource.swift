@@ -36,7 +36,7 @@ public extension PdfRootModel {
         let name = itemController.nameSync(itemId: itemId)
         let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
-        let classification = text.classified()
+        let classification = await PdfAdventureAssembly.classification(of: text)
         // A level name on a picture (a floor plan labelled "Erdgeschoss") and the model finish what the key of the rooms
         // does not: without a group of the text, a labelled or classified picture is still a map.
         let classifies = PdfPictureClassifier.isAvailable
@@ -53,8 +53,8 @@ public extension PdfRootModel {
             )
         }
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-        let named = AdventurePdfPictures.named(pictures, pdfName: name)
-        var content = PdfMapContent(name: name, maps: AdventureMapReader.maps(in: text, classification: classification, pictures: named))
+        let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
+        var content = await PdfAdventureAssembly.maps(name: name, text: text, classification: classification, pictures: named)
         content.language = language
         return content
     }

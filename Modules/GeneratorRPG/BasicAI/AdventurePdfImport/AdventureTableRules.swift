@@ -74,7 +74,7 @@ enum AdventureTableRules {
     /// A die ("W20", "2W6", "D20") or a word that says "table" is named.
     static func hasHint(_ text: String) -> Bool {
         let hasDie = text.matches(of: /\d{0,2}[WwDd]\d{1,3}(?![\p{L}\d])/).contains { !isPreceded(in: text, at: $0.range.lowerBound, by: { $0.isLetter || $0.isNumber }) }
-        return hasDie || hintWords.contains { text.localizedStandardContains($0) }
+        return hasDie || hintWords.contains { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 
     private static let hintWords = ["tabelle", "zufall", "generator", "würfel", "wurf", "ergebnis", "random table", "table"]

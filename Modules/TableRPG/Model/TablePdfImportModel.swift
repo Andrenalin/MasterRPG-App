@@ -89,6 +89,8 @@ final class TablePdfImportModel {
 
     private let steps: TablePdfImportSteps
     private var task: Task<Void, Never>?
+    /// Tells the run that is current from one that was cancelled and has not ended yet.
+    private var runId = UUID()
     /// The outcome of the save, while the tables are being described. Cancel ends with it then, because the tables exist.
     private var savedOutcome: TablePdfImportOutcome?
     /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
@@ -130,8 +132,10 @@ final class TablePdfImportModel {
         progress = nil
         describing = nil
         savedOutcome = nil
+        let id = UUID()
+        runId = id
         task = Task { [weak self] in
-            await self?.run(pdfId: pdfId)
+            await self?.run(pdfId: pdfId, id: id)
         }
     }
 
@@ -140,6 +144,7 @@ final class TablePdfImportModel {
     func cancel() {
         task?.cancel()
         task = nil
+        runId = UUID()
         guard isRunning else { return }
         if let savedOutcome {
             phase = .finished(savedOutcome)
@@ -155,33 +160,38 @@ final class TablePdfImportModel {
         phase = .idle
     }
 
-    private func run(pdfId: UUID) async {
+    private func run(pdfId: UUID, id: UUID) async {
         do {
             let tell: TablePdfProgressHandler = { [weak self] progress in
                 // A late report of a cancelled run must not show up in the next one.
-                guard let self, isRunning else { return }
+                guard let self, runId == id, isRunning else { return }
                 self.progress = progress
             }
             let content = try await steps.read(pdfId, tell)
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noTables }
-            guard let outcome = await steps.save(content) else { throw ImportError.notSaved }
+            let saved = await steps.save(content)
+            // The save does not poll for a cancel: a run that was cancelled meanwhile must not touch the one that follows it.
+            guard runId == id else { return }
+            guard let outcome = saved else { throw ImportError.notSaved }
             // The tables exist from here on: a failure or a cancel below must not lose them.
             savedOutcome = outcome
             await steps.addBookmarks(pdfId, outcome.tables)
+            guard runId == id else { return }
             describing = (0, outcome.tables.count)
             await steps.describe(outcome) { [weak self] completed, total in
-                guard let self, isRunning else { return }
+                guard let self, runId == id, isRunning else { return }
                 self.describing = (completed, total)
             }
             // Cancel has already ended the import with the saved tables.
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, runId == id else { return }
             phase = .finished(outcome)
         } catch is CancellationError {
-            if isRunning { phase = .idle }
+            if runId == id, isRunning { phase = .idle }
         } catch {
-            phase = .failed(error.localizedDescription)
+            if runId == id { phase = .failed(error.localizedDescription) }
         }
+        guard runId == id else { return }
         describing = nil
         savedOutcome = nil
         task = nil

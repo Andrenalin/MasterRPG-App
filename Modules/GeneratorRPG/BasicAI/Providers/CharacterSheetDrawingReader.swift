@@ -25,18 +25,34 @@ enum CharacterSheetDrawingReader {
         for shape in shapes(of: page) {
             let rect = shape.rect
             guard rect.width < size.width * 0.7, rect.height < size.height * 0.7, rect.width > 0 || rect.height > 0 else { continue }
-            guard seen.insert([Int(rect.minX * 2), Int(rect.minY * 2), Int(rect.maxX * 2), Int(rect.maxY * 2)]).inserted else { continue }
+            // A file can put a box at any coordinate; one far outside the page is no cell, and cannot be keyed.
+            guard let minX = key(of: rect.minX), let minY = key(of: rect.minY), let maxX = key(of: rect.maxX), let maxY = key(of: rect.maxY),
+                  seen.insert([minX, minY, maxX, maxY]).inserted else { continue }
             result.append(rect)
         }
         return result
     }
 
+    /// Half points as an integer. `nil` for a coordinate that is not finite or that no page can have.
+    private static func key(of value: CGFloat) -> Int? {
+        guard value.isFinite, abs(value) < maximumCoordinate else { return nil }
+        // Truncated, as the keys always were: two boxes that differ by less than half a point are the same cell.
+        return Int(value * 2)
+    }
+
+    /// A PDF page is at most 14,400 points wide; boxes further out than this are off any page.
+    private static let maximumCoordinate: CGFloat = 1_000_000
+
+    /// Forms drawn on one page, in total. A form can draw other forms many times; the depth limit alone does not bound the work.
+    private static let maximumForms = 20_000
+
     /// The painted rectangles of `page` in page coordinates; a stroked line is a rectangle without
     /// width or height. Runs over nested forms (`Do`).
     static func shapes(of page: PDFPage) -> [Shape] {
-        guard let pageRef = page.pageRef else { return [] }
+        guard let pageRef = page.pageRef, let table = CGPDFOperatorTableCreate() else { return [] }
+        defer { CGPDFOperatorTableRelease(table) }
         let context = Context()
-        let table = CGPDFOperatorTableCreate()!
+        context.formsLeft = maximumForms
         func set(_ name: String, _ callback: @escaping CGPDFOperatorCallback) {
             CGPDFOperatorTableSetCallback(table, name, callback)
         }
@@ -87,6 +103,7 @@ enum CharacterSheetDrawingReader {
         }
 
         let stream = CGPDFContentStreamCreateWithPage(pageRef)
+        defer { CGPDFContentStreamRelease(stream) }
         context.table = table
         if let dictionary = pageRef.dictionary {
             var resources: CGPDFDictionaryRef?
@@ -98,6 +115,8 @@ enum CharacterSheetDrawingReader {
 
     final class Context {
         var table: CGPDFOperatorTableRef?
+        /// How many more forms the page may draw (see `maximumForms`).
+        var formsLeft = 0
         var pageResources: CGPDFDictionaryRef?
         var shapes: [Shape] = []
         private var matrix = CGAffineTransform.identity
@@ -133,7 +152,7 @@ enum CharacterSheetDrawingReader {
         func endPath() { rectangles = []; segments = [] }
 
         func drawForm(named name: String) {
-            guard depth < 8, let parent = streams.last,
+            guard depth < 8, formsLeft > 0, let parent = streams.last,
                   let object = CGPDFContentStreamGetResource(parent, "XObject", name),
                   CGPDFObjectGetType(object) == .stream
             else { return }
@@ -143,22 +162,19 @@ enum CharacterSheetDrawingReader {
             var resources: CGPDFDictionaryRef?
             if !CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources) { resources = pageResources }
             guard let resources else { return }
-            do {
-                var subtype: UnsafePointer<CChar>?
-                guard CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype, String(cString: subtype) == "Form" else { return }
-                var array: CGPDFArrayRef?
-                if CGPDFDictionaryGetArray(dictionary, "Matrix", &array), let array, CGPDFArrayGetCount(array) == 6 {
-                    var numbers = [CGPDFReal](repeating: 0, count: 6)
-                    for index in 0..<6 { CGPDFArrayGetNumber(array, index, &numbers[index]) }
-                    push()
-                    concatenate(CGAffineTransform(a: numbers[0], b: numbers[1], c: numbers[2], d: numbers[3], tx: numbers[4], ty: numbers[5]))
-                    run(CGPDFContentStreamCreateWithStream(stream, resources, parent))
-                    pop()
-                    return
-                }
-            }
+            var subtype: UnsafePointer<CChar>?
+            guard CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype, String(cString: subtype) == "Form" else { return }
+            formsLeft -= 1
             push()
-            run(CGPDFContentStreamCreateWithStream(stream, resources, parent))
+            var array: CGPDFArrayRef?
+            if CGPDFDictionaryGetArray(dictionary, "Matrix", &array), let array, CGPDFArrayGetCount(array) == 6 {
+                var numbers = [CGPDFReal](repeating: 0, count: 6)
+                for index in 0..<6 { CGPDFArrayGetNumber(array, index, &numbers[index]) }
+                concatenate(CGAffineTransform(a: numbers[0], b: numbers[1], c: numbers[2], d: numbers[3], tx: numbers[4], ty: numbers[5]))
+            }
+            let content = CGPDFContentStreamCreateWithStream(stream, resources, parent)
+            run(content)
+            CGPDFContentStreamRelease(content)
             pop()
         }
 

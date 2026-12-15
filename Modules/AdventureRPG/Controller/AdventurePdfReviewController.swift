@@ -68,7 +68,10 @@ struct AdventurePdfReviewController {
 
     /// Deletes everything the import made: its Photos, Maps, Characters and Tables (with the Photos that belong to them), the
     /// Adventure, and the folders the import made for them once they are empty.
-    func discard(_ items: [AdventureReviewItem], adventureId: UUID) async {
+    /// - Parameter pdfName: the name of the PDF: the folders the import and the review make are named like it, and only such a
+    ///   folder is deleted when it is empty. A folder the user made or moved items into stays. Without a name every emptied
+    ///   folder is deleted.
+    func discard(_ items: [AdventureReviewItem], adventureId: UUID, pdfName: String? = nil) async {
         var folders: [(root: any ItemRootControllable, id: UUID)] = []
         func noteFolder(of itemId: UUID, in itemRoot: any ItemRootControllable) {
             guard let parentId = itemRoot.itemControllable.itemSync(for: itemId)?.parentId,
@@ -88,8 +91,12 @@ struct AdventurePdfReviewController {
         await root.editControllable.delete(itemId: adventureId)
         for folder in folders {
             let controllable = folder.root.itemControllable
-            guard controllable.itemSync(for: folder.id) != nil,
+            guard let folderItem = controllable.itemSync(for: folder.id),
                   !controllable.itemDataModel.items.contains(where: { controllable.itemSync(for: $0)?.parentId == folder.id }) else { continue }
+            if let pdfName {
+                let madeNames = [pdfName.trimmingCharacters(in: .whitespacesAndNewlines), String(localized: "Items from PDF", bundle: .module)]
+                guard madeNames.contains(folderItem.name.trimmingCharacters(in: .whitespacesAndNewlines)) else { continue }
+            }
             await folder.root.editControllable.delete(itemId: folder.id)
         }
     }
@@ -261,7 +268,15 @@ struct AdventurePdfReviewController {
                 addLinkEntry(photo.link, named: item.name, adventureId: adventureId)
             }
             if !item.sourceText.isEmpty {
-                changeEntries(of: adventureId) { $0.append(AdventureEntryModel(id: UUID(), name: item.name, content: item.sourceText)) }
+                // The key text goes back where the Map was in the Adventure: behind the entry that holds the link now.
+                changeEntries(of: adventureId) { entries in
+                    let restored = AdventureEntryModel(id: UUID(), name: item.name, content: item.sourceText)
+                    if let link = photo.link, let index = entries.lastIndex(where: { $0.content.contains(link) }) {
+                        entries.insert(restored, at: index + 1)
+                    } else {
+                        entries.append(restored)
+                    }
+                }
             }
             return .replaced([photo])
         case (.map, .text), (.table, .text), (.character, .text):
@@ -523,8 +538,10 @@ struct AdventurePdfReviewController {
     func takeOut(_ item: AdventureReviewItem, adventureId: UUID, restoring text: String) {
         changeEntries(of: adventureId) { entries in
             var restored = text.isEmpty
-            if let link = item.link {
-                for index in entries.indices.reversed() where entries[index].content.contains(link) {
+            if let importedLink = item.link {
+                for index in entries.indices.reversed() {
+                    // The link as it is in the text now: the editor may have renamed the item since the import.
+                    guard let link = Self.link(matching: importedLink, in: entries[index].content) else { continue }
                     let rest = Self.removing(link, from: entries[index].content)
                     if rest.isEmpty {
                         if restored {
@@ -558,10 +575,35 @@ struct AdventurePdfReviewController {
 
     func replaceLink(_ link: String, with replacement: String, adventureId: UUID) {
         changeEntries(of: adventureId) { entries in
-            for index in entries.indices where entries[index].content.contains(link) {
-                entries[index].content = entries[index].content.replacingOccurrences(of: link, with: replacement)
+            for index in entries.indices {
+                guard let current = Self.link(matching: link, in: entries[index].content) else { continue }
+                entries[index].content = entries[index].content.replacingOccurrences(of: current, with: replacement)
             }
         }
+    }
+
+    /// The link in `content` that points where `link` points, with the label it has now: a renamed item keeps its address but
+    /// not the text of its label. `nil` when `content` has no such link.
+    static func link(matching link: String, in content: String) -> String? {
+        if content.contains(link) { return link }
+        // "[label](address)": the address, with the item's id in it, does not change when the item is renamed.
+        guard let split = link.range(of: "](", options: .backwards) else { return nil }
+        let tail = String(link[split.lowerBound...])
+        var searchStart = content.startIndex
+        while let found = content.range(of: tail, range: searchStart..<content.endIndex) {
+            // Back to the "[" that opens the label (a "[" inside the label is escaped by a backslash).
+            var open = found.lowerBound
+            while open > content.startIndex {
+                let before = content.index(before: open)
+                if content[before] == "[", before == content.startIndex || content[content.index(before: before)] != "\\" {
+                    return String(content[before..<found.upperBound])
+                }
+                if content[before] == "\n" { break }
+                open = before
+            }
+            searchStart = found.upperBound
+        }
+        return nil
     }
 
     /// `content` without `link` and the separator next to it (the links of an entry stand in one line, divided by " · ").

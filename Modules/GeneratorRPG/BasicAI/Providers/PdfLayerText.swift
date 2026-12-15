@@ -597,6 +597,9 @@ enum PdfLayerReader {
             ))
         }
         for match in string.matches(of: #/\S+/#) {
+            // A page of a large book has thousands of words, each a PDFKit selection: a cancelled import stops here. The words
+            // so far are returned, and the caller (a loop that checks for cancellation per page) drops them.
+            guard !Task.isCancelled else { break }
             let range = NSRange(match.range, in: string)
             var runs: [PdfLayerWordSplit.Run] = []
             fonts?.enumerateAttribute(.font, in: range) { value, runRange, _ in
@@ -631,8 +634,9 @@ enum PdfLayerReader {
     static func fontInfo(in attributed: NSAttributedString, at index: Int) -> PdfLayerFont {
         guard index < attributed.length, let font = attributed.attribute(.font, at: index, effectiveRange: nil) as? NSObject,
               let name = font.value(forKey: "fontName") as? String else { return PdfLayerFont() }
-        let isBold = ["bold", "black", "heavy"].contains { name.localizedStandardContains($0) }
-        let isItalic = ["italic", "oblique"].contains { name.localizedStandardContains($0) }
+        // Font names are identifiers, not user text: a plain case-insensitive test, the same in every locale.
+        let isBold = ["bold", "black", "heavy"].contains { name.range(of: $0, options: .caseInsensitive) != nil }
+        let isItalic = ["italic", "oblique"].contains { name.range(of: $0, options: .caseInsensitive) != nil }
         return PdfLayerFont(name: name, size: CGFloat((font.value(forKey: "pointSize") as? Double) ?? 0), isBold: isBold, isItalic: isItalic)
     }
 }

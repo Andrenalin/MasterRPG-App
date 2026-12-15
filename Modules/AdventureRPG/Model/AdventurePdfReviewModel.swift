@@ -55,7 +55,11 @@ final class AdventurePdfReviewModel {
 
     private let controller: AdventurePdfReviewController
     private let loadPage: @MainActor (Int) async -> PdfPageSnapshot?
+    /// The pages rendered last, by page. A page is a picture of several MB, so only the last few are kept (the review of a
+    /// book walks over hundreds of pages); `snapshotOrder` lists them, the one used last at the end.
     private var snapshots: [Int: PdfPageSnapshot] = [:]
+    private var snapshotOrder: [Int] = []
+    static let maximumCachedPages = 6
     /// The name and description the draft started with: only a changed draft is saved.
     private var savedName = ""
     private var savedDescription = ""
@@ -176,6 +180,7 @@ final class AdventurePdfReviewModel {
             return
         }
         if let cached = snapshots[page] {
+            remember(cached, ofPage: page)
             snapshot = cached
             return
         }
@@ -183,9 +188,22 @@ final class AdventurePdfReviewModel {
         let loaded = await loadPage(page)
         // The user may have gone on while the page rendered.
         guard shownPage == page else { return }
-        if let loaded { snapshots[page] = loaded }
+        if let loaded { remember(loaded, ofPage: page) }
         snapshot = loaded
     }
+
+    /// Keeps `snapshot` as the one used last, and lets go of the oldest ones beyond `maximumCachedPages`.
+    private func remember(_ snapshot: PdfPageSnapshot, ofPage page: Int) {
+        snapshots[page] = snapshot
+        snapshotOrder.removeAll { $0 == page }
+        snapshotOrder.append(page)
+        while snapshotOrder.count > Self.maximumCachedPages {
+            snapshots[snapshotOrder.removeFirst()] = nil
+        }
+    }
+
+    /// How many pages are kept; for the tests.
+    var cachedPageCount: Int { snapshots.count }
 
     // MARK: - Change
 
@@ -267,7 +285,7 @@ final class AdventurePdfReviewModel {
         guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        await controller.discard(items, adventureId: adventureId)
+        await controller.discard(items, adventureId: adventureId, pdfName: name)
         items = []
         removedIds = []
         position = 0
