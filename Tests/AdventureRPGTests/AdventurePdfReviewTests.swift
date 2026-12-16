@@ -164,6 +164,38 @@ struct AdventurePdfReviewTests {
         #expect(old.content.contains("Siehe \(table.name) für Würfe."))
     }
 
+    @Test("The Adventure editor that is open in the review shows the entries Done cleaned, not the ones from before")
+    func openEditorFollowsTheCleaner() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let table = try #require(result.items.first { $0.kind == .table })
+        let tableId = try #require(table.itemId)
+        let link = try #require(table.link)
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        // The review shows the Adventure in the editor of its module: its sheet holds the entries it had when it was built.
+        let sheet = try #require(root.editController.editorModel.sheetRootModel)
+        sheet.reset(itemId: result.adventureId)
+        func sheetTexts() -> [String] {
+            sheet.sheetModel.entries.map(\.description)
+        }
+        #expect(sheetTexts().contains { $0.contains(link) })
+
+        // The Table is renamed in its editor and the Photo-less entry for it stays; then another is removed and Done runs.
+        root.tableRoot.editControllable.reset(name: "Neuer Name", description: nil, tags: nil, itemId: tableId, forceSave: true)
+        await model.cleanLinks()
+
+        let renamed = LinkBuilder.markdown(name: "Neuer Name", module: .table, itemId: tableId)
+        #expect(sheetTexts().contains { $0.contains(renamed) })
+        #expect(!sheetTexts().contains { $0.contains(link) })
+
+        model.setRemoved(true, for: table)
+        await model.removeMarked()
+        await model.cleanLinks()
+        #expect(!sheetTexts().contains { $0.contains(tableId.uuidString) })
+    }
+
     @Test("Done leaves no link in the Adventure to a removed Photo, Table, Character, Map or entry, and renamed items get their name")
     func doneFixesLinksOfEveryKind() async throws {
         let root = try await MockRoot.importTestData()

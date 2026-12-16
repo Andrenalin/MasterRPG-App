@@ -619,6 +619,12 @@ struct AdventurePdfReviewController {
     }
 
     /// The entries of the Adventure, changed by `change` and saved.
+    ///
+    /// The Adventure is open in its editor while the review runs, and the editor shows a materialized copy of it (the sheet
+    /// models and the text of their rows) that only learns of a change made through the editor. A change made here goes
+    /// around the editor, so the link register follows it and the live sheets are reconciled with the saved entries;
+    /// without that the editor keeps showing (and, on the next edit, saving) the entries as they were before the review changed
+    /// their links.
     func changeEntries(of adventureId: UUID, _ change: (inout [AdventureEntryModel]) -> Void) {
         guard let original = root.itemController.itemSync(for: adventureId, noGame: true) else { return }
         var entries = original.entries
@@ -626,7 +632,11 @@ struct AdventurePdfReviewController {
         guard entries != original.entries else { return }
         let copy = original.copy()
         copy.entries = entries
+        root.editController.updateLinkRegister(to: copy, from: original)
         root.itemController.replace(model: copy, isInsert: false, forceSave: true)
+        let editorModel = root.editController.editorModel
+        editorModel.sheetRootModel?.updateFromRoot()
+        editorModel.gameSheetRootModel?.updateFromRoot()
     }
 
     private func entry(of item: AdventureReviewItem, adventureId: UUID) -> AdventureEntryModel? {
