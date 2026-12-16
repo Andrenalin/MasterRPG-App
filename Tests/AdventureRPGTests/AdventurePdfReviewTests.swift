@@ -274,6 +274,33 @@ struct AdventurePdfReviewTests {
         #expect(after.entries.contains { $0.content == link && $0.name == "Turm" })
     }
 
+    @Test("The inspector takes the place of the page and gives it back; the page button also switches back from the inspector")
+    func inspectorSwitchesPage() async throws {
+        let root = try await MockRoot.importTestData()
+        let result = await root.importAdventure(Self.tableContent())
+        let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Der Turm", items: result.items)
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+
+        #expect(model.isPageShown && !model.isInspectorShown)
+        model.toggleInspector()
+        #expect(!model.isPageShown && model.isInspectorShown)
+        model.toggleInspector()
+        #expect(model.isPageShown && !model.isInspectorShown)
+
+        // The page button leaves the inspector for the page.
+        model.toggleInspector()
+        model.togglePage()
+        #expect(model.isPageShown && !model.isInspectorShown)
+
+        // A page the user hid stays hidden after the inspector.
+        model.togglePage()
+        #expect(!model.isPageShown)
+        model.toggleInspector()
+        #expect(model.isInspectorShown)
+        model.hideInspector()
+        #expect(!model.isPageShown && !model.isInspectorShown)
+    }
+
     @Test("The type control of a row offers the type the item has and the ones it can become; the one that is on does nothing")
     func typeChoices() async throws {
         #expect(AdventurePdfReviewController.choices(of: .photo) == [.photo, .character, .map])

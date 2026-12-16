@@ -69,6 +69,7 @@ struct AdventureReviewDetailView: View {
     let itemId: UUID
 
     @Environment(AppWindowSizeModel.self) private var appSizeModel
+    @Environment(AppNavigationModel.self) private var appNavigationModel
 #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 #endif
@@ -79,11 +80,11 @@ struct AdventureReviewDetailView: View {
         Group {
             if let panelEdge {
                 AdventureReviewItemPanel(model: model, root: root)
-                    .modifier(AdventureReviewPanelModifier(model: model, edge: panelEdge))
+                    .modifier(AdventureReviewPanelModifier(model: model, root: root, edge: panelEdge))
             } else {
                 HStack {
-                    if model.isPageShown {
-                        AdventureReviewSourceView(model: model)
+                    if model.isPageShown || model.isInspectorShown {
+                        AdventureReviewSideView(model: model, root: root)
                     }
                     AdventureReviewItemPanel(model: model, root: root)
                 }
@@ -96,9 +97,23 @@ struct AdventureReviewDetailView: View {
             viewSize = size
         }
         .animation(.default, value: model.isPageShown)
+        .animation(.default, value: model.isInspectorShown)
         .navigationTitle(Text(verbatim: model.shownName))
         .navigationBarTitleDisplayModeAll(.inline)
         .toolbar {
+            if canShowInspector {
+                ToolbarItem(placement: .secondaryActionAll) {
+                    Button {
+                        model.toggleInspector()
+                    } label: {
+                        Label {
+                            Text("Inspector", bundle: .module)
+                        } icon: {
+                            Image(systemName: "scope")
+                        }
+                    }
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     model.togglePage()
@@ -123,6 +138,10 @@ struct AdventureReviewDetailView: View {
         // On a compact screen the page makes room as soon as one of them is shown.
         .onChange(of: hidesPageForEditing) { _, isEditing in
             model.editingChanged(isEditing: isEditing)
+        }
+        // A window that is too narrow for the inspector takes it away, and the page comes back.
+        .onChange(of: canShowInspector) { _, canShow in
+            if !canShow { model.hideInspector() }
         }
         // The entry selected in the editor is marked on the page.
         .onChange(of: editorSelectedEntryId) { _, entryId in
@@ -166,6 +185,11 @@ struct AdventureReviewDetailView: View {
         appSizeModel.mode == .compact
     }
 
+    /// The inspector is offered where the library offers it (a regular window).
+    private var canShowInspector: Bool {
+        appNavigationModel.canShowInspector(appSizeModel: appSizeModel)
+    }
+
     /// The edge the page slides in from on iOS; `nil` where the page is beside the editor.
     private var panelEdge: Edge? {
 #if os(iOS)
@@ -202,6 +226,7 @@ enum AdventureReviewPanelLayout {
 /// on the view, only one has content, so the editor keeps its identity when the device turns.
 struct AdventureReviewPanelModifier: ViewModifier {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
     /// `.bottom` or `.trailing`.
     let edge: Edge
 
@@ -213,13 +238,13 @@ struct AdventureReviewPanelModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if model.isPageShown, edge == .bottom {
+                if model.isPageShown || model.isInspectorShown, edge == .bottom {
                     panel(at: .bottom)
                         .transition(.move(edge: .bottom))
                 }
             }
             .safeAreaInset(edge: .trailing, spacing: 0) {
-                if model.isPageShown, edge == .trailing {
+                if model.isPageShown || model.isInspectorShown, edge == .trailing {
                     panel(at: .trailing)
                         .transition(.move(edge: .trailing))
                 }
@@ -235,6 +260,7 @@ struct AdventureReviewPanelModifier: ViewModifier {
         let extent = Self.extent(of: containerSize, at: edge)
         return AdventureReviewPanel(
             model: model,
+            root: root,
             edge: edge,
             length: extent * fraction(at: edge),
             onResize: { length in
@@ -281,6 +307,7 @@ enum AdventureReviewPanelSizes {
 
 struct AdventureReviewPanel: View {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
     /// `.bottom` or `.trailing`.
     let edge: Edge
     /// The height of a bottom panel, the width of a trailing one.
@@ -301,7 +328,7 @@ struct AdventureReviewPanel: View {
     }
 
     var body: some View {
-        AdventureReviewSourceView(model: model)
+        AdventureReviewSideView(model: model, root: root)
             // Clear of the grabber on the editor side.
             .padding(isBottom ? .top : .leading, PanelResizeHandle.edgeReservation)
             .frame(width: isBottom ? nil : length, height: isBottom ? length : nil)
@@ -346,6 +373,7 @@ struct AdventureReviewPanelHandle: View {
 #else
 struct AdventureReviewPanelModifier: ViewModifier {
     let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
     let edge: Edge
 
     func body(content: Content) -> some View {
@@ -353,6 +381,53 @@ struct AdventureReviewPanelModifier: ViewModifier {
     }
 }
 #endif
+
+/// What is beside the editor: the inspector of the shown item while the inspector is on, else the page of the PDF. The inspector
+/// button and the page button switch between them.
+struct AdventureReviewSideView: View {
+    let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+
+    var body: some View {
+        if model.isInspectorShown {
+            AdventureReviewInspectorView(model: model, root: root)
+        } else {
+            AdventureReviewSourceView(model: model)
+        }
+    }
+}
+
+/// The inspector of the shown item, as the library shows it for the selected item (`ModuleInspectorView`), of the module the
+/// item is in. The item is passed, so the selection of the library stays as it is.
+struct AdventureReviewInspectorView: View {
+    let model: AdventurePdfReviewModel
+    let root: AdventureRootModel
+
+    var body: some View {
+        if let current = model.current, let itemId = model.viewedItemId {
+            Group {
+                switch current.kind {
+                case .photo:
+                    ModuleInspectorView(rootController: root.photoRoot.rootController, itemId: itemId)
+                        .environment(root.photoRoot)
+                case .map:
+                    ModuleInspectorView(rootController: root.mapRoot.rootController, itemId: itemId)
+                        .environment(root.mapRoot)
+                case .character:
+                    ModuleInspectorView(rootController: root.characterRoot.rootController, itemId: itemId)
+                        .environment(root.characterRoot)
+                case .table:
+                    ModuleInspectorView(rootController: root.tableRoot.rootController, itemId: itemId)
+                        .environment(root.tableRoot)
+                case .entry:
+                    ModuleInspectorView(rootController: root.rootController, itemId: itemId)
+                        .environment(root)
+                }
+            }
+            .id(current.id)
+        }
+    }
+}
 
 /// What the item was made from, to compare it with the data: the page of the PDF with the place of the item marked, for every
 /// kind of item (a Photo too; the Photo itself is in the form). It zooms with a pinch.

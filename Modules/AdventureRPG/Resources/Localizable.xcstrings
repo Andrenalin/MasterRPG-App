@@ -941,6 +941,17 @@
         }
       }
     },
+    "Inspector" : {
+      "comment" : "Toolbar button of the review of an imported Adventure that shows the inspector of the item in the place of the page of the PDF.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspektor"
+          }
+        }
+      }
+    },
     "Items from PDF" : {
       "localizations" : {
         "de" : {

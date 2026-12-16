@@ -47,6 +47,10 @@ final class AdventurePdfReviewModel {
     private(set) var shownPage: Int?
     /// Whether the page of the PDF is shown next to (or below) the editor. The toolbar button toggles it.
     private(set) var isPageShown = true
+    /// Whether the inspector of the shown item (its links) is shown in the place of the page. Never together with the page.
+    private(set) var isInspectorShown = false
+    /// Whether the page was shown when the inspector took its place.
+    private var isPageWasShownBeforeInspector = true
     /// The page was hidden by editing a header or an entry (not by the toolbar button), so it comes back when editing ends.
     private var isPageHiddenByEditing = false
     /// What went wrong with the last change, for an alert.
@@ -72,8 +76,34 @@ final class AdventurePdfReviewModel {
 
     /// The toolbar button: shows or hides the page. A choice of the user stays until the user changes it.
     func togglePage() {
-        isPageShown.toggle()
         isPageHiddenByEditing = false
+        if isInspectorShown {
+            // The inspector is in the place of the page: the button brings the page back.
+            isInspectorShown = false
+            isPageShown = true
+        } else {
+            isPageShown.toggle()
+        }
+    }
+
+    /// The inspector toolbar button: the inspector of the shown item takes the place of the page, and the page comes back when
+    /// the inspector is hidden again, unless the user hid it before.
+    func toggleInspector() {
+        isPageHiddenByEditing = false
+        if isInspectorShown {
+            hideInspector()
+        } else {
+            isPageWasShownBeforeInspector = isPageShown
+            isPageShown = false
+            isInspectorShown = true
+        }
+    }
+
+    /// Hides the inspector and puts the page back as it was before the inspector.
+    func hideInspector() {
+        guard isInspectorShown else { return }
+        isInspectorShown = false
+        isPageShown = isPageWasShownBeforeInspector
     }
 
     /// A header or an entry of the item is edited (or no longer): on a compact screen the page makes room for the keyboard and
