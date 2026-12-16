@@ -58,8 +58,9 @@ extension AdventureReviewItem.Kind {
 }
 
 /// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and the editor of the
-/// item's module. Regular width: page left, editor right. Compact width: the editor fills the screen and the page is a panel
-/// that slides up from the bottom edge, like the panels of the game screen.
+/// item's module. On iOS (compact and regular width) the editor fills the screen and the page is a panel that slides up from
+/// the bottom edge, like the panels of the game screen; elsewhere the page is left, the editor right. The primary action of the
+/// toolbar shows or hides the page. On a compact screen editing a header or an entry hides it until editing ends.
 struct AdventureReviewDetailView: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
@@ -72,19 +73,43 @@ struct AdventureReviewDetailView: View {
 
     var body: some View {
         Group {
-            if isCompact {
+            if usesBottomPanel {
                 AdventureReviewItemPanel(model: model, root: root)
                     .modifier(AdventureReviewBottomPanelModifier(model: model))
             } else {
                 HStack {
-                    AdventureReviewSourceView(model: model)
+                    if model.isPageShown {
+                        AdventureReviewSourceView(model: model)
+                    }
                     AdventureReviewItemPanel(model: model, root: root)
                 }
             }
         }
+        .animation(.default, value: model.isPageShown)
         .navigationTitle(Text(verbatim: model.shownName))
         .navigationBarTitleDisplayModeAll(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    model.togglePage()
+                } label: {
+                    Label {
+                        if model.isPageShown {
+                            Text("Hide PDF Page", bundle: .module)
+                        } else {
+                            Text("Show PDF Page", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: usesBottomPanel ? "rectangle.bottomthird.inset.filled" : "rectangle.leadingthird.inset.filled")
+                    }
+                }
+            }
+        }
         .task(id: itemId) { await model.select(itemId) }
+        // On a compact screen the page makes room while a header or an entry is edited.
+        .onChange(of: hidesPageForEditing) { _, isEditing in
+            model.editingChanged(isEditing: isEditing)
+        }
         // The entry selected in the editor is marked on the page.
         .onChange(of: editorSelectedEntryId) { _, entryId in
             Task { await model.selectEntry(entryId) }
@@ -94,22 +119,40 @@ struct AdventureReviewDetailView: View {
     /// The entry selected in the editor of the shown item (an entry of the Adventure, a room of a Map, an entry of a Character
     /// or Table); `nil` when nothing is selected or the selected row is of another item, such as a linked one.
     private var editorSelectedEntryId: UUID? {
-        guard let current = model.current, let viewedId = model.viewedItemId else { return nil }
-        let editorModel: ItemEditorModel
-        switch current.kind {
-        case .photo: editorModel = root.photoRoot.editControllable.editorModel
-        case .map: editorModel = root.mapRoot.editControllable.editorModel
-        case .character: editorModel = root.characterRoot.editControllable.editorModel
-        case .table: editorModel = root.tableRoot.editControllable.editorModel
-        case .entry: editorModel = root.editController.editorModel
-        }
-        guard let source = editorModel.sheetRootModel?.selectedSource, source.itemId == viewedId else { return nil }
+        guard let viewedId = model.viewedItemId else { return nil }
+        guard let source = editorModel?.sheetRootModel?.selectedSource, source.itemId == viewedId else { return nil }
         return source.entryId
+    }
+
+    /// The editor of the module of the shown item.
+    private var editorModel: ItemEditorModel? {
+        guard let current = model.current else { return nil }
+        switch current.kind {
+        case .photo: return root.photoRoot.editControllable.editorModel
+        case .map: return root.mapRoot.editControllable.editorModel
+        case .character: return root.characterRoot.editControllable.editorModel
+        case .table: return root.tableRoot.editControllable.editorModel
+        case .entry: return root.editController.editorModel
+        }
+    }
+
+    /// A header (the name row) or an entry is selected in the editor, so it is being edited, on a compact screen.
+    private var hidesPageForEditing: Bool {
+        isCompact && editorModel?.sheetRootModel?.selectedSource != nil
     }
 
     private var isCompact: Bool {
 #if os(iOS)
         horizontalSizeClass == .compact
+#else
+        false
+#endif
+    }
+
+    /// iOS shows the page as the panel at the bottom edge, on every width.
+    private var usesBottomPanel: Bool {
+#if os(iOS)
+        true
 #else
         false
 #endif
@@ -130,15 +173,18 @@ struct AdventureReviewBottomPanelModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                AdventureReviewBottomPanel(
-                    model: model,
-                    height: panelHeight,
-                    onResize: { height in
-                        guard containerHeight > 0 else { return }
-                        heightFraction = AdventureReviewBottomPanelSizes.clamped(height / containerHeight)
-                    },
-                    onReset: { heightFraction = AdventureReviewBottomPanelSizes.defaultFraction }
-                )
+                if model.isPageShown {
+                    AdventureReviewBottomPanel(
+                        model: model,
+                        height: panelHeight,
+                        onResize: { height in
+                            guard containerHeight > 0 else { return }
+                            heightFraction = AdventureReviewBottomPanelSizes.clamped(height / containerHeight)
+                        },
+                        onReset: { heightFraction = AdventureReviewBottomPanelSizes.defaultFraction }
+                    )
+                    .transition(.move(edge: .bottom))
+                }
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height

@@ -930,6 +930,17 @@
         }
       }
     },
+    "Hide PDF Page" : {
+      "comment" : "Toolbar button of the review of an imported Adventure that hides the page of the PDF.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite ausblenden"
+          }
+        }
+      }
+    },
     "Items from PDF" : {
       "localizations" : {
         "de" : {
@@ -1761,6 +1772,17 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ส่วน"
+          }
+        }
+      }
+    },
+    "Show PDF Page" : {
+      "comment" : "Toolbar button of the review of an imported Adventure that shows the page of the PDF again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite einblenden"
           }
         }
       }

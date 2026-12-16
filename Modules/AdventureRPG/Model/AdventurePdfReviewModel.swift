@@ -45,6 +45,10 @@ final class AdventurePdfReviewModel {
     private(set) var snapshot: PdfPageSnapshot?
     /// The page of the item that `snapshot` is (1-based): the first one when the item is shown, another when the user chooses it.
     private(set) var shownPage: Int?
+    /// Whether the page of the PDF is shown next to (or below) the editor. The toolbar button toggles it.
+    private(set) var isPageShown = true
+    /// The page was hidden by editing a header or an entry (not by the toolbar button), so it comes back when editing ends.
+    private var isPageHiddenByEditing = false
     /// What went wrong with the last change, for an alert.
     var failure: String?
     /// The type a Photo is to be made (Character or Map) while the user chooses who gets it; `nil` when no choice is open.
@@ -63,6 +67,27 @@ final class AdventurePdfReviewModel {
     /// The name and description the draft started with: only a changed draft is saved.
     private var savedName = ""
     private var savedDescription = ""
+
+    // MARK: - Page visibility
+
+    /// The toolbar button: shows or hides the page. A choice of the user stays until the user changes it.
+    func togglePage() {
+        isPageShown.toggle()
+        isPageHiddenByEditing = false
+    }
+
+    /// A header or an entry of the item is edited (or no longer): on a compact screen the page makes room for the keyboard and
+    /// the editor, and comes back when editing ends, unless the user hid it before.
+    func editingChanged(isEditing: Bool) {
+        if isEditing {
+            guard isPageShown else { return }
+            isPageShown = false
+            isPageHiddenByEditing = true
+        } else if isPageHiddenByEditing {
+            isPageShown = true
+            isPageHiddenByEditing = false
+        }
+    }
 
     // MARK: - Position
 
