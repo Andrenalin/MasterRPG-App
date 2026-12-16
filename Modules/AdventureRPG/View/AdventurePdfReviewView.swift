@@ -58,10 +58,11 @@ extension AdventureReviewItem.Kind {
 }
 
 /// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and the editor of the
-/// item's module. On iOS (compact and regular width) the editor fills the screen and the page is a panel that slides in from
-/// the trailing edge, like the side panels of the game screen; elsewhere the page is left, the editor right. The primary action
-/// of the toolbar shows or hides the page. On a compact screen (`AppWindowSizeModel`) editing a header or an entry hides it
-/// until editing ends.
+/// item's module. On iOS the editor fills the screen and the page is a panel that slides in from the trailing edge, like the
+/// side panels of the game screen (in landscape, and on every regular width); on a compact width with a regular height (an
+/// iPhone upright) it slides up from the bottom edge. Elsewhere the page is left, the editor right. The primary action of the
+/// toolbar shows or hides the page. On a compact screen (`AppWindowSizeModel`) editing a header or an entry hides it until
+/// editing ends.
 struct AdventureReviewDetailView: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
@@ -69,13 +70,16 @@ struct AdventureReviewDetailView: View {
     let itemId: UUID
 
     @Environment(AppWindowSizeModel.self) private var appSizeModel
+#if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+#endif
     @State private var isEditorOverlayShown = false
 
     var body: some View {
         Group {
-            if usesSidePanel {
+            if let panelEdge {
                 AdventureReviewItemPanel(model: model, root: root)
-                    .modifier(AdventureReviewSidePanelModifier(model: model))
+                    .modifier(AdventureReviewPanelModifier(model: model, edge: panelEdge))
             } else {
                 HStack {
                     if model.isPageShown {
@@ -100,7 +104,7 @@ struct AdventureReviewDetailView: View {
                             Text("Show PDF Page", bundle: .module)
                         }
                     } icon: {
-                        Image(systemName: usesSidePanel ? "rectangle.trailingthird.inset.filled" : "rectangle.leadingthird.inset.filled")
+                        Image(systemName: toolbarIcon)
                     }
                 }
             }
@@ -156,103 +160,159 @@ struct AdventureReviewDetailView: View {
         appSizeModel.mode == .compact
     }
 
-    /// iOS shows the page as the panel at the trailing edge, on every width.
-    private var usesSidePanel: Bool {
+    /// The edge the page slides in from on iOS: the bottom on a compact width with a regular height, the trailing edge
+    /// otherwise (landscape, every regular width). `nil` where the page is beside the editor.
+    private var panelEdge: Edge? {
 #if os(iOS)
-        true
+        isCompact && verticalSizeClass == .regular ? .bottom : .trailing
 #else
-        false
+        nil
 #endif
+    }
+
+    private var toolbarIcon: String {
+        switch panelEdge {
+        case .bottom: "rectangle.bottomthird.inset.filled"
+        case .trailing: "rectangle.trailingthird.inset.filled"
+        default: "rectangle.leadingthird.inset.filled"
+        }
     }
 }
 
 #if os(iOS)
-/// The page of the PDF as a panel at the trailing edge, drawn like the side panels of the game screen: a thin material with
-/// rounded leading corners and a shadow, a grabber on its leading edge that resizes it (a double tap sets the width back), and
-/// a trailing safe-area inset of its width, so the editor beside it scrolls clear of it.
-struct AdventureReviewSidePanelModifier: ViewModifier {
+/// The page of the PDF as a panel at the bottom or the trailing edge (`edge`), drawn like the panels of the game screen: a thin
+/// material with rounded corners on the side of the editor and a shadow, a grabber on that side that resizes it (a double tap
+/// sets the size back), and a safe-area inset of its size, so the editor beside it scrolls clear of it. Both insets are always
+/// on the view, only one has content, so the editor keeps its identity when the device turns.
+struct AdventureReviewPanelModifier: ViewModifier {
     let model: AdventurePdfReviewModel
+    /// `.bottom` or `.trailing`.
+    let edge: Edge
 
-    /// The width of the panel as a part of the width of the screen.
-    @State private var widthFraction = AdventureReviewSidePanelSizes.defaultFraction
-    @State private var containerWidth: CGFloat = 0
+    /// The size of the panel along its axis as a part of the size of the screen, for each edge.
+    @State private var bottomFraction = AdventureReviewPanelSizes.defaultFraction(for: .bottom)
+    @State private var trailingFraction = AdventureReviewPanelSizes.defaultFraction(for: .trailing)
+    @State private var containerSize = CGSize.zero
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .trailing, spacing: 0) {
-                if model.isPageShown {
-                    AdventureReviewSidePanel(
-                        model: model,
-                        width: panelWidth,
-                        onResize: { width in
-                            guard containerWidth > 0 else { return }
-                            widthFraction = AdventureReviewSidePanelSizes.clamped(width / containerWidth)
-                        },
-                        onReset: { widthFraction = AdventureReviewSidePanelSizes.defaultFraction }
-                    )
-                    .transition(.move(edge: .trailing))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if model.isPageShown, edge == .bottom {
+                    panel(at: .bottom)
+                        .transition(.move(edge: .bottom))
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { width in
-                containerWidth = width
+            .safeAreaInset(edge: .trailing, spacing: 0) {
+                if model.isPageShown, edge == .trailing {
+                    panel(at: .trailing)
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { size in
+                containerSize = size
             }
     }
 
-    private var panelWidth: CGFloat {
-        containerWidth * widthFraction
+    private func panel(at edge: Edge) -> some View {
+        let extent = Self.extent(of: containerSize, at: edge)
+        return AdventureReviewPanel(
+            model: model,
+            edge: edge,
+            length: extent * fraction(at: edge),
+            onResize: { length in
+                guard extent > 0 else { return }
+                setFraction(AdventureReviewPanelSizes.clamped(length / extent, at: edge), at: edge)
+            },
+            onReset: { setFraction(AdventureReviewPanelSizes.defaultFraction(for: edge), at: edge) }
+        )
+    }
+
+    /// The size of the screen the panel takes its part of: the height for the bottom edge, the width for the trailing one.
+    private static func extent(of size: CGSize, at edge: Edge) -> CGFloat {
+        edge == .bottom ? size.height : size.width
+    }
+
+    private func fraction(at edge: Edge) -> CGFloat {
+        edge == .bottom ? bottomFraction : trailingFraction
+    }
+
+    private func setFraction(_ fraction: CGFloat, at edge: Edge) {
+        if edge == .bottom {
+            bottomFraction = fraction
+        } else {
+            trailingFraction = fraction
+        }
     }
 }
 
-enum AdventureReviewSidePanelSizes {
-    static let defaultFraction: CGFloat = 0.5
-    static let minimumFraction: CGFloat = 0.25
+enum AdventureReviewPanelSizes {
     static let maximumFraction: CGFloat = 0.75
 
-    static func clamped(_ fraction: CGFloat) -> CGFloat {
-        min(max(fraction, minimumFraction), maximumFraction)
+    static func defaultFraction(for edge: Edge) -> CGFloat {
+        edge == .bottom ? 0.4 : 0.5
+    }
+
+    static func minimumFraction(for edge: Edge) -> CGFloat {
+        edge == .bottom ? 0.15 : 0.25
+    }
+
+    static func clamped(_ fraction: CGFloat, at edge: Edge) -> CGFloat {
+        min(max(fraction, minimumFraction(for: edge)), maximumFraction)
     }
 }
 
-struct AdventureReviewSidePanel: View {
+struct AdventureReviewPanel: View {
     let model: AdventurePdfReviewModel
-    let width: CGFloat
+    /// `.bottom` or `.trailing`.
+    let edge: Edge
+    /// The height of a bottom panel, the width of a trailing one.
+    let length: CGFloat
     let onResize: (CGFloat) -> Void
     let onReset: () -> Void
 
-    /// Rounded on the leading edge only.
-    private static var shape: UnevenRoundedRectangle {
-        .rect(topLeadingRadius: 14, bottomLeadingRadius: 14, bottomTrailingRadius: 0, topTrailingRadius: 0)
+    private var isBottom: Bool { edge == .bottom }
+
+    /// Rounded on the side of the editor only.
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: 14,
+            bottomLeadingRadius: isBottom ? 0 : 14,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: isBottom ? 14 : 0
+        )
     }
 
     var body: some View {
         AdventureReviewSourceView(model: model)
-            // Clear of the grabber on the leading edge.
-            .padding(.leading, AdventureReviewPanelHandle.edgeReservation)
-            .frame(width: width)
-            .clipShape(Self.shape)
+            // Clear of the grabber on the editor side.
+            .padding(isBottom ? .top : .leading, AdventureReviewPanelHandle.edgeReservation)
+            .frame(width: isBottom ? nil : length, height: isBottom ? length : nil)
+            .clipShape(shape)
             // The material goes on under the home indicator and the trailing safe area.
             .background {
-                Self.shape
+                shape
                     .fill(.ultraThinMaterial)
-                    .ignoresSafeArea(edges: [.bottom, .trailing])
+                    .ignoresSafeArea(edges: isBottom ? [.bottom] : [.bottom, .trailing])
                     .shadow(radius: 8)
             }
-            .overlay(alignment: .leading) {
-                AdventureReviewPanelHandle(width: width, onChange: onResize, onReset: onReset)
+            .overlay(alignment: isBottom ? .top : .leading) {
+                AdventureReviewPanelHandle(edge: edge, length: length, onChange: onResize, onReset: onReset)
             }
     }
 }
 
-/// The grabber of the panel: a short, slim capsule just inside its leading edge, in the quiet tint of the grabbers of the game
-/// screen, firmer while it is dragged. Dragging it toward the leading edge makes the panel wider.
+/// The grabber of the panel: a short, slim capsule just inside the edge toward the editor, in the quiet tint of the grabbers of
+/// the game screen, firmer while it is dragged. Dragging it toward the editor makes the panel larger.
 struct AdventureReviewPanelHandle: View {
-    let width: CGFloat
+    /// `.bottom` or `.trailing`.
+    let edge: Edge
+    let length: CGFloat
     let onChange: (CGFloat) -> Void
     let onReset: () -> Void
 
-    @State private var startWidth: CGFloat?
+    @State private var startLength: CGFloat?
 
     /// How far one step of the accessibility adjustment moves.
     private static let accessibilityStep: CGFloat = 40
@@ -266,13 +326,19 @@ struct AdventureReviewPanelHandle: View {
 
     @Environment(\.layoutDirection) private var layoutDirection
 
+    private var isBottom: Bool { edge == .bottom }
+
     var body: some View {
         Capsule()
             // A fixed color, so the grabber matches the ones of the game screen wherever it sits.
-            .fill(Color.primary.opacity(startWidth == nil ? 0.25 : 0.45))
-            .frame(width: Self.gripThickness, height: Self.gripLength)
-            .padding(.leading, Self.gripInset)
-            .frame(width: Self.touchThickness, height: Self.touchLength, alignment: .leading)
+            .fill(Color.primary.opacity(startLength == nil ? 0.25 : 0.45))
+            .frame(width: isBottom ? Self.gripLength : Self.gripThickness, height: isBottom ? Self.gripThickness : Self.gripLength)
+            .padding(isBottom ? .top : .leading, Self.gripInset)
+            .frame(
+                width: isBottom ? Self.touchLength : Self.touchThickness,
+                height: isBottom ? Self.touchThickness : Self.touchLength,
+                alignment: isBottom ? .top : .leading
+            )
             .contentShape(.rect)
             .gesture(drag)
             .onTapGesture(count: 2, perform: onReset)
@@ -280,8 +346,8 @@ struct AdventureReviewPanelHandle: View {
             .accessibilityLabel(Text("Resize Panel", bundle: .module))
             .accessibilityAdjustableAction { adjustment in
                 switch adjustment {
-                case .increment: onChange(width + Self.accessibilityStep)
-                case .decrement: onChange(width - Self.accessibilityStep)
+                case .increment: onChange(length + Self.accessibilityStep)
+                case .decrement: onChange(length - Self.accessibilityStep)
                 @unknown default: break
                 }
             }
@@ -291,20 +357,29 @@ struct AdventureReviewPanelHandle: View {
         // The global space: the handle moves with the panel it resizes, so its own space would feed back.
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { gesture in
-                let start = startWidth ?? width
-                startWidth = start
-                // Dragging toward the leading edge (left, or right when the layout is right to left) makes the panel wider.
-                let travel = layoutDirection == .rightToLeft ? gesture.translation.width : -gesture.translation.width
-                onChange(start + travel)
+                let start = startLength ?? length
+                startLength = start
+                onChange(start + travel(of: gesture))
             }
             .onEnded { _ in
-                startWidth = nil
+                startLength = nil
             }
+    }
+
+    /// How far the drag moved toward the editor: up for the bottom edge, toward the leading edge (left, or right when the
+    /// layout is right to left) for the trailing one.
+    private func travel(of gesture: DragGesture.Value) -> CGFloat {
+        if isBottom {
+            -gesture.translation.height
+        } else {
+            layoutDirection == .rightToLeft ? gesture.translation.width : -gesture.translation.width
+        }
     }
 }
 #else
-struct AdventureReviewSidePanelModifier: ViewModifier {
+struct AdventureReviewPanelModifier: ViewModifier {
     let model: AdventurePdfReviewModel
+    let edge: Edge
 
     func body(content: Content) -> some View {
         content
