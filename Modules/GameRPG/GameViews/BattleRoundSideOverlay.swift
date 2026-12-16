@@ -81,8 +81,8 @@ private struct BattleRoundSidePanel: View {
             // Like the Game View and the Other View: clear of the leading handle (the bottom panel's
             // is on its top edge) and of the strip along the top edge, which is also where the
             // divider of the lower panel sits.
-            .padding(.leading, slot.reservesLeadingHandleStrip ? GameSidebarResizeHandle.edgeReservation : 0)
-            .padding(.top, GameSidebarResizeHandle.edgeReservation)
+            .padding(.leading, slot.reservesLeadingHandleStrip ? PanelResizeHandle.edgeReservation : 0)
+            .padding(.top, PanelResizeHandle.edgeReservation)
 #endif
             .frame(
                 maxWidth: slot.isBottomPlacement ? .infinity : gameScreenModel.panelWidth(.battle),

@@ -11,7 +11,9 @@ import AppKit
 /// `value` is the size being changed, in points. The drag reports the size it came to, and
 /// `direction` says which way along the axis makes it larger (-1 for a handle on the leading or
 /// top edge of a panel, +1 for the divider that grows the panel above it).
-struct GameSidebarResizeHandle: View {
+///
+/// Shared by the game's sidebar panels and the detail view's inspector panel.
+public struct PanelResizeHandle: View {
     /// The axis the handle moves along: `.horizontal` changes a width, `.vertical` a height.
     let axis: Axis
     let value: CGFloat
@@ -19,12 +21,26 @@ struct GameSidebarResizeHandle: View {
     let onChange: (CGFloat) -> Void
     let onReset: () -> Void
 
+    public init(
+        axis: Axis,
+        value: CGFloat,
+        direction: CGFloat,
+        onChange: @escaping (CGFloat) -> Void,
+        onReset: @escaping () -> Void
+    ) {
+        self.axis = axis
+        self.value = value
+        self.direction = direction
+        self.onChange = onChange
+        self.onReset = onReset
+    }
+
     @State private var startValue: CGFloat?
 
     /// How far one step of the accessibility adjustment moves.
     private static let accessibilityStep: CGFloat = 40
 
-    var body: some View {
+    public var body: some View {
         // The grabber of a sheet in Apple Maps: a short, slim capsule lying just inside the panel's
         // edge, in a quiet tint that firms up while it is dragged.
         Capsule()
@@ -84,21 +100,21 @@ struct GameSidebarResizeHandle: View {
     /// The gap between the panel's edge and the grabber.
     private static let gripInset: CGFloat = 6
     /// The strip along a panel's edge a content-free grabber needs: the inset, the grabber and a gap.
-    static let edgeReservation: CGFloat = 16
+    public static let edgeReservation: CGFloat = 16
     /// The handle's extent across its axis, from the panel's edge. A divider lying on a panel's
     /// edge is placed half of this beyond it, so the handle sits inside that panel.
-    static let touchThickness: CGFloat = 24
+    public static let touchThickness: CGFloat = 24
     private static let touchLength: CGFloat = 64
 }
 
 #Preview("Horizontal") {
-    GameSidebarResizeHandle(axis: .horizontal, value: 300, direction: -1, onChange: { _ in }, onReset: {})
+    PanelResizeHandle(axis: .horizontal, value: 300, direction: -1, onChange: { _ in }, onReset: {})
         .padding()
         .background(.thinMaterial)
 }
 
 #Preview("Vertical") {
-    GameSidebarResizeHandle(axis: .vertical, value: 300, direction: -1, onChange: { _ in }, onReset: {})
+    PanelResizeHandle(axis: .vertical, value: 300, direction: -1, onChange: { _ in }, onReset: {})
         .padding()
         .background(.thinMaterial)
 }

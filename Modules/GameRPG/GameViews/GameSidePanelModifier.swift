@@ -194,7 +194,7 @@ private struct GameSidePanelResizeHandleModifier: ViewModifier {
             content
         } else if slot == .bottomPanel {
             content.overlay(alignment: .top) {
-                GameSidebarResizeHandle(
+                PanelResizeHandle(
                     axis: .vertical,
                     value: gameScreenModel.bottomPanelHeight,
                     direction: -1,
@@ -204,7 +204,7 @@ private struct GameSidePanelResizeHandleModifier: ViewModifier {
             }
         } else {
             content.overlay(alignment: .leading) {
-                GameSidebarResizeHandle(
+                PanelResizeHandle(
                     axis: .horizontal,
                     value: gameScreenModel.panelWidth(panel),
                     direction: -1,
@@ -245,10 +245,10 @@ private struct GameSidePanelModifier<Value: Equatable>: ViewModifier {
             .padding(
                 .top,
                 isBottomPanel || panel != .battle || (slot == .bottom && gameScreenModel.isSplitSidebarVisible)
-                    ? GameSidebarResizeHandle.edgeReservation
+                    ? PanelResizeHandle.edgeReservation
                     : 0
             )
-            .padding(.leading, slot.reservesLeadingHandleStrip ? GameSidebarResizeHandle.edgeReservation : 0)
+            .padding(.leading, slot.reservesLeadingHandleStrip ? PanelResizeHandle.edgeReservation : 0)
 #endif
             .frame(
                 maxWidth: isBottomPanel ? .infinity : width,

@@ -194,7 +194,7 @@ private struct SplitNavigationStackPageView: View {
     var body: some View {
         let controller = appModel.itemRootController(for: tab.module)
         @Bindable var model = controller?.navigationModel ?? fallbackNavigationModel
-        let canShow = appNavigationModel.canShowInspector(appSizeModel: appWindowSizeModel)
+        let canShow = appNavigationModel.canShowSystemInspector(appSizeModel: appWindowSizeModel)
         let inspectorBinding = Binding(
             get: { canShow && model.showInspector },
             set: { if canShow { model.showInspector = $0 } }

@@ -103,7 +103,7 @@ private struct GameSidebarBottomColumns<Primary: View, Secondary: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 #if !os(tvOS)
             .overlay(alignment: .top) {
-                GameSidebarResizeHandle(
+                PanelResizeHandle(
                     axis: .vertical,
                     value: panelHeight,
                     direction: -1,
@@ -118,7 +118,7 @@ private struct GameSidebarBottomColumns<Primary: View, Secondary: View>: View {
             .overlay {
                 if isDividerShown {
                     // Inside the trailing column along its leading edge, centered on the card.
-                    GameSidebarResizeHandle(
+                    PanelResizeHandle(
                         axis: .horizontal,
                         value: leadingWidth,
                         direction: 1,
@@ -129,7 +129,7 @@ private struct GameSidebarBottomColumns<Primary: View, Secondary: View>: View {
                         onReset: gameScreenModel.resetBottomColumnsLeadingFraction
                     )
                     .position(
-                        x: leadingWidth + GameSidebarResizeHandle.touchThickness / 2,
+                        x: leadingWidth + PanelResizeHandle.touchThickness / 2,
                         y: proxy.size.height / 2
                     )
                 }
@@ -213,7 +213,7 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
             .overlay {
                 if isCardShown, columnWidth > 0 {
                     // Centered on the card, which ends above the quick dice overlay.
-                    GameSidebarResizeHandle(
+                    PanelResizeHandle(
                         axis: .horizontal,
                         value: columnWidth,
                         direction: -1,
@@ -221,12 +221,12 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
                         onReset: { gameScreenModel.resetPanelWidth(of: .game) }
                     )
                     .position(
-                        x: proxy.size.width - columnWidth + GameSidebarResizeHandle.touchThickness / 2,
+                        x: proxy.size.width - columnWidth + PanelResizeHandle.touchThickness / 2,
                         y: (proxy.size.height - reservation) / 2
                     )
                 }
                 if isDividerShown, columnWidth > 0 {
-                    GameSidebarResizeHandle(
+                    PanelResizeHandle(
                         axis: .vertical,
                         value: topHeight,
                         direction: 1,
@@ -239,7 +239,7 @@ private struct GameSidebarHorizontalSplit<Primary: View, Secondary: View>: View 
                     // Inside the lower panel along its top edge, like the grabber of a sheet.
                     .position(
                         x: proxy.size.width - columnWidth / 2,
-                        y: topHeight + GameSidebarResizeHandle.touchThickness / 2
+                        y: topHeight + PanelResizeHandle.touchThickness / 2
                     )
                 }
             }

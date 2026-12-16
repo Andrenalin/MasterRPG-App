@@ -25,7 +25,7 @@ struct TabbedSplitNavigation: View {
         @Bindable var appModel = appModel
         let controller = appModel.itemRootController(for: selectedModule)
         @Bindable var model = controller?.navigationModel ?? fallbackNavigationModel
-        let canShow = appNavigationModel.canShowInspector(appSizeModel: appWindowSizeModel)
+        let canShow = appNavigationModel.canShowSystemInspector(appSizeModel: appWindowSizeModel)
         let inspectorBinding = Binding(
             get: { canShow && model.showInspector },
             set: { if canShow { model.showInspector = $0 } }
