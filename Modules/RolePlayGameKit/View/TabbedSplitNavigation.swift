@@ -47,6 +47,8 @@ struct TabbedSplitNavigation: View {
                 .frame(maxWidth: .infinity)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 450)
         }
+        // Beside the split view: the inspector's own navigation stack must not be in a column.
+        .detailInspectorPanel(root: controller)
         .inspectorAll(isPresented: inspectorBinding) {
             if canShow && model.showInspector {
                 AppInspectorView(module: selectedModule)

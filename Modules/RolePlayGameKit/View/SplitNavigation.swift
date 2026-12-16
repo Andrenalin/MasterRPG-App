@@ -204,6 +204,8 @@ private struct SplitNavigationStackPageView: View {
             tab
         }
         .environment(compactSizeModel)
+        // Beside the stack, not in it, and outside the compact size model: the panel sees the real window.
+        .detailInspectorPanel(root: controller)
         .inspectorAll(isPresented: inspectorBinding) {
             if canShow && model.showInspector {
                 AppInspectorView(module: tab.module)

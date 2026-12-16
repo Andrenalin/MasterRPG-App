@@ -49,6 +49,8 @@ struct SplitWithDetailView: View {
             SplitDetailView(module: tab.module)
                 .environment(controller)
         }
+        // Beside the split view: the inspector's own navigation stack must not be in a column.
+        .detailInspectorPanel(root: controller)
         .inspectorAll(isPresented: inspectorBinding) {
             if canShow && model.showInspector {
                 AppInspectorView(module: tab.module)

@@ -22,6 +22,8 @@ struct SplitTabContentView: View {
                 SplitDetailView(module: tab.module)
                     .environment(appModel.itemRootController(for: tab.module))
             }
+            // Beside the split view: the inspector's own navigation stack must not be in a column.
+            .detailInspectorPanel(root: appModel.itemRootController(for: tab.module))
         } else {
             SplitTabPresentedContentView(tab: tab, appModel: appModel)
         }

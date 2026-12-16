@@ -127,8 +127,15 @@ public struct LinkItemListView: View {
                             .navigationTitle(Text(verbatim: root.configurable.module.title))
                     }
                     .applyIf(type == .inspector) { content in
+                        // The bar is not hidden: hiding it is a preference that reaches the
+                        // navigation bar of the detail beside the panel and takes its toolbar,
+                        // with the button that closes the panel. It carries a close button instead.
                         content
-                            .navigationVisibility(false)
+                            .toolbar {
+                                ToolbarItem(placement: .primaryAction) {
+                                    LinkItemListInspectorCloseButtonView(root: root)
+                                }
+                            }
                     }
             }
             .onChange(of: detailsRequest) {
@@ -226,6 +233,23 @@ private struct LinkItemListViewContentView: View {
         .scrollPosition(id: $scrollPosition, anchor: .top)
         .onChange(of: scrollPosition) { _, newValue in
             listModel.scrollId = newValue
+        }
+    }
+}
+
+/// Hides the module's inspector panel, like the toolbar button of the detail that shows it.
+private struct LinkItemListInspectorCloseButtonView: View {
+    let root: any ItemRootControllable
+
+    var body: some View {
+        Button {
+            withAnimation { root.navigationModel.showInspector = false }
+        } label: {
+            Label {
+                Text("Hide Inspector", bundle: .module)
+            } icon: {
+                Image(systemName: "xmark")
+            }
         }
     }
 }
