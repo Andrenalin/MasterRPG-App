@@ -126,6 +126,37 @@ struct CodeAudit30CharacterTests {
         #expect(sheet.selectedEntryId == order.first)
     }
 
+    @Test("Closing the editor of an entry added to a group rebuilds the sheet with the entry (§5.36)")
+    func closingGroupEntryEditorRebuildsSheet() throws {
+        let fixture = fixture()
+        let root = fixture.root
+        let sheet = SheetRootModel(
+            rootManager: try #require(root.rootManager),
+            linkControllable: root.rootController.linkControllable,
+            sheetControllable: root.rootController.sheetControllable,
+            itemId: fixture.characterId,
+            isEditor: false
+        )
+        // The group row belongs to the Character; its first child is the group's own item with the group's entries.
+        let groupRow = try #require(sheet.sheetModel.entries.first)
+        let groupSheet = try #require(groupRow.entries.first)
+        let groupItemId = groupSheet.source.itemId
+        try #require(groupItemId != fixture.characterId, "the group is its own item")
+        let countBefore = groupSheet.entries.count
+
+        // What the entry editor does: the entry is added to the group's item, the editor opens on it and closes on Save.
+        let group = try #require(root.itemController.itemSync(for: groupItemId))
+        let newEntryId = UUID()
+        group.entries.append(ValueEntryModel(id: newEntryId, name: "Dexterity", type: .number, value: "12"))
+        root.itemController.replace(model: group, isInsert: false)
+        sheet.editorModel.itemId = groupItemId
+        sheet.editorModel.entryId = newEntryId
+        sheet.update(sheetModel: sheet.sheetModel, previousEntryId: newEntryId, currentEntryId: nil)
+
+        #expect(groupSheet.entries.count == countBefore + 1)
+        #expect(SheetRootModel.entry(withEntryId: newEntryId, in: sheet.sheetModel) != nil)
+    }
+
     @Test("Removing a battle clone also removes the game dice made for it (§5.44)")
     func battleCloneTakesItsGameDice() {
         let root = CharacterRootModel.previewFixture(models: [])
