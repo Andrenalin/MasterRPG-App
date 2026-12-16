@@ -11,7 +11,7 @@ import UIKit
 @MainActor
 @Suite("Panel resize pointer")
 struct PanelResizePointerTests {
-    private func hostedWindow(axis: Axis) -> (window: UIWindow, handleCenter: CGPoint) {
+    private func hostedView(axis: Axis) throws -> (view: UIWindow, handleCenter: CGPoint) {
         let size = CGSize(width: 600, height: 400)
         let handle = PanelResizeHandle(axis: axis, value: 300, direction: -1, onChange: { _ in }, onReset: {})
         let content = ZStack(alignment: axis == .horizontal ? .leading : .top) {
@@ -20,7 +20,11 @@ struct PanelResizePointerTests {
         }
         .frame(width: size.width, height: size.height)
         .ignoresSafeArea()
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        // A logic test has no window scene, and every UIWindow initializer without one is deprecated on OS 26.
+        // The hit test only needs a window the hosting view is in, so it is created through NSObject's initializer.
+        let windowType: NSObject.Type = UIWindow.self
+        let window = try #require(windowType.init() as? UIWindow)
+        window.frame = CGRect(origin: .zero, size: size)
         let controller = UIHostingController(rootView: content)
         window.rootViewController = controller
         window.makeKeyAndVisible()
@@ -32,9 +36,9 @@ struct PanelResizePointerTests {
     }
 
     /// The pointer styles UIKit would ask for, nearest view first.
-    private func pointerStyles(at point: CGPoint, in window: UIWindow) -> [UIPointerStyle] {
+    private func pointerStyles(at point: CGPoint, in root: UIView) -> [UIPointerStyle] {
         var styles: [UIPointerStyle] = []
-        var view = window.hitTest(point, with: nil)
+        var view = root.hitTest(point, with: nil)
         while let current = view {
             for case let interaction as UIPointerInteraction in current.interactions {
                 let region = UIPointerRegion(rect: current.bounds)
@@ -49,15 +53,15 @@ struct PanelResizePointerTests {
 
     @Test("A column handle shows a beam with arrows to the left and right", arguments: [Axis.horizontal, .vertical])
     func handleShowsResizePointer(axis: Axis) throws {
-        let (window, center) = hostedWindow(axis: axis)
-        let style = try #require(pointerStyles(at: center, in: window).first)
+        let (view, center) = try hostedView(axis: axis)
+        let style = try #require(pointerStyles(at: center, in: view).first)
         #expect(style.accessories.count == 2)
     }
 
     @Test("Away from the handle the pointer is left alone")
-    func noPointerAwayFromHandle() {
-        let (window, _) = hostedWindow(axis: .horizontal)
-        #expect(pointerStyles(at: CGPoint(x: 400, y: 200), in: window).isEmpty)
+    func noPointerAwayFromHandle() throws {
+        let (view, _) = try hostedView(axis: .horizontal)
+        #expect(pointerStyles(at: CGPoint(x: 400, y: 200), in: view).isEmpty)
     }
 }
 #endif
