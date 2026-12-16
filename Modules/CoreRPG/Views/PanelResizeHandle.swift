@@ -55,13 +55,24 @@ public struct PanelResizeHandle: View {
                 alignment: axis == .horizontal ? .leading : .top
             )
             .contentShape(.rect)
+#if os(iOS)
+            // SwiftUI has no pointer style on iOS: the arrows of the system split view divider come from UIKit, and that
+            // surface carries the drag and the double tap as well, since it is the view that is hit.
+            .overlay(
+                PanelResizeSurface(
+                    axis: axis,
+                    onBegin: { startValue = value },
+                    onChange: { translation in onChange((startValue ?? value) + direction * translation) },
+                    onEnd: { startValue = nil },
+                    onReset: onReset
+                )
+            )
+#else
             .gesture(drag)
             .onTapGesture(count: 2, perform: onReset)
+#endif
 #if os(macOS)
             .pointerStyle(axis == .horizontal ? .columnResize : .rowResize)
-#elseif os(iOS)
-            // SwiftUI has no pointer style on iOS: the arrows of the system split view divider come from UIKit.
-            .background(PanelResizePointer(axis: axis))
 #endif
             .accessibilityElement()
             .accessibilityLabel(Text("Resize Panel", bundle: .module))
