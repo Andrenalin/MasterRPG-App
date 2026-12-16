@@ -1664,17 +1664,6 @@
         }
       }
     },
-    "Resize Panel" : {
-      "comment" : "Accessibility label of the handle that resizes the PDF page panel in the review of an imported Adventure.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereich skalieren"
-          }
-        }
-      }
-    },
     "Saving the adventure" : {
       "localizations" : {
         "de" : {

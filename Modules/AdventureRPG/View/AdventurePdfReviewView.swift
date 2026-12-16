@@ -303,7 +303,7 @@ struct AdventureReviewPanel: View {
     var body: some View {
         AdventureReviewSourceView(model: model)
             // Clear of the grabber on the editor side.
-            .padding(isBottom ? .top : .leading, AdventureReviewPanelHandle.edgeReservation)
+            .padding(isBottom ? .top : .leading, PanelResizeHandle.edgeReservation)
             .frame(width: isBottom ? nil : length, height: isBottom ? length : nil)
             .clipShape(shape)
             // The material goes on under the home indicator and the trailing safe area.
@@ -328,68 +328,19 @@ struct AdventureReviewPanelHandle: View {
     let onChange: (CGFloat) -> Void
     let onReset: () -> Void
 
-    @State private var startLength: CGFloat?
-
-    /// How far one step of the accessibility adjustment moves.
-    private static let accessibilityStep: CGFloat = 40
-    private static let gripThickness: CGFloat = 5
-    private static let gripLength: CGFloat = 36
-    private static let gripInset: CGFloat = 6
-    /// The strip along the edge that the grabber needs: the inset, the grabber and a gap.
-    static let edgeReservation: CGFloat = 16
-    private static let touchThickness: CGFloat = 24
-    private static let touchLength: CGFloat = 64
-
     @Environment(\.layoutDirection) private var layoutDirection
 
-    private var isBottom: Bool { edge == .bottom }
-
     var body: some View {
-        Capsule()
-            // A fixed color, so the grabber matches the ones of the game screen wherever it sits.
-            .fill(Color.primary.opacity(startLength == nil ? 0.25 : 0.45))
-            .frame(width: isBottom ? Self.gripLength : Self.gripThickness, height: isBottom ? Self.gripThickness : Self.gripLength)
-            .padding(isBottom ? .top : .leading, Self.gripInset)
-            .frame(
-                width: isBottom ? Self.touchLength : Self.touchThickness,
-                height: isBottom ? Self.touchThickness : Self.touchLength,
-                alignment: isBottom ? .top : .leading
-            )
-            .contentShape(.rect)
-            .gesture(drag)
-            .onTapGesture(count: 2, perform: onReset)
-            .accessibilityElement()
-            .accessibilityLabel(Text("Resize Panel", bundle: .module))
-            .accessibilityAdjustableAction { adjustment in
-                switch adjustment {
-                case .increment: onChange(length + Self.accessibilityStep)
-                case .decrement: onChange(length - Self.accessibilityStep)
-                @unknown default: break
-                }
-            }
-    }
-
-    private var drag: some Gesture {
-        // The global space: the handle moves with the panel it resizes, so its own space would feed back.
-        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-            .onChanged { gesture in
-                let start = startLength ?? length
-                startLength = start
-                onChange(start + travel(of: gesture))
-            }
-            .onEnded { _ in
-                startLength = nil
-            }
-    }
-
-    /// How far the drag moved toward the editor: up for the bottom edge, toward the leading edge (left, or right when the
-    /// layout is right to left) for the trailing one.
-    private func travel(of gesture: DragGesture.Value) -> CGFloat {
-        if isBottom {
-            -gesture.translation.height
-        } else {
-            layoutDirection == .rightToLeft ? gesture.translation.width : -gesture.translation.width
-        }
+        // The handle of the game screen's panels, so the grabber, its pointer and its accessibility are the same. Dragging toward
+        // the editor makes the panel larger: up for the bottom edge, toward the leading edge (left, or right when the layout is
+        // right to left) for the trailing one.
+        PanelResizeHandle(
+            axis: edge == .bottom ? .vertical : .horizontal,
+            value: length,
+            direction: edge == .trailing && layoutDirection == .rightToLeft ? 1 : -1,
+            onChange: onChange,
+            onReset: onReset
+        )
     }
 }
 #else
