@@ -58,11 +58,10 @@ extension AdventureReviewItem.Kind {
 }
 
 /// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and the editor of the
-/// item's module. On iOS the editor fills the screen and the page is a panel that slides in from the trailing edge, like the
-/// side panels of the game screen (in landscape, and on every regular width); on a compact width with a regular height (an
-/// iPhone upright) it slides up from the bottom edge. Elsewhere the page is left, the editor right. The primary action of the
-/// toolbar shows or hides the page. On a compact screen (`AppWindowSizeModel`) editing a header or an entry hides it until
-/// editing ends.
+/// item's module. On iOS the editor fills the screen and the page is a panel at the bottom or the trailing edge, like the
+/// panels of the game screen (`AdventureReviewPanelLayout.edge`). Elsewhere the page is left, the editor right. The primary
+/// action of the toolbar shows or hides the page. On a compact width (`AppWindowSizeModel`) editing a header or an entry hides
+/// it until editing ends.
 struct AdventureReviewDetailView: View {
     let model: AdventurePdfReviewModel
     let root: AdventureRootModel
@@ -74,6 +73,7 @@ struct AdventureReviewDetailView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 #endif
     @State private var isEditorOverlayShown = false
+    @State private var viewSize = CGSize.zero
 
     var body: some View {
         Group {
@@ -88,6 +88,12 @@ struct AdventureReviewDetailView: View {
                     AdventureReviewItemPanel(model: model, root: root)
                 }
             }
+        }
+        // The size the page is placed by, measured outside the panel so the panel does not change it.
+        .onGeometryChange(for: CGSize.self) { proxy in
+            proxy.size
+        } action: { size in
+            viewSize = size
         }
         .animation(.default, value: model.isPageShown)
         .navigationTitle(Text(verbatim: model.shownName))
@@ -160,11 +166,10 @@ struct AdventureReviewDetailView: View {
         appSizeModel.mode == .compact
     }
 
-    /// The edge the page slides in from on iOS: the bottom on a compact width with a regular height, the trailing edge
-    /// otherwise (landscape, every regular width). `nil` where the page is beside the editor.
+    /// The edge the page slides in from on iOS; `nil` where the page is beside the editor.
     private var panelEdge: Edge? {
 #if os(iOS)
-        isCompact && verticalSizeClass == .regular ? .bottom : .trailing
+        AdventureReviewPanelLayout.edge(isCompactWidth: isCompact, isCompactHeight: verticalSizeClass == .compact, size: viewSize)
 #else
         nil
 #endif
@@ -176,6 +181,17 @@ struct AdventureReviewDetailView: View {
         case .trailing: "rectangle.trailingthird.inset.filled"
         default: "rectangle.leadingthird.inset.filled"
         }
+    }
+}
+
+/// Where the page of the PDF is placed on iOS.
+enum AdventureReviewPanelLayout {
+    /// A compact width: the bottom. A regular width with a compact height (a big iPhone turned): the trailing edge. A regular
+    /// width and height (an iPad): the bottom while the screen is narrower than high, else the trailing edge.
+    static func edge(isCompactWidth: Bool, isCompactHeight: Bool, size: CGSize) -> Edge {
+        if isCompactWidth { return .bottom }
+        if isCompactHeight { return .trailing }
+        return size.width < size.height ? .bottom : .trailing
     }
 }
 
