@@ -19,9 +19,10 @@ struct DetailInspectorViewModifier: ViewModifier {
         let canShow = appNavigationModel.canShowInspector(appSizeModel: appWindowSizeModel)
         content
 #if !os(tvOS)
-            // The slide-in panel of the game, in the detail view: it lies over the trailing edge.
-            // The first version has no other edge.
-            .overlay(alignment: .trailing) {
+            // The slide-in panel of the game, in the detail view: it sits on the trailing edge and
+            // the content gives it room instead of lying under it. The first version has no other
+            // edge.
+            .safeAreaInset(edge: .trailing, spacing: 0) {
                 if canShow {
                     DetailInspectorPanelView(root: root.rootController, containerWidth: containerWidth)
                 }
@@ -108,7 +109,6 @@ private struct DetailInspectorPanelView: View {
                             onReset: { model.inspectorWidth = nil }
                         )
                     }
-                    .shadow(radius: 8)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
