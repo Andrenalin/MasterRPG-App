@@ -8,7 +8,13 @@ final class GameScreenModel {
     static let mapOverlaySpacing: CGFloat = 8
 
     /// The symbol of the Other View's buttons and menu item. Not the Settings module's gear.
-    static let otherViewSystemImage = "interface.window.stack"
+    /// `interface.window.stack` is new in OS 27 and renders empty on OS 26, so that falls back to an older symbol.
+    static var otherViewSystemImage: String {
+        if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+            return "interface.window.stack"
+        }
+        return "macwindow.on.rectangle"
+    }
     static let chromeHorizontalPadding: CGFloat = 4
     /// Space below the quick dice overlay and its toggle button.
     static let quickDiceBottomInset: CGFloat = {
