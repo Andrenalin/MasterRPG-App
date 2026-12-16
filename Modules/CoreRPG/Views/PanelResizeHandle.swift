@@ -2,9 +2,6 @@
 
 #if !os(tvOS)
 import SwiftUI
-#if os(macOS)
-import AppKit
-#endif
 
 /// The grip a sidebar panel is resized with: drag it along `axis`, double tap it for the preset.
 ///
@@ -61,14 +58,10 @@ public struct PanelResizeHandle: View {
             .gesture(drag)
             .onTapGesture(count: 2, perform: onReset)
 #if os(macOS)
-            .onContinuousHover { phase in
-                switch phase {
-                case .active:
-                    (axis == .horizontal ? NSCursor.resizeLeftRight : NSCursor.resizeUpDown).set()
-                case .ended:
-                    NSCursor.arrow.set()
-                }
-            }
+            .pointerStyle(axis == .horizontal ? .columnResize : .rowResize)
+#elseif os(iOS)
+            // SwiftUI has no pointer style on iOS: the arrows of the system split view divider come from UIKit.
+            .background(PanelResizePointer(axis: axis))
 #endif
             .accessibilityElement()
             .accessibilityLabel(Text("Resize Panel", bundle: .module))
