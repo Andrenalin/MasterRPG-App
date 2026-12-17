@@ -149,7 +149,7 @@ enum MapWallExtractor {
 
     /// The polygons filled in the wall color, on a picture of the analysed size, transparent
     /// elsewhere: what saving them puts on the map.
-    private static func overlayImage(for polygons: [[CGPoint]], canvasSize: CGSize, width: Int, height: Int) -> CGImage? {
+    static func overlayImage(for polygons: [[CGPoint]], canvasSize: CGSize, width: Int, height: Int) -> CGImage? {
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
             guard let context = CGContext(

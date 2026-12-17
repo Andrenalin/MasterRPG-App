@@ -351,6 +351,33 @@ struct EditToolBarViewModifierPickWallsButtonView: View {
     }
 }
 
+#if DEBUG && !os(tvOS)
+/// A test of the AI wall finder: the map picture goes to the Private Cloud Compute model, which
+/// traces the walls. They are shown like the walls of the wall detection. Debug builds only,
+/// because it sends the picture off the device.
+struct EditToolBarViewModifierFindWallsWithAIButtonView: View {
+    let mapEditController: MapEditController
+    let editorModel: MapEditorSession
+
+    var body: some View {
+        if MapEditController.canFindWallsWithAI {
+            Button {
+                mapEditController.startAIWallDetection(editorModel: editorModel)
+            } label: {
+                Label {
+                    Text("Find Walls with AI", bundle: .module)
+                } icon: {
+                    Image(systemName: "sparkle.magnifyingglass")
+                }
+            }
+            .labelStyle(.iconOnly)
+            .disabled(!editorModel.canDetectWalls)
+            .help(Text("Ask the AI to trace the walls of the map. The picture is sent to Private Cloud Compute.", bundle: .module))
+        }
+    }
+}
+#endif
+
 struct EditToolBarViewModifierHideScaleButtonView: View {
     let hideCloseButton: Bool
     @Binding var hideScales: Bool

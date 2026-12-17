@@ -687,6 +687,16 @@
         }
       }
     },
+    "Ask the AI to trace the walls of the map. The picture is sent to Private Cloud Compute." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI die Wände der Karte nachzeichnen lassen. Das Bild wird an Private Cloud Compute gesendet."
+          }
+        }
+      }
+    },
     "Battle map" : {
       "comment" : "Another name users say for this kind of item, so Siri finds it.",
       "localizations" : {
@@ -1629,6 +1639,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wände auf der Karte finden und markieren"
+          }
+        }
+      }
+    },
+    "Find Walls with AI" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände mit KI finden"
           }
         }
       }

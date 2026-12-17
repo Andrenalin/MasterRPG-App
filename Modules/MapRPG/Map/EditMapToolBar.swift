@@ -362,6 +362,13 @@ struct EditToolBarViewModifier: ViewModifier {
                             mapEditController: mapEditController,
                             editorModel: editorModel
                         )
+
+#if DEBUG && !os(tvOS)
+                        EditToolBarViewModifierFindWallsWithAIButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
+#endif
                     }
 
                     EditToolBarViewModifierToggleDisplayModeButtonView(

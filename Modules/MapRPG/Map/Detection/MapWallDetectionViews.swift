@@ -99,6 +99,11 @@ struct MapWallDetectionBar: View {
                         Text("Wall pieces: \(detection.detection.polygons.count)", bundle: .module)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        if let note = detection.note {
+                            Text(note)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         if savedCount > 0 {
                             Text("Saved walls: \(savedCount)", bundle: .module)
                                 .font(.subheadline)
@@ -108,7 +113,11 @@ struct MapWallDetectionBar: View {
                     .accessibilityElement(children: .combine)
                 case .failed:
                     VStack(alignment: .leading) {
-                        Text("No walls found on this map.", bundle: .module)
+                        if let message = detection.failureMessage {
+                            Text(message)
+                        } else {
+                            Text("No walls found on this map.", bundle: .module)
+                        }
                         if savedCount > 0 {
                             Text("Saved walls: \(savedCount)", bundle: .module)
                                 .font(.subheadline)

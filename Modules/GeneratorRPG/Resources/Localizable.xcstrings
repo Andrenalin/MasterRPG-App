@@ -2080,6 +2080,16 @@
         }
       }
     },
+    "Private Cloud Compute is not available on this device right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute ist auf diesem Gerät gerade nicht verfügbar."
+          }
+        }
+      }
+    },
     "Provider failure: %@" : {
       "localizations" : {
         "de" : {
@@ -2600,6 +2610,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Apple Intelligence ไม่รองรับภาษาของการผจญภัย"
+          }
+        }
+      }
+    },
+    "The AI could not find the walls: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI konnte die Wände nicht finden: %@"
           }
         }
       }
