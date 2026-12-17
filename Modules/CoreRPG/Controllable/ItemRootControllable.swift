@@ -70,6 +70,22 @@ public extension ItemRootControllable {
     }
 }
 
+public extension ItemRootControllable {
+    /// Drops the references through which a root and its `RootManager` hold each other, so a root
+    /// that is thrown away can be released. In the app the roots live as long as the app and this
+    /// is never called. A test or preview that builds a root with `RootManager.preview(fake:)`
+    /// leaks the root, everything it loaded and every bookmark store it fetched otherwise: the
+    /// manager holds the root, and the root's controller, editor link model, sheet model and link
+    /// register hold the manager.
+    @MainActor func releaseRootManager() {
+        rootController.rootManager = nil
+        inspectorEditorLinkModel?.rootManager = nil
+        editControllable.editorModel.sheetRootModel = nil
+        editControllable.editorModel.gameSheetRootModel = nil
+        itemControllable.itemDataModel.linkRegisterController = nil
+    }
+}
+
 /// The database maintenance every module root shares: repairing folders and hidden items,
 /// validating links and removing orphaned items. A module overrides `checkFolders` only when it
 /// has data of its own to repair (Character). See CODE_AUDIT_Audio2 §9.11.

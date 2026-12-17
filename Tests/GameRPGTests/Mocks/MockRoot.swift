@@ -5,6 +5,7 @@ import CoreRPG
 @testable import AdventureRPG
 import DiceRPG
 import Foundation
+import ObjectiveC
 import AudioRPG
 @testable import GameRPG
 import MapRPG
@@ -18,6 +19,25 @@ import CharacterRPG
 import WeatherRPG
 
 import Testing
+
+/// Releases the module roots of a test `GameRoot` when the game root is released. The game root
+/// owns this object through an associated object, so nothing else has to call it.
+@MainActor
+private final class ModuleRootReleaser {
+    nonisolated(unsafe) static var associationKey: UInt8 = 0
+
+    let roots: [any ItemRootControllable]
+
+    nonisolated init(roots: [any ItemRootControllable]) {
+        self.roots = roots
+    }
+
+    isolated deinit {
+        for root in roots {
+            root.releaseRootManager()
+        }
+    }
+}
 
 struct MockRoot {
     static func importTestData(into root: AdventureRootModel, name: String = ResourcesDebug.adventureTestData, itemCounter: Int = 3) async throws {
@@ -45,7 +65,12 @@ struct MockRoot {
         let mapRoot = await MapRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
         let adventureRoot = await AdventureRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
         
-        return await GameRoot(adventureRoot: adventureRoot, audioRoot: audioRoot, diceRoot: diceRoot, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
+        let gameRoot = await GameRoot(adventureRoot: adventureRoot, audioRoot: audioRoot, diceRoot: diceRoot, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
+        // The test roots hold their own `RootManager`, which holds them: without this they are
+        // never released and a run of the plan grows to about 10 GB.
+        let releaser = ModuleRootReleaser(roots: [adventureRoot, audioRoot, diceRoot, mapRoot, pdfRoot, photoRoot, spaceRoot, tableRoot, characterRoot, weatherRoot])
+        objc_setAssociatedObject(gameRoot, &ModuleRootReleaser.associationKey, releaser, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return gameRoot
     }
     
     static func resetGameController(for root: GameRoot) async throws {
