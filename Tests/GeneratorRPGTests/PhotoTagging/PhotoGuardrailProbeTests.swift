@@ -139,7 +139,7 @@ struct PhotoGuardrailProbeTests {
         do {
             switch variant.output {
             case .analyzer:
-                let analysis = try await PhotoSummaryAnalyzer().analyze(image: image, outputLanguage: language, using: .onDevice)
+                let analysis = try await PhotoSummaryAnalyzer().analyze(image: image, outputLanguage: language)
                 return .analysis(title: analysis.title, summary: analysis.summary, tags: analysis.tags)
             case .generable:
                 let session = session(for: variant, guardrails: .default, language: language)

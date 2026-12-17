@@ -8,52 +8,11 @@ import Foundation
 import FoundationModels
 import ImageIO
 
-/// The model that produced an analysis.
-public enum PhotoAnalysisModel: String, Sendable, Equatable, CaseIterable {
-    case onDevice
-    case privateCloud
-}
-
-/// Analyzes one photo with Foundation Models image input.
-///
-/// The on-device model runs first. When it is unavailable, cannot take images or fails in a way
-/// the cloud can fix (see `PhotoAnalysisFallbackPolicy`), the analysis moves to Private Cloud
-/// Compute, but only when `cloudConsent` allows a photo to leave the device.
+/// Analyzes one photo with Foundation Models image input, on device only: a photo never leaves
+/// the device.
 @available(anyAppleOS 27.0, *)
 @available(tvOS, unavailable)
 public struct PhotoSummaryAnalyzer: Sendable {
-
-    public struct Output: Sendable, Equatable {
-        public let analysis: PhotoSummaryAnalysis
-        public let model: PhotoAnalysisModel
-    }
-
-    /// Whether this process may use Private Cloud Compute.
-    ///
-    /// Creating a `PrivateCloudComputeLanguageModel` in a process without the managed entitlement
-    /// `com.apple.developer.private-cloud-compute` is a fatal error, not a thrown one. The
-    /// entitlement needs Apple's approval, so the cloud path stays off until the app has it, the
-    /// GeneratorRPG target defines the `PRIVATE_CLOUD_COMPUTE_ENTITLED` compilation condition and
-    /// the host has the entitlement (read from the code signature on macOS, declared by the host
-    /// elsewhere). See `PrivateCloudComputeGate`.
-    public static var isPrivateCloudComputeEnabled: Bool {
-#if PRIVATE_CLOUD_COMPUTE_ENTITLED
-        let compileTimeFlag = true
-#else
-        let compileTimeFlag = false
-#endif
-        return PrivateCloudComputeGate.isEnabled(
-            compileTimeFlag: compileTimeFlag,
-            processEntitlement: PrivateCloudComputeGate.processEntitlement(),
-            hostDeclaration: PrivateCloudComputeGate.isHostDeclaredEntitled
-        )
-    }
-
-    /// Called once at launch by a host app that carries the Private Cloud Compute entitlement.
-    /// Hosts without it, such as an extension that links the module, do not call it.
-    public static func declareHostPrivateCloudComputeEntitlement(_ entitled: Bool) {
-        PrivateCloudComputeGate.declareHost(entitled: entitled)
-    }
 
     private let instructions: String
 
@@ -65,88 +24,23 @@ public struct PhotoSummaryAnalyzer: Sendable {
         self.instructions = instructions
     }
 
-    public func analyze(
-        image: CGImage,
-        outputLanguage: String = "English",
-        cloudConsent: PhotoCloudConsent
-    ) async throws -> Output {
-        let onDeviceModel = SystemLanguageModel.default
-        var fallbackReason = PhotoAnalysisFallbackPolicy.reasonToSkipOnDevice(
-            availability: onDeviceModel.availability,
-            capabilities: onDeviceModel.capabilities
-        )
-        var onDeviceError: (any Error)?
-
-        if fallbackReason == nil {
-            do {
-                let analysis = try await analyze(image: image, outputLanguage: outputLanguage, using: .onDevice)
-                return Output(analysis: analysis, model: .onDevice)
-            } catch {
-                guard let reason = PhotoAnalysisFallbackPolicy.reason(forOnDeviceError: error) else {
-                    throw Self.mapped(error)
-                }
-                fallbackReason = reason
-                onDeviceError = error
-            }
+    public func analyze(image: CGImage, outputLanguage: String = "English") async throws -> PhotoSummaryAnalysis {
+        let model = SystemLanguageModel.default
+        guard model.availability == .available, model.capabilities.contains(.vision) else {
+            throw PhotoSummaryAnalysisError.modelUnavailable
         }
-
-        if let failure = Self.cloudFallbackFailure(
-            reason: fallbackReason,
-            onDeviceError: onDeviceError,
-            cloudEnabled: Self.isPrivateCloudComputeEnabled,
-            consent: cloudConsent
-        ) {
-            throw failure
-        }
-
-        let analysis = try await analyze(image: image, outputLanguage: outputLanguage, using: .privateCloud)
-        return Output(analysis: analysis, model: .privateCloud)
-    }
-
-    /// Runs one specific model without any fallback. The evaluation uses this to score each model
-    /// on its own.
-    public func analyze(
-        image: CGImage,
-        outputLanguage: String = "English",
-        using model: PhotoAnalysisModel
-    ) async throws -> PhotoSummaryAnalysis {
         let activeInstructions = instructions
             + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language."
         do {
-            switch model {
-            case .onDevice:
-                guard SystemLanguageModel.default.availability == .available else {
-                    throw PhotoSummaryAnalysisError.modelUnavailable
-                }
-                let analysis = try await respondOnDevice(
-                    instructions: activeInstructions,
-                    image: image,
-                    outputLanguage: outputLanguage
-                )
-                // The model answers in English now and then whatever it is told: checked in code, translated when it did.
-                return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
-            case .privateCloud:
-                guard Self.isPrivateCloudComputeEnabled else {
-                    throw PhotoSummaryAnalysisError.modelUnavailable
-                }
-                let cloudModel = PrivateCloudComputeLanguageModel()
-                guard cloudModel.availability == .available else {
-                    throw PhotoSummaryAnalysisError.modelUnavailable
-                }
-                let analysis = try await respond(
-                    session: LanguageModelSession(model: cloudModel, instructions: activeInstructions),
-                    image: image,
-                    outputLanguage: outputLanguage
-                )
-                return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
-            }
-        } catch let error as PhotoSummaryAnalysisError {
-            throw error
+            let analysis = try await respondOnDevice(
+                instructions: activeInstructions,
+                image: image,
+                outputLanguage: outputLanguage
+            )
+            // The model answers in English now and then whatever it is told: checked in code, translated when it did.
+            return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
         } catch {
-            if model == .privateCloud, !(error is CancellationError) {
-                throw PhotoSummaryAnalysisError.cloudFailed(error.localizedDescription)
-            }
-            throw error
+            throw Self.mapped(error)
         }
     }
 
@@ -194,36 +88,7 @@ public struct PhotoSummaryAnalyzer: Sendable {
         return remaining.count >= GeneratedTagRules.countRange.lowerBound ? remaining : tags
     }
 
-    private func respond(
-        session: LanguageModelSession,
-        image: CGImage,
-        outputLanguage: String
-    ) async throws -> PhotoSummaryAnalysis {
-        let response = try await session.respond(generating: PhotoSummaryAnalysis.self) {
-            Self.prompt(outputLanguage: outputLanguage)
-            Attachment(image)
-        }
-        let analysis = response.content
-        return PhotoSummaryAnalysis(
-            title: analysis.title,
-            summary: analysis.summary,
-            tags: Self.storedTags(analysis.tags, title: analysis.title)
-        )
-    }
-
-    static func prompt(outputLanguage: String) -> String {
-        """
-        Analyze this image from a role-playing game.
-        Output language: \(outputLanguage)
-
-        Provide in \(outputLanguage):
-        - A short title for the main subject
-        - A description of what is visible, in 2 to 3 sentences
-        - \(GeneratedTagRules.countText) specific tags in \(outputLanguage): what kind of image it is, what the main subject is, and the specific creatures, places, objects or mood you can see
-        """
-    }
-
-    /// The on-device prompt: the same content as `prompt(outputLanguage:)`, as labelled lines.
+    /// The prompt: three labelled lines.
     static func textPrompt(outputLanguage: String) -> String {
         """
         Write a catalogue entry for this picture. Answer in exactly three lines:
@@ -231,35 +96,6 @@ public struct PhotoSummaryAnalyzer: Sendable {
         Keep the labels Title, Description and Tags in English, but write the title, the \
         description and every tag in \(outputLanguage).
         """
-    }
-
-    /// The error that ends the analysis before the cloud is tried, or `nil` when the cloud may run.
-    ///
-    /// Without the cloud (not entitled in this build) a failure the on-device model itself caused,
-    /// for example a guardrail or an oversized context, keeps its own explanation. Only an
-    /// unavailable or image-blind model reads as "Apple Intelligence is not available".
-    static func cloudFallbackFailure(
-        reason: PhotoAnalysisFallbackReason?,
-        onDeviceError: (any Error)?,
-        cloudEnabled: Bool,
-        consent: PhotoCloudConsent
-    ) -> (any Error)? {
-        guard let reason else {
-            return PhotoSummaryAnalysisError.modelUnavailable
-        }
-        guard cloudEnabled else {
-            switch reason {
-            case .onDeviceUnavailable, .visionUnsupported:
-                return PhotoSummaryAnalysisError.modelUnavailable
-            case .contextTooLarge, .guardrail, .unsupportedLanguage, .onDeviceLimited:
-                return onDeviceError.map(mapped) ?? PhotoSummaryAnalysisError.cloudDeclined(reason)
-            }
-        }
-        switch consent {
-        case .allowed: return nil
-        case .undecided: return PhotoSummaryAnalysisError.cloudConsentRequired(reason)
-        case .denied: return PhotoSummaryAnalysisError.cloudDeclined(reason)
-        }
     }
 
     private static func mapped(_ error: any Error) -> any Error {

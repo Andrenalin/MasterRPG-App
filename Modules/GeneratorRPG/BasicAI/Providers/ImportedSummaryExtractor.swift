@@ -156,8 +156,7 @@ public struct ImportedSummaryExtractor {
     private func analyze(_ itemId: UUID, language: OutputLanguage) async throws -> TableSummaryAnalysis? {
         if module == .photo {
             guard let loadImage, #available(anyAppleOS 27.0, *), let image = await loadImage(itemId) else { return nil }
-            let output = try await PhotoSummaryAnalyzer().analyze(image: image, outputLanguage: language.englishName, cloudConsent: .stored())
-            let analysis = output.analysis
+            let analysis = try await PhotoSummaryAnalyzer().analyze(image: image, outputLanguage: language.englishName)
             return TableSummaryAnalysis(title: analysis.title, description: analysis.summary, tags: analysis.tags)
         }
         guard Self.isModelAvailable else { return nil }

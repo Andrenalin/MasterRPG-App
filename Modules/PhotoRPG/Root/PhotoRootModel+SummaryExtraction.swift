@@ -7,8 +7,7 @@ import Foundation
 import GeneratorRPG
 
 extension PhotoRootModel {
-    /// The extractor of this module: a Photo is analyzed from its picture (Apple Intelligence on OS 27; a photo the on-device
-    /// model cannot take goes to Private Cloud Compute only when the person allowed that).
+    /// The extractor of this module: a Photo is analyzed from its picture (Apple Intelligence on OS 27, on device only).
     @MainActor
     var summaryExtractor: ImportedSummaryExtractor {
         let controller = itemController

@@ -71,11 +71,6 @@ struct PhotoSummaryTextFormatTests {
         #expect(PhotoSummaryAnalyzer.tags(["Pirat", "Mantel", "Hut"], withoutTitle: "Pirat") == ["Pirat", "Mantel", "Hut"])
         #expect(PhotoSummaryAnalyzer.tags(["Pirat", "Mantel", "Hut"], withoutTitle: "Pirat im Mantel") == ["Pirat", "Mantel", "Hut"])
     }
-
-    @Test("A declined analysis may move to the cloud like a guardrail")
-    func declinedFallsBack() {
-        #expect(PhotoAnalysisFallbackPolicy.reason(forOnDeviceError: PhotoSummaryAnalysisError.declinedByModel) == .guardrail)
-    }
 }
 
 #endif

@@ -178,7 +178,7 @@ extension PhotoTagSample {
     }
 }
 
-/// Scores the tags `PhotoSummaryAnalyzer` produces for the sample photos with one model.
+/// Scores the tags `PhotoSummaryAnalyzer` produces for the sample photos.
 ///
 /// The tag rules are the ones of the PDF evaluation (`PdfTagEvaluator`): 3 to 5 tags, none empty,
 /// duplicated, generic or written as a label, plus the expected concepts. Photos add their own
@@ -187,7 +187,6 @@ struct PhotoTagEvaluation: Evaluation {
     typealias Sample = PhotoTagSample
     typealias Subject = ModelSubject<PhotoSummaryAnalysis>
 
-    let model: PhotoAnalysisModel
     let runs: Int
 
     /// Share of runs that pass every rule and find the expected concepts.
@@ -197,7 +196,7 @@ struct PhotoTagEvaluation: Evaluation {
     /// How much of the required concepts the tags found, 0...1.
     let concepts = Metric("ConceptRecall")
 
-    var name: String { "Photo tags, \(model == .onDevice ? "on-device" : "Private Cloud Compute")" }
+    var name: String { "Photo tags, on-device" }
 
     var dataset: ArrayLoader<PhotoTagSample> {
         ArrayLoader(samples: PhotoTagSample.dataset(runs: runs))
@@ -208,8 +207,7 @@ struct PhotoTagEvaluation: Evaluation {
         let image = try await Self.image(named: sample.imageName)
         let analysis = try await PhotoSummaryAnalyzer().analyze(
             image: image,
-            outputLanguage: sample.outputLanguage,
-            using: model
+            outputLanguage: sample.outputLanguage
         )
         return ModelSubject(value: analysis)
     }
