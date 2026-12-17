@@ -4188,17 +4188,6 @@
         }
       }
     },
-    "Hide Inspector" : {
-      "comment" : "Accessibility label of the close button in the inspector panel's navigation bar.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inspektor ausblenden"
-          }
-        }
-      }
-    },
     "Hide Keyboard" : {
       "localizations" : {
         "de" : {
