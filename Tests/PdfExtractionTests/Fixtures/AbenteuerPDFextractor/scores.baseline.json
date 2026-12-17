@@ -1,0 +1,68 @@
+{
+  "scores" : {
+    "ios-simulator" : {
+      "Angriff au f das Wurzelnest" : {
+        "missingLines" : 0,
+        "precision" : 0.9958,
+        "recall" : 0.9958
+      },
+      "Asche der Drachen" : {
+        "missingLines" : 2,
+        "precision" : 1,
+        "recall" : 1
+      },
+      "Der Turm des Sturmrufer" : {
+        "missingLines" : 1,
+        "precision" : 0.9906,
+        "recall" : 0.9855
+      },
+      "Der verlassen Magierturm" : {
+        "missingLines" : 4,
+        "precision" : 0.9977,
+        "recall" : 0.9925
+      },
+      "Die Schrecken der Drachenfeste" : {
+        "precision" : 0.9973,
+        "recall" : 0.9976
+      },
+      "Halle von Barcamar" : {
+        "missingLines" : 33
+      },
+      "Schrecken des Sternenmeers" : {
+        "missingLines" : 1
+      }
+    },
+    "macos" : {
+      "Angriff au f das Wurzelnest" : {
+        "missingLines" : 0,
+        "precision" : 0.9944,
+        "recall" : 0.9958
+      },
+      "Asche der Drachen" : {
+        "missingLines" : 0,
+        "precision" : 1,
+        "recall" : 1
+      },
+      "Der Turm des Sturmrufer" : {
+        "missingLines" : 2,
+        "precision" : 0.9943,
+        "recall" : 0.9901
+      },
+      "Der verlassen Magierturm" : {
+        "missingLines" : 7,
+        "precision" : 0.9965,
+        "recall" : 0.9925
+      },
+      "Die Schrecken der Drachenfeste" : {
+        "precision" : 0.9973,
+        "recall" : 0.9976
+      },
+      "Halle von Barcamar" : {
+        "missingLines" : 37
+      },
+      "Schrecken des Sternenmeers" : {
+        "missingLines" : 0
+      }
+    }
+  }
+}

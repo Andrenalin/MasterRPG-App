@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import SwiftUI
 import PhotoRPG
@@ -32,6 +33,10 @@ extension ViewController: ViewControllable {
 extension ViewController {
     @MainActor func photoSelection(root: WeatherRootModel, selectionModel: ItemSelectionModel) -> some View {
         root.photoRoot.viewController.dropSelectionView(model: selectionModel)
+    }
+
+    @MainActor func audioSelection(root: WeatherRootModel, selectionModel: ItemSelectionModel) -> some View {
+        root.audioRoot.viewController.dropSelectionView(root: root.audioRoot, model: selectionModel)
     }
 }
 

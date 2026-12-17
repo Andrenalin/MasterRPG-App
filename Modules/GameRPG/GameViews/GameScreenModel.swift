@@ -8,7 +8,13 @@ final class GameScreenModel {
     static let mapOverlaySpacing: CGFloat = 8
 
     /// The symbol of the Other View's buttons and menu item. Not the Settings module's gear.
-    static let otherViewSystemImage = "interface.window.stack"
+    /// `interface.window.stack` is new in OS 27 and renders empty on OS 26, so that falls back to an older symbol.
+    static var otherViewSystemImage: String {
+        if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+            return "interface.window.stack"
+        }
+        return "macwindow.on.rectangle"
+    }
     static let chromeHorizontalPadding: CGFloat = 4
     /// Space below the quick dice overlay and its toggle button.
     static let quickDiceBottomInset: CGFloat = {
@@ -195,10 +201,17 @@ final class GameScreenModel {
     private(set) var topGameMenuHeight: CGFloat = 0
 
     var mapTrailingViewportReservation: CGFloat {
-        guard !isBottomSidebar,
-              (showMainTab != .none || showsBattleRoundSidebar),
-              inlineMainOverlayWidth > 0 else { return 0 }
-        return inlineSidebarWidth + Self.mapOverlaySpacing
+        guard !isBottomSidebar else { return 0 }
+        if showMainTab != .none || showsBattleRoundSidebar {
+            guard inlineMainOverlayWidth > 0 else { return 0 }
+            return inlineSidebarWidth + Self.mapOverlaySpacing
+        }
+        // The Other View (module list) alone pushes the content in as well. It reports no width
+        // of its own: its width is the one stored for the panel.
+        if showSettingTab != .none {
+            return panelWidth(.modules) + Self.mapOverlaySpacing
+        }
+        return 0
     }
 
     func updateInlineMainOverlayWidth(_ width: CGFloat) {

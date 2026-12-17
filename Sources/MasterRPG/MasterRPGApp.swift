@@ -15,6 +15,14 @@ typealias BaseWindow = Window
 typealias BaseWindow = WindowGroup
 #endif
 
+/// The editor exists once: a single-instance `Window` on macOS and visionOS, where a
+/// `WindowGroup` lets `openWindow` add a second editor next to the first. iPadOS keeps the group.
+#if os(macOS) || os(visionOS)
+typealias EditorWindowScene = Window
+#else
+typealias EditorWindowScene = WindowGroup
+#endif
+
 @main
 struct MasterRPGApp: App {
 #if os(iOS) || os(visionOS)
@@ -129,7 +137,7 @@ struct MasterRPGApp: App {
 #endif
         
         // Editor Window - moved from WindowViewerList for better multi-window support
-        BaseWindow("Editor", id: SceneId.editor.rawValue) {
+        EditorWindowScene("Editor", id: SceneId.editor.rawValue) {
             DataBaseAppStoreAvailable(appModel: appModel) { appModel in
                 AppModeRouteType.editor
                     .frame(minWidth: 1000, minHeight: 600)

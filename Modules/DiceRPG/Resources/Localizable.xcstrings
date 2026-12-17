@@ -2990,6 +2990,22 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แชร์"
+          }
+        }
+      }
+    },
     "Share to %@" : {
       "localizations" : {
         "de" : {

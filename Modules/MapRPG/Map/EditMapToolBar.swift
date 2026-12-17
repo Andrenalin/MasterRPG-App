@@ -91,8 +91,9 @@ struct EditToolBarViewModifier: ViewModifier {
             // Normal Edit Mode
             content
             .overlay(alignment: .bottom) {
-                if !hideScales, !editorModel.roomDetection.isVisible, !editorModel.wallDetection.isVisible,
-                   !editorModel.fillDetection.isVisible, !editorModel.sampleDetection.isVisible {
+                if !hideScales, !editorModel.isTablePreview, !editorModel.roomDetection.isVisible,
+                   !editorModel.wallDetection.isVisible, !editorModel.fillDetection.isVisible,
+                   !editorModel.sampleDetection.isVisible {
                     GlassEffectContainerView {
                         VStack(spacing: 8) {
                             if appSizeModel.mode == .compact {
@@ -329,43 +330,53 @@ struct EditToolBarViewModifier: ViewModifier {
 #endif
 
                 ToolbarItemGroup(placement: bottomBarPlacement) {
-                    if appSizeModel.mode != .compact {
+                    // The 3D preview is read-only: the edit tools wait in the 2D editor.
+                    if appSizeModel.mode != .compact, !editorModel.isTablePreview {
                         EditToolBarViewModifierUndoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                         EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     }
 
 #if os(iOS)
-                    if editorModel.canDrawWithPencil {
+                    if editorModel.canDrawWithPencil, !editorModel.isTablePreview {
                         EditToolBarViewModifierPencilDrawButtonView(editorModel: editorModel)
                     }
 #endif
 
-                    EditToolBarViewModifierDetectRoomsButtonView(
+                    EditToolBarViewModifierToggleTablePreviewButtonView(
                         mapEditController: mapEditController,
                         editorModel: editorModel
                     )
 
-                    EditToolBarViewModifierFillRoomButtonView(
-                        mapEditController: mapEditController,
-                        editorModel: editorModel
-                    )
+                    if !editorModel.isTablePreview {
+                        EditToolBarViewModifierDetectRoomsButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
 
-                    EditToolBarViewModifierPickWallsButtonView(
-                        mapEditController: mapEditController,
-                        editorModel: editorModel
-                    )
+                        EditToolBarViewModifierFillRoomButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
+
+                        EditToolBarViewModifierPickWallsButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
+                    }
 
                     EditToolBarViewModifierToggleDisplayModeButtonView(
                         editorModel: editorModel,
                         displayModeAccessibilityValue: displayModeAccessibilityValue
                     )
 
-                    EditToolBarViewModifierShowPinSelectionButtonView(
-                        showPinSelection: $showPinSelection,
-                        showPhotoPinSelection: $showPhotoPinSelection,
-                        photoSelection: selectedPhotoPin
-                    )
+                    if !editorModel.isTablePreview {
+                        EditToolBarViewModifierShowPinSelectionButtonView(
+                            showPinSelection: $showPinSelection,
+                            showPhotoPinSelection: $showPhotoPinSelection,
+                            photoSelection: selectedPhotoPin
+                        )
                         .matchedTransitionSource(id: "pin", in: pinSpace)
+                    }
                 }
 
 #if !os(visionOS) && !os(tvOS)

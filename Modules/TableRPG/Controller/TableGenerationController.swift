@@ -32,9 +32,24 @@ struct TableGenerationController: Sendable {
     /// the cap is skipped like a recursive one. See CODE_AUDIT_22 §5.7.
     static let maxOccurrenceCount = 500
 
+    init(
+        itemController: ItemController,
+        diceRoot: DiceRootModel,
+        rootManagerBox: TableGenerationRootManagerBox,
+        outcomeWriter: (any TableOutcomeWriting)? = nil
+    ) {
+        self.itemController = itemController
+        self.diceRoot = diceRoot
+        self.rootManagerBox = rootManagerBox
+        self.outcomeWriter = outcomeWriter
+    }
+
     let itemController: ItemController
     let diceRoot: DiceRootModel
     let rootManagerBox: TableGenerationRootManagerBox
+    /// Writes the readable name and content of a finished generation (Apple Intelligence);
+    /// `nil` on tvOS and in tests that do not need it.
+    let outcomeWriter: (any TableOutcomeWriting)?
 
     @MainActor
     func makeModel(itemId: UUID) -> TableGenerationModel {

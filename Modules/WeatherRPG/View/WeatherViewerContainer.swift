@@ -11,17 +11,21 @@ struct WeatherViewerContainer<Overlay: View>: View {
     let model: WeatherModel
     let useGame: Bool
     @Binding var isAnimating: Bool
+    /// See `WeatherViewer.playsSound`.
+    let playsSound: Bool
     let overlay: (WeatherViewer) -> Overlay
 
     init(
         model: WeatherModel,
         useGame: Bool,
         isAnimating: Binding<Bool>,
+        playsSound: Bool = false,
         @ViewBuilder overlay: @escaping (WeatherViewer) -> Overlay
     ) {
         self.model = model
         self.useGame = useGame
         _isAnimating = isAnimating
+        self.playsSound = playsSound
         self.overlay = overlay
     }
 
@@ -30,7 +34,7 @@ struct WeatherViewerContainer<Overlay: View>: View {
     var body: some View {
         Color.clear
             .overlay {
-                overlay(WeatherViewer(model: model, size: containerSize, useGame: useGame, isAnimating: $isAnimating))
+                overlay(WeatherViewer(model: model, size: containerSize, useGame: useGame, isAnimating: $isAnimating, playsSound: playsSound))
             }
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
@@ -41,7 +45,7 @@ struct WeatherViewerContainer<Overlay: View>: View {
 }
 
 extension WeatherViewerContainer where Overlay == WeatherViewer {
-    init(model: WeatherModel, useGame: Bool, isAnimating: Binding<Bool>) {
-        self.init(model: model, useGame: useGame, isAnimating: isAnimating) { $0 }
+    init(model: WeatherModel, useGame: Bool, isAnimating: Binding<Bool>, playsSound: Bool = false) {
+        self.init(model: model, useGame: useGame, isAnimating: isAnimating, playsSound: playsSound) { $0 }
     }
 }

@@ -27,7 +27,6 @@ public struct BatchPhotoSummaryExtractionView: View {
     let loadImage: ImageLoader
 
     @State private var selectedLanguage: OutputLanguage = .forCurrentLocale()
-    @State private var consent = PhotoCloudConsent.stored()
     @State private var statuses: [UUID: BatchItemStatus] = [:]
     @State private var isRunning = false
     /// What the batch changed, shown when it has run.
@@ -59,9 +58,6 @@ public struct BatchPhotoSummaryExtractionView: View {
                 if !hasRun {
                     Section {
                         OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
-                        if PhotoSummaryAnalyzer.isPrivateCloudComputeEnabled {
-                            PhotoCloudConsentToggle(consent: $consent)
-                        }
                     } footer: {
                         Text(
                             "Start replaces the description and the tags of the selected photos with generated ones. A name is only filled in when it is empty.",
@@ -157,13 +153,12 @@ public struct BatchPhotoSummaryExtractionView: View {
 
     private func performBatch() async {
         let analyzer = PhotoSummaryAnalyzer()
-        let consent = consent
         let language = selectedLanguage.englishName
         await BatchItemRunner.run(ids: ids, setStatus: { statuses[$0] = $1 }) { id in
             guard let image = await loadImage(id) else { return .skipped }
-            let output = try await analyzer.analyze(image: image, outputLanguage: language, cloudConsent: consent)
+            let analysis = try await analyzer.analyze(image: image, outputLanguage: language)
             try Task.checkCancellation()
-            applyResult(output.analysis, to: id)
+            applyResult(analysis, to: id)
             return .completed
         }
     }

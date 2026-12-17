@@ -160,14 +160,12 @@ public struct CloudKitCoreDataPersistenceController {
             let persistentHistoryTracker = PersistentHistoryTrackerManager(container: container, currentActor: currentActor, viewBackupContext: localContext)
             localModel.persistentHistoryTracker = persistentHistoryTracker
 
-            // Setup persistent history cleaner and run initial cleanup
-            localModel.persistentHistoryCleaner = PersistentHistoryCleaner(container: container)
-
-            // Run cleanup on launch (after a delay to not block startup)
-            localModel.cleanupTask?.cancel()
-            localModel.cleanupTask = PersistentHistoryCleaner.scheduleRecurringCleanup { [weak localModel] in
-                await localModel?.persistentHistoryCleaner?.clean()
-            }
+            // No history cleanup here, on purpose. `deleteHistory(before:)` cannot skip the
+            // transactions of `NSCloudKitMirroringDelegate`: a device without writes for the
+            // retention period had its mirroring token deleted (Cocoa error 134301), and
+            // CloudKit then wiped the local rows and re-imported them, with an empty library
+            // meanwhile (3.2). `NSPersistentCloudKitContainer` trims its own history.
+            // `PersistentHistoryCleaner.clean()` refuses such a store as well.
         }
     }
 

@@ -61,6 +61,9 @@ struct SheetControllerTests {
         #expect(model.inlineEntries.count == 1)
         #expect(model.inlineEntries.first?.sheetType == SheetModelType.photo)
         #expect(model.entries.isEmpty)
+        // The name header offers no share: the photo row shares by itself.
+        #expect(model.isShareable == false)
+        #expect(model.inlineEntries.first?.isShareable == true)
     }
 }
 #endif

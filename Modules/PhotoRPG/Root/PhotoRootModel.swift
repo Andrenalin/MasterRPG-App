@@ -34,7 +34,7 @@ public final class PhotoRootModel {
         self.exportController = exportController
         let gameController = GameController(itemController: itemController, exportController: exportController)
         self.gameController = gameController
-        let linkController = LinkController(itemController: itemController, gameController: gameController)
+        let linkController = LinkController(itemController: itemController)
         self.linkController = linkController
         let editController = EditController(itemController: itemController, tagController: tagController)
         self.editController = editController

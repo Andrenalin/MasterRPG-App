@@ -103,22 +103,6 @@
         }
       }
     },
-    "%@ Apple's Private Cloud Compute can analyze the photo instead. The photo is sent to Apple, which designs it not to keep the photo. This needs a network connection and counts toward a daily limit." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Stattdessen kann Apples Private Cloud Compute das Foto analysieren. Das Foto wird an Apple gesendet, das so konzipiert ist, dass es das Foto nicht speichert. Dafür ist eine Netzwerkverbindung nötig, und es zählt zu einem Tageslimit."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Apple's Private Cloud Compute can analyze the photo instead. The photo is sent to Apple, which designs it not to keep the photo. This needs a network connection and counts toward a daily limit."
-          }
-        }
-      }
-    },
     "%lld Instructions" : {
       "localizations" : {
         "de" : {
@@ -419,22 +403,6 @@
         }
       }
     },
-    "Allow and Analyze" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erlauben und analysieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow and Analyze"
-          }
-        }
-      }
-    },
     "An unexpected generation error occurred: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -694,22 +662,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Apple Intelligence ไม่พร้อมใช้งาน"
-          }
-        }
-      }
-    },
-    "Apple Intelligence on this device is not ready." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence ist auf diesem Gerät nicht bereit."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence on this device is not ready."
           }
         }
       }
@@ -1102,22 +1054,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ปิด"
-          }
-        }
-      }
-    },
-    "Don't Allow" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht erlauben"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Don't Allow"
           }
         }
       }
@@ -2013,22 +1949,6 @@
         }
       }
     },
-    "Only used when the on-device model cannot analyze the photo. The photo is then sent to Apple." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird nur verwendet, wenn das Modell auf dem Gerät das Foto nicht analysieren kann. Das Foto wird dann an Apple gesendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only used when the on-device model cannot analyze the photo. The photo is then sent to Apple."
-          }
-        }
-      }
-    },
     "Output Language" : {
       "localizations" : {
         "de" : {
@@ -2140,22 +2060,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพที่จะวิเคราะห์"
-          }
-        }
-      }
-    },
-    "Private Cloud Compute could not analyze the photo: %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute konnte das Foto nicht analysieren: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute could not analyze the photo: %@"
           }
         }
       }
@@ -2812,54 +2716,6 @@
         }
       }
     },
-    "The on-device model cannot analyze this photo, and Private Cloud Compute is turned off." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Modell auf dem Gerät kann dieses Foto nicht analysieren, und Private Cloud Compute ist ausgeschaltet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The on-device model cannot analyze this photo, and Private Cloud Compute is turned off."
-          }
-        }
-      }
-    },
-    "The on-device model cannot analyze this photo. Allow Private Cloud Compute to continue." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Modell auf dem Gerät kann dieses Foto nicht analysieren. Erlaube Private Cloud Compute, um fortzufahren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The on-device model cannot analyze this photo. Allow Private Cloud Compute to continue."
-          }
-        }
-      }
-    },
-    "The on-device model cannot read images." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Modell auf dem Gerät kann keine Bilder lesen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The on-device model cannot read images."
-          }
-        }
-      }
-    },
     "The on-device model declined to describe this photo." : {
       "localizations" : {
         "de" : {
@@ -2872,54 +2728,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The on-device model declined to describe this photo."
-          }
-        }
-      }
-    },
-    "The on-device model is busy or limited right now." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Modell auf dem Gerät ist gerade ausgelastet oder eingeschränkt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The on-device model is busy or limited right now."
-          }
-        }
-      }
-    },
-    "The on-device safety check stopped the analysis." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Sicherheitsprüfung auf dem Gerät hat die Analyse gestoppt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The on-device safety check stopped the analysis."
-          }
-        }
-      }
-    },
-    "The output language is not supported on this device." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Ausgabesprache wird auf diesem Gerät nicht unterstützt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The output language is not supported on this device."
           }
         }
       }
@@ -2985,22 +2793,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The photo could not be read."
-          }
-        }
-      }
-    },
-    "The photo is too large for the on-device model." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Foto ist für das Modell auf dem Gerät zu groß."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The photo is too large for the on-device model."
           }
         }
       }
@@ -3559,38 +3351,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "อัปเกรดเพื่อใช้งาน Apple Intelligence"
-          }
-        }
-      }
-    },
-    "Use Private Cloud Compute when needed" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute bei Bedarf verwenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Private Cloud Compute when needed"
-          }
-        }
-      }
-    },
-    "Use Private Cloud Compute?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute verwenden?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Private Cloud Compute?"
           }
         }
       }

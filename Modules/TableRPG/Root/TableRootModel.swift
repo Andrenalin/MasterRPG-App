@@ -11,7 +11,16 @@ import SwiftUI
 
 @MainActor @Observable
 public final class TableRootModel {
-    @MainActor init(tagController: TagController, diceRoot: DiceRootModel, generatorRoot: GeneratorRootModel? = nil, pdfRoot: PdfRootModel) {
+    /// - Parameter writesReadableOutcomes: whether finished table generations get a readable name
+    ///   and content from Apple Intelligence; off for previews and tests, which must not depend on
+    ///   the model.
+    @MainActor init(
+        tagController: TagController,
+        diceRoot: DiceRootModel,
+        generatorRoot: GeneratorRootModel? = nil,
+        pdfRoot: PdfRootModel,
+        writesReadableOutcomes: Bool = true
+    ) {
         let config = ModuleConfiguration()
         self.config = config
 
@@ -34,10 +43,16 @@ public final class TableRootModel {
         let itemController = ItemController(config: config)
         self.itemController = itemController
         let generationRootManagerBox = TableGenerationRootManagerBox()
+#if os(tvOS)
+        let outcomeWriter: (any TableOutcomeWriting)? = nil
+#else
+        let outcomeWriter: (any TableOutcomeWriting)? = writesReadableOutcomes ? TableOutcomeWriter() : nil
+#endif
         let generationController = TableGenerationController(
             itemController: itemController,
             diceRoot: diceRoot,
-            rootManagerBox: generationRootManagerBox
+            rootManagerBox: generationRootManagerBox,
+            outcomeWriter: outcomeWriter
         )
         self.generationController = generationController
         let generationSessionStore = TableGenerationSessionStore(

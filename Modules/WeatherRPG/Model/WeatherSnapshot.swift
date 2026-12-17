@@ -23,6 +23,8 @@ struct WeatherSnapshot: Sendable, Identifiable {
     let lightningMaxBolts: Double
     let lightningForkProbability: Double
     let photoId: UUID?
+    let ambientAudioId: UUID?
+    let lightningAudioId: UUID?
     let entries: CRDTDataUpdate<[ChildEntryModel]>
     let parentId: UUID?
 }
@@ -46,6 +48,8 @@ extension WeatherSnapshot {
         lightningMaxBolts = model.lightningMaxBolts
         lightningForkProbability = model.lightningForkProbability
         photoId = model.photoId
+        ambientAudioId = model.ambientAudioId
+        lightningAudioId = model.lightningAudioId
         entries = model.entries_
         parentId = model.parentId
     }
@@ -69,6 +73,8 @@ extension WeatherSnapshot {
             lightningMaxBolts: lightningMaxBolts,
             lightningForkProbability: lightningForkProbability,
             photoId: photoId,
+            ambientAudioId: ambientAudioId,
+            lightningAudioId: lightningAudioId,
             entries: entries,
             parentId: parentId
         )

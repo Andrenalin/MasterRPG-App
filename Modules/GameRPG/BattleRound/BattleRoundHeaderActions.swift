@@ -45,6 +45,10 @@ struct BattleRoundHeaderActions: View {
             .labelStyle(.iconOnly)
             .help(Text("End", bundle: .module))
             .tint(.red)
+#if os(visionOS)
+            // The bordered style tints the icon with a darker shade of the red button.
+            .foregroundStyle(.white)
+#endif
             .battleHeaderGlassButton()
         }
         .controlSize(.small)

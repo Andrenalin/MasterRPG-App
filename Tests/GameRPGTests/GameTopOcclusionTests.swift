@@ -35,10 +35,10 @@ struct GameTopOcclusionTests {
         #expect(GameTopOcclusion.reclaimableCornerWidth(topInset: 0, screenWidth: duoWidth, occlusions: [duoCorner]) == 0)
     }
 
-    @Test("A top inset taller than the corner block stays")
-    func insetBeyondCornerBlockIsNotReclaimable() {
+    @Test("A top inset taller than the corner block is reclaimed too")
+    func insetBeyondCornerBlockIsReclaimable() {
         let width = GameTopOcclusion.reclaimableCornerWidth(topInset: 120, screenWidth: duoWidth, occlusions: [duoCorner])
-        #expect(width == 0)
+        #expect(width == 84)
     }
 
     @Test("A block spanning most of the top edge is not a corner")

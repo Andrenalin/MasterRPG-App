@@ -156,6 +156,12 @@ final class GameTableModel: Sendable {
     let mapRoot: MapRootModel
     let photoRoot: PhotoRootModel
 
+    /// A map the table shows instead of the game's current map, as the map editor's 3D preview
+    /// does. Such a table reads the library photos, never touches the game or the network, and
+    /// ignores every pin and room action (`GameTableView(root:previewMap:displayMode:)`).
+    var previewMap: MapModel?
+    var isPreview: Bool { previewMap != nil }
+
     var currentMapId: UUID?
     var currentMapImage: AKImage?
     /// The playable video of an animated map (`currentMapImage` is its poster frame).
@@ -183,7 +189,7 @@ final class GameTableModel: Sendable {
     var displayMode: MapDisplayMode = .master {
         didSet {
             guard oldValue != displayMode else { return }
-            if isGameMaster {
+            if isGameMaster, !isPreview {
                 // Kept on the map root so a 2D↔3D toggle keeps it. See CODE_AUDIT_19 §5.17.
                 mapRoot.rootModel.gameDisplayMode = displayMode
             }

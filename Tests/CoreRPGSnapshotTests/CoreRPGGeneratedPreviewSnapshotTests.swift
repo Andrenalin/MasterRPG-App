@@ -919,7 +919,8 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
                         itemController: fixture.itemController,
                         listModel: fixture.folderListController.listModel
                     ),
-                    focusedRowId: focusedRowId
+                    focusedRowId: focusedRowId,
+                    deleteRow: { _ in }
                 )
             }
         }

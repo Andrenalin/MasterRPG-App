@@ -95,6 +95,8 @@ private struct GameReclaimedTopModifier: ViewModifier {
                 guard isLeftToRight else { return 0 }
                 let frame = proxy.frame(in: .global)
                 let insets = proxy.safeAreaInsets
+                // TEMPORARY: diagnoses the compact Duo window; remove with the fix.
+                print("DUO-DEBUG frame=\(frame) insets=\(insets) regions=\(proxy.reservedRegions(kind: .occlusion, layoutDirectionBehavior: .fixed).map(\.frame))")
                 return GameTopOcclusion.reclaimableCornerWidth(
                     topInset: insets.top,
                     screenWidth: frame.maxX + insets.trailing,

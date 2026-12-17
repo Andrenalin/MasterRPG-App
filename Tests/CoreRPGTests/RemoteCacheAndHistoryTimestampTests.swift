@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreData
 import Foundation
 import Testing
 import UniformTypeIdentifiers
@@ -52,6 +53,31 @@ struct PersistentHistoryTimestampTests {
         let target = now
         #expect(PersistentHistoryTimestamps.advanced(current: target.addingTimeInterval(-1), to: target) == target)
         #expect(PersistentHistoryTimestamps.advanced(current: nil, to: target) == target)
+    }
+}
+
+/// 3.2 deleted the history a CloudKit mirrored store still needed (Cocoa error 134301), and the
+/// store was wiped and re-imported from iCloud.
+@Suite("Persistent history cleanup and CloudKit")
+struct PersistentHistoryCleanupCloudKitTests {
+    private func makeContainer(cloudKit: Bool) -> NSPersistentContainer {
+        let container = NSPersistentContainer(name: "HistoryCleanupTest", managedObjectModel: NSManagedObjectModel())
+        let description = NSPersistentStoreDescription(url: URL(filePath: "/dev/null"))
+        if cloudKit {
+            description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.test.history")
+        }
+        container.persistentStoreDescriptions = [description]
+        return container
+    }
+
+    @Test("A store that CloudKit mirrors never has its history deleted")
+    func cloudKitStoreIsNotCleaned() {
+        #expect(PersistentHistoryCleaner.mayDeleteHistory(of: makeContainer(cloudKit: true)) == false)
+    }
+
+    @Test("A local store may have its history deleted")
+    func localStoreIsCleaned() {
+        #expect(PersistentHistoryCleaner.mayDeleteHistory(of: makeContainer(cloudKit: false)))
     }
 }
 

@@ -143,7 +143,7 @@ struct GeneratedTagRulesTests {
 
     @Test("The photo prompt instructions use the shared rules")
     func photoPrompt() {
-        #expect(PhotoSummaryAnalyzer.prompt(outputLanguage: "German").contains("3 to 5 specific tags"))
+        #expect(PhotoSummaryAnalyzer.textPrompt(outputLanguage: "German").contains("3 to 5 tags"))
     }
 
     @Test("The evaluation judges with the same count and words")

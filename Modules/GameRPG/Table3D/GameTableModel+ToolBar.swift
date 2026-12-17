@@ -107,7 +107,7 @@ extension GameTableModel {
 
     /// Game-master room action used by every tabletop platform.
     func toggleRoomVisibility(_ roomId: UUID) async {
-        guard isGameMaster, let mapId = currentMapId,
+        guard isGameMaster, !isPreview, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoom(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
         // Not skipped when cancelled: the view cancels a pending request when it disappears,
@@ -124,7 +124,7 @@ extension GameTableModel {
     /// just a red highlight border marking that room instead (see
     /// `boardFocusRect`).
     func toggleRoomFocus(_ roomId: UUID) async {
-        guard isGameMaster, let mapId = currentMapId,
+        guard isGameMaster, !isPreview, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoomFocus(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
         // Not skipped when cancelled: the view cancels a pending request when it disappears,

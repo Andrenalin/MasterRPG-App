@@ -1,0 +1,70 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import SwiftUI
+
+/// Hosts "New Adventure from PDF" of the Adventure list: it adds the choice to the list's "+" menu and shows the flow that
+/// follows (`AdventurePdfImportFlowView`: choose the PDF, read it, review the result) as a full screen cover on iOS and as a
+/// window on macOS and visionOS. There is no reference Adventure.
+struct AdventureFromPdfPresentationModifier: ViewModifier {
+    static let choiceId = "pdf"
+
+    let root: AdventureRootModel
+
+    @Environment(\.routeActions) private var routeActions
+    @Environment(ScenesManager.self) private var scenesManager
+
+    func body(content: Content) -> some View {
+        let model = root.pdfImport
+        content
+            .environment(\.newItemSourceAction, action(for: model))
+            .focusedValue(\.newItemSourceAction, action(for: model))
+            .onAppear { connectRoute(of: model) }
+            .onChange(of: routeActions) { connectRoute(of: model) }
+#if os(iOS)
+            .fullScreenCover(
+                isPresented: Binding(get: { model.isActive }, set: { if !$0 { model.close() } }),
+                onDismiss: model.screenDidClose
+            ) {
+                AdventurePdfImportFlowView(root: root, model: model)
+            }
+#endif
+    }
+
+    /// The window of the flow cannot route, so the list does for it.
+    private func connectRoute(of model: AdventurePdfImportModel) {
+        let routeActions = routeActions
+        model.openAdventure = { routeActions.routePage(.adventure, $0, nil) }
+    }
+
+    private func action(for model: AdventurePdfImportModel) -> NewItemSourceAction {
+        NewItemSourceAction(
+            id: .object(ObjectIdentifier(root)),
+            choices: [
+                NewItemSourceAction.Choice(
+                    id: Self.choiceId,
+                    title: LocalizedStringResource("New Adventure from PDF…", bundle: .module),
+                    systemImage: "doc.text.magnifyingglass"
+                )
+            ]
+        ) { [weak model, scenesManager] _ in
+            guard let model else { return }
+            model.begin()
+#if !os(iOS)
+            if model.isChoosing {
+                scenesManager.openWindow(.adventurePdfImport, selection: WindowItemSelection(itemId: model.flowId))
+            }
+#endif
+        }
+    }
+}
+
+extension View {
+    func adventureFromPdfPresentation(root: AdventureRootModel) -> some View {
+        modifier(AdventureFromPdfPresentationModifier(root: root))
+    }
+}
+
+#endif

@@ -35,6 +35,7 @@ public struct EntryEditRow: View {
                 HStack {
                     if editController.hasThumbnailImage(for: entry) {
                         ThumbnailRowPhotoView(cacheController: cacheController, model: model, listDisplayModel: listDisplayModel, entryId: entry.id)
+                            .environment(\.downloadsPhotoFiles, true)
                     } else {
                         ThumbnailRowEmptyView(listDisplayModel: listDisplayModel)
                     }

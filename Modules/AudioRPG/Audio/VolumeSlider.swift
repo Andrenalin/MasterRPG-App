@@ -3,20 +3,30 @@
 import SwiftUI
 
 /// Shared volume slider used by the toolbar, mini/full player bars, and the
-/// volume popover. Callers apply their own layout (`.frame`, `.padding`,
-/// `.tint`, `.labelsHidden()`) externally. See CODE_AUDIT_Audio §8.2.
+/// volume popover. Its label is always hidden (VoiceOver still reads it). Callers apply
+/// their own layout (`.frame`, `.padding`, `.tint`) externally. See CODE_AUDIT_Audio §8.2.
+///
+/// The slider moves along `VolumeSliderScale`: the default volume sits at the middle (no tick is drawn),
+/// the upper half is linear up to full volume, the lower half logarithmic down to silence.
 struct VolumeSlider: View {
     @Binding var volume: Double
     var minIcon: String?
     var maxIcon: String?
 
+    private let scale = VolumeSliderScale(defaultVolume: AudioPlayerModel.defaultVolume)
+
     var body: some View {
         #if os(tvOS)
         EmptyView()
         #else
+        let position = Binding {
+            scale.position(for: volume)
+        } set: { newPosition in
+            volume = scale.volume(for: scale.snapped(newPosition))
+        }
         Group {
             if let minIcon, let maxIcon {
-                Slider(value: $volume, in: 0...1) {
+                Slider(value: position, in: 0...1) {
                     Text("Volume", bundle: .module)
                 } minimumValueLabel: {
                     Image(systemName: minIcon)
@@ -24,11 +34,13 @@ struct VolumeSlider: View {
                     Image(systemName: maxIcon)
                 }
             } else {
-                Slider(value: $volume, in: 0...1) {
+                Slider(value: position, in: 0...1) {
                     Text("Volume", bundle: .module)
                 }
             }
         }
+        // The "Volume" label is for VoiceOver only; the slider never shows it.
+        .labelsHidden()
         .accessibilityValue(Text(volume, format: .percent))
         #endif
     }

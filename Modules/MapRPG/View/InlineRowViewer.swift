@@ -26,6 +26,7 @@ struct InlineRowViewer: View, Equatable {
                     VStack {
                         if root.editController.hasThumbnailImage(for: entry) {
                             ThumbnailRowPhotoView(cacheController: cacheController, model: model, listDisplayModel: root.listDisplayModel, entryId: source.entryId)
+                                .environment(\.downloadsPhotoFiles, true)
                         } else {
                             ThumbnailRowEmptyView(listDisplayModel: root.listDisplayModel)
                         }

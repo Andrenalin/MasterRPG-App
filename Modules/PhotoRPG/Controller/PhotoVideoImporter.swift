@@ -4,9 +4,9 @@ import AVFoundation
 import CoreRPG
 import Foundation
 
-/// Prepares a video for a Photo item so every game can share it: a muted H.264 `.mp4` of at most
-/// 1920 px that stays well under the game's single-message limit (`GameLimits.fitsOneMessage`,
-/// about 75 MB). A source that already fits is used as it is.
+/// Prepares a video for a Photo item so every game can share it: an H.264 `.mp4` of at most
+/// 1920 px, with its sound, that stays well under the game's single-message limit
+/// (`GameLimits.fitsOneMessage`, about 75 MB). A source that already fits is used as it is.
 enum PhotoVideoImporter {
     /// The largest stored video. Below the game's single-message limit with room for the
     /// Base64 growth of the transfer.
@@ -53,8 +53,8 @@ enum PhotoVideoImporter {
         }
     }
 
-    /// The video to import for `source`: the source itself when it is a small silent `.mp4`,
-    /// otherwise a converted copy. `onProgress` reports 0...1 on the main actor while converting.
+    /// The video to import for `source`: the source itself when it is a small `.mp4`, otherwise a
+    /// converted copy. `onProgress` reports 0...1 on the main actor while converting.
     /// Cancelling the calling task stops the conversion and removes the partial file.
     @concurrent
     static func prepare(
@@ -67,16 +67,15 @@ enum PhotoVideoImporter {
         let asset = AVURLAsset(url: source)
         guard let isPlayable = try? await asset.load(.isPlayable), isPlayable else { throw ImportError.unreadable }
         guard let videoTrack = try await asset.loadTracks(withMediaType: .video).first else { throw ImportError.noVideoTrack }
-        let hasAudio = try await !asset.loadTracks(withMediaType: .audio).isEmpty
         let size = await PhotoVideoPoster.displaySize(at: source) ?? .zero
         let byteCount = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? .max
-        if source.pathExtension.lowercased() == "mp4", !hasAudio,
+        if source.pathExtension.lowercased() == "mp4",
            max(size.width, size.height) <= maximumLongSide, byteCount <= maximumBytes {
             // Copied, so the import never depends on the source's security scope or location.
             return try copy(of: source)
         }
 
-        let composition = try await silentComposition(of: asset, videoTrack: videoTrack)
+        let composition = try await composition(of: asset, videoTrack: videoTrack)
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let destination = folder
@@ -107,15 +106,21 @@ enum PhotoVideoImporter {
         return Prepared(url: destination, isTemporary: true)
     }
 
-    /// The video track alone, with its rotation: the map plays muted, so the sound only costs size.
-    private static func silentComposition(of asset: AVURLAsset, videoTrack: AVAssetTrack) async throws -> AVMutableComposition {
+    /// The video track with its rotation, plus the first audio track: the map plays the sound as
+    /// an ambient loop. Other tracks (subtitles, extra languages) only cost size.
+    private static func composition(of asset: AVURLAsset, videoTrack: AVAssetTrack) async throws -> AVMutableComposition {
         let composition = AVMutableComposition()
         let duration = try await asset.load(.duration)
+        let range = CMTimeRange(start: .zero, duration: duration)
         guard let track = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
             throw ImportError.exportFailed
         }
-        try track.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: videoTrack, at: .zero)
+        try track.insertTimeRange(range, of: videoTrack, at: .zero)
         track.preferredTransform = try await videoTrack.load(.preferredTransform)
+        if let audioTrack = try await asset.loadTracks(withMediaType: .audio).first,
+           let sound = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            try sound.insertTimeRange(range, of: audioTrack, at: .zero)
+        }
         return composition
     }
 

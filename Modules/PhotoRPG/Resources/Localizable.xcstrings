@@ -749,6 +749,22 @@
         }
       }
     },
+    "Photos from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รูปภาพจาก PDF"
+          }
+        }
+      }
+    },
     "Photo Not Available" : {
       "localizations" : {
         "en" : {

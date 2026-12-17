@@ -9,6 +9,9 @@ struct WeatherViewer: View {
     let size: CGSize
     let useGame: Bool
     @Binding var isAnimating: Bool
+    /// Whether the weather's sounds play here: the ambient sound while it is animated and the
+    /// lightning sound for a tap. Off for small previews such as list rows.
+    var playsSound = false
 
     @Environment(WeatherRootModel.self) private var root
     @Environment(\.networkActions) private var networkActions
@@ -81,7 +84,7 @@ struct WeatherViewer: View {
                     model: model,
                     lightningTrigger: lightningTrigger,
                     incomingBolt: incomingBolt,
-                    onLightningTap: shareLightning,
+                    onLightningTap: didTapLightning,
                     isLightningTapEnabled: !isGamePlayer
                 )
             }
@@ -110,12 +113,17 @@ struct WeatherViewer: View {
                 }
             }
         }
+        .weatherAmbientSound(root: root, audioId: playsSound && (isAnimating || useGame) ? model.ambientAudioId : nil)
         .onAppear {
             updatePerformanceTrace(isActive: isAnimating || useGame)
         }
         .onChange(of: root.receivedLightning) { _, received in
             guard useGame, let strike = received?.strike, strike.weatherId == model.id else { return }
             incomingBolt = strike.bolt
+            // The game master heard it at the tap; a player hears it with the strike.
+            if playsSound, isGamePlayer {
+                root.playLightningSound(of: model)
+            }
         }
         .onChange(of: isAnimating) { _, isAnimating in
             updatePerformanceTrace(isActive: isAnimating || useGame)
@@ -127,9 +135,12 @@ struct WeatherViewer: View {
         }
     }
 
-    /// Shares a strike a tap started with the players. A player's tap is turned off; the game
-    /// also drops a player's weather message.
-    private func shareLightning(_ bolt: LightningBoltSpec) {
+    /// Plays the lightning sound of a strike a tap started and shares the strike with the
+    /// players. A player's tap is turned off; the game also drops a player's weather message.
+    private func didTapLightning(_ bolt: LightningBoltSpec) {
+        if playsSound {
+            root.playLightningSound(of: model)
+        }
         guard useGame, let networkActions else { return }
         let strike = WeatherLightningStrike(weatherId: model.id, bolt: bolt)
         networkActions.game(strike.networkData, .generic, nil)

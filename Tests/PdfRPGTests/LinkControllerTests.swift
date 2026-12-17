@@ -37,7 +37,7 @@ struct LinkControllerTests {
             toggler: toggler(),
             editAction: editAction()
         )
-        #expect(itemText.contains("[Share]"))
+        #expect(!itemText.contains("[Share]"))
         #expect(itemText.contains("[Remove]"))
         #expect(itemText.contains("Rules index"))
 
@@ -51,7 +51,7 @@ struct LinkControllerTests {
             toggler: toggler(),
             editAction: editAction()
         )
-        #expect(entryText.contains("[Share]"))
+        #expect(!entryText.contains("[Share]"))
         #expect(entryText.contains("[Show]"))
         #expect(entryText.contains("[Remove]"))
         #expect(entryText.contains("Encounter rules"))

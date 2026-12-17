@@ -19,8 +19,11 @@ enum GameSidebarSizeScope: String, CaseIterable, Sendable {
     case single
     case horizontal
     case vertical
-    /// The iPhone's panel below the game screen.
+    /// The panel below the game screen (the iPhone, and the iPad's bottom placement).
     case bottom
+    /// The bottom panel's two columns side by side. Only holds the share of the width the leading
+    /// column takes; the panel's height belongs to `.bottom`.
+    case bottomColumns
 
     init(layout: GameSidebarLayout, placement: GameSidebarPlacement) {
         if placement == .bottom {
@@ -48,6 +51,9 @@ struct GameSidebarSizes: Equatable, Sendable {
 
     /// The share of the screen height the bottom panel can take.
     static let bottomFractionRange: ClosedRange<CGFloat> = 0.25 ... 0.9
+
+    /// The share of the bottom panel's width the leading column can take.
+    static let columnsFractionRange: ClosedRange<CGFloat> = 0.25 ... 0.75
 
     private var values: [String: Double] = [:]
 

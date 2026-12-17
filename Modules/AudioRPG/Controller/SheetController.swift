@@ -19,7 +19,9 @@ extension SheetController: SheetControllable {
 
         let isFolded = moduleDepth >= 1 || (isEditor && level > 0)
         let entries: [SheetModel] = isFolded ? [] : sheetEntries(root: root, itemId: itemId, level: level, moduleDepth: moduleDepth, isEditor: isEditor)
-        let sheetModel = SheetModel(source: ItemRowModel(itemId: itemId, typeId: itemController.config.module), destination: destination, level: level, isShown: isShown, isFolded: isFolded, canAdd: false, showHeader: false, name: model.name, description: model.hasAudio ? "" : model.description, inlineEntries: inlineEntries, entries: entries)
+        // The name and description above the inline row, as a dice and a photo have them. The row
+        // plays and shares the audio itself, so the header offers no share of its own then.
+        let sheetModel = SheetModel(source: ItemRowModel(itemId: itemId, typeId: itemController.config.module), destination: destination, level: level, isShown: isShown, isFolded: isFolded, isShareable: !model.hasAudio, canAdd: false, name: model.name, description: model.description, inlineEntries: inlineEntries, entries: entries)
         return sheetModel
     }
 

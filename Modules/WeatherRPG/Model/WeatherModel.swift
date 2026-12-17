@@ -13,7 +13,7 @@ public final class WeatherModel: nonisolated Identifiable {
     /// CODE_AUDIT_29 §5.21.
     nonisolated public static let defaultCategory = ItemListCategory.scenario
 
-    nonisolated public init(id: UUID, name: String, description: String, tags: [String], category: ItemListCategory = WeatherModel.defaultCategory, displayState: Int = 0, weatherUpdate: UUID = UUID(), time: Double, cloudThickness: Cloud.Thickness, stormType: Storm.Contents, rainAngle: Double, rainIntensity: Double, lightningFrequency: Double, lightningMaxBolts: Double, lightningForkProbability: Double, photoId: UUID?, entries: [ChildEntryModel] = [], parentId: UUID? = nil) {
+    nonisolated public init(id: UUID, name: String, description: String, tags: [String], category: ItemListCategory = WeatherModel.defaultCategory, displayState: Int = 0, weatherUpdate: UUID = UUID(), time: Double, cloudThickness: Cloud.Thickness, stormType: Storm.Contents, rainAngle: Double, rainIntensity: Double, lightningFrequency: Double, lightningMaxBolts: Double, lightningForkProbability: Double, photoId: UUID?, ambientAudioId: UUID? = nil, lightningAudioId: UUID? = nil, entries: [ChildEntryModel] = [], parentId: UUID? = nil) {
         self.id = id
         _name_ = CRDT(wrappedValue: name)
         _description_ = CRDT(wrappedValue: description)
@@ -30,11 +30,13 @@ public final class WeatherModel: nonisolated Identifiable {
         self._lightningMaxBolts = lightningMaxBolts
         self._lightningForkProbability = lightningForkProbability
         self._photoId = photoId
+        self._ambientAudioId = ambientAudioId
+        self._lightningAudioId = lightningAudioId
         _entries_ = CRDTDataUpdate(wrappedValue: entries)
         self._parentId = parentId
     }
 
-    nonisolated init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int = 0, weatherUpdate: CRDT<UUID>, time: Double, cloudThickness: Cloud.Thickness, stormType: Storm.Contents, rainAngle: Double, rainIntensity: Double, lightningFrequency: Double, lightningMaxBolts: Double, lightningForkProbability: Double, photoId: UUID?, entries: CRDTDataUpdate<[ChildEntryModel]>, parentId: UUID?) {
+    nonisolated init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int = 0, weatherUpdate: CRDT<UUID>, time: Double, cloudThickness: Cloud.Thickness, stormType: Storm.Contents, rainAngle: Double, rainIntensity: Double, lightningFrequency: Double, lightningMaxBolts: Double, lightningForkProbability: Double, photoId: UUID?, ambientAudioId: UUID?, lightningAudioId: UUID?, entries: CRDTDataUpdate<[ChildEntryModel]>, parentId: UUID?) {
         self.id = id
         _name_ = name
         _description_ = description
@@ -51,6 +53,8 @@ public final class WeatherModel: nonisolated Identifiable {
         self._lightningMaxBolts = lightningMaxBolts
         self._lightningForkProbability = lightningForkProbability
         self._photoId = photoId
+        self._ambientAudioId = ambientAudioId
+        self._lightningAudioId = lightningAudioId
         _entries_ = entries
         self._parentId = parentId
     }
@@ -74,6 +78,8 @@ public final class WeatherModel: nonisolated Identifiable {
         self._lightningMaxBolts = WeatherLimits.clamped(try container.decode(Double.self, forKey: WeatherModel.CodingKeys._lightningMaxBolts), to: WeatherLimits.lightningMaxBolts)
         self._lightningForkProbability = WeatherLimits.clamped(try container.decode(Double.self, forKey: WeatherModel.CodingKeys._lightningForkProbability), to: WeatherLimits.lightningForkProbability)
         self._photoId = try container.decodeIfPresent(UUID.self, forKey: WeatherModel.CodingKeys._photoId)
+        self._ambientAudioId = try container.decodeIfPresent(UUID.self, forKey: WeatherModel.CodingKeys._ambientAudioId)
+        self._lightningAudioId = try container.decodeIfPresent(UUID.self, forKey: WeatherModel.CodingKeys._lightningAudioId)
         self._entries_ = try container.decodeIfPresent(CRDTDataUpdate<[ChildEntryModel]>.self, forKey: WeatherModel.CodingKeys._entries_) ?? CRDTDataUpdate<[ChildEntryModel]>(wrappedValue: [])
         self._parentId = try container.decodeIfPresent(UUID.self, forKey: WeatherModel.CodingKeys._parentId)
     }
@@ -120,7 +126,11 @@ public final class WeatherModel: nonisolated Identifiable {
     public var lightningForkProbability: Double
 
     public var photoId: UUID?
-    
+    /// The Audio played as a loop while the weather is animated, `nil` for silence.
+    public var ambientAudioId: UUID?
+    /// The Audio played once for each lightning strike a tap starts, `nil` for silence.
+    public var lightningAudioId: UUID?
+
     public var entries: [ChildEntryModel] {
         get { entries_.wrappedValue }
         set { entries_.wrappedValue = newValue }
@@ -152,6 +162,8 @@ extension WeatherModel: nonisolated Codable {
         case _lightningMaxBolts
         case _lightningForkProbability
         case _photoId
+        case _ambientAudioId
+        case _lightningAudioId
         case _entries_
         case _parentId
     }
@@ -176,6 +188,8 @@ extension WeatherModel: nonisolated Codable {
             try container.encode(self._lightningMaxBolts, forKey: WeatherModel.CodingKeys._lightningMaxBolts)
             try container.encode(self._lightningForkProbability, forKey: WeatherModel.CodingKeys._lightningForkProbability)
             try container.encodeIfPresent(self._photoId, forKey: WeatherModel.CodingKeys._photoId)
+            try container.encodeIfPresent(self._ambientAudioId, forKey: WeatherModel.CodingKeys._ambientAudioId)
+            try container.encodeIfPresent(self._lightningAudioId, forKey: WeatherModel.CodingKeys._lightningAudioId)
             try container.encode(self._entries_, forKey: WeatherModel.CodingKeys._entries_)
             try container.encodeIfPresent(self._parentId, forKey: WeatherModel.CodingKeys._parentId)
 
@@ -211,19 +225,31 @@ extension WeatherModel: nonisolated ItemLinkRegistrable {
     }
 
     @MainActor public func changedLinkRegisterModels(oldValue: WeatherModel) -> (added: [LinkRegisterModel], removed: [LinkRegisterModel]) {
+        let modelSource = ItemRowModel(itemId: id, typeId: .weather)
         var added: [LinkRegisterModel] = []
         var removed: [LinkRegisterModel] = []
-        
-        if oldValue.photoId != photoId {
-            let modelSource = ItemRowModel(itemId: id, typeId: .weather)
-            if let photoId {
-                added.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: photoId, typeId: .photo)))
+
+        func register(old: UUID?, new: UUID?, typeId: NetworkModules) {
+            guard old != new else { return }
+            if let new {
+                added.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: new, typeId: typeId)))
             }
-            if let oldPhotoId = oldValue.photoId {
-                removed.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: oldPhotoId, typeId: .photo)))
+            if let old {
+                removed.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: old, typeId: typeId)))
             }
         }
-        
+
+        register(old: oldValue.photoId, new: photoId, typeId: .photo)
+        // One Audio can be both sounds: it stays registered while either still links it.
+        let oldAudioIds = Set([oldValue.ambientAudioId, oldValue.lightningAudioId].compactMap { $0 })
+        let newAudioIds = Set([ambientAudioId, lightningAudioId].compactMap { $0 })
+        for audioId in newAudioIds.subtracting(oldAudioIds).sorted(by: { $0.uuidString < $1.uuidString }) {
+            register(old: nil, new: audioId, typeId: .audio)
+        }
+        for audioId in oldAudioIds.subtracting(newAudioIds).sorted(by: { $0.uuidString < $1.uuidString }) {
+            register(old: audioId, new: nil, typeId: .audio)
+        }
+
         return (added, removed)
     }
 }
@@ -231,7 +257,7 @@ extension WeatherModel: nonisolated ItemLinkRegistrable {
 extension WeatherModel: ItemDuplicatable {
     public func duplicate() -> WeatherModel {
         let copyName = duplicateName(from: name)
-        return WeatherModel(id: UUID(), name: copyName, description: description, tags: tags, category: category, displayState: displayState, time: time, cloudThickness: cloudThickness, stormType: stormType, rainAngle: rainAngle, rainIntensity: rainIntensity, lightningFrequency: lightningFrequency, lightningMaxBolts: lightningMaxBolts, lightningForkProbability: lightningForkProbability, photoId: photoId, entries: entries.map { $0.duplicate() }, parentId: nil)
+        return WeatherModel(id: UUID(), name: copyName, description: description, tags: tags, category: category, displayState: displayState, time: time, cloudThickness: cloudThickness, stormType: stormType, rainAngle: rainAngle, rainIntensity: rainIntensity, lightningFrequency: lightningFrequency, lightningMaxBolts: lightningMaxBolts, lightningForkProbability: lightningForkProbability, photoId: photoId, ambientAudioId: ambientAudioId, lightningAudioId: lightningAudioId, entries: entries.map { $0.duplicate() }, parentId: nil)
     }
 }
 
@@ -252,7 +278,7 @@ extension WeatherModel: nonisolated ItemDataAccessible {
     nonisolated public static let typeId: NetworkModules = .weather
 
     public func copy() -> WeatherModel {
-        WeatherModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, weatherUpdate: weatherUpdate_, time: time, cloudThickness: cloudThickness, stormType: stormType, rainAngle: rainAngle, rainIntensity: rainIntensity, lightningFrequency: lightningFrequency, lightningMaxBolts: lightningMaxBolts, lightningForkProbability: lightningForkProbability, photoId: photoId, entries: entries_, parentId: parentId)
+        WeatherModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, weatherUpdate: weatherUpdate_, time: time, cloudThickness: cloudThickness, stormType: stormType, rainAngle: rainAngle, rainIntensity: rainIntensity, lightningFrequency: lightningFrequency, lightningMaxBolts: lightningMaxBolts, lightningForkProbability: lightningForkProbability, photoId: photoId, ambientAudioId: ambientAudioId, lightningAudioId: lightningAudioId, entries: entries_, parentId: parentId)
     }
 
     public func filter(filter: String, includeEntries: Bool) -> Bool {
@@ -278,9 +304,12 @@ extension WeatherModel: nonisolated ItemDataAccessible {
 
     /// Whether any value that the weather stamp covers differs. The linked photo is one of them:
     /// merge decides `photoId` by this stamp, so a photo edit that did not move it was reverted
-    /// by a device that kept its old value. See CODE_AUDIT_28 §5.8.
+    /// by a device that kept its old value. See CODE_AUDIT_28 §5.8. The two sounds are linked
+    /// items like the photo and follow the same stamp.
     @MainActor func hasDifferentWeather(than other: WeatherModel) -> Bool {
         photoId != other.photoId
+            || ambientAudioId != other.ambientAudioId
+            || lightningAudioId != other.lightningAudioId
             || cloudThickness != other.cloudThickness
             || stormType != other.stormType
             || hasDifferentStoredValues(than: other)
@@ -328,6 +357,8 @@ extension WeatherModel: nonisolated ItemDataAccessible {
         lightningMaxBolts <=> model.lightningMaxBolts
         lightningForkProbability <=> model.lightningForkProbability
         photoId <=> model.photoId
+        ambientAudioId <=> model.ambientAudioId
+        lightningAudioId <=> model.lightningAudioId
         entries_ <=> model.entries_
         parentId <=> model.parentId
         return true

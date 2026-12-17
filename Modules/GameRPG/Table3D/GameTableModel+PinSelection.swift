@@ -112,7 +112,7 @@ extension GameTableModel {
     /// broadcast unless sharing is paused. Returns whether pins were added.
     @discardableResult
     func dropPins(_ items: [ItemRowModel], at position: SIMD3<Float>) -> Bool {
-        guard isGameMaster, !items.isEmpty, let mapId = currentMapId,
+        guard isGameMaster, !isPreview, !items.isEmpty, let mapId = currentMapId,
               let mapModel = currentMapModel(),
               let projection = MapTableProjection.make(
                   mapModel: mapModel,
@@ -134,7 +134,7 @@ extension GameTableModel {
     /// menu — presentation-only state, so it neither highlights nor
     /// broadcasts. Long press is no longer used for pins.
     func pinTapped(pinId: UUID) {
-        guard let mapId = currentMapId,
+        guard !isPreview, let mapId = currentMapId,
               let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
               setup.pinPawns.contains(where: { $0.pinId == pinId }) else { return }

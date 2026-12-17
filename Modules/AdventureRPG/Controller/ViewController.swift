@@ -67,6 +67,13 @@ public extension ViewController {
         )
     }
     
+    /// The editor of an Adventure as the detail of the library shows it (`DetailListView` without its toolbar), to be a part
+    /// of another screen such as the review of an import.
+    @MainActor func detailEditorView(root: AdventureRootModel, itemId: UUID) -> some View {
+        DetailFolderListView(root: root, model: root.itemController.itemOrEmpty(for: itemId), folderListController: root.folderListController)
+            .moduleTint(root.configurable.module)
+    }
+
     /// The content of an adventure viewer window; the game view while a game shows the adventure.
     @MainActor func windowViewer(root: AdventureRootModel, selection: WindowItemSelection, closeButton: Bool) -> some View {
         AdventureWindowViewer(root: root, itemId: selection.itemId, closeButton: closeButton)

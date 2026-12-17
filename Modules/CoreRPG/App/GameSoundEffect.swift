@@ -11,23 +11,24 @@ import Foundation
 /// 1.1 kB for three players; it grows with the roster).
 public enum GameSoundEffect {
     /// The most SharePlay chunks a sound effect message takes.
-    public static let maximumChunkCount = 3
+    public static let maximumChunkCount = 9
     /// The bytes of one SharePlay chunk: `SharePlaySingleQueuePackageSender.packageSize`, pinned
     /// to it by a test.
     public static let chunkByteCount = 64_000
     /// The largest encoded sound effect message: exactly `maximumChunkCount` chunks.
     public static let maximumMessageByteCount = maximumChunkCount * chunkByteCount
 
-    /// What the envelope may take of `maximumMessageByteCount` for `maximumByteCount`: enough for
-    /// a table of about two dozen players. A larger roster is caught when the message is sent.
-    static let envelopeReserve = 8 * ByteUnit.kilobyte
     /// What the package adds to the file: the audio item and the package framing.
     static let packageOverhead = 2 * ByteUnit.kilobyte
 
-    /// The largest audio file that is played as a sound effect: 136,000 bytes, the file whose
-    /// package fits `maximumChunkCount` chunks beside an envelope of `envelopeReserve`.
-    public static let maximumByteCount =
-        (maximumMessageByteCount - envelopeReserve) / 4 * 3 - packageOverhead
+    /// The largest audio file that is played as a sound effect: 400,000 bytes.
+    public static let maximumByteCount = 400 * ByteUnit.kilobyte
+
+    /// What the envelope may take of `maximumMessageByteCount` beside the package of a file of
+    /// `maximumByteCount` bytes in Base64: 40,000 bytes, room for a table of many dozen
+    /// players. A larger roster is caught when the message is sent.
+    static let envelopeReserve =
+        maximumMessageByteCount - (maximumByteCount + packageOverhead + 2) / 3 * 4
 
     /// The playback volume of a sound effect, under the system volume. The music volume of the
     /// audio player does not apply.

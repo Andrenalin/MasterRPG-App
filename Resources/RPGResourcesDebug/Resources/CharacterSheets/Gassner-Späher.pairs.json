@@ -1,0 +1,182 @@
+{
+ "pairs": [
+  [
+   "VOLK",
+   "Gassner"
+  ],
+  [
+   "KLASSE",
+   "Späher"
+  ],
+  [
+   "STUFE",
+   "1"
+  ],
+  [
+   "VOLKSFÄHIGKEITEN",
+   "Klein, Geschwind, Leichtfüßig"
+  ],
+  [
+   "KÖRPER",
+   "5"
+  ],
+  [
+   "AGILITÄT",
+   "8"
+  ],
+  [
+   "GEIST",
+   "7"
+  ],
+  [
+   "STÄRKE",
+   "0"
+  ],
+  [
+   "BEWEGUNG",
+   "2"
+  ],
+  [
+   "VERSTAND",
+   "2"
+  ],
+  [
+   "HÄRTE",
+   "0"
+  ],
+  [
+   "GESCHICK",
+   "6"
+  ],
+  [
+   "AURA",
+   "0"
+  ],
+  [
+   "LEBENSKRAFT",
+   "15"
+  ],
+  [
+   "ABWEHR",
+   "15"
+  ],
+  [
+   "INITIATIVE",
+   "12"
+  ],
+  [
+   "LAUFEN",
+   "6"
+  ],
+  [
+   "SCHLAGEN",
+   "5"
+  ],
+  [
+   "SCHIESSEN",
+   "15"
+  ],
+  [
+   "ZAUBERN",
+   "7"
+  ],
+  [
+   "ZIELZAUBER",
+   "13"
+  ],
+  [
+   "5x Wurfmesser",
+   "WB: +0; GESAMT: 15; BESONDERES: -1 /2m, Nahkampf",
+   "WAFFEN"
+  ],
+  [
+   "Robe",
+   "PA: 0",
+   "RÜSTUNGEN"
+  ],
+  [
+   "PA-SUMME",
+   "0"
+  ],
+  [
+   "Kartenspiel",
+   "",
+   "AUSRÜSTUNG"
+  ],
+  [
+   "5x Lynzblatt",
+   "BESONDERES: Heilung W20: 10",
+   "AUSRÜSTUNG"
+  ],
+  [
+   "10m Seil",
+   "",
+   "AUSRÜSTUNG"
+  ],
+  [
+   "Dietrich",
+   "",
+   "AUSRÜSTUNG"
+  ],
+  [
+   "GEBURTSORT",
+   "Meldrich"
+  ],
+  [
+   "ALTER",
+   "23"
+  ],
+  [
+   "GRÖSSE",
+   "1,15"
+  ],
+  [
+   "GEWICHT",
+   "45"
+  ],
+  [
+   "Flink",
+   "RANG: I; EFFEKT: Laufen +1",
+   "TALENT"
+  ],
+  [
+   "Heimlichkeit",
+   "RANG: I; EFFEKT: +2 auf Heimlichkeit",
+   "TALENT"
+  ],
+  [
+   "Kletterass",
+   "RANG: I; EFFEKT: +2 Klettern, 4m / R",
+   "TALENT"
+  ],
+  [
+   "Schütze",
+   "RANG: I; EFFEKT: +1 Schiessen",
+   "TALENT"
+  ],
+  [
+   "WG: Snarrk'Izz",
+   "RANG: I; EFFEKT: +2 Religon Snarrk'Izz",
+   "TALENT"
+  ],
+  [
+   "Schlitzohr",
+   "RANG: I; EFFEKT: +3 auf Feilschen etc.",
+   "TALENT"
+  ],
+  [
+   "Leichtfüßig",
+   "EFFEKT: +1 Schleichen etc.",
+   "TALENT"
+  ],
+  [
+   "Geschwind",
+   "EFFEKT: +2 Initiative",
+   "TALENT"
+  ],
+  [
+   "SPRACHEN",
+   "Freiwort"
+  ]
+ ]
+}

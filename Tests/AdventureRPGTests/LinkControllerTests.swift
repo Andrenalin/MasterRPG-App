@@ -262,6 +262,28 @@ struct LinkControllerTests {
         #expect(showCommand == itemText)
     }
 
+    @Test func itemLinkOffersNoShowButAnEntryLinkKeepsShow() async {
+        let root = makeRoot()
+        let entryId = UUID()
+        let adventure = AdventureModel(
+            id: UUID(),
+            name: "Show Adventure",
+            description: "Show description",
+            entries: [AdventureEntryModel(id: entryId, name: "Entry", content: "Entry description")]
+        )
+        root.itemController.replace(model: adventure, isInsert: true)
+        let toggler: (UUID, NetworkModules) async -> Void = { _, _ in }
+
+        let itemText = root.linkController.generateLinks(itemId: adventure.id, entryId: nil, into: "See ")
+        let expandedItem = root.linkController.toggleTextLink(linkNumber: 0, itemId: adventure.id, entryId: nil, command: nil, in: itemText, shareResult: nil, toggler: toggler, editAction: { row in row.itemId == adventure.id })
+        #expect(!expandedItem.contains("[Show]"))
+        #expect(expandedItem.contains("[Remove]"))
+
+        let entryText = root.linkController.generateLinks(itemId: adventure.id, entryId: entryId, into: "Open ")
+        let expandedEntry = root.linkController.toggleTextLink(linkNumber: 0, itemId: adventure.id, entryId: entryId, command: nil, in: entryText, shareResult: nil, toggler: toggler, editAction: nil)
+        #expect(expandedEntry.contains("[Show]"))
+    }
+
     @Test func repairLinksAndValidateLinksHandleMissingPhotoReferences() async throws {
         let root = makeRoot()
         let oldPhotoId = await root.photoRoot.itemController.addNew(type: .item)

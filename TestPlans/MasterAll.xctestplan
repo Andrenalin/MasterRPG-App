@@ -202,6 +202,13 @@
     {
       "target" : {
         "containerPath" : "container:MasterRPG.xcodeproj",
+        "identifier" : "5A7E00012FB0000000000001",
+        "name" : "PdfExtractionTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:MasterRPG.xcodeproj",
         "identifier" : "24D765619EC3C244002A63FE",
         "name" : "CoreRPGSnapshotTests"
       }

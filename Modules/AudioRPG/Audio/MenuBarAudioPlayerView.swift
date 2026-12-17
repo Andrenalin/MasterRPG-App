@@ -94,7 +94,6 @@ private struct MenuBarAudioVolumeView: View {
     var body: some View {
         @Bindable var model = root.audioController.model
         VolumeSlider(volume: $model.volume, minIcon: "speaker.fill", maxIcon: "speaker.wave.3.fill")
-            .labelsHidden()
     }
 }
 

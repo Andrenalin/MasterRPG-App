@@ -11,7 +11,7 @@ import Testing
 @Suite("Weather link validation — photo links")
 @MainActor
 struct LinkControllerTests {
-    @Test("toggleTextLink adds share, show, remove actions and handles commands")
+    @Test("toggleTextLink adds the remove action and handles commands")
     func toggleTextLinkActions() async throws {
         let root = WeatherRootModel.testRoot(photoRoot: PhotoFactory.root(tagController: .preview))
         let sut = root.linkController
@@ -42,8 +42,8 @@ struct LinkControllerTests {
             toggler: toggler(),
             editAction: editAction()
         )
-        #expect(text.contains("[Share]"))
-        #expect(text.contains("[Show]"))
+        #expect(!text.contains("[Share]"))
+        #expect(!text.contains("[Show]"))
         #expect(text.contains("[Remove]"))
         #expect(text.contains("Heavy rain in the valley"))
 

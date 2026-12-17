@@ -49,10 +49,31 @@ enum AdventureAssistantEvaluationConfiguration {
 
         print(result.groupedSummary)
         let verdicts = result.detailed[metric: evaluation.passed]
+        // The rows follow the dataset order; a run that produced no entries has no verdict.
+        let samples = AdventureAssistantSample.dataset(runs: evaluation.runs)
+        var passedPerFixture: [String: (passed: Int, failed: Int, errors: Int)] = [:]
+        var passedCount = 0
         for row in 0..<verdicts.count {
-            if let verdict = verdicts[row], verdict.value == .failing {
-                print("FAILED sample \(row + 1): \(verdict.rationale ?? "")")
+            let name = samples[row].fixture.name
+            var counts = passedPerFixture[name] ?? (0, 0, 0)
+            if let verdict = verdicts[row] {
+                if verdict.value == .failing {
+                    counts.failed += 1
+                    print("FAILED sample \(row + 1) [\(name)]: \(verdict.rationale ?? "")")
+                } else {
+                    counts.passed += 1
+                    passedCount += 1
+                }
+            } else {
+                counts.errors += 1
             }
+            passedPerFixture[name] = counts
+        }
+        // Runs without entries count as failures here, unlike the mean above, which skips them.
+        print("STRICT PASS RATE: \(passedCount)/\(Int(sampleCount)) = \((Double(passedCount) / sampleCount).formatted(.percent.precision(.fractionLength(1))))")
+        for fixture in AdventureAssistantFixture.all {
+            let counts = passedPerFixture[fixture.name] ?? (0, 0, 0)
+            print("FIXTURE \(fixture.name): \(counts.passed)/\(evaluation.runs) passed, \(counts.failed) failed, \(counts.errors) without entries")
         }
 
         #expect(

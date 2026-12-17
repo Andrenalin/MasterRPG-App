@@ -83,7 +83,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["saltmere", "village", "harbor", "fishing", "tide", "cliff"]]
         )
     )
@@ -96,7 +96,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [
                 ["temple"],
                 ["god", "deity", "faith", "priest", "worship", "religion", "shrine", "sun", "moon"]
@@ -112,7 +112,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["bandit", "outlaw", "robber", "highwaymen", "brigand"]]
         )
     )
@@ -240,7 +240,7 @@ extension AdventureAssistantFixture {
         language: .german,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["tempel"], ["gott", "götter", "göttin", "glaube", "priester", "kult", "sonne", "mond"]]
         )
     )
@@ -268,7 +268,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["room", "chamber", "cell", "vault", "door"]]
         )
     )
@@ -281,7 +281,7 @@ extension AdventureAssistantFixture {
         language: .german,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["raum", "kammer", "zelle", "verlies", "tür"]]
         )
     )
@@ -294,7 +294,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["bram", "innkeeper"]]
         )
     )
@@ -307,7 +307,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["well", "water"]]
         )
     )
@@ -320,7 +320,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["watchtower", "tower"]]
         )
     )
@@ -334,7 +334,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["cellar"]]
         )
     )
@@ -355,7 +355,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["saltmere", "tide", "harbor", "fisherm"]]
         )
     )

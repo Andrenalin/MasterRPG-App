@@ -13,9 +13,24 @@ struct RootDiceOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var itemId: UUID = UUID()
+    /// The height the dice need. The scroll view is no taller than this, so it only scrolls
+    /// when there are more players and rolls than fit on the screen.
+    @State private var contentHeight: CGFloat?
 
     var body: some View {
-        DiceOverlay(item: ItemRowTreeModel(itemId: itemId, typeId: root.itemController.config.module), showFocusButton: false, hideOwnDice: valueFor(iOS: false, macOS: false, tvOS: false, visionOS: true))
+        ScrollView {
+            DiceOverlay(item: ItemRowTreeModel(itemId: itemId, typeId: root.itemController.config.module), showFocusButton: false, hideOwnDice: valueFor(iOS: false, macOS: false, tvOS: false, visionOS: true))
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    contentHeight = height
+                }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        // As wide as the dice, so the empty space beside them still reaches the map.
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxHeight: contentHeight ?? .infinity)
         .onChange(of: root.gameController.gameModel.focusItemIds, initial: true) {
             withAnimation(Animation.default.reduced(if: reduceMotion)) {
                 itemId <=> root.gameController.gameModel.focusItemIds.first ?? UUID()

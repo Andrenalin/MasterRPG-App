@@ -162,6 +162,12 @@ public final class AdventureRootModel {
     let characterRoot: CharacterRootModel
     let weatherRoot: WeatherRootModel
 
+#if !os(tvOS)
+    /// "New Adventure from PDF": choosing the PDF, reading it and reviewing the result. The list's menu starts it; the screen
+    /// (a full screen cover on iOS, a window on macOS and visionOS) shows it.
+    @ObservationIgnored lazy var pdfImport = AdventurePdfImportModel(steps: pdfImportSteps)
+#endif
+
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel
     @ObservationIgnored public var itemSelectionModel: ItemSelectionModel

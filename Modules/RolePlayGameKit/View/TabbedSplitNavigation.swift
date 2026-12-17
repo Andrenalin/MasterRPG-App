@@ -25,7 +25,7 @@ struct TabbedSplitNavigation: View {
         @Bindable var appModel = appModel
         let controller = appModel.itemRootController(for: selectedModule)
         @Bindable var model = controller?.navigationModel ?? fallbackNavigationModel
-        let canShow = appNavigationModel.canShowInspector(appSizeModel: appWindowSizeModel)
+        let canShow = appNavigationModel.canShowSystemInspector(appSizeModel: appWindowSizeModel)
         let inspectorBinding = Binding(
             get: { canShow && model.showInspector },
             set: { if canShow { model.showInspector = $0 } }
@@ -47,6 +47,8 @@ struct TabbedSplitNavigation: View {
                 .frame(maxWidth: .infinity)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 450)
         }
+        // Beside the split view: the inspector's own navigation stack must not be in a column.
+        .detailInspectorPanel(root: controller)
         .inspectorAll(isPresented: inspectorBinding) {
             if canShow && model.showInspector {
                 AppInspectorView(module: selectedModule)

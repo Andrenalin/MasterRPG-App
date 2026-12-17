@@ -22,7 +22,10 @@ extension RPGSharePlayController {
     static func journalAttachmentLoadDeadline(for module: NetworkModules) -> Duration {
         switch module {
         // The same ceiling a Journal add waits for these modules. See CODE_AUDIT §9.16.
-        case .pdf, .space, .audio: GameLimits.SharePlay.journalAddMaximumTimeout
+        // A map or photo carries a video photo of up to ~75 MB, which the relay uploads at about
+        // 250 KB/s: the sender waits up to this long for it, so the receiver must too. A fixed
+        // 30 s gave up on a 40 MB animated map halfway through its upload.
+        case .pdf, .space, .audio, .map, .photo: GameLimits.SharePlay.journalAddMaximumTimeout
         default: .seconds(30)
         }
     }

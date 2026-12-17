@@ -66,6 +66,13 @@ public extension ViewController {
         return ViewerRootView(model: model, configuration: configuration, dismissAction: dismissAction)
     }
     
+    /// The editor of a Table as the detail of the library shows it (`DetailListView` without its toolbar), to be a part of
+    /// another screen such as the review of an import.
+    @MainActor func detailEditorView(root: TableRootModel, itemId: UUID) -> some View {
+        DetailFolderListView(root: root, model: root.itemController.itemOrEmpty(for: itemId), folderListController: root.folderListController)
+            .moduleTint(root.configurable.module)
+    }
+
     @MainActor func windowViewer(root: TableRootModel, selection: WindowItemSelection) -> some View {
         let model = root.itemController.itemOrEmpty(for: selection.itemId)
         return ViewerRootView(model: model, configuration: ViewerConfiguration(closeButton: false))

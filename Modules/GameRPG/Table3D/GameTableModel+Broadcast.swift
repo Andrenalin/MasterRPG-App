@@ -18,6 +18,9 @@ extension GameTableModel {
     // MARK: - Broadcast Helpers
 
     func mapModel(for mapId: UUID) async -> MapModel? {
+        if let previewMap, previewMap.id == mapId {
+            return previewMap
+        }
         if let liveMap = mapRoot.mapGameControllable.gameModel.itemData[mapId] as? MapModel {
             return liveMap
         }
@@ -26,6 +29,9 @@ extension GameTableModel {
 
     func currentMapModel() -> MapModel? {
         guard let currentMapId else { return nil }
+        if let previewMap, previewMap.id == currentMapId {
+            return previewMap
+        }
         return (mapRoot.mapGameControllable.gameModel.itemData[currentMapId] as? MapModel)
             ?? (mapRoot.itemControllable.itemSync(for: currentMapId) as? MapModel)
     }

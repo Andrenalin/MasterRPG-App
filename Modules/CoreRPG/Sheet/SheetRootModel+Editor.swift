@@ -148,8 +148,12 @@ extension SheetRootModel {
         // Every nested `SheetView` observes the editor's entry: only the root sheet reconciles,
         // once, and the edited row is found at any depth, so a nested row's `isEditing` is
         // cleared too. See CODE_AUDIT_30 §5.36.
+        // The edited entry may belong to a group: the editor then names the group's item, not the
+        // root's, so any item of the tree counts. Comparing with the root's item only left the
+        // sheet stale after an entry was added or edited in a group.
         guard let previousEntryId, currentEntryId == nil, sheetModel === self.sheetModel,
-              editorModel.itemId == sheetModel.source.itemId else { return }
+              let editedItemId = editorModel.itemId,
+              Self.containsItem(withItemId: editedItemId, in: sheetModel) else { return }
 
         updateFromRoot()
 
@@ -159,6 +163,19 @@ extension SheetRootModel {
         let lookupId = entryModel.source.entryId ?? entryModel.source.itemId
         resetLinkText([.entry], sourceId: lookupId, text: entryModel.name)
         resetLinkText([.entryContent], sourceId: lookupId, text: entryModel.description)
+    }
+
+    /// Whether `sheetModel` or a row at any depth belongs to the item `itemId` (a group is its own item).
+    static func containsItem(withItemId itemId: UUID, in sheetModel: SheetModel) -> Bool {
+        var visited: Set<UUID> = []
+        func contains(_ model: SheetModel) -> Bool {
+            if model.source.itemId == itemId { return true }
+            for entry in model.entries where visited.insert(entry.id).inserted {
+                if contains(entry) { return true }
+            }
+            return false
+        }
+        return contains(sheetModel)
     }
 
     /// The row of `entryId` at any depth, depth first; `nil` when the sheet has none.

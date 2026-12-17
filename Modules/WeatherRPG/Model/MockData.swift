@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AudioRPG
 import CoreRPG
 import SwiftUI
 import SwiftData
@@ -46,6 +47,7 @@ struct MockRootViewModifier: ViewModifier {
             .environment(CacheItemListModel())
             .environment(ScenesManager())
             .environment(root.photoRoot)
+            .environment(root.audioRoot)
 #if os(macOS)
             .frame(width: 800, height: 600)
 #endif

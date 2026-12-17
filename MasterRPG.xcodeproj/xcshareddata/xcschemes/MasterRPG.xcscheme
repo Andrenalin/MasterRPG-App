@@ -53,6 +53,9 @@
          <TestPlanReference
             reference = "container:TestPlans/MasterVisionOS.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/MasterPdfExtraction.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

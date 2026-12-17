@@ -11,7 +11,7 @@ extension SheetController: SheetControllable {
     @MainActor func sheet(root: RootManager, itemId: UUID, destination: ItemRowModel?, level: Int, isShown: Bool, moduleDepth: Int, isEditor: Bool) -> SheetModel {
         let model = itemController.reviewAwareItemOrEmpty(root: root, for: itemId)
         let inlineEntries = [SheetModel(source: ItemRowModel(itemId: itemId, typeId: itemController.config.module), level: level, type: .photo, name: "", description: "", entries: [])]
-        let sheetModel = SheetModel(source: ItemRowModel(itemId: itemId, typeId: itemController.config.module), destination: destination, level: level, type: .photo, isShown: isShown, name: model.name, description: model.description, inlineEntries: inlineEntries, entries: [])
+        let sheetModel = SheetModel(source: ItemRowModel(itemId: itemId, typeId: itemController.config.module), destination: destination, level: level, type: .photo, isShown: isShown, isShareable: false, name: model.name, description: model.description, inlineEntries: inlineEntries, entries: [])
         return sheetModel
     }
 

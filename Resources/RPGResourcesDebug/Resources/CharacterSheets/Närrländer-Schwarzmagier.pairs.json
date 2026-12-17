@@ -1,0 +1,186 @@
+{
+  "pairs" : [
+    [
+      "VOLK",
+      "Narrländer"
+    ],
+    [
+      "KLASSE",
+      "Schwarzmagier"
+    ],
+    [
+      "STUFE",
+      "1"
+    ],
+    [
+      "VOLKSFÄHIGKEITEN",
+      "Dunkelsicht, Klein"
+    ],
+    [
+      "KÖRPER",
+      "4"
+    ],
+    [
+      "AGILITÄT",
+      "8"
+    ],
+    [
+      "GEIST",
+      "8"
+    ],
+    [
+      "STÄRKE",
+      "0"
+    ],
+    [
+      "BEWEGUNG",
+      "0"
+    ],
+    [
+      "VERSTAND",
+      "3"
+    ],
+    [
+      "HÄRTE",
+      "0"
+    ],
+    [
+      "GESCHICK",
+      "5"
+    ],
+    [
+      "AURA",
+      "3"
+    ],
+    [
+      "LEBENSKRAFT",
+      "14"
+    ],
+    [
+      "ABWEHR",
+      "15"
+    ],
+    [
+      "INITIATIVE",
+      "8"
+    ],
+    [
+      "LAUFEN",
+      "5"
+    ],
+    [
+      "SCHLAGEN",
+      "4"
+    ],
+    [
+      "SCHIESSEN",
+      "13"
+    ],
+    [
+      "ZAUBERN",
+      "12"
+    ],
+    [
+      "ZIELZAUBER",
+      "14"
+    ],
+    [
+      "Kampfstab (2h)",
+      "WB: +1; GESAMT: 5; BESONDERES: Ziewlzauber +1",
+      "WAFFEN"
+    ],
+    [
+      "Robe (runenbestickt)",
+      "PA: 0; BESONDERES: Aura +1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA-SUMME",
+      "0"
+    ],
+    [
+      "Feuerstrahl",
+      "ZB: +1; GESAMT: 15; DISTANZ: VEx5; ABKL.: 0; EFFEKT: Feuerstrahl, Probenergebnis = Schaden",
+      "ZAUBER"
+    ],
+    [
+      "SILBER",
+      "10"
+    ],
+    [
+      "versteckter Dolch",
+      "WO GELAGERT?: Unterarm",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Schnitzfigur",
+      "WO GELAGERT?: Tasche",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Ring",
+      "WO GELAGERT?: Finger",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Stärketrank",
+      "EFFEKT: STx2 für ST KR",
+      "KRÄUTER, TRÄNKE, ARTEFAKTE"
+    ],
+    [
+      "GEBURTSORT",
+      "Gnommew."
+    ],
+    [
+      "ALTER",
+      "25"
+    ],
+    [
+      "GRÖSSE",
+      "1,24m"
+    ],
+    [
+      "GEWICHT",
+      "32"
+    ],
+    [
+      "Arkane Explosion",
+      "RANG: I; EFFEKT: 0,5m Explosion 10 / Tag",
+      "TALENT"
+    ],
+    [
+      "Bildung",
+      "RANG: I; EFFEKT: +3 Wissen",
+      "TALENT"
+    ],
+    [
+      "Wahrnehmung",
+      "RANG: I; EFFEKT: +2 Wahrnehmung",
+      "TALENT"
+    ],
+    [
+      "Feuermagier",
+      "RANG: I; EFFEKT: +1 Feuerzauber",
+      "TALENT"
+    ],
+    [
+      "WG: Snarrk'Izz",
+      "RANG: I; EFFEKT: +2 Religon Snarrk'Izz",
+      "TALENT"
+    ],
+    [
+      "Zäh",
+      "EFFEKT: +1 Abwehr",
+      "TALENT"
+    ],
+    [
+      "Magie begabt",
+      "EFFEKT: +1 Zaubern",
+      "TALENT"
+    ],
+    [
+      "SPRACHEN",
+      "Gnomisch, Freiwort"
+    ]
+  ]
+}

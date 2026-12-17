@@ -167,7 +167,7 @@ public final class AppModel: Sendable {
 #else
         let tableRoot = TableFactory.root(tagController: tagController, diceRoot: diceRoot, generatorRoot: generatorRoot, pdfRoot: pdfRoot)
 #endif
-        let weatherRoot = WeatherFactory.root(tagController: tagController, photoRoot: photoRoot)
+        let weatherRoot = WeatherFactory.root(tagController: tagController, photoRoot: photoRoot, audioRoot: audioRoot)
 
 #if os(tvOS)
         let characterRoot = CharacterRootFactory.root(tagController: tagController, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot)
@@ -200,7 +200,16 @@ public final class AppModel: Sendable {
         self.tableRoot = tableRoot
         self.characterRoot = characterRoot
         self.weatherRoot = weatherRoot
-        
+
+#if os(iOS) || os(macOS)
+        // The map editor's 2D/3D button: GameRPG owns the table, which the editor can't import.
+        // Weak, because the map root (which the game root holds) keeps this builder.
+        mapRoot.tablePreviewBuilder = MapTablePreviewBuilder { [weak gameRoot] map, displayMode in
+            guard let gameRoot else { return AnyView(EmptyView()) }
+            return AnyView(GameTableView(root: gameRoot, previewMap: map, displayMode: displayMode))
+        }
+#endif
+
 #if os(tvOS)
         self.databaseModel = databaseModelOverride ?? DataBaseModel(useCloudKit: false, currentActor: .mainApp)
         root = RootManager(

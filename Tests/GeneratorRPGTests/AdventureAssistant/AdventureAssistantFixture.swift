@@ -54,8 +54,10 @@ struct AdventureAssistantFixture: Codable, Sendable, CustomTestStringConvertible
 extension AdventureAssistantFixture {
     /// The first fixtures of the evaluation come first, so their pass rate stays comparable across
     /// changes; the questions game masters ask all the time are in `commonRequests` and
-    /// `commonRefinements` (AdventureAssistantCommonFixtures.swift).
+    /// `commonRefinements` (AdventureAssistantCommonFixtures.swift); the failure patterns of the
+    /// first improvement round come last (AdventureAssistantPatternFixtures.swift).
     static let all: [AdventureAssistantFixture] = typedRequests + refinements + commonRequests + commonRefinements
+        + patternRequests + patternRefinements
 
     /// Requests typed into the composer: a list of things, a German request, a request that
     /// refers to existing entries, a German request on an English adventure, a one-word request
@@ -139,7 +141,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["ambush", "attack", "trap", "raid", "assault", "surprise"]]
         )
     )
@@ -152,8 +154,8 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
-            conceptGroups: [["goblin"], ["ambush", "trap", "attack", "raid", "caravan"]]
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
+            conceptGroups: [["goblin"],["ambush", "trap", "attack", "raid", "caravan"]]
         )
     )
 
@@ -168,7 +170,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["mill"]]
         )
     )
@@ -184,7 +186,7 @@ extension AdventureAssistantFixture {
         language: .german,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["mühle"]]
         )
     )
@@ -202,7 +204,7 @@ extension AdventureAssistantFixture {
         language: .english,
         expectation: AssistantPromptExpectation(
             minimumEntries: 1,
-            maximumEntries: 5,
+            maximumEntries: AssistantPromptExpectation.openEndedMaximumEntries,
             conceptGroups: [["tavern", "brawl", "dwarf", "dwarves", "mug", "fight"]],
             forbiddenTerms: ["poem", "poetry", "cats"]
         )

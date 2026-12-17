@@ -15,6 +15,10 @@ import SwiftUI
 
     public var showInspector: Bool = false
 
+    /// The width the person dragged this module's inspector panel to. `nil` is the preset. Each
+    /// module's detail view has its own, like its own `showInspector`.
+    public var inspectorWidth: CGFloat?
+
     // Trigger flags — set to true to fire the corresponding action for the current item
     public var openHeaderEditor: Bool = false
     public var triggerExport: Bool = false

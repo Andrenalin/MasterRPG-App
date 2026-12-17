@@ -28,6 +28,8 @@ extension WeatherModel: ItemDiffComparable {
             lightningMaxBolts: shouldUpdate ? lightningMaxBolts : other.lightningMaxBolts,
             lightningForkProbability: shouldUpdate ? lightningForkProbability : other.lightningForkProbability,
             photoId: shouldUpdate ? photoId : other.photoId,
+            ambientAudioId: shouldUpdate ? ambientAudioId : other.ambientAudioId,
+            lightningAudioId: shouldUpdate ? lightningAudioId : other.lightningAudioId,
             entries: mergedEntries,
             parentId: other.parentId
         )
@@ -52,6 +54,8 @@ extension WeatherModel: ItemDiffComparable {
         guard weatherConfigMatch, !hasDifferentStoredValues(than: other) else { return false }
 
         return photoId == other.photoId &&
+               ambientAudioId == other.ambientAudioId &&
+               lightningAudioId == other.lightningAudioId &&
                entries_.update == other.entries_.update &&
                parentId == other.parentId
     }

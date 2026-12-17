@@ -10,7 +10,8 @@ import SwiftUI
 /// it can use that band as long as the top menu stays out of the corner.
 enum GameTopOcclusion {
     /// The width to keep free at the trailing end of the top row, or zero when the top
-    /// safe area has to stay (no corner block, or an inset the block doesn't account for).
+    /// safe area has to stay (no corner block). A top inset taller than the block, such as the
+    /// status bar band in the Duo's split view, is reclaimed too: the game hides the status bar.
     ///
     /// - Parameters:
     ///   - topInset: The top safe-area inset of the screen.
@@ -20,11 +21,11 @@ enum GameTopOcclusion {
         guard topInset > 0, screenWidth > 0 else { return 0 }
         let corner = occlusions.first { region in
             region.minY <= tolerance
-                && region.maxX >= screenWidth - tolerance
+                && region.minX >= screenWidth / 2
                 && region.width < screenWidth / 2
-                && region.maxY >= topInset - tolerance
         }
-        return corner?.width ?? 0
+        // Up to the screen edge, also where the region stops a little short of it (compact window).
+        return corner.map { screenWidth - $0.minX } ?? 0
     }
 
     private static let tolerance: CGFloat = 0.5

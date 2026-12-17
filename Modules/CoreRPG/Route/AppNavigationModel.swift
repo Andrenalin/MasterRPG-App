@@ -34,11 +34,23 @@ import SwiftUI
     static private let defaultMode = AppModeRouteType.gameSetup
 #endif
     
+    /// Whether the system inspector beside the split view is in use. Off: the inspector is the
+    /// panel in each module's detail view (`DetailInspectorViewModifier`). The system inspector's
+    /// code stays, so it can be switched back on.
+    public static let usesSystemInspector = false
+
+    /// Whether the system inspector beside the split view can show: never while
+    /// `usesSystemInspector` is off.
+    public func canShowSystemInspector(appSizeModel: AppWindowSizeModel) -> Bool {
+        Self.usesSystemInspector && canShowInspector(appSizeModel: appSizeModel)
+    }
+
+    /// Whether the module's inspector, in whichever form, is offered on this platform and window.
     public func canShowInspector(appSizeModel: AppWindowSizeModel) -> Bool {
 #if os(macOS)
         true
 #elseif os(iOS)
-        appSizeModel.mode == .regular
+        appSizeModel.mode == .regular || appSizeModel.keepsInspector
 #else
         false
 #endif

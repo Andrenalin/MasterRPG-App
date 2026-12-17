@@ -2,7 +2,6 @@
 
 import CoreRPG
 import SwiftUI
-import os.log
 
 struct DiceInline: View {
     let itemId: UUID
@@ -13,7 +12,6 @@ struct DiceInline: View {
 
     @Environment(AppGameStateModel.self) private var appGameStateModel
     @Environment(\.networkActions) private var networkActions
-    @Environment(\.sharingControlActions) private var playerSharingActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     @Environment(\.entryRolls) private var entryRolls
@@ -46,43 +44,8 @@ struct DiceInline: View {
                 #endif
             } else {
                 MenuTV {
-                    Button {
-                        rollAndShareDiceResult()
-                    } label: {
-                        Label { Text(rollShareTitle, bundle: .module) } icon: { Image(systemName: root.itemController.config.module.icon) }
-                    }
-
-                    Button {
-                        withAnimation(Animation.default.reduced(if: reduceMotion)) {
-                            root.gameController.gameModel.focusItemIds = [itemId]
-                        }
-                    } label: {
-                        Label { Text("Add as focus", bundle: .module) } icon: { Image(systemName: "house") }
-                    }
-
-                    if !player {
-                        ForEach(players) { player in
-                            Button {
-                                shareResult(to: player.id)
-                            } label: {
-                                Label { Text("Share to \(player.name)", bundle: .module) } icon: { Image(systemName: "square.and.arrow.up") }
-                            }
-                        }
-                        
-                        Button {
-                            shareResult(to: nil)
-                        } label: {
-                            Label { Text("Share to all", bundle: .module) } icon: { Image(systemName: "square.and.arrow.up") }
-                        }
-                    }
-
-                    Button(role: .destructive) {
-                        withAnimation(Animation.default.reduced(if: reduceMotion)) {
-                            root.gameController.reset(for: itemId)
-                            showResult = false
-                        }
-                    } label: {
-                        Label { Text("Reset", bundle: .module) } icon: { Image(systemName: "trash.circle") }
+                    DiceGameMenuContent(itemId: itemId, resultCategory: resultCategory, onRoll: rollAndShareDiceResult) {
+                        showResult = false
                     }
                 } label: {
                     DiceInlineLabel(dice: root.gameController.gameItem(for: itemId))
@@ -120,28 +83,6 @@ struct DiceInline: View {
 #endif
     }
     
-    private var players: [SharingControlModel] {
-        playerSharingActions.control?() ?? []
-    }
-
-    /// In a game the roll is shared. The two titles were the wrong way round. See CODE_AUDIT_31 §5.51.
-    private var rollShareTitle: LocalizedStringKey {
-        networkActions != nil ? "Roll & Share" : "Roll"
-    }
-
-    /// Sends the dice result to one player (or everyone for `nil`); a failure is logged, as the link
-    /// path does, instead of leaving the menu entry without any effect. See CODE_AUDIT_26 §5.113.
-    private func shareResult(to playerId: UUID?) {
-        Task {
-            do {
-                let result = try await root.gameController.createGameData(for: itemId, resultCategory: resultCategory)
-                networkActions?.game(result, .show, playerId)
-            } catch {
-                Logger.linkController.error("DiceInline: Failed to share dice \(itemId, privacy: .public): \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
-            }
-        }
-    }
-
     private func rollAndShareDiceResult() {
         withAnimation(Animation.default.reduced(if: reduceMotion)) {
             root.rollAndShare(diceId: itemId, networkActions: networkActions, resultCategory: resultCategory)

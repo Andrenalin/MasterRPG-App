@@ -44,6 +44,29 @@ struct WindowUtilityList: Scene {
             .restorationBehaviorAll(.disabled)
             .defaultLaunchBehavior(.suppressed)
             .defaultSize(CGSize(width: 600, height: 800))
+
+            WindowGroup(
+                "New Adventure from PDF",
+                id: SceneId.adventurePdfImport.rawValue,
+                for: WindowItemSelection.self
+            ) { $selection in
+                DataBaseAppStoreAvailable(appModel: appModel) { appModel in
+                    AdventurePdfImportWindowContent(root: appModel.adventureRoot)
+                        .sceneTracker(for: SceneId.adventurePdfImport)
+                        .modifier(
+                            WindowViewerSetUpViewModifier(
+                                model: appModel,
+                                module: .adventure,
+                                showsWindowToolbarBackground: true
+                            )
+                        )
+                }
+                .environment(appModel.scenesManager)
+                .environment(appModel)
+            }
+            .restorationBehaviorAll(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .defaultSize(CGSize(width: 1100, height: 800))
 #endif
 
             WindowGroup("Map Editor", id: SceneId.mapEditor.rawValue) {
@@ -123,10 +146,18 @@ struct WindowUtilityList: Scene {
             .defaultLaunchBehavior(.suppressed)
 #endif
 
-#if os(visionOS)
+#if os(macOS) || os(visionOS)
             BaseWindow("Table Players", id: SceneId.tablePlayers.rawValue) {
                 DataBaseAppStoreAvailable(appModel: appModel) { appModel in
                     GameFactory.tablePlayersView(root: appModel.gameRoot)
+#if os(macOS)
+                        .frame(
+                            minWidth: 340,
+                            idealWidth: 400,
+                            minHeight: 480,
+                            idealHeight: 620
+                        )
+#endif
                         .sceneTracker(for: SceneId.tablePlayers)
                         .modifier(WindowViewerSetUpViewModifier(model: appModel, module: .game))
                 }
@@ -136,7 +167,9 @@ struct WindowUtilityList: Scene {
             .windowResizability(.contentSize)
             .defaultWindowPlacementAll(.trailing(SceneId.game.rawValue))
             .restorationBehaviorAll(.disabled)
+#if os(visionOS)
             .defaultSize(CGSize(width: 600, height: 800))
+#endif
             .defaultLaunchBehavior(.suppressed)
 #endif
 

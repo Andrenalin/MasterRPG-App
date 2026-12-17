@@ -7,10 +7,13 @@ public enum LinkRootType: Sendable {
     case inspector
     case selection
     case selectionInline
+    /// Like `.selection` (list/folder mode, search, display options), without the checkmark that
+    /// dismisses it: for a panel with its own Cancel and Add buttons, such as a popover.
+    case selectionPanel
 
     /// Whether rows of this list are picked into an `ItemSelectionModel`.
     var isSelection: Bool {
-        self == .selection || self == .selectionInline
+        self == .selection || self == .selectionInline || self == .selectionPanel
     }
 }
 

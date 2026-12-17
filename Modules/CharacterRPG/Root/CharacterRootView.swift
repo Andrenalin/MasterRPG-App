@@ -16,6 +16,9 @@ struct CharacterRootView: View {
         let _ = Self.printViewChangesOnlyInDebug()
         
         ItemRootView(root: root.rootController)
+#if !os(tvOS)
+            .characterFromPdfPresentation(root: root)
+#endif
             .overlay {
                 if restoresState {
                     ItemStateRestorationView<CharacterRoute, CharacterRootModel>(root: root, keyPrefix: "Character")

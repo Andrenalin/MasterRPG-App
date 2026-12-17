@@ -17,6 +17,9 @@ struct AdventureRootView: View {
         let _ = Self.printViewChangesOnlyInDebug()
         
         ItemRootView(root: root.rootController)
+#if !os(tvOS)
+            .adventureFromPdfPresentation(root: root)
+#endif
             .overlay {
                 if restoresState {
                     ItemStateRestorationView<AdventureRoute, AdventureRootModel>(root: root, keyPrefix: "Adventure")

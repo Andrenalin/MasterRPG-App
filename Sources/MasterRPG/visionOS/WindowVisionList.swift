@@ -67,6 +67,20 @@ struct WindowVisionList: Scene {
         // to keep the table's depth placement stable.
         .restorationBehavior(.disabled)
 
+        // The map editor's 3D preview: the table's volume without the game (no seats, no dice).
+        // The same size as the game table, so the map has the same room on it.
+        Window(NetworkModules.map.title, id: SceneId.mapTablePreview.rawValue) {
+            DataBaseAppStoreAvailable(appModel: appModel) { appModel in
+                GameTablePreviewView(root: appModel.gameRoot)
+                    .volumeBaseplateVisibility(.hidden)
+                    .sceneTracker(for: SceneId.mapTablePreview)
+            }
+            .environment(appModel.scenesManager)
+        }
+        .windowStyle(.volumetric)
+        .defaultSize(GameTableView.volumeSize, in: .meters)
+        .restorationBehavior(.disabled)
+
         // A single-instance `Window`, not a `WindowGroup`: every shown photo or weather replaces
         // the content of the one open window, and `openWindow` raises it (or opens it again after
         // the user closed it) instead of adding another window and leaving the old one empty.

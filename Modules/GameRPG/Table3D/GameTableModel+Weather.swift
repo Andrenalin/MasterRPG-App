@@ -104,6 +104,13 @@ struct GameTableWeatherSync: ViewModifier {
                     dimFlashingLights: key.dimFlashingLights
                 )
             }
+            // The weather's ambient sound loops while it shows on the table.
+            .weatherAmbientSound(root: root.weatherRoot, audioId: ambientAudioId)
+    }
+
+    private var ambientAudioId: UUID? {
+        guard game != nil, let weatherId = key.weatherId else { return nil }
+        return root.weatherRoot.gameWeather(itemId: weatherId).ambientAudioId
     }
 
     private var key: Key {

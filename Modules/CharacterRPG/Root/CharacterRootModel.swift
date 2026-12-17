@@ -313,6 +313,118 @@ extension CharacterRootModel {
 
 }
 
+#if !os(tvOS)
+extension CharacterRootModel {
+    /// The reference Character as the words and the order the import adds to its common ones;
+    /// `nil` without a reference.
+    @MainActor
+    func importTemplate(referenceId: UUID?) -> CharacterTemplate? {
+        guard let referenceId, let reference = itemController.itemSync(for: referenceId) else { return nil }
+        return CharacterTemplateBuilder.build(from: reference, resolve: { [itemController] in itemController.itemSync(for: $0) }).template
+    }
+
+    /// The name of the Character `itemId`; empty when there is none. Shown where a Character is chosen as a template.
+    @MainActor
+    public func templateName(for itemId: UUID) -> String {
+        itemController.itemSync(for: itemId)?.name ?? ""
+    }
+
+    /// The real modules behind "New Character from PDF": the PDF module's text and portrait, the
+    /// Table and Dice modules for the model's tools, and this module's save.
+    @MainActor
+    var pdfImportSteps: CharacterPdfImportSteps {
+        CharacterPdfImportSteps(
+            source: { [weak self, pdfRoot] pdfId, referenceId in
+                // The reference's entry names are also words the reader knows as labels.
+                let names = self?.importTemplate(referenceId: referenceId)?.sections.flatMap { $0.entries.map(\.name) } ?? []
+                return try await pdfRoot.sourceContent(for: pdfId, knownLabels: names)
+            },
+            read: { [weak self, tableRoot, diceRoot] content, referenceId, chooser in
+                // The reference Character's words and order come on top of the common word list.
+                let template = self?.importTemplate(referenceId: referenceId)
+                return await CharacterSheetImport.result(
+                    from: content.pairs,
+                    template: template,
+                    tableLookup: CharacterTableImportLookup(tableRoot: tableRoot),
+                    tableChooser: chooser,
+                    diceLookup: CharacterDiceImportLookup(diceRoot: diceRoot)
+                )
+            },
+            save: { [weak self] result, name, portrait in
+                guard let self else { return UUID() }
+                return await editController.saveImportedCharacter(result: result, name: name, portraitData: portrait)
+            },
+            name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" },
+            describe: { [weak self] id, content in
+                guard let self else { return }
+                // A sheet is not on one page: the note says where the Character comes from, not a page.
+                let photos = itemController.itemSync(for: id)?.photoId.map { [($0, nil as Int?)] } ?? []
+                await ImportedSummaryExtractor.run(
+                    summaryGroups(photos: photos, characters: [ImportedSummaryExtractor.Item(id: id)]),
+                    pdfName: content.name, language: content.language
+                )
+            }
+        )
+    }
+}
+
+// MARK: - Stat blocks of an adventure
+
+/// A creature or person of an adventure, read from its stat block, to be saved as a Character.
+public struct CharacterFromStatBlock: Sendable {
+    public init(key: Int, name: String, description: String, result: CharacterImportResult, portraitData: Data?) {
+        self.key = key
+        self.name = name
+        self.description = description
+        self.result = result
+        self.portraitData = portraitData
+    }
+
+    /// Tells the caller which Character is meant (the index of the stat block).
+    public let key: Int
+    public let name: String
+    public let description: String
+    public let result: CharacterImportResult
+    public let portraitData: Data?
+}
+
+extension CharacterRootModel {
+    /// Saves the creatures and persons of an adventure as Characters, in the library also during a game: their entries are the
+    /// values of the stat block, their description the text no entry took, their portrait the picture of the PDF. Several
+    /// Characters go into a folder named `folderName` (the PDF). Nothing is saved before this call.
+    /// - Returns: the id of each Character, by the `key` of its block.
+    @MainActor
+    public func importStatBlocks(_ blocks: [CharacterFromStatBlock], folderName: String) async -> [Int: UUID] {
+        await saveStatBlocks(blocks, folderName: folderName).ids
+    }
+
+    /// Saves the stat blocks like `importStatBlocks` and tells the folder they went into (`nil` for a lone Character) and the
+    /// progress, Character by Character.
+    @MainActor
+    func saveStatBlocks(
+        _ blocks: [CharacterFromStatBlock], folderName: String, progress: AdventurePdfProgressHandler? = nil
+    ) async -> (folder: ValueModel?, ids: [Int: UUID]) {
+        guard !blocks.isEmpty else { return (nil, [:]) }
+        var folder: ValueModel?
+        if blocks.count > 1 {
+            let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+            folder = model
+        }
+        var ids: [Int: UUID] = [:]
+        progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
+        for (done, block) in blocks.enumerated() {
+            let id = await editController.saveImportedCharacter(result: block.result, name: block.name, portraitData: block.portraitData, description: block.description)
+            if let folder { editController.addItem(itemId: id, parentId: folder.id) }
+            ids[block.key] = id
+            progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
+        }
+        return (folder, ids)
+    }
+}
+#endif
+
 extension CharacterRootModel {
     @MainActor
     public var valueActions: ValueActions {

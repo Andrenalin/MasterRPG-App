@@ -34,8 +34,6 @@ public struct PdfQuickEntryEditor<EditController: EntryDataEditable>: View {
     let pdfEditorRoute: any NavigationDestination
     let selectionPdf: ItemSelectionModel
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     @State private var referenceText = DebouncerModel(initialValue: "", delay: DebounceDelay.quickEntryEditor)
 
     public var body: some View {
@@ -44,14 +42,22 @@ public struct PdfQuickEntryEditor<EditController: EntryDataEditable>: View {
         } pdfOverlay: {
 #if os(iOS) || os(tvOS)
             if let selectedPdf = selectionPdf.itemId {
-                pdfOverlayView(selectedPdf: selectedPdf)
+                PdfQuickEntryOverlay(pdfRoot: pdfRoot, selectedPdf: selectedPdf, selectionPdf: selectionPdf)
             }
 #endif
         }
     }
+}
 
-    @ViewBuilder
-    private func pdfOverlayView(selectedPdf: UUID) -> some View {
+/// The PDF the quick entry editor shows next to the entry.
+struct PdfQuickEntryOverlay: View {
+    let pdfRoot: PdfRootModel
+    let selectedPdf: UUID
+    let selectionPdf: ItemSelectionModel
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         pdfRoot.viewController.viewer(
             root: pdfRoot,
             itemId: selectedPdf,

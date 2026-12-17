@@ -8,6 +8,7 @@ struct WeatherEditor: View {
 
     var body: some View {
         WeatherPhotoEditor(model: model)
+        WeatherAmbientSoundEditor(model: model)
         WeatherConditionEditor(model: model)
         WeatherStormEditor(model: model)
         WeatherThunderEditor(model: model)

@@ -51,7 +51,18 @@ public struct PersistentHistoryCleaner {
         }
     }
 
+    /// `false` for a store that CloudKit mirrors. History deletion has no author filter, so it
+    /// also deletes the transactions `NSCloudKitMirroringDelegate` still needs; its history token
+    /// expires (Cocoa error 134301) and the store is wiped and re-imported from iCloud.
+    static func mayDeleteHistory(of container: NSPersistentContainer) -> Bool {
+        container.persistentStoreDescriptions.allSatisfy { $0.cloudKitContainerOptions == nil }
+    }
+
     public func clean() async {
+        guard Self.mayDeleteHistory(of: container) else {
+            Logger.persistentHistory.info("Skipping history cleanup: CloudKit manages the history of this store")
+            return
+        }
         guard let userDefault else {
             Logger.persistentHistory.error("Skipping history cleanup: App Group container is unavailable")
             return

@@ -25,7 +25,26 @@ struct SheetControllerTests {
         #expect(model.sheetType == SheetModelType.item)
         #expect(model.source.itemId == itemId)
         #expect(model.canAdd == false)
-        #expect(model.showHeader == false)
+        // The name and the description show above the inline row, as a dice and a photo have them.
+        #expect(model.showHeader == true)
+    }
+
+    @Test func audioSheetShowsDescriptionAndNoHeaderShareForAnAudioWithFile() async throws {
+        let root = try await MockRoot.importTestData()
+
+        let sut = SheetController(itemController: root.itemController)
+        let itemId = try #require(root.itemController.itemDataModel.items.first {
+            root.itemController.itemSync(for: $0)?.hasAudio == true
+        })
+        let item = root.itemController.itemOrEmpty(for: itemId)
+
+        let model = sut.sheet(root: RootManager(anyRoot: root), itemId: itemId, destination: nil, level: 0, isShown: true, isEditor: false)
+
+        #expect(model.name == item.name)
+        #expect(model.description == item.description)
+        #expect(model.inlineEntries.count == 1)
+        // The inline row plays and shares; a second share in the header would only repeat it.
+        #expect(model.isShareable == false)
     }
 
     @Test func audioSheetWithAudioInline() async throws {

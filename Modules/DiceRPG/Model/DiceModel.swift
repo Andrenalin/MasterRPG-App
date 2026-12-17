@@ -191,7 +191,8 @@ extension DiceModel {
         return dice[0].die.sides == .ten && dice[1].die.sides == .ten
     }
     
-    var inlineText: String {
+    /// The dice as notation (`2d6+1`), the same text `DiceExpression` gives for a formula.
+    public var inlineText: String {
         var diceModel = RawDice(dice: dice.map { $0.die })
         diceModel.modifier = modifier.saturatingInt
         return diceModel.text

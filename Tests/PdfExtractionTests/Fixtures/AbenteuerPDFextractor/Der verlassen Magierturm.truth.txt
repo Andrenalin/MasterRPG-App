@@ -1,0 +1,98 @@
+% Page truth of "Der verlassene Magierturm" (Dungeon2Go in a Slay! issue, pages 40-43), read off the rendered pages.
+% Titles are pictures (image masks) and the two stat blocks are pictures: "~" (read by OCR).
+% Labels: the Dungeon2Go logo, the floor names on the maps, the tiny "Anführer" crown icon.
+
+=== page 1
+@ Dungeon 2GO
+~# Von Sintholos
+~# Der verlassene Magierturm
+~# Sechs Stockwerke für unerschrockene Abenteurer der Stufen 9-12
+~# Das Abenteuer
+Die SC werden angeheuert, einen Turm zu durchsuchen und nach Hinweisen auf den Verbleib des ihn dereinst bewohnenden Magiers zu durchsuchen, oder finden diesen zufällig bei der Erkundung der Umgebung. Wichtig dabei: Zum Öffnen der Eingangstür wird der Zauber Öffnen benötigt. Ein SC sollte daher diesen Zauber beherrschen oder eine entsprechende Schriftrolle besitzen. Bei der Durchsuchung des Turms sollte schnell klar werden, dass der Magier den Turm nicht überhastet, aber doch zügig verlassen und gesichert hat. Warum? Das können die Spieler mit etwas Glück und dem Wissen ihrer SC herausfinden.
+~# Die Turmumgebung
+Der Turm ist 6 Stockwerke hoch, hat einen Durchmesser von etwa 15 m und besteht aus grauem gemauertem Stein. Aus dem blauen, runden Spitzdach ragt eine seltsame, metallene Röhre.
+Die Umgebung des Turms mutet bizarr an: Keine Tierstimmen sind zu hören und auch die Pflanzenwelt verhält sich eigenartig. In einem Umkreis von 20 m wachsen nur wenige Büsche und keine Bäume, dafür aber seltsames Gras. Es wächst nicht gerade nach oben, sondern biegt sich vom Turm weg, sodass es aussieht, als würde stets ein starker Wind vom Turm aus das Gras umlegen. Auch die wenigen Büsche in der Umgebung zeigen dieses Phänomen – es sieht aus, als würden sie zu einer Lichtquelle wachsen, die in entgegengesetzte Richtung zum Turm liegt.
+@ Erdgeschoss
+~# Der Turm
+~# Eingang
+Eine Treppe führt zur doppelflügeligen Eingangstür des Turms, die von 2 Gargylen flankiert wird. Mit ihren Fratzen geben sie einen einschüchternden Anblick ab, sind jedoch harmlos.
+Das schlüssellochlose Schloss kann nur durch den Zauber Öffnen (SW: -4) geöffnet werden. Der Magier hatte den Turm mit einem Passwort geöffnet, dieses können die SC jedoch nicht herausfinden. Wird die Tür ohne Passwort geöffnet, leuchten die Augen der Gargylen rot auf und ein Brummen durchfährt den Turm – er erwacht wieder zum Leben und mit ihm auch seine Abwehrmechanismen.
+~# Erdgeschoss - Empfang
+Die SC stehen in einem gemütlichen Empfangsbereich. Kandelaber an der Decke erhellen den Raum. Mittig im Raum führt eine Wendeltreppe nach oben. Zur Linken befinden sich ein Hutständer und Kleiderhaken. Um zwei Kaffeetische herum stehen mehrere gepolsterte Lehnsessel. Das Piano beginnt von selbst eine ruhige Melodie zu spielen und der Kamin lodert auf. Der Kamin wird von zwei Ritterrüstungen mit Langschwertern flankiert. Mehrere Bücherregale voll mit seichter Literatur, die man problemlos an jeder Stelle im Buch aufschlagen und verstehen kann, ohne die Seiten davor gelesen haben zu müssen, laden zum Verweilen ein. Doch der gemütliche Schein trügt…
+
+=== page 2
+@ 1. Stock
+@ 2. Stock
+Die beiden Rüstungen am Kamin erwachen als Lebende Rüstungen (DS4 S. 116) zum Leben und greifen die SC an. Dazu gesellen sich 2 Feuerelementare I (DS4 S. 110), die aus dem Kamin hervorsteigen. Je nach Kampfstärke der SC greifen zudem ein oder mehrere Möbelstücke als Täuscher an (siehe Monster 2Go in dieser Slay!), sobald ein SC ihnen zu nahekommt.
+~# Erster Stock - Gästequartiere
+Dieses Stockwerk ist den alltäglichen Bedürfnissen gewidmet: Eine Küche, ein Esszimmer, ein Badezimmer sowie Schlafräume für Dienerschaft und Gäste prägen diese Etage. Der opulente Tisch des Speisesaals ist festlich eingedeckt, die Möbel und dekorierende Rüstungen sind in diesem Fall keine Täuscher. Die Küche ist still, die Vorratsschränke ausgeräumt. Ein Wasserfass steht in einer Ecke.
+Wird das Badezimmer betreten, füllt sich die Badewanne mit Wasser und 3 Wasserelementare II (DS4 S. 111) steigen daraus hervor, um anzugreifen. Die Gefahr kommt von zwei Seiten, denn aus dem Wasserfass in der Küche kommt ebenfalls ein Wasserelementar II hervor.
+~# Zweiter Stock - Magiergemächer
+Ein großer Raum voller kurioser Gegenstände, Bilder und Bücherregale (mit profaner Alltagsliteratur). Die Anzahl persönlicher Gegenstände weist auf das Wohn- und Schlafzimmer des Zauberers hin. Die Kleiderschränke sind leergeräumt. Die Truhe vor dem Bett ist verschlossen (SW: -2), aber ebenfalls leer.
+Auf einem Tisch liegen mehrere Edelsteine, die sich zur Herstellung magischer Waffen eignen (Saphir, Rubin, Smaragd und Diamant, Wert je 400 GM). Eine alchemistische Rune ist auf dem Boden eingebracht, erfüllt jedoch keinen Zweck. Der Turm und seine Abwehrmechanismen würden auch bei Zerstörung der Rune intakt bleiben.
+~# Dritter Stock - Bibliothek
+In diesem Stockwerk hat der Zauberer sein gesammeltes Wissen untergebracht. Bücher stehen eng gedrängt in hohen Regalen und zwei Leitern machen auch die höhegelegenen Folianten erreichbar.
+Neben einer gedruckten Gesamtausgabe der Lexicaera (A-Z in 3 Bänden, Bildung +I, Wert 240 GM) können hier auch 20 magische Schriftrollen geborgen werden (BT: 20Z).
+Bei je 1-10 auf W20 handelt es sich um eine Fallen-Schriftrolle, die ihren (positiven wie negativen) Effekt sofort mit PW: 15 auf denjenigen entlädt, der sie berührt. Schlägt der Zauber einer Fallen-Schriftrolle fehl, wird sie zu einer normalen Schriftrolle.
+
+=== page 3
+@ 3. Stock
+@ 4. Stock
+Zusätzlich schweben 4 Schwärme fliegender Bücher (je SCW = 20) durch den Raum und greifen die SC an. Solange die Schwärme leben, erhalten die SC jede Runde 2 Punkte abwehrbaren Schaden je gelaufenem Meter durch wild aus den Regalen fliegende Bücher.
+~# Vierter Stock - Laboratorium
+Dieser Raum beherbergt ein Labor mit diversen Apparaturen, Phiolen, Reagenzien und Gerätschaften zur Herstellung von Tränken. Auf den Tischen liegen Gesteins- und Kristallproben. Diverse Apparate, die Blitze zwischen Metallkugeln überschlagen lassen, rahmen einen auf einer magischen Schutzrune aufgebauten Seziertisch ein.
+Auf den Werkbänken befinden sich Werkzeuge verschiedener Art (Operationsbesteck, Werkzeugsets für Tischler, Schmiede und Alchemisten) sowie 3 Zauberstäbe (Zauber von BT: Z).
+Mehrere große gläserne Röhren, gefüllt mit einer blubbernden Flüssigkeit, stehen neben einem großen Braukessel. Bücher mit Notizen und Anleitungen, die in einer nicht identifizierbaren Geheimsprache verfasst sind, liegen auf den jeweiligen Werkbänken.
+~# Bücherschwarm
+~ KÖR: - AGI: - GEI: -
+~ ST: - BE: - VE: -
+~ HÄ: - GE: - AU: -
+~ SCW SCW 8 5 SCW
+~ Bewaffnung Panzerung
+~ Wahrheit (WB+0) Wissen (PA+0)
+~ Fliegen: Kann, statt zu laufen, mit doppeltem Laufen-Wert fliegen. Wird die Aktion „Rennen“ im Flug ausgeführt, erhöht sich die Geschwindigkeit somit auf Laufen x 4.
+~ Geistesimmun: Immun gegen geistesbeeinflussende Effekte (Bezauberungen, Einschläferung, Hypnose usw.) und Zauber, die mit (!) gekennzeichnet sind.
+~ Schwarm (fliegende Bücher): Gilt als einzelner Gegner. Der Schwarmwert (SCW) entspricht seiner aktuellen Mitgliederanzahl/10 (zu Beginn und max. 200 Mitglieder pro Schwarm = SCW 20). Pro 1 LK Schaden sterben 10 Mitglieder (= SCW -1). Schwärme können Mitglieder an benachbarte Felder abgeben und ihr eigenes sowie jedes angrenzende Feld gleichzeitig angreifen (mit jeweils vollen Schlagen-Wert).
+~ Schlagen/Abwehr/LK entsprechen dem aktuellen SCW
+~ Sturzangriff: Wird fliegend mindestens eine Distanz in Höhe von Laufen x 2 “rennend” geflogen, kann in der Runde noch ein Angriff mit Schlagen + 4 erfolgen, während der Bewegung, also nicht nur davor oder danach.
+~ Beute: BW 2Z:20
+~ GH: 5 GK: kl EP: 93
+2 Kristallgolems (DS4 S. 114, Position im Ermessen des SL) sind unter zwei Bodenplatten verborgen. Wird ein roter Pilzknopf an der Nordseite der Treppe betätigt, kommen diese aus ihrem Versteck in den Raum und greifen die SC an.
+~# Fünfter Stock - Observatorium
+Das oberste Geschoss ist als Sternwarte ausgebaut. Mithilfe komplexer, mechanischen Mechanismen können das Dach über Paneele geöffnet und geschlossen sowie das Teleskop ausgerichtet werden. Sternenkarten mit handschriftlichen Notizen zu stellaren Phänomenen und Konstellationen liegen überall ausgebreitet herum. Darunter verborgen liegen zwei Folianten namens Planaria (WG: Ebenenwissen +I, Wert 250 GM) und Astronomicae (WG: Sternenkunde +I, Wert 200 GM), zum Entdecken ist eine erfolgreiche Bemerken-Probe erforderlich.
+Mit WG: Sternenkunde kann man erkennen, dass die Konstellationen auf ein astronomisches Objekt wie etwa einen Kometen hinweisen, das mit großem Unheil aber auch Möglichkeiten assoziiert wird. SC mit den WG: Sternenkunde oder Magische Wesen können mit einer Probe auf GEI+VE +WG: Sternenkunde +WG: Magische Wesen
+
+=== page 4
+@ 5. Stock
+herausfinden, dass es sich dabei um das mystische Sternenirrlicht handelt: Ein Wesen des Chaos aus der Leere zwischen den Sternen, immer auf der Suche nach neuen Erfahrungen und willens, alles dafür zu tun. In manchen Kulturen ist es auch als ein „Hüter des Wissens“ bekannt, das sein Wissen gegen neue Erfahrungen eintauscht.
+Mithilfe einer erfolgreichen Bemerken-Probe kann außerdem ein Notizbuch entdeckt werden. Dieses enthält magische und mathematische Formeln sowie eine Anleitung zum Einstellen des Teleskops. Mithilfe des Buches und einer erfolgreichen Probe auf GEI+VE +WG: Mathematik +WG: Theoretische Magie kann ermittelt werden, wie das Teleskop einzustellen ist, damit das Sternenirrlicht beobachtet werden kann. Das Teleskop einzustellen dauert dann W20/4 Stunden.
+Sieht ein SC durch das eingestellte Teleskop, sieht er zunächst einen Kometen mit seinem Schweif über den Himmel gleiten. Dieser wird alsbald um einen zweiten ergänzt, die sich dann beginnen wie in einer Doppelhelix umeinander zu bewegen, bis sie auf einmal schnell den Kurs wechseln und auf das Teleskop zurasen.
+Der durchschauende SC wird vom Zauber Blenden (PW: 15) getroffen, während zwei Sternenirrlichter bei den Metallkugeln nahe dem Teleskop erscheinen. Sie eröffnen den Kampf mit ihrer Angst-Fähigkeit und greifen dann an.
+Wird einem Sternenirrlicht Schaden zugefügt, so wird der ausführende SC in ein anderes Stockwerk teleportiert (siehe Fähigkeit Blinzeln). Wird ein Sternenirrlicht bezwungen, geht es mit einem theatralischen „NEEEEEIN!“ zu Boden.
+Sind beide Sternenirrlichter besiegt, so beginnen sie wild zu lachen und sagen, dass der Kampf schon ziemlich witzig gewesen wäre. Für die Erfahrung dürfen die SC ein Wissensgebiet ihrer Wahl, das sie bereits beherrschen, um einen Rang steigern. Besitzen sie kein Wissensgebiet, dürfen sie ein neues erlernen.
+~# Sternenirrlicht
+@ Anführer
+~ KÖR: 4 AGI: 6 GEI: 8
+~ ST: 0 BE: 2 VE: 2
+~ HÄ: 2 GE: 3 AU: 0
+~ 32 16 8 4
+~ Bewaffnung Panzerung
+~ - Keine feste Gestalt (PA+8)
+~ Angst II: Kann einmal pro Kampf auf Sicht aktionsfrei Angst erzeugen. Wer GEI+VE+Stufe nicht schafft, ist eingeschüchtert und erhält bis zum Ende des Kampfes -2 auf alle Proben. Bei einem Patzer ergreift man die Flucht.
+~ Antimagie: Sämtliche Magie in einem Radius von 10m Metern um das Sternenirrlicht herum ist wirkungslos. Dies gilt nicht für die eigene Magie der Kreatur oder deren Zauber.
+~ Blinzeln: Wann immer das Sternenirrlicht mit einer Nah- oder Fernkampfwaffe getroffen wurde und Schaden erleidet, teleportiert es den Gegner an einen beliebigen Ort im Turm. Das Ziel entspricht W20/4 abgerundet. 0 entspricht dabei dem Erdgeschoss, 1 dem ersten Stock, etc..
+~ Körperlos: Die Kreatur kann bspw. durch Magie, geweihte oder magische Waffen, Elementarschaden, Gifte oder Umwelteinflüsse verletzt werden. Angriffe mit normalen Waffen sind wirkungslos.
+~ Schweben: Kann, statt zu laufen, auch schweben. Wird die Aktion “Rennen” ausgeführt, erhöht sich die Geschwindigkeit wie am Boden auf Laufen x 2.
+~ Sonar: “Sieht” per Sonar.
+~ Zauber: Kettenblitz (+3), Schock (+1, vgl. Feuerstrahl, GA-5 gegen Feinde in Metallrüstung) 13
+~ GH: 19 GK: no EP: 582
+Erfahrungspunkte:
+Pro Kampf EP/SC
+Turmsteiger – Turm von oben betreten 10 EP
+Pro Stockwerk je 10 EP
+Pro geborgene Schriftrolle je 2 EP
+Täuschend echt – auf ein Täuschermöbel gesetzt 10 EP
+Diesen Knopf nicht drücken! – Pilzknopf gedrückt 10 EP
+Konstellation erkannt 25 EP
+Irrlichter bezwungen 10 EP
+Für das Abenteuer 10 EP

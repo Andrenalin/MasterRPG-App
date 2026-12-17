@@ -39,7 +39,8 @@ struct ListRootView: View {
                 listModel: listModel,
                 menuController: menuController,
                 focusedRowId: $focusedRowId,
-                scrollPosition: $scrollPosition
+                scrollPosition: $scrollPosition,
+                deleteRow: deleteRow(rowId:)
             )
                 .animation(accessibilityReduceMotion ? nil : .smooth, value: listModel.list.count)
                 .frame(minWidth: 200, idealWidth: 350)
@@ -285,7 +286,14 @@ private extension ListRootView {
         return .handled
     }
 
-    /// Used by `onDeleteCommand` (macOS) and the `triggerDelete` onChange handler.
+    /// The swipe to delete of one row (iOS and visionOS 27): the same removal and confirmation as
+    /// the Delete command, for this row only.
+    func deleteRow(rowId: UUID) {
+        guard let index = listModel.list.firstIndex(where: { $0.id == rowId }) else { return }
+        deleteItems(offsets: IndexSet(integer: index))
+    }
+
+    /// Used by `onDeleteCommand` (macOS), the `triggerDelete` onChange handler and `deleteRow(rowId:)`.
     func deleteItems(offsets: IndexSet) {
         if let parentModel {
             // By row id: list positions are not positions in the parent's entries.
@@ -305,6 +313,21 @@ private extension ListRootView {
 // MARK: - Added row reveal
 
 private extension View {
+    /// Lets the rows of the module list swipe (`ItemRowsView.listRowSwipeDelete`): row swipe
+    /// actions outside a `List` need the container, which exists from iOS and visionOS 27.
+    @ViewBuilder
+    func listSwipeActionsContainer() -> some View {
+#if os(iOS) || os(visionOS)
+        if #available(iOS 27, visionOS 27, *) {
+            swipeActionsContainer()
+        } else {
+            self
+        }
+#else
+        self
+#endif
+    }
+
     func revealAddedRow(in listModel: FolderListModel, scrollPosition: Binding<ScrollPosition>) -> some View {
         modifier(RevealAddedRowModifier(listModel: listModel, scrollPosition: scrollPosition))
     }
@@ -369,16 +392,18 @@ private struct ListView: View {
     var focusedRowId: FocusState<UUID?>.Binding
 
     @Binding var scrollPosition: ScrollPosition
+    let deleteRow: (UUID) -> Void
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0, pinnedViews: []) {
-                ItemRowsView(root: root, listController: listController, parentModel: parentModel, listModel: listModel, menuController: menuController, focusedRowId: focusedRowId)
+                ItemRowsView(root: root, listController: listController, parentModel: parentModel, listModel: listModel, menuController: menuController, focusedRowId: focusedRowId, deleteRow: deleteRow)
             }
             .frame(maxWidth: .infinity)
             .scrollTargetLayout()
             .coordinateSpace(.listRows)
         }
+        .listSwipeActionsContainer()
 #if os(macOS)
         .applyIf(parentModel != nil) {
             $0.frame(minHeight: 300, maxHeight: .infinity)

@@ -37,7 +37,9 @@ struct ViewControllerTests {
         _ = sut.overlayGameView(root: root)
         _ = sut.viewDice(root: root, with: itemId, for: ResultCategory(id: UUID(), module: .table), player: true)
 
-        #expect(sut.sharingViewType == .share)
+        _ = sut.sharingView(for: itemId)
+
+        #expect(sut.sharingViewType == .custom)
         #expect(sut.thumbnailRowViewType == .custom)
         #expect(sut.hasCustomSpaceAction)
     }

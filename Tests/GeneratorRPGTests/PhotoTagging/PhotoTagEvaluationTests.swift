@@ -15,8 +15,8 @@ import Testing
 /// Knobs for the photo evaluation, read from the environment (`TEST_RUNNER_` prefix under
 /// xcodebuild).
 enum PhotoTagEvaluationConfiguration {
-    /// The evaluation calls real models, takes minutes and can use the Private Cloud Compute
-    /// quota, so it only runs on request: `TEST_RUNNER_PHOTO_TAG_EVAL=1`.
+    /// The evaluation calls the real on-device model and takes minutes, so it only runs on
+    /// request: `TEST_RUNNER_PHOTO_TAG_EVAL=1`.
     static var isRequested: Bool {
         ProcessInfo.processInfo.environment["PHOTO_TAG_EVAL"] == "1"
     }
@@ -32,26 +32,17 @@ enum PhotoTagEvaluationConfiguration {
             .map { min(max($0, 0), 1) } ?? 0.8
     }
 
-    /// Share of runs that may fail to produce an analysis at all (offline, quota, guardrail).
+    /// Share of runs that may fail to produce an analysis at all (guardrail, model busy).
     static let inferenceFailureTolerance = 0.2
 
     static var isOnDeviceReady: Bool {
         let model = SystemLanguageModel.default
         return model.availability == .available && model.capabilities.contains(.vision)
     }
-
-    /// Needs the `com.apple.developer.private-cloud-compute` entitlement on the test host and the
-    /// `PRIVATE_CLOUD_COMPUTE_ENTITLED` condition in GeneratorRPG. Without the entitlement even
-    /// reading the availability is a fatal error, so the analyzer's switch is checked first.
-    static var isCloudReady: Bool {
-        PhotoSummaryAnalyzer.isPrivateCloudComputeEnabled
-            && PrivateCloudComputeLanguageModel().availability == .available
-    }
 }
 
-/// Runs the photo tagging on both models with Apple's Evaluations framework. The results appear in
-/// Xcode's report navigator under Evaluations, one entry per model, so the two can be compared and
-/// the cloud fallback judged on numbers:
+/// Runs the photo tagging on the on-device model with Apple's Evaluations framework. The result
+/// appears in Xcode's report navigator under Evaluations:
 ///
 ///     TEST_RUNNER_PHOTO_TAG_EVAL=1 xcodebuild test -scheme MasterRPG \
 ///       -destination 'platform=iOS Simulator,id=<iPhone 18 Pro id>' \
@@ -63,8 +54,7 @@ enum PhotoTagEvaluationConfiguration {
     .enabled(if: PhotoTagEvaluationConfiguration.isRequested, "Set TEST_RUNNER_PHOTO_TAG_EVAL=1 to run the evaluation")
 )
 struct PhotoTagEvaluationTests {
-    static let onDevice = PhotoTagEvaluation(model: .onDevice, runs: PhotoTagEvaluationConfiguration.runs)
-    static let privateCloud = PhotoTagEvaluation(model: .privateCloud, runs: PhotoTagEvaluationConfiguration.runs)
+    static let onDevice = PhotoTagEvaluation(runs: PhotoTagEvaluationConfiguration.runs)
 
     @Test(
         "On-device model tags the sample photos",
@@ -76,29 +66,17 @@ struct PhotoTagEvaluationTests {
     }
 
     @Test(
-        "Private Cloud Compute tags the sample photos",
-        .enabled(if: PhotoTagEvaluationConfiguration.isCloudReady, "Private Cloud Compute is not available to this test host"),
-        .evaluates(Self.privateCloud, info: ["model": "private-cloud-compute", "runs": "\(PhotoTagEvaluationConfiguration.runs)"])
-    )
-    func privateCloudTags() {
-        assertQuality(of: Self.privateCloud)
-    }
-
-    /// Without a fallback decision to make, the analyzer uses the on-device model first and never
-    /// reaches for the cloud, even when the cloud is allowed.
-    @Test(
-        "A ready on-device model is used before the cloud",
+        "A ready on-device model analyzes a photo",
         .enabled(if: PhotoTagEvaluationConfiguration.isOnDeviceReady, "The on-device model is not ready or cannot take images")
     )
     @MainActor
-    func onDeviceFirst() async throws {
+    func onDeviceAnalysis() async throws {
         let source = try #require(ResourcesDebug.testPhotoCGImage(named: ResourcesDebug.paladinPhoto))
         let image = try #require(PhotoAnalysisImage.downsampled(source))
 
-        let output = try await PhotoSummaryAnalyzer().analyze(image: image, cloudConsent: .allowed)
+        let analysis = try await PhotoSummaryAnalyzer().analyze(image: image)
 
-        #expect(output.model == .onDevice)
-        #expect((3...5).contains(output.analysis.tags.count))
+        #expect((3...5).contains(analysis.tags.count))
     }
 
     // MARK: - Assertions

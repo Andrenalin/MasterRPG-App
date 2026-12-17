@@ -36,6 +36,8 @@ extension DataController: CoreDataSnapshotPersistable {
             lightningMaxBolts: WeatherLimits.clamped(Double(model.lightningMaxBolts), to: WeatherLimits.lightningMaxBolts),
             lightningForkProbability: WeatherLimits.clamped(Double(model.lightningForkProbability), to: WeatherLimits.lightningForkProbability),
             photoId: model.photoUUID,
+            ambientAudioId: model.ambientAudioUUID,
+            lightningAudioId: model.lightningAudioUUID,
             entries: CRDTDataUpdate(wrappedValue: model.entriesModel.map { map($0) }, update: CRDT(string: model.entriesUpdate ?? "", defaultValue: UUID())),
             parentId: model.parentId
         )
@@ -61,6 +63,8 @@ extension DataController: CoreDataSnapshotPersistable {
         model.lightningMaxBolts <=> Float(snapshot.lightningMaxBolts)
         model.lightningForkProbability <=> Float(snapshot.lightningForkProbability)
         model.photoUUID <=> snapshot.photoId
+        model.ambientAudioUUID <=> snapshot.ambientAudioId
+        model.lightningAudioUUID <=> snapshot.lightningAudioId
         unequalSet(lhs: &model.entriesUpdate, rhs: snapshot.entries.$update.rawValue) {
             model.entriesModel = model.syncEntries(
                 incoming: snapshot.entries.wrappedValue,

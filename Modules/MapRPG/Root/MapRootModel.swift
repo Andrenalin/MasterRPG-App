@@ -131,7 +131,9 @@ public final class MapRootModel {
             pdfSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true),
             photoSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: false),
             tableSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true),
-            firstRow: [.map, .value, .table, .photo, .audio, .dice],
+            // Split like the Adventure inspector: the story content first, the media second.
+            firstRow: [.map, .value, .table],
+            secondRow: [.audio, .dice, .pdf, .photo],
             selection: .value
         )
         self.openFileWindowModel = OpenFileWindowModel(windowId: NetworkModules.map.viewerWindowId, route: { DetailRoute.viewer($0) })
@@ -184,6 +186,13 @@ public final class MapRootModel {
     /// A photo the game master shows on the game map. GameRPG sets it; the 2D map and the 3D
     /// table draw it.
     public let photoPopover = MapPhotoPopoverModel()
+    /// How the map editor shows its 3D preview. Set once at startup by the app (GameRPG owns the
+    /// table); `nil` where there is no 3D preview, which hides the editor's 2D/3D button.
+    @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
+#if os(visionOS)
+    /// The map the editor's 3D preview window shows (visionOS), handed over by the editor.
+    public let tablePreview = MapTablePreviewModel()
+#endif
 
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel

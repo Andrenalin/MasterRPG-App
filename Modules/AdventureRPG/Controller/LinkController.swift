@@ -71,7 +71,8 @@ extension LinkController: LinkControllable {
             return text
         } else {
             let item = itemController.itemOrEmpty(for: itemId)
-            let showAction = toggler != nil ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId)) " : ""
+            // The automatic toggle opens an item link on tap; an entry link has none, so it keeps Show.
+            let showAction = (toggler != nil && entryId != nil) ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId)) " : ""
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
             let description: String
             if let entryId {

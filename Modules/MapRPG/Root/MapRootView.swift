@@ -14,6 +14,9 @@ struct MapRootView: View {
 
     var body: some View {
         ItemRootView(root: root.rootController)
+            #if !os(tvOS)
+            .mapFromPdfPresentation(root: root)
+            #endif
             .overlay {
                 if restoresState {
                     ItemStateRestorationView<MapRoute, MapRootModel>(root: root, keyPrefix: "Map")

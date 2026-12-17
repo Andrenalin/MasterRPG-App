@@ -49,7 +49,7 @@ struct LinkControllerTests {
         #expect(result.starts(with: expectedText))
     }
 
-    @Test("A table link exposes and invokes Generate during a game")
+    @Test("A table link offers no Generate, and an older Generate link does nothing")
     func toggleWithGenerate() async throws {
         // Given
         let root = try await MockRoot.importTestData()
@@ -83,7 +83,7 @@ struct LinkControllerTests {
             toggler: nil,
             editAction: nil
         )
-        _ = root.linkController.toggleTextLink(
+        let afterStaleCommand = root.linkController.toggleTextLink(
             linkNumber: LinkType.generate.linkNumberAddition,
             itemId: firstItem.id,
             entryId: nil,
@@ -95,12 +95,11 @@ struct LinkControllerTests {
         )
 
         // Then
-        #expect(expanded.contains("/generate)"))
-        // Generate comes first, ahead of Share.
-        let generateIndex = try #require(expanded.range(of: "/generate)")?.lowerBound)
-        let shareIndex = try #require(expanded.range(of: "/share)")?.lowerBound)
-        #expect(generateIndex < shareIndex)
-        #expect(spy.itemId == firstItem.id)
+        // Generating is the job of the table's row and sheet, not of its link.
+        #expect(!expanded.contains("/generate)"))
+        #expect(expanded.contains("/share)"))
+        #expect(afterStaleCommand == expanded)
+        #expect(spy.itemId == nil)
     }
     
     @Test func toggleWithShareAndToggler() async throws {

@@ -28,13 +28,7 @@ struct CompanionsList: View {
                 }
 
                 if player.companions.count < PlayerGameModel.maximumCompanions {
-                    Button(action: model.startPicking) {
-                        Label {
-                            Text("Add Companions", bundle: .module)
-                        } icon: {
-                            Image(systemName: "person.badge.plus")
-                        }
-                    }
+                    TablePlayersAddButton(model: model, title: Text("Add Companions", bundle: .module))
                 }
             } header: {
                 Text("Companions at the Table", bundle: .module)
@@ -44,6 +38,7 @@ struct CompanionsList: View {
         }
         .listStyle(.inset)
         .themedListSurface()
+        .tablePlayersDrop(model: model)
     }
 }
 

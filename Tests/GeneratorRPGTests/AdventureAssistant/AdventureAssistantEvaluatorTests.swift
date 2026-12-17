@@ -98,6 +98,16 @@ struct AdventureAssistantEvaluatorTests {
         #expect(!evaluate([(good[0].0, opening), good[1]]).structureViolations.isEmpty)
     }
 
+    @Test("Content that merely begins with the letters of a chat phrase is not chatter", arguments: [
+        "Als Kind verlor Maren den Leuchtturm im Nebel und sucht ihn bis heute.",
+        "Natürliche Quellen speisen den Teich unter dem Leuchtturm.",
+        "Gernot der Wächter lebt im Leuchtturm und kennt jede Welle.",
+        "Surely nobody climbs the lighthouse tower at night, so the keeper lives alone."
+    ])
+    func notChatter(opening: String) {
+        #expect(evaluate([(good[0].0, opening), good[1]]).structureViolations.isEmpty)
+    }
+
     @Test("Words of the wrong language fail")
     func wrongLanguage() {
         let english = [
@@ -184,6 +194,8 @@ struct AdventureAssistantEvaluatorTests {
             if case .refine(let entry) = $0.request { entry.content.isEmpty } else { false }
         })
         #expect(all.contains { !$0.expectation.forbiddenTerms.isEmpty })
+        #expect(AdventureAssistantFixture.patternRequests.contains { $0.language == .english && $0.adventureName.hasPrefix("Der ") })
+        #expect(AdventureAssistantFixture.patternRefinements.contains { $0.language == .german && !$0.expectation.forbiddenTerms.isEmpty })
     }
 
     @Test("A refinement goes through the fenced refine message")

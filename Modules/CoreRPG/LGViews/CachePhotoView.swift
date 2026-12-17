@@ -2,6 +2,8 @@
 
 import SwiftUI
 
+/// A photo in a detail view (editor, viewer, carousel), never in a list row: a file that is not
+/// on this device is downloaded to show it.
 public struct CachePhotoView: View {
     public init(cacheController: any ImageCacheControllable, model: any ItemDataAccessible, highResolution: Bool = true) {
         self.cacheController = cacheController
@@ -80,9 +82,9 @@ private extension CachePhotoView {
         let fileId = model.id
         let fileUrl = model.fileUrl
         if highResolution {
-            await cacheController.photoId(for: fileId, item: model, shouldDownload: false)
+            await cacheController.photoId(for: fileId, item: model, shouldDownload: true)
         } else {
-            await cacheController.thumbnailId(for: fileId, item: model)
+            await cacheController.thumbnailId(for: fileId, item: model, shouldDownload: true)
         }
         guard !Task.isCancelled else { return }
         let newImage = highResolution ? await cacheController.photo(for: fileId) : await cacheController.thumbnail(for: fileId)

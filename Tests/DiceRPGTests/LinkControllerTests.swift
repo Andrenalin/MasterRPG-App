@@ -3,12 +3,15 @@
 import CoreRPG
 import Foundation
 import RPGResourcesDebug
+import Synchronization
 import Testing
 
 @testable import DiceRPG
 
 @MainActor
 struct LinkControllerTests {
+    private static let diceId = "2201FBB7-0403-4A18-A361-CAD5A76A637D"
+
     @Test func toggleTextLink() async throws {
         let root = try await MockRoot.importTestData()
         
@@ -18,20 +21,16 @@ struct LinkControllerTests {
         
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
+        // Roll and share are no link actions: the expanded link is the description alone.
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: nil, toggler: nil, editAction: nil)
-        var expectedText = "\(text)➡️[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)⬅️"
-        #expect(result == expectedText)
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: result, shareResult: nil, toggler: nil, editAction: nil)
-        expectedText = "\(text)➡️[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: result, shareResult: nil, toggler: nil, editAction: nil)
-        expectedText = "\(text)➡️[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
+        #expect(result == "\(text)➡️ \(firstItem.description)⬅️")
+        #expect(!result.contains("[Roll]"))
+
+        result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: result, shareResult: nil, toggler: nil, editAction: nil)
+        #expect(result == text)
     }
     
-    @Test func toggleWithShare() async throws {
+    @Test func shareAndRollAreNoLinkActions() async throws {
         let root = try await MockRoot.importTestData()
         
         let sut = root.linkController
@@ -39,41 +38,41 @@ struct LinkControllerTests {
         
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
-        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: nil, editAction: nil)
-        var expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)⬅️"
-        #expect(result == expectedText)
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: result, shareResult: shareResult, toggler: nil, editAction: nil)
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.share.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.share.rawValue, in: result, shareResult: shareResult, toggler: nil, editAction: nil)
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
+        let result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
+        #expect(!result.contains("[Share]"))
+        #expect(!result.contains("[Roll]"))
+
+        // A link of an older text that still carries them does nothing.
+        let staleRoll = "\(text)➡️[Roll](RPG://DICE/400/\(Self.diceId)/roll)⬅️"
+        let rolled = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: staleRoll, shareResult: shareResult, toggler: nil, editAction: nil)
+        #expect(rolled == staleRoll)
+        let shared = sut.toggleTextLink(linkNumber: LinkType.share.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.share.rawValue, in: staleRoll, shareResult: shareResult, toggler: nil, editAction: nil)
+        #expect(shared == staleRoll)
     }
     
-    @Test func toggleWithShareAndToggler() async throws {
+    /// The link opens its inline row at once and closes it with the next tap: the toggler runs on
+    /// every tap, and there is no Show action to tap.
+    @Test func everyTapTogglesTheInlineRow() async throws {
         let root = try await MockRoot.importTestData()
-        
+
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
-                
+        let calls = Mutex(0)
+        let counting: (UUID, NetworkModules) async -> Void = { _, _ in calls.withLock { $0 += 1 } }
+
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
-        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        var expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)⬅️"
-        #expect(result == expectedText)
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.share.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.share.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)⬅️"
-        #expect(result == expectedText)
+        var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: counting, editAction: nil)
+        #expect(result == "\(text)➡️ \(firstItem.description)⬅️")
+        #expect(!result.contains("[Show]"))
+        #expect(await awaitCondition { calls.withLock { $0 } == 1 })
 
-        result = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
+        result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: result, shareResult: shareResult, toggler: counting, editAction: nil)
+        #expect(result == text)
+        #expect(await awaitCondition { calls.withLock { $0 } == 2 })
     }
 
-    @Test func toggleWithShareTogglerAndEditAction() async throws {
+    @Test func toggleWithTogglerAndEditAction() async throws {
         let root = try await MockRoot.importTestData()
         
         let sut = root.linkController
@@ -82,19 +81,12 @@ struct LinkControllerTests {
         let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
-        var expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)[Remove](RPG://DICE/300/2201FBB7-0403-4A18-A361-CAD5A76A637D/remove)⬅️"
-        #expect(result == expectedText)
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.share.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.share.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: editAction())
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)[Remove](RPG://DICE/300/2201FBB7-0403-4A18-A361-CAD5A76A637D/remove)⬅️"
+        // In the editor the link only offers Remove: opening is not tied to the tap there.
+        let expectedText = "\(text)➡️ \(firstItem.description) [Remove](RPG://DICE/300/\(Self.diceId)/remove)⬅️"
         #expect(result == expectedText)
 
         result = sut.toggleTextLink(linkNumber: LinkType.remove.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.remove.rawValue, in: result, shareResult: shareResult, toggler: toggler(), editAction: editAction())
         #expect(result == "CoC")
-        
-        result = sut.toggleTextLink(linkNumber: LinkType.roll.linkNumberAddition, itemId: firstItem.id, entryId: nil, command: LinkType.roll.rawValue, in: expectedText, shareResult: shareResult, toggler: toggler(), editAction: nil)
-        expectedText = "\(text)➡️[Share](RPG://DICE/500/2201FBB7-0403-4A18-A361-CAD5A76A637D/share)[Show](RPG://DICE/600/2201FBB7-0403-4A18-A361-CAD5A76A637D/show)[Roll](RPG://DICE/400/2201FBB7-0403-4A18-A361-CAD5A76A637D/roll)➡️"
-        #expect(result.starts(with: expectedText))
     }
 
     @Test func handleDoubleLink() async throws {

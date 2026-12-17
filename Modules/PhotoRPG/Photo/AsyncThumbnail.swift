@@ -143,10 +143,11 @@ private extension AsyncThumbnail {
         
         let newImage: AKImage?
         if key.usesFullImage {
-            await cacheController.photoId(for: id, item: model)
+            await cacheController.photoId(for: id, item: model, shouldDownload: true)
             newImage = await cacheController.photo(for: id)
         } else {
-            await cacheController.thumbnailId(for: id, item: model)
+            // Pins are not list rows: a photo that is not on this device is downloaded.
+            await cacheController.thumbnailId(for: id, item: model, shouldDownload: true)
             newImage = await cacheController.thumbnail(for: id)
         }
         

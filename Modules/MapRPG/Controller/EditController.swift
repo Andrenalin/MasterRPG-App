@@ -85,10 +85,10 @@ extension EditController: EntryDataEditable {
     public func canAddLink(module: NetworkModules, entryId: UUID?) -> Bool {
         // Split complex expression for faster type-checking
         let isValueWithoutEntry: Bool = (module == .value && entryId == nil)
-        let isTableWithoutEntry: Bool = (module == .table && entryId == nil)
-        let isSimpleModule: Bool = (module == .audio || module == .dice || module == .map || module == .pdf || module == .photo)
+        // A table is linked as a whole or by one of its entries, a Pdf by a bookmark.
+        let isSimpleModule: Bool = (module == .audio || module == .dice || module == .map || module == .pdf || module == .photo || module == .table)
 
-        return isSimpleModule || isValueWithoutEntry || isTableWithoutEntry
+        return isSimpleModule || isValueWithoutEntry
     }
     
     /// `forceSave` is ignored on purpose: a link (and a monster pin) is map content, which stays

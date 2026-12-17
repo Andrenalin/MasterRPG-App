@@ -22,9 +22,8 @@ extension LinkController: LinkControllable {
             if let handled = standardCommand(linkNumber: linkNumber, itemId: itemId, entryId: entryId, command: command, in: text, toggler: toggler) {
                 return handled
             }
+            // Generate is no link action of a table: the sheet and the list row generate.
             switch command {
-            case LinkType.generate.rawValue:
-                shareResult?.generationAction(itemId)
             case LinkType.share.rawValue:
                 // The call site is a synchronous text-link toggle; `LinkActionTasks` holds the
                 // task so a game end can cancel it. See CODE_AUDIT_Table §3.3.
@@ -38,7 +37,6 @@ extension LinkController: LinkControllable {
         } else {
             let item = itemController.itemOrEmpty(for: itemId)
             let sendAction = ((shareResult?.showGame ?? false) && shareResult?.networkActions != nil) ? specialLink(linkType: .share, linkNumber: linkNumber, itemId: itemId, entryId: entryId) : ""
-            let generateAction = ((shareResult?.showGame ?? false) && (shareResult?.generationAction.isEnabled ?? false)) ? specialLink(linkType: .generate, linkNumber: linkNumber, itemId: itemId, entryId: entryId) : ""
             let showAction = (toggler != nil && entryId != nil) ? "\(specialLink(linkType: .show, linkNumber: linkNumber, itemId: itemId, entryId: entryId))" : ""
             let removeAction = autoToggleAndRemoveAction(linkNumber: linkNumber, itemId: itemId, entryId: entryId, toggler: toggler, editAction: editAction)
             let description: String
@@ -47,7 +45,7 @@ extension LinkController: LinkControllable {
             } else {
                 description = formatInlineDescription(description: item.description, entryCount: item.entries.count)
             }
-            let result = "\(generateAction)\(sendAction)\(showAction) \(description)\(removeAction)"
+            let result = "\(sendAction)\(showAction) \(description)\(removeAction)"
             let url = generateLink(linkNumber: linkNumber, itemId: itemId, entryId: entryId)
             return text.toggleLink(url: url, with: result)
         }

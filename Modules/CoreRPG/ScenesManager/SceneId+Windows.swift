@@ -15,15 +15,19 @@ extension SceneId {
     public static var imageSpaceViewer: Self { .init(rawValue: "imageSpaceViewer") }
     public static var mapEditor: Self { .init(rawValue: "mapEditor") }
     public static var mapTileEditor: Self { .init(rawValue: "mapTileEditor") }
+    /// visionOS: the map editor's 3D preview, a volume next to the editor.
+    public static var mapTablePreview: Self { .init(rawValue: "mapTablePreview") }
     public static var pdfViewer: Self { .init(rawValue: "pdfViewer") }
     public static var photoViewer: Self { .init(rawValue: "photoViewer") }
     public static var search: Self { .init(rawValue: "search") }
     public static var settings: Self { .init(rawValue: "settings") }
-    /// visionOS: the game master's players / a player's companions, as a window instead of a popover.
+    /// macOS, visionOS: the game master's players / a player's companions, as a window instead of a popover.
     public static var tablePlayers: Self { .init(rawValue: "tablePlayers") }
     public static var spaceViewer: Self { .init(rawValue: "spaceViewer") }
     public static var tableViewer: Self { .init(rawValue: "tableViewer") }
     public static var tableGenerator: Self { .init(rawValue: "tableGenerator") }
+    /// macOS, visionOS: "New Adventure from PDF": choosing the PDF, reading it and the review of the result.
+    public static var adventurePdfImport: Self { .init(rawValue: "adventurePdfImport") }
     public static var valueViewer: Self { .init(rawValue: "valueViewer") }
     public static var weatherViewer: Self { .init(rawValue: "weatherViewer") }
     /// visionOS: a weather's photo in spatial 3D with the weather in front of it.

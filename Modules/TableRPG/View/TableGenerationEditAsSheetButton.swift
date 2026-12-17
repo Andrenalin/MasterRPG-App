@@ -41,6 +41,9 @@ struct TableGenerationEditAsSheetButton: View {
                 module: .table,
                 isSelected: model.isEditingOutcomeSheet
             )
+            // The sheet starts from the written name and content; opened earlier, it would start
+            // without them and keep that start.
+            .disabled(model.isWritingReadableOutcome && !model.isEditingOutcomeSheet)
         }
     }
 

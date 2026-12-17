@@ -67,7 +67,7 @@ public final class ItemSelectionModel {
     func showsEntries(in type: LinkRootType, module: NetworkModules) -> Bool {
         if allowEntrySelection || onlyEntrySelection { return true }
         switch type {
-        case .selection, .selectionInline: return false
+        case .selection, .selectionInline, .selectionPanel: return false
         case .inspector: return module != .value
         case .window: return true
         }

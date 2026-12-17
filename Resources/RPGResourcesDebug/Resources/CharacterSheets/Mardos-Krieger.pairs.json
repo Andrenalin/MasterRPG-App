@@ -1,0 +1,202 @@
+{
+  "pairs" : [
+    [
+      "VOLK",
+      "Mardos"
+    ],
+    [
+      "KLASSE",
+      "Kämpfer"
+    ],
+    [
+      "STUFE",
+      "1"
+    ],
+    [
+      "KÖRPER",
+      "8"
+    ],
+    [
+      "AGILITÄT",
+      "8"
+    ],
+    [
+      "GEIST",
+      "4"
+    ],
+    [
+      "STÄRKE",
+      "2"
+    ],
+    [
+      "BEWEGUNG",
+      "2"
+    ],
+    [
+      "VERSTAND",
+      "0"
+    ],
+    [
+      "HÄRTE",
+      "4"
+    ],
+    [
+      "GESCHICK",
+      "2"
+    ],
+    [
+      "AURA",
+      "0"
+    ],
+    [
+      "LEBENSKRAFT",
+      "22"
+    ],
+    [
+      "ABWEHR",
+      "14"
+    ],
+    [
+      "INITIATIVE",
+      "12"
+    ],
+    [
+      "LAUFEN",
+      "5"
+    ],
+    [
+      "SCHLAGEN",
+      "12"
+    ],
+    [
+      "SCHIESSEN",
+      "10"
+    ],
+    [
+      "ZAUBERN",
+      "2"
+    ],
+    [
+      "ZIELZAUBER",
+      "4"
+    ],
+    [
+      "Degen",
+      "WB: +1; GESAMT: 13; BESONDERES: Initiative +2, GA-1",
+      "WAFFEN"
+    ],
+    [
+      "2x Wurfmesser",
+      "WB: 0; GESAMT: 10; BESONDERES: -1 /2m, Nahkmapf",
+      "WAFFEN"
+    ],
+    [
+      "Lederpanzer",
+      "PA: 1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "Lederschienen",
+      "PA: 1",
+      "RÜSTUNGEN"
+    ],
+    [
+      "PA-SUMME",
+      "2"
+    ],
+    [
+      "Leder Krempenhut",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Ohrring",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Lederhandschuh",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Mantel",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "breitkre. Stiefel",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Mardosmaske",
+      "BESONDERES: Ich muss weg!",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "Degen",
+      "",
+      "AUSRÜSTUNG"
+    ],
+    [
+      "GEBURTSORT",
+      "Mardos"
+    ],
+    [
+      "ALTER",
+      "17"
+    ],
+    [
+      "GRÖSSE",
+      "1,75m"
+    ],
+    [
+      "GEWICHT",
+      "80kg"
+    ],
+    [
+      "Degen",
+      "RANG: I; EFFEKT: +1 Schlagen, -1 GA",
+      "TALENT"
+    ],
+    [
+      "Parade",
+      "RANG: I; EFFEKT: +1 Abwehr Nahkampf",
+      "TALENT"
+    ],
+    [
+      "Akrobat",
+      "RANG: I; EFFEKT: +2 auf Arobatisch etc.",
+      "TALENT"
+    ],
+    [
+      "Kämpfer",
+      "RANG: I; EFFEKT: +1 Schlagen",
+      "TALENT"
+    ],
+    [
+      "WG: Snarrk'Izz",
+      "RANG: I; EFFEKT: +2 Religon Snarrk'Izz",
+      "TALENT"
+    ],
+    [
+      "Schlitzohr",
+      "RANG: I; EFFEKT: +2 soziale Interaktion",
+      "TALENT"
+    ],
+    [
+      "Ich muss weg!",
+      "RANG: I; EFFEKT: alle Nahk. ignorien",
+      "TALENT"
+    ],
+    [
+      "SPRACHEN",
+      "Celb, Freiwort"
+    ],
+    [
+      "SCHRIFTZEICHEN",
+      "Gormische Schrift"
+    ]
+  ]
+}

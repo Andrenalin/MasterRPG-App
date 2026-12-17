@@ -3,6 +3,10 @@
 import SwiftUI
 
 extension View {
+    /// The toolbar button that shows and hides the module's inspector panel. The panel itself is
+    /// not part of the detail: it hangs beside the detail's navigation stack
+    /// (`detailInspectorPanel(root:)`), because the inspector has a navigation stack of its own
+    /// and a stack nested in another stack's root does not work.
     public func detailInspectorModifier(root: any ItemRootControllable) -> some View {
         modifier(DetailInspectorViewModifier(root: root))
     }
@@ -10,10 +14,10 @@ extension View {
 
 struct DetailInspectorViewModifier: ViewModifier {
     let root: any ItemRootControllable
-    
+
     @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     @Environment(AppNavigationModel.self) private var appNavigationModel
-    
+
     func body(content: Content) -> some View {
         content
             .toolbar {

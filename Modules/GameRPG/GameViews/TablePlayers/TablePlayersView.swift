@@ -34,7 +34,7 @@ struct TablePlayersView: View {
             Divider()
             if model.isPicking {
                 root.characterRoot.viewController.linkListView(
-                    type: .selectionInline,
+                    type: .selectionPanel,
                     itemSelectionModel: model.selectionModel
                 )
             } else if isMaster {

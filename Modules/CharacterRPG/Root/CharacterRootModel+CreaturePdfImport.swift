@@ -1,0 +1,161 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import GeneratorRPG
+import PdfRPG
+import PhotoRPG
+
+extension CharacterRootModel {
+    /// The real modules behind "New Monsters & NPCs from PDF": the PDF module's reader and this module's save.
+    @MainActor
+    var creaturePdfImportSteps: CreaturePdfImportSteps {
+        CreaturePdfImportSteps(
+            read: { [pdfRoot] pdfId, progress in
+                try await pdfRoot.creatureContent(for: pdfId, progress: progress)
+            },
+            save: { [weak self] content, progress in
+                guard let self, let outcome = await saveImportedCreatures(content, progress: progress) else { return nil }
+                let characters = outcome.creatures.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+                let photos = outcome.creatures.compactMap { creature in creature.photoId.map { ($0, creature.page) } }
+                await ImportedSummaryExtractor.run(
+                    summaryGroups(photos: photos, characters: characters), pdfName: outcome.pdfName, language: outcome.language
+                ) {
+                    progress(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
+                }
+                return outcome
+            }
+        )
+    }
+
+    /// The extractor of this module: a Character is analyzed from its values and the description of its portrait.
+    @MainActor
+    public var summaryExtractor: ImportedSummaryExtractor {
+        let controller = itemController
+        let photoRoot = photoRoot
+        return ImportedSummaryExtractor(
+            module: .value,
+            itemController: controller,
+            editController: editController,
+            entriesText: { itemId in
+                guard let model = controller.itemSync(for: itemId) else { return "" }
+                return CharacterSheetText.text(for: model, photoRoot: photoRoot) { controller.itemSync(for: $0) }
+            }
+        )
+    }
+
+    /// The Photos (portraits) and the Characters of an import to be described, the Photos first: the text of a Character has
+    /// the description of its portrait.
+    @MainActor
+    func summaryGroups(photos: [(id: UUID, page: Int?)], characters: [ImportedSummaryExtractor.Item]) -> [ImportedSummaryExtractor.Group] {
+        [
+            photoRoot.summaryGroup(of: photos),
+            ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: characters)
+        ]
+    }
+
+    /// Saves the creatures and persons a PDF was read into as Characters, in the library also during a game: their entries
+    /// are the values of the stat block, their description the text no entry took, their portrait the picture of the PDF.
+    /// Several Characters go into a folder named like the PDF. Nothing is saved before this call, so a cancelled import
+    /// leaves nothing behind.
+    /// - Parameter filesPhotos: the portraits go into a Photo folder named like the PDF too; `false` when the caller files
+    ///   them with the other Photos of its import.
+    /// - Parameter templateId: the reference Character the entries of the stat blocks are put into (see `templated`); none by default.
+    @MainActor
+    func saveImportedCreatures(
+        _ content: PdfCreatureContent, templateId: UUID? = nil, filesPhotos: Bool = true,
+        progress: AdventurePdfProgressHandler? = nil
+    ) async -> CreaturePdfImportOutcome? {
+        let content = await templated(content, with: templateId)
+        let blocks = Self.statBlocks(of: content)
+        let saved = await saveStatBlocks(blocks, folderName: content.name, progress: progress)
+        let creatures = zip(content.creatures, blocks).compactMap { creature, block in
+            saved.ids[block.key].map {
+                CharacterPdfImportedCreature(
+                    id: $0, name: block.name, segmentIndex: creature.segmentIndex,
+                    photoId: itemController.itemSync(for: $0)?.photoId, page: creature.page
+                )
+            }
+        }
+        guard let first = creatures.first else { return nil }
+        if filesPhotos {
+            await photoRoot.fileImportedPhotos(creatures.compactMap(\.photoId), folderName: content.name)
+        }
+        return CreaturePdfImportOutcome(
+            folderId: saved.folder?.id,
+            firstCharacterId: first.id,
+            folderName: saved.folder?.name ?? first.name,
+            creatures: creatures,
+            pdfName: content.name,
+            language: content.language
+        )
+    }
+
+    /// The creatures of a PDF that another import read (the stat blocks of an Adventure), saved like "New Monsters & NPCs
+    /// from PDF" does. Gives the Character each stat block became, by its `AdventureCharacter.segmentIndex`, so the caller
+    /// can link it.
+    @MainActor
+    public func importPdfCreatures(
+        _ content: PdfCreatureContent, templateId: UUID? = nil
+    ) async -> [Int: CharacterPdfImportedCreature] {
+        let outcome = await saveImportedCreatures(content, templateId: templateId, filesPhotos: false)
+        return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// A new Character named `name` without entries (the review of an Adventure from PDF makes one from the text of an entry
+    /// and adds the entry). Saved in the library also during a game.
+    /// - Returns: the id of the Character.
+    @MainActor
+    public func addCharacter(named name: String) -> UUID {
+        let model = ValueModel(id: UUID(), name: name)
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        return model.id
+    }
+
+    /// Makes the existing Photo `photoId` the portrait of the Character `characterId` (a Photo the review of an Adventure
+    /// from PDF gives to a Character).
+    @MainActor
+    public func setPortrait(_ photoId: UUID, ofCharacter characterId: UUID) {
+        guard let model = itemController.copy(of: characterId) else { return }
+        model.photoId = photoId
+        if !model.photos.contains(photoId) { model.photos.append(photoId) }
+        itemController.replace(model: model, isInsert: false, forceSave: true)
+    }
+
+    /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
+    /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Stays as it was read when there is no template, it
+    /// is gone, or it has no entries.
+    @MainActor
+    func templated(_ content: PdfCreatureContent, with templateId: UUID?) async -> PdfCreatureContent {
+        guard !content.creatures.isEmpty, let template = importTemplate(referenceId: templateId), template.entryCount > 0 else {
+            return content
+        }
+        let tableLookup = CharacterTableImportLookup(tableRoot: tableRoot)
+        let diceLookup = CharacterDiceImportLookup(diceRoot: diceRoot)
+        var templated = content
+        for index in templated.creatures.indices {
+            let creature = templated.creatures[index]
+            templated.creatures[index].result = await AdventureStatBlockTemplate.result(
+                for: creature, template: template, tableLookup: tableLookup, diceLookup: diceLookup
+            )
+        }
+        return templated
+    }
+
+    /// The stat blocks of `content` as Characters to save; a creature that nothing names is named after its page.
+    static func statBlocks(of content: PdfCreatureContent) -> [CharacterFromStatBlock] {
+        content.creatures.map { creature in
+            CharacterFromStatBlock(
+                key: creature.segmentIndex,
+                name: creature.name ?? String(localized: "Creature on page \(creature.page)", bundle: .module),
+                description: creature.description,
+                result: creature.result,
+                portraitData: content.portraits[creature.segmentIndex]?.data
+            )
+        }
+    }
+}
+
+#endif
