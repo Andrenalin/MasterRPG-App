@@ -126,9 +126,10 @@ public struct LinkItemListView: View {
                             .searchItemList(listControllable: root.folderLinkControllable)
                             .navigationTitle(Text(verbatim: root.configurable.module.title))
                     }
-                    // The inspector's bar is not hidden: hiding it is a preference that reaches the
-                    // navigation bar of the detail beside the panel and takes its toolbar, with the
-                    // button that closes the panel.
+                    .applyIf(type == .inspector) { content in
+                        content
+                            .navigationVisibility(false)
+                    }
             }
             .onChange(of: detailsRequest) {
                 guard let showDetailsView else { return }
