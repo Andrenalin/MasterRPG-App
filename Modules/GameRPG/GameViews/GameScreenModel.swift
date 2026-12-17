@@ -201,10 +201,17 @@ final class GameScreenModel {
     private(set) var topGameMenuHeight: CGFloat = 0
 
     var mapTrailingViewportReservation: CGFloat {
-        guard !isBottomSidebar,
-              (showMainTab != .none || showsBattleRoundSidebar),
-              inlineMainOverlayWidth > 0 else { return 0 }
-        return inlineSidebarWidth + Self.mapOverlaySpacing
+        guard !isBottomSidebar else { return 0 }
+        if showMainTab != .none || showsBattleRoundSidebar {
+            guard inlineMainOverlayWidth > 0 else { return 0 }
+            return inlineSidebarWidth + Self.mapOverlaySpacing
+        }
+        // The Other View (module list) alone pushes the content in as well. It reports no width
+        // of its own: its width is the one stored for the panel.
+        if showSettingTab != .none {
+            return panelWidth(.modules) + Self.mapOverlaySpacing
+        }
+        return 0
     }
 
     func updateInlineMainOverlayWidth(_ width: CGFloat) {
