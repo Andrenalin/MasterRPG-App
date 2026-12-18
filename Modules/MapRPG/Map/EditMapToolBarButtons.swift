@@ -16,25 +16,53 @@ import TipKit
 struct EditToolBarViewModifierNextEntryButtonView: View {
     let isTileEditor: Bool
     let canIncrease: Bool
-    /// Whether `+` waits for the next suggested wall: a spinner takes the place of the symbol until the entry is added.
-    var isWorking = false
     let action: () -> Void
 
     var body: some View {
         Button {
             action()
         } label: {
-            if isWorking {
+            let symbolName = canIncrease ? "forward" : "plus"
+            Image(systemName: symbolName)
+                .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+                .accessibilityLabel(Text("Next Entry", bundle: .module))
+        }
+        .disabled(isTileEditor)
+    }
+}
+
+/// The Scan button next to `+`: looks in the map picture for more walls, doors or windows like the last one, or for the rooms
+/// the walls enclose, and shows what it finds for the user to confirm. A spinner takes the place of the symbol while it works.
+struct EditToolBarViewModifierScanButtonView: View {
+    let drawingType: MapRoomType
+    /// Whether there is something to scan from: see `MapEditController.canScan(editorModel:)`.
+    let isEnabled: Bool
+    let isScanning: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            if isScanning {
                 ProgressView()
-                    .accessibilityLabel(Text("Next Entry", bundle: .module))
+                    .accessibilityLabel(Text("Scan Map", bundle: .module))
             } else {
-                let symbolName = canIncrease ? "forward" : "plus"
-                Image(systemName: symbolName)
-                    .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
-                    .accessibilityLabel(Text("Next Entry", bundle: .module))
+                Image(systemName: "sparkle.magnifyingglass")
+                    .accessibilityLabel(Text("Scan Map", bundle: .module))
             }
         }
-        .disabled(isTileEditor || isWorking)
+        .disabled(!isEnabled || isScanning)
+        .help(helpText)
+    }
+
+    /// What the button does, and when it is off, what it waits for.
+    private var helpText: Text {
+        switch (isEnabled, drawingType) {
+        case (true, _): Text("Scan Map", bundle: .module)
+        case (false, .room): Text("Rooms are scanned for when the map has more than three walls.", bundle: .module)
+        case (false, _): Text("Draw a wall, door or window first, then scan the map picture for more like it.", bundle: .module)
+        }
     }
 }
 

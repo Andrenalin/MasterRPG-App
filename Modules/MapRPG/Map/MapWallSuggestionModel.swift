@@ -119,8 +119,8 @@ final class MapWallSuggestionModel {
     /// The walls the last scan found, nearest first.
     private(set) var candidates: [[CGPoint]] = []
     private(set) var isSearching = false
-    /// Set while `+` waits for a scan and adds what it finds, so a second tap does not start another.
-    var isAdding = false
+    /// Set while the Scan button waits for a scan, so a second tap does not start another.
+    var isScanning = false
     /// The walls found for `+` that the user has not confirmed or removed yet. Each is made like the entry it becomes, with
     /// the id it keeps.
     private(set) var pending: [MapEntryModel] = []

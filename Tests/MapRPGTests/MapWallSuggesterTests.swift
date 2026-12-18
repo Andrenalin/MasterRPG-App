@@ -800,41 +800,66 @@ struct MapWallSuggestionEditorTests {
         _ = first
     }
 
-    @Test("+ scans the picture and puts every wall it finds up as pending, and adds no entry")
-    func plusScans() async throws {
+    @Test("The Scan button scans the picture and puts every wall it finds up as pending, and adds no entry")
+    func scanFindsWalls() async throws {
         let context = makeContext(picture: uShape())
         let first = try drawFirstWall(context)
         let entriesBefore = try #require(context.session.workingCopy).entries.count
 
-        let added = await context.controller.addNextEntry(editorModel: context.session)
+        let found = await context.controller.scanForSuggestions(editorModel: context.session)
 
-        #expect(added == nil)
+        #expect(found)
         let suggestions = context.session.wallSuggestions
         #expect(suggestions.pending.count == 3, "the rest of the top wall, the right wall and the bottom wall")
         #expect(suggestions.pending.allSatisfy { $0.roomType == .wall })
         #expect(context.session.workingCopy?.entries.count == entriesBefore, "nothing is a wall of the map yet")
         #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == first, "the wall drawn stays the one edited")
-        #expect(!suggestions.isAdding)
+        #expect(!suggestions.isScanning)
     }
 
-    @Test("With walls pending, + adds an empty wall like before")
-    func plusWithPending() async throws {
+    @Test("Scanning again replaces the pending walls, and + only adds an empty wall and leaves them")
+    func scanAgainAndPlus() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
+        #expect(context.session.wallSuggestions.pending.count == 3)
+
+        #expect(await context.controller.scanForSuggestions(editorModel: context.session))
+        #expect(context.session.wallSuggestions.pending.count == 3, "replaced, not added to")
         let pending = context.session.wallSuggestions.pending
 
-        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        let added = try #require(context.controller.addEntry(editorModel: context.session))
 
         #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
         #expect(context.session.wallSuggestions.pending == pending, "the pending walls wait on")
+    }
+
+    @Test("The Scan button is on for a wall, door or window only when one of that type with a shape is there")
+    func scanNeedsAnEntryOfTheType() async throws {
+        let context = makeContext(picture: doorsPicture())
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        #expect(!context.controller.canScan(editorModel: context.session), "no wall yet")
+        #expect(await context.controller.scanForSuggestions(editorModel: context.session) == false)
+
+        _ = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(!context.controller.canScan(editorModel: context.session), "a wall without a shape is nothing to scan from")
+        #expect(context.controller.applyPencilRoom(rectangle(CGRect(x: 20, y: 40, width: 290, height: 8)), editorModel: context.session))
+        #expect(context.controller.canScan(editorModel: context.session))
+
+        context.controller.changeDrawingType(.door, editorModel: context.session)
+        #expect(!context.controller.canScan(editorModel: context.session), "a wall is no door to scan from")
+        _ = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(drawnDoor, editorModel: context.session))
+        #expect(context.controller.canScan(editorModel: context.session))
+        context.controller.changeDrawingType(.window, editorModel: context.session)
+        #expect(!context.controller.canScan(editorModel: context.session))
     }
 
     @Test("Confirming a pending wall makes it a wall of the map with its outline, one undo step, and keeps the edited wall")
     func confirm() async throws {
         let context = makeContext(picture: uShape())
         let first = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
 
         #expect(context.controller.confirmPendingWall(wall.id, edit: false, editorModel: context.session))
@@ -856,7 +881,7 @@ struct MapWallSuggestionEditorTests {
     func edit() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
 
         context.session.route(.editPendingWall(wall.id))
@@ -872,7 +897,7 @@ struct MapWallSuggestionEditorTests {
     func remove() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let removed = try #require(context.session.wallSuggestions.pending.first)
         let entriesBefore = try #require(context.session.workingCopy).entries.count
 
@@ -885,16 +910,16 @@ struct MapWallSuggestionEditorTests {
         for wall in context.session.wallSuggestions.pending {
             #expect(context.controller.confirmPendingWall(wall.id, edit: false, editorModel: context.session))
         }
-        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        let found = await context.controller.scanForSuggestions(editorModel: context.session)
+        #expect(!found)
         #expect(context.session.wallSuggestions.pending.isEmpty, "the removed wall is not suggested again")
-        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
     }
 
     @Test("A wall confirmed from a suggestion and then deleted is not suggested again")
     func deletedAfterConfirm() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
         for pending in context.session.wallSuggestions.pending {
             context.controller.confirmPendingWall(pending.id, edit: false, editorModel: context.session)
@@ -902,7 +927,7 @@ struct MapWallSuggestionEditorTests {
 
         #expect(context.controller.deleteStructure(entryId: wall.id, editorModel: context.session))
         context.session.wallSuggestions.invalidate()
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
 
         #expect(context.session.wallSuggestions.pending.isEmpty, "the deleted wall is a hole in the walls, and still not suggested")
     }
@@ -911,7 +936,7 @@ struct MapWallSuggestionEditorTests {
     func tapOpensMenu() async throws {
         let context = makeContext(picture: uShape())
         let first = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
         let pointsBefore = context.session.editEntries.entries.first?.coordinates.count
         let tapped = center(wall.coordinates)
@@ -931,7 +956,7 @@ struct MapWallSuggestionEditorTests {
     func doubleTapTarget() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
 
         #expect(context.session.pendingWallId(atViewport: viewportPoint(center(wall.coordinates), context)) == wall.id)
@@ -945,7 +970,7 @@ struct MapWallSuggestionEditorTests {
     func onlyWhileDrawingWalls() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let wall = try #require(context.session.wallSuggestions.pending.first)
         let point = viewportPoint(center(wall.coordinates), context)
 
@@ -954,27 +979,29 @@ struct MapWallSuggestionEditorTests {
         #expect(context.session.pendingWallId(atViewport: point) == nil)
     }
 
-    @Test("Without a picture to read, + adds an empty wall like before")
-    func emptyWithoutPicture() async throws {
+    @Test("Without a picture to read, the Scan button finds nothing")
+    func nothingWithoutPicture() async throws {
         let context = makeContext(picture: nil)
         _ = try drawFirstWall(context)
 
-        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        let found = await context.controller.scanForSuggestions(editorModel: context.session)
 
-        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
+        #expect(!found)
         #expect(context.session.wallSuggestions.pending.isEmpty)
+        #expect(!context.session.wallSuggestions.isScanning, "the spinner is gone")
     }
 
-    @Test("Rooms and doors get an empty entry from +, and nothing is scanned")
-    func roomsStayEmpty() async throws {
+    @Test("+ adds an empty entry of every type and scans nothing")
+    func plusAddsEmptyEntries() async throws {
         let context = makeContext(picture: uShape())
-        let room = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        let room = try #require(context.controller.addEntry(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.first { $0.id == room }?.coordinates.isEmpty == true)
         #expect(context.session.wallSuggestions.pending.isEmpty)
 
         context.controller.changeDrawingType(.door, editorModel: context.session)
-        let door = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        #expect(context.session.workingCopy?.entries.first { $0.id == door }?.coordinates.isEmpty == true)
+        let door = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.first { $0.id == door }?.roomType == .door)
+        #expect(context.session.wallSuggestions.pending.isEmpty)
     }
 
     /// Draws a wall along the top of `doorsPicture()` and then its first door, like a user would, and leaves the door being edited.
@@ -1006,15 +1033,15 @@ struct MapWallSuggestionEditorTests {
         #expect(wallRequest.covered == [drawnDoor], "a wall does not run over a door")
     }
 
-    @Test("+ on a door puts up every door like it as pending, of the door type, and adds no entry")
-    func plusScansForDoors() async throws {
+    @Test("Scanning for a door puts up every door like it as pending, of the door type, and adds no entry")
+    func scanForDoors() async throws {
         let context = makeContext(picture: doorsPicture())
         let ids = try drawWallAndFirstDoor(context)
         let entries = try #require(context.session.workingCopy).entries.count
 
-        let added = await context.controller.addNextEntry(editorModel: context.session)
+        let found = await context.controller.scanForSuggestions(editorModel: context.session)
 
-        #expect(added == nil)
+        #expect(found)
         let suggestions = context.session.wallSuggestions
         #expect(suggestions.pending.count == 2)
         #expect(suggestions.pending.allSatisfy { $0.roomType == .door })
@@ -1028,7 +1055,7 @@ struct MapWallSuggestionEditorTests {
     func confirmDoor() async throws {
         let context = makeContext(picture: doorsPicture())
         _ = try drawWallAndFirstDoor(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let door = try #require(context.session.wallSuggestions.pending.first)
         let point = viewportPoint(center(door.coordinates), context)
 
@@ -1049,39 +1076,39 @@ struct MapWallSuggestionEditorTests {
         let context = makeContext(picture: doorsPicture())
         _ = try drawWallAndFirstDoor(context, type: .window, outline: rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)))
 
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
 
         let suggestions = context.session.wallSuggestions
         #expect(suggestions.pending.count == 1)
         #expect(suggestions.pending.first?.roomType == .window)
     }
 
-    @Test("Pending doors do not stop + from scanning for walls, which replaces them")
-    func pendingOfOtherTypeIsReplaced() async throws {
+    @Test("Pending doors are not shown while walls are drawn, and a scan that finds no wall leaves them")
+    func pendingOfOtherTypeIsKept() async throws {
         let context = makeContext(picture: doorsPicture())
         _ = try drawWallAndFirstDoor(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         #expect(context.session.wallSuggestions.pendingType == .door)
-        let entries = try #require(context.session.workingCopy).entries.count
 
         context.controller.changeDrawingType(.wall, editorModel: context.session)
-        let added = await context.controller.addNextEntry(editorModel: context.session)
+        let found = await context.controller.scanForSuggestions(editorModel: context.session)
 
-        // Nothing is left of the wall to find, so `+` adds an empty wall; the pending doors are not what it waits for.
-        #expect(added != nil)
-        #expect(context.session.workingCopy?.entries.count == entries + 1)
+        // Nothing is left of the wall to find in the picture: the door is a door, and the wall is drawn.
+        #expect(!found)
+        #expect(context.session.wallSuggestions.pending(for: .wall).isEmpty)
+        #expect(context.session.wallSuggestions.pending(for: .door).count == 2, "the doors wait on, hidden")
     }
 
     @Test("A door that was removed is not suggested again, and a wall at the same place is not affected")
     func removedDoorStaysAway() async throws {
         let context = makeContext(picture: doorsPicture())
         _ = try drawWallAndFirstDoor(context)
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let removed = try #require(context.session.wallSuggestions.pending.first)
 
         context.session.route(.removePendingWall(removed.id))
         context.session.wallSuggestions.invalidate()
-        _ = await context.controller.addNextEntry(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
 
         #expect(context.session.wallSuggestions.pending.count == 1)
         #expect(context.session.wallSuggestions.pending.first?.coordinates != removed.coordinates)
@@ -1105,14 +1132,14 @@ struct MapWallSuggestionEditorTests {
         context.controller.changeDrawingType(.room, editorModel: context.session)
         let request = try #require(context.controller.roomSuggestionRequest(editorModel: context.session))
         #expect(request.structures.count == 5 && request.rooms.isEmpty)
-        let shown = await context.controller.suggestRooms(editorModel: context.session)
+        let shown = await context.controller.scanForSuggestions(editorModel: context.session)
 
         #expect(shown)
         let suggestions = context.session.wallSuggestions
         #expect(suggestions.pending(for: .room).count == 2)
         #expect(suggestions.pending(for: .wall).isEmpty, "shown only for the rooms")
         #expect(suggestions.pending.allSatisfy { $0.roomType == .room && $0.displayState != DisplayStateMask.groupHidden.rawValue })
-        #expect(!suggestions.isAdding)
+        #expect(!suggestions.isScanning)
     }
 
     @Test("A tap inside a pending room opens its menu, a double tap target is found there, and none outside")
@@ -1120,7 +1147,7 @@ struct MapWallSuggestionEditorTests {
         let context = makeContext(picture: WallPicture())
         try drawBuilding(context)
         context.controller.changeDrawingType(.room, editorModel: context.session)
-        await context.controller.suggestRooms(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let inside = viewportPoint(CGPoint(x: 80, y: 100), context)
 
         #expect(context.session.pendingWallId(atViewport: inside) != nil)
@@ -1136,7 +1163,7 @@ struct MapWallSuggestionEditorTests {
         let context = makeContext(picture: WallPicture())
         try drawBuilding(context)
         context.controller.changeDrawingType(.room, editorModel: context.session)
-        await context.controller.suggestRooms(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let room = try #require(context.session.wallSuggestions.pending.first)
 
         context.session.route(.confirmPendingWall(room.id))
@@ -1145,7 +1172,7 @@ struct MapWallSuggestionEditorTests {
         #expect(stored.roomType == .room && stored.coordinates == room.coordinates)
         #expect(context.session.entries.entries.contains { $0.id == room.id }, "drawn as a room")
         #expect(context.session.wallSuggestions.pending.count == 1)
-        await context.controller.suggestRooms(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         #expect(context.session.wallSuggestions.pending.count == 1, "the room that was confirmed is not suggested again")
         #expect(context.controller.undo(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.contains { $0.id == room.id } == false)
@@ -1156,7 +1183,7 @@ struct MapWallSuggestionEditorTests {
         let context = makeContext(picture: WallPicture())
         try drawBuilding(context)
         context.controller.changeDrawingType(.room, editorModel: context.session)
-        await context.controller.suggestRooms(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         let pending = context.session.wallSuggestions.pending
         let kept = try #require(pending.first), removed = try #require(pending.last)
 
@@ -1166,27 +1193,52 @@ struct MapWallSuggestionEditorTests {
 
         context.session.route(.removePendingWall(removed.id))
         #expect(context.session.wallSuggestions.pending.isEmpty)
-        await context.controller.suggestRooms(editorModel: context.session)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         #expect(context.session.wallSuggestions.pending.isEmpty, "one is a room now, the other was removed")
     }
 
-    @Test("+ on rooms puts the rooms up when none wait, and adds an empty room when they do or there are none")
-    func plusOnRooms() async throws {
+    @Test("The Scan button looks for rooms only when the map has more than three walls")
+    func scanForRoomsNeedsFourWalls() async throws {
         let context = makeContext(picture: WallPicture())
         context.controller.changeDrawingType(.wall, editorModel: context.session)
         context.controller.changeDrawingType(.room, editorModel: context.session)
-        let empty = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        #expect(context.session.workingCopy?.entries.first { $0.id == empty }?.coordinates.isEmpty == true, "no walls, no rooms")
-        context.controller.endEditingEntry(editorModel: context.session)
+        #expect(!context.controller.canScan(editorModel: context.session), "no walls")
+        #expect(await context.controller.scanForSuggestions(editorModel: context.session) == false)
+
+        // Three walls and a door and a window do not make a room.
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        for wall in buildingWalls().prefix(3) {
+            _ = try #require(context.controller.addEntry(editorModel: context.session))
+            #expect(context.controller.applyPencilRoom(wall, editorModel: context.session))
+        }
+        context.controller.changeDrawingType(.door, editorModel: context.session)
+        _ = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(rectangle(CGRect(x: 272, y: 70, width: 8, height: 40)), editorModel: context.session))
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        #expect(!context.controller.canScan(editorModel: context.session), "three walls are too few, doors do not count")
+
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        _ = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(buildingWalls()[3], editorModel: context.session))
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        #expect(context.controller.canScan(editorModel: context.session), "four walls")
+        #expect(await context.controller.scanForSuggestions(editorModel: context.session))
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 1)
+    }
+
+    @Test("Scanning for rooms again replaces the pending rooms, and + adds an empty room beside them")
+    func scanRoomsAgain() async throws {
+        let context = makeContext(picture: WallPicture())
         try drawBuilding(context)
         context.controller.changeDrawingType(.room, editorModel: context.session)
-
-        let first = await context.controller.addNextEntry(editorModel: context.session)
-        #expect(first == nil)
+        await context.controller.scanForSuggestions(editorModel: context.session)
         #expect(context.session.wallSuggestions.pending(for: .room).count == 2)
 
-        let second = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        #expect(context.session.workingCopy?.entries.first { $0.id == second }?.roomType == .room)
+        await context.controller.scanForSuggestions(editorModel: context.session)
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "replaced, not added to")
+
+        let added = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.roomType == .room)
         #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "the pending rooms wait on")
     }
 }

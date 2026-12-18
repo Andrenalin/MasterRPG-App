@@ -63,8 +63,11 @@ extension MapEditController {
         editorModel.wallSuggestions.search(request, input: request == nil ? nil : wallSearchInput(editorModel: editorModel))
     }
 
+    /// How many walls a map needs for the editor to look for rooms: more than three, so at least four.
+    static let minimumWallsForRooms = 4
+
     /// What to look for when the editor draws rooms: the walls, doors and windows, which enclose them, and the rooms there
-    /// are. `nil` when the editor draws something else, or there is no wall, door or window with a shape.
+    /// are. `nil` when the editor draws something else, or the map has fewer than `minimumWallsForRooms` walls with a shape.
     @MainActor
     func roomSuggestionRequest(editorModel: MapEditorSession) -> MapRoomSuggestionRequest? {
         guard editorModel.drawingType == .room, editorModel.mapMode == .edit, editorModel.displayMode != .player,
@@ -72,64 +75,49 @@ extension MapEditController {
         // The outline being edited is newer than the working copy's.
         let edited = editorModel.editEntries.entries.first
         let entries = copy.entries.map { $0.id == edited?.id ? edited ?? $0 : $0 }
-        let structures = entries.filter { $0.isStructure && $0.coordinates.count >= 3 }.map(\.coordinates)
-        guard !structures.isEmpty else { return nil }
+        let structureEntries = entries.filter { $0.isStructure && $0.coordinates.count >= 3 }
+        guard structureEntries.count(where: { $0.roomType == .wall }) >= Self.minimumWallsForRooms else { return nil }
+        let structures = structureEntries.map(\.coordinates)
         let rooms = entries.filter { $0.roomType == .room && $0.coordinates.count >= 3 }.map(\.coordinates)
         return MapRoomSuggestionRequest(structures: structures, rooms: rooms, canvasSize: editorModel.canvasSize)
     }
 
-    /// Puts the rooms that the walls, doors and windows enclose up as pending, in place of those still waiting. Called when the
-    /// user switches to rooms. Adds no entry.
-    /// - Returns: whether rooms were put up.
+    /// Whether the Scan button can do something for what the editor draws: for a wall, door or window the map needs one of
+    /// that type with a shape to find more like it, and for rooms more than three walls with a shape.
     @MainActor
-    @discardableResult
-    func suggestRooms(editorModel: MapEditorSession) async -> Bool {
-        let suggestions = editorModel.wallSuggestions
-        guard !suggestions.isAdding, let request = roomSuggestionRequest(editorModel: editorModel) else { return false }
-        suggestions.isAdding = true
-        defer { suggestions.isAdding = false }
-        let found = await suggestions.roomSuggestions(for: request)
-        // The map may have changed while the rooms were looked for.
-        guard !found.isEmpty, roomSuggestionRequest(editorModel: editorModel) == request else { return false }
-        suggestions.showPending(found, as: .room)
-        return true
+    func canScan(editorModel: MapEditorSession) -> Bool {
+        editorModel.drawingType == .room
+            ? roomSuggestionRequest(editorModel: editorModel) != nil
+            : wallSuggestionRequest(editorModel: editorModel) != nil
     }
 
-    /// What `+` does at the last entry. When the editor draws walls, doors, windows or rooms and none of that type is waiting
-    /// for the user's decision, it looks for more (walls, doors and windows in the picture, from the one drawn last; rooms
-    /// between the walls, doors and windows) and puts everything it finds up as pending (`MapWallSuggestionModel.pending`),
-    /// which adds no entry. Otherwise (nothing found, some still pending) it adds an empty entry of the type the editor draws
-    /// and makes it the one being edited.
-    /// - Returns: the entry added, `nil` when suggestions were put up or nothing could be added.
+    /// What the Scan button does: looks for walls, doors or windows like the one drawn last in the map picture, or for the rooms
+    /// that the walls, doors and windows enclose, and puts everything it finds up as pending
+    /// (`MapWallSuggestionModel.pending`), in place of those still waiting. Adds no entry.
+    /// - Returns: whether anything was put up; `false` when there is nothing to scan from, a scan is running, or nothing was found.
     @MainActor
-    func addNextEntry(editorModel: MapEditorSession) async -> UUID? {
+    @discardableResult
+    func scanForSuggestions(editorModel: MapEditorSession) async -> Bool {
         let suggestions = editorModel.wallSuggestions
-        guard !suggestions.isAdding else { return nil }
-        suggestions.isAdding = true
-        defer { suggestions.isAdding = false }
+        guard !suggestions.isScanning, canScan(editorModel: editorModel) else { return false }
+        suggestions.isScanning = true
+        defer { suggestions.isScanning = false }
 
         if editorModel.drawingType == .room {
-            if suggestions.pending(for: .room).isEmpty,
-               let request = roomSuggestionRequest(editorModel: editorModel) {
-                let found = await suggestions.roomSuggestions(for: request)
-                if !found.isEmpty, roomSuggestionRequest(editorModel: editorModel) == request {
-                    suggestions.showPending(found, as: .room)
-                    return nil
-                }
-            }
-            return addEntry(coordinates: [], editorModel: editorModel)
+            guard let request = roomSuggestionRequest(editorModel: editorModel) else { return false }
+            let found = await suggestions.roomSuggestions(for: request)
+            // The map may have changed while the rooms were looked for.
+            guard !found.isEmpty, roomSuggestionRequest(editorModel: editorModel) == request else { return false }
+            suggestions.showPending(found, as: .room)
+            return true
         }
-        if suggestions.pending(for: editorModel.drawingType).isEmpty,
-           let request = wallSuggestionRequest(editorModel: editorModel),
-           let input = wallSearchInput(editorModel: editorModel) {
-            let found = await suggestions.suggestions(for: request, input: input)
-            // The map may have changed while the picture was read: the walls were found for the old ones.
-            if !found.isEmpty, wallSuggestionRequest(editorModel: editorModel) == request {
-                suggestions.showPending(found, as: request.kind)
-                return nil
-            }
-        }
-        return addEntry(coordinates: [], editorModel: editorModel)
+        guard let request = wallSuggestionRequest(editorModel: editorModel),
+              let input = wallSearchInput(editorModel: editorModel) else { return false }
+        let found = await suggestions.suggestions(for: request, input: input)
+        // The map may have changed while the picture was read: the shapes were found for the old ones.
+        guard !found.isEmpty, wallSuggestionRequest(editorModel: editorModel) == request else { return false }
+        suggestions.showPending(found, as: request.kind)
+        return true
     }
 
     /// Makes a pending wall a wall of the map, as an undoable step of the editor. The entry being edited stays the one being

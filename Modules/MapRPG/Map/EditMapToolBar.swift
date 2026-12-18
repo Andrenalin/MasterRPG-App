@@ -23,6 +23,8 @@ struct EditToolBarViewModifier: ViewModifier {
     @State private var hideScales: Bool = true
     @State private var showPinSelection: Bool = false
     @State private var showPhotoPinSelection: Bool = false
+    /// Whether the alert is up that tells the Scan button found nothing.
+    @State private var isNothingFoundPresented = false
 
     @State private var selectedPin: ItemSelectionModel = ItemSelectionModel(isSingleSelection: false, allowCollections: true)
     @State private var selectedPhotoPin: ItemSelectionModel = ItemSelectionModel(isSingleSelection: false, allowCollections: false)
@@ -210,7 +212,18 @@ struct EditToolBarViewModifier: ViewModifier {
             // After walls, doors and windows are drawn, switching to rooms suggests the rooms they enclose.
             .onChange(of: editorModel.drawingType) { _, type in
                 guard type == .room else { return }
-                Task { await mapEditController.suggestRooms(editorModel: editorModel) }
+                Task { await mapEditController.scanForSuggestions(editorModel: editorModel) }
+            }
+            .alert(
+                Text("Nothing Found", bundle: .module),
+                isPresented: $isNothingFoundPresented
+            ) {
+            } message: {
+                if editorModel.drawingType == .room {
+                    Text("No closed room was found. Rooms need walls, doors and windows that enclose them.", bundle: .module)
+                } else {
+                    Text("No more walls, doors or windows like the last one were found in the map picture.", bundle: .module)
+                }
             }
             .onDisappear() {
                 guard !exitReady else { return }
@@ -229,10 +242,21 @@ struct EditToolBarViewModifier: ViewModifier {
                     ToolbarItem(placement: .confirmationAction) {
                         EditToolBarViewModifierNextEntryButtonView(
                             isTileEditor: isTileEditor,
-                            canIncrease: canIncrease,
-                            isWorking: editorModel.wallSuggestions.isAdding
+                            canIncrease: canIncrease
                         ) {
                             resetSelectedIndex(shouldIncrease: true)
+                        }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        EditToolBarViewModifierScanButtonView(
+                            drawingType: editorModel.drawingType,
+                            isEnabled: !isTileEditor && mapEditController.canScan(editorModel: editorModel),
+                            isScanning: editorModel.wallSuggestions.isScanning
+                        ) {
+                            Task {
+                                let found = await mapEditController.scanForSuggestions(editorModel: editorModel)
+                                isNothingFoundPresented = !found
+                            }
                         }
                     }
                 }
@@ -423,20 +447,9 @@ private extension EditToolBarViewModifier {
     func resetSelectedIndex(shouldIncrease: Bool) {
         guard let mapModel = editorModel.workingCopy else { return }
         if shouldIncrease && !canIncrease {
-            guard MapEditController.suggestsOutlines(for: editorModel.drawingType) || editorModel.drawingType == .room else {
-                guard let entryId = mapEditController.addEntry(editorModel: editorModel) else { return }
-                withAnimation(reduceMotion ? nil : .default) {
-                    editController.editorModel.sheetEditorModel.entryId = entryId
-                }
-                return
-            }
-            // A wall, door or window may be found in the picture, which the search may still be reading, and rooms between
-            // the walls are looked for.
-            Task {
-                guard let entryId = await mapEditController.addNextEntry(editorModel: editorModel) else { return }
-                withAnimation(reduceMotion ? nil : .default) {
-                    editController.editorModel.sheetEditorModel.entryId = entryId
-                }
+            guard let entryId = mapEditController.addEntry(editorModel: editorModel) else { return }
+            withAnimation(reduceMotion ? nil : .default) {
+                editController.editorModel.sheetEditorModel.entryId = entryId
             }
             return
         }
