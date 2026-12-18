@@ -14,3 +14,4 @@ Resources/RPGResourcesDebug/Resources/AudioExample.mp3 filter=lfs diff=lfs merge
 Resources/RPGResourcesDebug/Resources/AnimatedBattleMap.mp4 filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/SpaceExample.usdz filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/TestMapPhotos/Cor[[:space:]]Tempel[[:space:]]Kohlesenke[[:space:]]Barcamar[[:space:]]-[[:space:]]SC.jpg filter=lfs diff=lfs merge=lfs -text
+*.gmz filter=lfs diff=lfs merge=lfs -text
