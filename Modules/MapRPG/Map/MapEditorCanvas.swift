@@ -69,8 +69,7 @@ struct MapEditorCanvas: View {
             }
             .overlay(alignment: .topLeading) {
                 // The textured walls, doors and windows: above the picture, below the rooms and the fog.
-                MapStructureLayer(session: session, viewportScale: displayedTransform.scale)
-                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+                MapStructureLayer(session: session, transform: displayedTransform, viewportSize: renderSize)
             }
             .overlay(alignment: .topLeading) {
                 // The GM boundary/dim overlay (.master/.reader). Rendered in

@@ -15,6 +15,10 @@ struct MapWallSuggestionRequest: Equatable, Sendable {
     /// The outlines that are not suggested again: for a wall every other wall, door and window, for a door or window the
     /// other doors and windows (a door lies in a wall).
     var covered: [[CGPoint]]
+    /// The walls of the map. A door closes a wall: it has one at each end, two different ones. Empty for no such rule.
+    var walls: [[CGPoint]] = []
+    /// The rooms of the map. A door is never inside one.
+    var rooms: [[CGPoint]] = []
 }
 
 /// The picture a search reads, with what it takes to find its pixels on the canvas.
@@ -107,7 +111,12 @@ enum MapWallSuggestionSearch {
             let colored = byColor.map { $0.map(space.canvasPoint(fromBitmap:)) }
             guard !Task.isCancelled else { return colored }
             let painted = paleOpenings(for: request, in: input, canvasThickness: canvasThickness, canvasLongSide: canvasLongSide)
-            return Self.merged(colored, painted, near: request.seed).prefix(maximumShapes).map { $0 }
+            var openings = Self.merged(colored, painted, near: request.seed)
+            // A door closes a wall, between two walls, and is not in a room.
+            if request.kind == .door, !request.walls.isEmpty {
+                openings = MapDoorPlacement.closing(openings, between: request.walls, notIn: request.rooms)
+            }
+            return openings.prefix(maximumShapes).map { $0 }
         }
         for _ in 0..<maximumRounds {
             let started = ContinuousClock.now

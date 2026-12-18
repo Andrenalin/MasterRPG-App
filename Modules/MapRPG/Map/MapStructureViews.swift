@@ -14,9 +14,12 @@ import SwiftUI
 /// room layer draws it with its needles.
 struct MapStructureLayer: View {
     let session: MapEditorSession
-    let viewportScale: CGFloat
-
-    private var canvasSize: CGSize { session.mapCanvasSize }
+    /// The current pan and zoom, applied inside this view's own `GraphicsContext`. A Canvas the size of the whole map that an
+    /// ancestor scales is rasterized at that size and then stretched or shrunk, so its lines drift off the picture at some zoom
+    /// levels. The room canvases are drawn like this one for the same reason (see `MapRoomCanvas`).
+    let transform: ViewportTransform
+    /// The visible viewport: the Canvas is framed and rasterized at this size, not at the size of the map.
+    let viewportSize: CGSize
 
     private var showsOutlines: Bool {
         session.mapMode == .edit && session.displayMode != .player && !session.configuration.isTileEditor
@@ -29,9 +32,13 @@ struct MapStructureLayer: View {
         // drawn thicker.
         let pending = session.wallSuggestions.pending(for: session.drawingType)
         let selectedId = session.wallSuggestions.selectedId
-        Canvas { context, _ in
+        Canvas(opaque: false, colorMode: .nonLinear, rendersAsynchronously: false) { context, _ in
             guard showsOutlines else { return }
-            let lineWidth = 2 / max(viewportScale, 0.0001)
+            // Translate then scale, like `ViewportGeometry.viewportPoint`: `content * scale + offset`. Everything below stays in
+            // map coordinates, and the lines keep their width on the screen.
+            context.translateBy(x: transform.offset.x, y: transform.offset.y)
+            context.scaleBy(x: transform.scale, y: transform.scale)
+            let lineWidth = 2 / max(transform.scale, 0.0001)
             for entry in structures where entry.id != editedId {
                 context.stroke(Self.path(of: entry.coordinates), with: .color(.yellow.opacity(0.8)), lineWidth: lineWidth)
             }
@@ -48,7 +55,7 @@ struct MapStructureLayer: View {
                 )
             }
         }
-        .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+        .frame(width: viewportSize.width, height: viewportSize.height, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 

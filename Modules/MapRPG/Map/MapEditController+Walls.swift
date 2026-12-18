@@ -41,8 +41,18 @@ extension MapEditController {
         guard let seed = shapes.first(where: { $0.id == edited?.id }) ?? shapes.last else { return nil }
         // A door or window lies in a wall, so only the doors and windows already there are in its way.
         let inTheWay = outlines.filter { $0.id != seed.id && (kind == .wall || $0.type != .wall) }
-        return MapWallSuggestionRequest(kind: kind, seed: seed.polygon, covered: inTheWay.map(\.polygon))
+        guard kind == .door else {
+            return MapWallSuggestionRequest(kind: kind, seed: seed.polygon, covered: inTheWay.map(\.polygon))
+        }
+        // A door closes a wall, so it needs two walls to be between, and it is never inside a room.
+        let walls = outlines.filter { $0.type == .wall && $0.polygon.count >= 3 }.map(\.polygon)
+        guard walls.count >= Self.minimumWallsForDoors else { return nil }
+        let rooms = copy.entries.filter { $0.roomType == .room && $0.coordinates.count >= 3 }.map(\.coordinates)
+        return MapWallSuggestionRequest(kind: kind, seed: seed.polygon, covered: inTheWay.map(\.polygon), walls: walls, rooms: rooms)
     }
+
+    /// How many walls a map needs for the editor to look for doors, besides a door to look like: two, which a door closes between.
+    static let minimumWallsForDoors = 2
 
     /// The map picture for the wall search, `nil` when it cannot be read.
     @MainActor
@@ -82,8 +92,8 @@ extension MapEditController {
         return MapRoomSuggestionRequest(structures: structures, rooms: rooms, canvasSize: editorModel.canvasSize)
     }
 
-    /// Whether the Scan button can do something for what the editor draws: for a wall, door or window the map needs one of
-    /// that type with a shape to find more like it, and for rooms more than three walls with a shape.
+    /// Whether the Scan button can do something for what the editor draws: for a wall or window the map needs one of that type
+    /// with a shape to find more like it, for a door also two walls, and for rooms more than three walls with a shape.
     @MainActor
     func canScan(editorModel: MapEditorSession) -> Bool {
         editorModel.drawingType == .room
