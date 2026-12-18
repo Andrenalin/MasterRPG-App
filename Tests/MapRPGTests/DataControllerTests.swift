@@ -52,6 +52,7 @@ struct DataControllerTests {
             content: "Locked door",
             coordinates: [CGPoint(x: 5, y: 6), CGPoint(x: 7, y: 8)],
             isHexGrid: false,
+            isWall: true,
             isShown: false
         )
         let displayConfig = DisplayConfigModel(
@@ -125,6 +126,9 @@ struct DataControllerTests {
         #expect(fetchedOriginal.entries.first?.coordinates == firstEntry.coordinates)
         #expect(fetchedOriginal.entries.first?.isHexGrid == true)
         #expect(fetchedOriginal.entries.first?.isShown == true)
+        #expect(fetchedOriginal.entries.first?.isWall == false)
+        #expect(fetchedOriginal.entries.last?.isWall == true)
+        #expect(fetchedOriginal.entries.last?.isRoom == false)
         #expect(fetchedOriginal.displayConfig.tileCoordinates == displayConfig.tileCoordinates)
         #expect(fetchedOriginal.displayConfig.borderThickness == 3)
         #expect(fetchedOriginal.photoId == photoId)
