@@ -102,6 +102,8 @@ final class MapEditorSession {
     }
     /// Weak: `RootModel.gameEditorModel` retains the game session.
     @ObservationIgnored weak var sharedRootModel: RootModel?
+    /// The map root of a game session, which knows the map's scanned building. Weak, like `sharedRootModel`.
+    @ObservationIgnored weak var mapRootModel: MapRootModel?
     private var localIsStreaming = true
     var isPointing: Bool = false
     /// Apple Pencil room drawing (edit mode, iOS): the pencil draws a room outline while fingers

@@ -143,7 +143,8 @@ extension MapModel: ItemDiffComparable {
             degrees: other.hasRecordedDegrees ? other.degrees : degrees,
             parentId: other.parentId,
             hasRecordedDegrees: hasRecordedDegrees || other.hasRecordedDegrees,
-            sceneObjectId: other.sceneObjectId ?? sceneObjectId
+            sceneObjectId: other.sceneObjectId ?? sceneObjectId,
+            isSceneOnTable: other.isSceneOnTable
         )
     }
 
@@ -172,7 +173,8 @@ extension MapModel: ItemDiffComparable {
             degrees == other.degrees &&
             hasRecordedDegrees == other.hasRecordedDegrees &&
             parentId == other.parentId &&
-            sceneObjectId == other.sceneObjectId
+            sceneObjectId == other.sceneObjectId &&
+            isSceneOnTable == other.isSceneOnTable
         )
         guard configMatch else { return false }
 

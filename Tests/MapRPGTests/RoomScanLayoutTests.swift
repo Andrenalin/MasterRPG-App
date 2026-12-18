@@ -264,3 +264,73 @@ struct MapSceneToggleTests {
         #expect(!session.isSceneShown)
     }
 }
+
+@Suite("Map scene on the table")
+@MainActor
+struct MapSceneOnTableTests {
+    @Test("Whether the building is on the table survives the snapshot and the wire format")
+    func flagRoundTrips() throws {
+        let model = MapModel(id: UUID(), name: "Scan", sceneObjectId: UUID(), isSceneOnTable: true)
+
+        let snapshot = MapSnapshot(model)
+        #expect(snapshot.isSceneOnTable)
+        #expect(snapshot.makeModel().isSceneOnTable)
+
+        let decoded = try JSONDecoder().decode(MapModel.self, from: JSONEncoder().encode(model))
+        #expect(decoded.isSceneOnTable)
+        #expect(decoded.copy().isSceneOnTable)
+        let decodedSnapshot = try JSONDecoder().decode(MapSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decodedSnapshot.isSceneOnTable)
+    }
+
+    @Test("A map without the flag encodes as before and reads as off")
+    func flagIsOmittedWhenOff() throws {
+        let model = MapModel(id: UUID(), name: "Plain")
+
+        let json = try #require(String(data: JSONEncoder().encode(model), encoding: .utf8))
+        #expect(!json.contains("isSceneOnTable"))
+        let snapshotJson = try #require(String(data: JSONEncoder().encode(MapSnapshot(model)), encoding: .utf8))
+        #expect(!snapshotJson.contains("isSceneOnTable"))
+        #expect(!(try JSONDecoder().decode(MapModel.self, from: JSONEncoder().encode(model))).isSceneOnTable)
+    }
+
+    @Test("Switching the building on changes the content version, a map without one keeps it")
+    func contentVersionFollowsTheScene() {
+        let plain = MapModel(id: MapModel.previewId, name: "Plain")
+        let sceneId = UUID()
+        let off = MapModel(id: MapModel.previewId, name: "Plain", sceneObjectId: sceneId)
+        let on = MapModel(id: MapModel.previewId, name: "Plain", sceneObjectId: sceneId, isSceneOnTable: true)
+
+        let versions = Set([plain, off, on].map { MapUpdatePayload.contentVersion(of: $0) })
+        #expect(versions.count == 3)
+        // A copy of the same map has the same version.
+        #expect(MapUpdatePayload.contentVersion(of: plain) == MapUpdatePayload.contentVersion(of: plain.copy()))
+    }
+
+    @Test("The game master can only put a building on the table that the map has")
+    func toggleNeedsAScene() throws {
+        let withScene = MapModel(id: MapModel.previewId, name: "Scan", width: 600, height: 400, sceneObjectId: UUID())
+        let root = MapRootModel.previewFixture(models: [withScene])
+
+        #expect(!root.isSceneOnTable(mapId: withScene.id))
+        #expect(root.toggleSceneOnTable(itemId: withScene.id))
+        #expect(root.isSceneOnTable(mapId: withScene.id))
+        #expect(root.toggleSceneOnTable(itemId: withScene.id))
+        #expect(!root.isSceneOnTable(mapId: withScene.id))
+
+        let plain = MapModel(id: UUID(), name: "Plain", width: 600, height: 400)
+        let plainRoot = MapRootModel.previewFixture(models: [plain])
+        #expect(!plainRoot.toggleSceneOnTable(itemId: plain.id))
+        #expect(!plainRoot.isSceneOnTable(mapId: plain.id))
+    }
+
+    @Test("A map's merge and the undo of an edit carry the flag")
+    func mergeAndEditCarryTheFlag() {
+        let sceneId = UUID()
+        let base = MapModel(id: UUID(), name: "Scan", sceneObjectId: sceneId)
+        let switchedOn = MapModel(id: base.id, name: "Scan", sceneObjectId: sceneId, isSceneOnTable: true)
+
+        #expect(!base.isSame(switchedOn))
+        #expect(base.merge(switchedOn).isSceneOnTable)
+    }
+}

@@ -22,7 +22,7 @@ extension PlayerController {
             // A refused pin photo may be asked for again on the next map presentation; it stayed
             // "requested" for the whole connection. Only a new presentation asks, so this does
             // not loop. See CODE_AUDIT_31 §5.48.
-            if model.data.type == .photo {
+            if model.data.type == .photo || model.data.type == .space {
                 gameModel.removeRequestedPinPhotoId(model.data.id)
             }
             return nil

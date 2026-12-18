@@ -248,6 +248,30 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             module: .map,
             isSelected: false
         )
+
+#if !os(tvOS)
+        if model.hasScene {
+            Button {
+                withAnimation(reduceMotion ? nil : .default) {
+                    model.toggleSceneOnTable()
+                }
+            } label: {
+                Image(systemName: "building.2\(model.isSceneOnTable ? ".fill" : "")")
+                    .contentTransition(.symbolEffect(.replace.wholeSymbol))
+                    .frame(height: iconSize)
+                    .accessibilityValue(
+                        model.isSceneOnTable
+                            ? Text("Enabled", bundle: .module)
+                            : Text("Disabled", bundle: .module)
+                    )
+            }
+            .selectedRoundButton(
+                title: String(localized: "Show 3D Scene", bundle: .module),
+                module: .map,
+                isSelected: model.isSceneOnTable
+            )
+        }
+#endif
     }
 
     /// Turning the shared pointer on reveals and centers it — folding in what

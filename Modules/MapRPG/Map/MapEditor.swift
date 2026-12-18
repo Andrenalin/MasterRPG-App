@@ -251,6 +251,7 @@ private extension MapEditor {
         installActionRouter()
         if session.mapMode != .edit {
             session.sharedRootModel = root.rootModel
+            session.mapRootModel = root
         }
 
         if session.mapMode != .edit,

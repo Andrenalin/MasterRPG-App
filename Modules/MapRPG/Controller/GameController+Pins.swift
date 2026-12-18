@@ -7,6 +7,7 @@ import TableRPG
 import SwiftUI
 import CharacterRPG
 import PhotoRPG
+import SpaceRPG
 
 extension GameController {
     /// Whether the map's background photo is usable on this device. A map
@@ -62,6 +63,16 @@ extension GameController {
             result.append(await root.photoRoot.gameControllable.share(id: photoId))
         }
         return result
+    }
+
+    @MainActor func missingMapScene(itemId: UUID) async -> NetworkCodableDataType? {
+        guard let sceneId = gameItem(for: itemId).sceneObjectId,
+              let space = root.spaceRoot?.gameControllable else { return nil }
+        // Both checks, like a pin photo: a metadata-only 3D Object cannot show a scene.
+        let hasItem = await space.hasItem(id: sceneId, version: 0)
+        let hasFile = hasItem ? await space.hasLocalFileData(for: sceneId) : false
+        guard !hasItem || !hasFile else { return nil }
+        return await space.share(id: sceneId)
     }
 
     @MainActor private func hasPhotoImage(for photoId: UUID) async -> Bool {

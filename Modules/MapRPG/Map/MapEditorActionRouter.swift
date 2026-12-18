@@ -8,6 +8,8 @@ enum MapEditorEvent {
     case toggleRoomVisibility(UUID)
     case toggleRoomFocus(UUID)
     case toggleHexGrid
+    /// The game master switches the scanned building on or off for the 3D table.
+    case toggleSceneOnTable
     case canvasTap(CGPoint)
     /// A finished Apple Pencil outline, as a room polygon in map (content) coordinates.
     case pencilRoom([CGPoint])
@@ -61,6 +63,8 @@ final class MapEditorActionRouter {
             toggleRoomFocus(entryId)
         case .toggleHexGrid:
             toggleHexGrid()
+        case .toggleSceneOnTable:
+            toggleSceneOnTable()
         case let .canvasTap(location):
             handleCanvasTap(at: location)
         case let .pencilRoom(polygon):
@@ -124,6 +128,13 @@ final class MapEditorActionRouter {
         _ = editController.toggleHexMap(for: liveMap)
         session.hexScale = liveMap.hexMapScale
         session.resetEntries(newEntries: liveMap.entries, map: liveMap, appliesFocus: false)
+        Self.shareStructureEdit(of: session.mapId, root: root, session: session)
+    }
+
+    /// The scanned building goes on or off the players' 3D tables with a content update, like a structural edit.
+    private func toggleSceneOnTable() {
+        guard session.mapMode == .gameMaster,
+              root.toggleSceneOnTable(itemId: session.mapId) else { return }
         Self.shareStructureEdit(of: session.mapId, root: root, session: session)
     }
 

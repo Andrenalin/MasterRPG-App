@@ -152,6 +152,13 @@ final class GameTableModel: Sendable {
     @ObservationIgnored
     let weatherEffect = WeatherTableEffect()
 
+    /// The scanned building of the map, standing on the table. See `GameTableModel+Scene.swift`.
+    @ObservationIgnored
+    let sceneLayer = TableSceneLayer()
+    /// The in-flight `refreshScene()`, replaced by a newer request.
+    @ObservationIgnored
+    var sceneTask: Task<Void, Never>?
+
     // References to root models for accessing game controllers.
     let mapRoot: MapRootModel
     let photoRoot: PhotoRootModel
@@ -320,6 +327,7 @@ final class GameTableModel: Sendable {
 
         renderer.game = self
         attachWeather()
+        attachScene()
         resetGame()
     }
 
@@ -328,6 +336,7 @@ final class GameTableModel: Sendable {
         pinPhotoRetryTasks.values.forEach { $0.cancel() }
         fogOfWarTask?.cancel()
         mapChangeTask?.cancel()
+        sceneTask?.cancel()
 #if os(visionOS)
         tabletopGame.removeObserver(observer)
         tabletopGame.removeRenderDelegate(renderer)

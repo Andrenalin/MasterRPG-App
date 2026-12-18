@@ -28,6 +28,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     let parentId: UUID?
     var hasRecordedDegrees: Bool = true
     var sceneObjectId: UUID?
+    var isSceneOnTable: Bool = false
 }
 
 extension MapSnapshot {
@@ -53,6 +54,7 @@ extension MapSnapshot {
         parentId = model.parentId
         hasRecordedDegrees = model.hasRecordedDegrees
         sceneObjectId = model.sceneObjectId
+        isSceneOnTable = model.isSceneOnTable
     }
 
     @MainActor
@@ -77,7 +79,8 @@ extension MapSnapshot {
             degrees: degrees,
             parentId: parentId,
             hasRecordedDegrees: hasRecordedDegrees,
-            sceneObjectId: sceneObjectId
+            sceneObjectId: sceneObjectId,
+            isSceneOnTable: isSceneOnTable
         )
     }
 
@@ -147,6 +150,7 @@ extension MapSnapshot {
         model.degrees = degrees
         model.hasRecordedDegrees = hasRecordedDegrees
         model.sceneObjectId = sceneObjectId
+        model.isSceneOnTable = isSceneOnTable
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -203,7 +207,8 @@ extension MapSnapshot {
             degrees: degrees,
             parentId: parentId,
             hasRecordedDegrees: hasRecordedDegrees,
-            sceneObjectId: sceneObjectId
+            sceneObjectId: sceneObjectId,
+            isSceneOnTable: isSceneOnTable
         )
     }
 }
@@ -232,6 +237,7 @@ extension MapSnapshot {
         case parentId
         case hasRecordedDegrees
         case sceneObjectId
+        case isSceneOnTable
     }
 
     init(from decoder: Decoder) throws {
@@ -257,6 +263,7 @@ extension MapSnapshot {
         // A sender that predates the flag never stored its rotation, so its `degrees` is not a record.
         hasRecordedDegrees = try container.decodeIfPresent(Bool.self, forKey: .hasRecordedDegrees) ?? false
         sceneObjectId = try container.decodeIfPresent(UUID.self, forKey: .sceneObjectId)
+        isSceneOnTable = try container.decodeIfPresent(Bool.self, forKey: .isSceneOnTable) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -281,5 +288,9 @@ extension MapSnapshot {
         try container.encodeIfPresent(parentId, forKey: .parentId)
         try container.encode(hasRecordedDegrees, forKey: .hasRecordedDegrees)
         try container.encodeIfPresent(sceneObjectId, forKey: .sceneObjectId)
+        // Only when on, so a snapshot of a map without a scene encodes as before.
+        if isSceneOnTable {
+            try container.encode(true, forKey: .isSceneOnTable)
+        }
     }
 }

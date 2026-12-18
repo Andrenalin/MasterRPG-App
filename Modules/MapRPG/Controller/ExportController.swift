@@ -6,6 +6,7 @@ import AudioRPG
 import DiceRPG
 import PdfRPG
 import PhotoRPG
+import SpaceRPG
 import TableRPG
 import CharacterRPG
 import os.log
@@ -85,6 +86,7 @@ extension ExportController: ExportModelBacked {
         var diceIds: Set<UUID> = []
         var pdfIds: Set<UUID> = []
         var photoIds: Set<UUID> = []
+        var spaceIds: Set<UUID> = []
         var tableIds: Set<UUID> = []
         var valueIds: Set<UUID> = []
         let isGameMode = itemControllable.itemDataModel.isGameMode
@@ -105,6 +107,12 @@ extension ExportController: ExportModelBacked {
             }
             if let photoId = item.photoId, photoRoot.linkControllable.validateLink(itemId: photoId) {
                 photoIds.insert(photoId)
+            }
+            // The scanned building (a 3D Object) goes with a library export or a saved game, so the link survives.
+            // A package for players leaves it out: a player asks for it once the map is shown.
+            if !forPlayers, let sceneId = item.sceneObjectId,
+               let spaceRoot = root.spaceRoot, spaceRoot.linkControllable.validateLink(itemId: sceneId) {
+                spaceIds.insert(sceneId)
             }
 
             if item.specialCategory {
@@ -176,6 +184,9 @@ extension ExportController: ExportModelBacked {
         allIds.merge(other: newPdfIds)
         let newPhotoIds = photoRoot.exportControllable.exporting(ids: photoIds)
         allIds.merge(other: newPhotoIds)
+        if !spaceIds.isEmpty, let spaceRoot = root.spaceRoot {
+            allIds.merge(other: spaceRoot.exportControllable.exporting(ids: spaceIds))
+        }
         let newTableIds = tableRoot.exportControllable.exporting(ids: tableIds)
         allIds.merge(other: newTableIds)
         let newValueIds = characterRoot.exportControllable.exporting(ids: valueIds)

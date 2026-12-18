@@ -19,6 +19,7 @@ extension MapModel {
         if base.degrees != edited.degrees { degrees = edited.degrees }
         if base.hasRecordedDegrees != edited.hasRecordedDegrees { hasRecordedDegrees = edited.hasRecordedDegrees }
         if base.sceneObjectId != edited.sceneObjectId { sceneObjectId = edited.sceneObjectId }
+        if base.isSceneOnTable != edited.isSceneOnTable { isSceneOnTable = edited.isSceneOnTable }
     }
 }
 

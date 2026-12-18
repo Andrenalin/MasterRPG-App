@@ -127,6 +127,9 @@ public protocol MapGameStorable: Sendable {
     /// never arrived.
     @MainActor func awaitMapFiles(itemId: UUID) async -> Bool
     func missingMapImages(itemId: UUID) async -> [NetworkCodableDataType]
+    /// The scanned building of the map as a request for its 3D Object, `nil` when the map has none or this device
+    /// already holds the model file. Like a pin photo it is asked for with a `.store` message once the map is here.
+    @MainActor func missingMapScene(itemId: UUID) async -> NetworkCodableDataType?
     @MainActor func movePin(itemId: UUID, pinId: UUID, location: CGPoint) -> Bool
     @MainActor func toggleRoom(itemId: UUID, roomId: UUID) -> Bool
     @MainActor func toggleRoomFocus(itemId: UUID, roomId: UUID) -> Bool

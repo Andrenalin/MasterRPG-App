@@ -35,6 +35,13 @@ public protocol GameToolBarSession: AnyObject, Observable {
     /// Toggles the hex overlay grid, generating or clearing its entries.
     func toggleHexMap()
 
+    /// Whether the map has a scanned building (a 3D scene) this device can show.
+    var hasScene: Bool { get }
+    /// Whether the game master shows the scanned building on the 3D table.
+    var isSceneOnTable: Bool { get }
+    /// Switches the scanned building on or off for the 3D table of every player, as a content update.
+    func toggleSceneOnTable()
+
     /// Pushes whatever the toolbar just changed (a pointer move, an added
     /// pin) to every connected client.
     func sendMapUpdates()
@@ -70,6 +77,18 @@ extension MapEditorSession: GameToolBarSession {
 
     func toggleHexMap() {
         route(.toggleHexGrid)
+    }
+
+    var hasScene: Bool {
+        mapRootModel?.hasScene(mapId: mapId) == true
+    }
+
+    var isSceneOnTable: Bool {
+        mapRootModel?.isSceneOnTable(mapId: mapId) == true
+    }
+
+    func toggleSceneOnTable() {
+        route(.toggleSceneOnTable)
     }
 
     func commitHexScale() {

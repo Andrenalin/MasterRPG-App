@@ -74,7 +74,11 @@ extension PlayerController {
     /// library. The background is part of the map package. Each photo is asked for once per
     /// connection.
     func requestMissingMapImages(itemId: UUID) async {
-        let missingImages = await root.mapRoot.mapGameControllable.missingMapImages(itemId: itemId)
+        var missingImages = await root.mapRoot.mapGameControllable.missingMapImages(itemId: itemId)
+        // The scanned building of a map is asked for the same way, as its 3D Object.
+        if let scene = await root.mapRoot.mapGameControllable.missingMapScene(itemId: itemId) {
+            missingImages.append(scene)
+        }
         for idType in missingImages {
             guard gameModel.insertRequestedPinPhotoId(idType.id) else { continue }
             // No master message named this photo, so the request has no counter to echo.

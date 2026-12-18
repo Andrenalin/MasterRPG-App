@@ -16,6 +16,7 @@
         <attribute name="height" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="hexMapScale" attributeType="String" defaultValueString=""/>
         <attribute name="information" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>
+        <attribute name="isSceneOnTable" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="mapCategory" attributeType="String" defaultValueString=""/>
         <attribute name="mapPinsUpdate" attributeType="String" defaultValueString=""/>
         <attribute name="mapUpdate" attributeType="String" defaultValueString=""/>

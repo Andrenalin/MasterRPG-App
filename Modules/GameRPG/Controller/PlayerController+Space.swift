@@ -24,6 +24,13 @@ extension PlayerController {
             // The game screen opens the immersive space itself when it shows the space
             // module — see GameRootViewer's reveal handler.
             didReveal: { _ in gameModel.setGameUpdateType(.space) },
+            didHold: { itemId in
+                // The scanned building of a map asked for with a `.store` has arrived: the 3D table shows it now.
+                gameModel.removeRequestedPinPhotoId(itemId)
+#if !os(tvOS)
+                Task { await root.gameModel.gameTableModel?.refreshScene() }
+#endif
+            },
             handleOtherUpdate: { model in
                 if model.subType == .spaceTransform {
                     applySpaceTransform(model)

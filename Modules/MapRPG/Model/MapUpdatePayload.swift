@@ -81,6 +81,10 @@ private struct CanonicalMapContent: Codable, Sendable {
     let scale: CGFloat
     let degrees: Double
     let parentId: UUID?
+    /// The scanned building of the map and whether it stands on the 3D table. `nil` unless there is one, so the
+    /// fingerprint of a map without a scene is the same as before these fields existed.
+    let sceneObjectId: UUID?
+    let isSceneOnTable: Bool?
 
     init(schemaVersion: Int, snapshot: MapSnapshot) {
         self.schemaVersion = schemaVersion
@@ -123,6 +127,8 @@ private struct CanonicalMapContent: Codable, Sendable {
         scale = snapshot.scale
         degrees = snapshot.degrees
         parentId = snapshot.parentId
+        sceneObjectId = snapshot.sceneObjectId
+        isSceneOnTable = snapshot.isSceneOnTable ? true : nil
     }
 }
 
