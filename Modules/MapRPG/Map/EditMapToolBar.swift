@@ -23,8 +23,6 @@ struct EditToolBarViewModifier: ViewModifier {
     @State private var hideScales: Bool = true
     @State private var showPinSelection: Bool = false
     @State private var showPhotoPinSelection: Bool = false
-    /// Whether the alert is up that tells the Scan button found nothing.
-    @State private var isNothingFoundPresented = false
 
     @State private var selectedPin: ItemSelectionModel = ItemSelectionModel(isSingleSelection: false, allowCollections: true)
     @State private var selectedPhotoPin: ItemSelectionModel = ItemSelectionModel(isSingleSelection: false, allowCollections: false)
@@ -155,6 +153,19 @@ struct EditToolBarViewModifier: ViewModifier {
                 }
             }
             .animation(reduceMotion ? nil : .bouncy, value: hideScales)
+            // The Scan button's progress: what is searched, how many are found, Stop or OK.
+            .overlay(alignment: .bottom) {
+                if let scan = editorModel.wallSuggestions.scan {
+                    MapWallScanDialogView(
+                        scan: scan,
+                        stop: { mapEditController.stopScan(editorModel: editorModel) },
+                        done: { mapEditController.dismissScan(editorModel: editorModel) }
+                    )
+                    .padding(.bottom, bottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .default, value: editorModel.wallSuggestions.scan)
 #if !os(macOS)
             .fullScreenCover(isPresented: $showPinSelection) {
                 ManagedPresentationView {
@@ -211,19 +222,10 @@ struct EditToolBarViewModifier: ViewModifier {
             }
             // After walls, doors and windows are drawn, switching to rooms suggests the rooms they enclose.
             .onChange(of: editorModel.drawingType) { _, type in
+                // A scan belongs to the type it was started for.
+                mapEditController.stopScan(editorModel: editorModel)
                 guard type == .room else { return }
-                Task { await mapEditController.scanForSuggestions(editorModel: editorModel) }
-            }
-            .alert(
-                Text("Nothing Found", bundle: .module),
-                isPresented: $isNothingFoundPresented
-            ) {
-            } message: {
-                if editorModel.drawingType == .room {
-                    Text("No closed room was found. Rooms need walls, doors and windows that enclose them.", bundle: .module)
-                } else {
-                    Text("No more walls, doors or windows like the last one were found in the map picture.", bundle: .module)
-                }
+                Task { await mapEditController.suggestRooms(editorModel: editorModel) }
             }
             .onDisappear() {
                 guard !exitReady else { return }
@@ -250,13 +252,11 @@ struct EditToolBarViewModifier: ViewModifier {
                     ToolbarItem(placement: .confirmationAction) {
                         EditToolBarViewModifierScanButtonView(
                             drawingType: editorModel.drawingType,
-                            isEnabled: !isTileEditor && mapEditController.canScan(editorModel: editorModel),
+                            isEnabled: !isTileEditor && mapEditController.canScan(editorModel: editorModel)
+                                && editorModel.wallSuggestions.scan == nil,
                             isScanning: editorModel.wallSuggestions.isScanning
                         ) {
-                            Task {
-                                let found = await mapEditController.scanForSuggestions(editorModel: editorModel)
-                                isNothingFoundPresented = !found
-                            }
+                            mapEditController.startScan(editorModel: editorModel)
                         }
                     }
                 }

@@ -49,18 +49,31 @@ enum MapWallSuggestionSearch {
     /// thicker one only makes the search slower.
     static let targetThickness = 12.0
     static let longSideRange = 400...1200
-    /// How many times the scan starts again from the farthest wall it found. It stops at the first round that finds nothing.
+    /// How many times the scan starts again from the farthest wall it found. A round finds every wall of the picture unless
+    /// it hits `MapWallSuggester.maximumCandidates`, so a further round is only started after one that did.
     static let maximumRounds = 8
     /// The most walls, doors or windows one search returns. A picture that has more is mostly texture, cracks and furniture
-    /// of the colour of the walls, and a hundred pending shapes are already more than a person goes through.
-    static let maximumShapes = 100
+    /// of the colour of the walls. The person watches them appear and can stop the scan, so this is only a safety net.
+    static let maximumShapes = 500
     /// How long a search may take before it stops starting new rounds. A Debug build is about a hundred times slower than a
-    /// Release build, and the person waits behind a spinner.
+    /// Release build, and the person waits behind the dialog.
     static let timeBudget = Duration.seconds(20)
+    /// How long the walls of one scan take to appear in the editor, one after the other, when there are enough of them.
+    static let revealDuration = Duration.seconds(6)
+    /// The shortest and the longest pause between two walls appearing: a few walls are not hurried, and a thousand are not
+    /// dragged out.
+    static let revealPause: ClosedRange<Duration> = .milliseconds(15)...(.milliseconds(150))
+
+    /// The pause between two of `count` walls appearing one after the other.
+    static func revealDelay(count: Int) -> Duration {
+        guard count > 0 else { return revealPause.lowerBound }
+        return min(max(revealDuration / count, revealPause.lowerBound), revealPause.upperBound)
+    }
 
     /// Every wall that follows `request.seed`, as four corners each, in the order they were found: the nearest first, then
     /// on from where the last one ends, until a scan finds no more, `maximumShapes` are found, `budget` is spent or the search
     /// is cancelled. Doors and windows are found in one pass, nearest first. Runs off the caller's actor: it reads every pixel.
+    /// Every round reads the colour and grain from the wall the user drew, never from a wall it found.
     @concurrent
     static func walls(
         for request: MapWallSuggestionRequest,
@@ -83,7 +96,8 @@ enum MapWallSuggestionSearch {
         )
         guard space.isValid else { return [] }
 
-        var seed = request.seed.map(space.bitmapPoint(fromCanvas:))
+        let drawn = request.seed.map(space.bitmapPoint(fromCanvas:))
+        var seed = drawn
         var covered = request.covered.map { $0.map(space.bitmapPoint(fromCanvas:)) }
         // The colour and grain of every pixel, which is the same in every round.
         let features = MapWallSuggester.features(of: bitmap)
@@ -94,13 +108,15 @@ enum MapWallSuggestionSearch {
         }
         for _ in 0..<maximumRounds {
             let started = ContinuousClock.now
-            let round = MapWallSuggester.candidates(in: bitmap, seed: seed, covered: covered, features: features)
-            // The farthest wall is the last: the next round starts there and learns its pattern again.
+            let round = MapWallSuggester.candidates(in: bitmap, seed: seed, covered: covered, features: features, patternSeed: drawn)
+            // The farthest wall is the last: the next round starts there, and still looks for the pattern of the drawn wall.
             guard let farthest = round.last else { break }
             found += round.map(\.corners)
-            // Another round takes about as long as this one did: it is not started when it would end after the deadline.
+            // A round that was not cut off at its limit found every wall there is. Another takes about as long as this one
+            // did: it is not started when it would end after the deadline.
             let nextEnd = ContinuousClock.now.advanced(by: ContinuousClock.now - started)
-            guard found.count < maximumShapes, nextEnd < deadline, !Task.isCancelled else { break }
+            guard round.count >= MapWallSuggester.maximumCandidates, found.count < maximumShapes, nextEnd < deadline,
+                  !Task.isCancelled else { break }
             covered.append(seed)
             covered += round.map(\.corners)
             seed = farthest.corners
@@ -109,9 +125,28 @@ enum MapWallSuggestionSearch {
     }
 }
 
-/// The walls the editor finds in the map picture. `+` scans the picture from the wall just drawn and every wall it finds
-/// waits in `pending`, drawn dashed in blue: a double tap on it makes it a wall, a tap opens its menu to edit it or remove it.
-/// The scan is also done in the background while the user draws, so `+` answers at once.
+/// Where a scan the Scan button started is.
+enum MapWallScanPhase: Equatable, Sendable {
+    /// Looking in the map picture, or at the walls of the map for rooms.
+    case searching
+    /// Putting what was found up, one after the other.
+    case revealing
+    /// Everything found is up; the dialog waits for the user to close it.
+    case finished
+}
+
+/// The scan the dialog tells about.
+struct MapWallScan: Equatable, Sendable {
+    /// What is scanned for: `.wall`, `.door`, `.window` or `.room`.
+    var type: MapRoomType
+    var phase: MapWallScanPhase
+    /// How many walls, doors, windows or rooms the scan has put up so far.
+    var found: Int
+}
+
+/// The walls the editor finds in the map picture. The Scan button scans the picture from the wall just drawn and every wall it
+/// finds waits in `pending`, drawn dashed in blue: a double tap on it makes it a wall, a tap opens its menu to edit it or remove
+/// it. The scan is also done in the background while the user draws, so the Scan button answers at once.
 @MainActor @Observable
 final class MapWallSuggestionModel {
     /// What `candidates` were found for.
@@ -119,8 +154,23 @@ final class MapWallSuggestionModel {
     /// The walls the last scan found, nearest first.
     private(set) var candidates: [[CGPoint]] = []
     private(set) var isSearching = false
-    /// Set while the Scan button waits for a scan, so a second tap does not start another.
-    var isScanning = false
+    /// The scan the Scan button started, `nil` while the editor shows no scan dialog.
+    private(set) var scan: MapWallScan?
+    /// Whether the scan is still looking or still putting what it found up. The Scan button waits meanwhile, so a second
+    /// tap does not start another.
+    var isScanning: Bool {
+        guard let phase = scan?.phase else { return false }
+        return phase != .finished
+    }
+    /// Counts the scans, so a scan that was stopped, and finds its answer late, can tell that it is no longer the one.
+    private(set) var scanId = 0
+    /// The task of the running scan, which `endScan()` cancels.
+    @ObservationIgnored var scanTask: Task<Void, Never>?
+    /// Where the viewport was when the scan started: the editor goes back there when the scan ends.
+    @ObservationIgnored private var viewportBeforeScan: ViewportTransform?
+    /// Whether a scan puts its walls up one after the other, with a pause and the viewport following. Off in tests, which
+    /// only look at what is found.
+    @ObservationIgnored var pacesReveal = true
     /// The walls found for `+` that the user has not confirmed or removed yet. Each is made like the entry it becomes, with
     /// the id it keeps.
     private(set) var pending: [MapEntryModel] = []
@@ -179,15 +229,63 @@ final class MapWallSuggestionModel {
     /// Puts the walls, doors or windows (`type`) up for the user to confirm, in place of those still waiting.
     func showPending(_ outlines: [[CGPoint]], as type: MapRoomType) {
         pendingType = type
-        pending = outlines.map { outline in
-            var entry = MapEntryModel.empty
-            entry.roomType = type
-            // A wall, door or window is hidden from the room list and the players' fog; a room is not.
-            if entry.isStructure { entry.displayState = DisplayStateMask.groupHidden.rawValue }
-            entry.coordinates = outline
-            return entry
-        }
+        pending = outlines.map { Self.pendingEntry($0, as: type) }
         selectedId = nil
+    }
+
+    /// Starts a scan for `type`: the dialog comes up. What waits from an earlier scan stays until the scan has something to put up.
+    /// - Parameter viewport: Where the editor looks at the map, to go back there after the scan.
+    func beginScan(as type: MapRoomType, restoring viewport: ViewportTransform) {
+        // `scanTask` is the task that calls this, when the Scan button started it: only `endScan()` cancels it.
+        scanId += 1
+        viewportBeforeScan = viewport
+        scan = MapWallScan(type: type, phase: .searching, found: 0)
+    }
+
+    /// The scan has what it looked for and puts it up, one after the other. When it found something, that takes the place of
+    /// what waited from an earlier scan, of any type; when it found nothing, what waited stays.
+    func beginRevealing(replacingPending: Bool) {
+        guard let type = scan?.type else { return }
+        scan?.phase = .revealing
+        if replacingPending { showPending([], as: type) }
+    }
+
+    /// Puts one more found wall, door, window or room up, after those already there.
+    func appendPending(_ outline: [CGPoint]) {
+        guard let type = scan?.type else { return }
+        pending.append(Self.pendingEntry(outline, as: type))
+        scan?.found += 1
+    }
+
+    /// The scan has put up everything it found: the dialog stays, with its count, until the user closes it.
+    /// - Returns: Where the editor looked at the map when the scan started, to go back there.
+    @discardableResult
+    func finishScan() -> ViewportTransform? {
+        guard scan != nil else { return nil }
+        scan?.phase = .finished
+        defer { viewportBeforeScan = nil }
+        return viewportBeforeScan
+    }
+
+    /// Closes the scan dialog and, when the scan still runs, stops it. What it put up so far stays.
+    /// - Returns: Where the editor looked at the map when the scan started, when the scan had not finished.
+    @discardableResult
+    func endScan() -> ViewportTransform? {
+        scanTask?.cancel()
+        scanTask = nil
+        scanId += 1
+        scan = nil
+        defer { viewportBeforeScan = nil }
+        return viewportBeforeScan
+    }
+
+    private static func pendingEntry(_ outline: [CGPoint], as type: MapRoomType) -> MapEntryModel {
+        var entry = MapEntryModel.empty
+        entry.roomType = type
+        // A wall, door or window is hidden from the room list and the players' fog; a room is not.
+        if entry.isStructure { entry.displayState = DisplayStateMask.groupHidden.rawValue }
+        entry.coordinates = outline
+        return entry
     }
 
     /// The pending ones to show while the editor draws `type`: none when they are of another type.
@@ -242,6 +340,7 @@ final class MapWallSuggestionModel {
 
     /// Forgets what was found and what waits, because the picture or its turn changed. What the user removed stays removed.
     func invalidate() {
+        endScan()
         searchTask?.cancel()
         searchTask = nil
         searchedRequest = nil

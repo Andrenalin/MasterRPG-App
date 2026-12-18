@@ -3,8 +3,8 @@
 import CoreGraphics
 import Foundation
 
-/// Finds the walls that look like a wall the user has drawn: the same colour and the same grain, thin like it, and
-/// connected to it. Works on a `MapWallBitmap`, in its pixels; `MapWallSuggestionSearch` converts from and to the canvas.
+/// Finds the walls that look like a wall the user has drawn: the same colour and the same grain, and thin like it. Works on a
+/// `MapWallBitmap`, in its pixels; `MapWallSuggestionSearch` converts from and to the canvas.
 ///
 /// How it works:
 /// 1. The middle strip of the drawn wall gives the **pattern**: the average colour (Lab lightness, a, b) and grain (the
@@ -12,12 +12,12 @@ import Foundation
 ///    outline of a thin wall catches pixels of the floor.
 /// 2. Every pixel of the picture is compared with the pattern. What lies within about two and a half spreads of it is
 ///    **matching**; single odd pixels (the mortar of a brick wall) are closed over.
-/// 3. Only what is connected to the drawn wall stays.
-/// 4. A wall is thin. Areas much thicker than the drawn wall (a floor of the same colour) are cut out of what is left. A wall
-///    that goes on behind such an area is still joined to the drawn wall.
-/// 5. The thin shape is thinned to a one pixel line, the **skeleton**, which is walked from the drawn wall outwards. Short
-///    spurs are cut off, and every unbranched stretch is split into straight pieces.
-/// 6. A piece that lies on a wall the map already has is dropped. The others become rectangles as thick as the drawn wall,
+/// 3. A wall is thin. Areas much thicker than the drawn wall (a floor of the same colour) are cut out of what is left.
+/// 4. The thin shape is thinned to a one pixel line, the **skeleton**, which is walked from the drawn wall outwards. What the
+///    walk does not reach (a wall behind a door, a gap in the paint) is joined to the nearest part reached, the nearest first,
+///    so the walls come in the order a person would walk along them. Short spurs are cut off, and every unbranched stretch is
+///    split into straight pieces.
+/// 5. A piece that lies on a wall the map already has is dropped. The others become rectangles as thick as the drawn wall,
 ///    nearest to the drawn wall first.
 enum MapWallSuggester {
     /// One wall found.
@@ -42,20 +42,27 @@ enum MapWallSuggester {
     static let maximumMatchingShare = 0.35
 
     /// - Parameters:
-    ///   - seed: The outline of the wall the user drew, in bitmap pixels.
+    ///   - seed: The outline of the shape the walk starts from, in bitmap pixels: the wall the user drew.
     ///   - covered: The outlines of the walls, doors and windows the map has, in bitmap pixels. They are not suggested again.
+    ///   - patternSeed: The outline the colour and grain are read from, when that is not `seed`. A search that goes on from the
+    ///     farthest wall of the last one must keep the pattern of the wall the user drew: a pattern read from a found piece
+    ///     drifts, and the furniture and grout of a room end up as walls.
     /// - Returns: The walls, nearest to `seed` first. Empty when `seed` is too small to tell a pattern, nothing in the picture
     ///   is like it, or all of it is already a wall.
-    static func candidates(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]], features: [Float]? = nil) -> [Candidate] {
-        guard let match = matchingPixels(in: bitmap, seed: seed, features: features) else { return [] }
+    static func candidates(
+        in bitmap: MapWallBitmap,
+        seed: [CGPoint],
+        covered: [[CGPoint]],
+        features: [Float]? = nil,
+        patternSeed: [CGPoint]? = nil
+    ) -> [Candidate] {
+        guard let match = matchingPixels(in: bitmap, seed: seed, features: features, patternSeed: patternSeed) else { return [] }
         let width = bitmap.width, height = bitmap.height
         let seedMask = match.seedMask, matching = match.matching, thickness = match.thickness
 
-        // What joins the drawn wall, thick or thin: a wall that goes on behind a block of its colour belongs to it. Only the
-        // thin parts can be walls.
-        let seedReach = MapWallMorphology.dilate(MapWallMorphology.dilate(seedMask, width: width, height: height), width: width, height: height)
-        let joined = connected(to: seedReach, in: matching, width: width, height: height)
-        let thin = removingThickAreas(of: joined, width: width, height: height, thickness: thickness)
+        // Only the thin parts of what looks like the wall can be walls. What does not touch the drawn wall (a wall behind a door)
+        // is kept: the skeleton walk joins it to the rest, and the far pieces come last.
+        let thin = removingThickAreas(of: matching, width: width, height: height, thickness: thickness)
         guard thin.contains(true) else { return [] }
         let structure = thin
 
@@ -133,7 +140,12 @@ enum MapWallSuggester {
     /// - Returns: `nil` when `seed` is too small to tell a pattern, or the pattern is so common (a floor) that it tells nothing.
     /// - Parameter features: `features(of: bitmap)`, when the caller has it already: it is the same for every search in one
     ///   picture and takes most of the time of one.
-    static func matchingPixels(in bitmap: MapWallBitmap, seed: [CGPoint], features precomputed: [Float]? = nil) -> Match? {
+    static func matchingPixels(
+        in bitmap: MapWallBitmap,
+        seed: [CGPoint],
+        features precomputed: [Float]? = nil,
+        patternSeed: [CGPoint]? = nil
+    ) -> Match? {
         let width = bitmap.width, height = bitmap.height
         guard width >= 8, height >= 8, seed.count >= 3 else { return nil }
         let seedMask = MapWallRaster.fill(seed, width: width, height: height)
@@ -141,7 +153,8 @@ enum MapWallSuggester {
         let thickness = max(3, MapWallRaster.thickness(of: seed))
 
         let features = precomputed ?? features(of: bitmap)
-        guard let pattern = Pattern(bitmap: bitmap, features: features, seedMask: seedMask) else { return nil }
+        let patternMask = patternSeed.map { MapWallRaster.fill($0, width: width, height: height) } ?? seedMask
+        guard let pattern = Pattern(bitmap: bitmap, features: features, seedMask: patternMask) else { return nil }
 
         // The pattern may be so common (a dark floor) that it matches half the picture: look at it closer once.
         var matching = pattern.matches(in: features, limit: matchLimit)
@@ -150,7 +163,7 @@ enum MapWallSuggester {
             guard share(of: matching) <= maximumMatchingShare else { return nil }
         }
         // Closing: single odd pixels inside a wall (mortar) do not break it. There is no opening to take specks away: it
-        // would also take away a thin wall, and specks that do not touch the drawn wall are left out anyway.
+        // would also take away a thin wall, and the skeleton walk drops what is too short to be a wall.
         matching = MapWallMorphology.erode(MapWallMorphology.dilate(matching, width: width, height: height), width: width, height: height)
         return Match(matching: matching, seedMask: seedMask, thickness: thickness)
     }
@@ -307,29 +320,6 @@ enum MapWallSuggester {
         var result = mask
         for index in result.indices where core[index] || reach[index] <= limit {
             result[index] = false
-        }
-        return result
-    }
-
-    /// The parts of `mask` (8-connected) that contain a pixel of `start`.
-    private static func connected(to start: [Bool], in mask: [Bool], width: Int, height: Int) -> [Bool] {
-        var result = [Bool](repeating: false, count: mask.count)
-        var stack: [Int] = []
-        for index in mask.indices where mask[index] && start[index] {
-            result[index] = true
-            stack.append(index)
-        }
-        while let index = stack.popLast() {
-            let x = index % width, y = index / width
-            for ny in max(0, y - 1)...min(height - 1, y + 1) {
-                for nx in max(0, x - 1)...min(width - 1, x + 1) {
-                    let neighbor = ny * width + nx
-                    if mask[neighbor], !result[neighbor] {
-                        result[neighbor] = true
-                        stack.append(neighbor)
-                    }
-                }
-            }
         }
         return result
     }

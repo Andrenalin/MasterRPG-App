@@ -111,6 +111,35 @@ extension MapEditorSession {
         }
     }
 
+    /// How much of the map's width the viewport shows while a scan goes from one found wall to the next.
+    private static let scanViewShare: CGFloat = 0.3
+
+    /// Moves the viewport to `point` (canvas coordinates), keeping the zoom unless the map is shown smaller than a scan needs:
+    /// then it zooms in until about a third of the map's width is in view, so the walls that appear can be told apart.
+    func moveViewport(toCenter point: CGPoint, duration: Duration) {
+        guard point.x.isFinite, point.y.isFinite, containerSize.isFiniteAndPositive, canvasSize.isFiniteAndPositive else { return }
+        let geometry = viewport.geometry
+        let readable = containerSize.width / (canvasSize.width * Self.scanViewShare)
+        let scale = geometry.clampedScale(max(viewport.transform.scale, readable))
+        let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+        withAnimation(motion(.easeInOut(duration: min(max(seconds * 2, 0.1), 0.4)))) {
+            viewport.commit(ViewportTransform(
+                scale: scale,
+                offset: CGPoint(
+                    x: geometry.containerCenter.x - point.x * scale,
+                    y: geometry.containerCenter.y - point.y * scale
+                )
+            ))
+        }
+    }
+
+    /// Puts the viewport back where it was, after a scan moved it.
+    func restoreViewport(_ transform: ViewportTransform) {
+        withAnimation(motion(.default)) {
+            viewport.commit(transform)
+        }
+    }
+
     func contentPoint(fromViewport point: CGPoint) -> CGPoint {
         viewport.geometry.contentPoint(fromViewport: point, transform: viewport.transform)
     }

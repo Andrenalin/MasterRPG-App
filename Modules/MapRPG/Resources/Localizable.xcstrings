@@ -1665,6 +1665,22 @@
         }
       }
     },
+    "Doors found: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Türen: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบประตู: %lld"
+          }
+        }
+      }
+    },
     "Draw map area" : {
       "localizations" : {
         "de" : {
@@ -2830,22 +2846,6 @@
         }
       }
     },
-    "Nothing Found" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nichts gefunden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่พบสิ่งใด"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -3512,6 +3512,22 @@
         }
       }
     },
+    "Rooms found: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Räume: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบห้อง: %lld"
+          }
+        }
+      }
+    },
     "Rooms scanned: %lld" : {
       "localizations" : {
         "de" : {
@@ -3596,6 +3612,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gescanntes Gebäude"
+          }
+        }
+      }
+    },
+    "Search for Doors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Türen suchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาประตู"
+          }
+        }
+      }
+    },
+    "Search for Rooms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume suchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาห้อง"
+          }
+        }
+      }
+    },
+    "Search for Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände suchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหากำแพง"
+          }
+        }
+      }
+    },
+    "Search for Windows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster suchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาหน้าต่าง"
           }
         }
       }
@@ -3774,6 +3854,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แสดงแผนที่ที่ตรงกับคำค้นหาในแอป"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopp"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หยุด"
           }
         }
       }
@@ -4313,6 +4409,22 @@
         }
       }
     },
+    "Walls found: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Wände: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบกำแพง: %lld"
+          }
+        }
+      }
+    },
     "Weather" : {
       "localizations" : {
         "de" : {
@@ -4413,6 +4525,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หน้าต่าง"
+          }
+        }
+      }
+    },
+    "Windows found: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Fenster: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบหน้าต่าง: %lld"
           }
         }
       }
