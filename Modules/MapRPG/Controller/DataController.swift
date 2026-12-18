@@ -137,7 +137,11 @@ extension DataController: CoreDataSnapshotPersistable {
             content: CRDT(string: model.content ?? "", defaultValue: ""),
             coordinates: CRDTDataUpdate(wrappedValue: map(model.coordinateModels), update: CRDT(string: model.coordinatesUpdate ?? "", defaultValue: UUID())),
             isHexGrid: model.isHexGrid,
-            isWall: model.isWall,
+            // The flag wins: an entry saved before the room type has the type's default.
+            roomType: MapRoomType(rawValue: Int(model.roomType)) ?? .room,
+            textureId: model.textureId,
+            // 0 is the stored "no height of its own".
+            standingHeight: model.standingHeight > 0 ? model.standingHeight : nil,
             isShown: model.isShown
         )
     }
@@ -200,7 +204,9 @@ extension DataController: CoreDataSnapshotPersistable {
         model.content = viewModel.$content.rawValue
         model.index = Int16(clamping: index)
         model.isHexGrid = viewModel.isHexGrid
-        model.isWall = viewModel.isWall
+        model.roomType = Int16(viewModel.roomType.rawValue)
+        model.textureId = viewModel.textureId
+        model.standingHeight = viewModel.standingHeight ?? 0
         model.isShown = viewModel.isShown
         unequalSet(lhs: &model.coordinatesUpdate, rhs: viewModel.$coordinates.$update.rawValue) {
             // Positions carry no stable id (the old lookup passed a fresh UUID, so

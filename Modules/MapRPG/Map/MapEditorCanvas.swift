@@ -68,6 +68,11 @@ struct MapEditorCanvas: View {
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
+                // The textured walls, doors and windows: above the picture, below the rooms and the fog.
+                MapStructureLayer(session: session, viewportScale: displayedTransform.scale)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
                 // The GM boundary/dim overlay (.master/.reader). Rendered in
                 // viewport space, not inside the scaled layer above — see
                 // MapPassiveRoomCanvas.

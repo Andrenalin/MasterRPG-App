@@ -171,7 +171,7 @@ extension GameTableModel {
                   sceneMin: bounds.min,
                   sceneMax: bounds.max,
                   footprint: TableSceneFit.footprint(
-                      of: map.entries.filter { !$0.isHexGrid }.map(\.coordinates),
+                      of: map.entries.filter(\.isRoom).map(\.coordinates),
                       canvas: projection.imageSize
                   ),
                   projection: projection,

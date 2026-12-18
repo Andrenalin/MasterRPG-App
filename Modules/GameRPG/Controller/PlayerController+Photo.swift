@@ -22,6 +22,10 @@ extension PlayerController {
                 gameModel.removeRequestedPinPhotoId(itemId)
                 // The game master may already show this photo full screen from a pin.
                 applyWaitingMapPhoto(itemId: itemId)
+#if !os(tvOS)
+                // It may be the texture of a wall, door or window on the 3D table.
+                Task { await root.gameModel.gameTableModel?.refreshStructureTextures() }
+#endif
             },
             handleOtherUpdate: { model in
                 if model.data.data != nil {

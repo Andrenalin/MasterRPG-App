@@ -162,6 +162,8 @@ final class GameTableModel: Sendable {
     // References to root models for accessing game controllers.
     let mapRoot: MapRootModel
     let photoRoot: PhotoRootModel
+    /// The pictures of the textures of the current map's walls, doors and windows, put on their faces on the board.
+    let structureTextures = MapStructureTextureStore()
 
     /// A map the table shows instead of the game's current map, as the map editor's 3D preview
     /// does. Such a table reads the library photos, never touches the game or the network, and

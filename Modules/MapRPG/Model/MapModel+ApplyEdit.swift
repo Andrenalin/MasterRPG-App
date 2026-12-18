@@ -33,7 +33,9 @@ extension MapEntryModel {
         if base.isShown != edited.isShown { isShown = edited.isShown }
         if base.focused != edited.focused { focused = edited.focused }
         if base.isHexGrid != edited.isHexGrid { isHexGrid = edited.isHexGrid }
-        if base.isWall != edited.isWall { isWall = edited.isWall }
+        if base.roomType != edited.roomType { roomType = edited.roomType }
+        if base.textureId != edited.textureId { textureId = edited.textureId }
+        if base.standingHeight != edited.standingHeight { standingHeight = edited.standingHeight }
         if base.displayState != edited.displayState { displayState = edited.displayState }
     }
 }

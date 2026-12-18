@@ -42,7 +42,10 @@ extension MapEditorSession {
             entries.entries.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        let merged = newEntries.map { incoming -> MapEntryModel in
+        // Walls, doors and windows are stored with the rooms but are no rooms: the canvas, the fog and
+        // the focus never see them. The structure layer draws them.
+        updateStructures(from: newEntries)
+        let merged = newEntries.filter { !$0.isStructure }.map { incoming -> MapEntryModel in
             // Active edit entry: keep what the user is working on, never overwrite with live
             if incoming.id == activeEntryId {
                 return editEntries.entries.first ?? incoming
@@ -124,9 +127,10 @@ extension MapEditorSession {
                 history.reset(to: MapEditorSnapshot(map: map, activeEntryId: nil))
             }
             pins.pointer = map.pointer
+            updateStructures(from: map.entries)
             rooms.reset(
                 mapId: map.id,
-                passiveEntries: mapMode == .edit ? [] : map.entries
+                passiveEntries: mapMode == .edit ? [] : map.entries.filter { !$0.isStructure }
             )
             // Content identity is part of viewport state. Reset even when the
             // replacement map happens to have the same image dimensions.
@@ -168,7 +172,7 @@ extension MapEditorSession {
     /// whole map, so they are skipped: a pin dropped on a hex map belongs to the room it sits in,
     /// and a cell would lose its content on the next rescale. See CODE_AUDIT_26 §5.22.
     func entry(for location: CGPoint, in _: MapModel) -> MapEntryModel? {
-        entries.roomNodes.last { !$0.entry.isHexGrid && $0.path.contains(location) }?.entry
+        entries.roomNodes.last { $0.entry.isRoom && $0.path.contains(location) }?.entry
     }
 
     // MARK: - Pointer (game mode)

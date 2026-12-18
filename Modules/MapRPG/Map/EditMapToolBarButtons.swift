@@ -312,6 +312,59 @@ struct EditToolBarViewModifierPencilDrawButtonView: View {
 }
 #endif
 
+/// Switches what a tap on the map draws: a room's outline (the default), or walls, doors and windows, two taps each.
+struct EditToolBarViewModifierDrawingTypeMenuView: View {
+    let editorModel: MapEditorSession
+
+    var body: some View {
+        Menu {
+            Picker(selection: Binding(
+                get: { editorModel.drawingType },
+                set: { editorModel.setDrawingType($0) }
+            )) {
+                ForEach(MapEditorSession.drawingTypes, id: \.self) { type in
+                    Label {
+                        Text(type.title, bundle: .module)
+                    } icon: {
+                        Image(systemName: type.symbolName)
+                    }
+                    .tag(type)
+                }
+            } label: {
+                Text("Draw", bundle: .module)
+            }
+        } label: {
+            Label {
+                Text("Draw", bundle: .module)
+            } icon: {
+                Image(systemName: editorModel.drawingType.symbolName)
+            }
+        }
+        .accessibilityValue(Text(editorModel.drawingType.title, bundle: .module))
+    }
+}
+
+extension MapRoomType {
+    /// The name of a type the editor draws, as a key of the module's strings.
+    var title: LocalizedStringKey {
+        switch self {
+        case .room, .hexGrid: "Room"
+        case .wall: "Wall"
+        case .door: "Door"
+        case .window: "Window"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .room, .hexGrid: "pentagon"
+        case .wall: "rectangle.split.3x1"
+        case .door: "door.left.hand.open"
+        case .window: "window.vertical.closed"
+        }
+    }
+}
+
 struct EditToolBarViewModifierHideScaleButtonView: View {
     let hideCloseButton: Bool
     @Binding var hideScales: Bool

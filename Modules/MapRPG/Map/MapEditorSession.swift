@@ -27,6 +27,19 @@ final class MapEditorSession {
     var entries: MapEntryViewerModel { rooms.passive }
     var editEntries: MapEntryViewerModel { rooms.active }
     var focusId: MapEntryModel.ID?
+    /// The walls, doors and windows of the map. They are no rooms, so the room stores never hold them;
+    /// the structure layer draws them with their textures.
+    private(set) var structures: [MapEntryModel] = []
+    /// What a tap on the map draws in the editor: `.room` (the default) edits the outline of a room, `.wall`, `.door` and
+    /// `.window` add that structure, two taps for each piece. Set with `setDrawingType(_:)`.
+    private(set) var drawingType: MapRoomType = .room
+    /// The first point of the wall, door or window being drawn, in map coordinates. The next tap ends the piece and starts
+    /// the next one there, so walls chain until the type changes.
+    var pendingStructureStart: CGPoint?
+    /// The wall, door or window the editor selected: its action menu is open.
+    var selectedStructureId: UUID?
+    /// Whether the photo picker for the texture of `selectedStructureId` is up.
+    var isTextureSelectionPresented = false
     /// The playable video of an animated map, `nil` for a still map and while the video file is
     /// not on this device: the canvas shows the poster image meanwhile.
     var video: PhotoVideoSource?
@@ -324,8 +337,34 @@ final class MapEditorSession {
         actionRouter?.handle(event)
     }
 
+    /// The types the editor can draw, in the order of the toolbar menu.
+    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window]
+
+    /// Whether a tap draws a wall, door or window instead of a room's outline.
+    var drawsStructures: Bool { drawingType != .room }
+
+    /// Switches what the editor draws. A piece started in the old type is dropped, and so is the pencil: it draws rooms.
+    func setDrawingType(_ type: MapRoomType) {
+        guard Self.drawingTypes.contains(type), type != drawingType else { return }
+        drawingType = type
+        pendingStructureStart = nil
+        clearSelections()
+        if type != .room { setPencilDrawing(false) }
+    }
+
+    /// Takes the walls, doors and windows out of `entries`, the entries a map change brings.
+    func updateStructures(from entries: [MapEntryModel]) {
+        let updated = entries.filter(\.isStructure)
+        if updated != structures { structures = updated }
+        if let selectedStructureId, !updated.contains(where: { $0.id == selectedStructureId }) {
+            self.selectedStructureId = nil
+        }
+    }
+
     func clearSelections() {
         selection.clear()
+        // The picker keeps the selection while it is up: it closes first, then the texture is set.
+        if !isTextureSelectionPresented { selectedStructureId = nil }
         pins.isExpandedId = nil
         // Content changes land here too: the local popover closes, nothing is unshared.
         pins.setPhotoPinId(nil)

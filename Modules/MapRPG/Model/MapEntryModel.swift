@@ -17,39 +17,67 @@ public enum MapDisplayMode: Int, Identifiable, Equatable, Hashable, CaseIterable
     }
 }
 
+/// What a map entry is. A room, hex grid cell, wall, door or window is stored the same way, as a polygon.
+/// The raw value is saved in the database (`RPGMapEntry.roomType`), so never renumber a case.
+public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendable {
+    case room = 0
+    case hexGrid = 1
+    case wall = 2
+    case door = 3
+    case window = 4
+}
+
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
-    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, isWall: Bool = false, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
+    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
         self.id = id
         self.name = name
         self.content = content
         self.coordinates = coordinates
-        self.isHexGrid = isHexGrid
-        self.isWall = isWall
+        self.roomType = isHexGrid ? .hexGrid : roomType
+        self.textureId = textureId
+        self.standingHeight = standingHeight
         self.isShown = isShown
         self.focused = focused
         self.displayState = displayState
     }
 
-    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, isWall: Bool = false, isShown: Bool) {
+    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, isShown: Bool) {
         self.id = id
         _name = name
         _content = content
         _coordinates = coordinates
-        self.isHexGrid = isHexGrid
-        self.isWall = isWall
+        self.roomType = isHexGrid ? .hexGrid : roomType
+        self.textureId = textureId
+        self.standingHeight = standingHeight
         self.isShown = isShown
         self.focused = false
-        self.displayState = isHexGrid || isWall ? DisplayStateMask.groupHidden.rawValue : 0
+        self.displayState = self.roomType == .room ? 0 : DisplayStateMask.groupHidden.rawValue
     }
 
     public var id: UUID
     @CRDT public var name: String
     @CRDT public var content: String
     @CRDTDataUpdate public var coordinates: [CGPoint]
-    public var isHexGrid: Bool = false
-    /// A wall the wall detection found, stored as a polygon like a room. It is no room: it is not
-    /// listed, selected or revealed like one (see `isRoom`).
-    public var isWall: Bool = false
+    /// What the entry is. Only `.room` is listed, selected and revealed like a room (see `isRoom`).
+    public var roomType: MapRoomType = .room
+    /// Whether the entry is a hex grid cell. A view of `roomType`, kept as its own property because
+    /// the database and older versions store it as a flag.
+    public var isHexGrid: Bool {
+        get { roomType == .hexGrid }
+        set {
+            if newValue {
+                roomType = .hexGrid
+            } else if roomType == .hexGrid {
+                roomType = .room
+            }
+        }
+    }
+    /// The Photo on the vertical faces of a wall, door or window on the 3D table. Its top, and the faces of an entry without a
+    /// texture, show the map photo underneath. `nil` for no texture, and for every other type.
+    public var textureId: UUID?
+    /// How high a wall, door or window stands on the 3D table, in the map's own unit (the unit of `coordinates`). `nil` takes
+    /// the default of its type (`MapStructureShape.defaultHeight`), and so does every other type.
+    public var standingHeight: Double?
     public var isShown: Bool = false
 
     public var focused: Bool = false
@@ -62,8 +90,12 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self._name = try container.decode(CRDT<String>.self, forKey: MapEntryModel.CodingKeys.name)
         self._content = try container.decode(CRDT<String>.self, forKey: MapEntryModel.CodingKeys.content)
         self._coordinates = try container.decode(CRDTDataUpdate<[CGPoint]>.self, forKey: MapEntryModel.CodingKeys.coordinates)
-        self.isHexGrid = try container.decodeIfPresent(Bool.self, forKey: MapEntryModel.CodingKeys.isHexGrid) ?? false
-        self.isWall = try container.decodeIfPresent(Bool.self, forKey: MapEntryModel.CodingKeys.isWall) ?? false
+        // An entry from before the room type has only the flag.
+        let isHexGrid = try container.decodeIfPresent(Bool.self, forKey: MapEntryModel.CodingKeys.isHexGrid) ?? false
+        let storedType = try container.decodeIfPresent(Int.self, forKey: MapEntryModel.CodingKeys.roomType).flatMap(MapRoomType.init(rawValue:))
+        self.roomType = isHexGrid ? .hexGrid : storedType ?? .room
+        self.textureId = try container.decodeIfPresent(UUID.self, forKey: MapEntryModel.CodingKeys.textureId)
+        self.standingHeight = try container.decodeIfPresent(Double.self, forKey: MapEntryModel.CodingKeys.standingHeight)
         self.isShown = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.isShown)
         self.focused = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.focused)
         self.displayState = try container.decode(Int.self, forKey: MapEntryModel.CodingKeys.displayState)
@@ -71,8 +103,12 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
 }
 
 public extension MapEntryModel {
-    /// A room the players see and the game master lists: neither a hex cell nor a wall.
-    var isRoom: Bool { !isHexGrid && !isWall }
+    /// A room the players see and the game master lists: neither a hex cell, a wall, a door nor a window.
+    var isRoom: Bool { roomType == .room }
+
+    /// A wall, door or window of the building. Stored as a polygon like a room, but it is no room and
+    /// neither hides pins nor gets revealed. It can carry a texture.
+    var isStructure: Bool { roomType == .wall || roomType == .door || roomType == .window }
 
     /// Whether the room polygon spanned by `coordinates` contains the point.
     func contains(_ point: CGPoint) -> Bool {
@@ -184,7 +220,7 @@ extension MapEntryModel: EntryDataAccessible {
     }
 
     public func duplicate() -> MapEntryModel {
-        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, isHexGrid: isHexGrid, isWall: isWall, isShown: isShown, focused: focused, displayState: displayState)
+        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, roomType: roomType, textureId: textureId, standingHeight: standingHeight, isShown: isShown, focused: focused, displayState: displayState)
     }
 
     public func filter(with search: String) -> Bool {
@@ -202,7 +238,9 @@ extension MapEntryModel: ItemDiffComparable {
             content: $content.merged(other: other.$content),
             coordinates: $coordinates.merged(other: other.$coordinates),
             isHexGrid: other.isHexGrid,
-            isWall: other.isWall,
+            roomType: other.roomType,
+            textureId: other.textureId,
+            standingHeight: other.standingHeight,
             isShown: other.isShown
         )
     }
@@ -211,8 +249,9 @@ extension MapEntryModel: ItemDiffComparable {
         name == other.name &&
         content == other.content &&
         coordinates == other.coordinates &&
-        isHexGrid == other.isHexGrid &&
-        isWall == other.isWall &&
+        roomType == other.roomType &&
+        textureId == other.textureId &&
+        standingHeight == other.standingHeight &&
         isShown == other.isShown
     }
 }
@@ -232,7 +271,9 @@ extension MapEntryModel {
         content: String = "Test map content",
         coordinates: [CGPoint] = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 100)],
         isHexGrid: Bool = false,
-        isWall: Bool = false,
+        roomType: MapRoomType = .room,
+        textureId: UUID? = nil,
+        standingHeight: Double? = nil,
         isShown: Bool = false,
         focused: Bool = false,
         displayState: Int = 0
@@ -243,7 +284,9 @@ extension MapEntryModel {
             content: content,
             coordinates: coordinates,
             isHexGrid: isHexGrid,
-            isWall: isWall,
+            roomType: roomType,
+            textureId: textureId,
+            standingHeight: standingHeight,
             isShown: isShown,
             focused: focused,
             displayState: displayState
@@ -259,7 +302,9 @@ extension MapEntryModel {
         case content
         case coordinates
         case isHexGrid
-        case isWall
+        case roomType
+        case textureId
+        case standingHeight
         case isShown
         case focused
         case displayState
@@ -273,7 +318,9 @@ extension MapEntryModel {
         try container.encode(self._content, forKey: MapEntryModel.CodingKeys.content)
         try container.encode(self._coordinates, forKey: MapEntryModel.CodingKeys.coordinates)
         try container.encode(self.isHexGrid, forKey: MapEntryModel.CodingKeys.isHexGrid)
-        try container.encode(self.isWall, forKey: MapEntryModel.CodingKeys.isWall)
+        try container.encode(self.roomType, forKey: MapEntryModel.CodingKeys.roomType)
+        try container.encodeIfPresent(self.textureId, forKey: MapEntryModel.CodingKeys.textureId)
+        try container.encodeIfPresent(self.standingHeight, forKey: MapEntryModel.CodingKeys.standingHeight)
         try container.encode(self.isShown, forKey: MapEntryModel.CodingKeys.isShown)
         try container.encode(self.focused, forKey: MapEntryModel.CodingKeys.focused)
         try container.encode(self.displayState, forKey: MapEntryModel.CodingKeys.displayState)

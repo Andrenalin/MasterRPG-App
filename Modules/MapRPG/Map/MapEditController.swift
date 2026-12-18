@@ -207,7 +207,7 @@ extension MapEditController {
         }
 
         let activeEntryId = snapshot.activeEntryId.flatMap { entryId in
-            copy.entries.contains(where: { $0.id == entryId && !$0.isHexGrid })
+            copy.entries.contains(where: { $0.id == entryId && $0.isRoom })
                 ? entryId
                 : nil
         }

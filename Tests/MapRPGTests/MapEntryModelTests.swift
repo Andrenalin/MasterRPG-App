@@ -107,58 +107,142 @@ struct MapEntryModelTests {
         var visibilityChanged = existing
         visibilityChanged.isShown = true
 
-        var wallChanged = existing
-        wallChanged.isWall = true
+        var typeChanged = existing
+        typeChanged.roomType = .wall
 
         // When / Then
-        for changed in [coordinatesChanged, hexGridChanged, visibilityChanged, wallChanged] {
+        for changed in [coordinatesChanged, hexGridChanged, visibilityChanged, typeChanged] {
             #expect(existing.name == changed.name)
             #expect(existing.content == changed.content)
             #expect(!existing.isSame(changed))
         }
     }
 
-    // MARK: - Walls
+    // MARK: - Room type
 
     private static let wallPolygon = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 10), CGPoint(x: 0, y: 10)]
 
-    @Test("An entry is no wall by default, and only a plain entry is a room")
-    func wallDefaultAndRoom() {
-        #expect(!MapEntryModel.fixture().isWall)
+    @Test("An entry is a room by default, and only a room is a room")
+    func roomTypeDefaultAndRoom() {
+        #expect(MapEntryModel.fixture().roomType == .room)
         #expect(MapEntryModel.fixture().isRoom)
-        #expect(!MapEntryModel.fixture(isWall: true).isRoom)
+        #expect(!MapEntryModel.fixture(roomType: .wall).isRoom)
+        #expect(!MapEntryModel.fixture(roomType: .door).isRoom)
         #expect(!MapEntryModel.fixture(isHexGrid: true).isRoom)
+        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4], "the raw values are stored, never renumber them")
     }
 
-    @Test("A wall survives encoding and the merge, and duplicating it keeps it a wall")
-    func wallRoundTrip() throws {
-        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, isWall: true)
+    @Test("The hex grid flag and the room type always agree")
+    func hexGridFlagFollowsRoomType() {
+        #expect(MapEntryModel.fixture(isHexGrid: true).roomType == .hexGrid)
+        #expect(MapEntryModel.fixture(roomType: .hexGrid).isHexGrid)
+        #expect(!MapEntryModel.fixture(roomType: .wall).isHexGrid)
+
+        var entry = MapEntryModel.fixture()
+        entry.isHexGrid = true
+        #expect(entry.roomType == .hexGrid)
+        entry.isHexGrid = false
+        #expect(entry.roomType == .room)
+        entry.roomType = .door
+        entry.isHexGrid = false
+        #expect(entry.roomType == .door, "clearing the flag leaves another type alone")
+    }
+
+    @Test("A wall or door and the hex cells start hidden in the entry list, a room does not")
+    func nonRoomsStartGroupHidden() {
+        func state(_ type: MapRoomType) -> Int {
+            MapEntryModel(
+                id: UUID(),
+                name: CRDT(string: "", defaultValue: ""),
+                content: CRDT(string: "", defaultValue: ""),
+                coordinates: CRDTDataUpdate(wrappedValue: [], update: CRDT(string: "", defaultValue: UUID())),
+                isHexGrid: false,
+                roomType: type,
+                isShown: false
+            ).displayState
+        }
+        #expect(state(.room) == 0)
+        for type in [MapRoomType.hexGrid, .wall, .door, .window] {
+            #expect(state(type) == DisplayStateMask.groupHidden.rawValue)
+        }
+    }
+
+    @Test("A wall and a door survive encoding and the merge, and duplicating keeps the type")
+    func roomTypeRoundTrip() throws {
+        for type in [MapRoomType.wall, .door, .window, .hexGrid] {
+            let entry = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: type)
+
+            let decoded = try JSONDecoder().decode(MapEntryModel.self, from: JSONEncoder().encode(entry))
+            #expect(decoded.roomType == type)
+            #expect(decoded == entry)
+            #expect(entry.duplicate().roomType == type)
+            #expect(entry.merge(entry).roomType == type)
+            #expect(MapEntryModel.fixture(id: entry.id).merge(entry).roomType == type, "the other side's type wins, like the hex flag did")
+        }
+    }
+
+    @Test("An entry stored before the room type has only the flag and decodes with the type from it")
+    func roomTypeKeyIsOptionalWhenDecoding() throws {
+        for isHexGrid in [false, true] {
+            let entry = MapEntryModel.fixture(coordinates: Self.wallPolygon, isHexGrid: isHexGrid)
+            var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(entry)) as? [String: Any])
+            object.removeValue(forKey: "roomType")
+
+            let decoded = try JSONDecoder().decode(MapEntryModel.self, from: JSONSerialization.data(withJSONObject: object))
+
+            #expect(decoded.roomType == (isHexGrid ? .hexGrid : .room))
+            #expect(decoded.id == entry.id)
+            #expect(decoded.coordinates == entry.coordinates)
+        }
+    }
+
+    @Test("The hex grid flag wins over a stored room type, and an unknown type reads as a room")
+    func flagWinsAndUnknownTypeIsRoom() throws {
+        let entry = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .wall)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(entry)) as? [String: Any])
+
+        object["isHexGrid"] = true
+        let flagged = try JSONDecoder().decode(MapEntryModel.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(flagged.roomType == .hexGrid)
+
+        object["isHexGrid"] = false
+        object["roomType"] = 99
+        let unknown = try JSONDecoder().decode(MapEntryModel.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(unknown.roomType == .room)
+    }
+
+    @Test("Walls, doors and windows are structures, rooms and hex cells are not")
+    func structuresAreWallsDoorsAndWindows() {
+        #expect(MapRoomType.allCases.filter { MapEntryModel.fixture(roomType: $0).isStructure } == [.wall, .door, .window])
+    }
+
+    @Test("The texture photo of a structure survives encoding, merging, duplicating and the comparison")
+    func textureRoundTrip() throws {
+        let photoId = UUID()
+        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .wall, textureId: photoId)
 
         let decoded = try JSONDecoder().decode(MapEntryModel.self, from: JSONEncoder().encode(wall))
-        #expect(decoded.isWall)
+        #expect(decoded.textureId == photoId)
         #expect(decoded == wall)
-        #expect(wall.duplicate().isWall)
-        #expect(wall.merge(wall).isWall)
-        #expect(MapEntryModel.fixture(id: wall.id).merge(wall).isWall, "the other side's flag wins, like the hex flag")
+        #expect(wall.duplicate().textureId == photoId)
+        #expect(MapEntryModel.fixture(id: wall.id, roomType: .wall).merge(wall).textureId == photoId, "the other side's texture wins")
+        #expect(wall.merge(MapEntryModel.fixture(id: wall.id, roomType: .wall)).textureId == nil, "removing a texture is merged too")
+        #expect(!wall.isSame(MapEntryModel.fixture(id: wall.id, coordinates: Self.wallPolygon, roomType: .wall)))
     }
 
-    @Test("An entry stored before walls existed has no key and decodes as no wall")
-    func wallKeyIsOptionalWhenDecoding() throws {
-        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, isWall: true)
-        let data = try JSONEncoder().encode(wall)
-        var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        object.removeValue(forKey: "isWall")
+    @Test("An entry without a texture writes no key and an old entry decodes without one")
+    func textureKeyIsOptional() throws {
+        let plain = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .wall)
 
-        let decoded = try JSONDecoder().decode(MapEntryModel.self, from: JSONSerialization.data(withJSONObject: object))
+        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any])
 
-        #expect(!decoded.isWall)
-        #expect(decoded.id == wall.id)
-        #expect(decoded.coordinates == wall.coordinates)
+        #expect(object["textureId"] == nil)
+        #expect(try JSONDecoder().decode(MapEntryModel.self, from: JSONSerialization.data(withJSONObject: object)).textureId == nil)
     }
 
     @Test("A wall that is not revealed does not hide the pins standing on it")
     func wallDoesNotHidePins() {
-        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, isWall: true, isShown: false)
+        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .wall, isShown: false)
         let hiddenRoom = MapEntryModel.fixture(coordinates: Self.wallPolygon, isShown: false)
         var pin = MapPinModel.empty(UUID())
         pin.isShown = true
@@ -168,13 +252,14 @@ struct MapEntryModelTests {
         #expect(!pin.isVisibleToPlayers(hiddenBy: [hiddenRoom]))
     }
 
-    @Test("The default room of a map is a room, never a wall")
-    func defaultRoomSkipsWalls() {
-        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, isWall: true, isShown: true)
+    @Test("The default room of a map is a room, never a wall or a door")
+    func defaultRoomSkipsWallsAndDoors() {
+        let wall = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .wall, isShown: true)
+        let door = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .door, isShown: true)
         let room = MapEntryModel.fixture(coordinates: Self.wallPolygon, isShown: false)
 
-        #expect(MapPinPlacement.defaultRoom(in: [wall, room])?.id == room.id)
-        #expect(MapPinPlacement.defaultRoom(in: [wall]) == nil)
+        #expect(MapPinPlacement.defaultRoom(in: [wall, door, room])?.id == room.id)
+        #expect(MapPinPlacement.defaultRoom(in: [wall, door]) == nil)
     }
 }
 #endif

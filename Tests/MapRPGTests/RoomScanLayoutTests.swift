@@ -167,12 +167,70 @@ struct RoomScanMapContentTests {
 
     @Test("Rooms are named by their number and start hidden")
     func roomsAreNamedAndHidden() {
+        let rooms = RoomScanLayout(plan: plan()).mapEntries().filter(\.isRoom)
+
+        #expect(rooms.count == 1)
+        #expect(rooms[0].name.contains("1"))
+        #expect(rooms[0].isShown == false)
+        #expect(rooms[0].coordinates.count == 4)
+    }
+
+    @Test("The scan becomes rooms, walls and doors with coordinates, the room first")
+    func scanBecomesTypedEntries() {
+        let layout = RoomScanLayout(plan: plan())
+
+        let entries = layout.mapEntries()
+
+        // The wall is left in three pieces beside the door and the window.
+        #expect(entries.map(\.roomType) == [.room, .wall, .door, .wall, .window, .wall])
+        #expect(entries.allSatisfy { $0.coordinates.count >= 3 })
+        #expect(entries.allSatisfy { !$0.isShown && !$0.isHexGrid })
+        #expect(Set(entries.map(\.id)).count == entries.count)
+    }
+
+    @Test("A wall or door is a thin rectangle along the scanned line")
+    func structureIsAThinRectangle() throws {
+        let layout = RoomScanLayout(plan: plan())
+        let door = try #require(layout.mapEntries().first { $0.roomType == .door })
+        let piece = try #require(layout.pieces.first { $0.kind == .door })
+
+        let box = try #require(door.coordinates.bounds)
+        let thickness = RoomScanLayout.structureThickness * layout.pixelsPerMeter
+        // A horizontal door of a meter: a meter long, as thick as a wall, centered on the line.
+        #expect(abs(box.width - abs(piece.end.x - piece.start.x)) < 0.001)
+        #expect(abs(box.height - thickness) < 0.001)
+        #expect(abs(box.midY - piece.start.y) < 0.001)
+        #expect(layout.polygon(of: .init(id: UUID(), kind: .wall, start: .zero, end: .zero, bottom: 0, top: 1)).isEmpty)
+    }
+
+    @Test("Walls and doors start hidden in the list and are no rooms")
+    func structuresAreGroupHiddenNonRooms() {
         let entries = RoomScanLayout(plan: plan()).mapEntries()
 
-        #expect(entries.count == 1)
-        #expect(entries[0].name.contains("1"))
-        #expect(entries[0].isShown == false)
-        #expect(entries[0].coordinates.count == 4)
+        for entry in entries where entry.roomType != .room {
+            #expect(!entry.isRoom)
+            #expect(entry.isStructure)
+            #expect(entry.displayState == DisplayStateMask.groupHidden.rawValue)
+        }
+        #expect(entries.filter(\.isRoom).map(\.displayState) == [0])
+    }
+
+    @Test("Walls and doors survive the saving of the map and stay out of the room list")
+    func structuresAreKeptButNotListed() throws {
+        let entries = RoomScanLayout(plan: plan()).mapEntries()
+        let model = MapModel(id: UUID(), name: "Scan", entries: entries)
+
+        let decoded = try JSONDecoder().decode(MapModel.self, from: JSONEncoder().encode(model))
+
+        #expect(decoded.entries.map(\.roomType) == entries.map(\.roomType))
+        #expect(decoded.entries.filter(\.isRoom).count == 1)
+        // A hidden wall does not hide a pin that stands on it.
+        var pin = MapPinModel.empty(UUID())
+        pin.isShown = true
+        let wall = try #require(decoded.entries.first { $0.roomType == .wall })
+        let wallBox = try #require(wall.coordinates.bounds)
+        pin.location = CGPoint(x: wallBox.midX, y: wallBox.midY)
+        #expect(pin.isVisibleToPlayers(hiddenBy: [wall]))
     }
 
     @Test("The floor plan picture has the size of the canvas")

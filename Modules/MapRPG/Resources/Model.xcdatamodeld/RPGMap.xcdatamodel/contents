@@ -42,8 +42,10 @@
         <attribute name="index" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="isHexGrid" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="isShown" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
-        <attribute name="isWall" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="name" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>
+        <attribute name="roomType" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="standingHeight" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="textureId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="uuid" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <relationship name="coordinates" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="RPGPosition" inverseName="mapEntries" inverseEntity="RPGPosition"/>
         <relationship name="map" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="RPGMap" inverseName="entries" inverseEntity="RPGMap"/>

@@ -38,6 +38,17 @@ extension GameTableModel {
         await refreshScene()
     }
 
+    /// Loads the pictures of the textures the map's walls, doors and windows use, so the board draws them. A texture photo
+    /// the player has not received yet is missing; `refreshStructureTextures()` runs when it arrives.
+    private func loadStructureTextures(for mapModel: MapModel) async {
+        await structureTextures.load(MapStructureTextureStore.textureIds(of: mapModel.entries), from: photoRoot)
+    }
+
+    /// A texture photo has reached this device: draws the board again when a texture can be loaded now.
+    func refreshStructureTextures() async {
+        await replaceFogOfWarTask().value
+    }
+
     /// Records the local role. Rendering (`renderIsGameMaster`) and every permission check read it.
     /// Returns whether it changed.
     @discardableResult
@@ -131,6 +142,7 @@ extension GameTableModel {
     /// committed together, only after the render was applied, so a cancelled or failed load never
     /// leaves state describing an image the board isn't showing.
     private func loadMapPhoto(mapModel: MapModel) async {
+        await loadStructureTextures(for: mapModel)
         guard let photoId = mapModel.photoId else {
             currentPhotoId = nil
             currentMapImage = nil
@@ -138,7 +150,7 @@ extension GameTableModel {
             currentMapDegrees = 0
             currentPhotoVersion = nil
             clearBoardImage()
-            fogSignature = Self.renderSignature(of: mapModel, degrees: 0, isGameMaster: renderIsGameMaster)
+            fogSignature = renderSignature(of: mapModel, degrees: 0, isGameMaster: renderIsGameMaster)
             Logger.gameTable.debug("Map has no photo")
             return
         }
@@ -160,7 +172,7 @@ extension GameTableModel {
             return
         }
 
-        let signature = Self.renderSignature(of: mapModel, degrees: degrees, isGameMaster: renderIsGameMaster)
+        let signature = renderSignature(of: mapModel, degrees: degrees, isGameMaster: renderIsGameMaster)
         guard await renderBoard(image: image, video: video, degrees: degrees, mapModel: mapModel),
               currentMapId == mapModel.id else { return }
         currentPhotoId = photoId
@@ -206,7 +218,7 @@ extension GameTableModel {
     /// (and cleared the board) on every update. See CODE_AUDIT_30 §7.9.
     private func showsPhotoLessBoard(for mapModel: MapModel) -> Bool {
         mapModel.photoId == nil && currentPhotoId == nil && currentMapImage == nil
-            && fogSignature == Self.renderSignature(of: mapModel, degrees: 0, isGameMaster: renderIsGameMaster)
+            && fogSignature == renderSignature(of: mapModel, degrees: 0, isGameMaster: renderIsGameMaster)
     }
 
     /// Rebuilds fog only when a value that affects the rendered board changed. Checks cancellation
@@ -222,6 +234,8 @@ extension GameTableModel {
             Logger.gameTable.error("Current item is not a MapModel")
             return
         }
+        guard !Task.isCancelled else { return }
+        await loadStructureTextures(for: mapModel)
         guard !Task.isCancelled else { return }
         let metadata = mapModel.photoId.flatMap(photoMetadata(for:))
         if Self.photoDiffers(
@@ -242,7 +256,7 @@ extension GameTableModel {
             return
         }
 
-        let signature = Self.renderSignature(
+        let signature = renderSignature(
             of: mapModel,
             degrees: currentMapDegrees,
             isGameMaster: renderIsGameMaster
@@ -250,7 +264,7 @@ extension GameTableModel {
         guard signature != fogSignature else { return }
         guard await renderBoard(image: mapImage, video: currentMapVideo, degrees: currentMapDegrees, mapModel: mapModel) else { return }
         fogSignature = signature
-        Logger.gameTable.debug("Fog of war updated - \(mapModel.entries.filter { !$0.isShown }.count, privacy: .public) hidden areas (GM: \(self.isGameMaster, privacy: .public))")
+        Logger.gameTable.debug("Fog of war updated - \(mapModel.entries.filter { !$0.isStructure && !$0.isShown }.count, privacy: .public) hidden areas (GM: \(self.isGameMaster, privacy: .public))")
     }
 
     /// Renders the board off the main actor and applies it unless something newer (another render or
@@ -265,16 +279,31 @@ extension GameTableModel {
             degrees: degrees,
             mapModel: mapModel,
             isGameMaster: renderIsGameMaster,
+            structures: boardStructures(for: mapModel),
             shouldApply: { [weak self] in self?.boardRenderGeneration == generation }
         )
         if applied {
             setup.board.updateAccessibility(
                 gameMasterSummary: isGameMaster
-                    ? (mapModel.name, mapModel.entries.filter { !$0.isShown }.count, mapModel.entries.count)
+                    ? (mapModel.name, mapModel.entries.filter { !$0.isStructure && !$0.isShown }.count, mapModel.entries.count { !$0.isStructure })
                     : nil
             )
         }
         return applied
+    }
+
+    /// The walls, doors and windows to stand on the board, each with the picture of its texture when that is loaded.
+    private func boardStructures(for mapModel: MapModel) -> [BoardStructure] {
+        let canvas = CGSize(width: mapModel.width, height: mapModel.height)
+        return mapModel.entries.filter(\.isStructure).map { entry in
+            BoardStructure(
+                id: entry.id,
+                coordinates: entry.coordinates,
+                height: MapStructureShape.height(of: entry, forCanvas: canvas),
+                textureId: entry.textureId,
+                texture: entry.textureId.flatMap { structureTextures.images[$0] }
+            )
+        }
     }
 
     /// The effective GM/fog flag used for rendering only — real role-gating (`isGameMaster`,
@@ -287,7 +316,7 @@ extension GameTableModel {
 
     /// Includes all board inputs, not merely room visibility, so edits to room geometry, map
     /// dimensions, display configuration, photo, and role render.
-    private static func renderSignature(
+    private func renderSignature(
         of mapModel: MapModel,
         degrees: Double,
         isGameMaster: Bool
@@ -303,7 +332,11 @@ extension GameTableModel {
         for entry in mapModel.entries {
             hasher.combine(entry.id)
             hasher.combine(entry.coordinates)
-            hasher.combine(entry.isHexGrid)
+            hasher.combine(entry.roomType)
+            // A texture that arrives later changes the board, so what is loaded counts too.
+            hasher.combine(entry.textureId)
+            hasher.combine(entry.standingHeight)
+            hasher.combine(entry.textureId.map { structureTextures.images[$0] != nil })
             hasher.combine(entry.isShown)
             hasher.combine(entry.focused)
         }

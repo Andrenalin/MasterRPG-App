@@ -94,7 +94,7 @@ extension MapEditController {
         var pins = MapPinPlacement.spawnPhotoPins(photos: photos, location: location)
 
         let selectedEntryId = entryId ?? editController.editorModel.sheetEditorModel.entryId
-        let targetEntryId = selectedEntryId ?? copy.entries.first(where: { !$0.isHexGrid })?.id
+        let targetEntryId = selectedEntryId ?? copy.entries.first(where: \.isRoom)?.id
         if location == nil, let targetEntryId {
             pins = MapPinPlacement.cascade(
                 pins: pins,
@@ -135,7 +135,7 @@ extension MapEditController {
         )
 
         // Without a selected room, pins added by selection go into the first room.
-        let targetEntryId = entryId ?? (location == nil ? copy.entries.first(where: { !$0.isHexGrid })?.id : nil)
+        let targetEntryId = entryId ?? (location == nil ? copy.entries.first(where: \.isRoom)?.id : nil)
         if let targetEntryId, location == nil {
             // Around the pins already there. See CODE_AUDIT_30 §5.43.
             pins = MapPinPlacement.cascade(pins: pins, into: targetEntryId, of: copy)

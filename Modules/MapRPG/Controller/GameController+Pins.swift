@@ -46,7 +46,9 @@ extension GameController {
         // part of the full map package and must stay on that transfer path.
         // Hidden pins are excluded outright — their photo must never be
         // proactively shared ahead of the GM revealing them. See CODE_AUDIT §6.1.
+        // The textures of the walls, doors and windows are asked for the same way: they are drawn on the map.
         let photoIds = model.mapPins.filter { model.isPinVisibleToPlayers($0) }.compactMap { $0.photoId }
+            + model.entries.filter(\.isStructure).compactMap(\.textureId)
         var result: [NetworkCodableDataType] = []
         var uniquePhotoIds: Set<UUID> = []
         for photoId in photoIds where uniquePhotoIds.insert(photoId).inserted {
@@ -199,7 +201,7 @@ extension GameController {
         guard let roomId = mapGameModel.lastOpenedRoomId(for: itemId),
               let room = item.entries.first(where: { $0.id == roomId }),
               room.isShown,
-              !room.isHexGrid,
+              room.isRoom,
               room.coordinates.bounds != nil else { return nil }
         return room.id
     }

@@ -101,6 +101,8 @@ extension ExportController: ExportModelBacked {
             let forPlayers = ExportAudience.isPlayerPackage
             if !forPlayers {
                 photoIds.formUnion(item.mapPins.compactMap { $0.photoId }.compactMap { photoRoot.linkControllable.validateLink(itemId: $0) ? $0 : nil })
+                // The textures of its walls, doors and windows go with the map; a package for players leaves them to the request.
+                photoIds.formUnion(item.entries.compactMap(\.textureId).compactMap { photoRoot.linkControllable.validateLink(itemId: $0) ? $0 : nil })
                 if !isGameMode {
                     valueIds.formUnion(item.mapPins.compactMap { $0.characterId }.compactMap { characterRoot.linkControllable.validateLink(itemId: $0) ? $0 : nil })
                 }

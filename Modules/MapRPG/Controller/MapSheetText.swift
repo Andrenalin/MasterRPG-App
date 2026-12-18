@@ -12,7 +12,7 @@ import SwiftUI
 enum MapSheetText {
     /// The rooms the analysis reads: not the hex grid, not hidden entries.
     @MainActor static func rooms(of model: MapModel) -> [MapEntryModel] {
-        model.entries.filter { !$0.isHexGrid && !$0.isGroupHidden }
+        model.entries.filter { $0.isRoom && !$0.isGroupHidden }
     }
 
     /// `""` when the map has no rooms, so the batch skips it like other modules.

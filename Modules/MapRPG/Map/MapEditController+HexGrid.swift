@@ -71,7 +71,9 @@ extension MapEditController {
     @MainActor
     func syncDisplayEntries(from copy: MapModel, editorModel: MapEditorSession) {
         let activeEntryId = editorModel.editEntries.entries.first?.id
-        let displayEntries = copy.entries.filter { $0.id != activeEntryId }
+        // Walls and doors are no rooms: the canvas never shows them.
+        let displayEntries = copy.entries.filter { $0.id != activeEntryId && !$0.isStructure }
         editorModel.entries.resetEntries(mapId: copy.id, entries: displayEntries)
+        editorModel.updateStructures(from: copy.entries)
     }
 }

@@ -17,7 +17,7 @@ extension GameController {
             }
             return networkMapUpdate(for: itemId)
         }
-        guard let firstEntry = item.entries.first(where: { !$0.isShown }) else { return nil }
+        guard let firstEntry = item.entries.first(where: { $0.isRoom && !$0.isShown }) else { return nil }
         item.toggle(firstEntry.id)
         return networkMapUpdate(for: itemId)
     }

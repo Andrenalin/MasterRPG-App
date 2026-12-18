@@ -31,6 +31,10 @@ final class Board {
     /// board again, and a new `VideoMaterial` per render opened a new video receiver each time
     /// (a burst of "Failed to sample image from video receiver" while the old one went away).
     private var videoMaterial: VideoMaterial?
+    /// The walls, doors and windows standing on the board, a child of `imagePlane` so they turn and scale with it.
+    private let structureRoot: Entity
+    private var structureLayout: StructureLayout?
+    private var structureTextures: [StructureTextureKey: TextureResource] = [:]
 
     init() {
         let boardEntity = Entity()
@@ -74,6 +78,11 @@ final class Board {
         overlay.isEnabled = false
         plane.addChild(overlay)
         overlayPlane = overlay
+
+        let structures = Entity()
+        structures.name = "MapStructures"
+        plane.addChild(structures)
+        structureRoot = structures
         entity = boardEntity
     }
 
@@ -107,6 +116,7 @@ final class Board {
         degrees: Double,
         mapModel: MapModel,
         isGameMaster: Bool,
+        structures: [BoardStructure] = [],
         shouldApply: @MainActor () -> Bool = { true }
     ) async -> Bool {
         guard var input = BoardTextureInput(
@@ -163,7 +173,121 @@ final class Board {
             imagePlane.model?.materials = [material]
         }
         imagePlane.isEnabled = true
+
+        // The tops of the structures show the same picture the board does; over a video they stay dark.
+        var topMaterial = material
+        if video != nil {
+            topMaterial = UnlitMaterial()
+            topMaterial.color = .init(tint: .init(white: 0.1, alpha: 1))
+        }
+        structureLayout = StructureLayout(plane: plane, canvas: input.coordinateSize, topMaterial: topMaterial)
+        // The board shows this render already; a cancelled structure pass leaves the old structures for the render that
+        // replaced this one to change.
+        await applyStructures(structures, shouldApply: shouldApply)
         return true
+    }
+
+    // MARK: - Walls, doors and windows
+
+    /// What the structures are placed with: the plane they stand on, the map's canvas their outlines are in, and the board's
+    /// material for their tops. Set by the last map render.
+    private struct StructureLayout {
+        let plane: MapTableProjection
+        let canvas: CGSize
+        let topMaterial: UnlitMaterial
+    }
+
+    /// Whether a plane's texture has the picture's top row at vertical coordinate 0 (otherwise at 1) on the far edge. Read from
+    /// RealityKit's own plane, which `TableStructureMeshTests` checks.
+    static let planeTopV: Float = 1
+
+    /// Stands the walls, doors and windows on the board, replacing the ones there. The board's last render has to be applied
+    /// (`updateMap`); until then there is nothing to stand them on.
+    func updateStructures(_ structures: [BoardStructure]) async {
+        await applyStructures(structures, shouldApply: { true })
+    }
+
+    private func applyStructures(_ structures: [BoardStructure], shouldApply: @MainActor () -> Bool) async {
+        guard let layout = structureLayout else { return }
+        var built: [ModelEntity] = []
+        for structure in structures {
+            guard let entity = await structureEntity(for: structure, layout: layout) else { continue }
+            built.append(entity)
+        }
+        guard !Task.isCancelled, shouldApply() else { return }
+        for child in structureRoot.children.map({ $0 }) {
+            child.removeFromParent()
+        }
+        for entity in built {
+            structureRoot.addChild(entity)
+        }
+    }
+
+    private func structureEntity(for structure: BoardStructure, layout: StructureLayout) async -> ModelEntity? {
+        let plane = layout.plane
+        let canvas = layout.canvas
+        guard canvas.width > 0, canvas.height > 0 else { return nil }
+        // The outline in the image plane's own space, which the plane's quarter turn carries along.
+        let ring = structure.coordinates.map { point in
+            SIMD2<Float>(
+                Float(point.x / canvas.width - 0.5) * plane.imagePlaneWidth,
+                Float(point.y / canvas.height - 0.5) * plane.imagePlaneDepth
+            )
+        }
+        let height = Float(structure.height) * plane.metersPerPoint
+        let texture = structure.texture
+        guard let mesh = TableStructureMesh.make(
+            ring: ring,
+            height: height,
+            board: .init(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV),
+            faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init)
+        ) else { return nil }
+
+        var descriptors: [MeshDescriptor] = []
+        var materials: [any RealityKit.Material] = []
+        var topMaterial = layout.topMaterial
+        topMaterial.faceCulling = .none
+        descriptors.append(Self.descriptor(of: mesh.board, name: "StructureBoard", materialIndex: 0))
+        materials.append(topMaterial)
+        if !mesh.faces.isEmpty, let texture, let resource = await structureTexture(for: structure, image: texture) {
+            var faceMaterial = UnlitMaterial()
+            faceMaterial.color = .init(tint: .white, texture: .init(resource))
+            faceMaterial.faceCulling = .none
+            descriptors.append(Self.descriptor(of: mesh.faces, name: "StructureFaces", materialIndex: 1))
+            materials.append(faceMaterial)
+        }
+        guard let resource = try? MeshResource.generate(from: descriptors) else { return nil }
+        let entity = ModelEntity(mesh: resource, materials: materials)
+        entity.name = "Structure"
+        return entity
+    }
+
+    private static func descriptor(of part: TableStructureMesh.Part, name: String, materialIndex: UInt32) -> MeshDescriptor {
+        var descriptor = MeshDescriptor(name: name)
+        descriptor.positions = MeshBuffers.Positions(part.positions)
+        descriptor.normals = MeshBuffers.Normals(part.normals)
+        descriptor.textureCoordinates = MeshBuffers.TextureCoordinates(part.coordinates)
+        descriptor.primitives = .triangles(part.indices)
+        descriptor.materials = .allFaces(materialIndex)
+        return descriptor
+    }
+
+    /// The texture of a picked picture, made once per picture.
+    private func structureTexture(for structure: BoardStructure, image: CGImage) async -> TextureResource? {
+        guard let textureId = structure.textureId else { return nil }
+        let key = StructureTextureKey(textureId: textureId, width: image.width, height: image.height)
+        if let cached = structureTextures[key] { return cached }
+        guard let resource = try? await TextureResource(image: image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else {
+            return nil
+        }
+        structureTextures[key] = resource
+        return resource
+    }
+
+    private struct StructureTextureKey: Hashable {
+        let textureId: UUID
+        let width: Int
+        let height: Int
     }
 
     /// The looping video plays on its own plane over a dark backdrop and the rendered texture (fog,
@@ -237,12 +361,26 @@ final class Board {
 
     /// Hides the board when no map photo is available.
     func clearMap() {
+        structureLayout = nil
+        for child in structureRoot.children.map({ $0 }) {
+            child.removeFromParent()
+        }
         imagePlane.isEnabled = false
         videoPlane.isEnabled = false
         overlayPlane.isEnabled = false
         videoPlayer?.pause()
         GameTableImage.clearBoardImageCache()
     }
+}
+
+/// A wall, door or window to stand on the board: the outline in map coordinates, how high it stands in the map's own unit, and
+/// the picture picked for its faces once that is loaded.
+struct BoardStructure {
+    let id: UUID
+    let coordinates: [CGPoint]
+    let height: Double
+    let textureId: UUID?
+    let texture: CGImage?
 }
 
 /// Immutable snapshot of everything the board texture depends on, captured on the main actor so
@@ -313,7 +451,7 @@ struct BoardTextureInput: Sendable {
         self.displaySize = CGSize(width: displayAspect, height: 1)
         self.isGameMaster = isGameMaster
         self.rooms = mapModel.entries
-            .filter { isGameMaster || !$0.isShown }
+            .filter { !$0.isStructure && (isGameMaster || !$0.isShown) }
             .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused) }
         self.playerFog = PlayerFog(
             fill: Self.cgColor(displayConfig.color),

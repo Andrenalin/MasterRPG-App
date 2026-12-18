@@ -272,6 +272,10 @@ struct EditToolBarViewModifier: ViewModifier {
                         EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     }
 
+                    if editorModel.canEditRoomOutline, !editorModel.configuration.isTileEditor, !editorModel.isCanvasCovered {
+                        EditToolBarViewModifierDrawingTypeMenuView(editorModel: editorModel)
+                    }
+
 #if os(iOS)
                     if editorModel.canDrawWithPencil, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierPencilDrawButtonView(editorModel: editorModel)
@@ -350,13 +354,13 @@ private extension EditToolBarViewModifier {
         guard let mapModel = editorModel.workingCopy else { return "" }
         // Counted in place: the title is read on every toolbar evaluation, and a filtered
         // array of the entries was built each time. See CODE_AUDIT_26 §7.54.
-        let entryCount = mapModel.entries.count { !$0.isHexGrid }
+        let entryCount = mapModel.entries.count(where: \.isRoom)
         guard let entryId = editController.editorModel.sheetEditorModel.entryId else {
             return String(localized: "\(entryCount) Entries", bundle: .module)
         }
         var position: Int?
         var seen = 0
-        for entry in mapModel.entries where !entry.isHexGrid {
+        for entry in mapModel.entries where entry.isRoom {
             seen += 1
             if entry.id == entryId { position = seen; break }
         }

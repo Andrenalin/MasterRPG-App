@@ -14,6 +14,10 @@ enum MapEditorEvent {
     /// A finished Apple Pencil outline, as a room polygon in map (content) coordinates.
     case pencilRoom([CGPoint])
     case needleCoordinatesChanged(UUID)
+    /// The editor picked a texture photo for a wall, door or window, or removed it (`nil`).
+    case setStructureTexture(entryId: UUID, photoId: UUID?)
+    /// The editor made a wall, door or window higher or lower by one step.
+    case stepStructureHeight(entryId: UUID, higher: Bool)
     /// The pin photo popover was dismissed by the user (Escape, canvas tap).
     case dismissPinPhoto
 }
@@ -73,6 +77,12 @@ final class MapEditorActionRouter {
             mapEditController.applyPencilRoom(polygon, editorModel: session)
         case let .needleCoordinatesChanged(entryId):
             handleNeedleCoordinatesChanged(entryId: entryId)
+        case let .setStructureTexture(entryId, photoId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.setStructureTexture(photoId, entryId: entryId, editorModel: session)
+        case let .stepStructureHeight(entryId, higher):
+            guard session.mapMode == .edit else { return }
+            mapEditController.stepStructureHeight(higher: higher, entryId: entryId, editorModel: session)
         case .dismissPinPhoto:
             dismissPinPhoto()
         }
@@ -111,6 +121,13 @@ final class MapEditorActionRouter {
         } else if session.mapMode == .edit {
             // The player display mode previews the players' view: no new outline points.
             guard session.canEditRoomOutline else { return }
+            // In the wall, door and window types a tap draws a piece, never a room's point.
+            if session.drawsStructures {
+                mapEditController.drawStructurePoint(atViewport: location, editorModel: session)
+                return
+            }
+            // A tap on a wall, door or window opens its menu instead of drawing a point.
+            if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
             mapEditController.releaseAction(
                 at: location,
                 map: map,

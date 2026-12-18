@@ -138,7 +138,13 @@ private struct CanonicalMapEntry: Codable, Sendable {
     let content: String
     let coordinates: [CGPoint]
     let isHexGrid: Bool
-    let isWall: Bool
+    /// The room type of a wall or door. `nil` for rooms and hex cells (`isHexGrid` says it), so a
+    /// map without walls and doors keeps its fingerprint.
+    let roomType: Int?
+    /// The texture photo of a wall, door or window, so a new texture is sent. `nil` without one.
+    let textureId: UUID?
+    /// The height of a wall, door or window, so a new height is sent. `nil` for the default.
+    let standingHeight: Double?
     let displayState: Int
     /// Whether the room is revealed. Players get a hidden room's name and text blanked, so a
     /// reveal must change the fingerprint to make the master resend them. See CODE_AUDIT_23 §5.2.
@@ -150,7 +156,9 @@ private struct CanonicalMapEntry: Codable, Sendable {
         content = entry.content
         coordinates = entry.coordinates
         isHexGrid = entry.isHexGrid
-        isWall = entry.isWall
+        roomType = entry.isStructure ? entry.roomType.rawValue : nil
+        textureId = entry.textureId
+        standingHeight = entry.standingHeight
         displayState = entry.displayState
         isShown = entry.isShown
     }

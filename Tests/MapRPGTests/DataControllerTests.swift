@@ -52,7 +52,7 @@ struct DataControllerTests {
             content: "Locked door",
             coordinates: [CGPoint(x: 5, y: 6), CGPoint(x: 7, y: 8)],
             isHexGrid: false,
-            isWall: true,
+            roomType: .wall,
             isShown: false
         )
         let displayConfig = DisplayConfigModel(
@@ -126,8 +126,8 @@ struct DataControllerTests {
         #expect(fetchedOriginal.entries.first?.coordinates == firstEntry.coordinates)
         #expect(fetchedOriginal.entries.first?.isHexGrid == true)
         #expect(fetchedOriginal.entries.first?.isShown == true)
-        #expect(fetchedOriginal.entries.first?.isWall == false)
-        #expect(fetchedOriginal.entries.last?.isWall == true)
+        #expect(fetchedOriginal.entries.first?.roomType == .hexGrid)
+        #expect(fetchedOriginal.entries.last?.roomType == .wall)
         #expect(fetchedOriginal.entries.last?.isRoom == false)
         #expect(fetchedOriginal.displayConfig.tileCoordinates == displayConfig.tileCoordinates)
         #expect(fetchedOriginal.displayConfig.borderThickness == 3)
@@ -272,6 +272,55 @@ struct DataControllerTests {
         #expect(model.category == .entry)
         #expect(model.photoId == photoId)
         #expect(model.walls.isEmpty)
+    }
+
+    @Test func roomTypeIsSavedAndAHexGridEntryAlsoKeepsItsFlag() async throws {
+        let store = try PersistentTestStore(bundles: [
+            CoreRPG.Resources.bundle,
+            MapRPG.Resources.bundle
+        ])
+        let sut = DataController(context: store.context, token: NetworkModules.map.token)
+        let itemId = UUID()
+        let textureId = UUID()
+        let entries = [
+            MapEntryModel.fixture(name: "Hall"),
+            MapEntryModel.fixture(name: "Grid", isHexGrid: true),
+            MapEntryModel.fixture(name: "Wall", roomType: .wall),
+            MapEntryModel.fixture(name: "Door", roomType: .door, textureId: textureId, standingHeight: 195),
+            MapEntryModel.fixture(name: "Window", roomType: .window)
+        ]
+        try sut.replaceSync(id: itemId, with: MapModel(id: itemId, name: "Types", entries: entries))
+        try await sut.save()
+
+        // The rows in the order of the entries (their index).
+        func stored() async throws -> [(flag: Bool, type: Int16)] {
+            try await store.context.perform {
+                let request = NSFetchRequest<NSManagedObject>(entityName: "RPGMapEntry")
+                request.sortDescriptors = [NSSortDescriptor(key: "index", ascending: true)]
+                return try store.context.fetch(request).map {
+                    ($0.value(forKey: "isHexGrid") as? Bool ?? false, $0.value(forKey: "roomType") as? Int16 ?? -1)
+                }
+            }
+        }
+        let rows = try await stored()
+        #expect(rows.map(\.type) == [0, 1, 2, 3, 4])
+        #expect(rows.map(\.flag) == [false, true, false, false, false], "a hex grid cell saves both the flag and the type")
+
+        let fetched = try #require(try await sut.fetch(id: itemId) as? MapModel)
+        #expect(fetched.entries.map(\.roomType) == [.room, .hexGrid, .wall, .door, .window])
+        #expect(fetched.entries.map(\.textureId) == [nil, nil, nil, textureId, nil], "the texture photo of a door is saved")
+        #expect(fetched.entries.map(\.standingHeight) == [nil, nil, nil, 195, nil], "the height of a door is saved, none stays none")
+
+        // A row saved before the room type has the type's default and only the flag.
+        try await store.context.perform {
+            let rows = try store.context.fetch(NSFetchRequest<NSManagedObject>(entityName: "RPGMapEntry"))
+            for row in rows where row.value(forKey: "isHexGrid") as? Bool == true {
+                row.setValue(Int16(0), forKey: "roomType")
+            }
+            try store.context.save()
+        }
+        let legacy = try #require(try await sut.fetch(id: itemId) as? MapModel)
+        #expect(legacy.entries.map(\.roomType) == [.room, .hexGrid, .wall, .door, .window], "the flag makes it a hex grid cell again")
     }
 
     @Test func rotationIsOptionalWithoutDefaultSoLegacyRowsReadAsUnrecorded() throws {

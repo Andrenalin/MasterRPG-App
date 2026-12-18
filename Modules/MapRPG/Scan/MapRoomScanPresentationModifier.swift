@@ -5,8 +5,8 @@
 import CoreRPG
 import SwiftUI
 
-/// Presents what follows "New Map from Room Scan…": the scanner, a progress sheet while the map is saved, and an alert that
-/// offers to go to the new map or tells that it could not be saved.
+/// Presents what follows "New Map from Room Scan…": the scanner, a progress sheet while the map is saved, then the new map
+/// opens, or an alert tells that it could not be saved.
 struct MapRoomScanPresentationModifier: ViewModifier {
     let model: MapRoomScanModel
 
@@ -30,21 +30,12 @@ struct MapRoomScanPresentationModifier: ViewModifier {
                 .padding()
                 .interactiveDismissDisabled()
             }
-            .alert(
-                Text("Map Created", bundle: .module),
-                isPresented: isFinished,
-                presenting: finishedMapId
-            ) { mapId in
-                Button(role: .cancel) {} label: {
-                    Text("Cancel", bundle: .module)
-                }
-                Button {
-                    routeActions.routePage(.map, mapId, nil)
-                } label: {
-                    Text("Go to Map", bundle: .module)
-                }
-            } message: { _ in
-                Text("The scanned building was saved as a map. Its rooms are not shown to the players until you reveal them. Go to the map?", bundle: .module)
+            .onChange(of: finishedMapId) { _, mapId in
+                // The new map is selected as soon as it is saved. Its rooms stay hidden from the players until the
+                // game master reveals them.
+                guard let mapId else { return }
+                routeActions.routePage(.map, mapId, nil)
+                model.dismissResult()
             }
             .alert(
                 Text("The map could not be created", bundle: .module),
@@ -63,16 +54,13 @@ struct MapRoomScanPresentationModifier: ViewModifier {
     }
 
     private var isSaving: Binding<Bool> {
-        Binding(get: { model.phase == .saving }, set: { _ in })
+        // The progress sheet stays up until the map is opened behind it, so the navigation does not race its dismissal.
+        Binding(get: { model.phase == .saving || finishedMapId != nil }, set: { _ in })
     }
 
     private var finishedMapId: UUID? {
         guard case let .finished(mapId) = model.phase else { return nil }
         return mapId
-    }
-
-    private var isFinished: Binding<Bool> {
-        Binding(get: { finishedMapId != nil }, set: { if !$0 { model.dismissResult() } })
     }
 
     private var isFailed: Binding<Bool> {

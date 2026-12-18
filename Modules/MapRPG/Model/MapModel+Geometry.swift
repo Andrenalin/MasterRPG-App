@@ -67,7 +67,7 @@ public extension MapPinModel {
         // A pin without a location is drawn in `MapPinPlacement.defaultRoom`, so that room
         // decides. See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.
         if location == .zero, let room = MapPinPlacement.defaultRoom(in: entries) { return room.isShown }
-        return !entries.contains { !$0.isShown && !$0.isWall && $0.contains(location) }
+        return !entries.contains { !$0.isShown && !$0.isStructure && $0.contains(location) }
     }
 }
 

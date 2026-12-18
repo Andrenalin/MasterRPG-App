@@ -7,9 +7,10 @@ import Testing
 
 @testable import MapRPG
 
-/// A room (`RPGMapEntry`) gained `isWall`, a Boolean with the default `NO`. It is added to the model
+/// A room (`RPGMapEntry`) gained `roomType`, an Integer 16 with the default 0 (a room), and `textureId`, an optional UUID. They are added to the model
 /// in place; a store written before must open with the lightweight migration the persistence
-/// controllers switch on and read every old room as no wall. The old schema is the current model
+/// controllers switch on and read every old room as a room. The hex grid flag stays beside it, and the
+/// data controller reads a flagged entry as a hex grid cell. The old schema is the current model
 /// without the attribute.
 @Suite("Map entry migration")
 struct MapEntryMigrationTests {
@@ -19,10 +20,10 @@ struct MapEntryMigrationTests {
         return try #require(NSManagedObjectModel(contentsOf: url))
     }
 
-    private static func modelBeforeWalls() throws -> NSManagedObjectModel {
+    private static func modelBeforeRoomType() throws -> NSManagedObjectModel {
         let model = try #require(currentModel().copy() as? NSManagedObjectModel)
         let entry = try #require(model.entitiesByName["RPGMapEntry"])
-        entry.properties = entry.properties.filter { $0.name != "isWall" }
+        entry.properties = entry.properties.filter { !["roomType", "textureId"].contains($0.name) }
         return model
     }
 
@@ -41,18 +42,23 @@ struct MapEntryMigrationTests {
         return coordinator
     }
 
-    @Test("The flag is a Boolean that defaults to no, and the only difference to the schema before it")
-    func onlyTheFlagIsNew() throws {
-        let before = try Self.modelBeforeWalls()
+    @Test("The room type is an Integer 16 that defaults to a room, and the only difference to the schema before it")
+    func onlyTheRoomTypeIsNew() throws {
+        let before = try Self.modelBeforeRoomType()
         let current = try Self.currentModel()
         let beforeEntry = try #require(before.entitiesByName["RPGMapEntry"])
         let currentEntry = try #require(current.entitiesByName["RPGMapEntry"])
-        let attribute = try #require(currentEntry.attributesByName["isWall"])
+        let attribute = try #require(currentEntry.attributesByName["roomType"])
 
-        #expect(attribute.attributeType == .booleanAttributeType)
+        #expect(attribute.attributeType == .integer16AttributeType)
         #expect(!attribute.isOptional)
-        #expect((attribute.defaultValue as? NSNumber)?.boolValue == false)
-        #expect(Set(currentEntry.attributesByName.keys).subtracting(beforeEntry.attributesByName.keys) == ["isWall"])
+        #expect((attribute.defaultValue as? NSNumber)?.intValue == MapRoomType.room.rawValue)
+        let texture = try #require(currentEntry.attributesByName["textureId"])
+        #expect(texture.attributeType == .UUIDAttributeType)
+        #expect(texture.isOptional, "an old entry has no texture")
+        #expect(Set(currentEntry.attributesByName.keys).subtracting(beforeEntry.attributesByName.keys) == ["roomType", "textureId"])
+        #expect(currentEntry.attributesByName["isHexGrid"] != nil, "the flag stays, older versions read it")
+        #expect(currentEntry.attributesByName["isWall"] == nil)
         #expect(before.entityVersionHashesByName["RPGMapEntry"] != current.entityVersionHashesByName["RPGMapEntry"])
         #expect(before.entityVersionHashesByName["RPGMap"] == current.entityVersionHashesByName["RPGMap"])
     }
@@ -60,18 +66,18 @@ struct MapEntryMigrationTests {
     @Test("A mapping model can be inferred for the new attribute")
     func mappingIsInferred() throws {
         let mapping = try NSMappingModel.inferredMappingModel(
-            forSourceModel: Self.modelBeforeWalls(),
+            forSourceModel: Self.modelBeforeRoomType(),
             destinationModel: Self.currentModel()
         )
 
         #expect(!mapping.entityMappings.isEmpty)
     }
 
-    @Test("A store from before the walls opens with the migration, keeps its rooms and reads them as no walls")
+    @Test("A store from before the room type opens with the migration, keeps its rooms and reads them as rooms")
     func existingStoreMigrates() throws {
         let url = try Self.temporaryStoreUrl()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        let before = try Self.modelBeforeWalls()
+        let before = try Self.modelBeforeRoomType()
         let current = try Self.currentModel()
         let mapId = UUID()
         let roomId = UUID()
@@ -112,13 +118,13 @@ struct MapEntryMigrationTests {
             #expect(room.value(forKey: "uuid") as? UUID == roomId)
             #expect(room.value(forKey: "name") as? String == "Hall")
             #expect(room.value(forKey: "isShown") as? Bool == true)
-            #expect(room.value(forKey: "isWall") as? Bool == false, "an old room is no wall")
+            #expect(room.value(forKey: "roomType") as? Int16 == Int16(MapRoomType.room.rawValue), "an old room is a room")
             #expect((room.value(forKey: "map") as? NSManagedObject)?.value(forKey: "uuid") as? UUID == mapId)
 
-            room.setValue(true, forKey: "isWall")
+            room.setValue(Int16(MapRoomType.wall.rawValue), forKey: "roomType")
             try context.save()
             context.refreshAllObjects()
-            #expect(try context.fetch(request).first?.value(forKey: "isWall") as? Bool == true)
+            #expect(try context.fetch(request).first?.value(forKey: "roomType") as? Int16 == Int16(MapRoomType.wall.rawValue))
         }
     }
 }

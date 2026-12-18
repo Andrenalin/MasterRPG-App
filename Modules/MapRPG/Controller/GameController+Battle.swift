@@ -30,7 +30,7 @@ extension GameController {
         let lastRoom = mapGameModel.lastOpenedRoomId(for: itemId).flatMap { selectedId in
             map.entries.first { $0.id == selectedId && $0.isShown }
         }
-        let defaultRoom = MapPinPlacement.defaultRoom(in: map).flatMap { $0.isHexGrid ? nil : $0 }
+        let defaultRoom = MapPinPlacement.defaultRoom(in: map).flatMap { $0.isRoom ? $0 : nil }
         let room = lastRoom
             ?? map.entries.first(where: \.focused)
             ?? defaultRoom

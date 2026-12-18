@@ -81,6 +81,14 @@ extension LinkController: LinkControllable {
                     replacedItem[entry.id]  = validatedEntry
                 }
             }
+            // A texture photo that is gone leaves the shape without a texture.
+            for entry in inspectedItem.entries {
+                if let textureId = entry.textureId, !photoRoot.linkControllable.validateLink(itemId: textureId) {
+                    var cleared = replacedItem[entry.id]
+                    cleared.textureId = nil
+                    replacedItem[entry.id] = cleared
+                }
+            }
             if let photoId = replacedItem.photoId, !photoRoot.linkControllable.validateLink(itemId: photoId) {
                 Logger.linkController.warning("Map: \(replacedItem.name, privacy: .private) --> Photo \(photoId, privacy: .private) is gone. Reset PhotoId, no recovery possible.")
                 replacedItem.photoId = nil
@@ -125,6 +133,7 @@ extension LinkController {
                 }
             }
         }
+        photoIds.append(contentsOf: item.entries.compactMap(\.textureId))
         item.mapPins.forEach {
             if let id = $0.photoId {
                photoIds.append(id)
