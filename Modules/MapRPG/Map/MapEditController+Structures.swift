@@ -108,6 +108,8 @@ extension MapEditController {
             editController.editorModel.sheetEditorModel.entryId = nil
         }
         synchronizeWorkingCopy(editorModel: editorModel)
+        // A suggested wall that is deleted was not wanted: it is not suggested again.
+        editorModel.wallSuggestions.noteDeleted(entryId)
         copy.entries.removeAll { $0.id == entryId }
         syncDisplayEntries(from: copy, editorModel: editorModel)
         return recordMutation(

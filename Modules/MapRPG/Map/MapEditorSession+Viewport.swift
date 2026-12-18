@@ -58,6 +58,8 @@ extension MapEditorSession {
         self.image = image
         self.photoDegrees = photoDegrees
         canvasSize = newCanvasSize
+        // The walls found in the old picture, or at the old turn, are not the walls of this one.
+        if geometryChanged { wallSuggestions.invalidate() }
 
         if completePendingInitialFitIfPossible() {
             return

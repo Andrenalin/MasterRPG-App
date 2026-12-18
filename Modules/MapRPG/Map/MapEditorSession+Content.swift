@@ -120,6 +120,7 @@ extension MapEditorSession {
             awaitingInitialRoomHydration = false
             focusId = nil
             workingCopy = nil
+            wallSuggestions.reset()
             clearSelections()
             // Placed like `resetPlayerAndPins`. See CODE_AUDIT_31 §5.21.
             pins.mapPins = MapPinPlacement.displayPins(map.mapPins, in: map, pinScale: map.pinScale)

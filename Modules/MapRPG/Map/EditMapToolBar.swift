@@ -30,6 +30,8 @@ struct EditToolBarViewModifier: ViewModifier {
     @Namespace private var pinSpace
 
     private static let autoCommitInterval: Duration = .seconds(30)
+    /// How long the walls stay unchanged before the picture is searched for walls like the last.
+    private static let wallSearchDelay: Duration = .milliseconds(400)
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -198,6 +200,12 @@ struct EditToolBarViewModifier: ViewModifier {
                     guard !Task.isCancelled else { return }
                     mapEditController.commitChanges(editorModel: editorModel)
                 }
+            }
+            // Looks for the walls like the last one when its outline stops changing, so `+` has one ready.
+            .task(id: mapEditController.wallSuggestionRequest(editorModel: editorModel)) {
+                try? await Task.sleep(for: EditToolBarViewModifier.wallSearchDelay)
+                guard !Task.isCancelled else { return }
+                mapEditController.searchWallSuggestions(editorModel: editorModel)
             }
             .onDisappear() {
                 guard !exitReady else { return }
@@ -406,11 +414,19 @@ private extension EditToolBarViewModifier {
     func resetSelectedIndex(shouldIncrease: Bool) {
         guard let mapModel = editorModel.workingCopy else { return }
         if shouldIncrease && !canIncrease {
-            guard let entryId = mapEditController.addEntry(editorModel: editorModel) else {
+            guard editorModel.drawingType == .wall else {
+                guard let entryId = mapEditController.addEntry(editorModel: editorModel) else { return }
+                withAnimation(reduceMotion ? nil : .default) {
+                    editController.editorModel.sheetEditorModel.entryId = entryId
+                }
                 return
             }
-            withAnimation(reduceMotion ? nil : .default) {
-                editController.editorModel.sheetEditorModel.entryId = entryId
+            // A wall may take its outline from a wall found in the picture, which the search may still be reading.
+            Task {
+                guard let entryId = await mapEditController.addNextEntry(editorModel: editorModel) else { return }
+                withAnimation(reduceMotion ? nil : .default) {
+                    editController.editorModel.sheetEditorModel.entryId = entryId
+                }
             }
             return
         }

@@ -25,10 +25,20 @@ struct MapStructureLayer: View {
     var body: some View {
         let structures = session.structures
         let editedId = session.editEntries.entries.first?.id
+        // The wall `+` adds next, dashed, while the editor draws walls.
+        let suggestion = session.drawingType == .wall ? session.wallSuggestions.next : nil
         Canvas { context, _ in
             guard showsOutlines else { return }
+            let lineWidth = 2 / max(viewportScale, 0.0001)
             for entry in structures where entry.id != editedId {
-                context.stroke(Self.path(of: entry.coordinates), with: .color(.yellow.opacity(0.8)), lineWidth: 2 / max(viewportScale, 0.0001))
+                context.stroke(Self.path(of: entry.coordinates), with: .color(.yellow.opacity(0.8)), lineWidth: lineWidth)
+            }
+            if let suggestion {
+                context.stroke(
+                    Self.path(of: suggestion),
+                    with: .color(.cyan.opacity(0.9)),
+                    style: StrokeStyle(lineWidth: lineWidth, dash: [lineWidth * 4, lineWidth * 3])
+                )
             }
         }
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)

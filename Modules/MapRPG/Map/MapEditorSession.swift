@@ -30,6 +30,8 @@ final class MapEditorSession {
     /// The walls, doors and windows of the map. They are no rooms, so the room stores never hold them;
     /// the structure layer draws them with their textures.
     private(set) var structures: [MapEntryModel] = []
+    /// The walls like the one just drawn that `+` adds next; see `MapEditController+Walls.swift`.
+    let wallSuggestions = MapWallSuggestionModel()
     /// What the editor edits: `.room` (the default), `.wall`, `.door` or `.window`. The header counts the entries of this
     /// type and Previous and Next walk through them; the one being edited gets needles like a room. Set with
     /// `setDrawingType(_:)`.

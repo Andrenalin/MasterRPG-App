@@ -76,7 +76,7 @@ extension MapEditController {
     /// Adds an entry of the type the editor edits (a room, wall, door or window) with the given outline and makes it the
     /// entry being edited. A wall, door or window is hidden from the room list and the players' fog like the scan makes it.
     @MainActor
-    private func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
+    func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
         guard let copy = editorModel.workingCopy else { return nil }
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
