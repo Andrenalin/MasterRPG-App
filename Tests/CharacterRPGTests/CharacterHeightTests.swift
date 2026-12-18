@@ -28,6 +28,28 @@ struct CharacterHeightTests {
         #expect(abs(meters - expected) < 0.001)
     }
 
+    @Test("A range keeps both ends, smaller first", arguments: [
+        ("155-210", 1.55, 2.10),
+        ("155 - 210 cm", 1.55, 2.10),
+        ("210-155", 1.55, 2.10),
+        ("1.5 to 2.1 m", 1.5, 2.1),
+        ("125 bis 135", 1.25, 1.35),
+        ("1,25–1,35 m", 1.25, 1.35),
+        ("1.75 m", 1.75, 1.75),
+        ("175", 1.75, 1.75),
+        ("5'10\"", 1.7780, 1.7780)
+    ])
+    func ranges(text: String, low: Double, high: Double) throws {
+        let range = try #require(CharacterHeight.range(from: text))
+        #expect(abs(range.lowerBound - low) < 0.001)
+        #expect(abs(range.upperBound - high) < 0.001)
+    }
+
+    @Test("A range with an implausible end is ignored", arguments: ["155-99999", "0-210", "tall-short"])
+    func rejectsRanges(text: String) {
+        #expect(CharacterHeight.range(from: text) == nil)
+    }
+
     @Test("A value without a plausible height is ignored", arguments: ["", "tall", "0", "-3", "99999"])
     func rejects(text: String) {
         #expect(CharacterHeight.meters(from: text) == nil)
@@ -37,5 +59,11 @@ struct CharacterHeightTests {
     func entryNames() {
         #expect(CharacterHeight.entryNames.contains("Height"))
         #expect(CharacterHeight.entryNames.contains("Größe"))
+    }
+
+    @Test("The entry names include the size category entries")
+    func categoryEntryNames() {
+        #expect(CharacterHeight.entryNames.contains("Size Category"))
+        #expect(CharacterHeight.entryNames.contains("Größenkategorie"))
     }
 }

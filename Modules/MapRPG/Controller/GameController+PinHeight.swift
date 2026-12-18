@@ -10,8 +10,13 @@ import os.log
 extension GameController {
     /// Derives `heightScale` for every pin of the map from its character's Height entry and
     /// writes the changed ones. Only the game master can do this: a player has no access to the
-    /// character, and the value reaches the players with the pin. A pin that cannot read a height
-    /// (no character, no Height entry, a player's own character) gets `nil`, the standard height.
+    /// character, and the value reaches the players with the pin.
+    ///
+    /// The entry may be a measure, a range ("155-210") or a size category word; a range and a
+    /// category pick the pin's `heightRoll` in it, rolled once and kept. A pin without a readable
+    /// entry (no character, no entry, a player's own character) rolls in the range of its own
+    /// size category, and the size changer rolls again. `isHeightFixed` marks the pins whose
+    /// entry decides, which switches the size changer off.
     /// Idempotent, so it may run on every map sync. Returns whether a pin changed, which the
     /// caller broadcasts.
     ///
@@ -27,22 +32,26 @@ extension GameController {
         let valueGameControllable = root.characterRoot.valueGameControllable
         var changed = false
         for pin in map.mapPins {
-            guard let characterId = pin.characterId else { continue }
-            let scale: Double?
-            if let entry = valueGameControllable.gameEntry(matchingAny: CharacterHeight.entryNames, characterId: characterId) {
-                let meters = CharacterHeight.meters(from: entry.value)
-                scale = PinHeightScale.scale(heightMeters: meters, size: pin.size)
-                Logger.pinHeight.debug("pin \(pin.name, privacy: .private): entry \(entry.name, privacy: .private) = \(entry.value, privacy: .private) -> \(meters.map { "\($0) m" } ?? "unreadable", privacy: .private), size \(pin.size.rawValue), scale \(scale.map { "\($0)" } ?? "standard", privacy: .private)")
-            } else {
-                scale = nil
-                if let names = valueGameControllable.gameEntryNames(characterId: characterId) {
+            var entryValue: String?
+            if let characterId = pin.characterId {
+                if let entry = valueGameControllable.gameEntry(matchingAny: CharacterHeight.entryNames, characterId: characterId) {
+                    entryValue = entry.value
+                } else if let names = valueGameControllable.gameEntryNames(characterId: characterId) {
                     Logger.pinHeight.debug("pin \(pin.name, privacy: .private): no height entry among \(names.count) entries \(names.joined(separator: ", "), privacy: .private); looked for \(CharacterHeight.entryNames.joined(separator: ", "), privacy: .private)")
                 } else {
                     Logger.pinHeight.debug("pin \(pin.name, privacy: .private): character \(characterId, privacy: .private) is not loaded")
                 }
             }
-            guard scale != pin.heightScale else { continue }
-            if updatePinState(itemId: itemId, pinId: pin.id, mutation: { $0.heightScale = scale }) {
+            let roll = pin.heightRoll ?? PinHeightRange.newRoll()
+            let reading = PinHeightScale.resolve(entryValue: entryValue, size: pin.size, roll: roll)
+            Logger.pinHeight.debug("pin \(pin.name, privacy: .private): entry \(entryValue ?? "none", privacy: .private) -> \(reading.meters) m, size \(pin.size.rawValue), roll \(roll), scale \(reading.scale), fixed \(reading.isFixed)")
+            guard reading.scale != pin.heightScale || roll != pin.heightRoll || reading.isFixed != pin.isHeightFixed else { continue }
+            let mutation: (inout MapPinModel) -> Void = {
+                $0.heightScale = reading.scale
+                $0.heightRoll = roll
+                $0.isHeightFixed = reading.isFixed
+            }
+            if updatePinState(itemId: itemId, pinId: pin.id, mutation: mutation) {
                 changed = true
             }
         }

@@ -42,6 +42,11 @@ public enum MapPinButtonType: String, Hashable, Sendable {
 
     var label: String { rawValue.capitalized }
 
+    /// Resizing is off for a pin whose character's Height entry decides how tall it is.
+    func isEnabled(for pin: MapPinModel) -> Bool {
+        self != .resize || !pin.isHeightFixed
+    }
+
     func tint(for pin: MapPinModel) -> Color {
         switch self {
         case .remove: .red

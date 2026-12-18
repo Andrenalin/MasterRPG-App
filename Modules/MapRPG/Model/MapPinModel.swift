@@ -4,7 +4,7 @@ import CoreRPG
 import SwiftUI
 
 public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
-    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, mapId: UUID? = nil) {
+    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, heightRoll: Double? = nil, isHeightFixed: Bool = false, mapId: UUID? = nil) {
         self.id = id
         self.name = name
         self.color = color
@@ -21,6 +21,8 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
         self.isHighlighted = isHighlighted
         self.healthPercent = healthPercent
         self.heightScale = heightScale
+        self.heightRoll = heightRoll
+        self.isHeightFixed = isHeightFixed
         self.mapId = mapId
     }
     
@@ -91,6 +93,12 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
     /// no access to the character. Live like `healthPercent`: networked, never persisted.
     /// See `PinHeightScale`.
     public var heightScale: Double?
+    /// Where in its height range (0...1) the pin stands, rolled once by the game master and again
+    /// by the size changer, so a pin keeps its height across map syncs. Live like `heightScale`.
+    public var heightRoll: Double?
+    /// The character's Height entry decides the height: the size changer is off for this pin.
+    /// Live like `heightScale`.
+    public var isHeightFixed: Bool = false
     /// The map this pin was last positioned on. Memory only: it is in neither `CodingKeys`
     /// (network, export) nor the Core Data model, so a restart or a received pin has none. The
     /// game master uses it to tell a pin that already stands on the shown map from one that carries
@@ -127,6 +135,8 @@ extension MapPinModel: Codable {
         case isHighlighted
         case healthPercent
         case heightScale
+        case heightRoll
+        case isHeightFixed
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -147,6 +157,8 @@ extension MapPinModel: Codable {
         try container.encode(isHighlighted, forKey: .isHighlighted)
         try container.encodeIfPresent(healthPercent, forKey: .healthPercent)
         try container.encodeIfPresent(heightScale, forKey: .heightScale)
+        try container.encodeIfPresent(heightRoll, forKey: .heightRoll)
+        if isHeightFixed { try container.encode(true, forKey: .isHeightFixed) }
     }
 
     public init(from decoder: Decoder) throws {
@@ -168,6 +180,8 @@ extension MapPinModel: Codable {
         isHighlighted = try values.decodeIfPresent(Bool.self, forKey: .isHighlighted) ?? false
         healthPercent = try values.decodeIfPresent(Double.self, forKey: .healthPercent)
         heightScale = try values.decodeIfPresent(Double.self, forKey: .heightScale)
+        heightRoll = try values.decodeIfPresent(Double.self, forKey: .heightRoll)
+        isHeightFixed = try values.decodeIfPresent(Bool.self, forKey: .isHeightFixed) ?? false
     }
 }
 

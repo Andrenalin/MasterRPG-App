@@ -170,11 +170,18 @@ extension GameController {
         return setPinDead(itemId: itemId, pinId: pinId, isDead: !pin.isDead)
     }
 
-    /// Cycles through the same pin sizes offered by the full map editor.
+    /// Cycles through the same pin sizes offered by the full map editor, and rolls the pin's
+    /// height again in the range of the new size. Refused for a pin whose character's Height
+    /// entry decides the height: the size would only disagree with it.
     @MainActor
     func resizePin(itemId: UUID, pinId: UUID) -> Bool {
-        updatePinState(itemId: itemId, pinId: pinId) { pin in
+        // Up to date even where no 3D table has read the entry yet.
+        refreshPinHeights(for: itemId)
+        guard let pin = gameItem(for: itemId).mapPins.first(where: { $0.id == pinId }),
+              !pin.isHeightFixed else { return false }
+        return updatePinState(itemId: itemId, pinId: pinId) { pin in
             pin.size = pin.size.nextSize()
+            pin.heightRoll = PinHeightRange.newRoll()
         }
     }
 

@@ -58,9 +58,84 @@ struct PinHeightScaleTests {
         var pin = MapPinModel(id: UUID(), name: "Gimli")
         let plain = try JSONDecoder().decode(MapPinModel.self, from: JSONEncoder().encode(pin))
         #expect(plain.heightScale == nil)
+        #expect(plain.heightRoll == nil)
+        #expect(!plain.isHeightFixed)
 
         pin.heightScale = 0.74
+        pin.heightRoll = 0.25
+        pin.isHeightFixed = true
         let scaled = try JSONDecoder().decode(MapPinModel.self, from: JSONEncoder().encode(pin))
         #expect(scaled.heightScale == 0.74)
+        #expect(scaled.heightRoll == 0.25)
+        #expect(scaled.isHeightFixed)
+    }
+
+    @Test("A range in the entry gives a height inside it, at the roll")
+    func rangeEntry() {
+        let low = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 0)
+        let high = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 1)
+        let middle = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 0.5)
+
+        #expect(abs(low.meters - 1.55) < 1e-9)
+        #expect(abs(high.meters - 2.10) < 1e-9)
+        #expect(abs(middle.meters - 1.825) < 1e-9)
+        #expect(low.scale < middle.scale && middle.scale < high.scale)
+        #expect(low.isFixed && middle.isFixed && high.isFixed)
+    }
+
+    @Test("A single measure in the entry ignores the roll")
+    func measureEntry() {
+        let first = PinHeightScale.resolve(entryValue: "1.3 m", size: .normal, roll: 0.1)
+        let second = PinHeightScale.resolve(entryValue: "1.3 m", size: .normal, roll: 0.9)
+
+        #expect(first == second)
+        #expect(first.isFixed)
+        #expect(abs(first.scale - 1.3 / 1.75) < 1e-9)
+    }
+
+    @Test("A category in the entry gives a height of that category, whatever the pin's own size")
+    func categoryEntry() {
+        let reading = PinHeightScale.resolve(entryValue: "Large", size: .normal, roll: 0.5)
+
+        #expect(PinHeightRange.range(for: .large).contains(reading.meters))
+        #expect(reading.scale > 1)
+        #expect(reading.isFixed)
+    }
+
+    @Test("Without an entry the pin's own category gives the height, and the size changer stays on")
+    func noEntry() {
+        for size in MapPinModel.MapPinSize.allCases {
+            let reading = PinHeightScale.resolve(entryValue: nil, size: size, roll: 0.5)
+
+            #expect(PinHeightRange.range(for: size).contains(reading.meters))
+            #expect(!reading.isFixed)
+        }
+    }
+
+    @Test("An unreadable entry falls back to the pin's category")
+    func unreadableEntry() {
+        let reading = PinHeightScale.resolve(entryValue: "tall", size: .huge, roll: 0.5)
+
+        #expect(PinHeightRange.range(for: .huge).contains(reading.meters))
+        #expect(!reading.isFixed)
+    }
+
+    @Test("Another roll in the same category gives another height, so two goblins differ")
+    func rollsDiffer() {
+        let short = PinHeightScale.resolve(entryValue: nil, size: .small, roll: 0.1)
+        let tall = PinHeightScale.resolve(entryValue: nil, size: .small, roll: 0.9)
+
+        #expect(short.meters < tall.meters)
+        #expect(short.scale < tall.scale)
+    }
+
+    @Test("A larger category stands taller at the same roll")
+    func largerCategoryIsTaller() {
+        let heights = MapPinModel.MapPinSize.allCases
+            .sorted { $0.rawValue < $1.rawValue }
+            .map { PinHeightScale.resolve(entryValue: nil, size: $0, roll: 0.5).meters }
+
+        #expect(heights == heights.sorted())
+        #expect(Set(heights).count == heights.count)
     }
 }

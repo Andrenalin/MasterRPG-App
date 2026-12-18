@@ -117,6 +117,8 @@ private struct CanonicalMapContent: Codable, Sendable {
                 // heightScale is derived live state too (the game master's reading of the
                 // character's Height entry), never part of a map's structure.
                 canonicalPin.heightScale = nil
+                canonicalPin.heightRoll = nil
+                canonicalPin.isHeightFixed = false
                 canonicalPin.players.sort { $0.uuidString < $1.uuidString }
                 return canonicalPin
             }

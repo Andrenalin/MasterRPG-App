@@ -100,6 +100,7 @@ struct MapPinActionMenuButton: View {
             tint: type.tint(for: pin),
             action: action
         )
+        .disabled(!type.isEnabled(for: pin))
     }
 }
 

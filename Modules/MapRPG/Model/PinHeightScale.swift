@@ -25,6 +25,30 @@ public enum PinHeightScale {
         return min(max(heightMeters / impliedMeters, limits.lowerBound), limits.upperBound)
     }
 
+    /// What a pin stands for after reading its character's Height entry.
+    public struct Reading: Equatable, Sendable {
+        public var meters: Double
+        public var scale: Double
+        /// The character's entry decides the height, so the size changer is off for the pin.
+        public var isFixed: Bool
+    }
+
+    /// The height of a pin of `size` whose character's Height entry holds `entryValue` (`nil`: no
+    /// entry). A measure, range or size category word in the entry fixes the height; a range
+    /// and a category pick the point `roll` (0...1) in it, so the same pin keeps its height while
+    /// two goblins differ. Without a readable entry the pin's own size category gives the range,
+    /// and the size changer rolls again for the new category.
+    public static func resolve(entryValue: String?, size: MapPinModel.MapPinSize, roll: Double) -> Reading {
+        let entryRange = entryValue.flatMap { PinHeightRange.range(from: $0) }
+        let range = entryRange ?? PinHeightRange.range(for: size)
+        let meters = PinHeightRange.meters(in: range, roll: roll)
+        return Reading(
+            meters: meters,
+            scale: scale(heightMeters: meters, size: size) ?? 1,
+            isFixed: entryRange != nil
+        )
+    }
+
     /// The token size relative to a normal one: 0.5 for tiny up to about 2.9 for colossal.
     static func sizeRatio(_ size: MapPinModel.MapPinSize) -> Double {
         Double(size.size.width / MapPinModel.MapPinSize.normal.size.width)

@@ -114,6 +114,12 @@ extension MapSnapshot {
             if incomingPin.heightScale == nil {
                 incomingPin.heightScale = localPin.heightScale
             }
+            if incomingPin.heightRoll == nil {
+                incomingPin.heightRoll = localPin.heightRoll
+            }
+            if !incomingPin.isHeightFixed {
+                incomingPin.isHeightFixed = localPin.isHeightFixed
+            }
             guard localPin.timeInterval > incomingPin.timeInterval else {
                 return incomingPin
             }
