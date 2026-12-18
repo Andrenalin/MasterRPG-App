@@ -18,6 +18,7 @@ extension MapModel {
         if base.hexMapScale != edited.hexMapScale { hexMapScale = edited.hexMapScale }
         if base.degrees != edited.degrees { degrees = edited.degrees }
         if base.hasRecordedDegrees != edited.hasRecordedDegrees { hasRecordedDegrees = edited.hasRecordedDegrees }
+        if base.sceneObjectId != edited.sceneObjectId { sceneObjectId = edited.sceneObjectId }
     }
 }
 

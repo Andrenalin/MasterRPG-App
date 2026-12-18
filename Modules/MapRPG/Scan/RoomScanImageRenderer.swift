@@ -1,0 +1,55 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import Foundation
+import ImageIO
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Draws the scan from above as the picture of the map: the floors, the walls, the doors and the windows.
+struct RoomScanFloorPlanView: View {
+    let layout: RoomScanLayout
+
+    var body: some View {
+        Canvas { context, _ in
+            for room in layout.rooms where room.outline.count >= 3 {
+                var path = Path()
+                path.addLines(room.outline)
+                path.closeSubpath()
+                context.fill(path, with: .color(Color(white: 0.93)))
+            }
+            let thickness = max(layout.pixelsPerMeter * 0.12, 3)
+            for piece in layout.pieces {
+                var path = Path()
+                path.move(to: piece.start)
+                path.addLine(to: piece.end)
+                switch piece.kind {
+                case .wall, .opening:
+                    context.stroke(path, with: .color(Color(white: 0.12)), style: StrokeStyle(lineWidth: thickness, lineCap: .square))
+                case .door:
+                    context.stroke(path, with: .color(Color(red: 0.55, green: 0.33, blue: 0.14)), style: StrokeStyle(lineWidth: thickness * 0.8, lineCap: .butt))
+                case .window:
+                    context.stroke(path, with: .color(Color(red: 0.35, green: 0.62, blue: 0.85)), style: StrokeStyle(lineWidth: thickness * 0.8, lineCap: .butt))
+                }
+            }
+        }
+        .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
+        .background(Color.white)
+    }
+}
+
+enum RoomScanImageRenderer {
+    /// The PNG of the floor plan, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
+    @MainActor
+    static func pngData(of layout: RoomScanLayout) -> Data? {
+        let renderer = ImageRenderer(content: RoomScanFloorPlanView(layout: layout))
+        renderer.scale = 1
+        renderer.isOpaque = true
+        guard let image = renderer.cgImage else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
+    }
+}

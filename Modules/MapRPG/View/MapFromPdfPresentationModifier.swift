@@ -21,14 +21,20 @@ struct MapFromPdfPresentationModifier: ViewModifier {
 
     @State private var model: MapPdfImportModel
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
+    /// "New Map from Room Scan…" shares the "+" menu with the PDF choice: a view has one new-item action.
+    @State private var scan: MapRoomScanModel
 
     init(root: MapRootModel) {
         self.root = root
         _model = State(initialValue: MapPdfImportModel(steps: root.pdfImportSteps))
+        _scan = State(initialValue: MapRoomScanModel { [weak root] outcome, name in
+            await root?.saveScannedMap(outcome, name: name)
+        })
     }
 
     func body(content: Content) -> some View {
         content
+            .modifier(MapRoomScanPresentationModifier(model: scan))
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -80,17 +86,26 @@ struct MapFromPdfPresentationModifier: ViewModifier {
     // MARK: - Action
 
     private var action: NewItemSourceAction {
-        NewItemSourceAction(
-            id: .object(ObjectIdentifier(root)),
-            choices: [
-                NewItemSourceAction.Choice(
-                    id: Self.choiceId,
-                    title: LocalizedStringResource("New Map from PDF…", bundle: .module),
-                    systemImage: "doc.text.magnifyingglass"
-                )
-            ]
-        ) { [weak model] _ in
-            model?.begin()
+        var choices = [
+            NewItemSourceAction.Choice(
+                id: Self.choiceId,
+                title: LocalizedStringResource("New Map from PDF…", bundle: .module),
+                systemImage: "doc.text.magnifyingglass"
+            )
+        ]
+        if MapRoomScanModel.isAvailable {
+            choices.append(NewItemSourceAction.Choice(
+                id: MapRoomScanModel.choiceId,
+                title: LocalizedStringResource("New Map from Room Scan…", bundle: .module),
+                systemImage: "camera.metering.matrix"
+            ))
+        }
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan] choiceId in
+            if choiceId == MapRoomScanModel.choiceId {
+                scan?.begin()
+            } else {
+                model?.begin()
+            }
         }
     }
 

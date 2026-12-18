@@ -20,7 +20,7 @@ enum MapPinId {
 // the .gmz wire format stays on this type's Codable (encode/decode on MainActor).
 @MainActor @Observable
 public final class MapModel: nonisolated Identifiable {
-    nonisolated public init(id: UUID, name: String, description: String = "", tags: [String] = [], category: ItemListCategory = .dungeon, displayState: Int = 0, entries: [MapEntryModel] = [], displayConfig: DisplayConfigModel = DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())), photoId: UUID? = nil, width: CGFloat = 1200, height: CGFloat = 800, mapPins: [MapPinModel] = [], walls: [MapWallModel] = [], pinScale: CGFloat = 1.0, hexMapScale: Double = 0, scale: CGFloat = 1.0, degrees: Double = 0, parentId: UUID? = nil, hasRecordedDegrees: Bool = true) {
+    nonisolated public init(id: UUID, name: String, description: String = "", tags: [String] = [], category: ItemListCategory = .dungeon, displayState: Int = 0, entries: [MapEntryModel] = [], displayConfig: DisplayConfigModel = DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())), photoId: UUID? = nil, width: CGFloat = 1200, height: CGFloat = 800, mapPins: [MapPinModel] = [], walls: [MapWallModel] = [], pinScale: CGFloat = 1.0, hexMapScale: Double = 0, scale: CGFloat = 1.0, degrees: Double = 0, parentId: UUID? = nil, hasRecordedDegrees: Bool = true, sceneObjectId: UUID? = nil) {
         self.id = id
         _name_ = CRDT(wrappedValue: name)
         _description_ = CRDT(wrappedValue: description)
@@ -40,9 +40,10 @@ public final class MapModel: nonisolated Identifiable {
         self._degrees = degrees
         self._parentId = parentId
         self._hasRecordedDegrees = hasRecordedDegrees
+        self._sceneObjectId = sceneObjectId
     }
 
-    nonisolated public init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int, entries: CRDTDataUpdate<[MapEntryModel]>, displayConfig: CRDTDataUpdate<DisplayConfigModel>, photoId: CRDTDataUpdate<UUID?>, width: CGFloat, height: CGFloat, mapPins: CRDTDataUpdate<[MapPinModel]>, walls: CRDTDataUpdate<[MapWallModel]> = CRDTDataUpdate(wrappedValue: []), pinScale: CGFloat, hexMapScale: CRDT<Double>, scale: CGFloat, degrees: Double, parentId: UUID?, hasRecordedDegrees: Bool = true) {
+    nonisolated public init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int, entries: CRDTDataUpdate<[MapEntryModel]>, displayConfig: CRDTDataUpdate<DisplayConfigModel>, photoId: CRDTDataUpdate<UUID?>, width: CGFloat, height: CGFloat, mapPins: CRDTDataUpdate<[MapPinModel]>, walls: CRDTDataUpdate<[MapWallModel]> = CRDTDataUpdate(wrappedValue: []), pinScale: CGFloat, hexMapScale: CRDT<Double>, scale: CGFloat, degrees: Double, parentId: UUID?, hasRecordedDegrees: Bool = true, sceneObjectId: UUID? = nil) {
         self.id = id
         _name_ = name
         _description_ = description
@@ -62,6 +63,7 @@ public final class MapModel: nonisolated Identifiable {
         self._degrees = degrees
         self._parentId = parentId
         self._hasRecordedDegrees = hasRecordedDegrees
+        self._sceneObjectId = sceneObjectId
     }
 
     nonisolated public init(from decoder: Decoder) throws {
@@ -87,6 +89,7 @@ public final class MapModel: nonisolated Identifiable {
         self._parentId = try container.decodeIfPresent(UUID.self, forKey: MapModel.CodingKeys._parentId)
         // A sender that predates the flag never stored its rotation, so its `_degrees` is not a record.
         self._hasRecordedDegrees = try container.decodeIfPresent(Bool.self, forKey: MapModel.CodingKeys._hasRecordedDegrees) ?? false
+        self._sceneObjectId = try container.decodeIfPresent(UUID.self, forKey: MapModel.CodingKeys._sceneObjectId)
     }
 
     // `let`: nonisolated access (Identifiable, hashing) per SE-0434.
@@ -171,6 +174,9 @@ public final class MapModel: nonisolated Identifiable {
     var hasRecordedDegrees: Bool = true
 
     public var parentId: UUID? = nil
+
+    /// The 3D Object that holds the scanned building of this map (a map made from a room scan), shown as the map's 3D scene.
+    public var sceneObjectId: UUID? = nil
 }
 
 // `encode(to:)` reads `@Observable`'s macro-synthesized private backing
@@ -198,6 +204,7 @@ extension MapModel: nonisolated Codable {
         case _degrees
         case _parentId
         case _hasRecordedDegrees
+        case _sceneObjectId
     }
 
     nonisolated public final func encode(to encoder: Encoder) throws {
@@ -223,6 +230,7 @@ extension MapModel: nonisolated Codable {
             try container.encode(self._degrees, forKey: MapModel.CodingKeys._degrees)
             try container.encodeIfPresent(self._parentId, forKey: MapModel.CodingKeys._parentId)
             try container.encode(self.hasRecordedDegrees, forKey: MapModel.CodingKeys._hasRecordedDegrees)
+            try container.encodeIfPresent(self._sceneObjectId, forKey: MapModel.CodingKeys._sceneObjectId)
         }
     }
 }
@@ -244,7 +252,7 @@ extension MapModel: nonisolated ItemDataAccessible {
     nonisolated public static var hasSessionOnlyEntries: Bool { true }
 
     public func copy() -> MapModel {
-        MapModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, entries: entries_, displayConfig: displayConfig_, photoId: photoId_, width: width, height: height, mapPins: mapPins_, walls: walls_, pinScale: pinScale, hexMapScale: hexMapScale_, scale: scale, degrees: degrees, parentId: parentId, hasRecordedDegrees: hasRecordedDegrees)
+        MapModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, entries: entries_, displayConfig: displayConfig_, photoId: photoId_, width: width, height: height, mapPins: mapPins_, walls: walls_, pinScale: pinScale, hexMapScale: hexMapScale_, scale: scale, degrees: degrees, parentId: parentId, hasRecordedDegrees: hasRecordedDegrees, sceneObjectId: sceneObjectId)
     }
 
     public func filter(filter: String, includeEntries: Bool) -> Bool {
@@ -291,6 +299,7 @@ extension MapModel: nonisolated ItemDataAccessible {
         degrees <=> model.degrees
         hasRecordedDegrees <=> model.hasRecordedDegrees
         parentId <=> model.parentId
+        sceneObjectId <=> model.sceneObjectId
         return true
     }
 

@@ -61,6 +61,7 @@ extension MapEditController {
         // The pencil toggle must not stay armed under the 3D view.
         editorModel.setPencilDrawing(false)
         editorModel.clearSelections()
+        editorModel.isSceneShown = false
         editorModel.tablePreviewMap = makeTablePreviewSnapshot(editorModel: editorModel)
     }
 

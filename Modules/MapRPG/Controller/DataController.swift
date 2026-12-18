@@ -53,7 +53,8 @@ extension DataController: CoreDataSnapshotPersistable {
             scale: 1,
             degrees: model.degrees?.doubleValue ?? 0,
             parentId: model.parentId,
-            hasRecordedDegrees: model.degrees != nil
+            hasRecordedDegrees: model.degrees != nil,
+            sceneObjectId: model.sceneObjectUUID
         )
     }
 
@@ -105,6 +106,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.pinScale <=> snapshot.pinScale
         model.hexMapScale <=> snapshot.hexMapScale.rawValue
         model.parentId <=> snapshot.parentId
+        model.sceneObjectUUID <=> snapshot.sceneObjectId
     }
 
 

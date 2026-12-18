@@ -9,6 +9,7 @@ import GeneratorRPG
 #endif
 import PdfRPG
 import PhotoRPG
+import SpaceRPG
 import WeatherRPG
 import TableRPG
 import CharacterRPG
@@ -179,6 +180,10 @@ public final class MapRootModel {
     let photoRoot: PhotoRootModel
     let tableRoot: TableRootModel
     let characterRoot: CharacterRootModel
+    /// Keeps the 3D model of a scanned building as a 3D Object and shows it as the map's 3D scene. Set by the app once both
+    /// modules exist (it is not an init parameter: Map and 3D Objects do not need each other to be built); a map made from
+    /// a room scan then has a picture and rooms but no 3D scene while it is `nil`.
+    @ObservationIgnored public var spaceRoot: SpaceRootModel?
     /// Draws a weather in the game map's photo popover (`MapPhotoPopoverContent`).
     let weatherRoot: WeatherRootModel
 

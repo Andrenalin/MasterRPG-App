@@ -77,6 +77,11 @@ final class MapEditorSession {
     /// instead of the 2D canvas for as long as it is set. See `MapEditController.toggleTablePreview`.
     var tablePreviewMap: MapModel?
     var isTablePreview: Bool { tablePreviewMap != nil }
+    /// Whether the scanned 3D scene of the map (its `sceneObjectId`) covers the 2D canvas, which keeps its state
+    /// underneath. See `MapEditController.toggleScene`.
+    var isSceneShown = false
+    /// Whether a read-only 3D view covers the canvas, so the edit tools wait.
+    var isCanvasCovered: Bool { isTablePreview || isSceneShown }
 
     // MARK: - Game Mode State
 

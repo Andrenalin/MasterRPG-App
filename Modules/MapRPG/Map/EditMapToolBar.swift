@@ -91,7 +91,7 @@ struct EditToolBarViewModifier: ViewModifier {
             // Normal Edit Mode
             content
             .overlay(alignment: .bottom) {
-                if !hideScales, !editorModel.isTablePreview {
+                if !hideScales, !editorModel.isCanvasCovered {
                     GlassEffectContainerView {
                         VStack(spacing: 8) {
                             if appSizeModel.mode == .compact {
@@ -267,13 +267,13 @@ struct EditToolBarViewModifier: ViewModifier {
 
                 ToolbarItemGroup(placement: bottomBarPlacement) {
                     // The 3D preview is read-only: the edit tools wait in the 2D editor.
-                    if appSizeModel.mode != .compact, !editorModel.isTablePreview {
+                    if appSizeModel.mode != .compact, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierUndoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                         EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     }
 
 #if os(iOS)
-                    if editorModel.canDrawWithPencil, !editorModel.isTablePreview {
+                    if editorModel.canDrawWithPencil, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierPencilDrawButtonView(editorModel: editorModel)
                     }
 #endif
@@ -283,12 +283,19 @@ struct EditToolBarViewModifier: ViewModifier {
                         editorModel: editorModel
                     )
 
+#if !os(tvOS)
+                    EditToolBarViewModifierToggleSceneButtonView(
+                        mapEditController: mapEditController,
+                        editorModel: editorModel
+                    )
+#endif
+
                     EditToolBarViewModifierToggleDisplayModeButtonView(
                         editorModel: editorModel,
                         displayModeAccessibilityValue: displayModeAccessibilityValue
                     )
 
-                    if !editorModel.isTablePreview {
+                    if !editorModel.isCanvasCovered {
                         EditToolBarViewModifierShowPinSelectionButtonView(
                             showPinSelection: $showPinSelection,
                             showPhotoPinSelection: $showPhotoPinSelection,

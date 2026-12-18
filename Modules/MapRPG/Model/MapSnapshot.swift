@@ -27,6 +27,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     let degrees: Double
     let parentId: UUID?
     var hasRecordedDegrees: Bool = true
+    var sceneObjectId: UUID?
 }
 
 extension MapSnapshot {
@@ -51,6 +52,7 @@ extension MapSnapshot {
         degrees = model.degrees
         parentId = model.parentId
         hasRecordedDegrees = model.hasRecordedDegrees
+        sceneObjectId = model.sceneObjectId
     }
 
     @MainActor
@@ -74,7 +76,8 @@ extension MapSnapshot {
             scale: scale,
             degrees: degrees,
             parentId: parentId,
-            hasRecordedDegrees: hasRecordedDegrees
+            hasRecordedDegrees: hasRecordedDegrees,
+            sceneObjectId: sceneObjectId
         )
     }
 
@@ -143,6 +146,7 @@ extension MapSnapshot {
         model.scale = scale
         model.degrees = degrees
         model.hasRecordedDegrees = hasRecordedDegrees
+        model.sceneObjectId = sceneObjectId
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -198,7 +202,8 @@ extension MapSnapshot {
             scale: scale,
             degrees: degrees,
             parentId: parentId,
-            hasRecordedDegrees: hasRecordedDegrees
+            hasRecordedDegrees: hasRecordedDegrees,
+            sceneObjectId: sceneObjectId
         )
     }
 }
@@ -226,6 +231,7 @@ extension MapSnapshot {
         case degrees
         case parentId
         case hasRecordedDegrees
+        case sceneObjectId
     }
 
     init(from decoder: Decoder) throws {
@@ -250,6 +256,7 @@ extension MapSnapshot {
         parentId = try container.decodeIfPresent(UUID.self, forKey: .parentId)
         // A sender that predates the flag never stored its rotation, so its `degrees` is not a record.
         hasRecordedDegrees = try container.decodeIfPresent(Bool.self, forKey: .hasRecordedDegrees) ?? false
+        sceneObjectId = try container.decodeIfPresent(UUID.self, forKey: .sceneObjectId)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -273,5 +280,6 @@ extension MapSnapshot {
         try container.encode(degrees, forKey: .degrees)
         try container.encodeIfPresent(parentId, forKey: .parentId)
         try container.encode(hasRecordedDegrees, forKey: .hasRecordedDegrees)
+        try container.encodeIfPresent(sceneObjectId, forKey: .sceneObjectId)
     }
 }

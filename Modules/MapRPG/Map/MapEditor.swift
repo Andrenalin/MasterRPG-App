@@ -2,6 +2,7 @@
 
 import CoreRPG
 import PhotoRPG
+import SpaceRPG
 import SwiftUI
 
 struct MapEditor: View {
@@ -421,6 +422,20 @@ private struct MapEditorWindowStage: View {
                         .transition(.opacity)
                 }
             }
+#if !os(tvOS)
+            .overlay {
+                // The scanned building as a 3D scene; the canvas keeps its state underneath.
+                if session.isSceneShown,
+                   let sceneId = map.sceneObjectId,
+                   let spaceRoot = root.spaceRoot {
+                    SpaceSceneView(root: spaceRoot, itemId: sceneId)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+            }
+#endif
             .overlay {
                 if !session.appeared {
                     Group {

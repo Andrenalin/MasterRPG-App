@@ -240,6 +240,7 @@
             "RolePlayGameKit/frameworks",
             "AdventureRPG/frameworks",
             "GameRPG/frameworks",
+            "MapRPG/frameworks",
           ],
         }, {
           "path": "<PRODUCTS>/RuleRPG.framework",
@@ -2251,6 +2252,7 @@
         "PdfRPG",
         "PhotoRPG",
         "RPGResources",
+        "SpaceRPG",
         "TableRPG",
         "AudioRPG",
         "WeatherRPG",

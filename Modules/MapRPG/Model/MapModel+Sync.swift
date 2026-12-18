@@ -142,7 +142,8 @@ extension MapModel: ItemDiffComparable {
             // An unrecorded rotation is only a placeholder 0; it never overrides a recorded one.
             degrees: other.hasRecordedDegrees ? other.degrees : degrees,
             parentId: other.parentId,
-            hasRecordedDegrees: hasRecordedDegrees || other.hasRecordedDegrees
+            hasRecordedDegrees: hasRecordedDegrees || other.hasRecordedDegrees,
+            sceneObjectId: other.sceneObjectId ?? sceneObjectId
         )
     }
 
@@ -170,7 +171,8 @@ extension MapModel: ItemDiffComparable {
             scale == other.scale &&
             degrees == other.degrees &&
             hasRecordedDegrees == other.hasRecordedDegrees &&
-            parentId == other.parentId
+            parentId == other.parentId &&
+            sceneObjectId == other.sceneObjectId
         )
         guard configMatch else { return false }
 
