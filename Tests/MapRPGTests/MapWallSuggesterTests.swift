@@ -451,6 +451,82 @@ private func bounds(_ polygon: [CGPoint]) -> CGRect {
     return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
 }
 
+private let black: (UInt8, UInt8, UInt8) = (20, 15, 10)
+private let paleFill: (UInt8, UInt8, UInt8) = (240, 236, 220)
+
+/// A black wall along y 100...112 with two openings, x 80...110 and 180...220, each filled by a pale bar with a dark line along
+/// each long side, like a painted door. Another bar of the same look lies in the floor of a room, not in a wall.
+private func paintedDoorsPicture() -> WallPicture {
+    var picture = WallPicture()
+    picture.floor = (150, 140, 130)
+    picture.rectangles = [
+        (CGRect(x: 20, y: 100, width: 60, height: 12), black),
+        (CGRect(x: 110, y: 100, width: 70, height: 12), black),
+        (CGRect(x: 220, y: 100, width: 80, height: 12), black)
+    ]
+    for rect in [CGRect(x: 80, y: 100, width: 30, height: 12), CGRect(x: 180, y: 100, width: 40, height: 12), CGRect(x: 120, y: 170, width: 30, height: 12)] {
+        picture.rectangles.append((rect, black))
+        picture.rectangles.append((CGRect(x: rect.minX, y: rect.minY + 2, width: rect.width, height: rect.height - 4), paleFill))
+    }
+    // The lines along the long sides are what is left of the black rectangles above and below the fill.
+    return picture
+}
+
+@Suite("Finding painted doors, a pale bar between lines in a wall opening")
+struct MapWallPaleBarTests {
+    private let seed = rectangle(CGRect(x: 80, y: 100, width: 30, height: 12))
+
+    @Test("The other door is found, not the one drawn, and not a bar of the same look in a room")
+    func findsTheOtherDoor() throws {
+        let picture = paintedDoorsPicture()
+
+        let found = MapWallSuggester.paleOpenings(in: picture.bitmap, seed: seed, covered: [])
+
+        #expect(found.count == 1)
+        let door = try #require(found.first)
+        #expect(abs(center(door.corners).x - 200) < 4)
+        #expect(abs(center(door.corners).y - 106) < 4)
+    }
+
+    @Test("A door the map has is not suggested again")
+    func coveredDoor() {
+        let picture = paintedDoorsPicture()
+
+        let found = MapWallSuggester.paleOpenings(in: picture.bitmap, seed: seed, covered: [rectangle(CGRect(x: 180, y: 100, width: 40, height: 12))])
+
+        #expect(found.isEmpty)
+    }
+
+    @Test("An opening without a painted door is no door")
+    func openOpening() {
+        var picture = paintedDoorsPicture()
+        // The second opening, x 180...220, is left bare: the floor shows through.
+        picture.rectangles.removeAll { $0.rect.minX == 180 }
+
+        let found = MapWallSuggester.paleOpenings(in: picture.bitmap, seed: seed, covered: [])
+
+        #expect(found.isEmpty)
+    }
+
+    @Test("The search for doors finds the painted door, in canvas coordinates")
+    func inTheSearch() async {
+        let picture = paintedDoorsPicture()
+        let request = MapWallSuggestionRequest(kind: .door, seed: seed, covered: [])
+        let input = MapWallSearchInput(
+            image: picture.cgImage,
+            canvasSize: CGSize(width: picture.width, height: picture.height),
+            imageSize: CGSize(width: picture.width, height: picture.height),
+            degrees: 0
+        )
+
+        let found = await MapWallSuggestionSearch.walls(for: request, in: input)
+
+        #expect(found.contains { abs(center($0).x - 200) < 4 && abs(center($0).y - 106) < 4 })
+        let doors = found.filter { abs(center($0).x - 200) < 8 && abs(center($0).y - 106) < 8 }
+        #expect(doors.count == 1, "the colour search and the painted door search find it once")
+    }
+}
+
 @Suite("Finding the rooms the walls enclose")
 struct MapRoomSuggesterTests {
     private let canvas = CGSize(width: 320, height: 240)
@@ -757,13 +833,12 @@ struct MapWallSuggestionModelTests {
         #expect(MapWallSuggestionSearch.revealDelay(count: 0) == .milliseconds(15))
     }
 
-    @Test("A scan counts what it put up, keeps what waited until it has something, and tells the viewport to go back")
+    @Test("A scan counts what it put up, and keeps what waited until it has something")
     func scanLifecycle() {
         let model = MapWallSuggestionModel()
-        let before = ViewportTransform(scale: 2, offset: CGPoint(x: 10, y: 20))
         model.showPending([rectangle(CGRect(x: 0, y: 0, width: 10, height: 10))], as: .door)
 
-        model.beginScan(as: .wall, restoring: before)
+        model.beginScan(as: .wall)
         #expect(model.scan == MapWallScan(type: .wall, phase: .searching, found: 0))
         #expect(model.isScanning)
         #expect(model.pending(for: .door).count == 1, "a scan that finds nothing leaves what waits")
@@ -776,24 +851,28 @@ struct MapWallSuggestionModelTests {
         #expect(model.pending(for: .wall).count == 2)
         #expect(model.isScanning)
 
-        #expect(model.finishScan() == before)
+        model.finishScan()
         #expect(model.scan?.phase == .finished)
         #expect(!model.isScanning, "the dialog waits for OK, the Scan button is free")
-        #expect(model.endScan() == nil, "the viewport went back when the scan finished")
+        model.endScan()
         #expect(model.scan == nil)
         #expect(model.pending.count == 2, "closing the dialog keeps the walls")
+
+        let taken = model.takeAll()
+        #expect(taken.count == 2)
+        #expect(taken.allSatisfy { $0.roomType == .wall })
+        #expect(model.pending.isEmpty)
     }
 
-    @Test("Ending a scan that is still running gives the viewport back, and a late answer of it is ignored")
+    @Test("Ending a scan that is still running closes it, and a late answer of it is ignored")
     func endRunningScan() {
         let model = MapWallSuggestionModel()
-        let before = ViewportTransform(scale: 1, offset: .zero)
-        model.beginScan(as: .wall, restoring: before)
+        model.beginScan(as: .wall)
         let id = model.scanId
         model.beginRevealing(replacingPending: true)
         model.appendPending(rectangle(CGRect(x: 20, y: 40, width: 10, height: 8)))
 
-        #expect(model.endScan() == before)
+        model.endScan()
 
         #expect(model.scan == nil)
         #expect(model.scanId != id, "the stopped scan can tell that it is no longer the one")
@@ -857,8 +936,10 @@ struct MapWallSuggestionEditorTests {
             root: root
         )
         session.installActionRouter(router)
-        // The tests look at what a scan finds, not at how it shows: no pause between walls, no viewport moves.
+        // The tests look at what a scan finds, not at how it shows: no pause between walls, and what is found waits to be
+        // confirmed one by one, which several tests do.
         session.wallSuggestions.pacesReveal = false
+        session.wallSuggestions.takesOverFound = false
         return Context(controller: controller, session: session, map: map, router: router)
     }
 
@@ -938,14 +1019,58 @@ struct MapWallSuggestionEditorTests {
         #expect(suggestions.scan == MapWallScan(type: .wall, phase: .finished, found: 0))
     }
 
-    @Test("Stop ends a scan between two walls: the walls up so far stay, the viewport goes back, a new scan can start")
+    @Test("What a scan found becomes walls of the map when it ends, in one undo step, and the viewport stays")
+    func scanTakesOverFound() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        let session = context.session
+        session.wallSuggestions.takesOverFound = true
+        let entriesBefore = try #require(session.workingCopy).entries.count
+        let viewportBefore = session.viewport.transform
+
+        let found = await context.controller.scanForSuggestions(editorModel: session)
+
+        #expect(found)
+        #expect(session.wallSuggestions.pending.isEmpty, "nothing is left to confirm")
+        #expect(session.wallSuggestions.scan == MapWallScan(type: .wall, phase: .finished, found: 3))
+        let walls = try #require(session.workingCopy).entries
+        #expect(walls.count == entriesBefore + 3)
+        #expect(walls.suffix(3).allSatisfy { $0.roomType == .wall && $0.coordinates.count == 4 })
+        #expect(session.viewport.transform == viewportBefore, "the view does not follow the walls")
+
+        #expect(context.controller.undo(editorModel: session))
+        #expect(session.workingCopy?.entries.count == entriesBefore, "all of them in one step")
+    }
+
+    @Test("Stop takes over the walls found so far, and stops")
+    func stopTakesOverWhatIsUp() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        let session = context.session
+        let suggestions = session.wallSuggestions
+        suggestions.pacesReveal = true
+        suggestions.takesOverFound = true
+        let entriesBefore = try #require(session.workingCopy).entries.count
+
+        context.controller.startScan(editorModel: session)
+        #expect(await awaitCondition { (suggestions.scan?.found ?? 0) >= 1 })
+        context.controller.stopScan(editorModel: session)
+
+        let taken = (session.workingCopy?.entries.count ?? 0) - entriesBefore
+        #expect((1..<3).contains(taken), "the walls up when Stop was pressed")
+        #expect(suggestions.pending.isEmpty)
+        #expect(suggestions.scan == nil)
+        // The stopped scan adds nothing more.
+        #expect(await conditionHolds(for: .milliseconds(400)) { (session.workingCopy?.entries.count ?? 0) - entriesBefore == taken })
+    }
+
+    @Test("Stop ends a scan between two walls: the walls up so far stay, a new scan can start")
     func stopInTheMiddle() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
         let session = context.session
         let suggestions = session.wallSuggestions
         suggestions.pacesReveal = true
-        let before = session.viewport.transform
 
         context.controller.startScan(editorModel: session)
         #expect(await awaitCondition { (suggestions.scan?.found ?? 0) >= 1 })
@@ -958,7 +1083,6 @@ struct MapWallSuggestionEditorTests {
         #expect(!suggestions.isScanning)
         let kept = suggestions.pending.count
         #expect((1..<3).contains(kept), "stopped after the first wall, before the last")
-        #expect(session.viewport.transform == before)
         // The stopped scan puts nothing more up.
         #expect(await conditionHolds(for: .milliseconds(400)) { suggestions.pending.count == kept })
 

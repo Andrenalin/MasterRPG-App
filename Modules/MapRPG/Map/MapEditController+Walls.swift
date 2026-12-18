@@ -100,11 +100,27 @@ extension MapEditController {
         suggestions.scanTask = Task { await scanForSuggestions(editorModel: editorModel) }
     }
 
-    /// The dialog's Stop button: ends the scan and closes the dialog. The walls already put up stay.
+    /// The dialog's Stop button: ends the scan and closes the dialog. What the scan found so far becomes part of the map.
     @MainActor
     func stopScan(editorModel: MapEditorSession) {
-        guard let viewport = editorModel.wallSuggestions.endScan() else { return }
-        editorModel.restoreViewport(viewport)
+        let suggestions = editorModel.wallSuggestions
+        if suggestions.isScanning, (suggestions.scan?.found ?? 0) > 0 {
+            takeOverFound(editorModel: editorModel)
+        }
+        suggestions.endScan()
+    }
+
+    /// Makes every pending wall, door, window or room a part of the map, as one undoable step of the editor.
+    @MainActor
+    private func takeOverFound(editorModel: MapEditorSession) {
+        let suggestions = editorModel.wallSuggestions
+        guard suggestions.takesOverFound, editorModel.mapMode == .edit, let copy = editorModel.workingCopy else { return }
+        let entries = suggestions.takeAll()
+        guard !entries.isEmpty else { return }
+        synchronizeWorkingCopy(editorModel: editorModel)
+        copy.entries.append(contentsOf: entries)
+        syncDisplayEntries(from: copy, editorModel: editorModel)
+        recordMutation(String(localized: "Add suggestions", bundle: .module), editorModel: editorModel)
     }
 
     /// The dialog's OK button, once the scan has put everything up.
@@ -115,8 +131,8 @@ extension MapEditController {
 
     /// Looks for walls, doors or windows like the one drawn last in the map picture, or for the rooms that the walls, doors and
     /// windows enclose, and puts what it finds up as pending (`MapWallSuggestionModel.pending`), in place of those still
-    /// waiting, one after the other, nearest first. The scan dialog tells how far it is, and the viewport follows the walls as they
-    /// appear. When the scan is done the viewport goes back to where it was. Adds no entry.
+    /// waiting, one after the other, nearest first, with the scan dialog telling how far it is. When the scan is done, what it
+    /// found becomes part of the map (`MapWallSuggestionModel.takesOverFound`). The viewport stays where it is.
     /// - Returns: whether anything was put up; `false` when there is nothing to scan from, a scan is running, the scan was
     ///   stopped, or nothing was found.
     @MainActor
@@ -125,7 +141,7 @@ extension MapEditController {
         let suggestions = editorModel.wallSuggestions
         guard !suggestions.isScanning, canScan(editorModel: editorModel) else { return false }
         let type = editorModel.drawingType
-        suggestions.beginScan(as: type, restoring: editorModel.viewport.transform)
+        suggestions.beginScan(as: type)
         let scanId = suggestions.scanId
 
         let found = await findSuggestions(as: type, editorModel: editorModel)
@@ -138,13 +154,11 @@ extension MapEditController {
             guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
             suggestions.appendPending(outline)
             guard suggestions.pacesReveal else { continue }
-            editorModel.moveViewport(toCenter: MapWallRaster.centroid(of: outline), duration: delay)
             try? await Task.sleep(for: delay)
         }
         guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
-        if let viewport = suggestions.finishScan(), suggestions.pacesReveal, !found.isEmpty {
-            editorModel.restoreViewport(viewport)
-        }
+        takeOverFound(editorModel: editorModel)
+        suggestions.finishScan()
         return !found.isEmpty
     }
 

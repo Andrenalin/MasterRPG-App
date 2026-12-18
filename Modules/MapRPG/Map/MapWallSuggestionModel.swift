@@ -103,8 +103,11 @@ enum MapWallSuggestionSearch {
         let features = MapWallSuggester.features(of: bitmap)
         var found: [[CGPoint]] = []
         guard request.kind == .wall else {
-            found = MapWallSuggester.openings(in: bitmap, seed: seed, covered: covered, features: features).map(\.corners)
-            return found.prefix(maximumShapes).map { $0.map(space.canvasPoint(fromBitmap:)) }
+            let byColor = MapWallSuggester.openings(in: bitmap, seed: seed, covered: covered, features: features).map(\.corners)
+            let colored = byColor.map { $0.map(space.canvasPoint(fromBitmap:)) }
+            guard !Task.isCancelled else { return colored }
+            let painted = paleOpenings(for: request, in: input, canvasThickness: canvasThickness, canvasLongSide: canvasLongSide)
+            return Self.merged(colored, painted, near: request.seed).prefix(maximumShapes).map { $0 }
         }
         for _ in 0..<maximumRounds {
             let started = ContinuousClock.now
@@ -122,6 +125,54 @@ enum MapWallSuggestionSearch {
             seed = farthest.corners
         }
         return found.prefix(maximumShapes).map { $0.map(space.canvasPoint(fromBitmap:)) }
+    }
+
+    /// The longest side of the bitmap the search for painted doors and windows reads. Such a door is a few pixels thick: the
+    /// bitmap of the other searches (`longSideRange`) is too coarse to tell its fill from its outlines.
+    static let paleLongSideMaximum = 2400
+
+    /// The doors or windows of `request` that are a bar of one fill between lines and walls (`MapWallSuggester.paleOpenings`),
+    /// in canvas coordinates. They are looked for in a larger bitmap than the other searches use.
+    private static func paleOpenings(
+        for request: MapWallSuggestionRequest,
+        in input: MapWallSearchInput,
+        canvasThickness: Double,
+        canvasLongSide: Double
+    ) -> [[CGPoint]] {
+        let wanted = Int((targetThickness * canvasLongSide / canvasThickness).rounded())
+        let pixels = max(input.image.width, input.image.height)
+        let longSide = min(max(wanted, longSideRange.upperBound), min(paleLongSideMaximum, pixels))
+        guard let bitmap = MapWallBitmap(image: input.image, longSide: longSide) else { return [] }
+        let space = MapWallBitmapSpace(
+            canvasSize: input.canvasSize,
+            imageSize: input.imageSize,
+            degrees: input.degrees,
+            bitmapSize: CGSize(width: bitmap.width, height: bitmap.height)
+        )
+        guard space.isValid else { return [] }
+        let seed = request.seed.map(space.bitmapPoint(fromCanvas:))
+        let covered = request.covered.map { $0.map(space.bitmapPoint(fromCanvas:)) }
+        return MapWallSuggester.paleOpenings(in: bitmap, seed: seed, covered: covered)
+            .map { $0.corners.map(space.canvasPoint(fromBitmap:)) }
+    }
+
+    /// `first` and `second`, nearest to `origin` first, without a shape of `second` whose middle lies in one of `first`.
+    private static func merged(_ first: [[CGPoint]], _ second: [[CGPoint]], near origin: [CGPoint]) -> [[CGPoint]] {
+        let target = MapWallRaster.centroid(of: origin)
+        func distance(_ outline: [CGPoint]) -> Double {
+            let center = MapWallRaster.centroid(of: outline)
+            return hypot(center.x - target.x, center.y - target.y)
+        }
+        let extra = second.filter { outline in
+            let center = MapWallRaster.centroid(of: outline)
+            return !first.contains { shape in
+                let path = CGMutablePath()
+                path.addLines(between: shape)
+                path.closeSubpath()
+                return path.contains(center)
+            }
+        }
+        return (first + extra).sorted { distance($0) < distance($1) }
     }
 }
 
@@ -166,11 +217,11 @@ final class MapWallSuggestionModel {
     private(set) var scanId = 0
     /// The task of the running scan, which `endScan()` cancels.
     @ObservationIgnored var scanTask: Task<Void, Never>?
-    /// Where the viewport was when the scan started: the editor goes back there when the scan ends.
-    @ObservationIgnored private var viewportBeforeScan: ViewportTransform?
-    /// Whether a scan puts its walls up one after the other, with a pause and the viewport following. Off in tests, which
-    /// only look at what is found.
+    /// Whether a scan puts its walls up one after the other, with a pause. Off in tests, which only look at what is found.
     @ObservationIgnored var pacesReveal = true
+    /// Whether what a scan found becomes walls, doors, windows or rooms of the map when the scan ends or is stopped, instead of
+    /// waiting for the user to confirm each. Off in tests of the confirming.
+    @ObservationIgnored var takesOverFound = true
     /// The walls found for `+` that the user has not confirmed or removed yet. Each is made like the entry it becomes, with
     /// the id it keeps.
     private(set) var pending: [MapEntryModel] = []
@@ -234,11 +285,9 @@ final class MapWallSuggestionModel {
     }
 
     /// Starts a scan for `type`: the dialog comes up. What waits from an earlier scan stays until the scan has something to put up.
-    /// - Parameter viewport: Where the editor looks at the map, to go back there after the scan.
-    func beginScan(as type: MapRoomType, restoring viewport: ViewportTransform) {
+    func beginScan(as type: MapRoomType) {
         // `scanTask` is the task that calls this, when the Scan button started it: only `endScan()` cancels it.
         scanId += 1
-        viewportBeforeScan = viewport
         scan = MapWallScan(type: type, phase: .searching, found: 0)
     }
 
@@ -258,25 +307,27 @@ final class MapWallSuggestionModel {
     }
 
     /// The scan has put up everything it found: the dialog stays, with its count, until the user closes it.
-    /// - Returns: Where the editor looked at the map when the scan started, to go back there.
-    @discardableResult
-    func finishScan() -> ViewportTransform? {
-        guard scan != nil else { return nil }
+    func finishScan() {
+        guard scan != nil else { return }
         scan?.phase = .finished
-        defer { viewportBeforeScan = nil }
-        return viewportBeforeScan
     }
 
     /// Closes the scan dialog and, when the scan still runs, stops it. What it put up so far stays.
-    /// - Returns: Where the editor looked at the map when the scan started, when the scan had not finished.
-    @discardableResult
-    func endScan() -> ViewportTransform? {
+    func endScan() {
         scanTask?.cancel()
         scanTask = nil
         scanId += 1
         scan = nil
-        defer { viewportBeforeScan = nil }
-        return viewportBeforeScan
+    }
+
+    /// Takes every pending wall, door, window or room out of the waiting ones, to make them part of the map. Each is remembered
+    /// as made from a suggestion: when the user deletes it, it is not suggested again.
+    func takeAll() -> [MapEntryModel] {
+        let taken = pending
+        for entry in taken { adopted[entry.id] = (entry.roomType, entry.coordinates) }
+        pending = []
+        selectedId = nil
+        return taken
     }
 
     private static func pendingEntry(_ outline: [CGPoint], as type: MapRoomType) -> MapEntryModel {

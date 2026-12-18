@@ -773,6 +773,22 @@
         }
       }
     },
+    "Add suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มข้อเสนอแนะ"
+          }
+        }
+      }
+    },
     "Add suggestion" : {
       "localizations" : {
         "de" : {
