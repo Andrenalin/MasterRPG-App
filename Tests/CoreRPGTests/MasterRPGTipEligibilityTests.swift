@@ -27,6 +27,13 @@ struct MasterRPGTipEligibilityTests {
         #expect(title == "Erstelle dein erstes Element")
         #expect(action == "Kampagne importieren")
     }
+
+    @Test("The Scan tip is localized in German")
+    func scanTipGermanLocalization() {
+        let locale = Locale(identifier: "de")
+
+        #expect(MasterRPGTips.localizedString("Scan the map picture", locale: locale) == "Das Kartenbild scannen")
+    }
 }
 
 @Suite("MasterRPG TipKit integration", .serialized)
@@ -69,6 +76,33 @@ struct MasterRPGTipKitIntegrationTests {
         // Then
         #expect(wasAvailable)
         #expect(becameUnavailable)
+    }
+
+    @Test(
+        "The Scan tip waits until the map editor's Scan button is on, and ends once it was used",
+        .timeLimit(.minutes(1))
+    )
+    func scanTipFollowsTheButton() async throws {
+        // Given
+        try Self.configureTipsOnce()
+        MasterRPGTipState.forceReplay = false
+        MasterRPGTips.setMapScanAvailable(false)
+        await MasterRPGTips.scanMap.resetEligibility()
+        let isHiddenWhileOff = await wait(for: false, in: MasterRPGTips.scanMap.shouldDisplayUpdates)
+
+        // When the button turns on
+        MasterRPGTips.setMapScanAvailable(true)
+        let isShownWhenOn = await wait(for: true, in: MasterRPGTips.scanMap.shouldDisplayUpdates)
+
+        // When it was used
+        await MasterRPGTips.donateMapScanned()
+        let isHiddenAfterUse = await wait(for: false, in: MasterRPGTips.scanMap.shouldDisplayUpdates)
+
+        // Then
+        #expect(isHiddenWhileOff)
+        #expect(isShownWhenOn)
+        #expect(isHiddenAfterUse)
+        MasterRPGTips.setMapScanAvailable(false)
     }
 
     /// CODE_AUDIT_19 §9.21: the eligibility conditions exist only in the tips' `#Rule`s, so

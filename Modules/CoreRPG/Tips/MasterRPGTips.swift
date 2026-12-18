@@ -64,6 +64,8 @@ public enum MasterRPGTipState {
     @Parameter static var hasSelectedAdventure: Bool = false
     @Parameter static var hasSelectedCharacter: Bool = false
     @Parameter static var aiAvailable: Bool = false
+    /// True while the map editor's Scan button has something to scan from, so it is on. Set by the button.
+    @Parameter(.transient) static var mapScanAvailable: Bool = false
     /// True once the game screen's empty/setup backdrop has been replaced by
     /// real content (a map), for either the Game Master or a Player.
     @Parameter static var isShowingGameContent: Bool = false
@@ -98,6 +100,7 @@ public enum MasterRPGTips {
     public static let openMapEditor = OpenMapEditorTip()
     public static let useMapTools = UseMapToolsTip()
     public static let mapDisplayModes = MapDisplayModesTip()
+    public static let scanMap = ScanMapTip()
     public static let openAnotherWindow = OpenAnotherWindowTip()
     public static let showJoinCode = ShowJoinCodeTip()
 
@@ -119,6 +122,7 @@ public enum MasterRPGTips {
             openMapEditor,
             useMapTools,
             mapDisplayModes,
+            scanMap,
             openAnotherWindow,
             showJoinCode
         ]
@@ -364,6 +368,10 @@ public enum MasterRPGTips {
         await MapDisplayModesTip.displayModeSwitched.donate()
     }
 
+    public static func donateMapScanned() async {
+        await ScanMapTip.mapScanned.donate()
+    }
+
     public static func donateWindowOpened() async {
         await OpenAnotherWindowTip.windowOpened.donate()
     }
@@ -414,6 +422,20 @@ public enum MasterRPGTips {
         Task {
             await donateMapDisplayModeSwitched()
         }
+    }
+
+    /// The map editor's Scan button was used: the Scan tip has done its job.
+    @MainActor
+    public static func recordMapScanned() {
+        Task {
+            await donateMapScanned()
+        }
+    }
+
+    /// Tells the Scan tip whether the map editor's Scan button is on, which is when it is worth showing.
+    @MainActor
+    public static func setMapScanAvailable(_ isAvailable: Bool) {
+        MasterRPGTipState.mapScanAvailable = isAvailable
     }
 
     @MainActor

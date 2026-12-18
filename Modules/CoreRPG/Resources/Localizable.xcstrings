@@ -2794,6 +2794,22 @@
         }
       }
     },
+    "Draw a wall, door or window, then Scan finds more like it in the picture. Doors and windows also need two walls to sit between. Rooms need more than three walls. What it finds is added to the map in one step you can undo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne eine Wand, eine Tür oder ein Fenster, dann findet Scannen weitere davon im Bild. Türen und Fenster brauchen außerdem zwei Wände, zwischen denen sie sitzen. Räume brauchen mehr als drei Wände. Was gefunden wird, kommt in einem Schritt zur Karte, den du rückgängig machen kannst."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดกำแพง ประตู หรือหน้าต่าง แล้วการสแกนจะหาอันที่คล้ายกันในภาพ ประตูและหน้าต่างต้องมีกำแพงสองด้านที่อยู่ระหว่างกลางด้วย ห้องต้องมีกำแพงมากกว่าสามด้าน สิ่งที่พบจะถูกเพิ่มลงในแผนที่ในขั้นตอนเดียวที่คุณเลิกทำได้"
+          }
+        }
+      }
+    },
     "Drop" : {
       "localizations" : {
         "de" : {
@@ -6979,6 +6995,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังบันทึกการเปลี่ยนแปลง"
+          }
+        }
+      }
+    },
+    "Scan the map picture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Kartenbild scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนภาพแผนที่"
           }
         }
       }

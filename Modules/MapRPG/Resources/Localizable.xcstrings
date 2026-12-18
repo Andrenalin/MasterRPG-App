@@ -1665,18 +1665,50 @@
         }
       }
     },
-    "Draw a wall, door or window first, then scan the map picture for more like it." : {
+    "Draw a wall first, then scan the map picture for more like it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeichne zuerst eine Wand, Tür oder ein Fenster und scanne dann das Kartenbild nach weiteren."
+            "value" : "Zeichne zuerst eine Wand und scanne dann das Kartenbild nach weiteren."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "วาดกำแพง ประตู หรือหน้าต่างก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
+            "value" : "วาดกำแพงก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
+          }
+        }
+      }
+    },
+    "Draw two walls and a door first, then scan the map picture for more like it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne zuerst zwei Wände und eine Tür und scanne dann das Kartenbild nach weiteren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดกำแพงสองด้านและประตูก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
+          }
+        }
+      }
+    },
+    "Draw two walls and a window first, then scan the map picture for more like it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne zuerst zwei Wände und ein Fenster und scanne dann das Kartenbild nach weiteren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดกำแพงสองด้านและหน้าต่างก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
           }
         }
       }

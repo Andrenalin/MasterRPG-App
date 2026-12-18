@@ -149,3 +149,40 @@ public struct MapDisplayModesTip: Tip {
         MaxDisplayCount(1)
     }
 }
+
+/// Explains the Scan button of the map editor, which looks in the map picture for more walls, doors or windows like the one
+/// drawn last, or for the rooms the walls enclose. Shown when the button first becomes usable, which is when the editor
+/// has something to scan from (`MasterRPGTipState.mapScanAvailable`), and not again once it was used.
+public struct ScanMapTip: Tip {
+    static let mapScanned = Event(id: "map.scanned.v1")
+
+    public var id: String { "map.scan.v1" }
+
+    public var title: Text {
+        Text("Scan the map picture", bundle: .module)
+    }
+
+    public var message: Text? {
+        Text(
+            "Draw a wall, door or window, then Scan finds more like it in the picture. Doors and windows also need two walls to sit between. Rooms need more than three walls. What it finds is added to the map in one step you can undo.",
+            bundle: .module
+        )
+    }
+
+    public var image: Image? {
+        Image(systemName: "sparkle.magnifyingglass")
+    }
+
+    public var rules: [Rule] {
+        #Rule(MasterRPGTipState.$forceReplay, MasterRPGTipState.$mapScanAvailable) { forceReplay, available in
+            forceReplay || available
+        }
+        #Rule(MasterRPGTipState.$forceReplay, Self.mapScanned) { forceReplay, event in
+            forceReplay || event.donations.count == 0
+        }
+    }
+
+    public var options: [Option] {
+        MaxDisplayCount(2)
+    }
+}

@@ -42,6 +42,7 @@ struct EditToolBarViewModifierScanButtonView: View {
 
     var body: some View {
         Button {
+            MasterRPGTips.recordMapScanned()
             action()
         } label: {
             if isScanning {
@@ -54,6 +55,14 @@ struct EditToolBarViewModifierScanButtonView: View {
         }
         .disabled(!isEnabled || isScanning)
         .help(helpText)
+        .popoverTip(MasterRPGTips.scanMap)
+        // The tip is worth showing once the button is on: before that there is nothing to scan from.
+        .onChange(of: isEnabled, initial: true) { _, enabled in
+            MasterRPGTips.setMapScanAvailable(enabled)
+        }
+        .onDisappear {
+            MasterRPGTips.setMapScanAvailable(false)
+        }
     }
 
     /// What the button does, and when it is off, what it waits for.
@@ -61,7 +70,9 @@ struct EditToolBarViewModifierScanButtonView: View {
         switch (isEnabled, drawingType) {
         case (true, _): Text("Scan Map", bundle: .module)
         case (false, .room): Text("Rooms are scanned for when the map has more than three walls.", bundle: .module)
-        case (false, _): Text("Draw a wall, door or window first, then scan the map picture for more like it.", bundle: .module)
+        case (false, .door): Text("Draw two walls and a door first, then scan the map picture for more like it.", bundle: .module)
+        case (false, .window): Text("Draw two walls and a window first, then scan the map picture for more like it.", bundle: .module)
+        case (false, _): Text("Draw a wall first, then scan the map picture for more like it.", bundle: .module)
         }
     }
 }
