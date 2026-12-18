@@ -76,6 +76,11 @@ struct MapViewportInteractionPlane: View {
             .onEnded { value in
                 switch value {
                 case .first(let doubleTap):
+                    // A double tap on a wall that `+` found confirms it; elsewhere it zooms.
+                    if let pendingId = session.pendingWallId(atViewport: doubleTap.location) {
+                        session.route(.confirmPendingWall(pendingId))
+                        return
+                    }
                     withAnimation(reduceMotion ? nil : .default) {
                         session.viewport.commit(
                             session.viewport.geometry.doubleTapped(

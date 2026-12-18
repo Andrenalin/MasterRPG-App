@@ -25,19 +25,26 @@ struct MapStructureLayer: View {
     var body: some View {
         let structures = session.structures
         let editedId = session.editEntries.entries.first?.id
-        // The wall `+` adds next, dashed, while the editor draws walls.
-        let suggestion = session.drawingType == .wall ? session.wallSuggestions.next : nil
+        // The walls, doors or windows `+` found, dashed blue, while the editor draws that type; the one whose menu is open is
+        // drawn thicker.
+        let pending = session.wallSuggestions.pending(for: session.drawingType)
+        let selectedId = session.wallSuggestions.selectedId
         Canvas { context, _ in
             guard showsOutlines else { return }
             let lineWidth = 2 / max(viewportScale, 0.0001)
             for entry in structures where entry.id != editedId {
                 context.stroke(Self.path(of: entry.coordinates), with: .color(.yellow.opacity(0.8)), lineWidth: lineWidth)
             }
-            if let suggestion {
+            for wall in pending {
+                let width = wall.id == selectedId ? lineWidth * 2 : lineWidth
+                // A room is an area: a light fill shows what a tap or double tap hits.
+                if wall.roomType == .room {
+                    context.fill(Self.path(of: wall.coordinates), with: .color(.blue.opacity(wall.id == selectedId ? 0.25 : 0.12)))
+                }
                 context.stroke(
-                    Self.path(of: suggestion),
-                    with: .color(.cyan.opacity(0.9)),
-                    style: StrokeStyle(lineWidth: lineWidth, dash: [lineWidth * 4, lineWidth * 3])
+                    Self.path(of: wall.coordinates),
+                    with: .color(.blue),
+                    style: StrokeStyle(lineWidth: width, dash: [width * 4, width * 3])
                 )
             }
         }

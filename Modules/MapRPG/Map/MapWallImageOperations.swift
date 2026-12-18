@@ -51,6 +51,17 @@ enum MapWallRaster {
         return perimeter > 0 ? abs(area) / perimeter : 0
     }
 
+    /// The area of a polygon, zero when it has fewer than three points.
+    static func area(of polygon: [CGPoint]) -> Double {
+        guard polygon.count >= 3 else { return 0 }
+        var area = 0.0
+        for index in polygon.indices {
+            let a = polygon[index], b = polygon[(index + 1) % polygon.count]
+            area += a.x * b.y - b.x * a.y
+        }
+        return abs(area) / 2
+    }
+
     static func centroid(of polygon: [CGPoint]) -> CGPoint {
         guard !polygon.isEmpty else { return .zero }
         let sum = polygon.reduce(CGPoint.zero) { CGPoint(x: $0.x + $1.x, y: $0.y + $1.y) }

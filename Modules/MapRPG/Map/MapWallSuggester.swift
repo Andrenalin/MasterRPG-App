@@ -30,7 +30,7 @@ enum MapWallSuggester {
     }
 
     /// The most walls one search returns.
-    static let maximumCandidates = 80
+    static let maximumCandidates = 300
     /// How far, in spreads, a pixel may lie from the pattern and still match.
     static let matchLimit: Float = 2.6
     /// How much thinner the matching shape of a wall is than the wall, in pixels: the pixels at its two edges are mixed with
@@ -47,24 +47,9 @@ enum MapWallSuggester {
     /// - Returns: The walls, nearest to `seed` first. Empty when `seed` is too small to tell a pattern, nothing in the picture
     ///   is like it, or all of it is already a wall.
     static func candidates(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]]) -> [Candidate] {
+        guard let match = matchingPixels(in: bitmap, seed: seed) else { return [] }
         let width = bitmap.width, height = bitmap.height
-        guard width >= 8, height >= 8, seed.count >= 3 else { return [] }
-        let seedMask = MapWallRaster.fill(seed, width: width, height: height)
-        guard seedMask.count(where: { $0 }) >= 12 else { return [] }
-        let thickness = max(3, MapWallRaster.thickness(of: seed))
-
-        let features = features(of: bitmap)
-        guard let pattern = Pattern(bitmap: bitmap, features: features, seedMask: seedMask) else { return [] }
-
-        // The pattern may be so common (a dark floor) that it matches half the picture: look at it closer once.
-        var matching = pattern.matches(in: features, limit: matchLimit)
-        if share(of: matching) > maximumMatchingShare {
-            matching = pattern.matches(in: features, limit: matchLimit * 0.6)
-            guard share(of: matching) <= maximumMatchingShare else { return [] }
-        }
-        // Closing: single odd pixels inside a wall (mortar) do not break it. There is no opening to take specks away: it
-        // would also take away a thin wall, and specks that do not touch the drawn wall are left out anyway.
-        matching = MapWallMorphology.erode(MapWallMorphology.dilate(matching, width: width, height: height), width: width, height: height)
+        let seedMask = match.seedMask, matching = match.matching, thickness = match.thickness
 
         // What joins the drawn wall, thick or thin: a wall that goes on behind a block of its colour belongs to it. Only the
         // thin parts can be walls.
@@ -136,6 +121,39 @@ enum MapWallSuggester {
             return a.y != b.y ? a.y < b.y : a.x < b.x
         }
         return Array(found.prefix(maximumCandidates))
+    }
+
+    /// The pixels that look like the drawn shape, the first two steps of every search.
+    struct Match {
+        /// The pixels whose colour and grain match the pattern of the drawn shape, closed over single odd pixels.
+        var matching: [Bool]
+        /// The pixels inside the drawn outline.
+        var seedMask: [Bool]
+        /// How thick the drawn shape is, in pixels, at least 3.
+        var thickness: Double
+    }
+
+    /// - Returns: `nil` when `seed` is too small to tell a pattern, or the pattern is so common (a floor) that it tells nothing.
+    static func matchingPixels(in bitmap: MapWallBitmap, seed: [CGPoint]) -> Match? {
+        let width = bitmap.width, height = bitmap.height
+        guard width >= 8, height >= 8, seed.count >= 3 else { return nil }
+        let seedMask = MapWallRaster.fill(seed, width: width, height: height)
+        guard seedMask.count(where: { $0 }) >= 12 else { return nil }
+        let thickness = max(3, MapWallRaster.thickness(of: seed))
+
+        let features = features(of: bitmap)
+        guard let pattern = Pattern(bitmap: bitmap, features: features, seedMask: seedMask) else { return nil }
+
+        // The pattern may be so common (a dark floor) that it matches half the picture: look at it closer once.
+        var matching = pattern.matches(in: features, limit: matchLimit)
+        if share(of: matching) > maximumMatchingShare {
+            matching = pattern.matches(in: features, limit: matchLimit * 0.6)
+            guard share(of: matching) <= maximumMatchingShare else { return nil }
+        }
+        // Closing: single odd pixels inside a wall (mortar) do not break it. There is no opening to take specks away: it
+        // would also take away a thin wall, and specks that do not touch the drawn wall are left out anyway.
+        matching = MapWallMorphology.erode(MapWallMorphology.dilate(matching, width: width, height: height), width: width, height: height)
+        return Match(matching: matching, seedMask: seedMask, thickness: thickness)
     }
 
     // MARK: - Pattern

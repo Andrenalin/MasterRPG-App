@@ -653,6 +653,22 @@
         }
       }
     },
+    "Add suggestion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschlag hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มข้อเสนอแนะ"
+          }
+        }
+      }
+    },
     "Add Tags" : {
       "localizations" : {
         "de" : {
@@ -1665,6 +1681,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แก้ไขหมุดแผนที่"
+          }
+        }
+      }
+    },
+    "Edit Suggestion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschlag bearbeiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไขข้อเสนอแนะ"
           }
         }
       }
@@ -2985,6 +3017,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "นำจุดออก"
+          }
+        }
+      }
+    },
+    "Remove Suggestion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschlag entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำข้อเสนอแนะออก"
           }
         }
       }

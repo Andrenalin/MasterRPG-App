@@ -275,6 +275,246 @@ struct MapWallSuggesterTests {
     }
 }
 
+private let wood: (UInt8, UInt8, UInt8) = (150, 100, 50)
+private let glass: (UInt8, UInt8, UInt8) = (120, 170, 225)
+
+/// A wall along the top with three wooden doors and two windows of glass set into it. The first door is drawn.
+private func doorsPicture() -> WallPicture {
+    var picture = WallPicture()
+    picture.rectangles = [(CGRect(x: 20, y: 40, width: 290, height: 8), stone)]
+    for x in [60.0, 140, 230] { picture.rectangles.append((CGRect(x: x, y: 40, width: 24, height: 8), wood)) }
+    for x in [100.0, 180] { picture.rectangles.append((CGRect(x: x, y: 40, width: 30, height: 8), glass)) }
+    return picture
+}
+
+private let drawnDoor = rectangle(CGRect(x: 59, y: 38, width: 26, height: 12))
+
+@Suite("Finding doors and windows that look like the one drawn")
+struct MapWallOpeningTests {
+    private func side(_ corners: [CGPoint], _ index: Int) -> Double {
+        hypot(corners[(index + 1) % 4].x - corners[index].x, corners[(index + 1) % 4].y - corners[index].y)
+    }
+
+    @Test("The other doors are found, nearest first, as big as the doors, and the windows and the wall are not")
+    func findsTheOtherDoors() {
+        let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: drawnDoor, covered: [])
+
+        #expect(found.count == 2)
+        #expect(found.map(\.distance) == found.map(\.distance).sorted())
+        let centers = found.map { center($0.corners) }
+        #expect(abs(centers[0].x - 152) < 3 && abs(centers[0].y - 44) < 3)
+        #expect(abs(centers[1].x - 242) < 3 && abs(centers[1].y - 44) < 3)
+        for door in found {
+            let sides = [side(door.corners, 0), side(door.corners, 1)].sorted()
+            #expect(abs(sides[1] - 24) < 3, "as long as the door")
+            #expect(abs(sides[0] - 8) < 3, "as thick as the door")
+        }
+    }
+
+    @Test("A window finds the other window, not the doors")
+    func windowsFindWindows() {
+        let seed = rectangle(CGRect(x: 99, y: 38, width: 32, height: 12))
+
+        let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: seed, covered: [])
+
+        #expect(found.count == 1)
+        #expect(abs(center(found[0].corners).x - 195) < 3)
+    }
+
+    @Test("A door the map has already is not found again")
+    func coveredDoorsAreLeftOut() {
+        let second = rectangle(CGRect(x: 140, y: 40, width: 24, height: 8))
+
+        let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: drawnDoor, covered: [second])
+
+        #expect(found.count == 1)
+        #expect(abs(center(found[0].corners).x - 242) < 3)
+    }
+
+    @Test("A block of the colour that is much bigger than the door is no door")
+    func bigBlocksAreNoDoors() {
+        var picture = doorsPicture()
+        picture.rectangles.append((CGRect(x: 150, y: 120, width: 80, height: 50), wood))
+
+        let found = MapWallSuggester.openings(in: picture.bitmap, seed: drawnDoor, covered: [])
+
+        #expect(found.count == 2)
+        #expect(found.allSatisfy { center($0.corners).y < 60 })
+    }
+
+    @Test("A door drawn on the plain floor tells no pattern, so nothing is found")
+    func nothingWithoutAPattern() {
+        // The floor is most of the picture, so its colour is no door's.
+        let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: rectangle(CGRect(x: 100, y: 150, width: 26, height: 12)), covered: [])
+
+        #expect(found.isEmpty)
+    }
+
+    @Test("The smallest rectangle round points is found at any angle")
+    func minimumRectangle() throws {
+        let angle = 30.0 * .pi / 180
+        let along = CGPoint(x: cos(angle), y: sin(angle)), across = CGPoint(x: -sin(angle), y: cos(angle))
+        var points: [CGPoint] = []
+        for u in stride(from: 0.0, through: 20, by: 1) {
+            for v in stride(from: 0.0, through: 6, by: 1) {
+                points.append(CGPoint(x: 50 + along.x * u + across.x * v, y: 70 + along.y * u + across.y * v))
+            }
+        }
+
+        let rectangle = try #require(MapWallGeometry.minimumRectangle(of: points))
+
+        #expect(abs(rectangle.length - 20) < 0.01 && abs(rectangle.width - 6) < 0.01)
+        #expect(abs(abs(rectangle.direction.x * along.x + rectangle.direction.y * along.y) - 1) < 0.001)
+        #expect(abs(rectangle.center.x - (50 + along.x * 10 + across.x * 3)) < 0.01)
+        #expect(MapWallGeometry.minimumRectangle(of: []) == nil)
+        #expect(MapWallGeometry.minimumRectangle(of: [CGPoint(x: 3, y: 4)])?.length == 0)
+    }
+
+    @Test("Pixels are grouped by touching, also at a corner")
+    func components() {
+        var mask = [Bool](repeating: false, count: 6 * 4)
+        for index in [0, 1, 6 + 2, 6 * 3 + 5] { mask[index] = true }
+
+        let groups = MapWallGeometry.components(of: mask, width: 6, height: 4)
+
+        #expect(groups.count == 2)
+        #expect(groups[0].sorted() == [0, 1, 8], "the diagonal neighbour belongs to the group")
+        #expect(groups[1] == [6 * 3 + 5])
+    }
+}
+
+/// A building 260 x 160 with walls 8 thick, one wall in the middle, and so two rooms. The walls' middles are at x 24, 144 and
+/// 276 and at y 24 and 176.
+private func buildingWalls() -> [[CGPoint]] {
+    [
+        rectangle(CGRect(x: 20, y: 20, width: 260, height: 8)),
+        rectangle(CGRect(x: 20, y: 172, width: 260, height: 8)),
+        rectangle(CGRect(x: 20, y: 20, width: 8, height: 160)),
+        rectangle(CGRect(x: 272, y: 20, width: 8, height: 160)),
+        rectangle(CGRect(x: 140, y: 20, width: 8, height: 160))
+    ]
+}
+
+private func bounds(_ polygon: [CGPoint]) -> CGRect {
+    let xs = polygon.map(\.x), ys = polygon.map(\.y)
+    return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+}
+
+@Suite("Finding the rooms the walls enclose")
+struct MapRoomSuggesterTests {
+    private let canvas = CGSize(width: 320, height: 240)
+
+    @Test("Each room between the walls is found, up to one pixel past the middle of the wall")
+    func findsBothRooms() {
+        let rooms = MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [], canvasSize: canvas)
+
+        #expect(rooms.count == 2)
+        let left = bounds(rooms[0]), right = bounds(rooms[1])
+        // The left room runs from one pixel outside the middle of the outer wall (24 - 1) to one pixel past the middle of the
+        // wall between the rooms (144 + 1), the right room the same from the other side.
+        #expect(abs(left.minX - 23) < 1.6 && abs(left.maxX - 145) < 1.6)
+        #expect(abs(right.minX - 143) < 1.6 && abs(right.maxX - 277) < 1.6)
+        #expect(abs(left.minY - 23) < 1.6 && abs(left.maxY - 177) < 1.6)
+        #expect(rooms.allSatisfy { $0.count == 4 }, "a rectangle has four corners")
+        #expect(right.minX < left.maxX, "the rooms overlap in the wall between them")
+    }
+
+    @Test("A gap in a wall lets the room out, and a door in the gap closes it again")
+    func doorsClose() {
+        var walls = buildingWalls()
+        // Cut a doorway in the wall between the rooms: a wall piece above it and one below it.
+        walls[4] = rectangle(CGRect(x: 140, y: 20, width: 8, height: 50))
+        walls.append(rectangle(CGRect(x: 140, y: 110, width: 8, height: 70)))
+        // The two rooms are now one, with a doorway.
+        let open = MapRoomSuggester.rooms(structures: walls, rooms: [], canvasSize: canvas)
+        #expect(open.count == 1, "one room with a doorway between the halves")
+
+        // A gap in the outer wall opens the whole building to the outside.
+        var leaking = buildingWalls()
+        leaking[3] = rectangle(CGRect(x: 272, y: 20, width: 8, height: 50))
+        leaking.append(rectangle(CGRect(x: 272, y: 110, width: 8, height: 70)))
+        let leaked = MapRoomSuggester.rooms(structures: leaking, rooms: [], canvasSize: canvas)
+        #expect(leaked.count == 1, "only the left room is still closed")
+        #expect(abs(center(leaked[0]).x - 84) < 5)
+
+        // A door in the outer gap closes it.
+        leaking.append(rectangle(CGRect(x: 272, y: 70, width: 8, height: 40)))
+        #expect(MapRoomSuggester.rooms(structures: leaking, rooms: [], canvasSize: canvas).count == 2)
+    }
+
+    @Test("A room the map has already is not suggested again")
+    func existingRooms() {
+        let all = MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [], canvasSize: canvas)
+
+        let rest = MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [all[0]], canvasSize: canvas)
+
+        #expect(rest.count == 1)
+        #expect(abs(center(rest[0]).x - center(all[1]).x) < 2)
+    }
+
+    @Test("Walls that do not enclose anything, and a map without walls, give no rooms")
+    func nothingEnclosed() {
+        let walls = [rectangle(CGRect(x: 20, y: 20, width: 260, height: 8)), rectangle(CGRect(x: 20, y: 20, width: 8, height: 160))]
+
+        #expect(MapRoomSuggester.rooms(structures: walls, rooms: [], canvasSize: canvas).isEmpty)
+        #expect(MapRoomSuggester.rooms(structures: [], rooms: [], canvasSize: canvas).isEmpty)
+        #expect(MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [], canvasSize: .zero).isEmpty)
+    }
+
+    @Test("A slit of a pixel where two drawn walls do not quite meet is no way out")
+    func slitsAreClosed() {
+        var walls = buildingWalls()
+        // The right wall stops one unit short of the top wall's end.
+        walls[3] = rectangle(CGRect(x: 272, y: 29, width: 8, height: 151))
+
+        #expect(MapRoomSuggester.rooms(structures: walls, rooms: [], canvasSize: canvas).count == 2)
+    }
+
+    @Test("A room that is not a rectangle gets the corners of its shape, and the open space beside it is not a room")
+    func lShapedRoom() {
+        // An L: the right half of the building is walled only at the bottom, the space above it is open to the outside.
+        let walls = [
+            rectangle(CGRect(x: 20, y: 20, width: 140, height: 8)),
+            rectangle(CGRect(x: 20, y: 20, width: 8, height: 160)),
+            rectangle(CGRect(x: 20, y: 172, width: 260, height: 8)),
+            rectangle(CGRect(x: 272, y: 100, width: 8, height: 80)),
+            rectangle(CGRect(x: 152, y: 20, width: 8, height: 88)),
+            rectangle(CGRect(x: 152, y: 100, width: 128, height: 8))
+        ]
+
+        let rooms = MapRoomSuggester.rooms(structures: walls, rooms: [], canvasSize: canvas)
+
+        #expect(rooms.count == 1, "only the L is closed")
+        #expect(rooms.first?.count == 6, "an L has six corners")
+    }
+
+    @Test("A large map is read at a lower resolution, and its rooms are still found")
+    func largeCanvas() {
+        let scaled = buildingWalls().map { $0.map { CGPoint(x: $0.x * 20, y: $0.y * 20) } }
+
+        let rooms = MapRoomSuggester.rooms(structures: scaled, rooms: [], canvasSize: CGSize(width: 6400, height: 4800))
+
+        #expect(rooms.count == 2)
+    }
+
+    @Test("Areas are 4-connected and an outline follows the pixels' corners")
+    func outlines() {
+        // Two pixels that touch at a corner are two areas.
+        var diagonal = [Bool](repeating: false, count: 4 * 4)
+        diagonal[0] = true
+        diagonal[5] = true
+        #expect(MapWallGeometry.areas(of: diagonal, width: 4, height: 4).sizes == [1, 1])
+
+        // A 3 x 3 block with a hole in the middle has the outline of its four corners: the hole is left out.
+        var block = [Bool](repeating: false, count: 5 * 5)
+        for y in 1...3 { for x in 1...3 { block[y * 5 + x] = true } }
+        block[2 * 5 + 2] = false
+        let outline = MapWallGeometry.outline(of: block, width: 5, height: 5)
+        #expect(Set(outline) == [CGPoint(x: 1, y: 1), CGPoint(x: 4, y: 1), CGPoint(x: 4, y: 4), CGPoint(x: 1, y: 4)])
+        #expect(MapWallGeometry.outline(of: [Bool](repeating: false, count: 9), width: 3, height: 3).isEmpty)
+    }
+}
+
 @Suite("The picture's pixels and the canvas")
 struct MapWallBitmapSpaceTests {
     @Test("A point goes to the canvas and back, with the picture turned and stretched")
@@ -336,63 +576,98 @@ struct MapWallSuggestionModelTests {
         )
     }
 
-    @Test("The search reads the picture and gives the walls in canvas coordinates")
-    func searchesThePicture() async {
-        let picture = uShape()
-        let request = MapWallSuggestionRequest(seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+    private let request = MapWallSuggestionRequest(kind: .wall, seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+
+    @Test("The scan reads the picture and gives every wall in canvas coordinates, nearest first")
+    func scansThePicture() async {
         let model = MapWallSuggestionModel()
 
-        let outline = await model.suggestion(for: request, input: input(picture))
+        let found = await model.suggestions(for: request, input: input(uShape()))
 
-        let found = try? #require(outline)
-        #expect(found?.count == 4)
-        if let found {
-            #expect(abs(center(found).y - 44) < 4)
-        }
+        #expect(found.count == 3)
+        #expect(found.allSatisfy { $0.count == 4 })
+        #expect(found.first.map { abs(center($0).y - 44) < 4 } == true, "the rest of the top wall comes first")
     }
 
-    @Test("A suggestion that was added is not offered again, and one that was deleted does not come back")
-    func adoptAndReject() async throws {
-        let picture = uShape()
-        let request = MapWallSuggestionRequest(seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+    @Test("A scan follows the walls all the way round, to the end of a spiral")
+    func scanFollowsASpiral() async {
+        var picture = WallPicture(width: 320, height: 320)
+        picture.rectangles = [
+            (CGRect(x: 20, y: 20, width: 260, height: 8), stone),
+            (CGRect(x: 272, y: 20, width: 8, height: 260), stone),
+            (CGRect(x: 60, y: 272, width: 220, height: 8), stone),
+            (CGRect(x: 60, y: 60, width: 8, height: 220), stone),
+            (CGRect(x: 60, y: 60, width: 160, height: 8), stone)
+        ]
         let model = MapWallSuggestionModel()
-        let first = try #require(await model.suggestion(for: request, input: input(picture)))
+        let seed = MapWallSuggestionRequest(kind: .wall, seed: rectangle(CGRect(x: 18, y: 18, width: 82, height: 12)), covered: [])
 
-        let entryId = UUID()
-        model.adopt(first, as: entryId)
-        let second = model.next
-        #expect(second != nil && second != first)
+        let found = await model.suggestions(for: seed, input: input(picture))
 
-        // The user deletes the added wall: a new search finds it again, but it is left out.
-        model.noteDeleted(entryId)
-        model.search(nil, input: nil)
-        let again = await model.suggestion(for: request, input: input(picture))
-        #expect(again != nil)
-        #expect(again != first)
+        // The whole chain is found: the last wall of the spiral reaches x 220 at y 64.
+        #expect(found.contains { wall in wall.allSatisfy { $0.y < 80 } && wall.contains { $0.x > 200 && $0.x < 225 } && wall.contains { $0.x < 80 } })
+        #expect(found.count >= 5)
+    }
+
+    @Test("A wall that was removed is not found again, one that was taken and then deleted neither")
+    func removedAndDeletedStayAway() async throws {
+        let model = MapWallSuggestionModel()
+        let found = await model.suggestions(for: request, input: input(uShape()))
+        model.showPending(found, as: .wall)
+        let removed = try #require(model.pending.first)
+        let taken = try #require(model.pending.last)
+
+        model.remove(removed.id)
+        let entry = try #require(model.take(taken.id))
+        #expect(entry.roomType == .wall)
+        #expect(entry.displayState == DisplayStateMask.groupHidden.rawValue)
+        #expect(entry.id == taken.id, "the wall keeps the id it had as a suggestion")
+        model.noteDeleted(entry.id)
+        model.invalidate()
+
+        let again = await model.suggestions(for: request, input: input(uShape()))
+        #expect(again.count == 1, "only the one that was neither removed nor deleted is left")
     }
 
     @Test("Deleting a wall that was not suggested rejects nothing")
-    func deleteOfOtherEntry() async throws {
-        let picture = uShape()
-        let request = MapWallSuggestionRequest(seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+    func deleteOfOtherEntry() async {
         let model = MapWallSuggestionModel()
-        let first = try #require(await model.suggestion(for: request, input: input(picture)))
+        let found = await model.suggestions(for: request, input: input(uShape()))
 
         model.noteDeleted(UUID())
 
-        #expect(model.next == first)
+        let again = await model.suggestions(for: request, input: input(uShape()))
+        #expect(again == found)
     }
 
-    @Test("A request without a picture clears the suggestions")
-    func clears() async throws {
-        let picture = uShape()
-        let request = MapWallSuggestionRequest(seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+    @Test("A pending wall is found at a point on it, and its menu is opened and closed")
+    func hitAndSelect() async throws {
         let model = MapWallSuggestionModel()
-        _ = await model.suggestion(for: request, input: input(picture))
+        model.showPending(await model.suggestions(for: request, input: input(uShape())), as: .wall)
+        let first = try #require(model.pending.first)
+        let middle = center(first.coordinates)
+
+        #expect(model.pendingWallId(at: middle, tolerance: 2) == first.id)
+        #expect(model.pendingWallId(at: CGPoint(x: 150, y: 120), tolerance: 2) == nil, "the floor inside the U")
+
+        model.select(first.id, at: middle)
+        #expect(model.selectedId == first.id)
+        #expect(model.selectionAnchor == middle)
+        model.clearSelection()
+        #expect(model.selectedId == nil)
+        model.select(UUID(), at: .zero)
+        #expect(model.selectedId == nil, "no menu for a wall that is not pending")
+    }
+
+    @Test("A request without a picture clears what was found and what waits")
+    func clears() async {
+        let model = MapWallSuggestionModel()
+        model.showPending(await model.suggestions(for: request, input: input(uShape())), as: .wall)
 
         model.search(nil, input: nil)
-
-        #expect(model.next == nil)
+        #expect(model.candidates.isEmpty)
+        model.invalidate()
+        #expect(model.pending.isEmpty)
     }
 }
 
@@ -403,6 +678,7 @@ struct MapWallSuggestionEditorTests {
         let controller: MapEditController
         let session: MapEditorSession
         let map: MapModel
+        let router: MapEditorActionRouter
     }
 
     private func makeContext(picture: WallPicture?) -> Context {
@@ -430,7 +706,20 @@ struct MapWallSuggestionEditorTests {
         controller.prepareWorkingCopy(from: map, editorModel: session)
         session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
         controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        return Context(controller: controller, session: session, map: map)
+        let router = MapEditorActionRouter(
+            session: session,
+            editController: root.editController,
+            mapEditController: controller,
+            map: map,
+            root: root
+        )
+        session.installActionRouter(router)
+        return Context(controller: controller, session: session, map: map, router: router)
+    }
+
+    /// Where a point of the map is on the screen.
+    private func viewportPoint(_ point: CGPoint, _ context: Context) -> CGPoint {
+        context.session.viewport.geometry.viewportPoint(fromContent: point, transform: context.session.viewport.transform)
     }
 
     /// Draws the left part of the top wall of `uShape()`, with the needles of a sloppy outline.
@@ -453,45 +742,162 @@ struct MapWallSuggestionEditorTests {
         #expect(request.covered.isEmpty)
 
         context.controller.changeDrawingType(.door, editorModel: context.session)
-        #expect(context.controller.wallSuggestionRequest(editorModel: context.session) == nil, "only walls are searched")
+        #expect(context.controller.wallSuggestionRequest(editorModel: context.session) == nil, "no door has a shape yet")
         _ = first
     }
 
-    @Test("+ adds a wall with the outline of the next wall in the picture, and again the one after it")
-    func plusTakesTheSuggestion() async throws {
+    @Test("+ scans the picture and puts every wall it finds up as pending, and adds no entry")
+    func plusScans() async throws {
         let context = makeContext(picture: uShape())
         let first = try drawFirstWall(context)
+        let entriesBefore = try #require(context.session.workingCopy).entries.count
 
-        let second = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        let secondWall = try #require(context.session.workingCopy?.entries.first { $0.id == second })
-        #expect(second != first)
-        #expect(secondWall.roomType == .wall)
-        #expect(secondWall.coordinates.count == 4)
-        #expect(abs(center(secondWall.coordinates).y - 44) < 4, "the rest of the top wall")
-        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == second)
-        #expect(context.session.editEntries.entries.first?.coordinates == secondWall.coordinates)
+        let added = await context.controller.addNextEntry(editorModel: context.session)
 
-        let third = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        let thirdWall = try #require(context.session.workingCopy?.entries.first { $0.id == third })
-        #expect(thirdWall.coordinates.count == 4)
-        #expect(abs(center(thirdWall.coordinates).x - 224) < 5, "then the wall on the right")
+        #expect(added == nil)
+        let suggestions = context.session.wallSuggestions
+        #expect(suggestions.pending.count == 3, "the rest of the top wall, the right wall and the bottom wall")
+        #expect(suggestions.pending.allSatisfy { $0.roomType == .wall })
+        #expect(context.session.workingCopy?.entries.count == entriesBefore, "nothing is a wall of the map yet")
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == first, "the wall drawn stays the one edited")
+        #expect(!suggestions.isAdding)
     }
 
-    @Test("A suggested wall that is deleted is not suggested again")
-    func deletedSuggestionStaysAway() async throws {
+    @Test("With walls pending, + adds an empty wall like before")
+    func plusWithPending() async throws {
         let context = makeContext(picture: uShape())
         _ = try drawFirstWall(context)
-        let second = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        let suggested = try #require(context.session.workingCopy?.entries.first { $0.id == second }?.coordinates)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let pending = context.session.wallSuggestions.pending
 
-        #expect(context.controller.deleteStructure(entryId: second, editorModel: context.session))
-        // The first wall is the one being edited again, as in the editor after a delete.
-        context.controller.beginEditingEntry(try #require(context.session.workingCopy?.entries.first?.id), editorModel: context.session)
-        let next = try #require(await context.controller.addNextEntry(editorModel: context.session))
-        let nextOutline = try #require(context.session.workingCopy?.entries.first { $0.id == next }?.coordinates)
+        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
 
-        #expect(nextOutline != suggested)
-        #expect(abs(center(nextOutline).y - 44) > 10, "not the top wall again")
+        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
+        #expect(context.session.wallSuggestions.pending == pending, "the pending walls wait on")
+    }
+
+    @Test("Confirming a pending wall makes it a wall of the map with its outline, one undo step, and keeps the edited wall")
+    func confirm() async throws {
+        let context = makeContext(picture: uShape())
+        let first = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+
+        #expect(context.controller.confirmPendingWall(wall.id, edit: false, editorModel: context.session))
+
+        let stored = try #require(context.session.workingCopy?.entries.first { $0.id == wall.id })
+        #expect(stored.roomType == .wall)
+        #expect(stored.coordinates == wall.coordinates)
+        #expect(stored.displayState == DisplayStateMask.groupHidden.rawValue)
+        #expect(context.session.wallSuggestions.pending.count == 2)
+        #expect(context.session.structures.contains { $0.id == wall.id }, "drawn as a structure")
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == first)
+        #expect(!context.controller.confirmPendingWall(wall.id, edit: false, editorModel: context.session), "only once")
+
+        #expect(context.controller.undo(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.contains { $0.id == wall.id } == false)
+    }
+
+    @Test("Edit keeps the wall and makes it the one being edited, with its needles")
+    func edit() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+
+        context.session.route(.editPendingWall(wall.id))
+
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == wall.id)
+        #expect(context.session.editEntries.entries.first?.id == wall.id)
+        #expect(context.session.editEntries.entries.first?.coordinates == wall.coordinates)
+        #expect(context.session.workingCopy?.entries.contains { $0.id == wall.id } == true)
+        #expect(!context.session.wallSuggestions.pending.contains { $0.id == wall.id })
+    }
+
+    @Test("Remove takes the pending wall away, adds nothing, and the next scan leaves it out")
+    func remove() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let removed = try #require(context.session.wallSuggestions.pending.first)
+        let entriesBefore = try #require(context.session.workingCopy).entries.count
+
+        context.session.route(.removePendingWall(removed.id))
+
+        #expect(context.session.wallSuggestions.pending.count == 2)
+        #expect(context.session.workingCopy?.entries.count == entriesBefore)
+
+        // Confirm the others, so nothing is pending: the next scan finds nothing but what was removed, which it leaves out.
+        for wall in context.session.wallSuggestions.pending {
+            #expect(context.controller.confirmPendingWall(wall.id, edit: false, editorModel: context.session))
+        }
+        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        #expect(context.session.wallSuggestions.pending.isEmpty, "the removed wall is not suggested again")
+        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
+    }
+
+    @Test("A wall confirmed from a suggestion and then deleted is not suggested again")
+    func deletedAfterConfirm() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+        for pending in context.session.wallSuggestions.pending {
+            context.controller.confirmPendingWall(pending.id, edit: false, editorModel: context.session)
+        }
+
+        #expect(context.controller.deleteStructure(entryId: wall.id, editorModel: context.session))
+        context.session.wallSuggestions.invalidate()
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+
+        #expect(context.session.wallSuggestions.pending.isEmpty, "the deleted wall is a hole in the walls, and still not suggested")
+    }
+
+    @Test("A tap on a pending wall opens its menu instead of adding a needle, and a tap elsewhere closes it")
+    func tapOpensMenu() async throws {
+        let context = makeContext(picture: uShape())
+        let first = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+        let pointsBefore = context.session.editEntries.entries.first?.coordinates.count
+        let tapped = center(wall.coordinates)
+
+        context.session.route(.canvasTap(viewportPoint(tapped, context)))
+
+        #expect(context.session.wallSuggestions.selectedId == wall.id)
+        #expect(context.session.wallSuggestions.selectionAnchor.x.isFinite)
+        #expect(context.session.editEntries.entries.first?.coordinates.count == pointsBefore, "no point was added")
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == first)
+
+        context.session.route(.canvasTap(viewportPoint(CGPoint(x: 150, y: 120), context)))
+        #expect(context.session.wallSuggestions.selectedId == nil)
+    }
+
+    @Test("A double tap on a pending wall is found for the confirmation, one beside it is not")
+    func doubleTapTarget() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+
+        #expect(context.session.pendingWallId(atViewport: viewportPoint(center(wall.coordinates), context)) == wall.id)
+        #expect(context.session.pendingWallId(atViewport: viewportPoint(CGPoint(x: 150, y: 120), context)) == nil)
+
+        context.session.route(.confirmPendingWall(wall.id))
+        #expect(context.session.workingCopy?.entries.contains { $0.id == wall.id } == true)
+    }
+
+    @Test("The pending walls belong to the wall drawing: switching the type hides them from taps")
+    func onlyWhileDrawingWalls() async throws {
+        let context = makeContext(picture: uShape())
+        _ = try drawFirstWall(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let wall = try #require(context.session.wallSuggestions.pending.first)
+        let point = viewportPoint(center(wall.coordinates), context)
+
+        context.controller.changeDrawingType(.door, editorModel: context.session)
+
+        #expect(context.session.pendingWallId(atViewport: point) == nil)
     }
 
     @Test("Without a picture to read, + adds an empty wall like before")
@@ -499,38 +905,235 @@ struct MapWallSuggestionEditorTests {
         let context = makeContext(picture: nil)
         _ = try drawFirstWall(context)
 
-        let second = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        let added = try #require(await context.controller.addNextEntry(editorModel: context.session))
 
-        #expect(context.session.workingCopy?.entries.first { $0.id == second }?.coordinates.isEmpty == true)
+        #expect(context.session.workingCopy?.entries.first { $0.id == added }?.coordinates.isEmpty == true)
+        #expect(context.session.wallSuggestions.pending.isEmpty)
     }
 
-    @Test("Rooms and doors get an empty entry from +, and nothing is searched")
+    @Test("Rooms and doors get an empty entry from +, and nothing is scanned")
     func roomsStayEmpty() async throws {
         let context = makeContext(picture: uShape())
         let room = try #require(await context.controller.addNextEntry(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.first { $0.id == room }?.coordinates.isEmpty == true)
-        #expect(context.session.wallSuggestions.next == nil)
+        #expect(context.session.wallSuggestions.pending.isEmpty)
 
         context.controller.changeDrawingType(.door, editorModel: context.session)
         let door = try #require(await context.controller.addNextEntry(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.first { $0.id == door }?.coordinates.isEmpty == true)
     }
 
-    @Test("A wall already drawn on the suggestion is not suggested twice")
-    func coveredByAdded() async throws {
-        let context = makeContext(picture: uShape())
-        _ = try drawFirstWall(context)
+    /// Draws a wall along the top of `doorsPicture()` and then its first door, like a user would, and leaves the door being edited.
+    private func drawWallAndFirstDoor(_ context: Context, type: MapRoomType = .door, outline: [CGPoint] = drawnDoor) throws -> (wall: UUID, door: UUID) {
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        let wall = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(rectangle(CGRect(x: 20, y: 40, width: 290, height: 8)), editorModel: context.session))
+        context.controller.changeDrawingType(type, editorModel: context.session)
+        let door = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(outline, editorModel: context.session))
+        return (wall, door)
+    }
 
-        var seen: [[CGPoint]] = []
-        for _ in 0..<3 {
-            let id = try #require(await context.controller.addNextEntry(editorModel: context.session))
-            if let outline = context.session.workingCopy?.entries.first(where: { $0.id == id })?.coordinates, !outline.isEmpty {
-                seen.append(outline)
-            }
+    @Test("A door is searched for from the door drawn last, and only the other doors and windows are in the way, not the wall")
+    func doorRequest() throws {
+        let context = makeContext(picture: doorsPicture())
+        let ids = try drawWallAndFirstDoor(context)
+
+        let request = try #require(context.controller.wallSuggestionRequest(editorModel: context.session))
+
+        #expect(request.kind == .door)
+        #expect(request.seed == drawnDoor)
+        #expect(request.covered.isEmpty, "the wall the door lies in does not keep doors away")
+        _ = ids
+
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        let wallRequest = try #require(context.controller.wallSuggestionRequest(editorModel: context.session))
+        #expect(wallRequest.kind == .wall)
+        #expect(wallRequest.covered == [drawnDoor], "a wall does not run over a door")
+    }
+
+    @Test("+ on a door puts up every door like it as pending, of the door type, and adds no entry")
+    func plusScansForDoors() async throws {
+        let context = makeContext(picture: doorsPicture())
+        let ids = try drawWallAndFirstDoor(context)
+        let entries = try #require(context.session.workingCopy).entries.count
+
+        let added = await context.controller.addNextEntry(editorModel: context.session)
+
+        #expect(added == nil)
+        let suggestions = context.session.wallSuggestions
+        #expect(suggestions.pending.count == 2)
+        #expect(suggestions.pending.allSatisfy { $0.roomType == .door })
+        #expect(suggestions.pending(for: .door).count == 2)
+        #expect(suggestions.pending(for: .wall).isEmpty && suggestions.pending(for: .window).isEmpty, "shown only for their own type")
+        #expect(context.session.workingCopy?.entries.count == entries)
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == ids.door)
+    }
+
+    @Test("A confirmed door is a door of the map, and a tap on a door of another type opens nothing")
+    func confirmDoor() async throws {
+        let context = makeContext(picture: doorsPicture())
+        _ = try drawWallAndFirstDoor(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let door = try #require(context.session.wallSuggestions.pending.first)
+        let point = viewportPoint(center(door.coordinates), context)
+
+        context.session.route(.canvasTap(point))
+        #expect(context.session.wallSuggestions.selectedId == door.id)
+        context.session.route(.confirmPendingWall(door.id))
+
+        let stored = try #require(context.session.workingCopy?.entries.first { $0.id == door.id })
+        #expect(stored.roomType == .door)
+        #expect(stored.coordinates == door.coordinates)
+
+        context.controller.changeDrawingType(.window, editorModel: context.session)
+        #expect(context.session.pendingWallId(atViewport: point) == nil)
+    }
+
+    @Test("A window is searched for from the window drawn last, and finds windows")
+    func plusScansForWindows() async throws {
+        let context = makeContext(picture: doorsPicture())
+        _ = try drawWallAndFirstDoor(context, type: .window, outline: rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)))
+
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+
+        let suggestions = context.session.wallSuggestions
+        #expect(suggestions.pending.count == 1)
+        #expect(suggestions.pending.first?.roomType == .window)
+    }
+
+    @Test("Pending doors do not stop + from scanning for walls, which replaces them")
+    func pendingOfOtherTypeIsReplaced() async throws {
+        let context = makeContext(picture: doorsPicture())
+        _ = try drawWallAndFirstDoor(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        #expect(context.session.wallSuggestions.pendingType == .door)
+        let entries = try #require(context.session.workingCopy).entries.count
+
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        let added = await context.controller.addNextEntry(editorModel: context.session)
+
+        // Nothing is left of the wall to find, so `+` adds an empty wall; the pending doors are not what it waits for.
+        #expect(added != nil)
+        #expect(context.session.workingCopy?.entries.count == entries + 1)
+    }
+
+    @Test("A door that was removed is not suggested again, and a wall at the same place is not affected")
+    func removedDoorStaysAway() async throws {
+        let context = makeContext(picture: doorsPicture())
+        _ = try drawWallAndFirstDoor(context)
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+        let removed = try #require(context.session.wallSuggestions.pending.first)
+
+        context.session.route(.removePendingWall(removed.id))
+        context.session.wallSuggestions.invalidate()
+        _ = await context.controller.addNextEntry(editorModel: context.session)
+
+        #expect(context.session.wallSuggestions.pending.count == 1)
+        #expect(context.session.wallSuggestions.pending.first?.coordinates != removed.coordinates)
+    }
+
+    /// Draws the walls of `buildingWalls()` as entries, the way a user would, and leaves the editor drawing walls.
+    private func drawBuilding(_ context: Context) throws {
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        for wall in buildingWalls() {
+            _ = try #require(context.controller.addEntry(editorModel: context.session))
+            #expect(context.controller.applyPencilRoom(wall, editorModel: context.session))
         }
+    }
 
-        #expect(seen.count == 3)
-        #expect(Set(seen.map { center($0).x.rounded() * 1000 + center($0).y.rounded() }).count == 3, "three different walls")
+    @Test("Switching to rooms suggests the rooms the walls enclose, as pending rooms that are no hidden structures")
+    func roomsOnSwitch() async throws {
+        let context = makeContext(picture: WallPicture())
+        try drawBuilding(context)
+        #expect(context.controller.roomSuggestionRequest(editorModel: context.session) == nil, "only while drawing rooms")
+
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        let request = try #require(context.controller.roomSuggestionRequest(editorModel: context.session))
+        #expect(request.structures.count == 5 && request.rooms.isEmpty)
+        let shown = await context.controller.suggestRooms(editorModel: context.session)
+
+        #expect(shown)
+        let suggestions = context.session.wallSuggestions
+        #expect(suggestions.pending(for: .room).count == 2)
+        #expect(suggestions.pending(for: .wall).isEmpty, "shown only for the rooms")
+        #expect(suggestions.pending.allSatisfy { $0.roomType == .room && $0.displayState != DisplayStateMask.groupHidden.rawValue })
+        #expect(!suggestions.isAdding)
+    }
+
+    @Test("A tap inside a pending room opens its menu, a double tap target is found there, and none outside")
+    func tapOnRoom() async throws {
+        let context = makeContext(picture: WallPicture())
+        try drawBuilding(context)
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        await context.controller.suggestRooms(editorModel: context.session)
+        let inside = viewportPoint(CGPoint(x: 80, y: 100), context)
+
+        #expect(context.session.pendingWallId(atViewport: inside) != nil)
+        #expect(context.session.pendingWallId(atViewport: viewportPoint(CGPoint(x: 300, y: 220), context)) == nil, "outside the building")
+
+        context.session.route(.canvasTap(inside))
+        let selected = try #require(context.session.wallSuggestions.selectedId)
+        #expect(context.session.wallSuggestions.pending.first { $0.id == selected }.map { MapWallRaster.centroid(of: $0.coordinates).x < 144 } == true)
+    }
+
+    @Test("A confirmed pending room is a room of the map, one undo step, and the next scan leaves it out")
+    func confirmRoom() async throws {
+        let context = makeContext(picture: WallPicture())
+        try drawBuilding(context)
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        await context.controller.suggestRooms(editorModel: context.session)
+        let room = try #require(context.session.wallSuggestions.pending.first)
+
+        context.session.route(.confirmPendingWall(room.id))
+
+        let stored = try #require(context.session.workingCopy?.entries.first { $0.id == room.id })
+        #expect(stored.roomType == .room && stored.coordinates == room.coordinates)
+        #expect(context.session.entries.entries.contains { $0.id == room.id }, "drawn as a room")
+        #expect(context.session.wallSuggestions.pending.count == 1)
+        await context.controller.suggestRooms(editorModel: context.session)
+        #expect(context.session.wallSuggestions.pending.count == 1, "the room that was confirmed is not suggested again")
+        #expect(context.controller.undo(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.contains { $0.id == room.id } == false)
+    }
+
+    @Test("Edit on a pending room makes it the room being edited, and Remove keeps it from coming back")
+    func editAndRemoveRoom() async throws {
+        let context = makeContext(picture: WallPicture())
+        try drawBuilding(context)
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        await context.controller.suggestRooms(editorModel: context.session)
+        let pending = context.session.wallSuggestions.pending
+        let kept = try #require(pending.first), removed = try #require(pending.last)
+
+        context.session.route(.editPendingWall(kept.id))
+        #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == kept.id)
+        #expect(context.session.editEntries.entries.first?.coordinates == kept.coordinates)
+
+        context.session.route(.removePendingWall(removed.id))
+        #expect(context.session.wallSuggestions.pending.isEmpty)
+        await context.controller.suggestRooms(editorModel: context.session)
+        #expect(context.session.wallSuggestions.pending.isEmpty, "one is a room now, the other was removed")
+    }
+
+    @Test("+ on rooms puts the rooms up when none wait, and adds an empty room when they do or there are none")
+    func plusOnRooms() async throws {
+        let context = makeContext(picture: WallPicture())
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+        let empty = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.first { $0.id == empty }?.coordinates.isEmpty == true, "no walls, no rooms")
+        context.controller.endEditingEntry(editorModel: context.session)
+        try drawBuilding(context)
+        context.controller.changeDrawingType(.room, editorModel: context.session)
+
+        let first = await context.controller.addNextEntry(editorModel: context.session)
+        #expect(first == nil)
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 2)
+
+        let second = try #require(await context.controller.addNextEntry(editorModel: context.session))
+        #expect(context.session.workingCopy?.entries.first { $0.id == second }?.roomType == .room)
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "the pending rooms wait on")
     }
 }
 #endif

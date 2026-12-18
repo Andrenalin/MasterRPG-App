@@ -207,6 +207,11 @@ struct EditToolBarViewModifier: ViewModifier {
                 guard !Task.isCancelled else { return }
                 mapEditController.searchWallSuggestions(editorModel: editorModel)
             }
+            // After walls, doors and windows are drawn, switching to rooms suggests the rooms they enclose.
+            .onChange(of: editorModel.drawingType) { _, type in
+                guard type == .room else { return }
+                Task { await mapEditController.suggestRooms(editorModel: editorModel) }
+            }
             .onDisappear() {
                 guard !exitReady else { return }
                 mapEditController.commitChanges(editorModel: editorModel)
@@ -418,14 +423,15 @@ private extension EditToolBarViewModifier {
     func resetSelectedIndex(shouldIncrease: Bool) {
         guard let mapModel = editorModel.workingCopy else { return }
         if shouldIncrease && !canIncrease {
-            guard editorModel.drawingType == .wall else {
+            guard MapEditController.suggestsOutlines(for: editorModel.drawingType) || editorModel.drawingType == .room else {
                 guard let entryId = mapEditController.addEntry(editorModel: editorModel) else { return }
                 withAnimation(reduceMotion ? nil : .default) {
                     editController.editorModel.sheetEditorModel.entryId = entryId
                 }
                 return
             }
-            // A wall may take its outline from a wall found in the picture, which the search may still be reading.
+            // A wall, door or window may be found in the picture, which the search may still be reading, and rooms between
+            // the walls are looked for.
             Task {
                 guard let entryId = await mapEditController.addNextEntry(editorModel: editorModel) else { return }
                 withAnimation(reduceMotion ? nil : .default) {

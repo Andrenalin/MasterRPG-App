@@ -361,7 +361,20 @@ final class MapEditorSession {
         if updated != structures { structures = updated }
     }
 
+    /// The pending wall, door or window (found by `+`, dashed blue) at a point of the viewport, `nil` when there is none, or
+    /// when the editor does not show them: only while it draws their type in edit mode.
+    func pendingWallId(atViewport location: CGPoint) -> UUID? {
+        guard mapMode == .edit, displayMode != .player, !configuration.isTileEditor,
+              !wallSuggestions.pending(for: drawingType).isEmpty else { return nil }
+        let scale = max(viewport.transform.scale, 0.0001)
+        return wallSuggestions.pendingWallId(
+            at: contentPoint(fromViewport: location),
+            tolerance: MapEditController.structureTapSlop / scale
+        )
+    }
+
     func clearSelections() {
+        wallSuggestions.clearSelection()
         selection.clear()
         pins.isExpandedId = nil
         // Content changes land here too: the local popover closes, nothing is unshared.

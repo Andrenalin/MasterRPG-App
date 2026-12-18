@@ -67,6 +67,13 @@ struct MapViewportOverlayLayer: View {
                 containerSize: viewportRectangle.size
             )
 
+            MapPendingWallMenuLayer(
+                session: session,
+                transform: transform,
+                viewportRectangle: actionViewportRectangle,
+                containerSize: viewportRectangle.size
+            )
+
             MapNeedleLoupeLayer(
                 interaction: session.rooms.needleDrag,
                 image: image,
@@ -270,6 +277,59 @@ private struct MapNeedleActionMenuRow: View {
             session.editEntries.insertNeedle(after: point, entryId: entryId)
         }
         session.route(.needleCoordinatesChanged(entryId))
+    }
+}
+
+/// The menu of a wall, door or window that `+` found: keep it and edit it, or remove it. It points at where the wall was tapped and follows
+/// it while the map pans or zooms.
+private struct MapPendingWallMenuLayer: View {
+    let session: MapEditorSession
+    let transform: ViewportTransform
+    let viewportRectangle: CGRect
+    let containerSize: CGSize
+
+    var body: some View {
+        let suggestions = session.wallSuggestions
+        if session.mapMode == .edit,
+           let wallId = suggestions.selectedId,
+           suggestions.pending(for: session.drawingType).contains(where: { $0.id == wallId }),
+           let source = MapPhotoPopoverSource.rectangle(
+               for: suggestions.selectionAnchor,
+               transform: transform,
+               geometry: session.viewport.geometry
+           ) {
+            MapPopover(
+                source: source,
+                viewportRectangle: viewportRectangle,
+                preferredSides: [.top, .bottom],
+                onDismiss: { session.clearSelections() }
+            ) {
+                HStack(spacing: MapPopoverLayout.contentInset) {
+                    MapPopoverButton(
+                        title: Text("Edit Suggestion", bundle: .module),
+                        systemImage: "pencil",
+                        tint: .teal
+                    ) {
+                        session.route(.editPendingWall(wallId))
+                    }
+                    MapPopoverButton(
+                        title: Text("Remove Suggestion", bundle: .module),
+                        systemImage: "trash",
+                        tint: .red
+                    ) {
+                        session.route(.removePendingWall(wallId))
+                    }
+                }
+                .padding(MapPopoverLayout.contentInset)
+            }
+            .frame(
+                width: containerSize.width,
+                height: containerSize.height,
+                alignment: .topLeading
+            )
+            .transition(.opacity)
+            .zIndex(10)
+        }
     }
 }
 

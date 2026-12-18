@@ -11,6 +11,12 @@ enum MapEditorEvent {
     /// The game master switches the scanned building on or off for the 3D table.
     case toggleSceneOnTable
     case canvasTap(CGPoint)
+    /// The user confirmed a wall found by `+` (a double tap on it): it becomes a wall of the map.
+    case confirmPendingWall(UUID)
+    /// The user keeps a wall found by `+` and edits it: it becomes a wall of the map, being edited.
+    case editPendingWall(UUID)
+    /// The user removed a wall found by `+`.
+    case removePendingWall(UUID)
     /// A finished Apple Pencil outline, as a room polygon in map (content) coordinates.
     case pencilRoom([CGPoint])
     case needleCoordinatesChanged(UUID)
@@ -73,6 +79,15 @@ final class MapEditorActionRouter {
             toggleSceneOnTable()
         case let .canvasTap(location):
             handleCanvasTap(at: location)
+        case let .confirmPendingWall(id):
+            session.clearSelections()
+            mapEditController.confirmPendingWall(id, edit: false, editorModel: session)
+        case let .editPendingWall(id):
+            session.clearSelections()
+            mapEditController.confirmPendingWall(id, edit: true, editorModel: session)
+        case let .removePendingWall(id):
+            session.clearSelections()
+            mapEditController.removePendingWall(id, editorModel: session)
         case let .pencilRoom(polygon):
             guard session.canEditRoomOutline, !session.configuration.isTileEditor else { return }
             session.clearSelections()
@@ -126,6 +141,11 @@ final class MapEditorActionRouter {
         } else if session.mapMode == .edit {
             // The player display mode previews the players' view: no new outline points.
             guard session.canEditRoomOutline else { return }
+            // A wall that `+` found has the first tap, also while an entry is being edited: its menu opens.
+            if let pendingId = session.pendingWallId(atViewport: location) {
+                session.wallSuggestions.select(pendingId, at: session.contentPoint(fromViewport: location))
+                return
+            }
             // With no entry being edited, a tap on a wall, door or window picks it to be edited instead of drawing a point.
             // With one, the tap places its next point, whatever the type.
             if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
