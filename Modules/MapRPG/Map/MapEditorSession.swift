@@ -32,6 +32,8 @@ final class MapEditorSession {
     private(set) var structures: [MapEntryModel] = []
     /// The walls like the one just drawn that `+` adds next; see `MapEditController+Walls.swift`.
     let wallSuggestions = MapWallSuggestionModel()
+    /// The guide that leads a user through detecting the rooms of a photo map; see `MapEditController+Onboarding.swift`.
+    let roomOnboarding = MapRoomOnboardingModel()
     /// What the editor edits: `.room` (the default), `.wall`, `.door` or `.window`. The header counts the entries of this
     /// type and Previous and Next walk through them; the one being edited gets needles like a room. Set with
     /// `setDrawingType(_:)`.

@@ -647,6 +647,22 @@
         }
       }
     },
+    "Add a door with + and outline one door in a wall opening. A door sits between two walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mit + eine Tür hinzu und umrande eine Tür in einer Maueröffnung. Eine Tür sitzt zwischen zwei Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มประตูด้วย + แล้ววาดเส้นรอบประตูหนึ่งบานในช่องของกำแพง ประตูอยู่ระหว่างกำแพงสองด้าน"
+          }
+        }
+      }
+    },
     "Add a photo description and tags to improve the map information" : {
       "comment" : "Shown in the map analysis when the map photo has no description and no tags.",
       "localizations" : {
@@ -660,6 +676,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เพิ่มคำอธิบายและแท็กให้รูปภาพเพื่อปรับปรุงข้อมูลแผนที่"
+          }
+        }
+      }
+    },
+    "Add a wall with + and outline one wall of the map picture. The scanner learns what a wall looks like from it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mit + eine Wand hinzu und umrande eine Wand des Kartenbilds. Der Scanner lernt daran, wie eine Wand aussieht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มกำแพงด้วย + แล้ววาดเส้นรอบกำแพงหนึ่งด้านของภาพแผนที่ ตัวสแกนจะเรียนรู้ลักษณะของกำแพงจากมัน"
+          }
+        }
+      }
+    },
+    "Add a window with + and outline one window in a wall. A window sits between two walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mit + ein Fenster hinzu und umrande ein Fenster in einer Wand. Ein Fenster sitzt zwischen zwei Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มหน้าต่างด้วย + แล้ววาดเส้นรอบหน้าต่างหนึ่งบานในกำแพง หน้าต่างอยู่ระหว่างกำแพงสองด้าน"
           }
         }
       }
@@ -896,6 +944,22 @@
         }
       }
     },
+    "All Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เสร็จสิ้น"
+          }
+        }
+      }
+    },
     "All rooms are visible, hidden ones are highlighted." : {
       "localizations" : {
         "de" : {
@@ -1126,6 +1190,22 @@
         }
       }
     },
+    "Check the Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wände prüfen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจสอบกำแพง"
+          }
+        }
+      }
+    },
     "Choose a PDF" : {
       "localizations" : {
         "de" : {
@@ -1311,6 +1391,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เนื้อหา"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดำเนินการต่อ"
           }
         }
       }
@@ -1601,6 +1697,22 @@
         }
       }
     },
+    "Detect Rooms Automatically?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume automatisch erkennen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจหาห้องอัตโนมัติไหม?"
+          }
+        }
+      }
+    },
     "Disabled" : {
       "localizations" : {
         "de" : {
@@ -1629,6 +1741,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โหมดการแสดงผล"
+          }
+        }
+      }
+    },
+    "Does the Map Have Windows?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat die Karte Fenster?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่มีหน้าต่างไหม?"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เสร็จสิ้น"
           }
         }
       }
@@ -1677,6 +1821,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "วาดกำแพงก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
+          }
+        }
+      }
+    },
+    "Draw One Door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Tür zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดประตูหนึ่งบาน"
+          }
+        }
+      }
+    },
+    "Draw One Wall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Wand zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดกำแพงหนึ่งด้าน"
+          }
+        }
+      }
+    },
+    "Draw One Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Fenster zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดหน้าต่างหนึ่งบาน"
           }
         }
       }
@@ -2317,6 +2509,38 @@
         }
       }
     },
+    "I can guide you through finding the walls, doors and rooms of this map picture. It takes a few minutes, and you can stop at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich führe dich durch das Finden der Wände, Türen und Räume dieses Kartenbilds. Das dauert ein paar Minuten, und du kannst jederzeit aufhören."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ฉันสามารถแนะนำคุณในการหากำแพง ประตู และห้องของภาพแผนที่นี้ ใช้เวลาไม่กี่นาที และคุณหยุดได้ทุกเมื่อ"
+          }
+        }
+      }
+    },
+    "If it does, we find them next. If not, the rooms are the last step." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ja, suchen wir sie als Nächstes. Wenn nicht, sind die Räume der letzte Schritt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถ้ามี เราจะหาหน้าต่างต่อไป ถ้าไม่มี ห้องคือขั้นตอนสุดท้าย"
+          }
+        }
+      }
+    },
     "Keep Positions" : {
       "localizations" : {
         "de" : {
@@ -2858,6 +3082,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีห้อง"
+          }
+        }
+      }
+    },
+    "No Thanks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nein, danke"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่ ขอบคุณ"
+          }
+        }
+      }
+    },
+    "No walls were found. Draw another wall of the map and scan again, or continue." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine Wände gefunden. Zeichne eine weitere Wand der Karte und scanne erneut, oder mach weiter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบกำแพง วาดกำแพงอีกด้านของแผนที่แล้วสแกนอีกครั้ง หรือไปต่อ"
+          }
+        }
+      }
+    },
+    "No Windows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Fenster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีหน้าต่าง"
           }
         }
       }
@@ -3638,6 +3910,70 @@
         }
       }
     },
+    "Scan for Doors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Türen scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหาประตู"
+          }
+        }
+      }
+    },
+    "Scan for Rooms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Räumen scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหาห้อง"
+          }
+        }
+      }
+    },
+    "Scan for Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Wänden scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหากำแพง"
+          }
+        }
+      }
+    },
+    "Scan for Windows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Fenstern scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหาหน้าต่าง"
+          }
+        }
+      }
+    },
     "Scan Map" : {
       "localizations" : {
         "de" : {
@@ -3742,6 +4078,70 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค้นหาแผนที่"
+          }
+        }
+      }
+    },
+    "Set the draw type to Doors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle den Zeichentyp auf Türen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งประเภทการวาดเป็นประตู"
+          }
+        }
+      }
+    },
+    "Set the draw type to Rooms." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle den Zeichentyp auf Räume."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งประเภทการวาดเป็นห้อง"
+          }
+        }
+      }
+    },
+    "Set the draw type to Walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle den Zeichentyp auf Wände."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งประเภทการวาดเป็นกำแพง"
+          }
+        }
+      }
+    },
+    "Set the draw type to Windows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle den Zeichentyp auf Fenster."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งประเภทการวาดเป็นหน้าต่าง"
           }
         }
       }
@@ -3922,6 +4322,86 @@
         }
       }
     },
+    "Stop Guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anleitung beenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หยุดคำแนะนำ"
+          }
+        }
+      }
+    },
+    "Switch to Doors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Türen wechseln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สลับไปที่ประตู"
+          }
+        }
+      }
+    },
+    "Switch to Rooms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Räumen wechseln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สลับไปที่ห้อง"
+          }
+        }
+      }
+    },
+    "Switch to Walls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Wänden wechseln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สลับไปที่กำแพง"
+          }
+        }
+      }
+    },
+    "Switch to Windows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Fenstern wechseln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สลับไปที่หน้าต่าง"
+          }
+        }
+      }
+    },
     "tag" : {
       "localizations" : {
         "de" : {
@@ -3934,6 +4414,70 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แท็ก"
+          }
+        }
+      }
+    },
+    "Tap the Scan button. It finds doors like yours between the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf den Scan-Button. Er findet Türen wie deine zwischen den Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แตะปุ่มสแกน มันจะหาประตูที่เหมือนของคุณระหว่างกำแพง"
+          }
+        }
+      }
+    },
+    "Tap the Scan button. It finds the rooms that your walls, doors and windows enclose." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf den Scan-Button. Er findet die Räume, die deine Wände, Türen und Fenster umschließen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แตะปุ่มสแกน มันจะหาห้องที่ล้อมรอบด้วยกำแพง ประตู และหน้าต่างของคุณ"
+          }
+        }
+      }
+    },
+    "Tap the Scan button. It finds windows like yours between the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf den Scan-Button. Er findet Fenster wie deine zwischen den Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แตะปุ่มสแกน มันจะหาหน้าต่างที่เหมือนของคุณระหว่างกำแพง"
+          }
+        }
+      }
+    },
+    "Tap the Scan button. It looks for all walls like yours in the map picture." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf den Scan-Button. Er sucht im Kartenbild alle Wände wie deine."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แตะปุ่มสแกน มันจะหากำแพงทั้งหมดที่เหมือนของคุณในภาพแผนที่"
           }
         }
       }
@@ -3976,6 +4520,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แผนที่ชัดเจน วาดเฉพาะเส้นขอบห้องเท่านั้น"
+          }
+        }
+      }
+    },
+    "The map needs at least two walls for that." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte braucht dafür mindestens zwei Wände."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่ต้องมีกำแพงอย่างน้อยสองด้านสำหรับสิ่งนี้"
           }
         }
       }
@@ -4072,6 +4632,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das gescannte Gebäude wurde als Karte gespeichert. Seine Räume werden den Spielern erst gezeigt, wenn du sie aufdeckst. Zur Karte gehen?"
+          }
+        }
+      }
+    },
+    "They were added to the map. Look them over and delete the ones that are wrong." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wurden zur Karte hinzugefügt. Sieh sie durch und lösche die falschen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถูกเพิ่มลงในแผนที่แล้ว ตรวจดูและลบอันที่ผิด"
           }
         }
       }
@@ -4611,6 +5187,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "X %1$@, Y %2$@"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใช่"
+          }
+        }
+      }
+    },
+    "Yes, It Has Windows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, mit Fenstern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใช่ มีหน้าต่าง"
           }
         }
       }

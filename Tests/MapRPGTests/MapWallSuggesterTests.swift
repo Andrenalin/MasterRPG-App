@@ -1661,4 +1661,293 @@ struct MapWallSuggestionEditorTests {
         #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "the pending rooms wait on")
     }
 }
+
+private func isolatedDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "MapRoomOnboardingTests-\(UUID().uuidString)") ?? .standard
+}
+
+@MainActor
+@Suite("The guide that leads through detecting the rooms: its steps")
+struct MapRoomOnboardingModelTests {
+    private func model(_ defaults: UserDefaults = isolatedDefaults()) -> MapRoomOnboardingModel {
+        let model = MapRoomOnboardingModel()
+        model.defaults = defaults
+        return model
+    }
+
+    private func progress(
+        _ type: MapRoomType,
+        walls: Int = 0,
+        doors: Int = 0,
+        windows: Int = 0,
+        scan: (type: MapRoomType, found: Int)? = nil
+    ) -> MapRoomOnboardingProgress {
+        MapRoomOnboardingProgress(
+            drawingType: type,
+            wallCount: walls,
+            doorCount: doors,
+            windowCount: windows,
+            finishedScanType: scan?.type,
+            finishedScanFound: scan?.found ?? 0
+        )
+    }
+
+    @Test("It is offered once: an answer, or stopping, is remembered, also by a later start of the app")
+    func offeredOnce() {
+        let defaults = isolatedDefaults()
+        let first = model(defaults)
+        #expect(first.offer())
+        #expect(first.step == .offer)
+        #expect(!first.offer(), "already up")
+
+        first.end()
+
+        #expect(first.step == nil)
+        #expect(first.isDone)
+        #expect(!model(defaults).offer(), "not on another map, nor after a restart")
+    }
+
+    @Test("A guide that was accepted is remembered as offered, and stopping it ends it at any step")
+    func stopAnywhere() {
+        let defaults = isolatedDefaults()
+        let guide = model(defaults)
+        guide.offer()
+        guide.accept(progress(.room))
+        #expect(guide.step == .switchTo(.wall))
+        #expect(model(defaults).isDone, "closing the editor now does not bring the offer back")
+
+        guide.end()
+
+        #expect(guide.step == nil)
+    }
+
+    @Test("Every step waits for the editor: switch to walls, draw one, scan, then the review waits for Continue")
+    func wallSteps() {
+        let guide = model()
+        guide.offer()
+        guide.accept(progress(.room))
+        #expect(guide.step == .switchTo(.wall))
+
+        guide.update(progress(.wall))
+        #expect(guide.step == .draw(.wall))
+        guide.update(progress(.wall, walls: 1))
+        #expect(guide.step == .scan(.wall))
+        guide.update(progress(.wall, walls: 1, scan: (.wall, 165)))
+        #expect(guide.step == .reviewWalls(found: 165))
+        guide.update(progress(.wall, walls: 166))
+        #expect(guide.step == .reviewWalls(found: 165), "only the user's Continue goes on")
+
+        guide.continueAfterReview()
+        #expect(guide.step == .switchTo(.door))
+    }
+
+    @Test("A door needs a door and two walls, then a scan, and then the user is asked about windows")
+    func doorSteps() {
+        let guide = model()
+        guide.offer()
+        guide.accept(progress(.wall, walls: 5))
+        #expect(guide.step == .switchTo(.door), "the walls are there")
+
+        guide.update(progress(.door, walls: 5))
+        #expect(guide.step == .draw(.door))
+        guide.update(progress(.door, walls: 1, doors: 1))
+        #expect(guide.step == .draw(.door), "one wall is too few for a door")
+        guide.update(progress(.door, walls: 5, doors: 1))
+        #expect(guide.step == .scan(.door))
+        guide.update(progress(.door, walls: 5, doors: 15, scan: (.door, 14)))
+        #expect(guide.step == .askWindows)
+    }
+
+    @Test("No windows: the rooms are the last step, and the guide finishes with the room scan")
+    func noWindows() {
+        let guide = model()
+        guide.offer()
+        guide.accept(progress(.door, walls: 5, doors: 14))
+        #expect(guide.step == .askWindows, "the walls and doors are there")
+
+        guide.answerWindows(false)
+        #expect(guide.step == .switchTo(.room))
+        guide.update(progress(.room, walls: 5, doors: 14))
+        #expect(guide.step == .scan(.room))
+        guide.update(progress(.room, walls: 5, doors: 14, scan: (.room, 13)))
+        #expect(guide.step == .finished(found: 13))
+
+        guide.end()
+        #expect(guide.step == nil)
+    }
+
+    @Test("Windows: one window and a scan come before the rooms")
+    func windowSteps() {
+        let guide = model()
+        guide.offer()
+        guide.accept(progress(.door, walls: 5, doors: 14))
+
+        guide.answerWindows(true)
+        #expect(guide.step == .switchTo(.window))
+        guide.update(progress(.window, walls: 5, doors: 14))
+        #expect(guide.step == .draw(.window))
+        guide.update(progress(.window, walls: 5, doors: 14, windows: 1))
+        #expect(guide.step == .scan(.window))
+        guide.update(progress(.window, walls: 5, doors: 14, windows: 3, scan: (.window, 2)))
+        #expect(guide.step == .switchTo(.room))
+    }
+
+    @Test("A step the user left goes back to asking for its type, and a scan of another type does not count")
+    func leavingAStep() {
+        let guide = model()
+        guide.offer()
+        guide.accept(progress(.wall))
+        guide.update(progress(.wall))
+        #expect(guide.step == .draw(.wall))
+
+        guide.update(progress(.door))
+        #expect(guide.step == .switchTo(.wall))
+
+        guide.update(progress(.wall, walls: 1))
+        #expect(guide.step == .scan(.wall))
+        guide.update(progress(.wall, walls: 1, scan: (.door, 4)))
+        #expect(guide.step == .scan(.wall), "a door scan is not the wall scan")
+    }
+
+    @Test("A map that has walls and a door starts at the question about windows, one with fewer walls at the walls")
+    func startsWhereTheMapIs() {
+        #expect(MapRoomOnboardingModel.firstStep(for: progress(.room)) == .switchTo(.wall))
+        #expect(MapRoomOnboardingModel.firstStep(for: progress(.room, walls: 3)) == .switchTo(.wall))
+        #expect(MapRoomOnboardingModel.firstStep(for: progress(.room, walls: 4)) == .switchTo(.door))
+        #expect(MapRoomOnboardingModel.firstStep(for: progress(.room, walls: 4, doors: 1)) == .askWindows)
+    }
+
+    @Test("Buttons only work at their step")
+    func answersAtTheirStep() {
+        let guide = model()
+        guide.answerWindows(true)
+        guide.continueAfterReview()
+        guide.accept(progress(.room))
+        #expect(guide.step == nil, "nothing was offered")
+
+        guide.offer()
+        guide.answerWindows(true)
+        guide.continueAfterReview()
+        #expect(guide.step == .offer)
+    }
+}
+
+@MainActor
+@Suite("The guide that leads through detecting the rooms: in the editor", .serialized)
+struct MapRoomOnboardingEditorTests {
+    private struct Context {
+        let controller: MapEditController
+        let session: MapEditorSession
+    }
+
+    private func makeContext(picture: WallPicture?, mode: MapMode = .edit, isTileEditor: Bool = false) -> Context {
+        let width = picture?.width ?? 320, height = picture?.height ?? 240
+        let map = MapModel(
+            id: UUID(),
+            name: "Onboarding Map",
+            entries: [],
+            displayConfig: DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())),
+            width: Double(width),
+            height: Double(height),
+            mapPins: []
+        )
+        let root = MapRootModel.previewFixture(models: [map])
+        root.editController.setCurrentItem(model: map)
+        let controller = MapEditController(editController: root.editController)
+        let session = MapEditorSession(
+            map: map,
+            image: picture.map { akImage($0.cgImage) } ?? AKImage(),
+            photoDegrees: 0,
+            containerSize: CGSize(width: 400, height: 400),
+            configuration: MapEditorConfiguration(mode: mode, displayMode: .master, isTileEditor: isTileEditor)
+        )
+        controller.prepareWorkingCopy(from: map, editorModel: session)
+        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
+        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
+        session.installActionRouter(MapEditorActionRouter(
+            session: session,
+            editController: root.editController,
+            mapEditController: controller,
+            map: map,
+            root: root
+        ))
+        session.roomOnboarding.defaults = isolatedDefaults()
+        session.wallSuggestions.pacesReveal = false
+        return Context(controller: controller, session: session)
+    }
+
+    @Test("It is offered on a photo map without rooms, once")
+    func offeredOnAPhotoMap() {
+        let context = makeContext(picture: uShape())
+
+        context.controller.offerRoomOnboarding(editorModel: context.session)
+
+        #expect(context.session.roomOnboarding.step == .offer)
+        context.session.roomOnboarding.end()
+        context.controller.offerRoomOnboarding(editorModel: context.session)
+        #expect(context.session.roomOnboarding.step == nil, "not again")
+    }
+
+    @Test("It is not offered without a picture, on a tile map, when only watching, or when the map has a room")
+    func notOffered() throws {
+        let noPicture = makeContext(picture: nil)
+        noPicture.controller.offerRoomOnboarding(editorModel: noPicture.session)
+        #expect(noPicture.session.roomOnboarding.step == nil, "no picture to scan")
+
+        let tiles = makeContext(picture: uShape(), isTileEditor: true)
+        tiles.controller.offerRoomOnboarding(editorModel: tiles.session)
+        #expect(tiles.session.roomOnboarding.step == nil, "a tile map")
+
+        let game = makeContext(picture: uShape(), mode: .gameMaster)
+        game.controller.offerRoomOnboarding(editorModel: game.session)
+        #expect(game.session.roomOnboarding.step == nil, "not the editor")
+
+        let withRoom = makeContext(picture: uShape())
+        _ = try #require(withRoom.controller.addEntry(coordinates: rectangle(CGRect(x: 20, y: 20, width: 100, height: 80)), editorModel: withRoom.session))
+        withRoom.controller.offerRoomOnboarding(editorModel: withRoom.session)
+        #expect(withRoom.session.roomOnboarding.step == nil, "the map has a room")
+    }
+
+    @Test("A map that has walls and doors but no room is offered the guide")
+    func wallsButNoRoom() throws {
+        let context = makeContext(picture: uShape())
+        context.controller.changeDrawingType(.wall, editorModel: context.session)
+        _ = try #require(context.controller.addEntry(coordinates: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), editorModel: context.session))
+
+        context.controller.offerRoomOnboarding(editorModel: context.session)
+
+        #expect(context.session.roomOnboarding.step == .offer)
+    }
+
+    @Test("The guide follows the editor from Yes to the review of the walls the scan found")
+    func followsTheEditor() async throws {
+        let context = makeContext(picture: uShape())
+        let session = context.session
+        context.controller.offerRoomOnboarding(editorModel: session)
+        context.controller.acceptRoomOnboarding(editorModel: session)
+        #expect(session.roomOnboarding.step == .switchTo(.wall))
+
+        context.controller.changeDrawingType(.wall, editorModel: session)
+        context.controller.updateRoomOnboarding(editorModel: session)
+        #expect(session.roomOnboarding.step == .draw(.wall))
+
+        _ = try #require(context.controller.addEntry(editorModel: session))
+        #expect(context.controller.applyPencilRoom(rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), editorModel: session))
+        context.controller.updateRoomOnboarding(editorModel: session)
+        #expect(session.roomOnboarding.step == .scan(.wall))
+        #expect(session.roomOnboarding.progress.wallCount == 1)
+
+        #expect(await context.controller.scanForSuggestions(editorModel: session))
+        context.controller.updateRoomOnboarding(editorModel: session)
+        #expect(session.roomOnboarding.step == .reviewWalls(found: 3))
+        #expect(session.roomOnboarding.progress.wallCount == 4, "the walls the scan found are part of the map")
+    }
+
+    @Test("The guide reads nothing from the editor while it is not running")
+    func idleReadsNothing() {
+        let context = makeContext(picture: uShape())
+
+        #expect(context.controller.roomOnboardingProgress(editorModel: context.session) == MapRoomOnboardingProgress())
+    }
+}
 #endif

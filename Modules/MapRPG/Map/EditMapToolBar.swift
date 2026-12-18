@@ -166,6 +166,24 @@ struct EditToolBarViewModifier: ViewModifier {
                 }
             }
             .animation(reduceMotion ? nil : .default, value: editorModel.wallSuggestions.scan)
+            // The guide for detecting the rooms of a photo map. The scan dialog has the place while a scan runs.
+            .overlay(alignment: .bottom) {
+                if editorModel.roomOnboarding.isActive, editorModel.wallSuggestions.scan == nil {
+                    MapRoomOnboardingOverlayView(editorModel: editorModel, mapEditController: mapEditController)
+                        .padding(.bottom, bottomPadding)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .default, value: editorModel.roomOnboarding.step)
+            // Offered once, on the first photo map without rooms.
+            .task(id: editorModel.workingCopy?.id) {
+                guard editorModel.workingCopy != nil else { return }
+                mapEditController.offerRoomOnboarding(editorModel: editorModel)
+            }
+            // Goes on when the step is done.
+            .onChange(of: mapEditController.roomOnboardingProgress(editorModel: editorModel)) {
+                mapEditController.updateRoomOnboarding(editorModel: editorModel)
+            }
 #if !os(macOS)
             .fullScreenCover(isPresented: $showPinSelection) {
                 ManagedPresentationView {
