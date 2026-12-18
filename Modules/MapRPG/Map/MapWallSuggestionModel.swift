@@ -15,9 +15,9 @@ struct MapWallSuggestionRequest: Equatable, Sendable {
     /// The outlines that are not suggested again: for a wall every other wall, door and window, for a door or window the
     /// other doors and windows (a door lies in a wall).
     var covered: [[CGPoint]]
-    /// The walls of the map. A door closes a wall: it has one at each end, two different ones. Empty for no such rule.
+    /// The walls of the map. A door or window closes a wall: it has one at each end, two different ones. Empty for no such rule.
     var walls: [[CGPoint]] = []
-    /// The rooms of the map. A door is never inside one.
+    /// The rooms of the map. A door or window is never inside one.
     var rooms: [[CGPoint]] = []
 }
 
@@ -112,9 +112,9 @@ enum MapWallSuggestionSearch {
             guard !Task.isCancelled else { return colored }
             let painted = paleOpenings(for: request, in: input, canvasThickness: canvasThickness, canvasLongSide: canvasLongSide)
             var openings = Self.merged(colored, painted, near: request.seed)
-            // A door closes a wall, between two walls, and is not in a room.
-            if request.kind == .door, !request.walls.isEmpty {
-                openings = MapDoorPlacement.closing(openings, between: request.walls, notIn: request.rooms)
+            // A door or window closes a wall, between two walls, and is not in a room.
+            if !request.walls.isEmpty {
+                openings = MapOpeningPlacement.closing(openings, between: request.walls, notIn: request.rooms)
             }
             return openings.prefix(maximumShapes).map { $0 }
         }

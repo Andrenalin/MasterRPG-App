@@ -3,21 +3,21 @@
 import CoreGraphics
 import Foundation
 
-// Where a door can be: it closes a wall, so it lies between two walls, and it is never inside a room. The rules work on the
-// outlines of the walls and rooms the user has entered, in canvas coordinates, not on the picture.
+// Where a door or window can be: it closes a wall, so it lies between two walls, and it is never inside a room. The rules work
+// on the outlines of the walls and rooms the user has entered, in canvas coordinates, not on the picture.
 
-enum MapDoorPlacement {
-    /// How far from a door's short end a wall may be, in door widths, for the door to close that wall.
+enum MapOpeningPlacement {
+    /// How far from an opening's short end a wall may be, in opening widths, for the opening to close that wall.
     static let reachInWidths = 1.5
 
-    /// The doors of `doors` that close a wall at each end, between two different walls, and are not inside a room.
-    static func closing(_ doors: [[CGPoint]], between walls: [[CGPoint]], notIn rooms: [[CGPoint]]) -> [[CGPoint]] {
-        doors.filter { door in
-            !isInside(door, rooms: rooms) && closesWalls(door, walls: walls)
+    /// The doors or windows of `openings` that close a wall at each end, between two different walls, and are not inside a room.
+    static func closing(_ openings: [[CGPoint]], between walls: [[CGPoint]], notIn rooms: [[CGPoint]]) -> [[CGPoint]] {
+        openings.filter { opening in
+            !isInside(opening, rooms: rooms) && closesWalls(opening, walls: walls)
         }
     }
 
-    /// Whether a wall of `walls` is at each end of `door`, and not the same one at both.
+    /// Whether a wall of `walls` is at each end of `door`, a door or a window, and not the same one at both.
     static func closesWalls(_ door: [CGPoint], walls: [[CGPoint]]) -> Bool {
         guard let rectangle = MapWallGeometry.minimumRectangle(of: door), rectangle.length > 0, rectangle.width > 0 else {
             return false

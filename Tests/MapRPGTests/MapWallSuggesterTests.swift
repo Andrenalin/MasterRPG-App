@@ -528,7 +528,7 @@ struct MapWallPaleBarTests {
 }
 
 @Suite("Where a door can be: closing a wall between two walls, and not in a room")
-struct MapDoorPlacementTests {
+struct MapOpeningPlacementTests {
     private let left = rectangle(CGRect(x: 0, y: 0, width: 40, height: 8))
     private let right = rectangle(CGRect(x: 64, y: 0, width: 40, height: 8))
     private let gap = rectangle(CGRect(x: 40, y: 0, width: 24, height: 8))
@@ -537,7 +537,7 @@ struct MapDoorPlacementTests {
     func needsTwoWalls() {
         let beyond = rectangle(CGRect(x: 90, y: 0, width: 24, height: 8))
 
-        let kept = MapDoorPlacement.closing([gap, beyond], between: [left, right], notIn: [])
+        let kept = MapOpeningPlacement.closing([gap, beyond], between: [left, right], notIn: [])
 
         #expect(kept == [gap], "the second door has a wall only at its start")
     }
@@ -546,14 +546,14 @@ struct MapDoorPlacementTests {
     func notTheSameWall() {
         let long = rectangle(CGRect(x: 0, y: 0, width: 100, height: 8))
 
-        #expect(MapDoorPlacement.closing([rectangle(CGRect(x: 40, y: 0, width: 24, height: 8))], between: [long], notIn: []).isEmpty)
+        #expect(MapOpeningPlacement.closing([rectangle(CGRect(x: 40, y: 0, width: 24, height: 8))], between: [long], notIn: []).isEmpty)
     }
 
     @Test("A door far from every wall is not kept")
     func farFromWalls() {
         let floating = rectangle(CGRect(x: 200, y: 100, width: 24, height: 8))
 
-        #expect(MapDoorPlacement.closing([floating], between: [left, right], notIn: []).isEmpty)
+        #expect(MapOpeningPlacement.closing([floating], between: [left, right], notIn: []).isEmpty)
     }
 
     @Test("A door inside a room is dropped, a door on the room's edge is kept")
@@ -561,11 +561,11 @@ struct MapDoorPlacementTests {
         let roomAround = rectangle(CGRect(x: -20, y: -40, width: 160, height: 100))
         let roomAbove = rectangle(CGRect(x: -20, y: -40, width: 160, height: 44))
 
-        #expect(MapDoorPlacement.closing([gap], between: [left, right], notIn: [roomAround]).isEmpty)
-        #expect(MapDoorPlacement.closing([gap], between: [left, right], notIn: [roomAbove]) == [gap], "half of it is outside")
+        #expect(MapOpeningPlacement.closing([gap], between: [left, right], notIn: [roomAround]).isEmpty)
+        #expect(MapOpeningPlacement.closing([gap], between: [left, right], notIn: [roomAbove]) == [gap], "half of it is outside")
     }
 
-    @Test("The door search keeps the doors between two walls and drops the others")
+    @Test("The door and window search keep what is between two walls and drop the others")
     func inTheSearch() async throws {
         let picture = paintedDoorsPicture()
         let input = MapWallSearchInput(
@@ -587,6 +587,12 @@ struct MapDoorPlacementTests {
         let oneEnd = [pieces[0], pieces[2]]
         let unclosed = await MapWallSuggestionSearch.walls(for: MapWallSuggestionRequest(kind: .door, seed: drawn, covered: [], walls: oneEnd), in: input)
         #expect(!unclosed.contains { abs(center($0).x - 200) < 4 }, "no wall at its start")
+
+        // A window is held to the same rules.
+        let windows = await MapWallSuggestionSearch.walls(for: MapWallSuggestionRequest(kind: .window, seed: drawn, covered: [], walls: pieces), in: input)
+        #expect(windows.contains { abs(center($0).x - 200) < 4 })
+        let unclosedWindows = await MapWallSuggestionSearch.walls(for: MapWallSuggestionRequest(kind: .window, seed: drawn, covered: [], walls: oneEnd), in: input)
+        #expect(!unclosedWindows.contains { abs(center($0).x - 200) < 4 })
     }
 }
 
@@ -1230,6 +1236,11 @@ struct MapWallSuggestionEditorTests {
 
         context.controller.changeDrawingType(.window, editorModel: context.session)
         #expect(!context.controller.canScan(editorModel: context.session), "a window needs a window to look like")
+        _ = try #require(context.controller.addEntry(editorModel: context.session))
+        #expect(context.controller.applyPencilRoom(rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)), editorModel: context.session))
+        #expect(context.controller.canScan(editorModel: context.session), "two walls and a window")
+        let windowRequest = try #require(context.controller.wallSuggestionRequest(editorModel: context.session))
+        #expect(windowRequest.kind == .window && windowRequest.walls.count == 2)
     }
 
     @Test("Confirming a pending wall makes it a wall of the map with its outline, one undo step, and keeps the edited wall")
@@ -1382,8 +1393,8 @@ struct MapWallSuggestionEditorTests {
     }
 
     /// Draws a wall along the top of `doorsPicture()` and then its first door, like a user would, and leaves the door being edited.
-    /// Draws the wall of `doorsPicture()`, then a first door or window. A door closes a wall, so for doors the wall is drawn as
-    /// the four pieces between the three wooden doors, which `splitWall` does.
+    /// Draws the wall of `doorsPicture()`, then a first door or window. A door or window closes a wall, so `splitWall` draws the
+    /// wall as the pieces between the three wooden doors, or between the two glass windows.
     private func drawWallAndFirstDoor(
         _ context: Context,
         type: MapRoomType = .door,
@@ -1392,10 +1403,12 @@ struct MapWallSuggestionEditorTests {
     ) throws -> (wall: UUID, door: UUID) {
         context.controller.changeDrawingType(.wall, editorModel: context.session)
         let wall = try #require(context.controller.addEntry(editorModel: context.session))
-        let pieces = splitWall
-            ? [CGRect(x: 20, y: 40, width: 40, height: 8), CGRect(x: 84, y: 40, width: 56, height: 8),
-               CGRect(x: 164, y: 40, width: 66, height: 8), CGRect(x: 254, y: 40, width: 56, height: 8)]
-            : [CGRect(x: 20, y: 40, width: 290, height: 8)]
+        // The wooden doors are at x 60, 140 and 230 (24 wide), the glass windows at 100 and 180 (30 wide).
+        let doorPieces = [CGRect(x: 20, y: 40, width: 40, height: 8), CGRect(x: 84, y: 40, width: 56, height: 8),
+                          CGRect(x: 164, y: 40, width: 66, height: 8), CGRect(x: 254, y: 40, width: 56, height: 8)]
+        let windowPieces = [CGRect(x: 20, y: 40, width: 80, height: 8), CGRect(x: 130, y: 40, width: 50, height: 8),
+                            CGRect(x: 210, y: 40, width: 100, height: 8)]
+        let pieces = splitWall ? (type == .window ? windowPieces : doorPieces) : [CGRect(x: 20, y: 40, width: 290, height: 8)]
         #expect(context.controller.applyPencilRoom(rectangle(pieces[0]), editorModel: context.session))
         for piece in pieces.dropFirst() {
             _ = try #require(context.controller.addEntry(editorModel: context.session))
@@ -1469,13 +1482,24 @@ struct MapWallSuggestionEditorTests {
     @Test("A window is searched for from the window drawn last, and finds windows")
     func plusScansForWindows() async throws {
         let context = makeContext(picture: doorsPicture())
-        _ = try drawWallAndFirstDoor(context, type: .window, outline: rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)))
+        _ = try drawWallAndFirstDoor(context, type: .window, outline: rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)), splitWall: true)
 
         await context.controller.scanForSuggestions(editorModel: context.session)
 
         let suggestions = context.session.wallSuggestions
         #expect(suggestions.pending.count == 1)
         #expect(suggestions.pending.first?.roomType == .window)
+    }
+
+    @Test("A window is only found between two walls: with one wall, the scan does not start")
+    func windowsNeedTwoWalls() async throws {
+        let context = makeContext(picture: doorsPicture())
+        _ = try drawWallAndFirstDoor(context, type: .window, outline: rectangle(CGRect(x: 99, y: 38, width: 32, height: 12)))
+
+        #expect(!context.controller.canScan(editorModel: context.session), "one wall and a window")
+        #expect(await context.controller.scanForSuggestions(editorModel: context.session) == false)
+        #expect(context.session.wallSuggestions.scan == nil, "no dialog came up")
+        #expect(context.session.wallSuggestions.pending.isEmpty)
     }
 
     @Test("Pending doors are not shown while walls are drawn, and a scan that finds no wall leaves them")
