@@ -660,6 +660,36 @@ struct MapRoomSuggesterTests {
         #expect(MapRoomSuggester.rooms(structures: walls, rooms: [], canvasSize: canvas).count == 2)
     }
 
+    @Test("Gaps of a few pixels at the corners and joints of found walls are closed, a doorway is not, and the rooms stay the same")
+    func gapsAtJointsAreClosed() {
+        let sound = MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [], canvasSize: canvas)
+        // Every wall stops 6 units short of the next, as walls the wall search found do at their corners, and the wall in the
+        // middle stops short of both the top and the bottom wall.
+        let cracked = [
+            rectangle(CGRect(x: 32, y: 20, width: 240, height: 8)),
+            rectangle(CGRect(x: 28, y: 172, width: 244, height: 8)),
+            rectangle(CGRect(x: 20, y: 34, width: 8, height: 132)),
+            rectangle(CGRect(x: 272, y: 34, width: 8, height: 132)),
+            rectangle(CGRect(x: 140, y: 34, width: 8, height: 132))
+        ]
+
+        let found = MapRoomSuggester.rooms(structures: cracked, rooms: [], canvasSize: canvas)
+
+        #expect(found.count == 2)
+        // The corners at the cracks are rough, within the thickness of the wall; the sides are where they were.
+        // Side by side, so the left one first: the order of rooms with the same height is not fixed.
+        for (room, expected) in zip(found.sorted { bounds($0).minX < bounds($1).minX }, sound.sorted { bounds($0).minX < bounds($1).minX }) {
+            #expect(abs(bounds(room).minX - bounds(expected).minX) < 8 && abs(bounds(room).maxX - bounds(expected).maxX) < 8)
+            #expect(abs(bounds(room).minY - bounds(expected).minY) < 8 && abs(bounds(room).maxY - bounds(expected).maxY) < 8)
+        }
+
+        // A doorway as wide as a person is not a crack: the rooms are not closed by it.
+        var doorway = cracked
+        doorway[4] = rectangle(CGRect(x: 140, y: 34, width: 8, height: 40))
+        doorway.append(rectangle(CGRect(x: 140, y: 100, width: 8, height: 66)))
+        #expect(MapRoomSuggester.rooms(structures: doorway, rooms: [], canvasSize: canvas).count == 1)
+    }
+
     @Test("A room that is not a rectangle gets the corners of its shape, and the open space beside it is not a room")
     func lShapedRoom() {
         // An L: the right half of the building is walled only at the bottom, the space above it is open to the outside.

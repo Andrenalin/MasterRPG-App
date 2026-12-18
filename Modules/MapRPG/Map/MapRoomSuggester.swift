@@ -9,7 +9,8 @@ import Foundation
 /// How it works:
 /// 1. The walls, doors and windows are drawn into a bitmap, and so are the rooms the map has. The bitmap is as fine as the
 ///    thinnest wall needs (a wall is at least a few pixels thick) and no bigger than a few thousand pixels. A door or window
-///    counts as a wall: it closes the gap it stands in.
+///    counts as a wall: it closes the gap it stands in. The walls grow a little (`gapClosing`) so that the small gaps where
+///    drawn or found walls do not meet exactly are closed.
 /// 2. What is left, the free space, falls apart into areas. The areas that reach the edge of the picture are the outside.
 ///    Areas that are too small to hold a room (the slits where drawn walls do not meet exactly) are dropped, and so are
 ///    areas that existing rooms already cover.
@@ -22,6 +23,10 @@ enum MapRoomSuggester {
     static let thinnestWall = 6.0
     /// The most pixels the longer side of the bitmap has.
     static let maximumLongSide = 2400.0
+    /// How far each wall grows, as a share of its thickness, to close the gaps where two walls do not quite meet. Measured on
+    /// the walls the wall search found on a real map: a growth of 3 pixels on a wall 11 pixels thick (0.27) left a gap open, 4
+    /// pixels (0.36) closed them all, and up to 8 pixels (0.73) found the same rooms.
+    static let gapClosing = 0.4
     /// How much of an area an existing room must cover for the area not to be suggested again.
     static let maximumCoveredShare = 0.5
     /// How far the room goes over the middle of the wall, in map units.
@@ -47,25 +52,32 @@ enum MapRoomSuggester {
         let height = max(8, Int((Double(canvasSize.height) * scale).rounded(.up)))
         func pixels(_ polygon: [CGPoint]) -> [CGPoint] { polygon.map { CGPoint(x: $0.x * scale, y: $0.y * scale) } }
 
+        let thicknessPixels = max(thinnestWall, thin * scale)
         var wall = [Bool](repeating: false, count: width * height)
         for polygon in walls { MapWallRaster.fill(pixels(polygon), into: &wall, width: width, height: height) }
+        guard wall.contains(true) else { return [] }
         // Slits of a pixel where two drawn walls do not quite meet are no way out.
         wall = MapWallMorphology.dilate(wall, width: width, height: height)
-        guard wall.contains(true) else { return [] }
-        let thicknessPixels = max(thinnestWall, thin * scale)
+        // Walls the wall search found leave wider gaps at their corners and joints: a few pixels, a fraction of the wall's
+        // thickness. To tell which areas are enclosed, the walls grow on every side until such a gap is closed. The rooms
+        // themselves are cut along the middle of the walls as they are, not of the grown ones, so their corners stay square.
+        var closed = wall
+        for _ in 1..<max(1, Int((gapClosing * thicknessPixels).rounded(.up))) {
+            closed = MapWallMorphology.dilate(closed, width: width, height: height)
+        }
 
         var existing = [Bool](repeating: false, count: width * height)
         for polygon in rooms where polygon.count >= 3 {
             MapWallRaster.fill(pixels(polygon), into: &existing, width: width, height: height)
         }
 
-        let free = wall.map { !$0 }
-        let (labels, sizes) = MapWallGeometry.areas(of: free, width: width, height: height)
+        let free = closed.map { !$0 }
+        let (closedLabels, sizes) = MapWallGeometry.areas(of: free, width: width, height: height)
         guard !sizes.isEmpty else { return [] }
         var isRoom = [Bool](repeating: true, count: sizes.count)
         var covered = [Int](repeating: 0, count: sizes.count)
-        for index in labels.indices where labels[index] > 0 {
-            let area = Int(labels[index]) - 1
+        for index in closedLabels.indices where closedLabels[index] > 0 {
+            let area = Int(closedLabels[index]) - 1
             if existing[index] { covered[area] += 1 }
             let x = index % width, y = index / width
             if x == 0 || y == 0 || x == width - 1 || y == height - 1 { isRoom[area] = false }
@@ -78,6 +90,12 @@ enum MapRoomSuggester {
         }
         guard isRoom.contains(true) else { return [] }
 
+        // The areas grow back to where the walls are, through the closed gaps, and then claim the walls up to their middles.
+        var labels = closedLabels
+        if closed != wall {
+            let regrown = claimWalls(wall: closed, labels: closedLabels, width: width, height: height)
+            for index in labels.indices where labels[index] == 0 && !wall[index] { labels[index] = regrown[index] }
+        }
         let owner = claimWalls(wall: wall, labels: labels, width: width, height: height)
         let grow = max(1, Int((overshoot * scale).rounded()))
         let epsilon = max(1.5, thicknessPixels * 0.3)
