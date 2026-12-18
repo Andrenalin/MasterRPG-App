@@ -18,16 +18,13 @@ extension MapWallSuggester {
     ///   - seed: The outline of the door or window the user drew, in bitmap pixels.
     ///   - covered: The outlines of the doors and windows the map has, in bitmap pixels. They are not suggested again.
     /// - Returns: The doors or windows, nearest to `seed` first.
-    static func openings(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]]) -> [Candidate] {
-        guard let match = matchingPixels(in: bitmap, seed: seed),
+    static func openings(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]], features: [Float]? = nil) -> [Candidate] {
+        guard let match = matchingPixels(in: bitmap, seed: seed, features: features),
               let drawn = MapWallGeometry.minimumRectangle(of: seed), drawn.length > 0, drawn.width > 0 else { return [] }
         let width = bitmap.width, height = bitmap.height
 
         var coveredMask = match.seedMask
-        for polygon in covered {
-            let filled = MapWallRaster.fill(polygon, width: width, height: height)
-            for index in coveredMask.indices where filled[index] { coveredMask[index] = true }
-        }
+        for polygon in covered { MapWallRaster.fill(polygon, into: &coveredMask, width: width, height: height) }
         coveredMask = MapWallMorphology.dilate(coveredMask, width: width, height: height)
 
         // The pixels of the picture at the edge of a shape do not match (their features are mixed with what lies beside the

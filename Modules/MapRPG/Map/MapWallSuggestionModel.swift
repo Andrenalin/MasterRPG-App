@@ -51,12 +51,23 @@ enum MapWallSuggestionSearch {
     static let longSideRange = 400...1200
     /// How many times the scan starts again from the farthest wall it found. It stops at the first round that finds nothing.
     static let maximumRounds = 8
+    /// The most walls, doors or windows one search returns. A picture that has more is mostly texture, cracks and furniture
+    /// of the colour of the walls, and a hundred pending shapes are already more than a person goes through.
+    static let maximumShapes = 100
+    /// How long a search may take before it stops starting new rounds. A Debug build is about a hundred times slower than a
+    /// Release build, and the person waits behind a spinner.
+    static let timeBudget = Duration.seconds(20)
 
     /// Every wall that follows `request.seed`, as four corners each, in the order they were found: the nearest first, then
-    /// on from where the last one ends, until a scan finds no more. Doors and windows are found in one pass, nearest first.
-    /// Runs off the caller's actor: it reads every pixel.
+    /// on from where the last one ends, until a scan finds no more, `maximumShapes` are found, `budget` is spent or the search
+    /// is cancelled. Doors and windows are found in one pass, nearest first. Runs off the caller's actor: it reads every pixel.
     @concurrent
-    static func walls(for request: MapWallSuggestionRequest, in input: MapWallSearchInput) async -> [[CGPoint]] {
+    static func walls(
+        for request: MapWallSuggestionRequest,
+        in input: MapWallSearchInput,
+        budget: Duration = timeBudget
+    ) async -> [[CGPoint]] {
+        let deadline = ContinuousClock.now.advanced(by: budget)
         let canvasThickness = MapWallRaster.thickness(of: request.seed)
         let canvasLongSide = Double(max(input.canvasSize.width, input.canvasSize.height))
         guard canvasThickness > 0, canvasLongSide > 0 else { return [] }
@@ -74,21 +85,27 @@ enum MapWallSuggestionSearch {
 
         var seed = request.seed.map(space.bitmapPoint(fromCanvas:))
         var covered = request.covered.map { $0.map(space.bitmapPoint(fromCanvas:)) }
+        // The colour and grain of every pixel, which is the same in every round.
+        let features = MapWallSuggester.features(of: bitmap)
         var found: [[CGPoint]] = []
         guard request.kind == .wall else {
-            found = MapWallSuggester.openings(in: bitmap, seed: seed, covered: covered).map(\.corners)
-            return found.map { $0.map(space.canvasPoint(fromBitmap:)) }
+            found = MapWallSuggester.openings(in: bitmap, seed: seed, covered: covered, features: features).map(\.corners)
+            return found.prefix(maximumShapes).map { $0.map(space.canvasPoint(fromBitmap:)) }
         }
         for _ in 0..<maximumRounds {
-            let round = MapWallSuggester.candidates(in: bitmap, seed: seed, covered: covered)
+            let started = ContinuousClock.now
+            let round = MapWallSuggester.candidates(in: bitmap, seed: seed, covered: covered, features: features)
             // The farthest wall is the last: the next round starts there and learns its pattern again.
             guard let farthest = round.last else { break }
             found += round.map(\.corners)
+            // Another round takes about as long as this one did: it is not started when it would end after the deadline.
+            let nextEnd = ContinuousClock.now.advanced(by: ContinuousClock.now - started)
+            guard found.count < maximumShapes, nextEnd < deadline, !Task.isCancelled else { break }
             covered.append(seed)
             covered += round.map(\.corners)
             seed = farthest.corners
         }
-        return found.map { $0.map(space.canvasPoint(fromBitmap:)) }
+        return found.prefix(maximumShapes).map { $0.map(space.canvasPoint(fromBitmap:)) }
     }
 }
 

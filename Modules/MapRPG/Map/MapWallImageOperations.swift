@@ -10,11 +10,18 @@ enum MapWallRaster {
     /// The pixels whose centre lies inside `polygon` (even-odd rule).
     static func fill(_ polygon: [CGPoint], width: Int, height: Int) -> [Bool] {
         var mask = [Bool](repeating: false, count: width * height)
+        fill(polygon, into: &mask, width: width, height: height)
+        return mask
+    }
+
+    /// Sets the pixels whose centre lies inside `polygon` in `mask`, and leaves the others as they are. Only the rows of the
+    /// polygon are looked at, so many polygons can be drawn into one mask quickly.
+    static func fill(_ polygon: [CGPoint], into mask: inout [Bool], width: Int, height: Int) {
         guard polygon.count >= 3, polygon.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
-              let minY = polygon.map(\.y).min(), let maxY = polygon.map(\.y).max() else { return mask }
+              let minY = polygon.map(\.y).min(), let maxY = polygon.map(\.y).max() else { return }
         let first = max(0, Int((minY - 0.5).rounded(.down)))
         let last = min(height - 1, Int((maxY - 0.5).rounded(.up)))
-        guard first <= last else { return mask }
+        guard first <= last else { return }
         for y in first...last {
             let scan = Double(y) + 0.5
             var crossings: [Double] = []
@@ -35,7 +42,6 @@ enum MapWallRaster {
                 pair += 2
             }
         }
-        return mask
     }
 
     /// How thick a long thin polygon is: twice its area over its perimeter, which is its width for a rectangle much longer
@@ -209,6 +215,10 @@ struct MapWallSkeletonTree {
     let distance: [Int]
     /// The pixel indices of every unbranched stretch, each in walking order away from the drawn wall.
     let chains: [[Int]]
+    /// The most cut-off pieces of the skeleton that are joined to the rest.
+    static let maximumPieces = 150
+    /// The most pairs of pixels one step of joining the pieces compares.
+    static let maximumComparisons = 4_000_000
 
     /// - Parameters:
     ///   - roots: The skeleton pixels of the drawn wall. When there are none, the skeleton pixel nearest `fallback` is the root.
@@ -272,10 +282,19 @@ struct MapWallSkeletonTree {
             }
             pieces.append(piece)
         }
+        // A piece shorter than a spur is no wall: it could never make a wall that is long enough. Texture, cracks and grout
+        // make hundreds of them in a photo, and comparing every one with every reached pixel takes minutes. Of the others, the
+        // longest are kept.
+        pieces = Array(pieces.filter { $0.count >= spurLength }.sorted { $0.count > $1.count }.prefix(Self.maximumPieces))
         /// The nearest reached pixel to each piece: (squared gap, the piece's pixel, the reached pixel).
         var nearest = [(gap: Int, piece: Int, reached: Int)?](repeating: nil, count: pieces.count)
         var joined = Set<Int>()
-        func consider(reached newlyReached: ArraySlice<Int>) {
+        func consider(reached allReached: ArraySlice<Int>) {
+            // Every pixel of the pieces against every newly reached one is a lot when both are many: then only some of the
+            // reached pixels are looked at, which makes a gap a few pixels longer at most.
+            let pixelCount = pieces.enumerated().reduce(0) { joined.contains($1.offset) ? $0 : $0 + $1.element.count }
+            let step = max(1, allReached.count * pixelCount / Self.maximumComparisons)
+            let newlyReached = stride(from: allReached.startIndex, to: allReached.endIndex, by: step).map { allReached[$0] }
             for (number, piece) in pieces.enumerated() where !joined.contains(number) {
                 for pixel in piece {
                     for reached in newlyReached {

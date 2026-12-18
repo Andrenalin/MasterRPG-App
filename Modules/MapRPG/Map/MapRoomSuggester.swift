@@ -48,10 +48,7 @@ enum MapRoomSuggester {
         func pixels(_ polygon: [CGPoint]) -> [CGPoint] { polygon.map { CGPoint(x: $0.x * scale, y: $0.y * scale) } }
 
         var wall = [Bool](repeating: false, count: width * height)
-        for polygon in walls {
-            let filled = MapWallRaster.fill(pixels(polygon), width: width, height: height)
-            for index in wall.indices where filled[index] { wall[index] = true }
-        }
+        for polygon in walls { MapWallRaster.fill(pixels(polygon), into: &wall, width: width, height: height) }
         // Slits of a pixel where two drawn walls do not quite meet are no way out.
         wall = MapWallMorphology.dilate(wall, width: width, height: height)
         guard wall.contains(true) else { return [] }
@@ -59,8 +56,7 @@ enum MapRoomSuggester {
 
         var existing = [Bool](repeating: false, count: width * height)
         for polygon in rooms where polygon.count >= 3 {
-            let filled = MapWallRaster.fill(pixels(polygon), width: width, height: height)
-            for index in existing.indices where filled[index] { existing[index] = true }
+            MapWallRaster.fill(pixels(polygon), into: &existing, width: width, height: height)
         }
 
         let free = wall.map { !$0 }

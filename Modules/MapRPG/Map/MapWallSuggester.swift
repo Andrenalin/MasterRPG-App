@@ -46,8 +46,8 @@ enum MapWallSuggester {
     ///   - covered: The outlines of the walls, doors and windows the map has, in bitmap pixels. They are not suggested again.
     /// - Returns: The walls, nearest to `seed` first. Empty when `seed` is too small to tell a pattern, nothing in the picture
     ///   is like it, or all of it is already a wall.
-    static func candidates(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]]) -> [Candidate] {
-        guard let match = matchingPixels(in: bitmap, seed: seed) else { return [] }
+    static func candidates(in bitmap: MapWallBitmap, seed: [CGPoint], covered: [[CGPoint]], features: [Float]? = nil) -> [Candidate] {
+        guard let match = matchingPixels(in: bitmap, seed: seed, features: features) else { return [] }
         let width = bitmap.width, height = bitmap.height
         let seedMask = match.seedMask, matching = match.matching, thickness = match.thickness
 
@@ -61,10 +61,7 @@ enum MapWallSuggester {
 
         let skeleton = MapWallSkeleton.thinned(structure, width: width, height: height)
         var coveredMask = seedMask
-        for polygon in covered {
-            let filled = MapWallRaster.fill(polygon, width: width, height: height)
-            for index in coveredMask.indices where filled[index] { coveredMask[index] = true }
-        }
+        for polygon in covered { MapWallRaster.fill(polygon, into: &coveredMask, width: width, height: height) }
         coveredMask = MapWallMorphology.dilate(coveredMask, width: width, height: height)
 
         let tree = MapWallSkeletonTree(
@@ -134,14 +131,16 @@ enum MapWallSuggester {
     }
 
     /// - Returns: `nil` when `seed` is too small to tell a pattern, or the pattern is so common (a floor) that it tells nothing.
-    static func matchingPixels(in bitmap: MapWallBitmap, seed: [CGPoint]) -> Match? {
+    /// - Parameter features: `features(of: bitmap)`, when the caller has it already: it is the same for every search in one
+    ///   picture and takes most of the time of one.
+    static func matchingPixels(in bitmap: MapWallBitmap, seed: [CGPoint], features precomputed: [Float]? = nil) -> Match? {
         let width = bitmap.width, height = bitmap.height
         guard width >= 8, height >= 8, seed.count >= 3 else { return nil }
         let seedMask = MapWallRaster.fill(seed, width: width, height: height)
         guard seedMask.count(where: { $0 }) >= 12 else { return nil }
         let thickness = max(3, MapWallRaster.thickness(of: seed))
 
-        let features = features(of: bitmap)
+        let features = precomputed ?? features(of: bitmap)
         guard let pattern = Pattern(bitmap: bitmap, features: features, seedMask: seedMask) else { return nil }
 
         // The pattern may be so common (a dark floor) that it matches half the picture: look at it closer once.
@@ -161,21 +160,40 @@ enum MapWallSuggester {
     /// Per pixel: the mean lightness, a and b of the pixel and its 8 neighbours, and the spread of the lightness among them.
     static func features(of bitmap: MapWallBitmap) -> [Float] {
         let width = bitmap.width, height = bitmap.height
-        var features = [Float](repeating: 0, count: width * height * 4)
+        // The 3 x 3 sums as a pass over the rows and one over the columns: six reads a pixel instead of thirty-six.
+        var rowL = [Float](repeating: 0, count: width * height)
+        var rowA = rowL, rowB = rowL, rowLL = rowL
         for y in 0..<height {
             for x in 0..<width {
-                var sumL: Float = 0, sumA: Float = 0, sumB: Float = 0, sumLL: Float = 0, count: Float = 0
-                for ny in max(0, y - 1)...min(height - 1, y + 1) {
-                    for nx in max(0, x - 1)...min(width - 1, x + 1) {
-                        let index = ny * width + nx
-                        let lightness = bitmap.lightness[index]
-                        sumL += lightness
-                        sumA += bitmap.green[index]
-                        sumB += bitmap.blue[index]
-                        sumLL += lightness * lightness
-                        count += 1
-                    }
+                var sumL: Float = 0, sumA: Float = 0, sumB: Float = 0, sumLL: Float = 0
+                for nx in max(0, x - 1)...min(width - 1, x + 1) {
+                    let index = y * width + nx
+                    let lightness = bitmap.lightness[index]
+                    sumL += lightness
+                    sumA += bitmap.green[index]
+                    sumB += bitmap.blue[index]
+                    sumLL += lightness * lightness
                 }
+                let out = y * width + x
+                rowL[out] = sumL
+                rowA[out] = sumA
+                rowB[out] = sumB
+                rowLL[out] = sumLL
+            }
+        }
+        var features = [Float](repeating: 0, count: width * height * 4)
+        for y in 0..<height {
+            let rows = max(0, y - 1)...min(height - 1, y + 1)
+            for x in 0..<width {
+                var sumL: Float = 0, sumA: Float = 0, sumB: Float = 0, sumLL: Float = 0
+                for ny in rows {
+                    let index = ny * width + x
+                    sumL += rowL[index]
+                    sumA += rowA[index]
+                    sumB += rowB[index]
+                    sumLL += rowLL[index]
+                }
+                let count = Float(rows.count * (min(width - 1, x + 1) - max(0, x - 1) + 1))
                 let meanL = sumL / count
                 let out = (y * width + x) * 4
                 features[out] = meanL

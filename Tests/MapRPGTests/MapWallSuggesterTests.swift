@@ -32,14 +32,27 @@ private struct WallPicture {
     /// How far a channel of a pixel may stray from its colour, as the same deterministic pattern every time.
     var noise = 0
 
-    /// The colour of the pixel at `(x, y)`: the last rectangle that holds it, else the floor.
-    func color(_ x: Int, _ y: Int) -> (UInt8, UInt8, UInt8) {
+    /// For every pixel the index of the last rectangle that holds it, -1 for none. Each rectangle is painted once, so a
+    /// picture with hundreds of them is not slow to draw in a Debug build.
+    func owners() -> [Int] {
+        var owners = [Int](repeating: -1, count: width * height)
+        for (index, entry) in rectangles.enumerated() {
+            let first = max(0, Int((entry.rect.minX - 0.5).rounded(.up))), last = min(width - 1, Int((entry.rect.maxX - 0.5).rounded(.up)) - 1)
+            let top = max(0, Int((entry.rect.minY - 0.5).rounded(.up))), bottom = min(height - 1, Int((entry.rect.maxY - 0.5).rounded(.up)) - 1)
+            guard first <= last, top <= bottom else { continue }
+            for y in top...bottom { for x in first...last { owners[y * width + x] = index } }
+        }
+        return owners
+    }
+
+    /// The colour of the pixel at `(x, y)`: the last rectangle that holds it (`owner`, from `owners()`), else the floor.
+    func color(_ x: Int, _ y: Int, owner: Int) -> (UInt8, UInt8, UInt8) {
         var color = floor
-        for (index, entry) in rectangles.enumerated().reversed() where entry.rect.contains(CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)) {
-            color = brick.contains(index) && (x % 6 == 0 || y % 4 == 0)
+        if owner >= 0 {
+            let entry = rectangles[owner]
+            color = brick.contains(owner) && (x % 6 == 0 || y % 4 == 0)
                 ? (entry.color.0 / 2, entry.color.1 / 2, entry.color.2 / 2)
                 : entry.color
-            break
         }
         guard noise > 0 else { return color }
         func strayed(_ value: UInt8, _ salt: Int) -> UInt8 {
@@ -51,14 +64,16 @@ private struct WallPicture {
     }
 
     var bitmap: MapWallBitmap {
-        MapWallBitmap(width: width, height: height) { x, y in color(x, y) }
+        let owners = owners()
+        return MapWallBitmap(width: width, height: height) { x, y in color(x, y, owner: owners[y * width + x]) }
     }
 
     var cgImage: CGImage {
         var rgba = [UInt8](repeating: 255, count: width * height * 4)
+        let owners = owners()
         for y in 0..<height {
             for x in 0..<width {
-                let color = color(x, y)
+                let color = color(x, y, owner: owners[y * width + x])
                 let offset = (y * width + x) * 4
                 rgba[offset] = color.0
                 rgba[offset + 1] = color.1
@@ -657,6 +672,45 @@ struct MapWallSuggestionModelTests {
         #expect(model.selectedId == nil)
         model.select(UUID(), at: .zero)
         #expect(model.selectedId == nil, "no menu for a wall that is not pending")
+    }
+
+    /// A picture with many scratches of the colour of the wall, like cracks, grout and furniture outlines in a photo.
+    private func scratchedPicture(scratches: Int) -> WallPicture {
+        var picture = WallPicture(width: 320, height: 240)
+        picture.rectangles = [(CGRect(x: 20, y: 38, width: 280, height: 12), stone)]
+        var state: UInt64 = 987_654_321
+        func next(_ range: ClosedRange<Double>) -> Double {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return range.lowerBound + Double(state >> 33) / Double(1 << 31) * (range.upperBound - range.lowerBound)
+        }
+        for _ in 0..<scratches {
+            let length = next(15...60), thickness = next(3...6)
+            let origin = CGPoint(x: next(20...260), y: next(60...220))
+            let isHorizontal = next(0...1) < 0.5
+            picture.rectangles.append((CGRect(x: origin.x, y: origin.y, width: isHorizontal ? length : thickness, height: isHorizontal ? thickness : length), stone))
+        }
+        return picture
+    }
+
+    @Test("A picture full of scratches gives a limited number of suggestions, not hundreds")
+    func scratchesAreCapped() async {
+        let request = MapWallSuggestionRequest(kind: .wall, seed: rectangle(CGRect(x: 20, y: 38, width: 80, height: 12)), covered: [])
+
+        let found = await MapWallSuggestionSearch.walls(for: request, in: input(scratchedPicture(scratches: 250)))
+
+        #expect(found.count <= MapWallSuggestionSearch.maximumShapes)
+        #expect(!found.isEmpty)
+    }
+
+    @Test("A search with no time left still does its first round, and finds no more than a search with time")
+    func zeroBudget() async {
+        let picture = uShape()
+
+        let hurried = await MapWallSuggestionSearch.walls(for: request, in: input(picture), budget: .zero)
+        let patient = await MapWallSuggestionSearch.walls(for: request, in: input(picture))
+
+        #expect(!hurried.isEmpty)
+        #expect(hurried.count <= patient.count)
     }
 
     @Test("A request without a picture clears what was found and what waits")
