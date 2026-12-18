@@ -37,12 +37,7 @@ struct MapViewportOverlayLayer: View {
                 onDismiss: { session.clearSelections() }
             )
 
-            MapStructureViewportMenuLayer(
-                session: session,
-                transform: transform,
-                viewportRectangle: actionViewportRectangle,
-                containerSize: viewportRectangle.size
-            )
+            MapStructureTexturePicker(session: session)
 
             MapPinPhotoViewportLayer(
                 pins: session.pins,

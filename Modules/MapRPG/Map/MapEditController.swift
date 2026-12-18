@@ -207,9 +207,13 @@ extension MapEditController {
         }
 
         let activeEntryId = snapshot.activeEntryId.flatMap { entryId in
-            copy.entries.contains(where: { $0.id == entryId && $0.isRoom })
+            copy.entries.contains(where: { $0.id == entryId && ($0.isRoom || $0.isStructure) })
                 ? entryId
                 : nil
+        }
+        // The header and Previous and Next follow the type of the entry being edited.
+        if let activeEntryId {
+            editorModel.setDrawingType(copy[activeEntryId].roomType)
         }
         let activeEntries = activeEntryId.map { [copy[$0]] } ?? []
         editorModel.editEntries.resetEntries(mapId: copy.id, entries: activeEntries)

@@ -273,7 +273,14 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 
                     if editorModel.canEditRoomOutline, !editorModel.configuration.isTileEditor, !editorModel.isCanvasCovered {
-                        EditToolBarViewModifierDrawingTypeMenuView(editorModel: editorModel)
+                        EditToolBarViewModifierDrawingTypeMenuView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
+                    }
+
+                    if editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let structure = editedStructure {
+                        EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
                     }
 
 #if os(iOS)
@@ -352,20 +359,26 @@ private extension EditToolBarViewModifier {
 
     var subtitleName: String {
         guard let mapModel = editorModel.workingCopy else { return "" }
-        // Counted in place: the title is read on every toolbar evaluation, and a filtered
-        // array of the entries was built each time. See CODE_AUDIT_26 §7.54.
-        let entryCount = mapModel.entries.count(where: \.isRoom)
-        guard let entryId = editController.editorModel.sheetEditorModel.entryId else {
-            return String(localized: "\(entryCount) Entries", bundle: .module)
-        }
-        var position: Int?
-        var seen = 0
-        for entry in mapModel.entries where entry.isRoom {
-            seen += 1
-            if entry.id == entryId { position = seen; break }
-        }
-        let current = position.map { "\($0)/" } ?? ""
-        return "\(mapModel[entryId].name) \(current)\(entryCount)"
+        return MapEditorEntryHeader.subtitle(
+            in: mapModel,
+            type: editorModel.drawingType,
+            entryId: editController.editorModel.sheetEditorModel.entryId
+        )
+    }
+
+    /// The wall, door or window being edited, `nil` for a room or none. Its texture and height are read from the working
+    /// copy: the editor's own copy of the entry changes only its outline.
+    var editedStructure: MapEntryModel? {
+        guard let mapModel = editorModel.workingCopy,
+              let entryId = editController.editorModel.sheetEditorModel.entryId,
+              let entry = mapModel.entries.first(where: { $0.id == entryId }),
+              entry.isStructure else { return nil }
+        return entry
+    }
+
+    /// The entries Previous and Next walk through: those of the type chosen in the Draw menu.
+    func navigableEntries(of mapModel: MapModel) -> [MapEntryModel] {
+        MapEditorEntryHeader.entries(in: mapModel, type: editorModel.drawingType)
     }
 
     var isSharedMap: Bool {
@@ -402,7 +415,7 @@ private extension EditToolBarViewModifier {
             return
         }
 
-        let entries = editController.editEntries(for: mapModel)
+        let entries = navigableEntries(of: mapModel)
         guard editController.editorModel.sheetEditorModel.entryId != nil else {
             if let first = entries.first {
                 withAnimation(reduceMotion ? nil : .default) {
@@ -424,18 +437,18 @@ private extension EditToolBarViewModifier {
     var canIncrease: Bool {
         guard let mapModel = editorModel.workingCopy else { return false }
         guard editController.editorModel.sheetEditorModel.entryId != nil else {
-            return !editController.editEntries(for: mapModel).isEmpty
+            return !navigableEntries(of: mapModel).isEmpty
         }
 
         guard let index = currentIndex else { return false }
 
-        return index + 1 < editController.editEntries(for: mapModel).count
+        return index + 1 < navigableEntries(of: mapModel).count
     }
 
     var currentIndex: Int? {
         guard let mapModel = editorModel.workingCopy else { return nil }
         guard let entryId = editController.editorModel.sheetEditorModel.entryId else { return nil }
-        return editController.editEntries(for: mapModel).firstIndex(where: { $0.id == entryId })
+        return navigableEntries(of: mapModel).firstIndex(where: { $0.id == entryId })
     }
 
     var displayModeAccessibilityValue: Text {

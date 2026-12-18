@@ -18,6 +18,8 @@ enum MapEditorEvent {
     case setStructureTexture(entryId: UUID, photoId: UUID?)
     /// The editor made a wall, door or window higher or lower by one step.
     case stepStructureHeight(entryId: UUID, higher: Bool)
+    /// The editor deleted a wall, door or window.
+    case deleteStructure(UUID)
     /// The pin photo popover was dismissed by the user (Escape, canvas tap).
     case dismissPinPhoto
 }
@@ -83,6 +85,9 @@ final class MapEditorActionRouter {
         case let .stepStructureHeight(entryId, higher):
             guard session.mapMode == .edit else { return }
             mapEditController.stepStructureHeight(higher: higher, entryId: entryId, editorModel: session)
+        case let .deleteStructure(entryId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.deleteStructure(entryId: entryId, editorModel: session)
         case .dismissPinPhoto:
             dismissPinPhoto()
         }
@@ -121,12 +126,8 @@ final class MapEditorActionRouter {
         } else if session.mapMode == .edit {
             // The player display mode previews the players' view: no new outline points.
             guard session.canEditRoomOutline else { return }
-            // In the wall, door and window types a tap draws a piece, never a room's point.
-            if session.drawsStructures {
-                mapEditController.drawStructurePoint(atViewport: location, editorModel: session)
-                return
-            }
-            // A tap on a wall, door or window opens its menu instead of drawing a point.
+            // With no entry being edited, a tap on a wall, door or window picks it to be edited instead of drawing a point.
+            // With one, the tap places its next point, whatever the type.
             if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
             mapEditController.releaseAction(
                 at: location,

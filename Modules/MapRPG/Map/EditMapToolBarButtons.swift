@@ -312,15 +312,16 @@ struct EditToolBarViewModifierPencilDrawButtonView: View {
 }
 #endif
 
-/// Switches what a tap on the map draws: a room's outline (the default), or walls, doors and windows, two taps each.
+/// Switches what the editor edits: rooms (the default), walls, doors or windows. The header and Previous and Next follow.
 struct EditToolBarViewModifierDrawingTypeMenuView: View {
+    let mapEditController: MapEditController
     let editorModel: MapEditorSession
 
     var body: some View {
         Menu {
             Picker(selection: Binding(
                 get: { editorModel.drawingType },
-                set: { editorModel.setDrawingType($0) }
+                set: { mapEditController.changeDrawingType($0, editorModel: editorModel) }
             )) {
                 ForEach(MapEditorSession.drawingTypes, id: \.self) { type in
                     Label {
@@ -341,6 +342,41 @@ struct EditToolBarViewModifierDrawingTypeMenuView: View {
             }
         }
         .accessibilityValue(Text(editorModel.drawingType.title, bundle: .module))
+    }
+}
+
+/// The actions of the wall, door or window being edited: its texture on the 3D table, its height and deleting it. Only
+/// there while one is being edited.
+struct EditToolBarViewModifierStructureMenuView: View {
+    let editorModel: MapEditorSession
+    let entry: MapEntryModel
+
+    var body: some View {
+        Menu {
+            Button(String(localized: "Choose Texture", bundle: .module), systemImage: "photo") {
+                editorModel.beginTextureSelection(for: entry.id)
+            }
+            if entry.textureId != nil {
+                Button(String(localized: "Remove Texture", bundle: .module), systemImage: "photo.badge.minus") {
+                    editorModel.route(.setStructureTexture(entryId: entry.id, photoId: nil))
+                }
+            }
+            Button(String(localized: "Higher", bundle: .module), systemImage: "arrow.up.to.line") {
+                editorModel.route(.stepStructureHeight(entryId: entry.id, higher: true))
+            }
+            Button(String(localized: "Lower", bundle: .module), systemImage: "arrow.down.to.line") {
+                editorModel.route(.stepStructureHeight(entryId: entry.id, higher: false))
+            }
+            Button(String(localized: "Delete", bundle: .module), systemImage: "trash", role: .destructive) {
+                editorModel.route(.deleteStructure(entry.id))
+            }
+        } label: {
+            Label {
+                Text(MapEditorEntryHeader.typeName(entry.roomType))
+            } icon: {
+                Image(systemName: entry.roomType.symbolName)
+            }
+        }
     }
 }
 

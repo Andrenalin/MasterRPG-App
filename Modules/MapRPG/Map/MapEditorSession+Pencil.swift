@@ -7,12 +7,12 @@ import SwiftUI
 // Apple Pencil room drawing — see `MapPencilStroke` for the geometry.
 
 extension MapEditorSession {
-    /// Pencil drawing edits room outlines, so it exists in the room editor only (not in its player
+    /// Pencil drawing edits outlines of rooms, walls, doors and windows, so it exists in the editor only (not in its player
     /// preview). It needs the SwiftUI input kinds of iOS 27 to tell the pencil from fingers.
     var canDrawWithPencil: Bool {
 #if os(iOS)
         if #available(iOS 27.0, *) {
-            return canEditRoomOutline && !configuration.isTileEditor && !drawsStructures
+            return canEditRoomOutline && !configuration.isTileEditor
         }
 #endif
         return false

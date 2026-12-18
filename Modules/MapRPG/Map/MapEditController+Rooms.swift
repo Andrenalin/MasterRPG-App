@@ -73,12 +73,15 @@ extension MapEditController {
         addEntry(coordinates: [], editorModel: editorModel)
     }
 
-    /// Adds a room with the given outline and makes it the room being edited.
+    /// Adds an entry of the type the editor edits (a room, wall, door or window) with the given outline and makes it the
+    /// entry being edited. A wall, door or window is hidden from the room list and the players' fog like the scan makes it.
     @MainActor
     private func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
         guard let copy = editorModel.workingCopy else { return nil }
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
+        entry.roomType = editorModel.drawingType
+        if entry.isStructure { entry.displayState = DisplayStateMask.groupHidden.rawValue }
         entry.coordinates = coordinates
         copy.entries.append(entry)
         editController.editorModel.sheetEditorModel.entryId = entry.id
@@ -172,13 +175,22 @@ extension MapEditController {
     func changeMap(map: MapModel, currentEntryId: UUID?, editorModel: MapEditorSession) {
         if currentEntryId != editorModel.editEntries.entries.first?.id {
             // Flush current edit entry into working copy and display entries
+            var needsDisplayRebuild = false
             for entry in editorModel.editEntries.entries {
                 // Outline and visibility only; see `flush(_:into:)`, CODE_AUDIT_31 §5.23.
                 if let copy = editorModel.workingCopy {
                     Self.flush(entry, into: copy)
-                    // Also update the display entries so the edited shape stays visible
-                    editorModel.entries.setEntry(entry: copy[entry.id])
-                } else {
+                    // Also update the display entries so the edited shape stays visible. A wall, door or
+                    // window is no room: the structure layer shows it.
+                    if entry.isStructure {
+                        editorModel.updateStructures(from: copy.entries)
+                    } else if editorModel.entries.entries.contains(where: { $0.id == entry.id }) {
+                        editorModel.entries.setEntry(entry: copy[entry.id])
+                    } else {
+                        // The display never held it: it was the entry being edited since it was added.
+                        needsDisplayRebuild = true
+                    }
+                } else if !entry.isStructure {
                     editorModel.entries.setEntry(entry: entry)
                 }
             }
@@ -191,6 +203,9 @@ extension MapEditController {
                 } else {
                     editorModel.editEntries.resetEntries(mapId: map.id, entries: [])
                 }
+            }
+            if needsDisplayRebuild, let copy = editorModel.workingCopy {
+                syncDisplayEntries(from: copy, editorModel: editorModel)
             }
         }
     }
