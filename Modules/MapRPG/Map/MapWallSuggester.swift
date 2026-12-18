@@ -33,6 +33,11 @@ enum MapWallSuggester {
     static let maximumCandidates = 80
     /// How far, in spreads, a pixel may lie from the pattern and still match.
     static let matchLimit: Float = 2.6
+    /// How much thinner the matching shape of a wall is than the wall, in pixels: the pixels at its two edges are mixed with
+    /// what lies beside the wall in the smoothed features (`features(of:)`), and do not match.
+    static let edgeLoss = 2.0
+    /// How far a suggested wall reaches beyond the shape on each side and at each end, in pixels.
+    static let bleed = 0.75
     /// When more of the picture matches, the pattern is no wall (a floor, the dark around the rooms).
     static let maximumMatchingShare = 0.35
 
@@ -98,14 +103,25 @@ enum MapWallSuggester {
                     let start = points[pair.0], end = points[pair.1]
                     let length = hypot(end.x - start.x, end.y - start.y)
                     guard length >= minimumLength else { continue }
-                    let measured = median(run[pair.0...pair.1].map { Double(widths[$0]) * 2 / 3 })
-                    let wallThickness = min(max(measured, thickness * 0.75), thickness * 1.35)
-                    // The skeleton stops half a thickness short of where a wall ends or turns.
                     let direction = CGPoint(x: (end.x - start.x) / length, y: (end.y - start.y) / length)
-                    let reach = wallThickness / 2
+                    // The wall as the picture has it: how thick it is across the piece, and how far its middle lies from the
+                    // skeleton, which can be half a pixel off.
+                    var lineStart = start, lineEnd = end
+                    var wallThickness = min(max(median(run[pair.0...pair.1].map { Double(widths[$0]) * 2 / 3 }), thickness * 0.75), thickness * 1.35)
+                    if let profile = crossSection(of: structure, from: start, to: end, width: width, height: height, limit: thickness * 1.5 + 2) {
+                        let shift = CGPoint(x: -direction.y * profile.offset, y: direction.x * profile.offset)
+                        lineStart = CGPoint(x: start.x + shift.x, y: start.y + shift.y)
+                        lineEnd = CGPoint(x: end.x + shift.x, y: end.y + shift.y)
+                        wallThickness = min(max(profile.thickness + Self.edgeLoss, thickness * 0.5), thickness * 1.5)
+                    }
+                    // A little more on every side, so a piece overlaps what it meets instead of only touching it: no hole is left
+                    // by the rounding to pixels.
+                    wallThickness += 2 * Self.bleed
+                    // The skeleton stops half a thickness short of where a wall ends or turns.
+                    let reach = wallThickness / 2 + Self.bleed
                     let corners = MapStructureShape.rectangle(
-                        from: CGPoint(x: start.x - direction.x * reach, y: start.y - direction.y * reach),
-                        to: CGPoint(x: end.x + direction.x * reach, y: end.y + direction.y * reach),
+                        from: CGPoint(x: lineStart.x - direction.x * reach, y: lineStart.y - direction.y * reach),
+                        to: CGPoint(x: lineEnd.x + direction.x * reach, y: lineEnd.y + direction.y * reach),
                         thickness: wallThickness
                     )
                     guard !corners.isEmpty else { continue }
@@ -280,6 +296,51 @@ enum MapWallSuggester {
             }
         }
         return result
+    }
+
+    /// How thick the shape in `mask` is across the line from `start` to `end`, and how far the middle of the shape lies from
+    /// the line (positive towards the left of the direction, as `MapStructureShape.rectangle` has its first side). Measured
+    /// at stations along the middle of the line by walking away from it on both sides until the shape ends; a station that
+    /// does not end within `limit` (a wall branching off, a block) is left out, and the rest give the median.
+    /// - Returns: `nil` when no station is left.
+    static func crossSection(
+        of mask: [Bool],
+        from start: CGPoint,
+        to end: CGPoint,
+        width: Int,
+        height: Int,
+        limit: Double
+    ) -> (thickness: Double, offset: Double)? {
+        let length = hypot(end.x - start.x, end.y - start.y)
+        guard length > 0 else { return nil }
+        let direction = CGPoint(x: (end.x - start.x) / length, y: (end.y - start.y) / length)
+        let normal = CGPoint(x: -direction.y, y: direction.x)
+        func inside(_ x: Double, _ y: Double) -> Bool {
+            let column = Int(x.rounded(.down)), row = Int(y.rounded(.down))
+            return column >= 0 && row >= 0 && column < width && row < height && mask[row * width + column]
+        }
+        /// How far the shape reaches from `origin` in `sign * normal`, `nil` when it does not end within `limit`.
+        func reach(from origin: CGPoint, sign: Double) -> Double? {
+            let step = 0.25
+            var distance = 0.0
+            while distance <= limit {
+                let probe = distance + step
+                guard inside(origin.x + normal.x * sign * probe, origin.y + normal.y * sign * probe) else { return distance }
+                distance = probe
+            }
+            return nil
+        }
+        let stations = min(24, max(3, Int(length)))
+        var thicknesses: [Double] = [], offsets: [Double] = []
+        for station in 0..<stations {
+            let along = length * (0.15 + 0.7 * (Double(station) + 0.5) / Double(stations))
+            let origin = CGPoint(x: start.x + direction.x * along, y: start.y + direction.y * along)
+            guard let left = reach(from: origin, sign: 1), let right = reach(from: origin, sign: -1) else { continue }
+            thicknesses.append(left + right)
+            offsets.append((left - right) / 2)
+        }
+        guard !thicknesses.isEmpty else { return nil }
+        return (median(thicknesses), median(offsets))
     }
 
     /// The stretches of `chain` (pixel indices, in walking order) that no existing wall covers.

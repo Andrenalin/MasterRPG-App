@@ -136,6 +136,41 @@ struct MapWallSuggesterTests {
         #expect(found.first.map { abs(center($0.corners).y - (40 + thickness / 2)) < 3 } == true)
     }
 
+    @Test("The drawn wall and the suggestions together leave no hole in the walls, at corners, joints and ends", arguments: [
+        (4.0, false), (8.0, false), (14.0, false), (8.0, true)
+    ])
+    func noHolesAtJoints(thickness: Double, withBranch: Bool) {
+        var picture = WallPicture()
+        picture.rectangles = [
+            (CGRect(x: 20, y: 40, width: 208, height: thickness), stone),
+            (CGRect(x: 228 - thickness, y: 40, width: thickness, height: 148), stone),
+            (CGRect(x: 100, y: 188 - thickness, width: 128, height: thickness), stone)
+        ]
+        if withBranch { picture.rectangles.append((CGRect(x: 120, y: 40, width: thickness, height: 100), stone)) }
+        let seed = rectangle(CGRect(x: 18, y: 38, width: 82, height: thickness + 4))
+
+        let found = MapWallSuggester.candidates(in: picture.bitmap, seed: seed, covered: [])
+
+        var covered = MapWallRaster.fill(seed, width: picture.width, height: picture.height)
+        for wall in found {
+            let filled = MapWallRaster.fill(wall.corners, width: picture.width, height: picture.height)
+            for index in covered.indices where filled[index] { covered[index] = true }
+        }
+        var holes = 0
+        for y in 0..<picture.height {
+            for x in 0..<picture.width where picture.rectangles.contains(where: { $0.rect.contains(CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)) }) && !covered[y * picture.width + x] {
+                holes += 1
+            }
+        }
+        #expect(holes == 0, "uncovered wall pixels")
+        // And not much more than the wall: a piece is at most a pixel and a half thicker than the wall.
+        #expect(found.allSatisfy { wall in
+            let corners = wall.corners
+            let thin = min(hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y), hypot(corners[2].x - corners[1].x, corners[2].y - corners[1].y))
+            return thin <= thickness + 2
+        })
+    }
+
     @Test("A wall of another colour next to the drawn one is no suggestion")
     func ignoresAnotherColour() {
         var picture = uShape()

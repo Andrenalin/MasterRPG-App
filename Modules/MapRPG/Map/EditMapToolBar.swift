@@ -222,7 +222,11 @@ struct EditToolBarViewModifier: ViewModifier {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        EditToolBarViewModifierNextEntryButtonView(isTileEditor: isTileEditor, canIncrease: canIncrease) {
+                        EditToolBarViewModifierNextEntryButtonView(
+                            isTileEditor: isTileEditor,
+                            canIncrease: canIncrease,
+                            isWorking: editorModel.wallSuggestions.isAdding
+                        ) {
                             resetSelectedIndex(shouldIncrease: true)
                         }
                     }

@@ -16,18 +16,25 @@ import TipKit
 struct EditToolBarViewModifierNextEntryButtonView: View {
     let isTileEditor: Bool
     let canIncrease: Bool
+    /// Whether `+` waits for the next suggested wall: a spinner takes the place of the symbol until the entry is added.
+    var isWorking = false
     let action: () -> Void
 
     var body: some View {
         Button {
             action()
         } label: {
-            let symbolName = canIncrease ? "forward" : "plus"
-            Image(systemName: symbolName)
-                .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
-                .accessibilityLabel(Text("Next Entry", bundle: .module))
+            if isWorking {
+                ProgressView()
+                    .accessibilityLabel(Text("Next Entry", bundle: .module))
+            } else {
+                let symbolName = canIncrease ? "forward" : "plus"
+                Image(systemName: symbolName)
+                    .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+                    .accessibilityLabel(Text("Next Entry", bundle: .module))
+            }
         }
-        .disabled(isTileEditor)
+        .disabled(isTileEditor || isWorking)
     }
 }
 
