@@ -89,6 +89,10 @@ public protocol ViewControllable: Sendable {
     /// working exactly as before.
     @MainActor func rowViewer(source: ItemRowModel, destination: ItemRowModel, sourceModel: (any ModelType)?, destinationModel: (any ModelType)?, isShareable: Bool) -> AnyView
     @MainActor func batchExtractionView(itemController: any ItemControllable, editController: any EditControllable, ids: [UUID]) -> AnyView?
+    /// True when the module can scan its items for textures to make Photos of (the Photo library).
+    var supportsTextureScan: Bool { get }
+    /// The sheet of the texture scan, `nil` when the module has none.
+    @MainActor func textureScanView(itemController: any ItemControllable, editController: any EditControllable) -> AnyView?
 }
 
 public extension ViewControllable {
@@ -112,6 +116,8 @@ public extension ViewControllable {
     var hasCustomSpaceAction: Bool { false }
     var skipsHeaderEditorOnCreate: Bool { false }
     @MainActor func batchExtractionView(itemController: any ItemControllable, editController: any EditControllable, ids: [UUID]) -> AnyView? { nil }
+    var supportsTextureScan: Bool { false }
+    @MainActor func textureScanView(itemController: any ItemControllable, editController: any EditControllable) -> AnyView? { nil }
 
     @MainActor func linkListView(rootController: ItemRootController, type: LinkRootType, itemSelectionModel: ItemSelectionModel) -> LinkItemRootView {
         LinkItemRootView(root: rootController, type: type, itemSelectionModel: itemSelectionModel)

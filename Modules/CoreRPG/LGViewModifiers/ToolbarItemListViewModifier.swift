@@ -205,6 +205,7 @@ private struct ToolbarItemListActionMenuView: View {
                 Divider()
                 CloudFolderScanButton(root: root)
                 CloudDownloadButton(root: root)
+                TextureScanButton(root: root)
             }
         } label: {
             // A `Label` (not a bare `Image`) so VoiceOver announces this
@@ -288,6 +289,7 @@ private struct ToolbarItemListSecondaryActionMenuView: View {
                 }
                 CloudFolderScanButton(root: root)
                 CloudDownloadButton(root: root)
+                TextureScanButton(root: root)
             }
         }
     }

@@ -749,6 +749,295 @@
         }
       }
     },
+    "%@ Texture" : {
+      "comment" : "The name of a Photo the texture scan made; the argument is the material, such as Stone.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%@-Textur" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "พื้นผิว%@" } }
+      }
+    },
+    "%@ texture from %@" : {
+      "comment" : "Accessibility label of a tile in the texture scan review: the material and the photo it comes from.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%1$@-Textur aus %2$@" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "พื้นผิว%1$@ จาก %2$@" } }
+      }
+    },
+    "^[%lld photo](inflect: true) could not be read, for example because the file is only in iCloud." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Foto konnte nicht gelesen werden, zum Beispiel weil die Datei nur in iCloud liegt." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fotos konnten nicht gelesen werden, zum Beispiel weil die Dateien nur in iCloud liegen." } }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "อ่าน %lld ภาพไม่ได้ เช่น เพราะไฟล์อยู่ใน iCloud เท่านั้น" } }
+            }
+          }
+        }
+      }
+    },
+    "^[%lld photo](inflect: true) read." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Foto gelesen." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fotos gelesen." } }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "อ่านแล้ว %lld ภาพ" } }
+            }
+          }
+        }
+      }
+    },
+    "^[%lld photo](inflect: true) to read. Photos that are only in iCloud are skipped. Nothing is added until you choose the tiles." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Foto wird gelesen. Fotos, die nur in iCloud liegen, werden übersprungen. Es wird erst etwas hinzugefügt, wenn Kacheln gewählt sind." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fotos werden gelesen. Fotos, die nur in iCloud liegen, werden übersprungen. Es wird erst etwas hinzugefügt, wenn Kacheln gewählt sind." } }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "%lld ภาพที่จะอ่าน ภาพที่อยู่ใน iCloud เท่านั้นจะถูกข้าม จะไม่มีการเพิ่มอะไรจนกว่าจะเลือกไทล์" } }
+            }
+          }
+        }
+      }
+    },
+    "^[%lld texture](inflect: true) found." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Textur gefunden." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Texturen gefunden." } }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "พบพื้นผิว %lld รายการ" } }
+            }
+          }
+        }
+      }
+    },
+    "^[%lld Texture](inflect: true) Added" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Textur hinzugefügt" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Texturen hinzugefügt" } }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "เพิ่มพื้นผิว %lld รายการแล้ว" } }
+            }
+          }
+        }
+      }
+    },
+    "Add %lld" : {
+      "comment" : "The button that makes Photos of the chosen tiles of the texture scan; the argument is how many.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "%lld hinzufügen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เพิ่ม %lld" } }
+      }
+    },
+    "Brick" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Ziegel" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "อิฐ" } }
+      }
+    },
+    "Dirt" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Erde" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ดิน" } }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Fertig" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เสร็จสิ้น" } }
+      }
+    },
+    "Fabric" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Stoff" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ผ้า" } }
+      }
+    },
+    "Grass" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Gras" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "หญ้า" } }
+      }
+    },
+    "Ice" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Eis" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "น้ำแข็ง" } }
+      }
+    },
+    "Lava" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Lava" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ลาวา" } }
+      }
+    },
+    "Materials" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Materialien" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "วัสดุ" } }
+      }
+    },
+    "No Textures Found" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine Texturen gefunden" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ไม่พบพื้นผิว" } }
+      }
+    },
+    "None of the photos read has a patch of the chosen materials that looks the same all over." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kein gelesenes Foto hat eine durchgehend gleichartige Fläche aus den gewählten Materialien." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ไม่มีภาพที่อ่านภาพใดมีพื้นที่ของวัสดุที่เลือกซึ่งดูเหมือนกันทั้งผืน" } }
+      }
+    },
+    "Photo %lld of %lld" : {
+      "comment" : "The progress of the texture scan: the photo being read and how many photos there are.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Foto %1$lld von %2$lld" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ภาพที่ %1$lld จาก %2$lld" } }
+      }
+    },
+    "Sand" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Sand" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ทราย" } }
+      }
+    },
+    "Scan" : {
+      "comment" : "Starts the texture scan.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Suchen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "สแกน" } }
+      }
+    },
+    "Scan for Textures" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Nach Texturen suchen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "สแกนหาพื้นผิว" } }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle auswählen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เลือกทั้งหมด" } }
+      }
+    },
+    "Select None" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine auswählen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ไม่เลือกเลย" } }
+      }
+    },
+    "Selection" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Auswahl" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "การเลือก" } }
+      }
+    },
+    "Skip Photos Scanned Before" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Bereits durchsuchte Fotos überspringen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ข้ามภาพที่สแกนแล้ว" } }
+      }
+    },
+    "Snow" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Schnee" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "หิมะ" } }
+      }
+    },
+    "Stone" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Stein" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "หิน" } }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Stopp" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "หยุด" } }
+      }
+    },
+    "Texture" : {
+      "comment" : "A tag of the Photos the texture scan makes.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Textur" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "พื้นผิว" } }
+      }
+    },
+    "Textures" : {
+      "comment" : "The name of the folder the texture scan puts its Photos in.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Texturen" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "พื้นผิว" } }
+      }
+    },
+    "The scan looks through every photo of the library for patches of these materials and makes a tile of each, one that repeats without a seam." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Die Suche durchsucht jedes Foto der Mediathek nach Flächen dieser Materialien und macht aus jeder eine Kachel, die sich ohne sichtbare Naht wiederholt." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "การสแกนจะค้นหาพื้นที่ของวัสดุเหล่านี้ในทุกภาพของคลัง และสร้างไทล์ที่ต่อซ้ำได้โดยไม่เห็นรอยต่อ" } }
+      }
+    },
+    "The scan stopped at %lld textures. Add the ones you want and scan again for the rest." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Die Suche wurde bei %lld Texturen beendet. Die gewünschten hinzufügen und für den Rest erneut suchen." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "การสแกนหยุดที่พื้นผิว %lld รายการ เพิ่มรายการที่ต้องการแล้วสแกนอีกครั้งเพื่อหาที่เหลือ" } }
+      }
+    },
+    "They are Photos in the Textures folder. Choose them as the texture of a wall in the map editor." : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Sie liegen als Fotos im Ordner „Texturen“. Im Karteneditor lassen sie sich als Textur einer Wand wählen." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "เป็นภาพในโฟลเดอร์พื้นผิว เลือกเป็นพื้นผิวของกำแพงในตัวแก้ไขแผนที่" } }
+      }
+    },
+    "Tile scanned from “%@”." : {
+      "comment" : "The description of a Photo the texture scan made; the argument is the name of the photo it was cut from.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kachel aus „%@“." } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ไทล์ที่สแกนจาก “%@”" } }
+      }
+    },
+    "Wood" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Holz" } },
+        "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "ไม้" } }
+      }
+    },
     "Photos from PDF" : {
       "localizations" : {
         "de" : {

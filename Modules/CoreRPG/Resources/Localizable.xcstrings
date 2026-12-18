@@ -7826,6 +7826,23 @@
         }
       }
     },
+    "Scan for Textures…" : {
+      "comment" : "List menu entry of the Photo library: looks through the photos for stone, wood and the like and makes tiles of them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Texturen suchen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหาพื้นผิว…"
+          }
+        }
+      }
+    },
     "Sync with iCloud…" : {
       "comment" : "List menu entry: compares the module's items with its iCloud folder.",
       "localizations" : {

@@ -58,6 +58,21 @@ extension ViewController {
 }
 #endif
 
+// MARK: - Texture Scan
+
+#if !os(tvOS)
+extension ViewController {
+    public var supportsTextureScan: Bool { true }
+
+    @MainActor public func textureScanView(itemController: any ItemControllable, editController: any EditControllable) -> AnyView? {
+        guard let photoController = itemController as? ItemController else { return nil }
+        return AnyView(
+            PhotoTextureScanView(controller: PhotoTextureScanController(itemController: photoController, editController: editController))
+        )
+    }
+}
+#endif
+
 // MARK: - External Views
 
 public extension ViewController {

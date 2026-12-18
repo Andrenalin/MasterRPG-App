@@ -28,4 +28,5 @@ import SwiftUI
     public var triggerDelete: Bool = false
     public var triggerCloudScan: Bool = false
     public var triggerCloudDownload: Bool = false
+    public var triggerTextureScan: Bool = false
 }

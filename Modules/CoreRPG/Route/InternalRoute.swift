@@ -10,6 +10,7 @@ enum InternalRoute: Equatable, Codable {
     case convertGroup(source: ItemRowModel)
     case cloudFolderScan
     case cloudDownload
+    case textureScan
 }
 
 extension InternalRoute: NavigationDestination {
@@ -51,6 +52,11 @@ struct InternalRouteDestinationView: View {
             CloudFolderScanView(root: root)
         case .cloudDownload:
             CloudDownloadView(root: root)
+        case .textureScan:
+            root.viewControllable.textureScanView(
+                itemController: root.itemControllable,
+                editController: root.editControllable
+            ) ?? AnyView(EmptyView())
         }
     }
 }
