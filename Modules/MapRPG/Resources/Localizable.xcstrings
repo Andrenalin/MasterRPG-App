@@ -61,6 +61,77 @@
         }
       }
     },
+    "%lld Doors" : {
+      "comment" : "Second line of the map editor's header while doors are edited and none is selected: how many doors the map has.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tür"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Türen"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Türen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Door"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Doors"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Doors"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "ประตู %lld"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "ประตู %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Entries" : {
       "localizations" : {
         "de" : {
@@ -126,99 +197,6 @@
                   "value" : "%lld รายการ"
                 }
               }
-            }
-          }
-        }
-      }
-    },
-    "%lld Walls" : {
-      "comment" : "Second line of the map editor's header while walls are edited and none is selected: how many walls the map has.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Wand" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Wände" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Wände" } }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Wall" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Walls" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Walls" } }
-            }
-          }
-        },
-        "th" : {
-          "variations" : {
-            "plural" : {
-              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "กำแพง %lld" } },
-              "zero" : { "stringUnit" : { "state" : "machine_translated", "value" : "กำแพง %lld" } }
-            }
-          }
-        }
-      }
-    },
-    "%lld Doors" : {
-      "comment" : "Second line of the map editor's header while doors are edited and none is selected: how many doors the map has.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Tür" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Türen" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Türen" } }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Door" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Doors" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Doors" } }
-            }
-          }
-        },
-        "th" : {
-          "variations" : {
-            "plural" : {
-              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "ประตู %lld" } },
-              "zero" : { "stringUnit" : { "state" : "machine_translated", "value" : "ประตู %lld" } }
-            }
-          }
-        }
-      }
-    },
-    "%lld Windows" : {
-      "comment" : "Second line of the map editor's header while windows are edited and none is selected: how many windows the map has.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fenster" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fenster" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Fenster" } }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld Window" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld Windows" } },
-              "zero" : { "stringUnit" : { "state" : "translated", "value" : "%lld Windows" } }
-            }
-          }
-        },
-        "th" : {
-          "variations" : {
-            "plural" : {
-              "other" : { "stringUnit" : { "state" : "machine_translated", "value" : "หน้าต่าง %lld" } },
-              "zero" : { "stringUnit" : { "state" : "machine_translated", "value" : "หน้าต่าง %lld" } }
             }
           }
         }
@@ -446,6 +424,148 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld หมุด"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Walls" : {
+      "comment" : "Second line of the map editor's header while walls are edited and none is selected: how many walls the map has.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wand"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wände"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wände"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wall"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Walls"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Walls"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "กำแพง %lld"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "กำแพง %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Windows" : {
+      "comment" : "Second line of the map editor's header while windows are edited and none is selected: how many windows the map has.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fenster"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fenster"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fenster"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Window"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Windows"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Windows"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "หน้าต่าง %lld"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "หน้าต่าง %lld"
                 }
               }
             }
@@ -1324,23 +1444,6 @@
         }
       }
     },
-    "Delete structure" : {
-      "comment" : "Name of the undo step that deletes a wall, door or window.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wand, Tür oder Fenster löschen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบกำแพง ประตู หรือหน้าต่าง"
-          }
-        }
-      }
-    },
     "Delete Map" : {
       "comment" : "Title of the intent to delete a map.",
       "isCommentAutoGenerated" : true,
@@ -1355,6 +1458,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบแผนที่"
+          }
+        }
+      }
+    },
+    "Delete structure" : {
+      "comment" : "Name of the undo step that deletes a wall, door or window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wand, Tür oder Fenster löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบกำแพง ประตู หรือหน้าต่าง"
           }
         }
       }
@@ -1427,48 +1547,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Finish Room" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum abschließen"
-          }
-        }
-      }
-    },
-    "Lower" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niedriger"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ต่ำลง"
-          }
-        }
-      }
-    },
-    "Looking at the pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder werden angesehen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังดูรูปภาพ"
           }
         }
       }
@@ -1814,6 +1892,16 @@
         }
       }
     },
+    "Finish Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum abschließen"
+          }
+        }
+      }
+    },
     "Focus map area" : {
       "localizations" : {
         "de" : {
@@ -1977,22 +2065,6 @@
         }
       }
     },
-    "Higher" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Höher"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สูงขึ้น"
-          }
-        }
-      }
-    },
     "Hidden from Players" : {
       "localizations" : {
         "de" : {
@@ -2121,6 +2193,22 @@
         }
       }
     },
+    "Higher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höher"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สูงขึ้น"
+          }
+        }
+      }
+    },
     "Highlight Pin" : {
       "localizations" : {
         "de" : {
@@ -2197,6 +2285,38 @@
         }
       }
     },
+    "Looking at the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden angesehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "Lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niedriger"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ต่ำลง"
+          }
+        }
+      }
+    },
     "Map" : {
       "localizations" : {
         "de" : {
@@ -2230,6 +2350,7 @@
       }
     },
     "Map Created" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3021,6 +3142,23 @@
         }
       }
     },
+    "Remove structure texture" : {
+      "comment" : "Name of the undo step that takes the texture off a wall, door or window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textur entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำพื้นผิวออก"
+          }
+        }
+      }
+    },
     "Remove Suggestion" : {
       "localizations" : {
         "de" : {
@@ -3049,23 +3187,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบแท็ก"
-          }
-        }
-      }
-    },
-    "Remove structure texture" : {
-      "comment" : "Name of the undo step that takes the texture off a wall, door or window.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Textur entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "นำพื้นผิวออก"
           }
         }
       }
@@ -3311,6 +3432,16 @@
         }
       }
     },
+    "Rooms scanned: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gescannte Räume: %lld"
+          }
+        }
+      }
+    },
     "Rotation" : {
       "localizations" : {
         "de" : {
@@ -3349,16 +3480,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังบันทึกแผนที่"
-          }
-        }
-      }
-    },
-    "Rooms scanned: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gescannte Räume: %lld"
           }
         }
       }
@@ -3705,6 +3826,7 @@
       }
     },
     "The scanned building was saved as a map. Its rooms are not shown to the players until you reveal them. Go to the map?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4147,22 +4269,6 @@
         }
       }
     },
-    "Window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "หน้าต่าง"
-          }
-        }
-      }
-    },
     "Which map?" : {
       "comment" : "Request value dialog for the \"Which map?\" parameter of the Add Map Room intent.",
       "isCommentAutoGenerated" : true,
@@ -4195,6 +4301,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แผนที่ใด?"
+          }
+        }
+      }
+    },
+    "Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน้าต่าง"
           }
         }
       }
