@@ -133,6 +133,8 @@ public protocol MapGameStorable: Sendable {
     @MainActor func movePin(itemId: UUID, pinId: UUID, location: CGPoint) -> Bool
     @MainActor func toggleRoom(itemId: UUID, roomId: UUID) -> Bool
     @MainActor func toggleRoomFocus(itemId: UUID, roomId: UUID) -> Bool
+    /// Opens the door if it is closed and closes it if it is open. `false` when the map has no such door.
+    @MainActor func toggleDoor(itemId: UUID, doorId: UUID) -> Bool
     @MainActor func setRoomsShown(itemId: UUID, roomIds: [UUID], isShown: Bool) -> Bool
     @MainActor func movePointer(itemId: UUID, location: CGPoint) -> Bool
     @MainActor func togglePointer(itemId: UUID) -> Bool

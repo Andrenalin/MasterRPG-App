@@ -19,6 +19,8 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
     case grotto, gallery, spring, shrineChamber, chamber
     /// The ways in from outside, which the entrance of a place adds: they are no rooms the game master asked for.
     case entryStairs, terrace, entranceTunnel, caveOpening
+    /// A room in the ground between the rooms that has no door at all: found only by breaking a wall or by magic.
+    case sealedChamber
 
     /// The English words of the kind (`minerQuarters` is "miner quarters"): what the writing model is told.
     var englishName: String {
@@ -517,6 +519,12 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
                 name: LocalizedStringResource("Cave Opening", bundle: .module),
                 blurb: LocalizedStringResource("A wide opening in the rock lets in daylight.", bundle: .module),
                 width: 3...3, depth: 2...2, progress: 0.0, traits: [.circulation, .noWindows, .deadEnd], near: []
+            )
+        case .sealedChamber:
+            MapGeneratorKindProfile(
+                name: LocalizedStringResource("Sealed Chamber", bundle: .module),
+                blurb: LocalizedStringResource("A walled-up chamber without a door. What was shut in here has waited a long time.", bundle: .module),
+                width: 2...3, depth: 2...3, progress: 1.0, traits: [.noWindows, .deadEnd], near: []
             )
         }
     }

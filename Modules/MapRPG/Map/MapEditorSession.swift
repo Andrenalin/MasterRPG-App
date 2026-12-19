@@ -38,6 +38,12 @@ final class MapEditorSession {
     /// type and Previous and Next walk through them; the one being edited gets needles like a room. Set with
     /// `setDrawingType(_:)`.
     private(set) var drawingType: MapRoomType = .room
+
+    /// The type whose entries the editor colours: the one being drawn, while the map is edited. The other types are grey. `nil`
+    /// outside the editing, where every type keeps its colour.
+    var highlightedType: MapRoomType? {
+        mapMode == .edit && displayMode != .player && !configuration.isTileEditor ? drawingType : nil
+    }
     /// The wall, door or window the photo picker is up for. Kept apart from the edited entry so a tap on the map that
     /// clears the selections cannot lose it while the picker is open.
     var textureStructureId: UUID?

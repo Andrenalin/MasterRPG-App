@@ -109,5 +109,10 @@ struct RoomComponent: Component {
     let roomId: UUID
 }
 
+/// Marks the leaf of a door on the board, so that a tap on it can open or close the door.
+struct DoorComponent: Component {
+    let doorId: UUID
+}
+
 
 #endif

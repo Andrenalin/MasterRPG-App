@@ -25,6 +25,41 @@ struct MapRoomWriterTests {
         #expect(result.rooms[2]?.text == "Barrels sit in the cool dark.")
     }
 
+    @Test("A fourth field is the inventory of the room")
+    func readsTheInventory() {
+        let answer = "1 | Smoky Taproom | Long tables crowd a roaring hearth. | a pewter tankard, a deck of cards, dark ale"
+        let result = MapRoomWriter.parse(answer, wanted: [1])
+        #expect(result.rooms[1]?.inventory == "A pewter tankard, a deck of cards, dark ale")
+        #expect(result.rooms[1]?.text == "Long tables crowd a roaring hearth.")
+    }
+
+    @Test("A dash, an empty field or a field that is no list leave the inventory empty, and the room is kept")
+    func ignoresABadInventory() {
+        for field in ["-", "—", "", " . ", String(repeating: "x", count: 400)] {
+            let result = MapRoomWriter.parse("2 | Cellar | Barrels sit in the dark. | \(field)", wanted: [2])
+            #expect(result.rooms[2]?.name == "Cellar")
+            #expect(result.rooms[2]?.inventory == "")
+        }
+    }
+
+    @Test("A line without an inventory is still a room")
+    func inventoryIsOptional() {
+        let result = MapRoomWriter.parse("3 | Attic | Dust and old trunks.", wanted: [3])
+        #expect(result.rooms[3]?.inventory == "")
+    }
+
+    @Test("The prompt tells the model what stands in each room and asks for an inventory")
+    func promptNamesTheFurniture() {
+        let request = MapRoomWriterRequest(
+            place: "manor", structure: "building", condition: "intact", idea: "", language: "English",
+            rooms: [.init(number: 1, kind: "bedroom", floor: "", neighbors: [], furniture: ["1 bed", "2 chests"])]
+        )
+        let prompt = MapRoomWriter.prompt(request, describing: request.rooms, includesPlace: true)
+        #expect(prompt.contains("furniture: 1 bed, 2 chests"))
+        #expect(prompt.contains("<inventory>"))
+        #expect(MapRoomWriter.instructions(request).contains("inventory"))
+    }
+
     @Test("Markdown, quotes and numbers with a dot are tolerated")
     func toleratesDecoration() {
         let answer = "**Title:** \"The Old Mill\"\n**1.** | **Grain Loft** | \"Sacks lean against the beams.\""

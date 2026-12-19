@@ -191,6 +191,7 @@ private struct GameTableRealityContent: View {
         .onGeometryChange(for: GameTableViewport.self) { proxy in
             GameTableViewport(size: proxy.size, safeAreaInsets: proxy.safeAreaInsets)
         } action: { newViewport in
+            projector.viewSize = newViewport.size
             if viewport.size != newViewport.size {
                 game.renderer.updateCamera(for: newViewport.size)
             }
@@ -211,6 +212,7 @@ private struct GameTableRealityContent: View {
         // targetedToEntity predicate simply never matches when the touch
         // lands only on the fog, letting roomTapGesture win instead.
         .simultaneousGesture(pinTapGesture.exclusively(before: roomTapGesture))
+        .simultaneousGesture(doorTapGesture)
         .simultaneousGesture(tableRotateGesture)
         // A character or photo dragged from a list becomes a pin where it is released.
         .dropDestination(for: MapPinDropTransferable.self) { links, point in
@@ -389,6 +391,16 @@ private struct GameTableRealityContent: View {
             }
     }
 
+    /// A tap on the leaf of a door opens or closes it (the game master only: the model ignores it for a player).
+    private var doorTapGesture: some Gesture {
+        TapGesture()
+            .targetedToEntity(where: .has(DoorComponent.self))
+            .onEnded { value in
+                guard let doorId = value.entity.components[DoorComponent.self]?.doorId else { return }
+                roomActionCoordinator.perform { await game.toggleDoor(doorId) }
+            }
+    }
+
     /// Long press toggles room focus, double tap toggles room visibility —
     /// mirroring the 2D map's room gestures. No single-tap: an accidental tap
     /// on the fog shouldn't do anything by itself.
@@ -438,6 +450,13 @@ private struct GameTableRealityContent: View {
             game.updatePopoverSources { position in
                 content.project(point: position, to: .local)
             }
+            // The walls between the camera and the rooms are lowered, so that the camera sees into the building. The camera
+            // sits where a ray through the middle of the view starts.
+            if let size = projector?.viewSize, size.width > 0, size.height > 0 {
+                let board = game.setup.board
+                let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+                board.updateCutaway(cameraInStructureSpace: content.ray(through: middle, in: .local, to: board.structureSpace)?.origin)
+            }
         }
     }
 
@@ -455,6 +474,8 @@ private struct GameTableRealityContent: View {
                     game.pinTapped(pinId: pinId)
                 } else if let roomId = event.entity.components[RoomComponent.self]?.roomId {
                     coordinator.perform { await game.toggleRoomVisibility(roomId) }
+                } else if let doorId = event.entity.components[DoorComponent.self]?.doorId {
+                    coordinator.perform { await game.toggleDoor(doorId) }
                 }
             }
         }
@@ -476,6 +497,8 @@ private struct GameTableRealityContent: View {
 @MainActor
 private final class GameTableProjector {
     var content: RealityViewCameraContent?
+    /// The size of the view, to look through its middle for the cutaway.
+    var viewSize: CGSize = .zero
 }
 
 private extension EntityTargetValue where Value == DragGesture.Value {

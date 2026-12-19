@@ -7,6 +7,9 @@ import Foundation
 /// case; 0 is no furniture.
 public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable {
     case table = 1, roundTable, chair, bench, bed, chest, bookcase, counter, altar, barrel, sarcophagus, throne
+    case carpet, cupboard, shelf, fireplace, stove, cauldron, washstand, toilet, bathtub
+    /// One tread of a staircase: a slab as high as the step it makes, on the scale of its own entry.
+    case step
 
     public var id: Int { rawValue }
 
@@ -24,12 +27,27 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .barrel: LocalizedStringResource("Barrel", bundle: .module)
         case .sarcophagus: LocalizedStringResource("Sarcophagus", bundle: .module)
         case .throne: LocalizedStringResource("Throne", bundle: .module)
+        case .carpet: LocalizedStringResource("Carpet", bundle: .module)
+        case .cupboard: LocalizedStringResource("Cupboard", bundle: .module)
+        case .shelf: LocalizedStringResource("Shelf", bundle: .module)
+        case .fireplace: LocalizedStringResource("Fireplace", bundle: .module)
+        case .stove: LocalizedStringResource("Stove", bundle: .module)
+        case .cauldron: LocalizedStringResource("Cauldron", bundle: .module)
+        case .washstand: LocalizedStringResource("Washstand", bundle: .module)
+        case .toilet: LocalizedStringResource("Toilet", bundle: .module)
+        case .bathtub: LocalizedStringResource("Bathtub", bundle: .module)
+        case .step: LocalizedStringResource("Step", bundle: .module)
         }
     }
 
     /// Whether the footprint is the ellipse in its rectangle: seen from above, the piece is round.
     public var isRound: Bool {
-        self == .roundTable || self == .barrel
+        self == .roundTable || self == .barrel || self == .cauldron
+    }
+
+    /// Whether the piece lies on the floor and can be walked on and stood on: a carpet.
+    public var isFlat: Bool {
+        self == .carpet
     }
 
     /// How big the piece is when it is made, in meters: across (x), along (y) and high (z). Its back is on the side of the
@@ -48,6 +66,16 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .barrel: MapFurnitureSize(width: 0.6, depth: 0.6, height: 0.9)
         case .sarcophagus: MapFurnitureSize(width: 0.9, depth: 2.1, height: 0.8)
         case .throne: MapFurnitureSize(width: 0.7, depth: 0.7, height: 1.3)
+        case .carpet: MapFurnitureSize(width: 2.0, depth: 1.5, height: 0.02)
+        case .cupboard: MapFurnitureSize(width: 1.0, depth: 0.5, height: 1.8)
+        case .shelf: MapFurnitureSize(width: 1.2, depth: 0.3, height: 1.3)
+        case .fireplace: MapFurnitureSize(width: 1.8, depth: 0.8, height: 1.7)
+        case .stove: MapFurnitureSize(width: 1.0, depth: 0.7, height: 1.6)
+        case .cauldron: MapFurnitureSize(width: 0.7, depth: 0.7, height: 0.6)
+        case .washstand: MapFurnitureSize(width: 0.6, depth: 0.45, height: 0.95)
+        case .toilet: MapFurnitureSize(width: 0.4, depth: 0.65, height: 0.8)
+        case .bathtub: MapFurnitureSize(width: 1.7, depth: 0.8, height: 0.6)
+        case .step: MapFurnitureSize(width: 1.0, depth: 1.0, height: 1.0)
         }
     }
 
@@ -60,7 +88,13 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .bed, .sarcophagus: "bed.double"
         case .chest: "shippingbox"
         case .bookcase: "books.vertical"
-        case .barrel: "cylinder"
+        case .barrel, .cauldron: "cylinder"
+        case .carpet: "rectangle.pattern.checkered"
+        case .cupboard, .shelf: "cabinet"
+        case .fireplace, .stove: "flame"
+        case .washstand, .toilet: "toilet"
+        case .bathtub: "bathtub"
+        case .step: "stairs"
         }
     }
 
@@ -151,6 +185,67 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
                 MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: -halfDepth + 0.1, base: 0.5, top: size.height),
                 MapFurniturePart(minX: -halfWidth, minY: -halfDepth + 0.1, maxX: -halfWidth + 0.07, maxY: halfDepth - 0.05, base: 0.5, top: 0.7),
                 MapFurniturePart(minX: halfWidth - 0.07, minY: -halfDepth + 0.1, maxX: halfWidth, maxY: halfDepth - 0.05, base: 0.5, top: 0.7)
+            ]
+        case .step:
+            return [MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: size.height)]
+        case .carpet:
+            return [MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: size.height)]
+        case .cupboard:
+            return [
+                MapFurniturePart(minX: -halfWidth + 0.02, minY: -halfDepth + 0.02, maxX: halfWidth - 0.02, maxY: halfDepth - 0.02, base: 0.06, top: size.height - 0.05),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: size.height - 0.05, top: size.height),
+                MapFurniturePart(minX: -halfWidth + 0.04, minY: -halfDepth + 0.04, maxX: halfWidth - 0.04, maxY: halfDepth - 0.04, base: 0, top: 0.06)
+            ]
+        case .shelf:
+            var result = [
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: -halfWidth + 0.04, maxY: halfDepth, base: 0, top: size.height),
+                MapFurniturePart(minX: halfWidth - 0.04, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: size.height),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: -halfDepth + 0.02, base: 0, top: size.height)
+            ]
+            for level in 0..<3 {
+                let base = 0.15 + Double(level) * 0.4
+                result.append(MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: base, top: base + 0.03))
+            }
+            return result
+        case .fireplace:
+            // Two pillars, the back, a mantel, and the hood above it.
+            return [
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: -halfWidth + 0.35, maxY: halfDepth, base: 0, top: 1.25),
+                MapFurniturePart(minX: halfWidth - 0.35, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: 1.25),
+                MapFurniturePart(minX: -halfWidth + 0.35, minY: -halfDepth, maxX: halfWidth - 0.35, maxY: -halfDepth + 0.25, base: 0, top: 1.25),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 1.25, top: 1.4),
+                MapFurniturePart(minX: -halfWidth + 0.25, minY: -halfDepth, maxX: halfWidth - 0.25, maxY: -halfDepth + 0.45, base: 1.4, top: size.height)
+            ]
+        case .stove:
+            return [
+                MapFurniturePart(minX: -halfWidth + 0.02, minY: -halfDepth + 0.02, maxX: halfWidth - 0.02, maxY: halfDepth - 0.02, base: 0, top: 0.85),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0.85, top: 0.9),
+                MapFurniturePart(minX: halfWidth - 0.3, minY: -halfDepth + 0.05, maxX: halfWidth - 0.1, maxY: -halfDepth + 0.25, base: 0.9, top: size.height, isRound: true)
+            ]
+        case .cauldron:
+            return [
+                MapFurniturePart(minX: -0.25, minY: -0.25, maxX: 0.25, maxY: 0.25, base: 0, top: 0.12, isRound: true),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0.12, top: size.height, isRound: true)
+            ]
+        case .washstand:
+            return [
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: 0.8),
+                MapFurniturePart(minX: -halfWidth + 0.04, minY: -halfDepth + 0.05, maxX: halfWidth - 0.04, maxY: halfDepth - 0.04, base: 0.8, top: 0.88, isRound: true),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: -halfDepth + 0.03, base: 0.8, top: size.height)
+            ]
+        case .toilet:
+            return [
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: -halfDepth + 0.18, base: 0.3, top: size.height),
+                MapFurniturePart(minX: -halfWidth + 0.03, minY: -halfDepth + 0.1, maxX: halfWidth - 0.03, maxY: halfDepth, base: 0, top: 0.42, isRound: true)
+            ]
+        case .bathtub:
+            let wall = 0.08
+            return [
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: halfDepth, base: 0, top: 0.2),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth, maxX: halfWidth, maxY: -halfDepth + wall, base: 0.2, top: size.height),
+                MapFurniturePart(minX: -halfWidth, minY: halfDepth - wall, maxX: halfWidth, maxY: halfDepth, base: 0.2, top: size.height),
+                MapFurniturePart(minX: -halfWidth, minY: -halfDepth + wall, maxX: -halfWidth + wall, maxY: halfDepth - wall, base: 0.2, top: size.height),
+                MapFurniturePart(minX: halfWidth - wall, minY: -halfDepth + wall, maxX: halfWidth, maxY: halfDepth - wall, base: 0.2, top: size.height)
             ]
         }
     }

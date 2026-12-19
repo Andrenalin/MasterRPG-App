@@ -91,6 +91,9 @@ enum MapGeneratorBuilder {
             if let bounds = floor.bounds {
                 floor = floor.shifted(dx: -bounds.minX, dy: -bounds.minY)
             }
+            if settings.structure == .dungeon, settings.hasSealedRooms {
+                MapGeneratorSealedRooms.add(to: &floor, seed: settings.seed ^ UInt64(truncatingIfNeeded: story.story &+ 17))
+            }
             floors.append(floor)
         }
         return Layout(settings: settings, program: program, floors: floors, random: random)
@@ -134,6 +137,7 @@ enum MapGeneratorBuilder {
 
         // What stands in the rooms. A separate random, so that neither the layout nor the texts depend on it.
         var furnitureRandom = MapGeneratorRandom(seed: settings.seed ^ 0x2F0F_00D5_1DE5_B0A7)
+        var inventoryRandom = MapGeneratorRandom(seed: settings.seed ^ 0x1A7E_47B0_C0FF_EE11)
         var furniture: [RoomScanPlan.Furniture] = []
 
         // The rooms with their offline texts.
@@ -190,15 +194,36 @@ enum MapGeneratorBuilder {
             }
             surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random)
             if settings.furnishes {
+                var kindsByArea: [UUID: [MapFurnitureKind]] = [:]
                 furniture += MapGeneratorFurnisher.furnish(
                     floor: floor, story: story, offset: offsets[index], settings: settings,
-                    ceilings: ceilingsOfFloors[index], random: &furnitureRandom
+                    ceilings: ceilingsOfFloors[index], random: &furnitureRandom, kindsByArea: &kindsByArea
                 )
+                // What stands in a room is what its inventory is made of; the writing model may replace the list.
+                for roomIndex in rooms.indices {
+                    guard let kinds = kindsByArea[rooms[roomIndex].id] else { continue }
+                    rooms[roomIndex].furniture = kinds
+                    rooms[roomIndex].inventory = MapGeneratorTexts.inventory(of: kinds, settings: settings, random: &inventoryRandom)
+                }
             }
         }
 
         // The stairs between floors.
         linkStairs(rooms: &rooms, program: program, floors: floors)
+
+        // Which way each staircase leads, and its treads, every one at its own height.
+        var stairs: [UUID: MapGeneratedStair] = [:]
+        for (index, floor) in floors.enumerated() {
+            for (areaIndex, area) in floor.areas.enumerated() {
+                let exitStyle = rooms.first { $0.id == area.id }?.exits.first { $0.style == .stairsUp || $0.style == .stairsDown }?.style
+                guard let stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle) else { continue }
+                stairs[area.id] = stair
+                furniture += MapGeneratorStairs.steps(
+                    of: area, stair: stair, story: program.stories[index].story, offset: offsets[index],
+                    ceiling: ceilingsOfFloors[index][areaIndex], texture: settings.structure == .building ? .planks : .flagstones
+                )
+            }
+        }
 
         // The rooms the game master walks through first: numbered rooms in order, then corridors.
         rooms.sort { lhs, rhs in
@@ -213,6 +238,7 @@ enum MapGeneratorBuilder {
             structure: settings.structure,
             labels: numbers.mapValues { String($0) },
             stairIds: stairIds,
+            stairs: stairs,
             waterIds: waterIds,
             passageIds: passageIds,
             floorTextures: floorTextures,

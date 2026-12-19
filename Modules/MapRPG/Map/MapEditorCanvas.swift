@@ -72,6 +72,12 @@ struct MapEditorCanvas: View {
                 MapStructureLayer(session: session, transform: displayedTransform, viewportSize: renderSize)
             }
             .overlay(alignment: .topLeading) {
+                // The doors, closed or open, in the state the game master gave them.
+                if !session.configuration.isTileEditor {
+                    MapDoorLayer(session: session, transform: displayedTransform, viewportSize: renderSize)
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 // The GM boundary/dim overlay (.master/.reader). Rendered in
                 // viewport space, not inside the scaled layer above — see
                 // MapPassiveRoomCanvas.

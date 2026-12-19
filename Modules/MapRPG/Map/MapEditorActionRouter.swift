@@ -7,6 +7,8 @@ enum MapEditorEvent {
     case pin(MapPinInteractionEvent)
     case toggleRoomVisibility(UUID)
     case toggleRoomFocus(UUID)
+    /// The game master opens or closes a door.
+    case toggleDoor(UUID)
     case toggleHexGrid
     /// The game master switches the scanned building on or off for the 3D table.
     case toggleSceneOnTable
@@ -73,6 +75,8 @@ final class MapEditorActionRouter {
             toggleRoomVisibility(entryId)
         case let .toggleRoomFocus(entryId):
             toggleRoomFocus(entryId)
+        case let .toggleDoor(entryId):
+            toggleDoor(entryId)
         case .toggleHexGrid:
             toggleHexGrid()
         case .toggleSceneOnTable:
@@ -210,6 +214,14 @@ final class MapEditorActionRouter {
         case .player, .viewer:
             break
         }
+    }
+
+    /// Opens or closes a door of the live game map, and sends the map to the players. Only the game master does it.
+    private func toggleDoor(_ entryId: UUID) {
+        guard session.mapMode == .gameMaster,
+              root.gameController.toggleDoor(itemId: session.mapId, doorId: entryId) else { return }
+        session.updateStructures(from: root.gameController.gameItem(for: session.mapId).entries)
+        session.broadcastMapEdit()
     }
 
     private func synchronizeRooms(from source: MapModel) {

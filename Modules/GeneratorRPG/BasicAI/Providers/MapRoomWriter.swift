@@ -17,12 +17,15 @@ public struct MapRoomWriterRequest: Sendable {
         public var floor: String
         /// The kinds of the rooms it has a door to.
         public var neighbors: [String]
+        /// The furniture that stands in it, with counts ("2 beds").
+        public var furniture: [String]
 
-        public init(number: Int, kind: String, floor: String, neighbors: [String]) {
+        public init(number: Int, kind: String, floor: String, neighbors: [String], furniture: [String] = []) {
             self.number = number
             self.kind = kind
             self.floor = floor
             self.neighbors = neighbors
+            self.furniture = furniture
         }
     }
 
@@ -52,6 +55,14 @@ public struct MapRoomWriterResult: Sendable {
     public struct Room: Sendable, Equatable {
         public var name: String
         public var text: String
+        /// The small things in the room, in one line; empty when the model did not list any.
+        public var inventory = ""
+
+        public init(name: String, text: String, inventory: String = "") {
+            self.name = name
+            self.text = text
+            self.inventory = inventory
+        }
     }
 
     public var title: String?
@@ -60,6 +71,14 @@ public struct MapRoomWriterResult: Sendable {
     public var rooms: [Int: Room]
     public var usedOnDevice: Bool
     public var usedPrivateCloud: Bool
+
+    public init(title: String? = nil, summary: String? = nil, rooms: [Int: Room] = [:], usedOnDevice: Bool = false, usedPrivateCloud: Bool = false) {
+        self.title = title
+        self.summary = summary
+        self.rooms = rooms
+        self.usedOnDevice = usedOnDevice
+        self.usedPrivateCloud = usedPrivateCloud
+    }
 }
 
 /// Names the rooms of a generated map and describes them. The on-device model goes first, a few rooms at a time; what it
@@ -151,9 +170,10 @@ public struct MapRoomWriter: Sendable {
 
     static func instructions(_ request: MapRoomWriterRequest) -> String {
         """
-        You help a game master prepare a tabletop role-playing game. You name the rooms of a place and describe them in a \
-        few words. Every room keeps its purpose: the name says what the room is for. Describe what the players see, with one \
-        detail the game master can use. Never write numbers of rooms into names or descriptions. Write in \
+        You help a game master prepare a tabletop role-playing game. You name the rooms of a place, describe them in a \
+        few words and list what lies in them. Every room keeps its purpose: the name says what the room is for. Describe what \
+        the players see, with one detail the game master can use. The inventory names small things that lie in a room or \
+        in and on its furniture, and fit the place and its state; it never repeats the furniture itself. Never write numbers of rooms into names or descriptions. Write in \
         \(request.language).
         \(UntrustedPromptText.instruction)
         """
@@ -171,6 +191,7 @@ public struct MapRoomWriter: Sendable {
         for room in request.rooms {
             var line = "\(room.number): \(room.kind), \(room.floor)"
             if !room.neighbors.isEmpty { line += ", doors to: " + room.neighbors.joined(separator: ", ") }
+            if !room.furniture.isEmpty { line += ", furniture: " + room.furniture.joined(separator: ", ") }
             lines.append(line)
         }
         lines.append("")
@@ -181,8 +202,8 @@ public struct MapRoomWriter: Sendable {
             lines.append("Title: <a short name for the place>")
             lines.append("Summary: <one sentence about the place>")
         }
-        lines.append("<number> | <short name of the room> | <one or two sentences about the room>")
-        lines.append("One line per room. The name has two to five words.")
+        lines.append("<number> | <short name of the room> | <one or two sentences about the room> | <inventory>")
+        lines.append("One line per room. The name has two to five words. The inventory is three to six small things, separated by commas, with no sentence; write a dash when the room has no furniture.")
         return lines.joined(separator: "\n")
     }
 
@@ -204,17 +225,24 @@ public struct MapRoomWriter: Sendable {
                 if !summary.isEmpty, summary.count <= 300, result.summary == nil { result.summary = summary }
                 continue
             }
-            let parts = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map {
+            let parts = line.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false).map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            guard parts.count == 3, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)), wanted.contains(number) else { continue }
+            guard parts.count == 3 || parts.count == 4, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)), wanted.contains(number) else { continue }
             let name = capitalizingFirstLetter(cleaned(parts[1]))
             let text = cleaned(parts[2])
             guard (1...6).contains(wordCount(name)), name.count <= 48, !text.isEmpty, text.count <= 420,
                   result.rooms[number] == nil else { continue }
-            result.rooms[number] = MapRoomWriterResult.Room(name: name, text: text)
+            result.rooms[number] = MapRoomWriterResult.Room(name: name, text: text, inventory: parts.count == 4 ? inventory(from: parts[3]) : "")
         }
         return result
+    }
+
+    /// The inventory line of an answer: a list of at most 300 characters; a dash or an empty field means none.
+    static func inventory(from field: String) -> String {
+        let list = cleaned(field).trimmingCharacters(in: CharacterSet(charactersIn: "-–—. "))
+        guard !list.isEmpty, list.count <= 300, !list.contains("|") else { return "" }
+        return capitalizingFirstLetter(list)
     }
 
     private static func value(of line: String, label: String) -> String? {

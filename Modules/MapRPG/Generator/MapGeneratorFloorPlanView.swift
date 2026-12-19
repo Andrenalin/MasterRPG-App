@@ -59,7 +59,7 @@ struct MapGeneratorFloorPlanView: View {
             drawFurniture(&context)
             drawWalls(&context, palette: palette)
             drawWindows(&context)
-            drawDoors(&context, palette: palette)
+            if picture.showsDoors { drawDoors(&context, palette: palette) }
             drawLabels(&context, palette: palette)
         }
         .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
@@ -132,6 +132,8 @@ struct MapGeneratorFloorPlanView: View {
             let shape = path(of: room)
             var layer = base
             layer.clip(to: shape)
+            // The colour of the material over the colour of the place, so that dark wood and light wood differ on the plan.
+            layer.fill(shape, with: .color(texture.baseColor.opacity(0.55)))
             brush.draw(texture, in: &layer, box: shape.boundingRect, seed: MapGeneratorTextureBrush.seed(of: room.id), line: line)
         }
     }
@@ -160,11 +162,23 @@ struct MapGeneratorTextureBrush {
         case .cobblestone: drawCobbles(&context, box: box, seed: seed, line: line)
         case .earth: drawEarth(&context, box: box, seed: seed, line: line)
         case .rock: drawRock(&context, box: box, seed: seed, line: line)
+        case .gravel: drawGravel(&context, box: box, seed: seed, line: line, isBlue: false)
+        case .blueGravel: drawGravel(&context, box: box, seed: seed, line: line, isBlue: true)
+        case .sand: drawSand(&context, box: box, seed: seed, line: line)
+        case .dirt: drawDirt(&context, box: box, seed: seed, line: line)
+        case .stoneBlocks: drawBlocks(&context, box: box, seed: seed, line: line)
+        case .brick: drawBricks(&context, box: box, seed: seed, line: line)
+        case .lightWood: drawBoards(&context, box: box, seed: seed, line: line, width: 0.2, grain: 0.1)
+        case .darkWood: drawBoards(&context, box: box, seed: seed, line: line, width: 0.38, grain: 0.22)
+        case .ironPlate: drawPlates(&context, box: box, seed: seed, line: line, size: 0.8, patina: 0)
+        case .copper: drawPlates(&context, box: box, seed: seed, line: line, size: 1.1, patina: 0.35)
+        case .steel: drawTread(&context, box: box, seed: seed, line: line)
+        case .carpet: drawWeave(&context, box: box, seed: seed, line: line)
         }
     }
 
     /// A number from 0 to 1 that depends only on its arguments: the same place always gets the same floor.
-    private static func noise(_ first: Int, _ second: Int, _ third: Int = 0) -> Double {
+    static func noise(_ first: Int, _ second: Int, _ third: Int = 0) -> Double {
         var value = UInt64(bitPattern: Int64(first)) &* 0x9E37_79B9_7F4A_7C15
         value ^= UInt64(bitPattern: Int64(second)) &* 0xC2B2_AE3D_27D4_EB4F
         value ^= UInt64(bitPattern: Int64(third)) &* 0x1656_67B1_9E37_79F9
@@ -414,19 +428,20 @@ extension MapGeneratorFloorPlanView {
         let brush = MapGeneratorTextureBrush(cell: cell * 0.5)
         let line = max(1, cell * 0.02)
         let outline = Color(red: 0.12, green: 0.08, blue: 0.05)
-        for item in layout.furniture {
+        // Carpets lie on the floor under everything else.
+        for item in layout.furniture.sorted(by: { $0.kind.isFlat && !$1.kind.isFlat }) where item.kind != .step {
             let box = CGRect(x: -item.width / 2, y: -item.depth / 2, width: item.width, height: item.depth)
             let shape = item.kind.isRound ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: min(item.width, item.depth) * 0.06)
             let turn = CGAffineTransform(translationX: item.center.x, y: item.center.y).rotated(by: item.angle)
             // The shadow falls to the lower right whichever way the piece is turned.
             let shadow = CGAffineTransform(translationX: line * 2, y: line * 2)
-            context.fill(shape.applying(turn.concatenating(shadow)), with: .color(.black.opacity(0.3)))
+            if !item.kind.isFlat { context.fill(shape.applying(turn.concatenating(shadow)), with: .color(.black.opacity(0.3))) }
             var layer = context
             layer.translateBy(x: item.center.x, y: item.center.y)
             layer.rotate(by: .radians(Double(item.angle)))
             layer.fill(shape, with: .color(item.texture.baseColor))
             // Wood a shade darker than the floor it stands on, so that it stands out of it.
-            if item.texture != .marble { layer.fill(shape, with: .color(.black.opacity(0.18))) }
+            if item.texture != .marble, !item.kind.isFlat { layer.fill(shape, with: .color(.black.opacity(0.18))) }
             var inner = layer
             inner.clip(to: shape)
             brush.draw(item.texture, in: &inner, box: box, seed: MapGeneratorTextureBrush.seed(of: item.id), line: brush.line)
@@ -497,8 +512,53 @@ extension MapGeneratorFloorPlanView {
             }
         case .counter:
             context.stroke(Path(box.insetBy(dx: box.width * 0.02, dy: box.height * 0.18)), with: .color(.black.opacity(0.3)), lineWidth: line)
-        case .table, .bench:
+        case .table, .bench, .step:
             break
+        case .carpet:
+            context.stroke(Path(box.insetBy(dx: box.width * 0.07, dy: box.height * 0.1)), with: .color(Color(red: 0.95, green: 0.8, blue: 0.4).opacity(0.6)), lineWidth: line * 1.4)
+        case .cupboard, .shelf:
+            // The doors of a cupboard, the boards of a shelf.
+            var lines = Path()
+            if item.kind == .cupboard {
+                lines.move(to: CGPoint(x: box.midX, y: box.minY))
+                lines.addLine(to: CGPoint(x: box.midX, y: box.maxY))
+            } else {
+                for level in 1..<3 {
+                    let y = box.minY + box.height * Double(level) / 3
+                    lines.move(to: CGPoint(x: box.minX, y: y))
+                    lines.addLine(to: CGPoint(x: box.maxX, y: y))
+                }
+            }
+            context.stroke(lines, with: .color(.black.opacity(0.4)), lineWidth: line)
+            context.fill(Path(CGRect(x: box.midX - box.width * 0.07, y: box.maxY - box.height * 0.3, width: box.width * 0.04, height: box.height * 0.2)), with: .color(Color(red: 0.8, green: 0.65, blue: 0.2)))
+        case .fireplace:
+            // Stone around a hearth with embers.
+            let hearth = CGRect(x: box.minX + box.width * 0.2, y: box.minY + box.height * 0.2, width: box.width * 0.6, height: box.height * 0.8)
+            context.fill(Path(hearth), with: .color(Color(red: 0.15, green: 0.1, blue: 0.08)))
+            var flames = Path()
+            for index in 0..<5 {
+                let x = hearth.minX + hearth.width * (0.12 + Double(index) * 0.19)
+                flames.move(to: CGPoint(x: x, y: hearth.maxY - hearth.height * 0.1))
+                flames.addQuadCurve(to: CGPoint(x: x, y: hearth.midY - hearth.height * (index % 2 == 0 ? 0.0 : 0.15)), control: CGPoint(x: x + hearth.width * 0.06, y: hearth.midY + hearth.height * 0.2))
+            }
+            context.stroke(flames, with: .color(Color(red: 1.0, green: 0.55, blue: 0.12)), lineWidth: line * 2.2)
+        case .stove:
+            for index in 0..<2 {
+                let plate = CGRect(x: box.minX + box.width * (0.12 + Double(index) * 0.42), y: box.minY + box.height * 0.2, width: box.width * 0.34, height: box.height * 0.6)
+                context.fill(Path(ellipseIn: plate), with: .color(.black.opacity(0.6)))
+            }
+        case .cauldron:
+            let rim = box.insetBy(dx: box.width * 0.1, dy: box.height * 0.1)
+            context.fill(Path(ellipseIn: rim), with: .color(.black.opacity(0.75)))
+            context.fill(Path(ellipseIn: rim.insetBy(dx: rim.width * 0.12, dy: rim.height * 0.12)), with: .color(Color(red: 0.3, green: 0.65, blue: 0.35).opacity(0.8)))
+        case .washstand:
+            context.fill(Path(ellipseIn: box.insetBy(dx: box.width * 0.15, dy: box.height * 0.2)), with: .color(Color(red: 0.7, green: 0.85, blue: 0.95).opacity(0.9)))
+        case .toilet:
+            context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.28)), with: .color(.white.opacity(0.7)))
+            context.fill(Path(ellipseIn: CGRect(x: box.minX + box.width * 0.1, y: box.minY + box.height * 0.3, width: box.width * 0.8, height: box.height * 0.65)), with: .color(.white.opacity(0.85)))
+        case .bathtub:
+            let water = box.insetBy(dx: box.width * 0.08, dy: box.height * 0.14)
+            context.fill(Path(roundedRect: water, cornerRadius: water.height * 0.4), with: .color(Color(red: 0.55, green: 0.78, blue: 0.92).opacity(0.9)))
         }
     }
 
@@ -541,24 +601,60 @@ extension MapGeneratorFloorPlanView {
             let xs = room.outline.map(\.x)
             let ys = room.outline.map(\.y)
             guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { continue }
+            let box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            let stair = picture.stairs[room.id]
+            let isAlongX = stair.map { $0.entry == .east || $0.entry == .west } ?? (box.width >= box.height)
+            let isReversed = stair.map { $0.entry == .east || $0.entry == .south } ?? false
+            let length = isAlongX ? box.width : box.height
+            let count = max(2, Int((length / (cell * 0.5)).rounded()))
+            let tread = length / CGFloat(count)
             var steps = Path()
-            if maxX - minX >= maxY - minY {
-                var x = minX + cell * 0.5
-                while x < maxX - 1 {
-                    steps.move(to: CGPoint(x: x, y: minY))
-                    steps.addLine(to: CGPoint(x: x, y: maxY))
-                    x += cell * 0.5
+            for index in 0..<count {
+                // The tread nearest the entry is number 0; the ones further on lie higher when the stairs lead up.
+                let along = isReversed ? count - 1 - index : index
+                let rect = isAlongX
+                    ? CGRect(x: box.minX + CGFloat(along) * tread, y: box.minY, width: tread, height: box.height)
+                    : CGRect(x: box.minX, y: box.minY + CGFloat(along) * tread, width: box.width, height: tread)
+                if let stair {
+                    // Light for the high steps, dark for the low ones.
+                    let height = Double(stair.direction == .up ? index + 1 : count - index) / Double(count)
+                    context.fill(Path(rect), with: .color(Color.white.opacity(0.05 + height * 0.35)))
                 }
-            } else {
-                var y = minY + cell * 0.5
-                while y < maxY - 1 {
-                    steps.move(to: CGPoint(x: minX, y: y))
-                    steps.addLine(to: CGPoint(x: maxX, y: y))
-                    y += cell * 0.5
-                }
+                steps.move(to: rect.origin)
+                steps.addLine(to: CGPoint(x: isAlongX ? rect.minX : rect.maxX, y: isAlongX ? rect.maxY : rect.minY))
             }
             context.stroke(steps, with: .color(.black.opacity(0.45)), lineWidth: max(1, cell * 0.03))
+            if let stair { drawStairIndicator(stair, box: box, isAlongX: isAlongX, isReversed: isReversed, in: &context) }
         }
+    }
+
+    /// An arrow along the stairs in the way one walks, with the word "Up" or "Down" next to it.
+    private func drawStairIndicator(
+        _ stair: MapGeneratedStair, box: CGRect, isAlongX: Bool, isReversed: Bool, in context: inout GraphicsContext
+    ) {
+        let direction = CGVector(dx: isAlongX ? (isReversed ? -1 : 1) : 0, dy: isAlongX ? 0 : (isReversed ? -1 : 1))
+        let center = CGPoint(x: box.midX, y: box.midY)
+        let length = isAlongX ? box.width : box.height
+        // The word sits at the entry end, the arrow runs from behind the room number to the far end.
+        let tail = CGPoint(x: center.x - direction.dx * length * 0.2, y: center.y - direction.dy * length * 0.2)
+        let tip = CGPoint(x: center.x + direction.dx * length * 0.38, y: center.y + direction.dy * length * 0.38)
+        let head = cell * 0.2
+        let side = CGVector(dx: -direction.dy, dy: direction.dx)
+        var arrow = Path()
+        arrow.move(to: tail)
+        arrow.addLine(to: tip)
+        arrow.move(to: CGPoint(x: tip.x - direction.dx * head + side.dx * head * 0.7, y: tip.y - direction.dy * head + side.dy * head * 0.7))
+        arrow.addLine(to: tip)
+        arrow.addLine(to: CGPoint(x: tip.x - direction.dx * head - side.dx * head * 0.7, y: tip.y - direction.dy * head - side.dy * head * 0.7))
+        let color: Color = stair.direction == .up ? Color(red: 0.1, green: 0.45, blue: 0.2) : Color(red: 0.7, green: 0.2, blue: 0.1)
+        context.stroke(arrow, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: cell * 0.1, lineCap: .round, lineJoin: .round))
+        context.stroke(arrow, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.05, lineCap: .round, lineJoin: .round))
+        // The word beside the shaft, on the side where there is room.
+        let label = stair.direction == .up ? String(localized: "Up", bundle: .module) : String(localized: "Down", bundle: .module)
+        let at = CGPoint(x: center.x - direction.dx * length * 0.36, y: center.y - direction.dy * length * 0.36)
+        var text = context.resolve(Text(label).font(.system(size: cell * 0.24, weight: .bold)).foregroundColor(color))
+        text.shading = .color(color)
+        context.draw(text, at: at, anchor: .center)
     }
 
     private func drawWalls(_ context: inout GraphicsContext, palette: Palette) {

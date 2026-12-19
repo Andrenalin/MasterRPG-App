@@ -117,6 +117,15 @@ extension GameTableModel {
         broadcastMapEdit(for: mapId)
     }
 
+    /// Game-master door action used by every tabletop platform: opens a closed door and closes an open one. The map is
+    /// rendered again and sent to the players like after a room is revealed.
+    func toggleDoor(_ doorId: UUID) async {
+        guard isGameMaster, !isPreview, let mapId = currentMapId,
+              mapRoot.mapGameControllable.toggleDoor(itemId: mapId, doorId: doorId) else { return }
+        await replaceFogOfWarTask().value
+        broadcastMapEdit(for: mapId)
+    }
+
     /// Toggles the same "focused" flag the 2D map's room long-press uses to
     /// zoom its own viewport to a room — keeping a concurrently open 2D map
     /// view in sync. Unlike the 2D map, the 3D board never crops/zooms into

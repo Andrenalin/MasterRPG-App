@@ -34,6 +34,7 @@ extension MapRootModel {
             let layout = RoomScanLayout(plan: plan, pixelsPerMeter: result.pixelsPerMeter)
             var picture = result.picture
             picture.storyLabels = picture.storyLabels.filter { $0.key == story }
+            picture.showsDoors = false
             guard let data = MapGeneratorImageRenderer.pngData(of: layout, picture: picture) else { return nil }
             var entries = layout.mapEntries()
             for index in entries.indices {

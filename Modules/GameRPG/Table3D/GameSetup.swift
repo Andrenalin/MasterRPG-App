@@ -114,6 +114,7 @@ final class GameSetup {
         self.root = root
         PinComponent.registerComponent()
         RoomComponent.registerComponent()
+        DoorComponent.registerComponent()
         BoardSurfaceComponent.registerComponent()
         pinContainer = Entity()
         pinContainer.name = "PinContainer"

@@ -57,6 +57,8 @@ public struct GameTableView: View {
                                 loadedGame.pinTapped(pinId: pinId)
                             } else if let roomId = event.entity.components[RoomComponent.self]?.roomId {
                                 coordinator.perform { await loadedGame.toggleRoomVisibility(roomId) }
+                            } else if let doorId = event.entity.components[DoorComponent.self]?.doorId {
+                                coordinator.perform { await loadedGame.toggleDoor(doorId) }
                             } else if let dice = event.entity.components[DiceComponent.self] {
                                 loadedGame.tossDieForAccessibility(dieId: dice.dieId, sides: dice.sides)
                             }
@@ -70,6 +72,15 @@ public struct GameTableView: View {
                             }
                         }
                         accessibilitySubscriptions.append(zoomSubscription)
+                        // The walls between the viewer and the rooms are lowered. The viewer is taken to stand in front of the
+                        // volume, as the window opens; the position is converted into the board's space, so a turned table
+                        // keeps its front toward the viewer.
+                        let board = loadedGame.setup.board
+                        let cutaway = gameScene.subscribe(to: SceneEvents.Update.self) { _ in
+                            let viewer = board.structureSpace.convert(position: SIMD3<Float>(0, 1, 2), from: nil)
+                            board.updateCutaway(cameraInStructureSpace: viewer)
+                        }
+                        accessibilitySubscriptions.append(cutaway)
                     }
 
                     // Place the table on the actual floor of the volume. The volume is
@@ -221,6 +232,14 @@ public struct GameTableView: View {
                 // room's fog always wins the tap — its predicate simply
                 // never matches when the touch lands only on the fog,
                 // letting the room cluster win.
+                .simultaneousGesture(
+                    TapGesture()
+                        .targetedToEntity(where: .has(DoorComponent.self))
+                        .onEnded { value in
+                            guard let doorId = value.entity.components[DoorComponent.self]?.doorId else { return }
+                            roomActionCoordinator.perform { await loadedGame.toggleDoor(doorId) }
+                        }
+                )
                 .simultaneousGesture(
                     TapGesture(count: 2)
                         .targetedToEntity(where: .has(PinComponent.self))

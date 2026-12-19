@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 /// Draws the scan from above as the picture of the map: the floors, the walls, the doors and the windows.
 struct RoomScanFloorPlanView: View {
     let layout: RoomScanLayout
+    /// Whether the doors are in the picture. The map draws its doors itself, so that they can be opened; the picture of a map
+    /// has none.
+    var drawsDoors = true
 
     var body: some View {
         Canvas { context, _ in
@@ -27,6 +30,7 @@ struct RoomScanFloorPlanView: View {
                 case .wall, .opening:
                     context.stroke(path, with: .color(Color(white: 0.12)), style: StrokeStyle(lineWidth: thickness, lineCap: .square))
                 case .door:
+                    guard drawsDoors else { continue }
                     context.stroke(path, with: .color(Color(red: 0.55, green: 0.33, blue: 0.14)), style: StrokeStyle(lineWidth: thickness * 0.8, lineCap: .butt))
                 case .window:
                     context.stroke(path, with: .color(Color(red: 0.35, green: 0.62, blue: 0.85)), style: StrokeStyle(lineWidth: thickness * 0.8, lineCap: .butt))
@@ -41,8 +45,8 @@ struct RoomScanFloorPlanView: View {
 enum RoomScanImageRenderer {
     /// The PNG of the floor plan, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
     @MainActor
-    static func pngData(of layout: RoomScanLayout) -> Data? {
-        let renderer = ImageRenderer(content: RoomScanFloorPlanView(layout: layout))
+    static func pngData(of layout: RoomScanLayout, drawsDoors: Bool = false) -> Data? {
+        let renderer = ImageRenderer(content: RoomScanFloorPlanView(layout: layout, drawsDoors: drawsDoors))
         renderer.scale = 1
         renderer.isOpaque = true
         guard let image = renderer.cgImage else { return nil }

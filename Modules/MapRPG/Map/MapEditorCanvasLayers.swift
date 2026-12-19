@@ -84,6 +84,11 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
                     visibleContentRect: roomHitCullingRect,
                     interactionTransform: interactionTransform
                 )
+                MapDoorHitLayer(
+                    session: session,
+                    isEnabled: session.mapMode == .gameMaster && session.roomHitTargetsAreEnabled,
+                    interactionTransform: interactionTransform
+                )
 
                 MapPinLayer(
                     pins: session.pins,
@@ -193,7 +198,8 @@ struct MapRoomOverlayCanvas: View {
                 canvasSize: canvasSize,
                 transform: transform,
                 viewportSize: viewportSize,
-                excludingEntryId: activeEntryId
+                excludingEntryId: activeEntryId,
+                highlightedType: session.highlightedType
             )
         }
     }

@@ -34,6 +34,11 @@ final class Board {
     /// The walls, doors and windows standing on the board, a child of `imagePlane` so they turn and scale with it.
     private let structureRoot: Entity
     private var structureLayout: StructureLayout?
+    /// The walls, doors and windows that the cutaway can lower, with what the decision needs of each.
+    private var cutawayEntries: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
+    /// The camera of the last cutaway, in the space of the structures; a new set of structures is cut for it at once.
+    private var cutawayCamera: SIMD3<Float>?
+    private var loweredIds: Set<UUID> = []
     private var structureTextures: [StructureTextureKey: TextureResource] = [:]
 
     init() {
@@ -210,9 +215,13 @@ final class Board {
     private func applyStructures(_ structures: [BoardStructure], shouldApply: @MainActor () -> Bool) async {
         guard let layout = structureLayout else { return }
         var built: [ModelEntity] = []
+        var cutaway: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
         for structure in structures {
             guard let entity = await structureEntity(for: structure, layout: layout) else { continue }
             built.append(entity)
+            if structure.isCutaway, let piece = TableCutaway.piece(id: structure.id, ring: Self.ring(of: structure, layout: layout)) {
+                cutaway.append((entity, piece))
+            }
         }
         guard !Task.isCancelled, shouldApply() else { return }
         for child in structureRoot.children.map({ $0 }) {
@@ -220,6 +229,35 @@ final class Board {
         }
         for entity in built {
             structureRoot.addChild(entity)
+        }
+        cutawayEntries = cutaway
+        loweredIds = []
+        if let cutawayCamera { updateCutaway(cameraInStructureSpace: cutawayCamera) }
+    }
+
+    /// The outline of a structure in the space of the structures: the image plane's own, which the plane's quarter turn carries along.
+    private static func ring(of structure: BoardStructure, layout: StructureLayout) -> [SIMD2<Float>] {
+        structure.coordinates.map { point in
+            SIMD2<Float>(
+                Float(point.x / layout.canvas.width - 0.5) * layout.plane.imagePlaneWidth,
+                Float(point.y / layout.canvas.height - 0.5) * layout.plane.imagePlaneDepth
+            )
+        }
+    }
+
+    /// The space the structures stand in, for the camera's position to be put into.
+    var structureSpace: Entity { structureRoot }
+
+    /// Lowers the walls on the near side of the building that face the camera, and stands the others up again. `camera` is its
+    /// position in `structureSpace`; `nil` stands every wall up. Cheap enough to call on every frame: nothing changes until
+    /// the set of lowered walls does.
+    func updateCutaway(cameraInStructureSpace camera: SIMD3<Float>?) {
+        cutawayCamera = camera
+        let lowered = camera.map { TableCutaway.lowered(cutawayEntries.map(\.piece), camera: SIMD2($0.x, $0.z)) } ?? []
+        guard lowered != loweredIds else { return }
+        loweredIds = lowered
+        for (entity, piece) in cutawayEntries {
+            entity.scale.y = lowered.contains(piece.id) ? TableCutaway.loweredScale : 1
         }
     }
 
@@ -261,6 +299,17 @@ final class Board {
         guard let resource = try? MeshResource.generate(from: descriptors) else { return nil }
         let entity = ModelEntity(mesh: resource, materials: materials)
         entity.name = "Structure"
+        if let doorId = structure.doorId {
+            // The leaf can be tapped: the game master opens and closes the door with it.
+            entity.components.set(DoorComponent(doorId: doorId))
+            entity.components.set(InputTargetComponent())
+            entity.generateCollisionShapes(recursive: false)
+            var accessibility = AccessibilityComponent()
+            accessibility.isAccessibilityElement = true
+            accessibility.label = LocalizedStringResource("Door", bundle: .module)
+            accessibility.systemActions = .activate
+            entity.components.set(accessibility)
+        }
         return entity
     }
 
@@ -364,6 +413,8 @@ final class Board {
     /// Hides the board when no map photo is available.
     func clearMap() {
         structureLayout = nil
+        cutawayEntries = []
+        loweredIds = []
         for child in structureRoot.children.map({ $0 }) {
             child.removeFromParent()
         }
@@ -385,6 +436,10 @@ struct BoardStructure {
     var base: Double = 0
     let textureId: UUID?
     let texture: CGImage?
+    /// The door this solid is the leaf of, so that a tap on it opens or closes the door. `nil` for everything else.
+    var doorId: UUID? = nil
+    /// Whether the cutaway may lower it: a wall, door or window, not a piece of furniture.
+    var isCutaway = false
 }
 
 /// Immutable snapshot of everything the board texture depends on, captured on the main actor so

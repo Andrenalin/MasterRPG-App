@@ -5,6 +5,8 @@ import Foundation
 /// What the floor of a room is made of: the picture draws it.
 enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Sendable {
     case planks, parquet, flagstones, tiles, marble, paving, cobblestone, earth, rock
+    // Added later; the raw values are stored as the id of a texture of the app, so never renumber a case.
+    case gravel, blueGravel, sand, dirt, stoneBlocks, brick, lightWood, darkWood, ironPlate, copper, steel, carpet
 
     var id: Int { rawValue }
 
@@ -19,6 +21,46 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .cobblestone: LocalizedStringResource("Cobblestones", bundle: .module)
         case .earth: LocalizedStringResource("Packed Earth", bundle: .module)
         case .rock: LocalizedStringResource("Rough Rock", bundle: .module)
+        case .gravel: LocalizedStringResource("Grey Gravel", bundle: .module)
+        case .blueGravel: LocalizedStringResource("Blue-Grey Gravel", bundle: .module)
+        case .sand: LocalizedStringResource("Sand", bundle: .module)
+        case .dirt: LocalizedStringResource("Dirt", bundle: .module)
+        case .stoneBlocks: LocalizedStringResource("Stone Blocks", bundle: .module)
+        case .brick: LocalizedStringResource("Bricks", bundle: .module)
+        case .lightWood: LocalizedStringResource("Light Wood", bundle: .module)
+        case .darkWood: LocalizedStringResource("Dark Wood", bundle: .module)
+        case .ironPlate: LocalizedStringResource("Iron Plates", bundle: .module)
+        case .copper: LocalizedStringResource("Copper", bundle: .module)
+        case .steel: LocalizedStringResource("Steel Tread", bundle: .module)
+        case .carpet: LocalizedStringResource("Carpet", bundle: .module)
+        }
+    }
+
+    /// What the texture is made of, to sort the picker.
+    enum Category: CaseIterable, Identifiable {
+        case wood, stone, ground, metal, fabric
+
+        var id: Self { self }
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .wood: LocalizedStringResource("Wood", bundle: .module)
+            case .stone: LocalizedStringResource("Stone", bundle: .module)
+            case .ground: LocalizedStringResource("Ground", bundle: .module)
+            case .metal: LocalizedStringResource("Metal", bundle: .module)
+            case .fabric: LocalizedStringResource("Fabric", bundle: .module)
+            }
+        }
+
+        /// The textures of the category, from light to dark where that makes sense.
+        var textures: [MapGeneratorFloorTexture] {
+            switch self {
+            case .wood: [.lightWood, .planks, .parquet, .darkWood]
+            case .stone: [.flagstones, .stoneBlocks, .brick, .tiles, .marble, .paving, .cobblestone, .rock]
+            case .ground: [.sand, .earth, .dirt, .gravel, .blueGravel]
+            case .metal: [.steel, .ironPlate, .copper]
+            case .fabric: [.carpet]
+            }
         }
     }
 
@@ -35,6 +77,15 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .cobblestone: .flagstones
         case .earth: .cobblestone
         case .rock: .flagstones
+        case .gravel, .blueGravel: .paving
+        case .sand, .dirt: .cobblestone
+        case .stoneBlocks: .marble
+        case .brick: .flagstones
+        case .lightWood: .parquet
+        case .darkWood: .marble
+        case .ironPlate, .copper: .steel
+        case .steel: .ironPlate
+        case .carpet: .parquet
         }
     }
 }

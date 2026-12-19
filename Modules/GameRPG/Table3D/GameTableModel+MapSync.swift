@@ -309,17 +309,20 @@ extension GameTableModel {
                     BoardStructure(id: entry.id, coordinates: part.coordinates, height: part.top, base: part.base, textureId: entry.textureId, texture: texture)
                 }
             }
+            // An open door is its leaf swung into the room; the wall above the opening stays (`closing`, below).
             let own = BoardStructure(
                 id: entry.id,
-                coordinates: entry.coordinates,
+                coordinates: MapDoorShape.outline(of: entry),
                 height: MapStructureShape.height(of: entry, forCanvas: canvas),
                 base: MapStructureShape.base(of: entry, forCanvas: canvas),
                 textureId: entry.textureId,
-                texture: texture
+                texture: texture,
+                doorId: entry.roomType == .door ? entry.id : nil,
+                isCutaway: true
             )
             // The wall around a door or window: above its opening, and below a window's sill.
             let closing = (infills[entry.id] ?? []).map { piece in
-                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil)
+                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil, isCutaway: true)
             }
             return [own] + closing
         }

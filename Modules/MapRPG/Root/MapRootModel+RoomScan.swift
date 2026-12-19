@@ -23,7 +23,7 @@ extension MapRootModel {
             let picture = MapGeneratorPicture(
                 structure: .building, labels: [:], stairIds: [], waterIds: [], passageIds: [],
                 floorTextures: Dictionary(uniqueKeysWithValues: layout.rooms.map { ($0.id, texture) }),
-                showsGrid: false, storyLabels: [:]
+                showsGrid: false, storyLabels: [:], showsDoors: false
             )
             drawn = MapGeneratorImageRenderer.pngData(of: layout, picture: picture)
         } else {

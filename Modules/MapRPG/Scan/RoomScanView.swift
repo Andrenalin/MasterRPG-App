@@ -98,7 +98,7 @@ private struct RoomScanControls: View {
                 @Bindable var session = session
                 Picker(selection: $session.floorTexture) {
                     Text("Plain Floor", bundle: .module).tag(MapGeneratorFloorTexture?.none)
-                    ForEach(MapGeneratorFloorTexture.allCases) { texture in
+                    ForEach(MapGeneratorFloorTexture.Category.allCases.flatMap(\.textures)) { texture in
                         Text(texture.title).tag(Optional(texture))
                     }
                 } label: {

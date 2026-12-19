@@ -99,6 +99,16 @@ extension GameController {
         return true
     }
 
+    /// Opens or closes a door on the authoritative live game map. A door is toggled by `MapModel.toggle(_:)` like a room: its
+    /// open state is the `isShown` of its entry (see `MapEntryModel.isOpenDoor`).
+    @MainActor
+    func toggleDoor(itemId: UUID, doorId: UUID) -> Bool {
+        let item = gameItem(for: itemId)
+        guard item.entries.contains(where: { $0.id == doorId && $0.roomType == .door }) else { return false }
+        item.toggle(doorId)
+        return true
+    }
+
     /// Toggles the focused room on the authoritative live game map. Focusing
     /// one room clears every other room's focus through the domain behavior,
     /// and toggling the current room clears focus entirely.

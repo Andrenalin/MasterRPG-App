@@ -2225,6 +2225,16 @@
         }
       }
     },
+    "Door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tür"
+          }
+        }
+      }
+    },
     "Drag Characters from the Characters window onto this list." : {
       "comment" : "macOS hint under the Add Characters button: it opens the Characters window.",
       "localizations" : {

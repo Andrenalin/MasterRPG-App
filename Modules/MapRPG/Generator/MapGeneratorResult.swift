@@ -38,6 +38,10 @@ struct MapGeneratedRoom: Identifiable, Equatable, Sendable {
     var entrance: MapGeneratedEntrance?
     /// How high the ceiling is, in meters.
     var ceiling: Double?
+    /// The furniture that stands in the room, one entry per piece.
+    var furniture: [MapFurnitureKind] = []
+    /// The small things that lie in it and on its furniture, as a list in one line; empty when there are none.
+    var inventory = ""
 
     var isPassage: Bool { kind == nil }
 }
@@ -47,12 +51,16 @@ struct MapGeneratorPicture: Equatable, Sendable {
     var structure: MapGeneratorStructure
     var labels: [UUID: String]
     var stairIds: Set<UUID>
+    /// Which way each staircase leads and where one steps onto it.
+    var stairs: [UUID: MapGeneratedStair] = [:]
     var waterIds: Set<UUID>
     /// Halls, corridors and tunnels: drawn a little paler than the rooms.
     var passageIds: Set<UUID>
     var floorTextures: [UUID: MapGeneratorFloorTexture]
     var showsGrid: Bool
     var storyLabels: [Int: String]
+    /// Whether the doors are in the picture. The picture of a saved map has none: the map draws its doors, open or closed.
+    var showsDoors = true
 }
 
 /// A generated place: the plan to lay out and draw, and the texts of its rooms.
@@ -93,6 +101,7 @@ struct MapGeneratorResult: Equatable, Sendable {
     func entryContent(of room: MapGeneratedRoom, links: [UUID: String] = [:]) -> String {
         var parts: [String] = []
         if !room.text.isEmpty { parts.append(room.text) }
+        if !room.inventory.isEmpty { parts.append(String(localized: "Inventory", bundle: .module) + ": " + room.inventory) }
         if let entrance = room.entrance { parts.append(entranceLine(of: entrance)) }
         if let ceiling = room.ceiling { parts.append(ceilingLine(of: ceiling)) }
         if room.isPassage {
@@ -100,6 +109,8 @@ struct MapGeneratorResult: Equatable, Sendable {
             if names.count >= 2 {
                 parts.append(String(localized: "Joins \(names[0]) and \(names[1]).", bundle: .module))
             }
+        } else if room.kind == .sealedChamber {
+            parts.append(String(localized: "No door leads here: only a broken wall, a tunnel or magic gets one in.", bundle: .module))
         } else if !room.exits.isEmpty {
             let lines = room.exits.compactMap { exit -> String? in
                 guard let target = self.room(exit.roomId) else { return nil }

@@ -16,7 +16,8 @@ extension MapGeneratorResult {
                 number: number,
                 kind: kind.englishName,
                 floor: picture.storyLabels.isEmpty ? "" : Self.englishFloor(room.story),
-                neighbors: Array(Set(neighbors)).sorted()
+                neighbors: Array(Set(neighbors)).sorted(),
+                furniture: room.furniture.countedEnglishNames
             )
         }
         return MapRoomWriterRequest(
@@ -46,8 +47,50 @@ extension MapGeneratorResult {
             guard let number = result.rooms[index].number, let room = written.rooms[number] else { continue }
             result.rooms[index].title = room.name
             result.rooms[index].text = room.text
+            if !room.inventory.isEmpty { result.rooms[index].inventory = room.inventory }
         }
         return result
+    }
+}
+
+
+extension [MapFurnitureKind] {
+    /// "2 beds", "1 chest": the kinds with how many there are of each, in a fixed order.
+    var countedEnglishNames: [String] {
+        let counts = Dictionary(grouping: self, by: \.rawValue).mapValues(\.count)
+        return counts.keys.sorted().compactMap { raw -> String? in
+            guard let kind = MapFurnitureKind(rawValue: raw), let count = counts[raw] else { return nil }
+            return count == 1 ? "1 \(kind.englishName)" : "\(count) \(kind.englishName)s"
+        }
+    }
+}
+
+extension MapFurnitureKind {
+    var englishName: String {
+        switch self {
+        case .table: "table"
+        case .roundTable: "round table"
+        case .chair: "chair"
+        case .bench: "bench"
+        case .bed: "bed"
+        case .chest: "chest"
+        case .bookcase: "bookcase"
+        case .counter: "counter"
+        case .altar: "altar"
+        case .barrel: "barrel"
+        case .sarcophagus: "sarcophagus"
+        case .throne: "throne"
+        case .carpet: "carpet"
+        case .cupboard: "cupboard"
+        case .shelf: "shelf"
+        case .fireplace: "fireplace"
+        case .stove: "stove"
+        case .cauldron: "cauldron"
+        case .washstand: "washstand"
+        case .toilet: "toilet"
+        case .bathtub: "bathtub"
+        case .step: "step"
+        }
     }
 }
 

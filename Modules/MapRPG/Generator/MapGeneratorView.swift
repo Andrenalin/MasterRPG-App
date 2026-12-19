@@ -119,8 +119,15 @@ private struct MapGeneratorQuestionsView: View {
                 }
             }
             Picker(selection: $model.settings.floorStyle) {
-                ForEach(MapGeneratorFloorStyle.allCases) { style in
-                    Text(style.title).tag(style)
+                Text(MapGeneratorFloorStyle.automatic.title).tag(MapGeneratorFloorStyle.automatic)
+                ForEach(MapGeneratorFloorTexture.Category.allCases) { category in
+                    Section {
+                        ForEach(category.textures) { texture in
+                            Text(texture.title).tag(MapGeneratorFloorStyle.texture(texture))
+                        }
+                    } header: {
+                        Text(category.title)
+                    }
                 }
             } label: {
                 Text("Floor", bundle: .module)
@@ -131,6 +138,11 @@ private struct MapGeneratorQuestionsView: View {
             if model.settings.structure != .cave {
                 Toggle(isOn: $model.settings.furnishes) {
                     Text("Furniture", bundle: .module)
+                }
+            }
+            if model.settings.structure == .dungeon {
+                Toggle(isOn: $model.settings.hasSealedRooms) {
+                    Text("Sealed Rooms", bundle: .module)
                 }
             }
         }

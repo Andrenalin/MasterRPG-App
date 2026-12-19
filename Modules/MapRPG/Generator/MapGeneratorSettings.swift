@@ -211,6 +211,8 @@ struct MapGeneratorSettings: Equatable, Sendable {
     var showsGrid = true
     /// Whether the rooms hold furniture: beds, tables, chairs, chests, and what else their purpose calls for.
     var furnishes = true
+    /// Whether a dungeon has chambers in its solid ground that no door leads to.
+    var hasSealedRooms = true
     /// The floor of the place; the rooms that matter more or less get another one.
     var floorStyle: MapGeneratorFloorStyle = .automatic
     var condition: MapGeneratorCondition = .intact

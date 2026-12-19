@@ -137,6 +137,10 @@ public extension MapEntryModel {
     /// A piece of furniture: stands in a room, and shows only when the room does.
     var isFurniture: Bool { roomType == .furniture }
 
+    /// Whether the entry is a door that stands open. A door has no reveal state of its own, so `isShown` holds it: it is saved,
+    /// merged, sent to the players with the live state and undone like the reveal of a room, with no field of its own.
+    var isOpenDoor: Bool { roomType == .door && isShown }
+
     /// Whether the room polygon spanned by `coordinates` contains the point.
     func contains(_ point: CGPoint) -> Bool {
         guard coordinates.count >= 3 else { return false }

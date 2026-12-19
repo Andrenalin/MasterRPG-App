@@ -79,6 +79,18 @@ extension MapGeneratorFloorTexture {
         case .cobblestone: Color(red: 0.55, green: 0.53, blue: 0.50)
         case .earth: Color(red: 0.50, green: 0.39, blue: 0.27)
         case .rock: Color(red: 0.46, green: 0.44, blue: 0.42)
+        case .gravel: Color(red: 0.62, green: 0.61, blue: 0.59)
+        case .blueGravel: Color(red: 0.50, green: 0.56, blue: 0.62)
+        case .sand: Color(red: 0.85, green: 0.76, blue: 0.55)
+        case .dirt: Color(red: 0.40, green: 0.30, blue: 0.21)
+        case .stoneBlocks: Color(red: 0.66, green: 0.64, blue: 0.60)
+        case .brick: Color(red: 0.62, green: 0.32, blue: 0.24)
+        case .lightWood: Color(red: 0.86, green: 0.72, blue: 0.50)
+        case .darkWood: Color(red: 0.36, green: 0.22, blue: 0.13)
+        case .ironPlate: Color(red: 0.34, green: 0.35, blue: 0.37)
+        case .copper: Color(red: 0.72, green: 0.45, blue: 0.27)
+        case .steel: Color(red: 0.64, green: 0.67, blue: 0.70)
+        case .carpet: Color(red: 0.56, green: 0.17, blue: 0.17)
         }
     }
 }

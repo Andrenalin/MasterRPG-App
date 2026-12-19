@@ -693,12 +693,42 @@
         }
       }
     },
+    "a cake of soap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Stück Seife"
+          }
+        }
+      }
+    },
+    "a cash box" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Geldkassette"
+          }
+        }
+      }
+    },
     "A chair with straps, a table and a brazier." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Stuhl mit Riemen, ein Tisch und ein Kohlebecken."
+          }
+        }
+      }
+    },
+    "a clay jug" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Tonkrug"
           }
         }
       }
@@ -723,12 +753,32 @@
         }
       }
     },
+    "a cracked mirror" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein gesprungener Spiegel"
+          }
+        }
+      }
+    },
     "A cramped room for bookkeeping and spare stock." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein enger Raum für die Buchhaltung und Ersatzware."
+          }
+        }
+      }
+    },
+    "a deck of worn cards" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein abgegriffenes Kartenspiel"
           }
         }
       }
@@ -793,6 +843,16 @@
         }
       }
     },
+    "a feather pillow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Federkissen"
+          }
+        }
+      }
+    },
     "A Few" : {
       "localizations" : {
         "de" : {
@@ -803,12 +863,52 @@
         }
       }
     },
+    "a folded letter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein gefalteter Brief"
+          }
+        }
+      }
+    },
     "A great stone sarcophagus stands in the middle." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein großer steinerner Sarkophag steht in der Mitte."
+          }
+        }
+      }
+    },
+    "a greenish brew" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein grünlicher Sud"
+          }
+        }
+      }
+    },
+    "a half-burnt candle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine halb abgebrannte Kerze"
+          }
+        }
+      }
+    },
+    "a handful of copper coins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Handvoll Kupfermünzen"
           }
         }
       }
@@ -933,6 +1033,16 @@
         }
       }
     },
+    "a pewter tankard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Zinnkrug"
+          }
+        }
+      }
+    },
     "A pile of coins, goblets and stolen goods." : {
       "localizations" : {
         "de" : {
@@ -963,6 +1073,26 @@
         }
       }
     },
+    "a ring of keys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Schlüsselbund"
+          }
+        }
+      }
+    },
+    "a rolled-up blanket" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine zusammengerollte Decke"
+          }
+        }
+      }
+    },
     "A rough cavern with a low, uneven ceiling." : {
       "localizations" : {
         "de" : {
@@ -973,12 +1103,52 @@
         }
       }
     },
+    "a rough towel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein raues Handtuch"
+          }
+        }
+      }
+    },
+    "a rusty key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein rostiger Schlüssel"
+          }
+        }
+      }
+    },
     "A sealed room of stone with a heavy chest." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein versiegelter Steinraum mit einer schweren Truhe."
+          }
+        }
+      }
+    },
+    "a set of scales" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Waage"
+          }
+        }
+      }
+    },
+    "a silver chalice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein silberner Kelch"
           }
         }
       }
@@ -1003,6 +1173,36 @@
         }
       }
     },
+    "a small silver ring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein kleiner Silberring"
+          }
+        }
+      }
+    },
+    "a soot-black kettle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein rußschwarzer Kessel"
+          }
+        }
+      }
+    },
+    "a stack of bowls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Stapel Schalen"
+          }
+        }
+      }
+    },
     "A steep stair leads to the other floors." : {
       "localizations" : {
         "de" : {
@@ -1019,6 +1219,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Steinplatte, verschlossene Krüge und rostiges Werkzeug."
+          }
+        }
+      }
+    },
+    "a straw mattress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Strohmatratze"
           }
         }
       }
@@ -1043,6 +1253,26 @@
         }
       }
     },
+    "a tallow candle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Talgkerze"
+          }
+        }
+      }
+    },
+    "a tarnished amulet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein angelaufenes Amulett"
+          }
+        }
+      }
+    },
     "A tub, a basin and a bucket." : {
       "localizations" : {
         "de" : {
@@ -1059,6 +1289,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine gewaltige Höhle, deren Decke im Dunkeln verschwindet."
+          }
+        }
+      }
+    },
+    "a velvet cushion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Samtkissen"
+          }
+        }
+      }
+    },
+    "A walled-up chamber without a door. What was shut in here has waited a long time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine zugemauerte Kammer ohne Tür. Was hier eingeschlossen wurde, wartet schon lange."
           }
         }
       }
@@ -1093,12 +1343,32 @@
         }
       }
     },
+    "a wooden ladle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Holzkelle"
+          }
+        }
+      }
+    },
     "A workbench with tools and half-finished work." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Werkbank mit Werkzeug und halbfertiger Arbeit."
+          }
+        }
+      }
+    },
+    "a worn prayer book" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein abgegriffenes Gebetbuch"
           }
         }
       }
@@ -1556,6 +1826,26 @@
         }
       }
     },
+    "an iron poker" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein eiserner Schürhaken"
+          }
+        }
+      }
+    },
+    "an iron pot" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein eiserner Topf"
+          }
+        }
+      }
+    },
     "An old altar with fresh offerings." : {
       "localizations" : {
         "de" : {
@@ -1676,6 +1966,16 @@
         }
       }
     },
+    "Bathtub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badewanne"
+          }
+        }
+      }
+    },
     "Battle map" : {
       "comment" : "Another name users say for this kind of item, so Siri finds it.",
       "localizations" : {
@@ -1751,6 +2051,16 @@
         }
       }
     },
+    "Blue-Grey Gravel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blaugrauer Kies"
+          }
+        }
+      }
+    },
     "Bone Pit" : {
       "localizations" : {
         "de" : {
@@ -1807,6 +2117,26 @@
         }
       }
     },
+    "Bricks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziegel"
+          }
+        }
+      }
+    },
+    "brittle bones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brüchige Knochen"
+          }
+        }
+      }
+    },
     "Building" : {
       "localizations" : {
         "de" : {
@@ -1837,6 +2167,16 @@
         }
       }
     },
+    "burnt-out candles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heruntergebrannte Kerzen"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -1849,6 +2189,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยกเลิก"
+          }
+        }
+      }
+    },
+    "Carpet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teppich"
+          }
+        }
+      }
+    },
+    "Cauldron" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kessel"
           }
         }
       }
@@ -2211,6 +2571,16 @@
         }
       }
     },
+    "clay jars" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonkrüge"
+          }
+        }
+      }
+    },
     "Clear Map" : {
       "localizations" : {
         "de" : {
@@ -2259,12 +2629,42 @@
         }
       }
     },
+    "Close Door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tür schließen"
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlossen"
+          }
+        }
+      }
+    },
     "Cobblestones" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopfsteinpflaster"
+          }
+        }
+      }
+    },
+    "cold ashes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kalte Asche"
           }
         }
       }
@@ -2367,6 +2767,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ดำเนินการต่อ"
+          }
+        }
+      }
+    },
+    "Copper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kupfer"
           }
         }
       }
@@ -2569,6 +2979,36 @@
         }
       }
     },
+    "Cupboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrank"
+          }
+        }
+      }
+    },
+    "dark ale" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dunkles Bier"
+          }
+        }
+      }
+    },
+    "Dark Wood" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkles Holz"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "Button of a wall, door or window in the map editor: delete it.",
       "localizations" : {
@@ -2763,6 +3203,16 @@
         }
       }
     },
+    "Dirt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erde"
+          }
+        }
+      }
+    },
     "Disabled" : {
       "localizations" : {
         "de" : {
@@ -2839,6 +3289,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ประตู"
+          }
+        }
+      }
+    },
+    "Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runter"
           }
         }
       }
@@ -3003,6 +3463,16 @@
         }
       }
     },
+    "dried peas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "getrocknete Erbsen"
+          }
+        }
+      }
+    },
     "dungeon" : {
       "localizations" : {
         "de" : {
@@ -3035,6 +3505,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Staub und Spinnweben bedecken alles."
+          }
+        }
+      }
+    },
+    "dusty ledgers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verstaubte Kontobücher"
           }
         }
       }
@@ -3272,6 +3752,16 @@
         }
       }
     },
+    "Fabric" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoff"
+          }
+        }
+      }
+    },
     "Fill" : {
       "localizations" : {
         "de" : {
@@ -3320,6 +3810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum abschließen"
+          }
+        }
+      }
+    },
+    "Fireplace" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamin"
           }
         }
       }
@@ -3392,6 +3892,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โฟกัสพื้นที่แผนที่"
+          }
+        }
+      }
+    },
+    "folded linen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gefaltetes Leinen"
           }
         }
       }
@@ -3540,6 +4050,16 @@
         }
       }
     },
+    "Grey Gravel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grauer Kies"
+          }
+        }
+      }
+    },
     "Grid" : {
       "localizations" : {
         "de" : {
@@ -3556,6 +4076,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grotte"
+          }
+        }
+      }
+    },
+    "Ground" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden"
           }
         }
       }
@@ -3951,6 +4481,26 @@
         }
       }
     },
+    "Inventory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventar"
+          }
+        }
+      }
+    },
+    "Iron Plates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eisenplatten"
+          }
+        }
+      }
+    },
     "Iron-bound chests behind a heavy door." : {
       "localizations" : {
         "de" : {
@@ -4047,6 +4597,16 @@
         }
       }
     },
+    "lamp oil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lampenöl"
+          }
+        }
+      }
+    },
     "Layout" : {
       "localizations" : {
         "de" : {
@@ -4083,6 +4643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothek"
+          }
+        }
+      }
+    },
+    "Light Wood" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helles Holz"
           }
         }
       }
@@ -4452,6 +5022,16 @@
         }
       }
     },
+    "Metal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metall"
+          }
+        }
+      }
+    },
     "Mine" : {
       "localizations" : {
         "de" : {
@@ -4720,6 +5300,16 @@
         }
       }
     },
+    "No door leads here: only a broken wall, a tunnel or magic gets one in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Tür führt hierher: Nur eine eingeschlagene Wand, ein Tunnel oder Magie bringt einen hinein."
+          }
+        }
+      }
+    },
     "No map item is selected" : {
       "comment" : "A message indicating that no map item is currently selected for editing.",
       "isCommentAutoGenerated" : true,
@@ -4928,6 +5518,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Weg hindurch"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        }
+      }
+    },
+    "Open Door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tür öffnen"
           }
         }
       }
@@ -5888,12 +6498,32 @@
         }
       }
     },
+    "salted fish" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salzfisch"
+          }
+        }
+      }
+    },
     "Sanctuary" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heiligtum"
+          }
+        }
+      }
+    },
+    "Sand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sand"
           }
         }
       }
@@ -6056,6 +6686,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schreibstube"
+          }
+        }
+      }
+    },
+    "Sealed Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiegelte Kammer"
+          }
+        }
+      }
+    },
+    "Sealed Rooms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiegelte Räume"
           }
         }
       }
@@ -6278,6 +6928,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แชร์แผนที่"
+          }
+        }
+      }
+    },
+    "Shelf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regal"
           }
         }
       }
@@ -6526,6 +7186,16 @@
         }
       }
     },
+    "spare blankets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersatzdecken"
+          }
+        }
+      }
+    },
     "Spring Chamber" : {
       "localizations" : {
         "de" : {
@@ -6606,6 +7276,46 @@
         }
       }
     },
+    "Steel Tread" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stahlriffelblech"
+          }
+        }
+      }
+    },
+    "Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe"
+          }
+        }
+      }
+    },
+    "Stone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stein"
+          }
+        }
+      }
+    },
+    "Stone Blocks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steinquader"
+          }
+        }
+      }
+    },
     "Stone shelves hold wrapped bodies and grave goods." : {
       "localizations" : {
         "de" : {
@@ -6654,6 +7364,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lagerraum"
+          }
+        }
+      }
+    },
+    "Stove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herd"
           }
         }
       }
@@ -7198,6 +7918,16 @@
         }
       }
     },
+    "tin plates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zinnteller"
+          }
+        }
+      }
+    },
     "toggle border" : {
       "localizations" : {
         "de" : {
@@ -7274,6 +8004,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สลับตัวควบคุมขนาด"
+          }
+        }
+      }
+    },
+    "Toilet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toilette"
           }
         }
       }
@@ -7379,6 +8119,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีชื่อ"
+          }
+        }
+      }
+    },
+    "Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoch"
           }
         }
       }
@@ -7629,6 +8379,16 @@
         }
       }
     },
+    "Washstand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waschtisch"
+          }
+        }
+      }
+    },
     "Water drips from the ceiling." : {
       "localizations" : {
         "de" : {
@@ -7835,6 +8595,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "พบหน้าต่าง: %lld"
+          }
+        }
+      }
+    },
+    "Wood" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holz"
           }
         }
       }

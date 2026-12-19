@@ -21,7 +21,8 @@ public extension MapModel {
     /// Whether players see fog at this location: true when a hidden room
     /// polygon covers it. Locations outside every room are visible (no fog).
     func isLocationHiddenForPlayers(_ location: CGPoint) -> Bool {
-        entries.contains { !$0.isShown && $0.contains(location) }
+        // A wall, door or window is no fog: its `isShown` says whether a door stands open.
+        entries.contains { !$0.isShown && !$0.isStructure && $0.contains(location) }
     }
 
     /// Whether a pin may be sent to players. The single source of the rule the client also

@@ -401,16 +401,22 @@ struct EditToolBarViewModifierStructureMenuView: View {
         Menu {
             Menu {
                 // The textures of the app first, then a Photo of the library.
-                ForEach(MapGeneratorFloorTexture.allCases) { texture in
-                    let textureId = MapSystemTexture.id(of: texture)
-                    Button {
-                        editorModel.route(.setStructureTexture(entryId: entry.id, photoId: textureId))
-                    } label: {
-                        Label {
-                            Text(texture.title)
-                        } icon: {
-                            Image(systemName: entry.textureId == textureId ? "checkmark" : "square.grid.3x3")
+                ForEach(MapGeneratorFloorTexture.Category.allCases) { category in
+                    Section {
+                        ForEach(category.textures) { texture in
+                            let textureId = MapSystemTexture.id(of: texture)
+                            Button {
+                                editorModel.route(.setStructureTexture(entryId: entry.id, photoId: textureId))
+                            } label: {
+                                Label {
+                                    Text(texture.title)
+                                } icon: {
+                                    Image(systemName: entry.textureId == textureId ? "checkmark" : "square.grid.3x3")
+                                }
+                            }
                         }
+                    } header: {
+                        Text(category.title)
                     }
                 }
                 Divider()
@@ -475,6 +481,17 @@ extension MapRoomType {
         case .fill: .purple
         case .furniture: .brown
         }
+    }
+
+    /// Whether the editor draws `drawn`: a hex cell is a room. Without a type being drawn every type is highlighted.
+    func isHighlighted(by drawn: MapRoomType?) -> Bool {
+        guard let drawn else { return true }
+        return (self == .hexGrid ? .room : self) == (drawn == .hexGrid ? .room : drawn)
+    }
+
+    /// The colour of the type in the editor while it draws `drawn`: its own colour for that type, grey for all the others.
+    func editorColor(highlighting drawn: MapRoomType?) -> Color {
+        isHighlighted(by: drawn) ? editorColor : Color.gray
     }
 
     var symbolName: String {

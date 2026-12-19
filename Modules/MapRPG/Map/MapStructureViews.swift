@@ -41,9 +41,12 @@ struct MapStructureLayer: View {
             let lineWidth = 2 / max(transform.scale, 0.0001)
             for entry in structures where entry.id != editedId {
                 // A fill has no outline of its own in the game; the editor draws it violet, a wall yellow, a door red and a window blue.
+                // Only the type being drawn keeps its colour, thicker; the other types are grey.
                 let path = Self.path(of: entry.coordinates)
-                if entry.isFill { context.fill(path, with: .color(entry.roomType.editorColor.opacity(0.18))) }
-                context.stroke(path, with: .color(entry.roomType.editorColor.opacity(0.85)), lineWidth: lineWidth)
+                let isHighlighted = entry.roomType.isHighlighted(by: session.highlightedType)
+                let color = entry.roomType.editorColor(highlighting: session.highlightedType)
+                if entry.isFill { context.fill(path, with: .color(color.opacity(isHighlighted ? 0.18 : 0.08))) }
+                context.stroke(path, with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)), lineWidth: isHighlighted ? lineWidth * 1.5 : lineWidth)
             }
             for wall in pending {
                 let width = wall.id == selectedId ? lineWidth * 2 : lineWidth

@@ -51,7 +51,8 @@ struct MapFurnitureTests {
                 #expect(RoomScanGeometry.contains(room.outline, point: point, tolerance: 0.01), "\(item.kind) pokes out of its room")
             }
         }
-        let rectangles = result.plan.furniture.map { item -> (story: Int, box: CGRect) in
+        // A carpet lies under what stands on it, and the treads of a staircase are no furniture of a room.
+        let rectangles = result.plan.furniture.filter { !$0.kind.isFlat && $0.kind != .step }.map { item -> (story: Int, box: CGRect) in
             let turned = item.angle.truncatingRemainder(dividingBy: .pi) != 0
             let width = CGFloat(turned ? item.depth : item.width)
             let depth = CGFloat(turned ? item.width : item.depth)
@@ -68,7 +69,7 @@ struct MapFurnitureTests {
     func keepsDoorsFree(_ settings: MapGeneratorSettings) {
         let result = MapGeneratorBuilder.generate(settings)
         let doors = result.plan.surfaces.filter { $0.kind == .door }
-        for item in result.plan.furniture {
+        for item in result.plan.furniture where item.kind != .step {
             for door in doors {
                 let middle = (door.start + door.end) / 2
                 #expect(simd_distance(middle, item.center) > 0.45, "\(item.kind) stands in a door")
@@ -90,7 +91,8 @@ struct MapFurnitureTests {
         let bare = MapGeneratorBuilder.generate(settings)
         #expect(furnished.plan.rooms == bare.plan.rooms)
         #expect(furnished.plan.surfaces == bare.plan.surfaces)
-        #expect(bare.plan.furniture.isEmpty)
+        // Only the treads of the staircases stay: they are no furniture of a room.
+        #expect(bare.plan.furniture.allSatisfy { $0.kind == .step })
         #expect(!furnished.plan.furniture.isEmpty)
     }
 

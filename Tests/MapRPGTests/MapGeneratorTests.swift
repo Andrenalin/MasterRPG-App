@@ -55,7 +55,8 @@ struct MapGeneratorTests {
 
         let counted = result.rooms.count { room in
             guard let kind = room.kind else { return false }
-            return !kind.profile.isCirculation
+            // A sealed chamber is extra: no door leads to it.
+            return !kind.profile.isCirculation && kind != .sealedChamber
         }
         #expect(counted == asked.roomCount, "\(asked.purpose) \(asked.structure) \(asked.roomCount): \(counted)")
 
@@ -82,7 +83,7 @@ struct MapGeneratorTests {
         while let id = queue.popLast() {
             for next in neighbours[id] ?? [] where reached.insert(next).inserted { queue.append(next) }
         }
-        let unreached = result.rooms.filter { $0.number != nil && !reached.contains($0.id) }
+        let unreached = result.rooms.filter { $0.number != nil && $0.kind != .sealedChamber && !reached.contains($0.id) }
         #expect(unreached.isEmpty, "\(asked.purpose) \(asked.structure) \(asked.roomCount): not reached \(unreached.map(\.title))")
         #expect(graph.count == result.rooms.count)
     }
@@ -152,7 +153,7 @@ struct MapGeneratorTests {
             // Every area after the first of a piece is joined to one before it.
             var before: Set<Int> = []
             var starts = 0
-            for area in order {
+            for area in order where floor.areas[area].kind != .sealedChamber {
                 let joined = floor.links.contains { link in
                     let ends = [link.first, link.second] + (link.passage.map { [$0] } ?? [])
                     return ends.contains(area) && ends.contains { before.contains($0) && $0 != area }

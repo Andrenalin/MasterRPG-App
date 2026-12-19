@@ -36,6 +36,8 @@ struct MapPassiveRoomCanvas: View {
     /// Whether a fill is drawn for the game master too: only while the editor draws the entry being edited, as the fill is
     /// invisible to the game master everywhere else.
     var showsFill = false
+    /// The type the editor draws: only its entries keep their colour, the others are grey. `nil` colours every type.
+    var highlightedType: MapRoomType? = nil
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -87,7 +89,7 @@ struct MapPassiveRoomCanvas: View {
         // A fill is fog for the players only: the game master does not see it.
         for node in rooms.roomNodes where node.id != excludingEntryId && node.bounds.intersects(visible)
             && (!node.entry.isFill || displayMode == .player || showsFill) {
-            let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown, color: node.entry.roomType.editorColor)
+            let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown, color: node.entry.roomType.editorColor(highlighting: highlightedType))
             if snapshot.isShown {
                 shown.append(snapshot)
             } else {

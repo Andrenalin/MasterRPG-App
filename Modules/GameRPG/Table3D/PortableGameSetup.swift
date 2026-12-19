@@ -22,6 +22,7 @@ final class PortableGameSetup {
         self.root = root
         PinComponent.registerComponent()
         RoomComponent.registerComponent()
+        DoorComponent.registerComponent()
         BoardSurfaceComponent.registerComponent()
 
         board = Board()
