@@ -19,12 +19,52 @@
         }
       }
     },
+    "%@ (archway)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Torbogen)"
+          }
+        }
+      }
+    },
+    "%@ (secret door)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Geheimtür)"
+          }
+        }
+      }
+    },
     "%@ times" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@-fach"
+          }
+        }
+      }
+    },
+    "%@ with %lld rooms on %lld floors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mit %lld Räumen auf %lld Stockwerken."
+          }
+        }
+      }
+    },
+    "%@ with %lld rooms." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mit %lld Räumen."
           }
         }
       }
@@ -573,6 +613,476 @@
         }
       }
     },
+    "A bare cell with straw and a rusty ring in the wall." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kahle Zelle mit Stroh und einem rostigen Ring in der Wand."
+          }
+        }
+      }
+    },
+    "A bare room of rough stone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kahler Raum aus rauem Stein."
+          }
+        }
+      }
+    },
+    "A bed, a chest and a small table." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bett, eine Truhe und ein kleiner Tisch."
+          }
+        }
+      }
+    },
+    "A bed, a chest and a washstand." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bett, eine Truhe und ein Waschtisch."
+          }
+        }
+      }
+    },
+    "A bed, a locked chest and a map case." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bett, eine verschlossene Truhe und ein Kartenbehälter."
+          }
+        }
+      }
+    },
+    "A big table with maps and markers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein großer Tisch mit Karten und Markierungen."
+          }
+        }
+      }
+    },
+    "A chair with straps, a table and a brazier." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Stuhl mit Riemen, ein Tisch und ein Kohlebecken."
+          }
+        }
+      }
+    },
+    "A clear spring wells up in a shallow pool." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine klare Quelle sprudelt in ein flaches Becken."
+          }
+        }
+      }
+    },
+    "A comfortable room with a heavy chair and a map table." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein behaglicher Raum mit einem schweren Stuhl und einem Kartentisch."
+          }
+        }
+      }
+    },
+    "A cramped room for bookkeeping and spare stock." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein enger Raum für die Buchhaltung und Ersatzware."
+          }
+        }
+      }
+    },
+    "A deep shaft with a winch and a rickety lift." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein tiefer Schacht mit einer Winde und einem klapprigen Aufzug."
+          }
+        }
+      }
+    },
+    "A desk covered in papers, shelves and a lamp." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein mit Papieren bedeckter Schreibtisch, Regale und eine Lampe."
+          }
+        }
+      }
+    },
+    "A desk with keys on hooks and a stool." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Schreibtisch, Schlüssel an Haken und ein Hocker."
+          }
+        }
+      }
+    },
+    "A dim room with carved walls and a worn floor." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein dämmriger Raum mit gemeißelten Wänden und abgetretenem Boden."
+          }
+        }
+      }
+    },
+    "A draught stirs the air." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Luftzug bewegt die Luft."
+          }
+        }
+      }
+    },
+    "A faint smell of smoke hangs in the room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein schwacher Rauchgeruch hängt im Raum."
+          }
+        }
+      }
+    },
+    "A Few" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige"
+          }
+        }
+      }
+    },
+    "A great stone sarcophagus stands in the middle." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein großer steinerner Sarkophag steht in der Mitte."
+          }
+        }
+      }
+    },
+    "A heap of rags, bones and filth." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Haufen aus Lumpen, Knochen und Unrat."
+          }
+        }
+      }
+    },
+    "A hearth, a work table and hanging pots." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Feuerstelle, ein Arbeitstisch und hängende Töpfe."
+          }
+        }
+      }
+    },
+    "A heavy gate with a winch and arrow slits." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein schweres Tor mit Winde und Schießscharten."
+          }
+        }
+      }
+    },
+    "A high hall with banners, a hearth and long tables." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein hoher Saal mit Bannern, einem Kamin und langen Tischen."
+          }
+        }
+      }
+    },
+    "A huge cavern with a heap of bedding in the middle." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine riesige Höhle mit einem Haufen Streu in der Mitte."
+          }
+        }
+      }
+    },
+    "A large bed with curtains, a wardrobe and a desk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein großes Bett mit Vorhängen, ein Schrank und ein Schreibtisch."
+          }
+        }
+      }
+    },
+    "A locked case holds the holy relics of the place." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein verschlossener Schrein enthält die heiligen Reliquien des Ortes."
+          }
+        }
+      }
+    },
+    "A long table with chairs and a sideboard." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein langer Tisch mit Stühlen und eine Anrichte."
+          }
+        }
+      }
+    },
+    "A long, winding hall of rock." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine lange, gewundene Halle aus Fels."
+          }
+        }
+      }
+    },
+    "A narrow passage with doors on both sides." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein schmaler Durchgang mit Türen auf beiden Seiten."
+          }
+        }
+      }
+    },
+    "A narrow spot with a view of the approach." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein enger Platz mit Blick auf den Zugang."
+          }
+        }
+      }
+    },
+    "A pile of coins, goblets and stolen goods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Haufen Münzen, Pokale und Diebesgut."
+          }
+        }
+      }
+    },
+    "A pit full of bones, some of them fresh." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Grube voller Knochen, manche davon frisch."
+          }
+        }
+      }
+    },
+    "A plain cot, a stool and a prayer book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine schlichte Pritsche, ein Hocker und ein Gebetbuch."
+          }
+        }
+      }
+    },
+    "A rough cavern with a low, uneven ceiling." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine raue Höhle mit niedriger, unebener Decke."
+          }
+        }
+      }
+    },
+    "A sealed room of stone with a heavy chest." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein versiegelter Steinraum mit einer schweren Truhe."
+          }
+        }
+      }
+    },
+    "A small altar and a few kneeling benches." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleiner Altar und ein paar Kniebänke."
+          }
+        }
+      }
+    },
+    "A small hollow with glittering walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kleine Höhlung mit glitzernden Wänden."
+          }
+        }
+      }
+    },
+    "A steep stair leads to the other floors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine steile Treppe führt zu den anderen Stockwerken."
+          }
+        }
+      }
+    },
+    "A stone slab, stoppered jars and rusty tools." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Steinplatte, verschlossene Krüge und rostiges Werkzeug."
+          }
+        }
+      }
+    },
+    "A strongbox, ledgers and a heavy desk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Geldkassette, Kontobücher und ein schwerer Schreibtisch."
+          }
+        }
+      }
+    },
+    "A table with dice, a rack of spears and a bench." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tisch mit Würfeln, ein Speerständer und eine Bank."
+          }
+        }
+      }
+    },
+    "A tub, a basin and a bucket." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Wanne, ein Becken und ein Eimer."
+          }
+        }
+      }
+    },
+    "A vast cavern with a ceiling lost in the dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine gewaltige Höhle, deren Decke im Dunkeln verschwindet."
+          }
+        }
+      }
+    },
+    "A wide basin of dark water under a vaulted roof." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein weites Becken dunklen Wassers unter einem Gewölbe."
+          }
+        }
+      }
+    },
+    "A wide opening in the rock with cold air coming from the dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine weite Öffnung im Fels, aus der kalte Luft aus dem Dunkel strömt."
+          }
+        }
+      }
+    },
+    "A workbench with tools and half-finished work." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Werkbank mit Werkzeug und halbfertiger Arbeit."
+          }
+        }
+      }
+    },
+    "Abandoned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlassen"
+          }
+        }
+      }
+    },
+    "Acolyte's Cell" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zelle des Ministranten"
+          }
+        }
+      }
+    },
     "Activate Border" : {
       "localizations" : {
         "de" : {
@@ -976,6 +1486,116 @@
         }
       }
     },
+    "An altar with candles and holy symbols." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Altar mit Kerzen und heiligen Symbolen."
+          }
+        }
+      }
+    },
+    "An iron grate over a stinking channel." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eisengitter über einem stinkenden Kanal."
+          }
+        }
+      }
+    },
+    "An old altar with fresh offerings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein alter Altar mit frischen Opfergaben."
+          }
+        }
+      }
+    },
+    "An old torch bracket hangs on the wall." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An der Wand hängt eine alte Fackelhalterung."
+          }
+        }
+      }
+    },
+    "Another Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Anordnung"
+          }
+        }
+      }
+    },
+    "Antechamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorkammer"
+          }
+        }
+      }
+    },
+    "Archive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv"
+          }
+        }
+      }
+    },
+    "Armory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waffenkammer"
+          }
+        }
+      }
+    },
+    "Back Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinterzimmer"
+          }
+        }
+      }
+    },
+    "Barracks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaserne"
+          }
+        }
+      }
+    },
+    "Barrels and crates stand in the cool dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fässer und Kisten stehen im kühlen Dunkel."
+          }
+        }
+      }
+    },
     "Battle map" : {
       "comment" : "Another name users say for this kind of item, so Siri finds it.",
       "localizations" : {
@@ -1011,6 +1631,46 @@
         }
       }
     },
+    "Bedroom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlafzimmer"
+          }
+        }
+      }
+    },
+    "Black water fills the floor knee deep." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzes Wasser steht knietief auf dem Boden."
+          }
+        }
+      }
+    },
+    "Bone Pit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knochengrube"
+          }
+        }
+      }
+    },
+    "Bones are stacked in neat walls and heaps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knochen sind zu ordentlichen Wänden und Haufen gestapelt."
+          }
+        }
+      }
+    },
     "Border color" : {
       "localizations" : {
         "de" : {
@@ -1027,6 +1687,46 @@
         }
       }
     },
+    "Branching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzweigt"
+          }
+        }
+      }
+    },
+    "Building" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebäude"
+          }
+        }
+      }
+    },
+    "Bunks, a stove and old lamps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pritschen, ein Ofen und alte Lampen."
+          }
+        }
+      }
+    },
+    "Burial Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabkammer"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -1039,6 +1739,76 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยกเลิก"
+          }
+        }
+      }
+    },
+    "Cave" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhle"
+          }
+        }
+      }
+    },
+    "Cave Mouth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhleneingang"
+          }
+        }
+      }
+    },
+    "Cavern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhle"
+          }
+        }
+      }
+    },
+    "Cellar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keller"
+          }
+        }
+      }
+    },
+    "Central Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zentraler Raum"
+          }
+        }
+      }
+    },
+    "Chairs around a hearth, a table and a rug." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stühle um einen Kamin, ein Tisch und ein Teppich."
+          }
+        }
+      }
+    },
+    "Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kammer"
           }
         }
       }
@@ -1281,6 +2051,16 @@
         }
       }
     },
+    "Cistern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zisterne"
+          }
+        }
+      }
+    },
     "Clear Map" : {
       "localizations" : {
         "de" : {
@@ -1341,6 +2121,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวเลือกสีไม่พร้อมใช้งาน"
+          }
+        }
+      }
+    },
+    "Common Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gastraum"
+          }
+        }
+      }
+    },
+    "Condition" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustand"
           }
         }
       }
@@ -1427,6 +2227,36 @@
         }
       }
     },
+    "Corridor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gang"
+          }
+        }
+      }
+    },
+    "Counters and shelves full of wares, a bell above the door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theken und Regale voller Waren, eine Glocke über der Tür."
+          }
+        }
+      }
+    },
+    "Counting Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechenstube"
+          }
+        }
+      }
+    },
     "Cover color" : {
       "localizations" : {
         "de" : {
@@ -1457,6 +2287,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไทล์ปกคลุม"
+          }
+        }
+      }
+    },
+    "Crates, sacks and tools are stacked along the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kisten, Säcke und Werkzeuge sind an den Wänden gestapelt."
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
           }
         }
       }
@@ -1535,6 +2385,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Karte wird erstellt …"
+          }
+        }
+      }
+    },
+    "Crypt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruft"
           }
         }
       }
@@ -1663,6 +2523,16 @@
         }
       }
     },
+    "Den" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bau"
+          }
+        }
+      }
+    },
     "Describing the maps" : {
       "localizations" : {
         "de" : {
@@ -1709,6 +2579,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตรวจหาห้องอัตโนมัติไหม?"
+          }
+        }
+      }
+    },
+    "Dining Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esszimmer"
           }
         }
       }
@@ -1969,6 +2849,36 @@
         }
       }
     },
+    "Dungeon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlies"
+          }
+        }
+      }
+    },
+    "Dust and cobwebs cover everything." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staub und Spinnweben bedecken alles."
+          }
+        }
+      }
+    },
+    "East" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osten"
+          }
+        }
+      }
+    },
     "edit" : {
       "localizations" : {
         "de" : {
@@ -2083,6 +2993,16 @@
         }
       }
     },
+    "Embalming Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einbalsamierungsraum"
+          }
+        }
+      }
+    },
     "Enabled" : {
       "localizations" : {
         "de" : {
@@ -2112,6 +3032,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แทนที่รายการแล้ว"
+          }
+        }
+      }
+    },
+    "Everything here has seen heavy use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles hier wurde stark benutzt."
+          }
+        }
+      }
+    },
+    "Exits" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgänge"
+          }
+        }
+      }
+    },
+    "Extra Connections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusätzliche Verbindungen"
           }
         }
       }
@@ -2174,6 +3124,26 @@
         }
       }
     },
+    "Flooded Cavern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überflutete Höhle"
+          }
+        }
+      }
+    },
+    "Floors: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockwerke: %lld"
+          }
+        }
+      }
+    },
     "Focus map area" : {
       "localizations" : {
         "de" : {
@@ -2206,6 +3176,16 @@
         }
       }
     },
+    "Fortress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festung"
+          }
+        }
+      }
+    },
     "Full Screen" : {
       "localizations" : {
         "de" : {
@@ -2222,6 +3202,16 @@
         }
       }
     },
+    "Gallery" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Galerie"
+          }
+        }
+      }
+    },
     "Game Master" : {
       "localizations" : {
         "de" : {
@@ -2234,6 +3224,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เกมมาสเตอร์"
+          }
+        }
+      }
+    },
+    "Gatehouse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torhaus"
+          }
+        }
+      }
+    },
+    "Generate Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte generieren"
+          }
+        }
+      }
+    },
+    "Glittering veins in the rock and heaps of rubble." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glitzernde Adern im Fels und Schutthaufen."
           }
         }
       }
@@ -2266,6 +3286,76 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไปที่แผนที่ทั้งหมด"
+          }
+        }
+      }
+    },
+    "Great Cavern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Große Höhle"
+          }
+        }
+      }
+    },
+    "Great Hall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großer Saal"
+          }
+        }
+      }
+    },
+    "Grotto" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grotte"
+          }
+        }
+      }
+    },
+    "Ground Floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erdgeschoss"
+          }
+        }
+      }
+    },
+    "Guard Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachstube"
+          }
+        }
+      }
+    },
+    "Guest Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gästezimmer"
+          }
+        }
+      }
+    },
+    "Hall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halle"
           }
         }
       }
@@ -2333,6 +3423,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ขนาด Hex"
+          }
+        }
+      }
+    },
+    "Hidden crates behind a loose wall." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versteckte Kisten hinter einer losen Wand."
           }
         }
       }
@@ -2433,6 +3533,16 @@
         }
       }
     },
+    "Hidden Shrine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgener Schrein"
+          }
+        }
+      }
+    },
     "Hide Pin" : {
       "localizations" : {
         "de" : {
@@ -2465,6 +3575,16 @@
         }
       }
     },
+    "Hideout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versteck"
+          }
+        }
+      }
+    },
     "Higher" : {
       "localizations" : {
         "de" : {
@@ -2487,6 +3607,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pin hervorheben"
+          }
+        }
+      }
+    },
+    "Hoard Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hortkammer"
+          }
+        }
+      }
+    },
+    "House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus"
           }
         }
       }
@@ -2525,6 +3665,16 @@
         }
       }
     },
+    "Idea" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
+          }
+        }
+      }
+    },
     "If it does, we find them next. If not, the rooms are the last step." : {
       "localizations" : {
         "de" : {
@@ -2537,6 +3687,66 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ถ้ามี เราจะหาหน้าต่างต่อไป ถ้าไม่มี ห้องคือขั้นตอนสุดท้าย"
+          }
+        }
+      }
+    },
+    "Intact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intakt"
+          }
+        }
+      }
+    },
+    "Interrogation Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verhörraum"
+          }
+        }
+      }
+    },
+    "Iron-bound chests behind a heavy door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eisenbeschlagene Truhen hinter einer schweren Tür."
+          }
+        }
+      }
+    },
+    "Jailer's Office" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kerkermeisterbüro"
+          }
+        }
+      }
+    },
+    "Joins %@ and %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet %@ und %@."
+          }
+        }
+      }
+    },
+    "Junction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreuzung"
           }
         }
       }
@@ -2557,6 +3767,86 @@
         }
       }
     },
+    "Kind of Place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art des Ortes"
+          }
+        }
+      }
+    },
+    "Kitchen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küche"
+          }
+        }
+      }
+    },
+    "Laboratory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labor"
+          }
+        }
+      }
+    },
+    "Lair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lager"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anordnung"
+          }
+        }
+      }
+    },
+    "Leader's Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anführerkammer"
+          }
+        }
+      }
+    },
+    "Level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebene %lld"
+          }
+        }
+      }
+    },
+    "Library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothek"
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "de" : {
@@ -2569,6 +3859,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลิงก์"
+          }
+        }
+      }
+    },
+    "Living Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohnzimmer"
           }
         }
       }
@@ -2589,6 +3889,26 @@
         }
       }
     },
+    "Long plain tables where the faithful take their meals." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange schlichte Tische, an denen die Gläubigen essen."
+          }
+        }
+      }
+    },
+    "Long tables and benches stand around a big hearth." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Tische und Bänke stehen um einen großen Kamin."
+          }
+        }
+      }
+    },
     "Looking at the pictures" : {
       "localizations" : {
         "de" : {
@@ -2605,6 +3925,16 @@
         }
       }
     },
+    "Lookout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausguck"
+          }
+        }
+      }
+    },
     "Lower" : {
       "localizations" : {
         "de" : {
@@ -2617,6 +3947,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ต่ำลง"
+          }
+        }
+      }
+    },
+    "Manor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herrenhaus"
+          }
+        }
+      }
+    },
+    "Many" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viele"
           }
         }
       }
@@ -2796,6 +4146,26 @@
         }
       }
     },
+    "Master Bedroom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauptschlafzimmer"
+          }
+        }
+      }
+    },
+    "Matted bedding, gnawed bones and a strong smell." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfilztes Lager, abgenagte Knochen und ein starker Geruch."
+          }
+        }
+      }
+    },
     "Max Height" : {
       "comment" : "A label displayed for the maximum height of a map",
       "isCommentAutoGenerated" : true,
@@ -2828,6 +4198,46 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ความกว้างสูงสุด"
+          }
+        }
+      }
+    },
+    "Mine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mine"
+          }
+        }
+      }
+    },
+    "Mine Entrance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mineneingang"
+          }
+        }
+      }
+    },
+    "Miners' Quarters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergmannsquartier"
+          }
+        }
+      }
+    },
+    "Monster Lair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monsterhöhle"
           }
         }
       }
@@ -2930,6 +4340,36 @@
         }
       }
     },
+    "Narrow bunks and a few hooks for clothes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schmale Pritschen und ein paar Haken für Kleider."
+          }
+        }
+      }
+    },
+    "Natural Caverns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natürliche Höhlen"
+          }
+        }
+      }
+    },
+    "Nave" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirchenschiff"
+          }
+        }
+      }
+    },
     "new" : {
       "localizations" : {
         "de" : {
@@ -2942,6 +4382,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ใหม่"
+          }
+        }
+      }
+    },
+    "New Map from Generator…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Karte aus Generator …"
           }
         }
       }
@@ -3070,6 +4520,16 @@
         }
       }
     },
+    "No one has been here for years." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit Jahren war niemand hier."
+          }
+        }
+      }
+    },
     "No Rooms" : {
       "localizations" : {
         "de" : {
@@ -3134,6 +4594,26 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        }
+      }
+    },
+    "North" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Norden"
+          }
+        }
+      }
+    },
     "note" : {
       "localizations" : {
         "de" : {
@@ -3166,6 +4646,16 @@
         }
       }
     },
+    "Officers' Quarters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offiziersquartier"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -3178,6 +4668,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
+          }
+        }
+      }
+    },
+    "One Way Through" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Weg hindurch"
           }
         }
       }
@@ -3250,6 +4750,46 @@
         }
       }
     },
+    "Ore Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzkammer"
+          }
+        }
+      }
+    },
+    "Ossuary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beinhaus"
+          }
+        }
+      }
+    },
+    "Pantry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorratskammer"
+          }
+        }
+      }
+    },
+    "Part of the ceiling has fallen in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Teil der Decke ist eingestürzt."
+          }
+        }
+      }
+    },
     "Photo" : {
       "localizations" : {
         "de" : {
@@ -3294,6 +4834,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หมุดรูปภาพ"
+          }
+        }
+      }
+    },
+    "Picks, shovels and coils of rope." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spitzhacken, Schaufeln und Seilrollen."
           }
         }
       }
@@ -3372,6 +4922,46 @@
         }
       }
     },
+    "Prison Cell" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefängniszelle"
+          }
+        }
+      }
+    },
+    "Pump Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pumpenraum"
+          }
+        }
+      }
+    },
+    "Purpose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweck"
+          }
+        }
+      }
+    },
+    "Racks of weapons and armor." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestelle mit Waffen und Rüstungen."
+          }
+        }
+      }
+    },
     "Reader" : {
       "localizations" : {
         "de" : {
@@ -3384,6 +4974,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้อ่าน"
+          }
+        }
+      }
+    },
+    "Reading Hall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesesaal"
           }
         }
       }
@@ -3452,6 +5052,16 @@
         }
       }
     },
+    "Refectory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refektorium"
+          }
+        }
+      }
+    },
     "Refresh Shared Map" : {
       "localizations" : {
         "de" : {
@@ -3464,6 +5074,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รีเฟรชแผนที่ที่แชร์"
+          }
+        }
+      }
+    },
+    "Reliquary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reliquienkammer"
           }
         }
       }
@@ -3738,6 +5358,16 @@
         }
       }
     },
+    "Rolled scrolls and ledgers on tall shelves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schriftrollen und Kontobücher auf hohen Regalen."
+          }
+        }
+      }
+    },
     "room" : {
       "localizations" : {
         "de" : {
@@ -3858,12 +5488,102 @@
         }
       }
     },
+    "Rooms: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume: %lld"
+          }
+        }
+      }
+    },
     "Rotation" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drehung"
+          }
+        }
+      }
+    },
+    "Rows of bunks and footlockers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihen von Pritschen und Fußkisten."
+          }
+        }
+      }
+    },
+    "Rows of pews lead to an altar under high windows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankreihen führen zu einem Altar unter hohen Fenstern."
+          }
+        }
+      }
+    },
+    "Rubble and broken timber fill the corners." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schutt und zerbrochenes Holz füllen die Ecken."
+          }
+        }
+      }
+    },
+    "Ruined" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerstört"
+          }
+        }
+      }
+    },
+    "Rusty valves and pipes around a big pump." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rostige Ventile und Rohre um eine große Pumpe."
+          }
+        }
+      }
+    },
+    "Sacristy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakristei"
+          }
+        }
+      }
+    },
+    "Sanctuary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heiligtum"
+          }
+        }
+      }
+    },
+    "Sarcophagus Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarkophagkammer"
           }
         }
       }
@@ -4000,6 +5720,16 @@
         }
       }
     },
+    "Scriptorium" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibstube"
+          }
+        }
+      }
+    },
     "Search for Doors" : {
       "localizations" : {
         "de" : {
@@ -4082,6 +5812,26 @@
         }
       }
     },
+    "Secret Doors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheimtüren"
+          }
+        }
+      }
+    },
+    "Servants' Quarters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesindekammer"
+          }
+        }
+      }
+    },
     "Set the draw type to Doors." : {
       "localizations" : {
         "de" : {
@@ -4146,6 +5896,46 @@
         }
       }
     },
+    "Several tunnels meet around a channel." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Tunnel treffen sich um einen Kanal."
+          }
+        }
+      }
+    },
+    "Sewer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanalisation"
+          }
+        }
+      }
+    },
+    "Sewer Entrance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanaleingang"
+          }
+        }
+      }
+    },
+    "Shaft Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schachtkammer"
+          }
+        }
+      }
+    },
     "Share Map" : {
       "localizations" : {
         "de" : {
@@ -4158,6 +5948,46 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แชร์แผนที่"
+          }
+        }
+      }
+    },
+    "Shelves of preserves, sacks of flour and dried meat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regale mit Eingemachtem, Mehlsäcke und Trockenfleisch."
+          }
+        }
+      }
+    },
+    "Shelves up to the ceiling and tables under lamps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regale bis zur Decke und Tische unter Lampen."
+          }
+        }
+      }
+    },
+    "Shop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        }
+      }
+    },
+    "Shop Floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkaufsraum"
           }
         }
       }
@@ -4306,6 +6136,156 @@
         }
       }
     },
+    "Shrine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrein"
+          }
+        }
+      }
+    },
+    "Side Chapel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenkapelle"
+          }
+        }
+      }
+    },
+    "Slanted desks, ink pots and quills." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schräge Pulte, Tintenfässer und Federkiele."
+          }
+        }
+      }
+    },
+    "Smugglers' Stash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schmugglerversteck"
+          }
+        }
+      }
+    },
+    "Something rustles high in the dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoch oben im Dunkeln raschelt etwas."
+          }
+        }
+      }
+    },
+    "South" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süden"
+          }
+        }
+      }
+    },
+    "Spring Chamber" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellkammer"
+          }
+        }
+      }
+    },
+    "Stable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stall"
+          }
+        }
+      }
+    },
+    "Staircase" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppenhaus"
+          }
+        }
+      }
+    },
+    "Stairs down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppe nach unten"
+          }
+        }
+      }
+    },
+    "Stairs Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppe nach unten"
+          }
+        }
+      }
+    },
+    "Stairs up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppe nach oben"
+          }
+        }
+      }
+    },
+    "Stairs Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppe nach oben"
+          }
+        }
+      }
+    },
+    "Stalls with straw and tack on the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boxen mit Stroh und Zaumzeug an den Wänden."
+          }
+        }
+      }
+    },
+    "Stone shelves hold wrapped bodies and grave goods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steinregale tragen eingewickelte Leichname und Grabbeigaben."
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "de" : {
@@ -4334,6 +6314,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หยุดคำแนะนำ"
+          }
+        }
+      }
+    },
+    "Storeroom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagerraum"
+          }
+        }
+      }
+    },
+    "Study" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszimmer"
           }
         }
       }
@@ -4398,6 +6398,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สลับไปที่หน้าต่าง"
+          }
+        }
+      }
+    },
+    "Tables with glassware, jars and strange stains." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tische mit Glasgeräten, Krügen und seltsamen Flecken."
           }
         }
       }
@@ -4478,6 +6488,86 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แตะปุ่มสแกน มันจะหากำแพงทั้งหมดที่เหมือนของคุณในภาพแผนที่"
+          }
+        }
+      }
+    },
+    "Tavern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taverne"
+          }
+        }
+      }
+    },
+    "Temple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel"
+          }
+        }
+      }
+    },
+    "The air is damp and cold." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Luft ist feucht und kalt."
+          }
+        }
+      }
+    },
+    "The floor, the ceiling or the walls hide a trap." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boden, Decke oder Wände verbergen eine Falle."
+          }
+        }
+      }
+    },
+    "The floorboards creak underfoot." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dielen knarren unter den Füßen."
+          }
+        }
+      }
+    },
+    "The furnishings are old and often mended." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einrichtung ist alt und oft ausgebessert."
+          }
+        }
+      }
+    },
+    "The generated map could not be saved. Nothing was added to your library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die generierte Karte konnte nicht gespeichert werden. Der Bibliothek wurde nichts hinzugefügt."
+          }
+        }
+      }
+    },
+    "The idea is only read when the names and descriptions are written. The layout does not depend on it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Idee wird nur gelesen, wenn Namen und Beschreibungen geschrieben werden. Die Anordnung hängt nicht davon ab."
           }
         }
       }
@@ -4636,6 +6726,16 @@
         }
       }
     },
+    "The walls are cold, rough stone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wände bestehen aus kaltem, rauem Stein."
+          }
+        }
+      }
+    },
     "They were added to the map. Look them over and delete the ones that are wrong." : {
       "localizations" : {
         "de" : {
@@ -4714,6 +6814,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไทล์"
+          }
+        }
+      }
+    },
+    "Timber props frame a tunnel mouth with rails." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holzstützen rahmen eine Stollenöffnung mit Schienen."
           }
         }
       }
@@ -4798,6 +6908,26 @@
         }
       }
     },
+    "Tool Store" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuglager"
+          }
+        }
+      }
+    },
+    "Trapped Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum mit Falle"
+          }
+        }
+      }
+    },
     "trash" : {
       "localizations" : {
         "de" : {
@@ -4810,6 +6940,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ถังขยะ"
+          }
+        }
+      }
+    },
+    "Treasury" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schatzkammer"
+          }
+        }
+      }
+    },
+    "Tunnel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tunnel"
           }
         }
       }
@@ -4907,6 +7057,46 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "อัปเดต \"%@\" แล้ว"
+          }
+        }
+      }
+    },
+    "Upper Floor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obergeschoss"
+          }
+        }
+      }
+    },
+    "Vault" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewölbe"
+          }
+        }
+      }
+    },
+    "Vermin Nest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungezieferbau"
+          }
+        }
+      }
+    },
+    "Vestments, candles and sacred vessels in cupboards." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewänder, Kerzen und heilige Gefäße in Schränken."
           }
         }
       }
@@ -5049,6 +7239,46 @@
         }
       }
     },
+    "War Room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kriegsraum"
+          }
+        }
+      }
+    },
+    "Washroom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waschraum"
+          }
+        }
+      }
+    },
+    "Water drips from the ceiling." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der Decke tropft Wasser."
+          }
+        }
+      }
+    },
+    "Water drips somewhere in the dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Irgendwo im Dunkeln tropft Wasser."
+          }
+        }
+      }
+    },
     "Weather" : {
       "localizations" : {
         "de" : {
@@ -5061,6 +7291,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สภาพอากาศ"
+          }
+        }
+      }
+    },
+    "West" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Westen"
           }
         }
       }
@@ -5165,6 +7405,66 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "พบหน้าต่าง: %lld"
+          }
+        }
+      }
+    },
+    "Workshop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkstatt"
+          }
+        }
+      }
+    },
+    "Worn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgenutzt"
+          }
+        }
+      }
+    },
+    "Worn steps climb to the level above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgetretene Stufen führen hinauf zur nächsten Ebene."
+          }
+        }
+      }
+    },
+    "Worn steps lead down into the dark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgetretene Stufen führen hinab ins Dunkel."
+          }
+        }
+      }
+    },
+    "Write Names and Descriptions with Apple Intelligence" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen und Beschreibungen mit Apple Intelligence schreiben"
+          }
+        }
+      }
+    },
+    "Writing the rooms…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räume werden geschrieben …"
           }
         }
       }

@@ -1,0 +1,243 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import FoundationModels
+import os.log
+
+/// What the map generator asks the writing model to describe: the place and its rooms, in plain words. The rooms are laid out
+/// already; the model only names them and says what is in them.
+public struct MapRoomWriterRequest: Sendable {
+    public struct Room: Sendable {
+        public var number: Int
+        /// What the room is for, in English ("common room").
+        public var kind: String
+        public var floor: String
+        /// The kinds of the rooms it has a door to.
+        public var neighbors: [String]
+
+        public init(number: Int, kind: String, floor: String, neighbors: [String]) {
+            self.number = number
+            self.kind = kind
+            self.floor = floor
+            self.neighbors = neighbors
+        }
+    }
+
+    /// "tavern with an inn"
+    public var place: String
+    /// "building", "dungeon" or "cave"
+    public var structure: String
+    /// "abandoned"
+    public var condition: String
+    /// What the game master wrote about the place; may be empty. Untrusted text.
+    public var idea: String
+    /// The English name of the language to write in.
+    public var language: String
+    public var rooms: [Room]
+
+    public init(place: String, structure: String, condition: String, idea: String, language: String, rooms: [Room]) {
+        self.place = place
+        self.structure = structure
+        self.condition = condition
+        self.idea = idea
+        self.language = language
+        self.rooms = rooms
+    }
+}
+
+public struct MapRoomWriterResult: Sendable {
+    public struct Room: Sendable, Equatable {
+        public var name: String
+        public var text: String
+    }
+
+    public var title: String?
+    public var summary: String?
+    /// By room number. A room the models did not describe well is left out.
+    public var rooms: [Int: Room]
+    public var usedOnDevice: Bool
+    public var usedPrivateCloud: Bool
+}
+
+/// Names the rooms of a generated map and describes them. The on-device model goes first, a few rooms at a time; what it
+/// leaves out or gets wrong goes to the Private Cloud Compute model when that is available; what is still missing stays with
+/// the generator's own tables. Nothing here fails: a model that cannot help just leaves its rooms to the next one.
+public struct MapRoomWriter: Sendable {
+    public init() {}
+
+    /// Rooms per request of the small on-device model: it loses track of more.
+    static let onDeviceChunk = 5
+
+    public static var isOnDeviceAvailable: Bool {
+        SystemLanguageModel.default.availability == .available
+    }
+
+    public static var isPrivateCloudAvailable: Bool {
+        if #available(anyAppleOS 27.0, *) {
+            return PrivateCloudComputeLanguageModel().availability == .available
+        }
+        return false
+    }
+
+    public static var isAvailable: Bool {
+        isOnDeviceAvailable || isPrivateCloudAvailable
+    }
+
+    public func write(_ request: MapRoomWriterRequest) async throws -> MapRoomWriterResult {
+        var result = MapRoomWriterResult(title: nil, summary: nil, rooms: [:], usedOnDevice: false, usedPrivateCloud: false)
+        if Self.isOnDeviceAvailable {
+            var isFirst = true
+            for start in stride(from: 0, to: request.rooms.count, by: Self.onDeviceChunk) {
+                try Task.checkCancellation()
+                let chunk = Array(request.rooms[start..<min(start + Self.onDeviceChunk, request.rooms.count)])
+                let prompt = Self.prompt(request, describing: chunk, includesPlace: isFirst)
+                isFirst = false
+                do {
+                    let answer = try await Self.onDevice(instructions: Self.instructions(request), prompt: prompt)
+                    Self.merge(Self.parse(answer, wanted: Set(chunk.map(\.number))), into: &result)
+                    result.usedOnDevice = true
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    Logger.generatorRPG.notice("Map room writer: on-device request failed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+
+        // What the small model did not manage goes to the cloud model, all at once.
+        let missing = request.rooms.filter { result.rooms[$0.number] == nil }
+        if (!missing.isEmpty || result.title == nil), Self.isPrivateCloudAvailable {
+            try Task.checkCancellation()
+            let rooms = missing.isEmpty ? Array(request.rooms.prefix(1)) : missing
+            let prompt = Self.prompt(request, describing: rooms, includesPlace: result.title == nil)
+            do {
+                let answer = try await Self.privateCloud(instructions: Self.instructions(request), prompt: prompt)
+                Self.merge(Self.parse(answer, wanted: Set(missing.map(\.number))), into: &result)
+                result.usedPrivateCloud = true
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Logger.generatorRPG.notice("Map room writer: Private Cloud Compute request failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return result
+    }
+
+    // MARK: - Models
+
+    private static func onDevice(instructions: String, prompt: String) async throws -> String {
+        // Permissive: a crypt or a lair reads as "sensitive" to the default guardrails, and this is plain text for a game.
+        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7)).content
+    }
+
+    private static func privateCloud(instructions: String, prompt: String) async throws -> String {
+        guard #available(anyAppleOS 27.0, *) else { throw MapRoomWriterError.unavailable }
+        let model = PrivateCloudComputeLanguageModel()
+        guard model.availability == .available else { throw MapRoomWriterError.unavailable }
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7)).content
+    }
+
+    enum MapRoomWriterError: Error {
+        case unavailable
+    }
+
+    // MARK: - Wording
+
+    static func instructions(_ request: MapRoomWriterRequest) -> String {
+        """
+        You help a game master prepare a tabletop role-playing game. You name the rooms of a place and describe them in a \
+        few words. Every room keeps its purpose: the name says what the room is for. Describe what the players see, with one \
+        detail the game master can use. Never write numbers of rooms into names or descriptions. Write in \
+        \(request.language).
+        \(UntrustedPromptText.instruction)
+        """
+    }
+
+    static func prompt(_ request: MapRoomWriterRequest, describing chunk: [MapRoomWriterRequest.Room], includesPlace: Bool) -> String {
+        var lines = ["Place: a \(request.condition) \(request.place), built as a \(request.structure)."]
+        let idea = request.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !idea.isEmpty {
+            lines.append("What the game master has in mind for it:")
+            lines.append(UntrustedPromptText.fenced(String(idea.prefix(300))))
+        }
+        lines.append("")
+        lines.append("All rooms of the place:")
+        for room in request.rooms {
+            var line = "\(room.number): \(room.kind), \(room.floor)"
+            if !room.neighbors.isEmpty { line += ", doors to: " + room.neighbors.joined(separator: ", ") }
+            lines.append(line)
+        }
+        lines.append("")
+        let numbers = chunk.map { String($0.number) }.joined(separator: ", ")
+        lines.append("Write only for the rooms with these numbers: \(numbers).")
+        lines.append("Answer in exactly this layout and nothing else:")
+        if includesPlace {
+            lines.append("Title: <a short name for the place>")
+            lines.append("Summary: <one sentence about the place>")
+        }
+        lines.append("<number> | <short name of the room> | <one or two sentences about the room>")
+        lines.append("One line per room. The name has two to five words.")
+        return lines.joined(separator: "\n")
+    }
+
+    // MARK: - Reading the answer
+
+    /// The title, summary and room lines of an answer. A room line is kept only when its number was asked for and its name
+    /// and text look like a name and a description.
+    static func parse(_ answer: String, wanted: Set<Int>) -> MapRoomWriterResult {
+        var result = MapRoomWriterResult(title: nil, summary: nil, rooms: [:], usedOnDevice: false, usedPrivateCloud: false)
+        for rawLine in answer.split(whereSeparator: \.isNewline) {
+            let line = rawLine.replacing("*", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if let value = value(of: line, label: "title") {
+                let title = cleaned(value)
+                if (1...8).contains(wordCount(title)), result.title == nil { result.title = title }
+                continue
+            }
+            if let value = value(of: line, label: "summary") {
+                let summary = cleaned(value)
+                if !summary.isEmpty, summary.count <= 300, result.summary == nil { result.summary = summary }
+                continue
+            }
+            let parts = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            guard parts.count == 3, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)), wanted.contains(number) else { continue }
+            let name = cleaned(parts[1])
+            let text = cleaned(parts[2])
+            guard (1...6).contains(wordCount(name)), name.count <= 48, !text.isEmpty, text.count <= 420,
+                  result.rooms[number] == nil else { continue }
+            result.rooms[number] = MapRoomWriterResult.Room(name: name, text: text)
+        }
+        return result
+    }
+
+    private static func value(of line: String, label: String) -> String? {
+        guard let colon = line.firstIndex(of: ":"),
+              line[..<colon].trimmingCharacters(in: .whitespaces).lowercased() == label else { return nil }
+        return String(line[line.index(after: colon)...])
+    }
+
+    private static func cleaned(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        result = result.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”„<>"))
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count
+    }
+
+    private static func merge(_ part: MapRoomWriterResult, into result: inout MapRoomWriterResult) {
+        if result.title == nil { result.title = part.title }
+        if result.summary == nil { result.summary = part.summary }
+        for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
+    }
+}
+
+#endif

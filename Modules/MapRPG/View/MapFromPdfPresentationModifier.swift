@@ -23,6 +23,8 @@ struct MapFromPdfPresentationModifier: ViewModifier {
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
     /// "New Map from Room Scan…" shares the "+" menu with the PDF choice: a view has one new-item action.
     @State private var scan: MapRoomScanModel
+    /// "New Map from Generator…" is a third choice of the same menu.
+    @State private var generator: MapGeneratorModel
 
     init(root: MapRootModel) {
         self.root = root
@@ -30,11 +32,15 @@ struct MapFromPdfPresentationModifier: ViewModifier {
         _scan = State(initialValue: MapRoomScanModel { [weak root] outcome, name in
             await root?.saveScannedMap(outcome, name: name)
         })
+        _generator = State(initialValue: MapGeneratorModel { [weak root] result in
+            await root?.saveGeneratedMap(result)
+        })
     }
 
     func body(content: Content) -> some View {
         content
             .modifier(MapRoomScanPresentationModifier(model: scan))
+            .modifier(MapGeneratorPresentationModifier(model: generator))
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -100,9 +106,16 @@ struct MapFromPdfPresentationModifier: ViewModifier {
                 systemImage: "camera.metering.matrix"
             ))
         }
-        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan] choiceId in
+        choices.append(NewItemSourceAction.Choice(
+            id: MapGeneratorModel.choiceId,
+            title: LocalizedStringResource("New Map from Generator…", bundle: .module),
+            systemImage: "wand.and.stars"
+        ))
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan, weak generator] choiceId in
             if choiceId == MapRoomScanModel.choiceId {
                 scan?.begin()
+            } else if choiceId == MapGeneratorModel.choiceId {
+                generator?.begin()
             } else {
                 model?.begin()
             }
