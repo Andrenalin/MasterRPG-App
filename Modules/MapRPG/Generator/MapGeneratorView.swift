@@ -128,6 +128,11 @@ private struct MapGeneratorQuestionsView: View {
             Toggle(isOn: $model.settings.showsGrid) {
                 Text("Grid", bundle: .module)
             }
+            if model.settings.structure != .cave {
+                Toggle(isOn: $model.settings.furnishes) {
+                    Text("Furniture", bundle: .module)
+                }
+            }
         }
         Section {
             TextField(text: $model.settings.idea, axis: .vertical) {

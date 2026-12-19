@@ -37,6 +37,7 @@ extension MapEntryModel {
         if base.textureId != edited.textureId { textureId = edited.textureId }
         if base.standingHeight != edited.standingHeight { standingHeight = edited.standingHeight }
         if base.standingBase != edited.standingBase { standingBase = edited.standingBase }
+        if base.furnitureKind != edited.furnitureKind { furnitureKind = edited.furnitureKind }
         if base.displayState != edited.displayState { displayState = edited.displayState }
     }
 }

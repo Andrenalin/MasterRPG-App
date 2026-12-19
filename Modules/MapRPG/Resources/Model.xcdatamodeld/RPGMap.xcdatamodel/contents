@@ -39,6 +39,7 @@
     <entity name="RPGMapEntry" representedClassName="RPGMapEntry" syncable="YES" codeGenerationType="class">
         <attribute name="content" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>
         <attribute name="coordinatesUpdate" attributeType="String" defaultValueString=""/>
+        <attribute name="furnitureKind" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="index" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="isHexGrid" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="isShown" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>

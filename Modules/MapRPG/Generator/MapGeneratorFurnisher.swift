@@ -1,0 +1,475 @@
+// @copyright André Trettin
+
+import Foundation
+import simd
+
+/// Puts furniture into the rooms of a generated floor: beds along the walls of a bedroom, a table with chairs in a dining room,
+/// pews in a nave. Pure and seeded like the layout, but with a random of its own, so the rooms do not depend on it.
+///
+/// A room is cut into squares of half a meter. The squares in front of a door stay free, a piece never takes more than a third of
+/// the room, and none is put down that would cut the room in two: one can walk from every door to every other free square.
+enum MapGeneratorFurnisher {
+    /// How many pieces of a side of a room's square a half meter makes up.
+    private static let divisions = 3
+    private static let subMeters = MapGeneratorBuilder.cellMeters / Float(divisions)
+    /// What each piece is smaller than the squares it takes, in meters, so that two neighbours do not touch.
+    private static let margin: Float = 0.06
+    /// A room is never filled more than this.
+    private static let maximumCoverage = 0.35
+
+    private struct Sub: Hashable, Comparable {
+        var x: Int
+        var y: Int
+
+        static func < (lhs: Sub, rhs: Sub) -> Bool { (lhs.y, lhs.x) < (rhs.y, rhs.x) }
+    }
+
+    /// Where a piece stands.
+    private enum Mode {
+        /// With its back to a wall.
+        case wall
+        /// Away from the walls, with room to walk around it.
+        case center
+        /// In rows across the room, with an aisle down the middle.
+        case rows
+        /// Next to a table that was put down.
+        case aroundTable
+
+        /// Tables and rows first, chairs around them next, the walls last.
+        var priority: Int {
+            switch self {
+            case .center, .rows: 0
+            case .aroundTable: 1
+            case .wall: 2
+            }
+        }
+    }
+
+    private struct Item {
+        var kind: MapFurnitureKind
+        var count: ClosedRange<Int>
+        /// The squares it takes, across and front to back, before it is turned.
+        var width: Int
+        var depth: Int
+        var mode: Mode
+        /// Whether it is tall enough to cover a window.
+        var isTall = false
+    }
+
+    /// A piece that is down, in squares: its top left square and the size after the turn.
+    private struct Block {
+        var origin: Sub
+        var width: Int
+        var height: Int
+        var rotation: Int
+    }
+
+    /// The furniture of every room of a floor, in meters. `offset` moves the floor to its place in the plan.
+    static func furnish(
+        floor: MapGeneratorFloor, story: Int, offset: SIMD2<Float>, settings: MapGeneratorSettings,
+        ceilings: [Double], random: inout MapGeneratorRandom
+    ) -> [RoomScanPlan.Furniture] {
+        // A cave has no straight walls to stand against.
+        guard !floor.isCave else { return [] }
+        var result: [RoomScanPlan.Furniture] = []
+        for (index, area) in floor.areas.enumerated() {
+            guard let kind = area.kind, !kind.profile.traits.contains(.stairs), !kind.profile.traits.contains(.wet) else { continue }
+            var room = Set<Sub>()
+            for cell in area.cells {
+                for dy in 0..<divisions {
+                    for dx in 0..<divisions {
+                        room.insert(Sub(x: cell.x * divisions + dx, y: cell.y * divisions + dy))
+                    }
+                }
+            }
+            let items = recipe(for: kind, squares: room.count)
+            guard !items.isEmpty else { continue }
+            var state = RoomState(room: room, doorFronts: doorFronts(of: area, in: floor), windows: windowSquares(of: area, in: floor))
+            let ceiling = index < ceilings.count ? ceilings[index] : 2.6
+            var placed: [(item: Item, block: Block)] = []
+            var tables: [Block] = []
+            // The big pieces first, then what stands around the tables, then what stands against the walls.
+            for item in items.sorted(by: { $0.mode.priority < $1.mode.priority }) {
+                let wanted = random.int(item.count)
+                guard wanted > 0 else { continue }
+                var blocks: [Block] = []
+                if item.mode == .aroundTable {
+                    blocks = putAroundTables(item, tables: tables, wanted: wanted, state: &state, random: &random)
+                } else {
+                    // Every row of pews of one room is on the same rhythm, with an empty row between.
+                    let parity = item.mode == .rows ? random.int(0...1) : 0
+                    for _ in 0..<wanted {
+                        guard let block = putDown(item, rowParity: parity, state: &state, random: &random) else { break }
+                        blocks.append(block)
+                    }
+                }
+                for block in blocks {
+                    placed.append((item, block))
+                    if item.kind == .table || item.kind == .roundTable { tables.append(block) }
+                }
+            }
+            for (item, block) in placed {
+                result.append(furniture(of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random))
+            }
+        }
+        return result
+    }
+
+    // MARK: - What a room holds
+
+    private static func recipe(for kind: MapGeneratorKind, squares: Int) -> [Item] {
+        func bed(_ count: ClosedRange<Int>) -> Item { Item(kind: .bed, count: count, width: 2, depth: 4, mode: .wall) }
+        func chest(_ count: ClosedRange<Int>) -> Item { Item(kind: .chest, count: count, width: 2, depth: 1, mode: .wall) }
+        func bookcase(_ count: ClosedRange<Int>) -> Item { Item(kind: .bookcase, count: count, width: 2, depth: 1, mode: .wall, isTall: true) }
+        func counter(_ count: ClosedRange<Int>) -> Item { Item(kind: .counter, count: count, width: 4, depth: 1, mode: .wall, isTall: true) }
+        func barrel(_ count: ClosedRange<Int>) -> Item { Item(kind: .barrel, count: count, width: 1, depth: 1, mode: .wall) }
+        func table(_ count: ClosedRange<Int>, width: Int = 3, depth: Int = 2) -> Item { Item(kind: .table, count: count, width: width, depth: depth, mode: .center) }
+        func workbench(_ count: ClosedRange<Int>) -> Item { Item(kind: .table, count: count, width: 3, depth: 2, mode: .wall) }
+        func roundTable(_ count: ClosedRange<Int>) -> Item { Item(kind: .roundTable, count: count, width: 2, depth: 2, mode: .center) }
+        func chairs(_ count: ClosedRange<Int>) -> Item { Item(kind: .chair, count: count, width: 1, depth: 1, mode: .aroundTable) }
+        func benches(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .aroundTable) }
+        func wallBench(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .wall) }
+        func pews(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .rows) }
+        func altar() -> Item { Item(kind: .altar, count: 1...1, width: 3, depth: 2, mode: .wall) }
+        func sarcophagus(_ count: ClosedRange<Int>, mode: Mode) -> Item { Item(kind: .sarcophagus, count: count, width: 2, depth: 4, mode: mode) }
+        func beds() -> Item { bed(max(2, squares / 18)...max(2, squares / 14)) }
+
+        switch kind {
+        case .commonRoom: return [table(2...3, width: 5), benches(4...8), counter(1...1), barrel(1...2)]
+        case .kitchen: return [table(1...1), counter(1...2), barrel(1...2), chest(0...1)]
+        case .pantry: return [barrel(2...4), chest(1...2), bookcase(1...2)]
+        case .cellar: return [barrel(3...6), chest(1...2)]
+        case .storeroom: return [chest(2...3), barrel(2...4), bookcase(0...1)]
+        case .guestRoom: return [bed(1...2), chest(1...1)]
+        case .bedroom: return [bed(1...1), chest(1...1)]
+        case .masterBedroom: return [bed(1...1), chest(1...2), bookcase(1...1), table(1...1), chairs(1...2)]
+        case .livingRoom: return [roundTable(1...1), chairs(3...4), bookcase(1...2), wallBench(0...1)]
+        case .diningRoom: return [table(1...1, width: 5), chairs(6...8), counter(1...1)]
+        case .study: return [table(1...1), chairs(1...1), bookcase(2...3), chest(0...1)]
+        case .washroom: return [barrel(1...2), wallBench(1...1)]
+        case .stable: return [chest(0...1), barrel(1...2)]
+        case .workshop: return [workbench(2...2), chest(1...1), barrel(1...1)]
+        case .shopFloor: return [counter(1...1), bookcase(2...3), barrel(1...2), chest(1...1)]
+        case .backRoom: return [table(1...1), chairs(1...2), chest(2...3), barrel(1...2)]
+        case .countingRoom: return [table(1...1), chairs(2...2), chest(2...2), bookcase(1...1)]
+        case .servantsQuarters: return [beds(), chest(1...1)]
+        case .nave: return [pews(6...10)]
+        case .sanctuary: return [altar()]
+        case .sacristy: return [chest(2...2), bookcase(1...1), workbench(1...1)]
+        case .chapel: return [altar(), pews(2...4)]
+        case .acolyteCell: return [bed(1...1), chest(0...1)]
+        case .reliquary: return [altar(), chest(1...2)]
+        case .refectory: return [table(2...3, width: 5), benches(4...8)]
+        case .readingHall: return [table(2...3, width: 4), chairs(4...6), bookcase(3...5)]
+        case .archive: return [bookcase(4...6), table(1...1), chairs(1...2)]
+        case .scriptorium: return [table(2...3), chairs(2...4), bookcase(2...3)]
+        case .gatehouse: return [table(1...1), chairs(2...2), chest(1...1)]
+        case .guardRoom: return [table(1...1), chairs(2...3), chest(1...1), bed(0...1)]
+        case .barracks: return [beds(), chest(1...2)]
+        case .armory: return [bookcase(2...4), chest(1...2), barrel(1...1)]
+        case .greatHall: return [table(2...2, width: 6), benches(4...8), Item(kind: .throne, count: 1...1, width: 2, depth: 2, mode: .wall)]
+        case .prisonCell: return [bed(1...1), barrel(0...1)]
+        case .jailerOffice: return [table(1...1), chairs(1...2), chest(1...1), bookcase(1...1)]
+        case .interrogationRoom: return [table(1...1), chairs(2...2), chest(1...1)]
+        case .warRoom: return [table(1...1, width: 4), chairs(4...6), bookcase(1...1)]
+        case .treasury: return [chest(3...6)]
+        case .vault: return [chest(3...5)]
+        case .hoard: return [chest(3...5)]
+        case .officerQuarters: return [bed(1...1), chest(1...1), table(1...1), chairs(1...1)]
+        case .antechamber: return [wallBench(1...2), chest(0...1)]
+        case .burialChamber: return [sarcophagus(1...3, mode: .wall)]
+        case .sarcophagusChamber: return [sarcophagus(1...1, mode: .center)]
+        case .embalmingRoom: return [workbench(2...2), barrel(1...1), chest(0...1)]
+        case .minerQuarters: return [beds(), chest(1...1)]
+        case .oreChamber: return [barrel(0...1), chest(0...1)]
+        case .toolStore: return [bookcase(2...2), barrel(1...2), chest(1...1)]
+        case .smugglersStash: return [chest(3...5), barrel(2...4)]
+        case .laboratory: return [workbench(2...2), bookcase(2...2), chest(1...1), barrel(1...2)]
+        case .leaderChamber: return [Item(kind: .throne, count: 1...1, width: 2, depth: 2, mode: .wall), table(1...1), chairs(2...2), bed(1...1), chest(2...2)]
+        case .lookout: return [chest(1...1)]
+        case .terrace: return [roundTable(1...2), chairs(3...5)]
+        case .shrineChamber: return [altar()]
+        case .chamber: return [chest(0...1)]
+        default: return []
+        }
+    }
+
+    // MARK: - The room's squares
+
+    /// What is down so far in one room, and what has to stay free.
+    private struct RoomState {
+        var room: Set<Sub>
+        /// The squares in front of the doors of the room: a meter deep.
+        var doorFronts: Set<Sub>
+        /// The squares along the windows.
+        var windows: Set<Sub>
+        var occupied: Set<Sub> = []
+
+        init(room: Set<Sub>, doorFronts: Set<Sub>, windows: Set<Sub>) {
+            self.room = room
+            self.doorFronts = doorFronts
+            self.windows = windows
+        }
+
+        var coverageLimit: Int { Int(Double(room.count) * MapGeneratorFurnisher.maximumCoverage) }
+
+        func isFree(_ square: Sub) -> Bool {
+            room.contains(square) && !occupied.contains(square) && !doorFronts.contains(square)
+        }
+
+        /// Whether one can still walk from every door to every free square, with `extra` taken as well.
+        func staysOpen(taking extra: Set<Sub>) -> Bool {
+            let walkable = room.subtracting(occupied).subtracting(extra)
+            let starts = doorFronts.intersection(walkable)
+            guard let start = starts.min() else { return true }
+            var seen: Set<Sub> = [start]
+            var queue = [start]
+            var head = 0
+            while head < queue.count {
+                let current = queue[head]
+                head += 1
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let next = Sub(x: current.x + dx, y: current.y + dy)
+                    if walkable.contains(next), seen.insert(next).inserted { queue.append(next) }
+                }
+            }
+            return starts.isSubset(of: seen) && seen.count * 100 >= walkable.count * 85
+        }
+    }
+
+    private static func doorFronts(of area: MapGeneratorArea, in floor: MapGeneratorFloor) -> Set<Sub> {
+        var result = Set<Sub>()
+        for cell in area.cells {
+            for side in MapGeneratorSide.allCases {
+                let edge = MapGeneratorEdge(cell: cell, side: side)
+                guard floor.doors[edge] != nil || floor.entranceEdge == edge else { continue }
+                // Three squares along the door, two deep.
+                for along in 0..<divisions {
+                    for depth in 0..<2 {
+                        result.insert(square(of: cell, side: side, along: along, depth: depth))
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    private static func windowSquares(of area: MapGeneratorArea, in floor: MapGeneratorFloor) -> Set<Sub> {
+        var result = Set<Sub>()
+        for cell in area.cells {
+            for side in MapGeneratorSide.allCases where floor.windows.contains(MapGeneratorEdge(cell: cell, side: side)) {
+                for along in 0..<divisions {
+                    result.insert(square(of: cell, side: side, along: along, depth: 0))
+                }
+            }
+        }
+        return result
+    }
+
+    /// The square of `cell` that lies `depth` squares in from its edge on `side`, `along` squares from the edge's start.
+    private static func square(of cell: MapGeneratorCell, side: MapGeneratorSide, along: Int, depth: Int) -> Sub {
+        let baseX = cell.x * divisions
+        let baseY = cell.y * divisions
+        switch side {
+        case .north: return Sub(x: baseX + along, y: baseY + depth)
+        case .south: return Sub(x: baseX + along, y: baseY + divisions - 1 - depth)
+        case .west: return Sub(x: baseX + depth, y: baseY + along)
+        case .east: return Sub(x: baseX + divisions - 1 - depth, y: baseY + along)
+        }
+    }
+
+    // MARK: - Putting pieces down
+
+    private static func squares(of block: Block) -> [Sub] {
+        (block.origin.y..<(block.origin.y + block.height)).flatMap { y in
+            (block.origin.x..<(block.origin.x + block.width)).map { x in Sub(x: x, y: y) }
+        }
+    }
+
+    private static func size(of item: Item, rotation: Int) -> (width: Int, height: Int) {
+        rotation % 2 == 0 ? (item.width, item.depth) : (item.depth, item.width)
+    }
+
+    /// The squares behind a piece: the wall it stands against. A piece turned by `rotation` has its back at the top (0), the
+    /// right (1), the bottom (2) or the left (3).
+    private static func backSquares(of block: Block) -> [Sub] {
+        let minX = block.origin.x
+        let minY = block.origin.y
+        switch block.rotation % 4 {
+        case 0: return (0..<block.width).map { Sub(x: minX + $0, y: minY - 1) }
+        case 1: return (0..<block.height).map { Sub(x: minX + block.width, y: minY + $0) }
+        case 2: return (0..<block.width).map { Sub(x: minX + $0, y: minY + block.height) }
+        default: return (0..<block.height).map { Sub(x: minX - 1, y: minY + $0) }
+        }
+    }
+
+    private static func ring(of block: Block) -> [Sub] {
+        var result: [Sub] = []
+        for y in (block.origin.y - 1)...(block.origin.y + block.height) {
+            for x in (block.origin.x - 1)...(block.origin.x + block.width) {
+                let isInside = x >= block.origin.x && x < block.origin.x + block.width && y >= block.origin.y && y < block.origin.y + block.height
+                if !isInside { result.append(Sub(x: x, y: y)) }
+            }
+        }
+        return result
+    }
+
+    /// Every place a piece fits, in the order of the room from top left to bottom right.
+    private static func candidates(for item: Item, state: RoomState, rowParity: Int = 0) -> [Block] {
+        guard let minX = state.room.map(\.x).min(), let maxX = state.room.map(\.x).max(),
+              let minY = state.room.map(\.y).min(), let maxY = state.room.map(\.y).max() else { return [] }
+        let middle = (minX + maxX) / 2
+        var result: [Block] = []
+        // Rows of pews all face one way.
+        let rotations = item.mode == .rows ? [0] : [0, 1, 2, 3]
+        for rotation in rotations {
+            let (width, height) = size(of: item, rotation: rotation)
+            guard width <= maxX - minX + 1, height <= maxY - minY + 1 else { continue }
+            for y in minY...(maxY - height + 1) {
+                for x in minX...(maxX - width + 1) {
+                    let block = Block(origin: Sub(x: x, y: y), width: width, height: height, rotation: rotation)
+                    let covered = squares(of: block)
+                    guard covered.allSatisfy(state.isFree) else { continue }
+                    switch item.mode {
+                    case .wall:
+                        guard backSquares(of: block).allSatisfy({ !state.room.contains($0) }) else { continue }
+                        if item.isTall, !state.windows.isDisjoint(with: covered) { continue }
+                    case .center:
+                        guard ring(of: block).allSatisfy({ state.room.contains($0) && !state.occupied.contains($0) }) else { continue }
+                    case .rows:
+                        // A meter from the walls at the top and bottom, and an aisle down the middle.
+                        guard (y - minY) % 2 == rowParity, y - minY >= 2, maxY - (y + height - 1) >= 2,
+                              !(x...(x + width - 1)).contains(middle) else { continue }
+                    case .aroundTable:
+                        continue
+                    }
+                    result.append(block)
+                }
+            }
+        }
+        return result
+    }
+
+    private static func take(_ block: Block, state: inout RoomState) -> Bool {
+        let covered = Set(squares(of: block))
+        guard state.occupied.count + covered.count <= state.coverageLimit, state.staysOpen(taking: covered) else { return false }
+        state.occupied.formUnion(covered)
+        return true
+    }
+
+    /// Puts one piece down at a place chosen by the random; `nil` when it fits nowhere.
+    private static func putDown(_ item: Item, rowParity: Int, state: inout RoomState, random: inout MapGeneratorRandom) -> Block? {
+        var options = candidates(for: item, state: state, rowParity: rowParity)
+        if item.mode == .center, let minX = state.room.map(\.x).min(), let maxX = state.room.map(\.x).max(),
+           let minY = state.room.map(\.y).min(), let maxY = state.room.map(\.y).max() {
+            // A table stands near the middle of the room.
+            let centerX = Double(minX + maxX) / 2
+            let centerY = Double(minY + maxY) / 2
+            func distance(_ block: Block) -> Double {
+                let x = Double(block.origin.x) + Double(block.width) / 2 - centerX
+                let y = Double(block.origin.y) + Double(block.height) / 2 - centerY
+                return x * x + y * y
+            }
+            options.sort { distance($0) < distance($1) }
+            options = Array(options.prefix(6))
+        }
+        if item.mode == .rows {
+            // Pews go to the row that has the fewest so far, the rows spread over the room.
+            func used(_ block: Block) -> Int {
+                (block.origin.y..<(block.origin.y + block.height)).reduce(0) { total, y in total + state.occupied.count { $0.y == y } }
+            }
+            // Within a row they start at the aisle and go out to the walls.
+            let middle = Double((state.room.map(\.x).min() ?? 0) + (state.room.map(\.x).max() ?? 0)) / 2
+            func key(_ block: Block) -> (Int, Double, Int) {
+                (used(block), abs(Double(block.origin.x) + Double(block.width) / 2 - middle), block.origin.y)
+            }
+            options.sort { key($0) < key($1) }
+        }
+        // Pews take the first place of that order; everything else goes where the random says.
+        var attempts = 0
+        while !options.isEmpty, attempts < 8 {
+            attempts += 1
+            let index = item.mode == .rows ? 0 : random.int(0...(options.count - 1))
+            let block = options.remove(at: index)
+            if take(block, state: &state) { return block }
+        }
+        return nil
+    }
+
+    /// Chairs or benches next to the tables, spread over their sides.
+    private static func putAroundTables(_ item: Item, tables: [Block], wanted: Int, state: inout RoomState, random: inout MapGeneratorRandom) -> [Block] {
+        var options: [Block] = []
+        for table in tables {
+            let minX = table.origin.x
+            let minY = table.origin.y
+            // The side a piece sits on decides its turn: its back is away from the table.
+            for rotation in 0..<4 {
+                let (width, height) = size(of: item, rotation: rotation)
+                switch rotation {
+                case 0:
+                    for x in stride(from: minX, through: minX + table.width - width, by: width) { options.append(Block(origin: Sub(x: x, y: minY - height), width: width, height: height, rotation: 0)) }
+                case 2:
+                    for x in stride(from: minX, through: minX + table.width - width, by: width) { options.append(Block(origin: Sub(x: x, y: minY + table.height), width: width, height: height, rotation: 2)) }
+                case 1:
+                    for y in stride(from: minY, through: minY + table.height - height, by: height) { options.append(Block(origin: Sub(x: minX + table.width, y: y), width: width, height: height, rotation: 1)) }
+                default:
+                    for y in stride(from: minY, through: minY + table.height - height, by: height) { options.append(Block(origin: Sub(x: minX - width, y: y), width: width, height: height, rotation: 3)) }
+                }
+            }
+        }
+        // A chair at the end of a table is as good as one at its side: shuffle.
+        var shuffled: [Block] = []
+        while !options.isEmpty { shuffled.append(options.remove(at: random.int(0...(options.count - 1)))) }
+        var result: [Block] = []
+        for block in shuffled where result.count < wanted {
+            guard squares(of: block).allSatisfy(state.isFree), take(block, state: &state) else { continue }
+            result.append(block)
+        }
+        return result
+    }
+
+    // MARK: - The finished piece
+
+    private static func furniture(
+        of item: Item, block: Block, story: Int, offset: SIMD2<Float>, ceiling: Double,
+        settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+    ) -> RoomScanPlan.Furniture {
+        let center = SIMD2<Float>(Float(block.origin.x) + Float(block.width) / 2, Float(block.origin.y) + Float(block.height) / 2) * subMeters + offset
+        var bytes = random.next()
+        var other = random.next()
+        let id = withUnsafeBytes(of: &bytes) { first in
+            withUnsafeBytes(of: &other) { second in
+                UUID(uuid: (
+                    first[0], first[1], first[2], first[3], first[4], first[5], first[6], first[7],
+                    second[0], second[1], second[2], second[3], second[4], second[5], second[6], second[7]
+                ))
+            }
+        }
+        // It never stands higher than the room lets it.
+        let height = max(0.3, min(Float(item.kind.nominalSize.height), Float(ceiling) - 0.3))
+        return RoomScanPlan.Furniture(
+            id: id,
+            kind: item.kind,
+            story: story,
+            center: center,
+            width: Float(item.width) * subMeters - margin,
+            depth: Float(item.depth) * subMeters - margin,
+            angle: Float(block.rotation) * .pi / 2,
+            height: height,
+            texture: MapGeneratorFloorTexture.furnitureTexture(of: item.kind, settings: settings)
+        )
+    }
+}
+
+extension MapGeneratorFloorTexture {
+    /// What a piece of furniture is made of: wood, and stone for what stands in a temple or holds the dead.
+    static func furnitureTexture(of kind: MapFurnitureKind, settings: MapGeneratorSettings) -> MapGeneratorFloorTexture {
+        switch kind {
+        case .altar, .sarcophagus: return .marble
+        case .throne: return settings.purpose == .manor || settings.purpose == .temple ? .marble : .parquet
+        case .bookcase, .table, .roundTable, .counter:
+            return settings.purpose == .manor || settings.purpose == .library ? .parquet : .planks
+        default: return .planks
+        }
+    }
+}

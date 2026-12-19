@@ -399,8 +399,30 @@ struct EditToolBarViewModifierStructureMenuView: View {
 
     var body: some View {
         Menu {
-            Button(String(localized: "Choose Texture", bundle: .module), systemImage: "photo") {
-                editorModel.beginTextureSelection(for: entry.id)
+            Menu {
+                // The textures of the app first, then a Photo of the library.
+                ForEach(MapGeneratorFloorTexture.allCases) { texture in
+                    let textureId = MapSystemTexture.id(of: texture)
+                    Button {
+                        editorModel.route(.setStructureTexture(entryId: entry.id, photoId: textureId))
+                    } label: {
+                        Label {
+                            Text(texture.title)
+                        } icon: {
+                            Image(systemName: entry.textureId == textureId ? "checkmark" : "square.grid.3x3")
+                        }
+                    }
+                }
+                Divider()
+                Button(String(localized: "Photo…", bundle: .module), systemImage: "photo") {
+                    editorModel.beginTextureSelection(for: entry.id)
+                }
+            } label: {
+                Label {
+                    Text("Choose Texture", bundle: .module)
+                } icon: {
+                    Image(systemName: "photo")
+                }
             }
             if entry.textureId != nil {
                 Button(String(localized: "Remove Texture", bundle: .module), systemImage: "photo.badge.minus") {
@@ -418,9 +440,13 @@ struct EditToolBarViewModifierStructureMenuView: View {
             }
         } label: {
             Label {
-                Text(MapEditorEntryHeader.typeName(entry.roomType))
+                if let kind = entry.furnitureKind {
+                    Text(kind.title)
+                } else {
+                    Text(MapEditorEntryHeader.typeName(entry.roomType))
+                }
             } icon: {
-                Image(systemName: entry.roomType.symbolName)
+                Image(systemName: entry.furnitureKind?.symbolName ?? entry.roomType.symbolName)
             }
         }
     }
@@ -435,6 +461,7 @@ extension MapRoomType {
         case .door: "Door"
         case .window: "Window"
         case .fill: "Fill"
+        case .furniture: "Furniture"
         }
     }
 
@@ -446,6 +473,7 @@ extension MapRoomType {
         case .door: .red
         case .window: .blue
         case .fill: .purple
+        case .furniture: .brown
         }
     }
 
@@ -456,6 +484,7 @@ extension MapRoomType {
         case .wall: "rectangle.split.3x1"
         case .door: "door.left.hand.open"
         case .window: "window.vertical.closed"
+        case .furniture: "chair"
         }
     }
 }

@@ -143,6 +143,8 @@ extension DataController: CoreDataSnapshotPersistable {
             // 0 is the stored "no height of its own".
             standingHeight: model.standingHeight > 0 ? model.standingHeight : nil,
             standingBase: model.standingBase > 0 ? model.standingBase : nil,
+            // 0 is the stored "no furniture".
+            furnitureKind: MapFurnitureKind(rawValue: Int(model.furnitureKind)),
             isShown: model.isShown
         )
     }
@@ -209,6 +211,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.textureId = viewModel.textureId
         model.standingHeight = viewModel.standingHeight ?? 0
         model.standingBase = viewModel.standingBase ?? 0
+        model.furnitureKind = Int16(viewModel.furnitureKind?.rawValue ?? 0)
         model.isShown = viewModel.isShown
         unequalSet(lhs: &model.coordinatesUpdate, rhs: viewModel.$coordinates.$update.rawValue) {
             // Positions carry no stable id (the old lookup passed a fresh UUID, so

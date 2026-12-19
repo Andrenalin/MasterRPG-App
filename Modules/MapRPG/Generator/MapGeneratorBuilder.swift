@@ -132,6 +132,10 @@ enum MapGeneratorBuilder {
         var heightRandom = MapGeneratorRandom(seed: settings.seed ^ 0xA5A5_1234_C0DE_F00D)
         let ceilingsOfFloors = floors.map { ceilings(of: $0, structure: settings.structure, random: &heightRandom) }
 
+        // What stands in the rooms. A separate random, so that neither the layout nor the texts depend on it.
+        var furnitureRandom = MapGeneratorRandom(seed: settings.seed ^ 0x2F0F_00D5_1DE5_B0A7)
+        var furniture: [RoomScanPlan.Furniture] = []
+
         // The rooms with their offline texts.
         var textRandom = MapGeneratorRandom(seed: settings.seed ^ 0x5DEE_CE66_D1CE_4E5B)
         var rooms: [MapGeneratedRoom] = []
@@ -185,6 +189,12 @@ enum MapGeneratorBuilder {
                 ))
             }
             surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random)
+            if settings.furnishes {
+                furniture += MapGeneratorFurnisher.furnish(
+                    floor: floor, story: story, offset: offsets[index], settings: settings,
+                    ceilings: ceilingsOfFloors[index], random: &furnitureRandom
+                )
+            }
         }
 
         // The stairs between floors.
@@ -214,7 +224,7 @@ enum MapGeneratorBuilder {
         let title = MapGeneratorTexts.title(settings: settings)
         return MapGeneratorResult(
             settings: settings,
-            plan: RoomScanPlan(rooms: planRooms, surfaces: surfaces),
+            plan: RoomScanPlan(rooms: planRooms, surfaces: surfaces, furniture: furniture),
             rooms: rooms,
             title: title,
             summary: MapGeneratorTexts.summary(settings: settings, roomCount: numbers.count, floorCount: program.stories.count),

@@ -56,6 +56,7 @@ struct MapGeneratorFloorPlanView: View {
             drawTextures(&context)
             if picture.showsGrid { drawGrid(&context) }
             drawStairs(&context)
+            drawFurniture(&context)
             drawWalls(&context, palette: palette)
             drawWindows(&context)
             drawDoors(&context, palette: palette)
@@ -120,7 +121,47 @@ struct MapGeneratorFloorPlanView: View {
         }
     }
 
-    // MARK: - Textures
+    /// The floor of every room: boards, flagstones, pavers or rough rock, drawn in light lines and tints over the colour.
+    private func drawTextures(_ context: inout GraphicsContext) {
+        let line = max(1, cell * 0.014)
+        var base = context
+        if picture.structure == .cave { base.clip(to: caveFloorPath(), style: FillStyle(eoFill: true)) }
+        let brush = MapGeneratorTextureBrush(cell: cell)
+        for room in layout.rooms where room.outline.count >= 3 {
+            guard let texture = picture.floorTextures[room.id] else { continue }
+            let shape = path(of: room)
+            var layer = base
+            layer.clip(to: shape)
+            brush.draw(texture, in: &layer, box: shape.boundingRect, seed: MapGeneratorTextureBrush.seed(of: room.id), line: line)
+        }
+    }
+}
+
+// MARK: - Textures
+
+/// Draws the nine floor textures in light lines and tints over whatever colour lies below: on the floors of the plan, on the
+/// furniture, and on the tiles that the walls, doors, windows and furniture of the 3D table show.
+struct MapGeneratorTextureBrush {
+    /// One square of the plan, in the unit of the drawing: the texture's patterns are sized after it.
+    let cell: CGFloat
+
+    /// The line width the texture uses for its joints.
+    var line: CGFloat { max(1, cell * 0.014) }
+
+    /// Draws `texture` over `box`, which the caller has clipped to the shape that holds it.
+    func draw(_ texture: MapGeneratorFloorTexture, in context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        switch texture {
+        case .planks: drawPlanks(&context, box: box, seed: seed, line: line)
+        case .parquet: drawParquet(&context, box: box, seed: seed, line: line)
+        case .flagstones: drawStones(&context, box: box, seed: seed, line: line, pavers: false)
+        case .paving: drawStones(&context, box: box, seed: seed, line: line, pavers: true)
+        case .tiles: drawTiles(&context, box: box, seed: seed, line: line)
+        case .marble: drawMarble(&context, box: box, seed: seed, line: line)
+        case .cobblestone: drawCobbles(&context, box: box, seed: seed, line: line)
+        case .earth: drawEarth(&context, box: box, seed: seed, line: line)
+        case .rock: drawRock(&context, box: box, seed: seed, line: line)
+        }
+    }
 
     /// A number from 0 to 1 that depends only on its arguments: the same place always gets the same floor.
     private static func noise(_ first: Int, _ second: Int, _ third: Int = 0) -> Double {
@@ -133,34 +174,8 @@ struct MapGeneratorFloorPlanView: View {
         return Double(value >> 11) / Double(1 << 53)
     }
 
-    private static func seed(of id: UUID) -> Int {
+    static func seed(of id: UUID) -> Int {
         Int(id.uuid.0) << 24 | Int(id.uuid.1) << 16 | Int(id.uuid.2) << 8 | Int(id.uuid.3)
-    }
-
-    /// The floor of every room: boards, flagstones, pavers or rough rock, drawn in light lines and tints over the colour.
-    private func drawTextures(_ context: inout GraphicsContext) {
-        let line = max(1, cell * 0.014)
-        var base = context
-        if picture.structure == .cave { base.clip(to: caveFloorPath(), style: FillStyle(eoFill: true)) }
-        for room in layout.rooms where room.outline.count >= 3 {
-            guard let texture = picture.floorTextures[room.id] else { continue }
-            let shape = path(of: room)
-            let box = shape.boundingRect
-            let seed = Self.seed(of: room.id)
-            var layer = base
-            layer.clip(to: shape)
-            switch texture {
-            case .planks: drawPlanks(&layer, box: box, seed: seed, line: line)
-            case .parquet: drawParquet(&layer, box: box, seed: seed, line: line)
-            case .flagstones: drawStones(&layer, box: box, seed: seed, line: line, pavers: false)
-            case .paving: drawStones(&layer, box: box, seed: seed, line: line, pavers: true)
-            case .tiles: drawTiles(&layer, box: box, seed: seed, line: line)
-            case .marble: drawMarble(&layer, box: box, seed: seed, line: line)
-            case .cobblestone: drawCobbles(&layer, box: box, seed: seed, line: line)
-            case .earth: drawEarth(&layer, box: box, seed: seed, line: line)
-            case .rock: drawRock(&layer, box: box, seed: seed, line: line)
-            }
-        }
     }
 
     /// Boards along the room, each with its own tint and joints where two boards meet.
@@ -387,6 +402,104 @@ struct MapGeneratorFloorPlanView: View {
             }
         }
         context.stroke(cracks, with: .color(.black.opacity(0.2)), lineWidth: line)
+    }
+}
+
+extension MapGeneratorFloorPlanView {
+    // MARK: - Furniture
+
+    /// Every piece from above: its shadow, its material with the texture of its entry, and what makes it a bed, a chair or a
+    /// barrel.
+    private func drawFurniture(_ context: inout GraphicsContext) {
+        let brush = MapGeneratorTextureBrush(cell: cell * 0.5)
+        let line = max(1, cell * 0.02)
+        let outline = Color(red: 0.12, green: 0.08, blue: 0.05)
+        for item in layout.furniture {
+            let box = CGRect(x: -item.width / 2, y: -item.depth / 2, width: item.width, height: item.depth)
+            let shape = item.kind.isRound ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: min(item.width, item.depth) * 0.06)
+            let turn = CGAffineTransform(translationX: item.center.x, y: item.center.y).rotated(by: item.angle)
+            // The shadow falls to the lower right whichever way the piece is turned.
+            let shadow = CGAffineTransform(translationX: line * 2, y: line * 2)
+            context.fill(shape.applying(turn.concatenating(shadow)), with: .color(.black.opacity(0.3)))
+            var layer = context
+            layer.translateBy(x: item.center.x, y: item.center.y)
+            layer.rotate(by: .radians(Double(item.angle)))
+            layer.fill(shape, with: .color(item.texture.baseColor))
+            // Wood a shade darker than the floor it stands on, so that it stands out of it.
+            if item.texture != .marble { layer.fill(shape, with: .color(.black.opacity(0.18))) }
+            var inner = layer
+            inner.clip(to: shape)
+            brush.draw(item.texture, in: &inner, box: box, seed: MapGeneratorTextureBrush.seed(of: item.id), line: brush.line)
+            drawDetails(of: item, in: &inner, box: box, line: line)
+            layer.stroke(shape, with: .color(outline.opacity(0.85)), lineWidth: line)
+        }
+    }
+
+    /// What marks the piece, in its own turned space: its back is at the top of `box`.
+    private func drawDetails(of item: RoomScanLayout.Furnishing, in context: inout GraphicsContext, box: CGRect, line: CGFloat) {
+        let dark = Color.black.opacity(0.35)
+        let seed = MapGeneratorTextureBrush.seed(of: item.id)
+        switch item.kind {
+        case .chair:
+            context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.24)), with: .color(dark))
+        case .throne:
+            context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.2)), with: .color(dark))
+            context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
+            context.fill(Path(CGRect(x: box.maxX - box.width * 0.16, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
+        case .bed:
+            let blankets = [Color(red: 0.55, green: 0.15, blue: 0.15), Color(red: 0.18, green: 0.30, blue: 0.50), Color(red: 0.2, green: 0.4, blue: 0.25)]
+            let blanket = CGRect(x: box.minX, y: box.minY + box.height * 0.36, width: box.width, height: box.height * 0.64)
+            context.fill(Path(blanket), with: .color(blankets[seed % blankets.count].opacity(0.7)))
+            let pillow = CGRect(x: box.minX + box.width * 0.12, y: box.minY + box.height * 0.06, width: box.width * 0.76, height: box.height * 0.2)
+            context.fill(Path(roundedRect: pillow, cornerRadius: pillow.height * 0.3), with: .color(.white.opacity(0.85)))
+            context.stroke(Path(roundedRect: pillow, cornerRadius: pillow.height * 0.3), with: .color(.black.opacity(0.4)), lineWidth: line)
+            var fold = Path()
+            fold.move(to: CGPoint(x: box.minX, y: blanket.minY))
+            fold.addLine(to: CGPoint(x: box.maxX, y: blanket.minY))
+            context.stroke(fold, with: .color(.black.opacity(0.4)), lineWidth: line)
+        case .chest:
+            var lid = Path()
+            lid.move(to: CGPoint(x: box.minX, y: box.minY + box.height * 0.38))
+            lid.addLine(to: CGPoint(x: box.maxX, y: box.minY + box.height * 0.38))
+            context.stroke(lid, with: .color(.black.opacity(0.5)), lineWidth: line)
+            context.fill(Path(CGRect(x: box.midX - box.width * 0.04, y: box.minY + box.height * 0.3, width: box.width * 0.08, height: box.height * 0.2)), with: .color(Color(red: 0.8, green: 0.65, blue: 0.2)))
+        case .bookcase:
+            var books = Path()
+            let step = max(line * 2, box.width / 12)
+            var x = box.minX + step
+            while x < box.maxX - step / 2 {
+                books.move(to: CGPoint(x: x, y: box.minY))
+                books.addLine(to: CGPoint(x: x, y: box.maxY))
+                x += step
+            }
+            context.stroke(books, with: .color(dark), lineWidth: max(line, step * 0.45))
+        case .altar, .sarcophagus:
+            let lid = box.insetBy(dx: box.width * 0.12, dy: box.height * 0.08)
+            context.stroke(Path(roundedRect: lid, cornerRadius: min(lid.width, lid.height) * 0.1), with: .color(.black.opacity(0.4)), lineWidth: line)
+            if item.kind == .sarcophagus {
+                var cross = Path()
+                cross.move(to: CGPoint(x: box.midX, y: lid.minY + lid.height * 0.1))
+                cross.addLine(to: CGPoint(x: box.midX, y: lid.minY + lid.height * 0.5))
+                cross.move(to: CGPoint(x: box.midX - box.width * 0.18, y: lid.minY + lid.height * 0.2))
+                cross.addLine(to: CGPoint(x: box.midX + box.width * 0.18, y: lid.minY + lid.height * 0.2))
+                context.stroke(cross, with: .color(.black.opacity(0.4)), lineWidth: line)
+            }
+        case .roundTable, .barrel:
+            let ring = box.insetBy(dx: box.width * (item.kind == .barrel ? 0.18 : 0.12), dy: box.height * (item.kind == .barrel ? 0.18 : 0.12))
+            context.stroke(Path(ellipseIn: ring), with: .color(.black.opacity(0.4)), lineWidth: line)
+            if item.kind == .barrel {
+                var staves = Path()
+                staves.move(to: CGPoint(x: box.minX, y: box.midY))
+                staves.addLine(to: CGPoint(x: box.maxX, y: box.midY))
+                staves.move(to: CGPoint(x: box.midX, y: box.minY))
+                staves.addLine(to: CGPoint(x: box.midX, y: box.maxY))
+                context.stroke(staves, with: .color(.black.opacity(0.3)), lineWidth: line)
+            }
+        case .counter:
+            context.stroke(Path(box.insetBy(dx: box.width * 0.02, dy: box.height * 0.18)), with: .color(.black.opacity(0.3)), lineWidth: line)
+        case .table, .bench:
+            break
+        }
     }
 
     /// Lines every square, only on the floors, in step with the corners of the rooms of each floor.

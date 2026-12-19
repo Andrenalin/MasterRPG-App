@@ -292,12 +292,23 @@ extension GameTableModel {
         return applied
     }
 
-    /// The walls, doors and windows to stand on the board, each with the picture of its texture when that is loaded.
+    /// The walls, doors, windows and furniture to stand on the board, each with the picture of its texture when that is loaded.
     private func boardStructures(for mapModel: MapModel) -> [BoardStructure] {
         let canvas = CGSize(width: mapModel.width, height: mapModel.height)
         let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
+        // The players do not see what stands in a room that is still hidden.
+        let hiddenRooms = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
         return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
+            if entry.isFurniture {
+                if let middle = MapFurnitureShape.center(of: entry), hiddenRooms.contains(where: { $0.contains(middle) }) {
+                    return []
+                }
+                // A piece is a few simple solids: the top of a table on its legs, the seat and back of a chair.
+                return MapFurnitureShape.parts(of: entry, forCanvas: canvas).map { part in
+                    BoardStructure(id: entry.id, coordinates: part.coordinates, height: part.top, base: part.base, textureId: entry.textureId, texture: texture)
+                }
+            }
             let own = BoardStructure(
                 id: entry.id,
                 coordinates: entry.coordinates,

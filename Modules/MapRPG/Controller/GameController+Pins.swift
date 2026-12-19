@@ -48,7 +48,7 @@ extension GameController {
         // proactively shared ahead of the GM revealing them. See CODE_AUDIT §6.1.
         // The textures of the walls, doors and windows are asked for the same way: they are drawn on the map.
         let photoIds = model.mapPins.filter { model.isPinVisibleToPlayers($0) }.compactMap { $0.photoId }
-            + model.entries.filter(\.isStructure).compactMap(\.textureId)
+            + model.entries.filter(\.isStructure).compactMap(\.textureId).filter { !MapSystemTexture.isSystem($0) }
         var result: [NetworkCodableDataType] = []
         var uniquePhotoIds: Set<UUID> = []
         for photoId in photoIds where uniquePhotoIds.insert(photoId).inserted {

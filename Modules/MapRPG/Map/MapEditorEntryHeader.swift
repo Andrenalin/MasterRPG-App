@@ -32,6 +32,7 @@ enum MapEditorEntryHeader {
         case .wall: String(localized: "\(count) Walls", bundle: .module)
         case .door: String(localized: "\(count) Doors", bundle: .module)
         case .window: String(localized: "\(count) Windows", bundle: .module)
+        case .furniture: String(localized: "\(count) Furniture", bundle: .module)
         }
     }
 
@@ -43,6 +44,7 @@ enum MapEditorEntryHeader {
         case .wall: String(localized: "Wall", bundle: .module)
         case .door: String(localized: "Door", bundle: .module)
         case .window: String(localized: "Window", bundle: .module)
+        case .furniture: String(localized: "Furniture", bundle: .module)
         }
     }
 }

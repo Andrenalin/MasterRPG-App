@@ -39,8 +39,25 @@ struct RoomScanPlan: Equatable, Sendable {
         var outline: [SIMD2<Float>]
     }
 
+    /// A piece of furniture on the floor of a room, in meters.
+    struct Furniture: Equatable, Sendable {
+        var id: UUID
+        var kind: MapFurnitureKind
+        var story: Int
+        var center: SIMD2<Float>
+        /// Across and front to back, before the turn.
+        var width: Float
+        var depth: Float
+        /// The turn around the center in radians: 0 puts the back at the top (north) of the plan, a quarter turn at the right.
+        var angle: Float
+        var height: Float
+        var texture: MapGeneratorFloorTexture
+    }
+
     var rooms: [Room]
     var surfaces: [Surface]
+    /// What stands in the rooms; a scan has none.
+    var furniture: [Furniture] = []
 
     var isEmpty: Bool {
         rooms.isEmpty && surfaces.isEmpty
@@ -91,10 +108,24 @@ struct RoomScanLayout: Equatable, Sendable {
         var floor: Double
     }
 
+    /// A piece of furniture on the canvas: the center and size in pixels, its height in pixels too.
+    struct Furnishing: Equatable, Sendable {
+        var id: UUID
+        var kind: MapFurnitureKind
+        var story: Int
+        var center: CGPoint
+        var width: CGFloat
+        var depth: CGFloat
+        var angle: CGFloat
+        var height: CGFloat
+        var texture: MapGeneratorFloorTexture
+    }
+
     var canvasSize: CGSize
     var pixelsPerMeter: CGFloat
     var rooms: [Room]
     var pieces: [Piece]
+    var furniture: [Furnishing]
 
     init(plan: RoomScanPlan, pixelsPerMeter: CGFloat = RoomScanLayout.defaultPixelsPerMeter) {
         // Floors beside each other, left to right in the order of the floors.
@@ -148,6 +179,15 @@ struct RoomScanLayout: Equatable, Sendable {
 
         self.rooms = plan.rooms.map { room in
             Room(id: room.id, name: room.name, story: room.story, outline: room.outline.map { canvasPoint($0, story: room.story) })
+        }
+        self.furniture = plan.furniture.map { item in
+            Furnishing(
+                id: item.id, kind: item.kind, story: item.story,
+                center: canvasPoint(item.center, story: item.story),
+                width: CGFloat(item.width) * scale, depth: CGFloat(item.depth) * scale,
+                angle: CGFloat(item.angle), height: CGFloat(item.height) * scale,
+                texture: item.texture
+            )
         }
         self.pieces = Self.pieces(of: plan, storyOfSurface: storyOfSurface).map { piece in
             Piece(

@@ -28,10 +28,13 @@ public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendab
     /// Hides ground that no room covers (the rock around a dungeon). Players see it as fog, like a hidden room. The game
     /// master does not see it at all, cannot select or reveal it, and no list shows it.
     case fill = 5
+    /// A table, chair, bed or another piece of furniture: a solid with its own look on the 3D table. Like a wall it is no room:
+    /// it is not listed, not revealed and not a place for a pin, and it can carry a texture.
+    case furniture = 6
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
-    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
+    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, furnitureKind: MapFurnitureKind? = nil, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
         self.id = id
         self.name = name
         self.content = content
@@ -40,12 +43,13 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.textureId = textureId
         self.standingHeight = standingHeight
         self.standingBase = standingBase
+        self.furnitureKind = furnitureKind
         self.isShown = isShown
         self.focused = focused
         self.displayState = displayState
     }
 
-    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, isShown: Bool) {
+    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, furnitureKind: MapFurnitureKind? = nil, isShown: Bool) {
         self.id = id
         _name = name
         _content = content
@@ -54,6 +58,7 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.textureId = textureId
         self.standingHeight = standingHeight
         self.standingBase = standingBase
+        self.furnitureKind = furnitureKind
         self.isShown = isShown
         self.focused = false
         self.displayState = self.roomType == .room ? 0 : DisplayStateMask.groupHidden.rawValue
@@ -86,6 +91,8 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
     /// How high above the floor a door or window starts, in the map's own unit: the sill of a window. `nil` and 0 mean on the
     /// floor. The wall stands below a window's sill and, for a door or window, above its top.
     public var standingBase: Double?
+    /// What a `.furniture` entry is: the solids it is made of follow from it (`MapFurnitureShape`). `nil` for every other type.
+    public var furnitureKind: MapFurnitureKind?
     public var isShown: Bool = false
 
     public var focused: Bool = false
@@ -105,6 +112,7 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.textureId = try container.decodeIfPresent(UUID.self, forKey: MapEntryModel.CodingKeys.textureId)
         self.standingHeight = try container.decodeIfPresent(Double.self, forKey: MapEntryModel.CodingKeys.standingHeight)
         self.standingBase = try container.decodeIfPresent(Double.self, forKey: MapEntryModel.CodingKeys.standingBase)
+        self.furnitureKind = try container.decodeIfPresent(Int.self, forKey: MapEntryModel.CodingKeys.furnitureKind).flatMap(MapFurnitureKind.init(rawValue:))
         self.isShown = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.isShown)
         self.focused = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.focused)
         self.displayState = try container.decode(Int.self, forKey: MapEntryModel.CodingKeys.displayState)
@@ -122,9 +130,12 @@ public extension MapEntryModel {
     /// Whether the entry takes part in what the game master sees and edits: every entry but a fill.
     var isVisibleToGameMaster: Bool { !isFill }
 
-    /// A wall, door or window of the building. Stored as a polygon like a room, but it is no room and
+    /// A wall, door, window or piece of furniture of the building. Stored as a polygon like a room, but it is no room and
     /// neither hides pins nor gets revealed. It can carry a texture.
-    var isStructure: Bool { roomType == .wall || roomType == .door || roomType == .window }
+    var isStructure: Bool { roomType == .wall || roomType == .door || roomType == .window || roomType == .furniture }
+
+    /// A piece of furniture: stands in a room, and shows only when the room does.
+    var isFurniture: Bool { roomType == .furniture }
 
     /// Whether the room polygon spanned by `coordinates` contains the point.
     func contains(_ point: CGPoint) -> Bool {
@@ -236,7 +247,7 @@ extension MapEntryModel: EntryDataAccessible {
     }
 
     public func duplicate() -> MapEntryModel {
-        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, roomType: roomType, textureId: textureId, standingHeight: standingHeight, isShown: isShown, focused: focused, displayState: displayState)
+        MapEntryModel(id: UUID(), name: name, content: content, coordinates: coordinates, roomType: roomType, textureId: textureId, standingHeight: standingHeight, standingBase: standingBase, furnitureKind: furnitureKind, isShown: isShown, focused: focused, displayState: displayState)
     }
 
     public func filter(with search: String) -> Bool {
@@ -257,6 +268,8 @@ extension MapEntryModel: ItemDiffComparable {
             roomType: other.roomType,
             textureId: other.textureId,
             standingHeight: other.standingHeight,
+            standingBase: other.standingBase,
+            furnitureKind: other.furnitureKind,
             isShown: other.isShown
         )
     }
@@ -268,6 +281,8 @@ extension MapEntryModel: ItemDiffComparable {
         roomType == other.roomType &&
         textureId == other.textureId &&
         standingHeight == other.standingHeight &&
+        standingBase == other.standingBase &&
+        furnitureKind == other.furnitureKind &&
         isShown == other.isShown
     }
 }
@@ -322,6 +337,7 @@ extension MapEntryModel {
         case textureId
         case standingHeight
         case standingBase
+        case furnitureKind
         case isShown
         case focused
         case displayState
@@ -338,6 +354,8 @@ extension MapEntryModel {
         try container.encode(self.roomType, forKey: MapEntryModel.CodingKeys.roomType)
         try container.encodeIfPresent(self.textureId, forKey: MapEntryModel.CodingKeys.textureId)
         try container.encodeIfPresent(self.standingHeight, forKey: MapEntryModel.CodingKeys.standingHeight)
+        try container.encodeIfPresent(self.standingBase, forKey: MapEntryModel.CodingKeys.standingBase)
+        try container.encodeIfPresent(self.furnitureKind?.rawValue, forKey: MapEntryModel.CodingKeys.furnitureKind)
         try container.encode(self.isShown, forKey: MapEntryModel.CodingKeys.isShown)
         try container.encode(self.focused, forKey: MapEntryModel.CodingKeys.focused)
         try container.encode(self.displayState, forKey: MapEntryModel.CodingKeys.displayState)

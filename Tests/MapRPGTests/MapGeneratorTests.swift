@@ -278,7 +278,8 @@ struct MapGeneratorTests {
 
         #expect(layout.rooms.count == result.rooms.count)
         #expect(entries.filter(\.isRoom).count == result.rooms.count)
-        #expect(entries.filter(\.isStructure).count == layout.pieces.count)
+        #expect(entries.filter { $0.isStructure && !$0.isFurniture }.count == layout.pieces.count)
+        #expect(entries.filter(\.isFurniture).count == result.plan.furniture.count)
         #expect(layout.canvasSize.width <= RoomScanLayout.maximumPixels)
         #expect(layout.canvasSize.height <= RoomScanLayout.maximumPixels)
         // Every room is a polygon.

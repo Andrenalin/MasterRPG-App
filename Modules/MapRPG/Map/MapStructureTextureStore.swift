@@ -62,6 +62,14 @@ public final class MapStructureTextureStore {
             changed = true
         }
         for photoId in photoIds.sorted(by: { $0.uuidString < $1.uuidString }) where images[photoId] == nil {
+            // A texture of the app is drawn here, not loaded from the Photo library.
+            if let texture = MapSystemTexture.texture(for: photoId) {
+                if let image = MapSystemTexture.image(of: texture) {
+                    images[photoId] = image
+                    changed = true
+                }
+                continue
+            }
             let key = MapStructureTextureKey(photoId: photoId, photoRoot: photoRoot)
             guard failedKeys[photoId] != key, loadingKeys[photoId] != key else { continue }
             loadingKeys[photoId] = key

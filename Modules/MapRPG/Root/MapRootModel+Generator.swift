@@ -28,7 +28,8 @@ extension MapRootModel {
         for story in stories {
             let plan = RoomScanPlan(
                 rooms: result.plan.rooms.filter { $0.story == story },
-                surfaces: result.plan.surfaces.filter { (storyOfSurface[$0.id] ?? 0) == story }
+                surfaces: result.plan.surfaces.filter { (storyOfSurface[$0.id] ?? 0) == story },
+                furniture: result.plan.furniture.filter { $0.story == story }
             )
             let layout = RoomScanLayout(plan: plan, pixelsPerMeter: result.pixelsPerMeter)
             var picture = result.picture

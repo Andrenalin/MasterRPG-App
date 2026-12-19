@@ -209,6 +209,8 @@ struct MapGeneratorSettings: Equatable, Sendable {
     var hasSecretDoors = false
     /// Whether the picture has a line around every square. The floors are textured either way.
     var showsGrid = true
+    /// Whether the rooms hold furniture: beds, tables, chairs, chests, and what else their purpose calls for.
+    var furnishes = true
     /// The floor of the place; the rooms that matter more or less get another one.
     var floorStyle: MapGeneratorFloorStyle = .automatic
     var condition: MapGeneratorCondition = .intact

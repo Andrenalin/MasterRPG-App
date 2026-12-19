@@ -27,7 +27,7 @@ public enum MapStructureShape {
         switch type {
         case .door: return thickness * 13
         case .window: return thickness * 14
-        case .room, .hexGrid, .fill, .wall: return thickness * 16
+        case .room, .hexGrid, .fill, .wall, .furniture: return thickness * 16
         }
     }
 
@@ -80,7 +80,10 @@ public enum MapStructureShape {
 
     /// The height of a structure on the 3D table: its own, or the default of its type.
     public static func height(of entry: MapEntryModel, forCanvas size: CGSize) -> Double {
-        entry.standingHeight ?? Double(defaultHeight(for: entry.roomType, forCanvas: size))
+        if let own = entry.standingHeight { return own }
+        // A piece of furniture is as high as its kind is for its width.
+        if entry.roomType == .furniture, let height = MapFurnitureShape.defaultHeight(of: entry) { return height }
+        return Double(defaultHeight(for: entry.roomType, forCanvas: size))
     }
 
     /// The four corners of the rectangle around the line from `start` to `end`: the first side lies on the left of the

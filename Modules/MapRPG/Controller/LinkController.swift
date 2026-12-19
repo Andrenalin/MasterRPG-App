@@ -83,7 +83,7 @@ extension LinkController: LinkControllable {
             }
             // A texture photo that is gone leaves the shape without a texture.
             for entry in inspectedItem.entries {
-                if let textureId = entry.textureId, !photoRoot.linkControllable.validateLink(itemId: textureId) {
+                if let textureId = entry.textureId, !MapSystemTexture.isSystem(textureId), !photoRoot.linkControllable.validateLink(itemId: textureId) {
                     var cleared = replacedItem[entry.id]
                     cleared.textureId = nil
                     replacedItem[entry.id] = cleared
@@ -133,7 +133,7 @@ extension LinkController {
                 }
             }
         }
-        photoIds.append(contentsOf: item.entries.compactMap(\.textureId))
+        photoIds.append(contentsOf: item.entries.compactMap(\.textureId).filter { !MapSystemTexture.isSystem($0) })
         item.mapPins.forEach {
             if let id = $0.photoId {
                photoIds.append(id)

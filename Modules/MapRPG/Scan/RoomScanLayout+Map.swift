@@ -30,7 +30,25 @@ extension RoomScanLayout {
                 displayState: DisplayStateMask.groupHidden.rawValue
             )
         }
-        return roomEntries + structureEntries
+        return roomEntries + structureEntries + furnitureEntries()
+    }
+
+    /// The furniture as entries: the rectangle around each piece, its kind, its texture from the app and its height. Like
+    /// the walls they start hidden and are no rooms.
+    func furnitureEntries() -> [MapEntryModel] {
+        furniture.map { item in
+            MapEntryModel(
+                id: item.id,
+                name: String(localized: item.kind.title),
+                content: "",
+                coordinates: MapFurnitureShape.footprint(center: item.center, width: item.width, depth: item.depth, angle: item.angle),
+                roomType: .furniture,
+                textureId: MapSystemTexture.id(of: item.texture),
+                standingHeight: Double(item.height),
+                furnitureKind: item.kind,
+                displayState: DisplayStateMask.groupHidden.rawValue
+            )
+        }
     }
 
     /// How high the top of a scanned piece is above the floor, in map units: a wall's height, and for a door or window the

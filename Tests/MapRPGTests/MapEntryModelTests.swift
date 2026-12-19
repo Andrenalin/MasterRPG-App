@@ -129,7 +129,7 @@ struct MapEntryModelTests {
         #expect(!MapEntryModel.fixture(roomType: .wall).isRoom)
         #expect(!MapEntryModel.fixture(roomType: .door).isRoom)
         #expect(!MapEntryModel.fixture(isHexGrid: true).isRoom)
-        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5], "the raw values are stored, never renumber them")
+        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5, 6], "the raw values are stored, never renumber them")
     }
 
     @Test("A fill is no room and no structure; only the players see it, and nothing reveals it")
@@ -227,9 +227,9 @@ struct MapEntryModelTests {
         #expect(unknown.roomType == .room)
     }
 
-    @Test("Walls, doors and windows are structures, rooms and hex cells are not")
-    func structuresAreWallsDoorsAndWindows() {
-        #expect(MapRoomType.allCases.filter { MapEntryModel.fixture(roomType: $0).isStructure } == [.wall, .door, .window])
+    @Test("Walls, doors, windows and furniture are structures, rooms and hex cells are not")
+    func structuresAreWallsDoorsWindowsAndFurniture() {
+        #expect(MapRoomType.allCases.filter { MapEntryModel.fixture(roomType: $0).isStructure } == [.wall, .door, .window, .furniture])
     }
 
     @Test("The texture photo of a structure survives encoding, merging, duplicating and the comparison")

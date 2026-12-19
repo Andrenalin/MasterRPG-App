@@ -27,10 +27,10 @@ extension MapEditController {
         let kind = editorModel.drawingType
         guard Self.suggestsOutlines(for: kind), editorModel.mapMode == .edit, editorModel.displayMode != .player,
               !editorModel.configuration.isTileEditor, let copy = editorModel.workingCopy else { return nil }
-        var outlines = copy.entries.filter(\.isStructure).map { (id: $0.id, type: $0.roomType, polygon: $0.coordinates) }
+        var outlines = copy.entries.filter { $0.isStructure && !$0.isFurniture }.map { (id: $0.id, type: $0.roomType, polygon: $0.coordinates) }
         // The outline being edited is newer than the working copy's.
         let edited = editorModel.editEntries.entries.first
-        if let edited, edited.isStructure {
+        if let edited, edited.isStructure, !edited.isFurniture {
             if let index = outlines.firstIndex(where: { $0.id == edited.id }) {
                 outlines[index].polygon = edited.coordinates
             } else {
@@ -86,7 +86,7 @@ extension MapEditController {
         // The outline being edited is newer than the working copy's.
         let edited = editorModel.editEntries.entries.first
         let entries = copy.entries.map { $0.id == edited?.id ? edited ?? $0 : $0 }
-        let structureEntries = entries.filter { $0.isStructure && $0.coordinates.count >= 3 }
+        let structureEntries = entries.filter { $0.isStructure && !$0.isFurniture && $0.coordinates.count >= 3 }
         guard structureEntries.count(where: { $0.roomType == .wall }) >= Self.minimumWallsForRooms else { return nil }
         let structures = structureEntries.map(\.coordinates)
         let doors = structureEntries.filter { $0.roomType == .door }.map(\.coordinates)
