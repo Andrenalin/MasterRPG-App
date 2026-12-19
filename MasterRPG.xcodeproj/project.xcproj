@@ -494,6 +494,12 @@
             "MasterMac/resources",
           ],
         }, {
+          "path": "Skills.skillsbundle",
+          "target-membership": [
+            "MasterRPG/resources",
+            "MasterMac/resources",
+          ],
+        }, {
           "path": "PrivacyInfo.xcprivacy",
           "target-membership": [
             "MasterRPG/resources",

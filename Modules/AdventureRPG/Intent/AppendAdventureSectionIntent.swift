@@ -17,10 +17,18 @@ public struct AppendAdventureSectionIntent: AppIntent {
         Summary("Add section \(\.$sectionName) to \(\.$target)")
     }
 
-    @Parameter(title: "Adventure", requestValueDialog: .localized("Which adventure?", bundle: .module))
+    @Parameter(
+        title: "Adventure",
+        description: "The adventure to add the section to.",
+        requestValueDialog: .localized("Which adventure?", bundle: .module)
+    )
     var target: AdventureEntity
 
-    @Parameter(title: "Section Name", requestValueDialog: .localized("What should the section be called?", bundle: .module))
+    @Parameter(
+        title: "Section Name",
+        description: "The title of the section, such as The Tavern Brawl.",
+        requestValueDialog: .localized("What should the section be called?", bundle: .module)
+    )
     var sectionName: String
 
     @Parameter(title: "Content", description: "The text of the section. Formatting is kept.")

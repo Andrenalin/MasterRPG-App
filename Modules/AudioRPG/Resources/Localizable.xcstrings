@@ -1302,34 +1302,22 @@
         }
       }
     },
-    "Plays a track, or the playlist of an audio folder, in the app's player." : {
+    "Plays a track, or the playlist of an audio folder, from the game master's audio library in the app's own player, such as ambient music or sound effects for a scene. Not for the Music app. While a game runs, the players hear it too." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spielt einen Titel oder die Wiedergabeliste eines Audioordners im Player der App ab."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เล่นแทร็ก หรือเพลย์ลิสต์ของโฟลเดอร์เสียง ในเครื่องเล่นของแอป"
+            "value" : "Spielt einen Titel oder die Playlist eines Audio-Ordners aus der Audio-Bibliothek des Spielleiters im eigenen Player der App ab, etwa Hintergrundmusik oder Soundeffekte für eine Szene. Nicht für die Musik-App. Während eines Spiels hören es auch die Spieler."
           }
         }
       }
     },
-    "Plays the paused audio on from where it stopped." : {
+    "Resumes the paused track or playlist in the app's own audio player from where it stopped. Not for the Music app." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spielt das pausierte Audio dort weiter, wo es angehalten wurde."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เล่นเสียงที่หยุดชั่วคราวต่อจากจุดที่หยุดไว้"
+            "value" : "Setzt den pausierten Titel oder die pausierte Playlist im eigenen Audio-Player der App dort fort, wo er stoppte. Nicht für die Musik-App."
           }
         }
       }
@@ -1719,6 +1707,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถเล่นเสียงได้ ไฟล์อาจยังไม่ได้ดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "The track, or the audio folder whose playlist, to play from the app's audio library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel oder der Audio-Ordner, dessen Playlist aus der Audio-Bibliothek der App abgespielt wird."
           }
         }
       }

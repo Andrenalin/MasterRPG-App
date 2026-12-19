@@ -19,13 +19,17 @@ struct CreateMapIntent: AppIntent {
         Summary("Create map named \(\.$name)")
     }
 
-    @Parameter(title: "Name", requestValueDialog: .localized("What should the map be called?", bundle: .module))
+    @Parameter(
+        title: "Name",
+        description: "The name of the new map.",
+        requestValueDialog: .localized("What should the map be called?", bundle: .module)
+    )
     var name: String
 
-    @Parameter(title: "Description")
+    @Parameter(title: "Description", description: "A description of the map, such as the place it shows. Formatting is kept.")
     var details: AttributedString?
 
-    @Parameter(title: "Open When Created", default: false)
+    @Parameter(title: "Open When Created", description: "Shows the new map in the app after it is created.", default: false)
     var openWhenCreated: Bool
 
     @Dependency var root: MapRootModel
@@ -72,13 +76,21 @@ struct AddMapRoomIntent: AppIntent {
         Summary("Add room \(\.$roomName) to \(\.$target)")
     }
 
-    @Parameter(title: "Map", requestValueDialog: .localized("Which map?", bundle: .module))
+    @Parameter(
+        title: "Map",
+        description: "The map to add the room to.",
+        requestValueDialog: .localized("Which map?", bundle: .module)
+    )
     var target: MapEntity
 
-    @Parameter(title: "Room Name", requestValueDialog: .localized("What should the room be called?", bundle: .module))
+    @Parameter(
+        title: "Room Name",
+        description: "The name of the room, such as Throne Room.",
+        requestValueDialog: .localized("What should the room be called?", bundle: .module)
+    )
     var roomName: String
 
-    @Parameter(title: "Content")
+    @Parameter(title: "Content", description: "The notes about the room, such as what is in it. Formatting is kept.")
     var content: AttributedString?
 
     @Dependency var root: MapRootModel

@@ -18,7 +18,11 @@ public struct CreateAdventureIntent: AppIntent {
         Summary("Create adventure named \(\.$name)")
     }
 
-    @Parameter(title: "Name", requestValueDialog: .localized("What should the adventure be called?", bundle: .module))
+    @Parameter(
+        title: "Name",
+        description: "The title of the new adventure.",
+        requestValueDialog: .localized("What should the adventure be called?", bundle: .module)
+    )
     var name: String
 
     @Parameter(title: "Story", description: "The summary of the story. Formatting is kept.")

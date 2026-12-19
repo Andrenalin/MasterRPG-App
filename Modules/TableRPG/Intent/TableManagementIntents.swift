@@ -19,13 +19,17 @@ struct CreateTableIntent: AppIntent {
         Summary("Create table named \(\.$name)")
     }
 
-    @Parameter(title: "Name", requestValueDialog: .localized("What should the table be called?", bundle: .module))
+    @Parameter(
+        title: "Name",
+        description: "The name of the new table.",
+        requestValueDialog: .localized("What should the table be called?", bundle: .module)
+    )
     var name: String
 
-    @Parameter(title: "Description")
+    @Parameter(title: "Description", description: "What the table is for. Formatting is kept.")
     var details: AttributedString?
 
-    @Parameter(title: "Open When Created", default: false)
+    @Parameter(title: "Open When Created", description: "Shows the new table in the app after it is created.", default: false)
     var openWhenCreated: Bool
 
     @Dependency var root: TableRootModel
@@ -73,13 +77,21 @@ struct AddTableRowIntent: AppIntent {
         Summary("Add row \(\.$rowName) to \(\.$target)")
     }
 
-    @Parameter(title: "Table", requestValueDialog: .localized("Which table?", bundle: .module))
+    @Parameter(
+        title: "Table",
+        description: "The table to add the row to.",
+        requestValueDialog: .localized("Which table?", bundle: .module)
+    )
     var target: TableEntity
 
-    @Parameter(title: "Row Name", requestValueDialog: .localized("What should the row be called?", bundle: .module))
+    @Parameter(
+        title: "Row Name",
+        description: "The short result of the row, such as Wolf Pack.",
+        requestValueDialog: .localized("What should the row be called?", bundle: .module)
+    )
     var rowName: String
 
-    @Parameter(title: "Content")
+    @Parameter(title: "Content", description: "The details of the row. Formatting is kept.")
     var content: AttributedString?
 
     @Dependency var root: TableRootModel

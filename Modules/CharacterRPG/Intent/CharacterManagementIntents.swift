@@ -19,13 +19,17 @@ struct CreateCharacterIntent: AppIntent {
         Summary("Create character named \(\.$name)")
     }
 
-    @Parameter(title: "Name", requestValueDialog: .localized("What should the character be called?", bundle: .module))
+    @Parameter(
+        title: "Name",
+        description: "The name of the new character.",
+        requestValueDialog: .localized("What should the character be called?", bundle: .module)
+    )
     var name: String
 
-    @Parameter(title: "Description")
+    @Parameter(title: "Description", description: "A description of the character, such as role and appearance. Formatting is kept.")
     var details: AttributedString?
 
-    @Parameter(title: "Open When Created", default: false)
+    @Parameter(title: "Open When Created", description: "Shows the new character in the app after it is created.", default: false)
     var openWhenCreated: Bool
 
     @Dependency var root: CharacterRootModel
@@ -65,7 +69,7 @@ struct CreateCharacterIntent: AppIntent {
 struct AddCharacterEntryIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Character Entry"
     static let description = IntentDescription(
-        "Adds an entry with a name and text to a character sheet.",
+        "Adds a text entry, such as personality or a secret, to a character sheet of a role-playing character. Not a journal entry.",
         categoryName: "Character",
         searchKeywords: ["add", "note", "player"]
     )
@@ -74,13 +78,21 @@ struct AddCharacterEntryIntent: AppIntent {
         Summary("Add entry \(\.$entryName) to \(\.$target)")
     }
 
-    @Parameter(title: "Character", requestValueDialog: .localized("Which character?", bundle: .module))
+    @Parameter(
+        title: "Character",
+        description: "The character to add the entry to.",
+        requestValueDialog: .localized("Which character?", bundle: .module)
+    )
     var target: CharacterEntity
 
-    @Parameter(title: "Entry Name", requestValueDialog: .localized("What should the entry be called?", bundle: .module))
+    @Parameter(
+        title: "Entry Name",
+        description: "The title of the entry, such as Personality or Secret.",
+        requestValueDialog: .localized("What should the entry be called?", bundle: .module)
+    )
     var entryName: String
 
-    @Parameter(title: "Content")
+    @Parameter(title: "Content", description: "The text of the entry. Formatting is kept.")
     var content: AttributedString?
 
     @Dependency var root: CharacterRootModel
@@ -137,19 +149,23 @@ struct UpdateCharacterIntent: AppIntent {
         }
     }
 
-    @Parameter(title: "Character", requestValueDialog: .localized("Which character?", bundle: .module))
+    @Parameter(
+        title: "Character",
+        description: "The character to update.",
+        requestValueDialog: .localized("Which character?", bundle: .module)
+    )
     var target: CharacterEntity
 
-    @Parameter(title: "New Name")
+    @Parameter(title: "New Name", description: "The character's new name. Leave empty to keep the name.")
     var name: String?
 
     @Parameter(title: "Description", description: "Replaces the description. Formatting is kept.")
     var details: AttributedString?
 
-    @Parameter(title: "Add Tags")
+    @Parameter(title: "Add Tags", description: "Tags to add to the character, such as Villain.")
     var addTags: [String]?
 
-    @Parameter(title: "Remove Tags")
+    @Parameter(title: "Remove Tags", description: "Tags to remove from the character.")
     var removeTags: [String]?
 
     @Dependency var root: CharacterRootModel

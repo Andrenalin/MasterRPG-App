@@ -27,7 +27,11 @@ struct RunGeneratorIntent: AppIntent, ProgressReportingIntent {
         }
     }
 
-    @Parameter(title: "Generator", requestValueDialog: .localized("Which generator?", bundle: .module))
+    @Parameter(
+        title: "Generator",
+        description: "The generator that guides what is generated, such as one for tavern names.",
+        requestValueDialog: .localized("Which generator?", bundle: .module)
+    )
     var target: GeneratorEntity
 
     @Parameter(title: "Request", description: "What to generate, for example \"a suspicious innkeeper\". Without one, the generator's own text guides it.")

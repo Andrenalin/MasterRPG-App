@@ -3225,6 +3225,26 @@
         }
       }
     },
+    "The die to roll, such as D20 for a twenty-sided die." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Würfel, der gewürfelt wird, zum Beispiel W20 für einen zwanzigseitigen Würfel."
+          }
+        }
+      }
+    },
+    "The saved dice set to roll, such as an attack with a D20 and a D6." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das gespeicherte Würfelset, das gewürfelt wird, zum Beispiel ein Angriff mit W20 und W6."
+          }
+        }
+      }
+    },
     "trash" : {
       "localizations" : {
         "de" : {

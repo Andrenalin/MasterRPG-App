@@ -793,6 +793,16 @@
         }
       }
     },
+    "A description of the map, such as the place it shows. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Beschreibung der Karte, etwa der Ort, den sie zeigt. Formatierung bleibt erhalten."
+          }
+        }
+      }
+    },
     "A desk covered in papers, shelves and a lamp." : {
       "localizations" : {
         "de" : {
@@ -7126,6 +7136,16 @@
         }
       }
     },
+    "Shows the new map in the app after it is created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die neue Karte nach dem Erstellen in der App."
+          }
+        }
+      }
+    },
     "Shrine" : {
       "localizations" : {
         "de" : {
@@ -7700,6 +7720,16 @@
         }
       }
     },
+    "The map to add the room to." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte, der der Raum hinzugefügt wird."
+          }
+        }
+      }
+    },
     "The maps could not be saved." : {
       "localizations" : {
         "de" : {
@@ -7712,6 +7742,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถบันทึกแผนที่ได้"
+          }
+        }
+      }
+    },
+    "The name of the new map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name der neuen Karte."
+          }
+        }
+      }
+    },
+    "The name of the room, such as Throne Room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name des Raums, zum Beispiel Thronsaal."
           }
         }
       }
@@ -7745,6 +7795,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพใหม่มีขนาดต่างจากแผนที่ปัจจุบัน ต้องการปรับขนาดห้องและย้ายพินให้ตรงกัน หรือคงไว้ที่ตำแหน่งเดิม?"
+          }
+        }
+      }
+    },
+    "The notes about the room, such as what is in it. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Notizen zum Raum, etwa was darin ist. Formatierung bleibt erhalten."
           }
         }
       }

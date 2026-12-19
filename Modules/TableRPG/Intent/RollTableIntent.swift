@@ -22,7 +22,11 @@ struct RollTableIntent: AppIntent {
         Summary("Roll on \(\.$target)")
     }
 
-    @Parameter(title: "Table", requestValueDialog: .localized("Which table do you want to roll on?", bundle: .module))
+    @Parameter(
+        title: "Table",
+        description: "The random table to roll on.",
+        requestValueDialog: .localized("Which table do you want to roll on?", bundle: .module)
+    )
     var target: TableEntity
 
     @Dependency var root: TableRootModel

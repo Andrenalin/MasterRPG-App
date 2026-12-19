@@ -195,6 +195,46 @@
         }
       }
     },
+    "Create Random Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallstabelle erstellen"
+          }
+        }
+      }
+    },
+    "Create table ${name} with ${rows}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle ${name} mit ${rows} erstellen"
+          }
+        }
+      }
+    },
+    "Creates a random table with a name and a list of rows, such as encounters, loot or rumors. Each row is one possible result. The table is saved in the library and can be rolled on at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt eine Zufallstabelle mit Namen und einer Liste von Zeilen, etwa Begegnungen, Beute oder Gerüchten. Jede Zeile ist ein mögliches Ergebnis. Die Tabelle wird in der Bibliothek gespeichert und kann jederzeit gewürfelt werden."
+          }
+        }
+      }
+    },
+    "Details of the result, such as numbers or what the players notice. Leave empty when the name says everything." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzelheiten zum Ergebnis, etwa Anzahlen oder was die Spieler bemerken. Leer lassen, wenn der Name alles sagt."
+          }
+        }
+      }
+    },
     "From page %lld of %@." : {
       "localizations" : {
         "de" : {
@@ -907,6 +947,16 @@
         }
       }
     },
+    "list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste"
+          }
+        }
+      }
+    },
     "List on page %lld" : {
       "localizations" : {
         "de" : {
@@ -1223,6 +1273,36 @@
         }
       }
     },
+    "Row Text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilentext"
+          }
+        }
+      }
+    },
+    "Rows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen"
+          }
+        }
+      }
+    },
+    "rumor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerücht"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "de" : {
@@ -1377,6 +1457,16 @@
         }
       }
     },
+    "Shows the new table in the app after it is created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die neue Tabelle nach dem Erstellen in der App."
+          }
+        }
+      }
+    },
     "Skipped recursive link: %@" : {
       "localizations" : {
         "de" : {
@@ -1421,6 +1511,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตารางในหน้า %lld"
+          }
+        }
+      }
+    },
+    "Table Row" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellenzeile"
           }
         }
       }
@@ -1491,6 +1591,36 @@
         }
       }
     },
+    "That is too many rows. Which %lld rows matter most?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind zu viele Zeilen. Welche %lld Zeilen sind am wichtigsten?"
+          }
+        }
+      }
+    },
+    "The details of the row. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einzelheiten der Zeile. Formatierung bleibt erhalten."
+          }
+        }
+      }
+    },
+    "The name of the new table." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name der neuen Tabelle."
+          }
+        }
+      }
+    },
     "The PDF could not be read" : {
       "localizations" : {
         "de" : {
@@ -1539,6 +1669,56 @@
         }
       }
     },
+    "The possible results of the table, one row each." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die möglichen Ergebnisse der Tabelle, jeweils eine Zeile."
+          }
+        }
+      }
+    },
+    "The random table to roll on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zufallstabelle, auf der gewürfelt wird."
+          }
+        }
+      }
+    },
+    "The short result of the row, such as Wolf Pack." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das kurze Ergebnis der Zeile, zum Beispiel Wolfsrudel."
+          }
+        }
+      }
+    },
+    "The short result that is read out when this row is rolled, such as Wolf Pack or Lost Traveler." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das kurze Ergebnis, das vorgelesen wird, wenn diese Zeile gewürfelt wird, zum Beispiel Wolfsrudel oder Verirrter Reisender."
+          }
+        }
+      }
+    },
+    "The table to add the row to." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabelle, der die Zeile hinzugefügt wird."
+          }
+        }
+      }
+    },
     "The tables could not be saved." : {
       "localizations" : {
         "de" : {
@@ -1551,6 +1731,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถบันทึกตารางได้"
+          }
+        }
+      }
+    },
+    "The title of the new table, such as Forest Encounters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel der neuen Tabelle, zum Beispiel Waldbegegnungen."
           }
         }
       }
@@ -1651,6 +1841,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ควรตั้งชื่อตารางว่าอะไร?"
+          }
+        }
+      }
+    },
+    "What the table is for, in a sentence. Leave empty when the request gives none." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wofür die Tabelle gedacht ist, in einem Satz. Leer lassen, wenn die Anfrage keine nennt."
+          }
+        }
+      }
+    },
+    "What the table is for. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wofür die Tabelle gedacht ist. Formatierung bleibt erhalten."
+          }
+        }
+      }
+    },
+    "Which rows should the table have?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Zeilen soll die Tabelle haben?"
           }
         }
       }

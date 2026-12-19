@@ -69,7 +69,11 @@ struct ChangeCharacterValueIntent: AppIntent {
         }
     }
 
-    @Parameter(title: "Character", requestValueDialog: .localized("Which character?", bundle: .module))
+    @Parameter(
+        title: "Character",
+        description: "The character whose number changes.",
+        requestValueDialog: .localized("Which character?", bundle: .module)
+    )
     var target: CharacterEntity
 
     @Parameter(
@@ -80,10 +84,18 @@ struct ChangeCharacterValueIntent: AppIntent {
     )
     var valueName: String
 
-    @Parameter(title: "Change", default: .subtract)
+    @Parameter(
+        title: "Change",
+        description: "Whether to add to the number, such as healing, subtract from it, such as damage, or set it to the amount.",
+        default: .subtract
+    )
     var mode: CharacterValueChange
 
-    @Parameter(title: "Amount", requestValueDialog: .localized("By how much?", bundle: .module))
+    @Parameter(
+        title: "Amount",
+        description: "The whole number to add, subtract or set, such as 7.",
+        requestValueDialog: .localized("By how much?", bundle: .module)
+    )
     var amount: Int
 
     @Dependency var root: CharacterRootModel

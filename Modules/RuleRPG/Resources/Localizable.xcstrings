@@ -87,6 +87,16 @@
         }
       }
     },
+    "A summary of the rule. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Zusammenfassung der Regel. Formatierung bleibt erhalten."
+          }
+        }
+      }
+    },
     "add" : {
       "localizations" : {
         "de" : {
@@ -221,18 +231,12 @@
         }
       }
     },
-    "Adds a section with a name and text at the end of a rule." : {
+    "Adds a section with a name and text at the end of a game rule in the rules library. Not for reminder lists." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügt am Ende einer Regel einen Abschnitt mit Name und Text hinzu."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เพิ่มส่วนพร้อมชื่อและข้อความที่ท้ายกฎ"
+            "value" : "Fügt am Ende einer Spielregel in der Regelbibliothek einen Abschnitt mit Namen und Text hinzu. Nicht für Erinnerungslisten."
           }
         }
       }
@@ -1237,6 +1241,16 @@
         }
       }
     },
+    "Shows the new rule in the app after it is created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die neue Regel nach dem Erstellen in der App."
+          }
+        }
+      }
+    },
     "Shows the rules that match a search term in the app." : {
       "localizations" : {
         "de" : {
@@ -1345,6 +1359,46 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แท็ก"
+          }
+        }
+      }
+    },
+    "The name of the new rule." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name der neuen Regel."
+          }
+        }
+      }
+    },
+    "The rule to add the section to." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Regel, der der Abschnitt hinzugefügt wird."
+          }
+        }
+      }
+    },
+    "The text of the section. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text des Abschnitts. Formatierung bleibt erhalten."
+          }
+        }
+      }
+    },
+    "The title of the section, such as Exceptions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel des Abschnitts, zum Beispiel Ausnahmen."
           }
         }
       }

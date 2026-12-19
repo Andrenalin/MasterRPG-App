@@ -12,7 +12,7 @@ import AppIntents
 public struct PlayAudioIntent: AudioPlaybackIntent {
     public static let title: LocalizedStringResource = "Play Audio"
     public static let description = IntentDescription(
-        "Plays a track, or the playlist of an audio folder, in the app's player.",
+        "Plays a track, or the playlist of an audio folder, from the game master's audio library in the app's own player, such as ambient music or sound effects for a scene. Not for the Music app. While a game runs, the players hear it too.",
         categoryName: "Audio",
         searchKeywords: ["music", "sound", "playlist", "ambience"]
     )
@@ -21,7 +21,11 @@ public struct PlayAudioIntent: AudioPlaybackIntent {
         Summary("Play \(\.$target)")
     }
 
-    @Parameter(title: "Audio", requestValueDialog: .localized("Which audio do you want to play?", bundle: .module))
+    @Parameter(
+        title: "Audio",
+        description: "The track, or the audio folder whose playlist, to play from the app's audio library.",
+        requestValueDialog: .localized("Which audio do you want to play?", bundle: .module)
+    )
     var target: AudioEntity
 
     @Dependency var root: AudioRootModel
@@ -75,7 +79,7 @@ public struct PauseAudioIntent: AudioPlaybackIntent {
 public struct ResumeAudioIntent: AudioPlaybackIntent {
     public static let title: LocalizedStringResource = "Resume Audio"
     public static let description = IntentDescription(
-        "Plays the paused audio on from where it stopped.",
+        "Resumes the paused track or playlist in the app's own audio player from where it stopped. Not for the Music app.",
         categoryName: "Audio",
         searchKeywords: ["music", "continue", "play"]
     )

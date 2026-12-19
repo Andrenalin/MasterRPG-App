@@ -20,7 +20,11 @@ public struct RollSpecificDiceIntent: AppIntent {
         searchKeywords: ["dice set", "attack", "damage", "roll"]
     )
 
-    @Parameter(title: "Dice", requestValueDialog: .localized("Which dice do you want to roll?", bundle: .module))
+    @Parameter(
+        title: "Dice",
+        description: "The saved dice set to roll, such as an attack with a D20 and a D6.",
+        requestValueDialog: .localized("Which dice do you want to roll?", bundle: .module)
+    )
     var dice: DiceEntity
 
     @Dependency var root: DiceRootModel

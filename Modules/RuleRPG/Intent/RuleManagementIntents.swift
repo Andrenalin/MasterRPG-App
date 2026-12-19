@@ -19,13 +19,17 @@ struct CreateRuleIntent: AppIntent {
         Summary("Create rule named \(\.$name)")
     }
 
-    @Parameter(title: "Name", requestValueDialog: .localized("What should the rule be called?", bundle: .ruleModule))
+    @Parameter(
+        title: "Name",
+        description: "The name of the new rule.",
+        requestValueDialog: .localized("What should the rule be called?", bundle: .ruleModule)
+    )
     var name: String
 
-    @Parameter(title: "Description")
+    @Parameter(title: "Description", description: "A summary of the rule. Formatting is kept.")
     var details: AttributedString?
 
-    @Parameter(title: "Open When Created", default: false)
+    @Parameter(title: "Open When Created", description: "Shows the new rule in the app after it is created.", default: false)
     var openWhenCreated: Bool
 
     @Dependency var root: RuleRootModel
@@ -62,7 +66,7 @@ struct CreateRuleIntent: AppIntent {
 struct AddRuleSectionIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Rule Section"
     static let description = IntentDescription(
-        "Adds a section with a name and text at the end of a rule.",
+        "Adds a section with a name and text at the end of a game rule in the rules library. Not for reminder lists.",
         categoryName: "Rule",
         searchKeywords: ["add", "note", "compendium"]
     )
@@ -71,13 +75,21 @@ struct AddRuleSectionIntent: AppIntent {
         Summary("Add section \(\.$sectionName) to \(\.$target)")
     }
 
-    @Parameter(title: "Rule", requestValueDialog: .localized("Which rule?", bundle: .ruleModule))
+    @Parameter(
+        title: "Rule",
+        description: "The rule to add the section to.",
+        requestValueDialog: .localized("Which rule?", bundle: .ruleModule)
+    )
     var target: RuleEntity
 
-    @Parameter(title: "Section Name", requestValueDialog: .localized("What should the section be called?", bundle: .ruleModule))
+    @Parameter(
+        title: "Section Name",
+        description: "The title of the section, such as Exceptions.",
+        requestValueDialog: .localized("What should the section be called?", bundle: .ruleModule)
+    )
     var sectionName: String
 
-    @Parameter(title: "Content")
+    @Parameter(title: "Content", description: "The text of the section. Formatting is kept.")
     var content: AttributedString?
 
     @Dependency var root: RuleRootModel

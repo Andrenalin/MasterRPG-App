@@ -19,7 +19,7 @@ public struct RollDiceIntent: AppIntent {
     )
     public static let supportedModes: IntentModes = .background
 
-    @Parameter(title: "Dice Type", default: .d20)
+    @Parameter(title: "Dice Type", description: "The die to roll, such as D20 for a twenty-sided die.", default: .d20)
     public var diceType: IntentDiceType
 
     @Dependency var root: DiceRootModel

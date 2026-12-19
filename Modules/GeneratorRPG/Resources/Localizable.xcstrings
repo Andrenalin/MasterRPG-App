@@ -2652,6 +2652,16 @@
         }
       }
     },
+    "The generator that guides what is generated, such as one for tavern names." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Generator, der steuert, was erzeugt wird, zum Beispiel einer für Kneipennamen."
+          }
+        }
+      }
+    },
     "The language is not supported by Apple Intelligence." : {
       "localizations" : {
         "de" : {

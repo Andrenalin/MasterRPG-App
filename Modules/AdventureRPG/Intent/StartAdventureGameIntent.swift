@@ -18,7 +18,11 @@ public struct StartAdventureGameIntent: AppIntent {
         Summary("Start game for \(\.$target)")
     }
 
-    @Parameter(title: "Adventure", requestValueDialog: .localized("Which adventure to run?", bundle: .module))
+    @Parameter(
+        title: "Adventure",
+        description: "The adventure to run as game master.",
+        requestValueDialog: .localized("Which adventure to run?", bundle: .module)
+    )
     public var target: AdventureEntity
 
     @Dependency var root: AdventureRootModel

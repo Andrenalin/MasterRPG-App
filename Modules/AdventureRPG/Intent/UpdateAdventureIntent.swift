@@ -26,19 +26,23 @@ public struct UpdateAdventureIntent: AppIntent {
         }
     }
 
-    @Parameter(title: "Adventure", requestValueDialog: .localized("Which adventure?", bundle: .module))
+    @Parameter(
+        title: "Adventure",
+        description: "The adventure to update.",
+        requestValueDialog: .localized("Which adventure?", bundle: .module)
+    )
     var target: AdventureEntity
 
-    @Parameter(title: "New Name")
+    @Parameter(title: "New Name", description: "The adventure's new name. Leave empty to keep the name.")
     var name: String?
 
     @Parameter(title: "Story", description: "Replaces the summary of the story. Formatting is kept.")
     var story: AttributedString?
 
-    @Parameter(title: "Add Tags")
+    @Parameter(title: "Add Tags", description: "Tags to add to the adventure, such as Level 3.")
     var addTags: [String]?
 
-    @Parameter(title: "Remove Tags")
+    @Parameter(title: "Remove Tags", description: "Tags to remove from the adventure.")
     var removeTags: [String]?
 
     @Dependency var root: AdventureRootModel
