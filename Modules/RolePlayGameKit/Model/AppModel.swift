@@ -206,9 +206,9 @@ public final class AppModel: Sendable {
 #if os(iOS) || os(macOS)
         // The map editor's 2D/3D button: GameRPG owns the table, which the editor can't import.
         // Weak, because the map root (which the game root holds) keeps this builder.
-        mapRoot.tablePreviewBuilder = MapTablePreviewBuilder { [weak gameRoot] map, displayMode in
+        mapRoot.tablePreviewBuilder = MapTablePreviewBuilder { [weak gameRoot] link in
             guard let gameRoot else { return AnyView(EmptyView()) }
-            return AnyView(GameTableView(root: gameRoot, previewMap: map, displayMode: displayMode))
+            return AnyView(GameTableView(root: gameRoot, previewLink: link))
         }
 #endif
 

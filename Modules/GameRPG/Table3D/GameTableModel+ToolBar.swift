@@ -107,7 +107,13 @@ extension GameTableModel {
 
     /// Game-master room action used by every tabletop platform.
     func toggleRoomVisibility(_ roomId: UUID) async {
-        guard isGameMaster, !isPreview, let mapId = currentMapId,
+        if let previewLink {
+            // The editor shows or hides the room; the table draws the result.
+            guard previewLink.toggleEntry(roomId) else { return }
+            await refreshPreview()
+            return
+        }
+        guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoom(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
         // Not skipped when cancelled: the view cancels a pending request when it disappears,
@@ -120,7 +126,13 @@ extension GameTableModel {
     /// Game-master door action used by every tabletop platform: opens a closed door and closes an open one. The map is
     /// rendered again and sent to the players like after a room is revealed.
     func toggleDoor(_ doorId: UUID) async {
-        guard isGameMaster, !isPreview, let mapId = currentMapId,
+        if let previewLink {
+            // An open door is a shown entry, which the editor toggles like a room.
+            guard previewLink.toggleEntry(doorId) else { return }
+            await refreshPreview()
+            return
+        }
+        guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleDoor(itemId: mapId, doorId: doorId) else { return }
         await replaceFogOfWarTask().value
         broadcastMapEdit(for: mapId)
@@ -133,7 +145,12 @@ extension GameTableModel {
     /// just a red highlight border marking that room instead (see
     /// `boardFocusRect`).
     func toggleRoomFocus(_ roomId: UUID) async {
-        guard isGameMaster, !isPreview, let mapId = currentMapId,
+        if let previewLink {
+            guard previewLink.toggleRoomFocus(roomId) else { return }
+            await refreshPreview()
+            return
+        }
+        guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoomFocus(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
         // Not skipped when cancelled: the view cancels a pending request when it disappears,

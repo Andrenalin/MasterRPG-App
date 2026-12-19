@@ -84,6 +84,12 @@ extension GameTableModel {
             for: SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
         )
 
+        if let previewLink {
+            // The editor moves the pin; the pawns are synced above on every path.
+            previewPinEdited(previewLink.movePin(pinId, to: location))
+            return
+        }
+
         if pinId == mapModel.pointer.id {
             guard mapRoot.mapGameControllable.movePointer(itemId: mapId, location: location) else { return }
             if isGameMaster {
@@ -112,7 +118,7 @@ extension GameTableModel {
     /// broadcast unless sharing is paused. Returns whether pins were added.
     @discardableResult
     func dropPins(_ items: [ItemRowModel], at position: SIMD3<Float>) -> Bool {
-        guard isGameMaster, !isPreview, !items.isEmpty, let mapId = currentMapId,
+        guard isGameMaster, !items.isEmpty, let mapId = currentMapId,
               let mapModel = currentMapModel(),
               let projection = MapTableProjection.make(
                   mapModel: mapModel,
@@ -122,6 +128,12 @@ extension GameTableModel {
         let location = projection.mapLocation(
             for: SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
         )
+        if let previewLink {
+            // The editor adds them like pins dropped on its canvas.
+            guard previewLink.dropPins(items, at: location) else { return false }
+            previewPinEdited(true)
+            return true
+        }
         mapRoot.addDroppedPins(items, itemId: mapId, location: location)
         syncPawnsWithMapPins()
         broadcastMapEdit(for: mapId)
@@ -134,10 +146,15 @@ extension GameTableModel {
     /// menu — presentation-only state, so it neither highlights nor
     /// broadcasts. Long press is no longer used for pins.
     func pinTapped(pinId: UUID) {
-        guard !isPreview, let mapId = currentMapId,
+        guard let mapId = currentMapId,
               let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
               setup.pinPawns.contains(where: { $0.pinId == pinId }) else { return }
+        if isPreview {
+            // No battle in the editor: a tap only opens or closes the pin's menu.
+            toggleSelectedPin(pinId: pinId, mapModel: mapModel)
+            return
+        }
         if addPinToBattleRound(pinId: pinId) {
             return
         }
@@ -165,6 +182,10 @@ extension GameTableModel {
 
     /// Performs an action of the game master's pin action popover on the selected pin.
     func performSelectedPinAction(_ action: MapPinButtonType) {
+        if isPreview {
+            if let selectedPinId { performPreviewPinAction(action, on: selectedPinId) }
+            return
+        }
         switch action {
         case .dead: toggleSelectedPinDead()
         case .visibility: toggleSelectedPinVisibility()
@@ -185,7 +206,7 @@ extension GameTableModel {
     }
 
     var canAddSelectedPinToBattleRound: Bool {
-        guard isGameMaster,
+        guard isGameMaster, !isPreview,
               let selectedPinId else {
             return false
         }

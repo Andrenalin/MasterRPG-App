@@ -16,7 +16,12 @@ extension GameTableModel {
     /// everyone: the map state carries the flag, set on this pin and cleared on all others, and
     /// the players merge it. A hidden pin's photo stays on the game master's device.
     func pinDoubleTapped(pinId: UUID) {
-        guard !isPreview, let mapModel = currentMapModel(),
+        if isPreview {
+            // The editor's table has no shared photo: a double tap shows or hides the pin.
+            previewPinDoubleTapped(pinId: pinId)
+            return
+        }
+        guard let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
               let pin = mapModel.mapPins.first(where: { $0.id == pinId }),
               setup.pinPawns.contains(where: { $0.pinId == pinId }),

@@ -165,11 +165,17 @@ final class GameTableModel: Sendable {
     /// The pictures of the textures of the current map's walls, doors and windows, put on their faces on the board.
     let structureTextures = MapStructureTextureStore()
 
-    /// A map the table shows instead of the game's current map, as the map editor's 3D preview
-    /// does. Such a table reads the library photos, never touches the game or the network, and
-    /// ignores every pin and room action (`GameTableView(root:previewMap:displayMode:)`).
-    var previewMap: MapModel?
-    var isPreview: Bool { previewMap != nil }
+    /// The map editor, when this table is its 3D view. Such a table shows the editor's working
+    /// copy instead of the game's current map, reads the library photos and never touches the
+    /// game or the network. What the game master does on it (rooms, doors, pins) is done in the
+    /// editor through this link, and the table draws itself again when the editor changes
+    /// (`GameTableView(root:previewLink:)`).
+    var previewLink: MapTablePreviewLink?
+    var isPreview: Bool { previewLink != nil }
+    /// The editor's working copy, which the preview shows.
+    var previewMap: MapModel? { previewLink?.map }
+    /// The editor revision the table last drew, so a revision it caused itself is not drawn twice.
+    @ObservationIgnored var drawnPreviewRevision: Int?
 
     var currentMapId: UUID?
     var currentMapImage: AKImage?

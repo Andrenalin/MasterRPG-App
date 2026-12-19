@@ -131,6 +131,8 @@ extension MapEditController {
     ) -> Bool {
         guard let copy = editorModel.workingCopy else { return false }
         synchronizeWorkingCopy(editorModel: editorModel)
+        // The 3D table draws the working copy again, whether or not the history kept a step.
+        editorModel.tableLink.noteChange()
         return editorModel.history.record(
             MapEditorSnapshot(
                 map: copy,
@@ -192,6 +194,8 @@ extension MapEditController {
         editorModel.isMapSizeOutOfSync = editController.isMapSizeOutOfSync(for: copy)
         editorModel.pins.mapPins = MapPinPlacement.displayPins(copy.mapPins, in: copy, pinScale: copy.pinScale)
         editorModel.clearSelections()
+        // Undo and redo replace the working copy: the 3D table reads the new one.
+        editorModel.tableLink.noteChange()
 
         if editorModel.configuration.isTileEditor {
             let tileEntry = MapEntryModel(

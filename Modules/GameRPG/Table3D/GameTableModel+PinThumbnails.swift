@@ -155,7 +155,9 @@ extension GameTableModel {
     /// move the shared pointer while the game master has made that pointer visible, matching
     /// the existing 2D game-map contract.
     func canMovePin(_ pinId: UUID) -> Bool {
-        guard !isPreview, let mapModel = currentMapModel() else { return false }
+        guard let mapModel = currentMapModel() else { return false }
+        // The editor's table moves pins like the game master does; the pointer is a game's.
+        if isPreview { return pinId != mapModel.pointer.id }
         if pinId == mapModel.pointer.id {
             return isGameMaster || mapModel.pointer.isShown
         }

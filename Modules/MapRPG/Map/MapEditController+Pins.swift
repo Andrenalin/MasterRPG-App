@@ -27,12 +27,41 @@ extension MapEditController {
         commitPinMutation(editorModel: editorModel)
     }
 
+    @MainActor @discardableResult
+    func togglePinVisibility(pinId: UUID, editorModel: MapEditorSession) -> Bool {
+        changePin(pinId: pinId, editorModel: editorModel) { $0.isShown.toggle() }
+    }
+
+    /// Puts a pin at `location`, as a drag on the 3D table does.
+    @MainActor @discardableResult
+    func movePin(pinId: UUID, to location: CGPoint, editorModel: MapEditorSession) -> Bool {
+        guard editorModel.pins.pinPointer(for: pinId)?.location != location else { return false }
+        return changePin(pinId: pinId, editorModel: editorModel) { $0.location = location }
+    }
+
+    @MainActor @discardableResult
+    func toggleDeadPin(pinId: UUID, editorModel: MapEditorSession) -> Bool {
+        changePin(pinId: pinId, editorModel: editorModel) { $0.isDead.toggle() }
+    }
+
+    /// Gives a pin the next size and rolls its height again in the range of that size. Refused for
+    /// a pin whose character's Height entry decides its height, like in a game.
+    @MainActor @discardableResult
+    func resizePin(pinId: UUID, editorModel: MapEditorSession) -> Bool {
+        guard editorModel.pins.pinPointer(for: pinId)?.isHeightFixed == false else { return false }
+        return changePin(pinId: pinId, editorModel: editorModel) { pin in
+            pin.size = pin.size.nextSize()
+            pin.heightRoll = PinHeightRange.newRoll()
+        }
+    }
+
+    /// Changes one pin of the session and records the change as one undo step.
     @MainActor
-    func togglePinVisibility(pinId: UUID, editorModel: MapEditorSession) {
-        guard var pin = editorModel.pins.pinPointer(for: pinId) else { return }
-        pin.isShown.toggle()
+    private func changePin(pinId: UUID, editorModel: MapEditorSession, _ change: (inout MapPinModel) -> Void) -> Bool {
+        guard var pin = editorModel.pins.pinPointer(for: pinId) else { return false }
+        change(&pin)
         editorModel.pins.setPinPointer(updatedPin: pin)
-        commitPinMutation(editorModel: editorModel)
+        return commitPinMutation(editorModel: editorModel)
     }
 }
 
@@ -47,7 +76,13 @@ extension MapEditController {
         editorModel: MapEditorSession
     ) {
         guard editorModel.workingCopy != nil else { return }
-        let location = editorModel.contentPoint(fromViewport: point)
+        dropPins(at: editorModel.contentPoint(fromViewport: point), in: map, monsters: monsters, editorModel: editorModel)
+    }
+
+    /// Drops characters and photos at a place of the map, where the 3D table lets go of them.
+    @MainActor
+    func dropPins(at location: CGPoint, in map: MapModel, monsters: [ItemRowModel], editorModel: MapEditorSession) {
+        guard editorModel.workingCopy != nil else { return }
         let entry = editorModel.entry(for: location, in: map)
 
         let characters = monsters.filter { $0.typeId != .photo }

@@ -37,6 +37,7 @@ struct GamePinActionMenu: View {
             game.mapRoot.viewController.gamePinActionAttachment(
                 pin: pin,
                 showsBattleAction: game.canAddSelectedPinToBattleRound,
+                isEditorPreview: game.isPreview,
                 onDismiss: { game.clearPinSelection() },
                 perform: { game.performSelectedPinAction($0) }
             )
@@ -119,6 +120,7 @@ struct GamePinActionMenu: View {
                     viewportSize: viewport.size,
                     safeAreaInsets: viewport.safeAreaInsets,
                     showsBattleAction: game.canAddSelectedPinToBattleRound,
+                    isEditorPreview: game.isPreview,
                     onDismiss: { game.clearPinSelection() },
                     perform: { game.performSelectedPinAction($0) }
                 )

@@ -21,8 +21,7 @@ import SwiftUI
 public struct GameTableView: View {
     let root: GameRoot
     private let showsEmbeddedToolbar: Bool
-    private let previewMap: MapModel?
-    private let previewDisplayMode: MapDisplayMode
+    private let previewLink: MapTablePreviewLink?
 
     @State private var game: GameTableModel?
     @State private var accessibilitySubscriptions: [any Cancellable] = []
@@ -34,19 +33,19 @@ public struct GameTableView: View {
     init(root: GameRoot, showsEmbeddedToolbar: Bool) {
         self.root = root
         self.showsEmbeddedToolbar = showsEmbeddedToolbar
-        previewMap = nil
-        previewDisplayMode = .master
+        previewLink = nil
     }
 
-    /// The map editor's 3D preview: the table shows `previewMap` (a snapshot the editor took)
-    /// as the game master sees it in `displayMode`, with no game running. Nothing in it changes
-    /// the map, the game or the network; the camera only looks. Each view builds its own table
-    /// model, so it neither registers with the game nor reads its current map.
-    public init(root: GameRoot, previewMap: MapModel, displayMode: MapDisplayMode) {
+    /// The map editor's 3D view: the table shows the editor's working copy as the game master
+    /// sees it, in the editor's display mode, with no game running. The game master shows and
+    /// hides rooms, opens doors and moves pins on it, and the editor takes each of those as its
+    /// own edit; what the editor changes shows on the table. Nothing in it reaches the game or
+    /// the network. Each view builds its own table model, so it neither registers with the game
+    /// nor reads its current map.
+    public init(root: GameRoot, previewLink: MapTablePreviewLink) {
         self.root = root
         showsEmbeddedToolbar = false
-        self.previewMap = previewMap
-        previewDisplayMode = displayMode
+        self.previewLink = previewLink
     }
 
     public var body: some View {
@@ -74,12 +73,18 @@ public struct GameTableView: View {
                 isGameMaster: root.gameModel.gameConfig.isMaster
             )
         }
-        .onChange(of: previewDisplayMode) { _, newValue in
-            guard let game, game.isPreview else { return }
+        // The editor's display mode is the table's lens.
+        .onChange(of: previewLink?.displayMode) { _, newValue in
+            guard let game, game.isPreview, let newValue else { return }
             game.displayMode = newValue
         }
+        // Whatever the editor changes (in 2D, or by undo) is drawn on the table.
+        .task(id: previewLink?.revision) {
+            guard let game, game.isPreview else { return }
+            await game.previewRevisionChanged()
+        }
         // The game master's weather, in 3D over the map. Not in a preview: that is the game's.
-        .modifier(GameTableWeatherSync(root: root, game: previewMap == nil ? game : nil))
+        .modifier(GameTableWeatherSync(root: root, game: previewLink == nil ? game : nil))
         .onDisappear {
             accessibilitySubscriptions.removeAll()
             // A view that replaced this one may already have registered its own model; the
@@ -109,14 +114,15 @@ public struct GameTableView: View {
             photoRoot: root.photoRoot
         )
         // Before anything else, so that nothing of the model reads or writes the game's map.
-        initializedGame.previewMap = previewMap
+        initializedGame.previewLink = previewLink
         await initializedGame.renderer.loadAssets()
         guard !Task.isCancelled else { return }
 
-        if previewMap != nil {
+        if let previewLink {
             // Seen as the game master sees the map, with the editor's display mode as lens.
             initializedGame.isGameMaster = true
-            initializedGame.displayMode = previewDisplayMode
+            initializedGame.displayMode = previewLink.displayMode
+            initializedGame.drawnPreviewRevision = previewLink.revision
         } else {
             initializedGame.configureSession(from: root)
             root.gameModel.gameTableModel = initializedGame

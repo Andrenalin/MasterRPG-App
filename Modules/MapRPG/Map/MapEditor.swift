@@ -197,12 +197,6 @@ struct MapEditor: View {
         )
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
-#if os(visionOS)
-        // The 3D preview window sees the map the way the editor's display mode shows it.
-        .onChange(of: session.displayMode) { _, displayMode in
-            root.tablePreview.update(displayMode: displayMode)
-        }
-#endif
     }
 }
 
@@ -279,12 +273,13 @@ private extension MapEditor {
         session.disappear()
         session.installActionRouter(nil)
 #if os(visionOS)
-        // The preview window closes itself once there is no snapshot left to show.
+        // The preview window closes itself once there is no editor left to show.
         root.tablePreview.clear()
 #endif
     }
 
     func installActionRouter() {
+        session.tableLink.attach(session: session, controller: mapEditController)
         session.installActionRouter(
             MapEditorActionRouter(
                 session: session,
@@ -412,11 +407,12 @@ private struct MapEditorWindowStage: View {
                 )
             }
             .overlay {
-                // The 3D preview covers the canvas, which keeps its state underneath.
-                if let previewMap = session.tablePreviewMap,
+                // The 3D table covers the canvas, which keeps its state underneath. It shows the
+                // same working copy and edits it through the session's link.
+                if session.isTablePreview,
                    let builder = root.tablePreviewBuilder {
-                    builder.makeView(previewMap, session.displayMode)
-                        .id(previewMap.id)
+                    builder.makeView(session.tableLink)
+                        .id(session.mapId)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.black)
                         .ignoresSafeArea()

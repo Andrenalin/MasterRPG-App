@@ -234,13 +234,14 @@ public extension ViewController {
         viewportSize: CGSize,
         safeAreaInsets: EdgeInsets,
         showsBattleAction: Bool,
+        isEditorPreview: Bool = false,
         onDismiss: @escaping @MainActor () -> Void,
         perform: @escaping @MainActor (MapPinButtonType) -> Void
     ) -> some View {
         gamePopover(root: nil, source: source, viewportSize: viewportSize, safeAreaInsets: safeAreaInsets, onDismiss: onDismiss) {
             MapPinGameActionMenu(
                 pin: pin,
-                actions: Self.gamePinActions(showsBattleAction: showsBattleAction),
+                actions: Self.gamePinActions(showsBattleAction: showsBattleAction, isEditorPreview: isEditorPreview),
                 axis: .vertical,
                 perform: perform
             )
@@ -337,13 +338,14 @@ public extension ViewController {
     func gamePinActionAttachment(
         pin: MapPinModel,
         showsBattleAction: Bool,
+        isEditorPreview: Bool = false,
         onDismiss: @escaping @MainActor () -> Void,
         perform: @escaping @MainActor (MapPinButtonType) -> Void
     ) -> some View {
         gameAttachment(root: nil, onDismiss: onDismiss) {
             MapPinGameActionMenu(
                 pin: pin,
-                actions: Self.gamePinActions(showsBattleAction: showsBattleAction),
+                actions: Self.gamePinActions(showsBattleAction: showsBattleAction, isEditorPreview: isEditorPreview),
                 axis: .horizontal,
                 perform: perform
             )
@@ -363,7 +365,14 @@ public extension ViewController {
     }
 #endif
 
-    private static func gamePinActions(showsBattleAction: Bool) -> [MapPinButtonType] {
-        MapPinActionContext.gameMaster.actions.filter { showsBattleAction || $0 != .battle }
+    /// The map editor's 3D table offers no highlight and no battle: those belong to a running game.
+    private static func gamePinActions(showsBattleAction: Bool, isEditorPreview: Bool) -> [MapPinButtonType] {
+        MapPinActionContext.gameMaster.actions.filter { action in
+            switch action {
+            case .battle: showsBattleAction && !isEditorPreview
+            case .highlight: !isEditorPreview
+            default: true
+            }
+        }
     }
 }

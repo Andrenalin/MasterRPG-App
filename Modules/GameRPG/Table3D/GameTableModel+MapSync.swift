@@ -75,7 +75,9 @@ extension GameTableModel {
     private func performMapChange(isGameMaster: Bool) async {
         updateRole(isGameMaster)
 
-        guard let currentItemId = previewMap?.id ?? mapRoot.mapGameControllable.gameModel.currentItemId else {
+        // A preview never falls back to the game's map: it shows the editor's, or nothing.
+        let shownItemId = isPreview ? previewLink?.mapId : mapRoot.mapGameControllable.gameModel.currentItemId
+        guard let currentItemId = shownItemId else {
             clearPinSelection()
             clearPinPhoto()
             sharedPhotoPinIds = []

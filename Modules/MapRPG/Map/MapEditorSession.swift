@@ -95,10 +95,13 @@ final class MapEditorSession {
     /// Set when the room editor's toolbar switches the display mode; cleared by its overlay.
     var displayModeAnnouncement: MapDisplayModeAnnouncement?
     var hideCloseButton: Bool = false
-    /// The map as of the moment the 3D preview was switched on; the editor shows it in 3D
-    /// instead of the 2D canvas for as long as it is set. See `MapEditController.toggleTablePreview`.
-    var tablePreviewMap: MapModel?
-    var isTablePreview: Bool { tablePreviewMap != nil }
+    /// Whether the editor shows its working copy on the 3D table instead of the 2D canvas. The
+    /// table acts on the same working copy through `tableLink`. See `MapEditController.toggleTablePreview`.
+    var isTablePreview = false
+    /// The connection between this editor and its 3D table (the view on iOS and macOS, the
+    /// window on visionOS): the table reads the working copy and acts on it through it, and
+    /// every recorded edit tells it to draw again.
+    let tableLink = MapTablePreviewLink()
     /// Whether the scanned 3D scene of the map (its `sceneObjectId`) covers the 2D canvas, which keeps its state
     /// underneath. See `MapEditController.toggleScene`.
     var isSceneShown = false
