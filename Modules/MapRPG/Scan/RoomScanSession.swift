@@ -27,6 +27,8 @@ final class RoomScanSession {
 
     private(set) var phase: Phase = .scanning
     private(set) var rooms: [CapturedRoom] = []
+    /// The floor the picture of the map gets in every room; the person picks it while looking at the scanned rooms.
+    var floorTexture: MapGeneratorFloorTexture?
 
     @ObservationIgnored let captureView: RoomCaptureView
     @ObservationIgnored private let delegate = RoomScanDelegate()
@@ -72,7 +74,8 @@ final class RoomScanSession {
         let rooms = rooms
         Task {
             do {
-                let outcome = try await Self.build(from: rooms)
+                var outcome = try await Self.build(from: rooms)
+                outcome.floorTexture = floorTexture
                 captureView.captureSession.stop()
                 onFinished?(outcome)
             } catch {

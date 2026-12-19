@@ -84,6 +84,36 @@ struct MapStructureTextureTests {
         #expect(MapStructureTexture.aspect(of: image) == 2)
     }
 
+    @Test("A door or window is closed with wall above it, and a window with wall below its sill too")
+    func infillsCloseTheOpenings() {
+        let canvas = CGSize(width: 3000, height: 1500)
+        // A wall of 2.5 m (400 units at 20 per thickness, 160 per meter), with a door and a window in it.
+        let wall = MapEntryModel.fixture(id: UUID(), coordinates: Self.wall, roomType: .wall, standingHeight: 400)
+        var door = MapEntryModel.fixture(id: UUID(), coordinates: Self.wall, roomType: .door)
+        door.standingHeight = 330
+        var window = MapEntryModel.fixture(id: UUID(), coordinates: Self.wall, roomType: .window)
+        window.standingHeight = 340
+        window.standingBase = 140
+
+        let infills = MapStructureShape.infills(of: [wall, door, window], forCanvas: canvas)
+
+        #expect(infills[door.id] == [.init(base: 330, top: 400)], "wall above the door")
+        #expect(infills[window.id] == [.init(base: 0, top: 140), .init(base: 340, top: 400)], "wall below the sill and above the window")
+        #expect(infills[wall.id] == nil)
+        #expect(MapStructureShape.base(of: window, forCanvas: canvas) == 140)
+        #expect(MapStructureShape.base(of: door, forCanvas: canvas) == 0)
+    }
+
+    @Test("A window with no base of its own starts at the sill height of its type, and one as high as its sill starts on the floor")
+    func windowDefaultBase() {
+        let canvas = CGSize(width: 3000, height: 1500)
+        var window = MapEntryModel.fixture(roomType: .window)
+
+        #expect(MapStructureShape.base(of: window, forCanvas: canvas) == 120)
+        window.standingHeight = 100
+        #expect(MapStructureShape.base(of: window, forCanvas: canvas) == 0)
+    }
+
     @Test("A structure without a height of its own stands as high as its type does, and a step changes it by a quarter")
     func heights() {
         let canvas = CGSize(width: 3000, height: 1500)
@@ -94,6 +124,7 @@ struct MapStructureTextureTests {
 
         #expect(MapStructureShape.height(of: wall, forCanvas: canvas) == 320)
         #expect(MapStructureShape.height(of: door, forCanvas: canvas) == 260)
+        #expect(MapStructureShape.height(of: MapEntryModel.fixture(roomType: .window), forCanvas: canvas) == 280)
         #expect(MapStructureShape.height(of: tall, forCanvas: canvas) == 100)
         #expect(100 * MapStructureShape.heightStep == 125)
     }

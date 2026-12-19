@@ -95,6 +95,17 @@ private struct RoomScanControls: View {
                 }
                 .buttonStyle(.glassProminent)
             case .reviewing:
+                @Bindable var session = session
+                Picker(selection: $session.floorTexture) {
+                    Text("Plain Floor", bundle: .module).tag(MapGeneratorFloorTexture?.none)
+                    ForEach(MapGeneratorFloorTexture.allCases) { texture in
+                        Text(texture.title).tag(Optional(texture))
+                    }
+                } label: {
+                    Text("Floor", bundle: .module)
+                }
+                .pickerStyle(.menu)
+                .buttonStyle(.glass)
                 Button {
                     session.scanAnotherRoom()
                 } label: {

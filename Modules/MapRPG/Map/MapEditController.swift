@@ -207,7 +207,7 @@ extension MapEditController {
         }
 
         let activeEntryId = snapshot.activeEntryId.flatMap { entryId in
-            copy.entries.contains(where: { $0.id == entryId && ($0.isRoom || $0.isStructure) })
+            copy.entries.contains(where: { $0.id == entryId && ($0.isRoom || $0.isStructure || $0.isFill) })
                 ? entryId
                 : nil
         }

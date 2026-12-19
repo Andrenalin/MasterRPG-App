@@ -21,18 +21,62 @@ public enum MapStructureShape {
     }
 
     /// How high a structure of this type stands on the 3D table when it has no height of its own, in map units: in thicknesses
-    /// of a wall, so a scanned wall (15 cm) comes out at 2.4 m, a door at 1.95 m and a window at 1.2 m.
+    /// of a wall, so a scanned wall (15 cm) comes out at 2.4 m, a door at 1.95 m and the top of a window at 2.1 m.
     public static func defaultHeight(for type: MapRoomType, forCanvas size: CGSize) -> CGFloat {
         let thickness = defaultThickness(forCanvas: size)
         switch type {
         case .door: return thickness * 13
-        case .window: return thickness * 8
+        case .window: return thickness * 14
         case .room, .hexGrid, .fill, .wall: return thickness * 16
         }
     }
 
+    /// How high above the floor a window starts when it has no base of its own: 0.9 m in thicknesses of a wall.
+    static func defaultBase(for type: MapRoomType, forCanvas size: CGSize) -> CGFloat {
+        type == .window ? defaultThickness(forCanvas: size) * 6 : 0
+    }
+
     /// How much one step of the editor's Higher and Lower changes a height: a quarter of it.
     static let heightStep: Double = 1.25
+
+    /// How high above the floor a structure starts on the 3D table: a window's sill, 0 for everything else. Never as high as
+    /// its top.
+    public static func base(of entry: MapEntryModel, forCanvas size: CGSize) -> Double {
+        let top = height(of: entry, forCanvas: size)
+        let base = entry.standingBase ?? Double(defaultBase(for: entry.roomType, forCanvas: size))
+        return base > 0 && base < top ? base : 0
+    }
+
+    /// A piece of wall that closes the opening of a door or window: from `base` to `top` above the floor.
+    public struct Infill: Equatable, Sendable {
+        public var base: Double
+        public var top: Double
+    }
+
+    /// The wall above every door and window and below every window, by entry id: from the top of the opening to the top of the
+    /// walls next to it, and from the floor to a window's sill. A door or window next to no wall is closed up to the default
+    /// height of a wall. Pieces thinner than a hand are left out.
+    public static func infills(of entries: [MapEntryModel], forCanvas size: CGSize) -> [UUID: [Infill]] {
+        let thickness = Double(defaultThickness(forCanvas: size))
+        let walls = entries.filter { $0.roomType == .wall && $0.coordinates.count >= 3 }.compactMap { entry -> (bounds: CGRect, height: Double)? in
+            guard let bounds = entry.coordinates.bounds else { return nil }
+            return (bounds, height(of: entry, forCanvas: size))
+        }
+        let smallest = thickness * 0.5
+        var result: [UUID: [Infill]] = [:]
+        for entry in entries where (entry.roomType == .door || entry.roomType == .window) && entry.coordinates.count >= 3 {
+            guard let bounds = entry.coordinates.bounds else { continue }
+            let near = bounds.insetBy(dx: -thickness * 1.5, dy: -thickness * 1.5)
+            let wallTop = walls.filter { $0.bounds.intersects(near) }.map(\.height).max() ?? Double(defaultHeight(for: .wall, forCanvas: size))
+            let top = height(of: entry, forCanvas: size)
+            let base = base(of: entry, forCanvas: size)
+            var pieces: [Infill] = []
+            if base > smallest { pieces.append(Infill(base: 0, top: base)) }
+            if wallTop - top > smallest { pieces.append(Infill(base: top, top: wallTop)) }
+            if !pieces.isEmpty { result[entry.id] = pieces }
+        }
+        return result
+    }
 
     /// The height of a structure on the 3D table: its own, or the default of its type.
     public static func height(of entry: MapEntryModel, forCanvas size: CGSize) -> Double {

@@ -26,17 +26,27 @@ extension RoomScanLayout {
                 coordinates: outline,
                 roomType: Self.roomType(of: piece.kind),
                 standingHeight: Self.structureHeight(of: piece, pixelsPerMeter: pixelsPerMeter),
+                standingBase: Self.structureBase(of: piece, pixelsPerMeter: pixelsPerMeter),
                 displayState: DisplayStateMask.groupHidden.rawValue
             )
         }
         return roomEntries + structureEntries
     }
 
-    /// How high a scanned piece stands, in map units. The table stands every piece on the floor, so a window is as high as its
-    /// opening is (its sill is not kept). `nil` for a piece without a height, which takes the default of its type.
+    /// How high the top of a scanned piece is above the floor, in map units: a wall's height, and for a door or window the
+    /// top of its opening (the wall above it and the sill below it are the table's to fill). `nil` for a piece without a
+    /// height, which takes the default of its type.
     static func structureHeight(of piece: Piece, pixelsPerMeter: CGFloat) -> Double? {
-        let meters = piece.top - piece.bottom
+        let meters = piece.top - (piece.kind == .wall ? piece.bottom : piece.floor)
         guard meters.isFinite, meters > 0 else { return nil }
+        return meters * Double(pixelsPerMeter)
+    }
+
+    /// How high above the floor a door or window starts: the sill of a window. `nil` on the floor, and for a wall.
+    static func structureBase(of piece: Piece, pixelsPerMeter: CGFloat) -> Double? {
+        guard piece.kind != .wall else { return nil }
+        let meters = piece.bottom - piece.floor
+        guard meters.isFinite, meters > 0.05 else { return nil }
         return meters * Double(pixelsPerMeter)
     }
 

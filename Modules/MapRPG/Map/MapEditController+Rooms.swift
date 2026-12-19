@@ -81,7 +81,7 @@ extension MapEditController {
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
         entry.roomType = editorModel.drawingType
-        if entry.isStructure { entry.displayState = DisplayStateMask.groupHidden.rawValue }
+        if entry.isStructure || entry.isFill { entry.displayState = DisplayStateMask.groupHidden.rawValue }
         entry.coordinates = coordinates
         copy.entries.append(entry)
         editController.editorModel.sheetEditorModel.entryId = entry.id
@@ -182,8 +182,11 @@ extension MapEditController {
                     Self.flush(entry, into: copy)
                     // Also update the display entries so the edited shape stays visible. A wall, door or
                     // window is no room: the structure layer shows it.
-                    if entry.isStructure {
+                    if entry.isStructure || entry.isFill {
                         editorModel.updateStructures(from: copy.entries)
+                    }
+                    if entry.isStructure {
+                        // The structure layer shows it.
                     } else if editorModel.entries.entries.contains(where: { $0.id == entry.id }) {
                         editorModel.entries.setEntry(entry: copy[entry.id])
                     } else {

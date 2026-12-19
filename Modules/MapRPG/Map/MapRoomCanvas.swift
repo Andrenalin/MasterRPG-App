@@ -33,6 +33,9 @@ struct MapPassiveRoomCanvas: View {
     /// downscale — see MapEditorViewportTransformTests for the actual ratio.
     let viewportSize: CGSize
     var excludingEntryId: UUID? = nil
+    /// Whether a fill is drawn for the game master too: only while the editor draws the entry being edited, as the fill is
+    /// invisible to the game master everywhere else.
+    var showsFill = false
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -83,8 +86,8 @@ struct MapPassiveRoomCanvas: View {
         var hidden: [MapRoomSnapshot] = []
         // A fill is fog for the players only: the game master does not see it.
         for node in rooms.roomNodes where node.id != excludingEntryId && node.bounds.intersects(visible)
-            && (!node.entry.isFill || displayMode == .player) {
-            let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown)
+            && (!node.entry.isFill || displayMode == .player || showsFill) {
+            let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown, color: node.entry.roomType.editorColor)
             if snapshot.isShown {
                 shown.append(snapshot)
             } else {
@@ -117,7 +120,7 @@ struct MapPassiveRoomCanvas: View {
             for snapshot in snapshots {
                 context.fill(
                     snapshot.path,
-                    with: .color(.green.opacity(snapshot.isShown ? 0.1 : 0.5))
+                    with: .color(snapshot.color.opacity(snapshot.isShown ? 0.1 : 0.5))
                 )
                 drawBoundary(for: snapshot, in: &context)
             }
@@ -148,7 +151,7 @@ struct MapPassiveRoomCanvas: View {
         }
         context.stroke(
             snapshot.path,
-            with: .color(.green),
+            with: .color(snapshot.color),
             style: StrokeStyle(
                 lineWidth: colorSchemeContrast == .increased ? MapRoomStroke.increasedContrastBorder : MapRoomStroke.border,
                 lineCap: .round,
@@ -237,7 +240,8 @@ struct MapActiveRoomLayer: View {
                 canvasSize: canvasSize,
                 transform: transform,
                 viewportSize: viewportSize,
-                excludingEntryId: nil
+                excludingEntryId: nil,
+                showsFill: displayMode != .player
             )
         }
     }

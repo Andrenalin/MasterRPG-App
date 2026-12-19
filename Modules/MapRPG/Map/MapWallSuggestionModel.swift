@@ -36,14 +36,35 @@ struct MapRoomSuggestionRequest: Equatable, Sendable {
     var structures: [[CGPoint]]
     var rooms: [[CGPoint]]
     var canvasSize: CGSize
+    /// The doors among the structures: an area none touches is solid ground, a fill.
+    var doors: [[CGPoint]] = []
+    /// Whether the map has a fill already: then the ground around is not suggested as one again.
+    var hasFill = false
+}
+
+/// What a room search found: the rooms, and the fills the players' fog needs, which are the areas no door leads into and the
+/// ground around the rooms, as the generator lays it out.
+struct MapRoomSuggestionResult: Equatable, Sendable {
+    var rooms: [[CGPoint]] = []
+    var fills: [[CGPoint]] = []
 }
 
 /// Finds the rooms that the walls, doors and windows of a request enclose, in canvas coordinates.
 enum MapRoomSuggestionSearch {
     /// Runs off the caller's actor: it fills and measures a bitmap of the map.
     @concurrent
-    static func rooms(for request: MapRoomSuggestionRequest) async -> [[CGPoint]] {
-        MapRoomSuggester.rooms(structures: request.structures, rooms: request.rooms, canvasSize: request.canvasSize)
+    static func search(for request: MapRoomSuggestionRequest) async -> MapRoomSuggestionResult {
+        let areas = MapRoomSuggester.areas(
+            structures: request.structures, doors: request.doors, rooms: request.rooms, canvasSize: request.canvasSize
+        )
+        var result = MapRoomSuggestionResult(rooms: areas.rooms, fills: areas.closed)
+        // The ground that no room covers: only for a map with rooms, and when the map has no fill yet.
+        if !request.hasFill, !(areas.rooms.isEmpty && request.rooms.isEmpty) {
+            let covered = request.rooms + areas.rooms + areas.closed
+            let surroundings = MapGeneratorSurroundings.coordinates(canvas: request.canvasSize, rooms: covered)
+            if !surroundings.isEmpty { result.fills.append(surroundings) }
+        }
+        return result
     }
 }
 
@@ -281,9 +302,21 @@ final class MapWallSuggestionModel {
 
     /// The rooms the walls, doors and windows of `request` enclose, without the ones the user removed. They are not cached:
     /// they come from the user's own shapes, which are quick to read.
-    func roomSuggestions(for request: MapRoomSuggestionRequest) async -> [[CGPoint]] {
-        let rooms = await MapRoomSuggestionSearch.rooms(for: request)
-        return rooms.filter { !isRejected($0, as: .room) }
+    func roomSuggestions(for request: MapRoomSuggestionRequest) async -> MapRoomSuggestionResult {
+        let result = await MapRoomSuggestionSearch.search(for: request)
+        return MapRoomSuggestionResult(
+            rooms: result.rooms.filter { !isRejected($0, as: .room) },
+            fills: result.fills.filter { !isRejected($0, as: .fill) }
+        )
+    }
+
+    /// Puts fills up as well, after the rooms: what the room search found that no room covers. Each waits to be confirmed like a
+    /// room.
+    func appendPendingFills(_ outlines: [[CGPoint]]) {
+        for outline in outlines {
+            pending.append(Self.pendingEntry(outline, as: .fill))
+            scan?.found += 1
+        }
     }
 
     /// Puts the walls, doors or windows (`type`) up for the user to confirm, in place of those still waiting.
@@ -343,7 +376,7 @@ final class MapWallSuggestionModel {
         var entry = MapEntryModel.empty
         entry.roomType = type
         // A wall, door or window is hidden from the room list and the players' fog; a room is not.
-        if entry.isStructure { entry.displayState = DisplayStateMask.groupHidden.rawValue }
+        if entry.isStructure || entry.isFill { entry.displayState = DisplayStateMask.groupHidden.rawValue }
         entry.coordinates = outline
         return entry
     }

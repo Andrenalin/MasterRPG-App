@@ -151,8 +151,13 @@ struct MapGeneratorFloorPlanView: View {
             layer.clip(to: shape)
             switch texture {
             case .planks: drawPlanks(&layer, box: box, seed: seed, line: line)
+            case .parquet: drawParquet(&layer, box: box, seed: seed, line: line)
             case .flagstones: drawStones(&layer, box: box, seed: seed, line: line, pavers: false)
             case .paving: drawStones(&layer, box: box, seed: seed, line: line, pavers: true)
+            case .tiles: drawTiles(&layer, box: box, seed: seed, line: line)
+            case .marble: drawMarble(&layer, box: box, seed: seed, line: line)
+            case .cobblestone: drawCobbles(&layer, box: box, seed: seed, line: line)
+            case .earth: drawEarth(&layer, box: box, seed: seed, line: line)
             case .rock: drawRock(&layer, box: box, seed: seed, line: line)
             }
         }
@@ -206,6 +211,149 @@ struct MapGeneratorFloorPlanView: View {
             row += 1
         }
         context.stroke(joints, with: .color(.black.opacity(0.24)), lineWidth: line)
+    }
+
+    /// Small blocks of three boards, every block turned a quarter against its neighbours.
+    private func drawParquet(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let block = cell * 0.5
+        var seams = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            var column = 0
+            var x = box.minX
+            while x < box.maxX {
+                let isHorizontal = (row + column) % 2 == 0
+                let tint = Self.noise(seed, row, column + 40)
+                context.fill(
+                    Path(CGRect(x: x, y: y, width: block, height: block)),
+                    with: .color((tint < 0.5 ? Color.black : Color.white).opacity(0.02 + tint * 0.08))
+                )
+                for strip in 1..<3 {
+                    let offset = block / 3 * CGFloat(strip)
+                    seams.move(to: isHorizontal ? CGPoint(x: x, y: y + offset) : CGPoint(x: x + offset, y: y))
+                    seams.addLine(to: isHorizontal ? CGPoint(x: x + block, y: y + offset) : CGPoint(x: x + offset, y: y + block))
+                }
+                seams.addRect(CGRect(x: x, y: y, width: block, height: block))
+                x += block
+                column += 1
+            }
+            y += block
+            row += 1
+        }
+        context.stroke(seams, with: .color(.black.opacity(0.2)), lineWidth: line)
+    }
+
+    /// Square tiles with a light grout line, now and then one a shade off.
+    private func drawTiles(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let size = cell * 0.5
+        var grout = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            var column = 0
+            var x = box.minX
+            while x < box.maxX {
+                let tile = CGRect(x: x, y: y, width: size, height: size)
+                let isDark = (row + column) % 2 == 0
+                let tint = Self.noise(seed, row, column + 60)
+                context.fill(Path(tile), with: .color((isDark ? Color.black : Color.white).opacity(0.05 + tint * 0.05)))
+                grout.addRect(tile)
+                x += size
+                column += 1
+            }
+            y += size
+            row += 1
+        }
+        context.stroke(grout, with: .color(.black.opacity(0.28)), lineWidth: line * 1.3)
+    }
+
+    /// Big slabs with thin veins running through them.
+    private func drawMarble(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let size = cell * 1.2
+        var joints = Path()
+        var veins = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            var column = 0
+            var x = box.minX
+            while x < box.maxX {
+                let slab = CGRect(x: x, y: y, width: size, height: size)
+                let tint = Self.noise(seed, row, column + 80)
+                context.fill(Path(slab), with: .color(Color.white.opacity(0.08 + tint * 0.14)))
+                joints.addRect(slab)
+                for vein in 0..<2 {
+                    var point = CGPoint(x: x + Self.noise(seed, row * 31 + column, vein + 90) * size, y: y)
+                    veins.move(to: point)
+                    for step in 0..<4 {
+                        point.x += (Self.noise(seed, row * 31 + column, vein * 10 + step + 100) - 0.5) * size * 0.5
+                        point.y += size / 4
+                        veins.addLine(to: point)
+                    }
+                }
+                x += size
+                column += 1
+            }
+            y += size
+            row += 1
+        }
+        context.stroke(veins, with: .color(.gray.opacity(0.35)), lineWidth: line)
+        context.stroke(joints, with: .color(.black.opacity(0.22)), lineWidth: line * 1.2)
+    }
+
+    /// Round stones in rows, every row shifted against the one before.
+    private func drawCobbles(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let size = cell * 0.3
+        var outlines = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            var column = 0
+            var x = box.minX - (row % 2 == 0 ? 0 : size / 2)
+            while x < box.maxX {
+                let jitterX = (Self.noise(seed, row, column + 120) - 0.5) * size * 0.2
+                let jitterY = (Self.noise(seed, row, column + 121) - 0.5) * size * 0.2
+                let stone = CGRect(x: x + jitterX, y: y + jitterY, width: size * 0.92, height: size * 0.88)
+                let tint = Self.noise(seed, row, column + 122)
+                context.fill(Path(ellipseIn: stone), with: .color((tint < 0.5 ? Color.black : Color.white).opacity(0.04 + tint * 0.1)))
+                outlines.addEllipse(in: stone)
+                x += size
+                column += 1
+            }
+            y += size * 0.9
+            row += 1
+        }
+        context.stroke(outlines, with: .color(.black.opacity(0.28)), lineWidth: line)
+    }
+
+    /// Trodden earth: soft dark and light patches, fine grit and a few stones.
+    private func drawEarth(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let squares = box.width * box.height / (cell * cell)
+        for index in 0..<min(Int(squares * 1.5), 160) {
+            let size = cell * (0.5 + Self.noise(seed, index, 130) * 1.1)
+            let patch = CGRect(
+                x: box.minX + Self.noise(seed, index, 131) * box.width - size / 2,
+                y: box.minY + Self.noise(seed, index, 132) * box.height - size / 2,
+                width: size, height: size * (0.6 + Self.noise(seed, index, 133) * 0.5)
+            )
+            let isDark = Self.noise(seed, index, 134) < 0.55
+            context.fill(Path(ellipseIn: patch), with: .color((isDark ? Color.black : Color.white).opacity(0.04 + Self.noise(seed, index, 135) * 0.05)))
+        }
+        var grit = Path()
+        var stones = Path()
+        for index in 0..<min(Int(squares * 14), 900) {
+            let size = cell * (0.015 + Self.noise(seed, index, 136) * 0.03)
+            let spot = CGRect(
+                x: box.minX + Self.noise(seed, index, 137) * box.width,
+                y: box.minY + Self.noise(seed, index, 138) * box.height,
+                width: size, height: size
+            )
+            if index % 25 == 0 { stones.addEllipse(in: spot.insetBy(dx: -size, dy: -size * 0.7)) } else { grit.addEllipse(in: spot) }
+        }
+        context.fill(grit, with: .color(.black.opacity(0.22)))
+        context.fill(stones, with: .color(.gray.opacity(0.4)))
+        context.stroke(stones, with: .color(.black.opacity(0.3)), lineWidth: line * 0.8)
     }
 
     /// Rough rock: dark specks and hairline cracks scattered over the floor.
@@ -334,7 +482,7 @@ struct MapGeneratorFloorPlanView: View {
             let along = CGPoint(x: dx / length, y: dy / length)
             let across = CGPoint(x: -along.y, y: along.x)
             let middle = CGPoint(x: (piece.start.x + piece.end.x) / 2, y: (piece.start.y + piece.end.y) / 2)
-            let half = cell * 0.4
+            let half = length / 2 * 0.94
             let thickness = cell * 0.16
             var slab = Path()
             slab.move(to: CGPoint(x: middle.x - along.x * half - across.x * thickness, y: middle.y - along.y * half - across.y * thickness))

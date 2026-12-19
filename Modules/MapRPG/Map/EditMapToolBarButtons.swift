@@ -430,16 +430,29 @@ extension MapRoomType {
     /// The name of a type the editor draws, as a key of the module's strings.
     var title: LocalizedStringKey {
         switch self {
-        case .room, .hexGrid, .fill: "Room"
+        case .room, .hexGrid: "Room"
         case .wall: "Wall"
         case .door: "Door"
         case .window: "Window"
+        case .fill: "Fill"
+        }
+    }
+
+    /// The colour the editor draws the type in: rooms green, walls yellow, doors red, windows blue, fills violet.
+    var editorColor: Color {
+        switch self {
+        case .room, .hexGrid: .green
+        case .wall: .yellow
+        case .door: .red
+        case .window: .blue
+        case .fill: .purple
         }
     }
 
     var symbolName: String {
         switch self {
-        case .room, .hexGrid, .fill: "pentagon"
+        case .room, .hexGrid: "pentagon"
+        case .fill: "square.dashed.inset.filled"
         case .wall: "rectangle.split.3x1"
         case .door: "door.left.hand.open"
         case .window: "window.vertical.closed"

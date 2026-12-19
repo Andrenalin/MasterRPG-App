@@ -44,6 +44,7 @@
         <attribute name="isShown" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="name" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>
         <attribute name="roomType" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="standingBase" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="standingHeight" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="textureId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="uuid" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>

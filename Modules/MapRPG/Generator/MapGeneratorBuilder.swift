@@ -23,6 +23,51 @@ enum MapGeneratorBuilder {
         var random: MapGeneratorRandom
     }
 
+    /// The order the areas of a floor are numbered in: the way in from outside first, then room after room as one walks
+    /// through the doors, the nearest first and, among equally near rooms, from the top left to the bottom right. A floor
+    /// without a way in from outside starts at its stairs. What no door leads to follows at the end.
+    static func areaNumberingOrder(of floor: MapGeneratorFloor) -> [Int] {
+        func position(_ index: Int) -> (Int, Int, Int) {
+            let cells = floor.areas[index].cells
+            return (cells.map(\.y).min() ?? 0, cells.map(\.x).min() ?? 0, index)
+        }
+        var neighbors: [Int: [Int]] = [:]
+        for link in floor.links {
+            // A corridor joins its two rooms: one steps through it.
+            neighbors[link.first, default: []].append(link.second)
+            neighbors[link.second, default: []].append(link.first)
+            if let passage = link.passage {
+                neighbors[passage, default: []] += [link.first, link.second]
+                neighbors[link.first, default: []].append(passage)
+                neighbors[link.second, default: []].append(passage)
+            }
+        }
+        let indexes = Array(floor.areas.indices)
+        let stairs = indexes.first { floor.areas[$0].kind?.profile.traits.contains(.stairs) == true }
+        var starts: [Int] = []
+        if let entrance = floor.entrance?.area { starts.append(entrance) }
+        if let stairs { starts.append(stairs) }
+        starts += indexes.filter { !floor.areas[$0].isPassage }
+        var order: [Int] = []
+        var seen = Set<Int>()
+        for start in starts where !seen.contains(start) {
+            seen.insert(start)
+            var queue = [start]
+            var head = 0
+            while head < queue.count {
+                let current = queue[head]
+                head += 1
+                order.append(current)
+                let next = Set(neighbors[current] ?? []).filter { !seen.contains($0) }.sorted { position($0) < position($1) }
+                for area in next {
+                    seen.insert(area)
+                    queue.append(area)
+                }
+            }
+        }
+        return order + indexes.filter { !seen.contains($0) }
+    }
+
     static func layoutFloors(_ requested: MapGeneratorSettings) -> Layout {
         let settings = requested.normalized()
         var random = MapGeneratorRandom(seed: settings.seed)
@@ -76,17 +121,16 @@ enum MapGeneratorBuilder {
         var numbers: [UUID: Int] = [:]
         var next = 1
         for index in numberingOrder {
-            // The way in from outside is the first room of its floor.
-            var order = Array(floors[index].areas.indices)
-            if let entranceArea = floors[index].entrance?.area, let position = order.firstIndex(of: entranceArea) {
-                order.remove(at: position)
-                order.insert(entranceArea, at: 0)
-            }
+            let order = areaNumberingOrder(of: floors[index])
             for areaIndex in order where !floors[index].areas[areaIndex].isPassage {
                 numbers[floors[index].areas[areaIndex].id] = next
                 next += 1
             }
         }
+
+        // How high the ceiling of every room is. A separate random, so that the layout does not depend on it.
+        var heightRandom = MapGeneratorRandom(seed: settings.seed ^ 0xA5A5_1234_C0DE_F00D)
+        let ceilingsOfFloors = floors.map { ceilings(of: $0, structure: settings.structure, random: &heightRandom) }
 
         // The rooms with their offline texts.
         var textRandom = MapGeneratorRandom(seed: settings.seed ^ 0x5DEE_CE66_D1CE_4E5B)
@@ -124,7 +168,7 @@ enum MapGeneratorBuilder {
                     text = ""
                     passageIds.insert(area.id)
                 }
-                floorTextures[area.id] = MapGeneratorFloorTexture.texture(of: area.kind, structure: settings.structure)
+                floorTextures[area.id] = MapGeneratorFloorTexture.texture(of: area.kind, settings: settings)
                 let entrance = floor.entrance.flatMap { entrance in
                     entrance.area == areaIndex ? MapGeneratedEntrance(style: entrance.style, side: entrance.side) : nil
                 }
@@ -136,10 +180,11 @@ enum MapGeneratorBuilder {
                     title: title,
                     text: text,
                     exits: exits,
-                    entrance: entrance
+                    entrance: entrance,
+                    ceiling: area.kind?.profile.traits.contains(.open) == true ? nil : ceilingsOfFloors[index][areaIndex]
                 ))
             }
-            surfaces += planSurfaces(of: floor, offset: offsets[index], random: &random)
+            surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random)
         }
 
         // The stairs between floors.
@@ -245,20 +290,55 @@ enum MapGeneratorBuilder {
         SIMD2(Float(corner.x), Float(corner.y)) * cellMeters + offset
     }
 
-    private static let wallTop: Float = 2.5
-    private static let doorTop: Float = 2.1
-    private static let windowBottom: Float = 0.9
-    private static let windowTop: Float = 2.1
-
-    private static func planSurfaces(of floor: MapGeneratorFloor, offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
-        floor.isCave
-            ? caveSurfaces(of: floor, offset: offset, random: &random)
-            : gridSurfaces(of: floor, offset: offset, random: &random)
+    /// How high the ceiling of each area of a floor is, in meters, to a tenth.
+    private static func ceilings(of floor: MapGeneratorFloor, structure: MapGeneratorStructure, random: inout MapGeneratorRandom) -> [Double] {
+        floor.areas.map { area in
+            let fallback: ClosedRange<Double> = structure == .cave ? 1.9...2.7 : 2.3...2.7
+            let range = area.kind?.ceilingRange ?? fallback
+            return (random.double(range) * 10).rounded() / 10
+        }
     }
 
-    /// Straight walls along the squares: every edge between two areas, or between an area and the outside, that has no door
-    /// and no window, merged into runs.
-    private static func gridSurfaces(of floor: MapGeneratorFloor, offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
+    private static func planSurfaces(of floor: MapGeneratorFloor, ceilings: [Double], offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
+        floor.isCave
+            ? caveSurfaces(of: floor, ceilings: ceilings, offset: offset, random: &random)
+            : gridSurfaces(of: floor, ceilings: ceilings, offset: offset, random: &random)
+    }
+
+    /// The opening in a wall that a door or window makes: where along the square's edge it is, and how big.
+    private struct Opening {
+        var kind: RoomScanPlan.SurfaceKind
+        var width: Float
+        var bottom: Float
+        var top: Float
+    }
+
+    private static func opening(
+        for edge: MapGeneratorEdge, style: MapGeneratorDoorStyle?, isWindow: Bool, isGate: Bool, ceiling: Double,
+        random: inout MapGeneratorRandom
+    ) -> Opening? {
+        let ceiling = Float(ceiling)
+        if isWindow {
+            let isTall = ceiling >= 4
+            let sill = Float(random.double(isTall ? 1.6...2.4 : 0.8...1.1))
+            let top = min(ceiling - 0.25, sill + Float(random.double(0.8...1.4)))
+            guard top - sill >= 0.4 else { return nil }
+            let widths: [Float] = [0.6, 0.9, 1.2]
+            return Opening(kind: .window, width: widths[random.weightedIndex([1, 2, 1.5]) ?? 1], bottom: sill, top: top)
+        }
+        if isGate {
+            return Opening(kind: .door, width: 1.3, bottom: 0, top: min(ceiling - 0.15, 2.8))
+        }
+        let isTall = ceiling >= 4
+        let top = min(ceiling - 0.15, Float(random.double(isTall ? 2.5...3.2 : 2.0...2.3)))
+        let widths: [Float] = isTall ? [1.1, 1.3] : [0.8, 0.9, 1.0, 1.2]
+        return Opening(kind: .door, width: widths[random.int(0...(widths.count - 1))], bottom: 0, top: top)
+    }
+
+    /// Straight walls along the squares: every edge between two areas, or between an area and the outside, merged into runs
+    /// of the same height. A door or window is a piece of its own, narrower than the square and in the middle of it, in the
+    /// wall it belongs to (`parentId`), which the plan cuts open there: the wall goes on at both sides of it.
+    private static func gridSurfaces(of floor: MapGeneratorFloor, ceilings: [Double], offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
         var boundary = Set<MapGeneratorEdge>()
         for (cell, index) in floor.owner {
             for side in MapGeneratorSide.allCases {
@@ -275,77 +355,95 @@ enum MapGeneratorBuilder {
             (lhs.isHorizontal ? 0 : 1, lhs.isHorizontal ? lhs.y : lhs.x, lhs.isHorizontal ? lhs.x : lhs.y)
                 < (rhs.isHorizontal ? 0 : 1, rhs.isHorizontal ? rhs.y : rhs.x, rhs.isHorizontal ? rhs.x : rhs.y)
         }
+        func ceiling(of edge: MapGeneratorEdge) -> Double {
+            let cells = edge.cells
+            return [floor.owner[cells.first], floor.owner[cells.second]].compactMap { $0.map { ceilings[$0] } }.max() ?? 2.5
+        }
+        let gate = floor.entrance?.style == .gate ? floor.entranceEdge : nil
+        func isGateEdge(_ edge: MapGeneratorEdge) -> Bool {
+            guard let gate, !edge.isHorizontal, edge.x == gate.x else { return false }
+            return abs(edge.y - gate.y) <= 1
+        }
 
         var surfaces: [RoomScanPlan.Surface] = []
-        var wallEdges: [MapGeneratorEdge] = []
+        struct Slot {
+            var edge: MapGeneratorEdge
+            var top: Double
+            var opening: Opening?
+        }
+        var slots: [Slot] = []
         for edge in ordered {
+            let top = ceiling(of: edge)
             switch floor.doors[edge] {
             case .door:
-                surfaces.append(piece(.door, edge, offset, random: &random, bottom: 0, top: doorTop))
+                slots.append(Slot(edge: edge, top: top, opening: opening(for: edge, style: .door, isWindow: false, isGate: isGateEdge(edge), ceiling: top, random: &random)))
             case .opening:
                 continue
             case .secret:
-                wallEdges.append(edge)
+                slots.append(Slot(edge: edge, top: top, opening: nil))
             case nil:
-                if floor.windows.contains(edge) {
-                    surfaces.append(piece(.window, edge, offset, random: &random, bottom: windowBottom, top: windowTop))
-                } else {
-                    wallEdges.append(edge)
-                }
+                let window = floor.windows.contains(edge)
+                    ? opening(for: edge, style: nil, isWindow: true, isGate: false, ceiling: top, random: &random)
+                    : nil
+                slots.append(Slot(edge: edge, top: top, opening: window))
             }
         }
 
-        // Runs: neighbouring edges on one line become one wall.
+        // Runs: neighbouring edges on one line and of one height become one wall.
         var runStart: MapGeneratorEdge?
         var runLength = 0
+        var runTop = 0.0
+        var runOpenings: [(edge: MapGeneratorEdge, opening: Opening)] = []
         func closeRun() {
             guard let start = runStart else { return }
             let end = start.isHorizontal
                 ? MapGeneratorCorner(x: start.x + runLength, y: start.y)
                 : MapGeneratorCorner(x: start.x, y: start.y + runLength)
+            let wallId = random.uuid()
             surfaces.append(RoomScanPlan.Surface(
-                id: random.uuid(), kind: .wall, parentId: nil,
+                id: wallId, kind: .wall, parentId: nil,
                 start: point(start.start, offset: offset), end: point(end, offset: offset),
-                bottom: 0, top: wallTop
+                bottom: 0, top: Float(runTop)
             ))
+            for item in runOpenings {
+                let from = point(item.edge.start, offset: offset)
+                let to = point(item.edge.end, offset: offset)
+                let middle = (from + to) / 2
+                let direction = simd_normalize(to - from)
+                surfaces.append(RoomScanPlan.Surface(
+                    id: random.uuid(), kind: item.opening.kind, parentId: wallId,
+                    start: middle - direction * item.opening.width / 2, end: middle + direction * item.opening.width / 2,
+                    bottom: item.opening.bottom, top: item.opening.top
+                ))
+            }
             runStart = nil
             runLength = 0
+            runOpenings = []
         }
-        for edge in wallEdges {
-            if let start = runStart, start.isHorizontal == edge.isHorizontal {
+        for slot in slots {
+            let edge = slot.edge
+            if let start = runStart, start.isHorizontal == edge.isHorizontal, runTop == slot.top {
                 let continues = edge.isHorizontal
                     ? edge.y == start.y && edge.x == start.x + runLength
                     : edge.x == start.x && edge.y == start.y + runLength
                 if continues {
                     runLength += 1
+                    if let opening = slot.opening { runOpenings.append((edge, opening)) }
                     continue
                 }
             }
             closeRun()
             runStart = edge
             runLength = 1
+            runTop = slot.top
+            if let opening = slot.opening { runOpenings.append((edge, opening)) }
         }
         closeRun()
         return surfaces
     }
 
-    private static func piece(
-        _ kind: RoomScanPlan.SurfaceKind,
-        _ edge: MapGeneratorEdge,
-        _ offset: SIMD2<Float>,
-        random: inout MapGeneratorRandom,
-        bottom: Float,
-        top: Float
-    ) -> RoomScanPlan.Surface {
-        RoomScanPlan.Surface(
-            id: random.uuid(), kind: kind, parentId: nil,
-            start: point(edge.start, offset: offset), end: point(edge.end, offset: offset),
-            bottom: bottom, top: top
-        )
-    }
-
     /// Cave walls: the outline of the rock around all chambers and tunnels, smoothed along the squares.
-    private static func caveSurfaces(of floor: MapGeneratorFloor, offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
+    private static func caveSurfaces(of floor: MapGeneratorFloor, ceilings: [Double], offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
         var surfaces: [RoomScanPlan.Surface] = []
         // The far end of a tunnel or opening to the outside has no wall: segments near it are left out.
         let openings = floor.openEdges.map { edge in
@@ -362,7 +460,18 @@ enum MapGeneratorBuilder {
                 guard simd_length(to - from) >= RoomScanLayout.minimumSegmentLength else { continue }
                 let middle = (start + end) / 2
                 if openings.contains(where: { simd_length($0 - middle) < 0.75 }) { continue }
-                surfaces.append(RoomScanPlan.Surface(id: random.uuid(), kind: .wall, parentId: nil, start: from, end: to, bottom: 0, top: wallTop))
+                // The rock over the nearest chamber or tunnel, a little higher or lower from one stretch of wall to the next.
+                var height = 0.0
+                for dx in [-0.5, 0.5] {
+                    for dy in [-0.5, 0.5] {
+                        let cell = MapGeneratorCell(x: Int((middle.x + dx).rounded(.down)), y: Int((middle.y + dy).rounded(.down)))
+                        if let owner = floor.owner[cell] { height = max(height, ceilings[owner]) }
+                    }
+                }
+                height = max(height, 2) * (0.88 + random.double(0...0.24))
+                surfaces.append(RoomScanPlan.Surface(
+                    id: random.uuid(), kind: .wall, parentId: nil, start: from, end: to, bottom: 0, top: Float((height * 10).rounded() / 10)
+                ))
             }
         }
         return surfaces

@@ -9,6 +9,8 @@ struct MapRoomSnapshot {
     let path: Path
     let bounds: CGRect
     let isShown: Bool
+    /// The colour of the room's outline and tint in the editor: green for a room, by type for the rest.
+    var color: Color = .green
 }
 
 /// A fog coverage plan deliberately preserves one path per hidden room.

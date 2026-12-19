@@ -118,6 +118,13 @@ private struct MapGeneratorQuestionsView: View {
                     Text("Secret Doors", bundle: .module)
                 }
             }
+            Picker(selection: $model.settings.floorStyle) {
+                ForEach(MapGeneratorFloorStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            } label: {
+                Text("Floor", bundle: .module)
+            }
             Toggle(isOn: $model.settings.showsGrid) {
                 Text("Grid", bundle: .module)
             }

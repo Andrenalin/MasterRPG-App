@@ -147,6 +147,8 @@ private struct CanonicalMapEntry: Codable, Sendable {
     let textureId: UUID?
     /// The height of a wall, door or window, so a new height is sent. `nil` for the default.
     let standingHeight: Double?
+    /// The sill of a window or the start of a door above the floor, so a new one is sent. `nil` for the floor.
+    let standingBase: Double?
     let displayState: Int
     /// Whether the room is revealed. Players get a hidden room's name and text blanked, so a
     /// reveal must change the fingerprint to make the master resend them. See CODE_AUDIT_23 §5.2.
@@ -161,6 +163,7 @@ private struct CanonicalMapEntry: Codable, Sendable {
         roomType = entry.isStructure || entry.isFill ? entry.roomType.rawValue : nil
         textureId = entry.textureId
         standingHeight = entry.standingHeight
+        standingBase = entry.standingBase
         displayState = entry.displayState
         isShown = entry.isShown
     }

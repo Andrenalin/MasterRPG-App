@@ -648,6 +648,64 @@ struct MapRoomSuggesterTests {
         #expect(abs(center(rest[0]).x - center(all[1]).x) < 2)
     }
 
+    @Test("An area that no door leads into is closed ground, not a room, once the map has a door a room touches")
+    func areaWithoutADoorIsClosed() {
+        // A door in the outer wall of the left room: the right room has none.
+        let door = rectangle(CGRect(x: 20, y: 90, width: 8, height: 24))
+
+        let areas = MapRoomSuggester.areas(structures: buildingWalls() + [door], doors: [door], rooms: [], canvasSize: canvas)
+
+        #expect(areas.rooms.count == 1)
+        #expect(areas.closed.count == 1)
+        #expect(center(areas.rooms[0]).x < 140 && center(areas.closed[0]).x > 140)
+    }
+
+    @Test("Without any door every enclosed area is a room")
+    func noDoorsNoClosedAreas() {
+        let areas = MapRoomSuggester.areas(structures: buildingWalls(), doors: [], rooms: [], canvasSize: canvas)
+
+        #expect(areas.rooms.count == 2)
+        #expect(areas.closed.isEmpty)
+    }
+
+    @Test("The search adds the closed area and the ground around the rooms as fills, and not a second time when the map has one")
+    func searchFindsFills() async {
+        let door = rectangle(CGRect(x: 20, y: 90, width: 8, height: 24))
+        var request = MapRoomSuggestionRequest(structures: buildingWalls() + [door], rooms: [], canvasSize: canvas, doors: [door])
+
+        let result = await MapRoomSuggestionSearch.search(for: request)
+
+        #expect(result.rooms.count == 1)
+        #expect(result.fills.count == 2, "the closed room and the ground around the building")
+
+        request.hasFill = true
+        let withFill = await MapRoomSuggestionSearch.search(for: request)
+        #expect(withFill.fills.count == 1, "only the closed room: the map has its ground already")
+    }
+
+    @Test("A generated place gives its rooms back, and no room is closed ground")
+    func generatedMapIsScannedWithoutClosedRooms() {
+        var settings = MapGeneratorSettings()
+        settings.structure = .building
+        settings.purpose = .house
+        settings.roomCount = 6
+        settings.seed = 4
+        let result = MapGeneratorBuilder.generate(settings)
+        let layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
+        let entries = layout.mapEntries()
+        let structures = entries.filter(\.isStructure)
+
+        let areas = MapRoomSuggester.areas(
+            structures: structures.map(\.coordinates),
+            doors: structures.filter { $0.roomType == .door }.map(\.coordinates),
+            rooms: [],
+            canvasSize: layout.canvasSize
+        )
+
+        #expect(!areas.rooms.isEmpty)
+        #expect(areas.closed.isEmpty, "every room of a generated place has a door")
+    }
+
     @Test("Walls that do not enclose anything, and a map without walls, give no rooms")
     func nothingEnclosed() {
         let walls = [rectangle(CGRect(x: 20, y: 20, width: 260, height: 8)), rectangle(CGRect(x: 20, y: 20, width: 8, height: 160))]
@@ -1555,9 +1613,11 @@ struct MapWallSuggestionEditorTests {
 
         #expect(shown)
         let suggestions = context.session.wallSuggestions
-        #expect(suggestions.pending(for: .room).count == 2)
+        #expect(suggestions.pending(for: .room).filter { $0.roomType == .room }.count == 2)
+        #expect(suggestions.pending(for: .room).filter(\.isFill).count == 1, "and the ground around the building as a fill")
         #expect(suggestions.pending(for: .wall).isEmpty, "shown only for the rooms")
-        #expect(suggestions.pending.allSatisfy { $0.roomType == .room && $0.displayState != DisplayStateMask.groupHidden.rawValue })
+        #expect(suggestions.pending.filter { $0.roomType == .room }.allSatisfy { $0.displayState != DisplayStateMask.groupHidden.rawValue })
+        #expect(suggestions.pending.filter(\.isFill).allSatisfy { $0.displayState == DisplayStateMask.groupHidden.rawValue })
         #expect(!suggestions.isScanning)
     }
 
@@ -1570,7 +1630,8 @@ struct MapWallSuggestionEditorTests {
         let inside = viewportPoint(CGPoint(x: 80, y: 100), context)
 
         #expect(context.session.pendingWallId(atViewport: inside) != nil)
-        #expect(context.session.pendingWallId(atViewport: viewportPoint(CGPoint(x: 300, y: 220), context)) == nil, "outside the building")
+        let outside = try #require(context.session.pendingWallId(atViewport: viewportPoint(CGPoint(x: 300, y: 220), context)))
+        #expect(context.session.wallSuggestions.pending.first { $0.id == outside }?.isFill == true, "outside the building is the fill")
 
         context.session.route(.canvasTap(inside))
         let selected = try #require(context.session.wallSuggestions.selectedId)
@@ -1590,9 +1651,9 @@ struct MapWallSuggestionEditorTests {
         let stored = try #require(context.session.workingCopy?.entries.first { $0.id == room.id })
         #expect(stored.roomType == .room && stored.coordinates == room.coordinates)
         #expect(context.session.entries.entries.contains { $0.id == room.id }, "drawn as a room")
-        #expect(context.session.wallSuggestions.pending.count == 1)
+        #expect(context.session.wallSuggestions.pending.count == 2, "the other room and the fill")
         await context.controller.scanForSuggestions(editorModel: context.session)
-        #expect(context.session.wallSuggestions.pending.count == 1, "the room that was confirmed is not suggested again")
+        #expect(context.session.wallSuggestions.pending.count == 2, "the room that was confirmed is not suggested again")
         #expect(context.controller.undo(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.contains { $0.id == room.id } == false)
     }
@@ -1604,16 +1665,16 @@ struct MapWallSuggestionEditorTests {
         context.controller.changeDrawingType(.room, editorModel: context.session)
         await context.controller.scanForSuggestions(editorModel: context.session)
         let pending = context.session.wallSuggestions.pending
-        let kept = try #require(pending.first), removed = try #require(pending.last)
+        let kept = try #require(pending.first), removed = try #require(pending.dropFirst().first)
 
         context.session.route(.editPendingWall(kept.id))
         #expect(context.controller.editController.editorModel.sheetEditorModel.entryId == kept.id)
         #expect(context.session.editEntries.entries.first?.coordinates == kept.coordinates)
 
         context.session.route(.removePendingWall(removed.id))
-        #expect(context.session.wallSuggestions.pending.isEmpty)
+        #expect(context.session.wallSuggestions.pending.map(\.roomType) == [.fill], "only the fill is left to confirm")
         await context.controller.scanForSuggestions(editorModel: context.session)
-        #expect(context.session.wallSuggestions.pending.isEmpty, "one is a room now, the other was removed")
+        #expect(context.session.wallSuggestions.pending.map(\.roomType) == [.fill], "one is a room now, the other was removed")
     }
 
     @Test("The Scan button looks for rooms only when the map has more than three walls")
@@ -1642,7 +1703,7 @@ struct MapWallSuggestionEditorTests {
         context.controller.changeDrawingType(.room, editorModel: context.session)
         #expect(context.controller.canScan(editorModel: context.session), "four walls")
         #expect(await context.controller.scanForSuggestions(editorModel: context.session))
-        #expect(context.session.wallSuggestions.pending(for: .room).count == 1)
+        #expect(context.session.wallSuggestions.pending(for: .room).filter { $0.roomType == .room }.count == 1)
     }
 
     @Test("Scanning for rooms again replaces the pending rooms, and + adds an empty room beside them")
@@ -1651,14 +1712,14 @@ struct MapWallSuggestionEditorTests {
         try drawBuilding(context)
         context.controller.changeDrawingType(.room, editorModel: context.session)
         await context.controller.scanForSuggestions(editorModel: context.session)
-        #expect(context.session.wallSuggestions.pending(for: .room).count == 2)
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 3, "two rooms and the fill")
 
         await context.controller.scanForSuggestions(editorModel: context.session)
-        #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "replaced, not added to")
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 3, "replaced, not added to")
 
         let added = try #require(context.controller.addEntry(editorModel: context.session))
         #expect(context.session.workingCopy?.entries.first { $0.id == added }?.roomType == .room)
-        #expect(context.session.wallSuggestions.pending(for: .room).count == 2, "the pending rooms wait on")
+        #expect(context.session.wallSuggestions.pending(for: .room).count == 3, "the pending rooms wait on")
     }
 }
 

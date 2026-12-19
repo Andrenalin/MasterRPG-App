@@ -341,7 +341,7 @@ final class MapEditorSession {
     }
 
     /// The types the editor can draw, in the order of the toolbar menu.
-    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window]
+    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .fill]
 
     /// Switches the type the editor edits. The entry being edited is the caller's to end
     /// (`MapEditController.changeDrawingType`), as it is of the old type.
@@ -357,9 +357,10 @@ final class MapEditorSession {
         isTextureSelectionPresented = true
     }
 
-    /// Takes the walls, doors and windows out of `entries`, the entries a map change brings.
+    /// Takes the walls, doors, windows and fills out of `entries`, the entries a map change brings: the ones the editor draws as
+    /// outlines over the picture.
     func updateStructures(from entries: [MapEntryModel]) {
-        let updated = entries.filter(\.isStructure)
+        let updated = entries.filter { $0.isStructure || $0.isFill }
         if updated != structures { structures = updated }
     }
 

@@ -38,13 +38,30 @@ enum MapRoomSuggester {
     ///   - canvasSize: The size of the map's canvas.
     /// - Returns: The outline of each room, in reading order of its middle. Empty when nothing is enclosed.
     static func rooms(structures: [[CGPoint]], rooms: [[CGPoint]], canvasSize: CGSize) -> [[CGPoint]] {
+        areas(structures: structures, doors: [], rooms: rooms, canvasSize: canvasSize).rooms
+    }
+
+    /// What the walls enclose: rooms, and, when the map has doors, the areas no door leads to, which are no rooms.
+    struct Areas: Equatable, Sendable {
+        /// The rooms, in reading order of their middle.
+        var rooms: [[CGPoint]] = []
+        /// The enclosed areas that no door touches: solid ground between the rooms, which players are not meant to see.
+        var closed: [[CGPoint]] = []
+    }
+
+    /// - Parameters:
+    ///   - structures: The outlines of the walls, doors and windows (the doors too).
+    ///   - doors: The outlines of the doors. Once the map has one that a room touches, an area without a door is `closed`.
+    ///   - rooms: The outlines of the rooms the map has.
+    ///   - canvasSize: The size of the map's canvas.
+    static func areas(structures: [[CGPoint]], doors: [[CGPoint]], rooms: [[CGPoint]], canvasSize: CGSize) -> Areas {
         let walls = structures.filter { $0.count >= 3 && $0.allSatisfy { $0.x.isFinite && $0.y.isFinite } }
         let longSide = Double(max(canvasSize.width, canvasSize.height))
-        guard !walls.isEmpty, canvasSize.width > 0, canvasSize.height > 0, longSide.isFinite else { return [] }
+        guard !walls.isEmpty, canvasSize.width > 0, canvasSize.height > 0, longSide.isFinite else { return Areas() }
 
         // How thick a wall is: the thin quarter of them, so a few thick blocks do not coarsen the bitmap.
         let thicknesses = walls.map(MapWallRaster.thickness(of:)).filter { $0 > 0 }.sorted()
-        guard !thicknesses.isEmpty else { return [] }
+        guard !thicknesses.isEmpty else { return Areas() }
         let thin = thicknesses[thicknesses.count / 4]
         var scale = max(1, thinnestWall / thin)
         scale = min(scale, maximumLongSide / longSide)
@@ -55,7 +72,7 @@ enum MapRoomSuggester {
         let thicknessPixels = max(thinnestWall, thin * scale)
         var wall = [Bool](repeating: false, count: width * height)
         for polygon in walls { MapWallRaster.fill(pixels(polygon), into: &wall, width: width, height: height) }
-        guard wall.contains(true) else { return [] }
+        guard wall.contains(true) else { return Areas() }
         // Slits of a pixel where two drawn walls do not quite meet are no way out.
         wall = MapWallMorphology.dilate(wall, width: width, height: height)
         // Walls the wall search found leave wider gaps at their corners and joints: a few pixels, a fraction of the wall's
@@ -73,12 +90,22 @@ enum MapRoomSuggester {
 
         let free = closed.map { !$0 }
         let (closedLabels, sizes) = MapWallGeometry.areas(of: free, width: width, height: height)
-        guard !sizes.isEmpty else { return [] }
+        guard !sizes.isEmpty else { return Areas() }
         var isRoom = [Bool](repeating: true, count: sizes.count)
         var covered = [Int](repeating: 0, count: sizes.count)
+        // The doors, grown to where the free space beside them begins.
+        var nearDoor = [Bool](repeating: false, count: width * height)
+        for polygon in doors where polygon.count >= 3 { MapWallRaster.fill(pixels(polygon), into: &nearDoor, width: width, height: height) }
+        if nearDoor.contains(true) {
+            for _ in 0..<(max(1, Int((gapClosing * thicknessPixels).rounded(.up))) + 2) {
+                nearDoor = MapWallMorphology.dilate(nearDoor, width: width, height: height)
+            }
+        }
+        var touchesDoor = [Bool](repeating: false, count: sizes.count)
         for index in closedLabels.indices where closedLabels[index] > 0 {
             let area = Int(closedLabels[index]) - 1
             if existing[index] { covered[area] += 1 }
+            if nearDoor[index] { touchesDoor[area] = true }
             let x = index % width, y = index / width
             if x == 0 || y == 0 || x == width - 1 || y == height - 1 { isRoom[area] = false }
         }
@@ -88,7 +115,7 @@ enum MapRoomSuggester {
                 isRoom[area] = false
             }
         }
-        guard isRoom.contains(true) else { return [] }
+        guard isRoom.contains(true) else { return Areas() }
 
         // The areas grow back to where the walls are, through the closed gaps, and then claim the walls up to their middles.
         var labels = closedLabels
@@ -99,17 +126,22 @@ enum MapRoomSuggester {
         let owner = claimWalls(wall: wall, labels: labels, width: width, height: height)
         let grow = max(1, Int((overshoot * scale).rounded()))
         let epsilon = max(1.5, thicknessPixels * 0.3)
-        var found: [[CGPoint]] = []
+        // Once a door leads into some room, an area none leads into is solid ground, not a room.
+        let hasDoors = isRoom.indices.contains { isRoom[$0] && touchesDoor[$0] }
+        var result = Areas()
         for area in sizes.indices where isRoom[area] {
             guard let room = outline(of: Int32(area + 1), owner: owner, wall: wall, width: width, height: height, grow: grow, epsilon: epsilon)
             else { continue }
-            found.append(room.map { CGPoint(x: $0.x / scale, y: $0.y / scale) })
+            let points = room.map { CGPoint(x: $0.x / scale, y: $0.y / scale) }
+            if hasDoors && !touchesDoor[area] { result.closed.append(points) } else { result.rooms.append(points) }
         }
-        found.sort { first, second in
+        func readingOrder(_ first: [CGPoint], _ second: [CGPoint]) -> Bool {
             let a = MapWallRaster.centroid(of: first), b = MapWallRaster.centroid(of: second)
             return a.y != b.y ? a.y < b.y : a.x < b.x
         }
-        return found
+        result.rooms.sort(by: readingOrder)
+        result.closed.sort(by: readingOrder)
+        return result
     }
 
     /// The area every pixel belongs to: a pixel of the free space to its own, a pixel of a wall to the nearest area (the 3-4

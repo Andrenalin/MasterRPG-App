@@ -44,16 +44,18 @@ struct TableStructureMesh: Equatable {
     /// - Parameters:
     ///   - ring: the outline in the image plane's own space (x and z, meters), as the entry stores it.
     ///   - height: how high the shape stands above the plane, meters.
+    ///   - base: how high above the plane the shape starts, meters: a window's sill, or the wall above a door. 0 stands on the plane.
     ///   - board: how the plane's texture covers the plane.
     ///   - faceTextureAspect: the picked texture's width over its height, `nil` without one.
     /// - Returns: `nil` for an outline without area or a height of nothing.
     static func make(
         ring: [SIMD2<Float>],
         height: Float,
+        base: Float = 0,
         board: BoardCoordinates,
         faceTextureAspect: Float?
     ) -> TableStructureMesh? {
-        guard height.isFinite, height > 0, board.width > 0, board.depth > 0 else { return nil }
+        guard height.isFinite, base.isFinite, base >= 0, height > base, board.width > 0, board.depth > 0 else { return nil }
         let points = ring.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
         guard let top = PolygonTriangulation.triangles(of: points) else { return nil }
         var mesh = TableStructureMesh()
@@ -70,6 +72,20 @@ struct TableStructureMesh: Equatable {
             mesh.board.indices.append(contentsOf: oriented(triangle.map { topBase + UInt32($0) }, in: topCorners, base: topBase, facing: SIMD3<Float>(0, 1, 0)))
         }
 
+        // The underside of a shape that does not stand on the plane: seen from the opening below it.
+        if base > 0 {
+            let bottomCorners = top.points.map { SIMD3<Float>(Float($0.x), base, Float($0.y)) }
+            let bottomBase = UInt32(mesh.board.positions.count)
+            for corner in bottomCorners {
+                mesh.board.positions.append(corner)
+                mesh.board.normals.append(SIMD3<Float>(0, -1, 0))
+                mesh.board.coordinates.append(board.coordinates(x: corner.x, z: corner.z))
+            }
+            for triangle in top.triangles where triangle.count == 3 {
+                mesh.board.indices.append(contentsOf: oriented(triangle.map { bottomBase + UInt32($0) }, in: bottomCorners, base: bottomBase, facing: SIMD3<Float>(0, -1, 0)))
+            }
+        }
+
         // The faces: one quad per side of the outline, facing out of the shape.
         let cleaned = top.points.map { SIMD2<Float>(Float($0.x), Float($0.y)) }
         guard abs(signedArea(cleaned)) > 0.000_000_1 else { return nil }
@@ -84,9 +100,9 @@ struct TableStructureMesh: Equatable {
             let outward = isClockwise ? SIMD2<Float>(-direction.y, direction.x) : SIMD2<Float>(direction.y, -direction.x)
             let normal = SIMD3<Float>(outward.x, 0, outward.y)
             if let aspect = faceTextureAspect, aspect.isFinite, aspect > 0 {
-                mesh.faces.addFace(from: start, to: end, height: height, normal: normal, aspect: aspect, topV: board.topV)
+                mesh.faces.addFace(from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: board.topV)
             } else {
-                mesh.board.addFace(from: start, to: end, height: height, normal: normal, board: board)
+                mesh.board.addFace(from: start, to: end, base: base, height: height, normal: normal, board: board)
             }
         }
         return mesh.board.isEmpty ? nil : mesh
@@ -136,12 +152,13 @@ private extension TableStructureMesh.Part {
     mutating func addFace(
         from start: SIMD2<Float>,
         to end: SIMD2<Float>,
+        base: Float,
         height: Float,
         normal: SIMD3<Float>,
         board: TableStructureMesh.BoardCoordinates
     ) {
         let corners = [
-            SIMD3<Float>(start.x, 0, start.y), SIMD3<Float>(end.x, 0, end.y),
+            SIMD3<Float>(start.x, base, start.y), SIMD3<Float>(end.x, base, end.y),
             SIMD3<Float>(end.x, height, end.y), SIMD3<Float>(start.x, height, start.y)
         ]
         appendQuad(
@@ -156,13 +173,14 @@ private extension TableStructureMesh.Part {
     mutating func addFace(
         from start: SIMD2<Float>,
         to end: SIMD2<Float>,
+        base: Float,
         height: Float,
         normal: SIMD3<Float>,
         aspect: Float,
         topV: Float
     ) {
         let length = simd_distance(start, end)
-        let tileLength = height * aspect
+        let tileLength = (height - base) * aspect
         let count = Int((length / tileLength).rounded(.up))
         let isTiled = count > 0 && count <= TableStructureMesh.maximumTilesPerFace
         let tiles = isTiled ? count : 1
@@ -180,7 +198,7 @@ private extension TableStructureMesh.Part {
             let u1 = isTiled ? (to - from) / tileLength : 1
             appendQuad(
                 [
-                    SIMD3<Float>(a.x, 0, a.y), SIMD3<Float>(b.x, 0, b.y),
+                    SIMD3<Float>(a.x, base, a.y), SIMD3<Float>(b.x, base, b.y),
                     SIMD3<Float>(b.x, height, b.y), SIMD3<Float>(a.x, height, a.y)
                 ],
                 coordinates: [

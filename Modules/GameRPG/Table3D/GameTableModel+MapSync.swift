@@ -295,14 +295,22 @@ extension GameTableModel {
     /// The walls, doors and windows to stand on the board, each with the picture of its texture when that is loaded.
     private func boardStructures(for mapModel: MapModel) -> [BoardStructure] {
         let canvas = CGSize(width: mapModel.width, height: mapModel.height)
-        return mapModel.entries.filter(\.isStructure).map { entry in
-            BoardStructure(
+        let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
+        return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
+            let texture = entry.textureId.flatMap { structureTextures.images[$0] }
+            let own = BoardStructure(
                 id: entry.id,
                 coordinates: entry.coordinates,
                 height: MapStructureShape.height(of: entry, forCanvas: canvas),
+                base: MapStructureShape.base(of: entry, forCanvas: canvas),
                 textureId: entry.textureId,
-                texture: entry.textureId.flatMap { structureTextures.images[$0] }
+                texture: texture
             )
+            // The wall around a door or window: above its opening, and below a window's sill.
+            let closing = (infills[entry.id] ?? []).map { piece in
+                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil)
+            }
+            return [own] + closing
         }
     }
 
@@ -336,6 +344,7 @@ extension GameTableModel {
             // A texture that arrives later changes the board, so what is loaded counts too.
             hasher.combine(entry.textureId)
             hasher.combine(entry.standingHeight)
+            hasher.combine(entry.standingBase)
             hasher.combine(entry.textureId.map { structureTextures.images[$0] != nil })
             hasher.combine(entry.isShown)
             hasher.combine(entry.focused)

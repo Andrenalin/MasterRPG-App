@@ -142,6 +142,7 @@ extension DataController: CoreDataSnapshotPersistable {
             textureId: model.textureId,
             // 0 is the stored "no height of its own".
             standingHeight: model.standingHeight > 0 ? model.standingHeight : nil,
+            standingBase: model.standingBase > 0 ? model.standingBase : nil,
             isShown: model.isShown
         )
     }
@@ -207,6 +208,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.roomType = Int16(viewModel.roomType.rawValue)
         model.textureId = viewModel.textureId
         model.standingHeight = viewModel.standingHeight ?? 0
+        model.standingBase = viewModel.standingBase ?? 0
         model.isShown = viewModel.isShown
         unequalSet(lhs: &model.coordinatesUpdate, rhs: viewModel.$coordinates.$update.rawValue) {
             // Positions carry no stable id (the old lookup passed a fresh UUID, so

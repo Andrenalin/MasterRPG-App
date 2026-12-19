@@ -17,7 +17,19 @@ extension MapRootModel {
             try? FileManager.default.removeItem(at: outcome.modelUrl.deletingLastPathComponent())
         }
         let layout = RoomScanLayout(plan: outcome.plan)
-        guard let picture = RoomScanImageRenderer.pngData(of: layout),
+        let drawn: Data?
+        if let texture = outcome.floorTexture {
+            // The floors of the scan are textured the way a generated place is.
+            let picture = MapGeneratorPicture(
+                structure: .building, labels: [:], stairIds: [], waterIds: [], passageIds: [],
+                floorTextures: Dictionary(uniqueKeysWithValues: layout.rooms.map { ($0.id, texture) }),
+                showsGrid: false, storyLabels: [:]
+            )
+            drawn = MapGeneratorImageRenderer.pngData(of: layout, picture: picture)
+        } else {
+            drawn = RoomScanImageRenderer.pngData(of: layout)
+        }
+        guard let picture = drawn,
               let photoId = await photoRoot.addPhoto(data: picture, name: name) else { return nil }
 
         let model = MapModel(id: UUID(), name: name, entries: layout.mapEntries(), walls: layout.mapWalls(), degrees: 0)

@@ -143,6 +143,111 @@ struct MapGeneratorTests {
         #expect(result.entryContent(of: first).contains("\n") || !result.entryContent(of: first).isEmpty)
     }
 
+    @Test("Numbering starts at the way in and follows the doors", arguments: allSettings)
+    func numbersFollowTheDoors(_ settings: MapGeneratorSettings) {
+        for floor in MapGeneratorBuilder.layoutFloors(settings).floors {
+            let order = MapGeneratorBuilder.areaNumberingOrder(of: floor)
+            #expect(Set(order).count == floor.areas.count)
+            if let entrance = floor.entrance?.area { #expect(order.first == entrance) }
+            // Every area after the first of a piece is joined to one before it.
+            var before: Set<Int> = []
+            var starts = 0
+            for area in order {
+                let joined = floor.links.contains { link in
+                    let ends = [link.first, link.second] + (link.passage.map { [$0] } ?? [])
+                    return ends.contains(area) && ends.contains { before.contains($0) && $0 != area }
+                }
+                if !joined { starts += 1 }
+                before.insert(area)
+            }
+            #expect(starts == 1, "\(settings.purpose) \(settings.structure): \(starts) separate pieces")
+        }
+    }
+
+    @Test("Doors and windows are narrower than a square, in a wall, and the wall goes on at both sides", arguments: allSettings.filter { $0.structure != .cave && $0.roomCount == 12 })
+    func openingsSitInWalls(_ settings: MapGeneratorSettings) {
+        let result = MapGeneratorBuilder.generate(settings)
+        let walls = Dictionary(uniqueKeysWithValues: result.plan.surfaces.filter { $0.kind == .wall }.map { ($0.id, $0) })
+        let openings = result.plan.surfaces.filter { $0.kind == .door || $0.kind == .window }
+        #expect(!openings.isEmpty)
+        for opening in openings {
+            let wall = walls[opening.parentId ?? UUID()]
+            #expect(wall != nil, "every door and window belongs to a wall")
+            guard let wall else { continue }
+            let length = simd_length(opening.end - opening.start)
+            #expect(length < MapGeneratorBuilder.cellMeters && length > 0.5)
+            #expect(opening.top <= wall.top, "no opening reaches over its wall")
+            if opening.kind == .window { #expect(opening.bottom >= 0.7 && opening.top - opening.bottom >= 0.4) }
+            // The middle of the opening is not at the end of the wall: it is surrounded by wall.
+            let wallLength = simd_length(wall.end - wall.start)
+            let middle = simd_dot((opening.start + opening.end) / 2 - wall.start, simd_normalize(wall.end - wall.start))
+            #expect(middle > length / 2 + 0.04 && middle < wallLength - length / 2 - 0.04)
+        }
+    }
+
+    @Test("The rooms that matter have higher ceilings: the nave of a temple, the lair of a monster")
+    func ceilingsFollowImportance() throws {
+        var settings = MapGeneratorSettings()
+        settings.structure = .building
+        settings.purpose = .temple
+        settings.roomCount = 12
+        settings.seed = 5
+        let result = MapGeneratorBuilder.generate(settings)
+        let nave = try #require(result.rooms.first { $0.kind == .nave })
+        let others = result.rooms.filter { $0.kind != .nave && $0.kind != .sanctuary && $0.kind != .terrace }.compactMap(\.ceiling)
+        #expect(try #require(nave.ceiling) >= 6)
+        #expect(others.allSatisfy { $0 < 4 })
+        #expect(result.entryContent(of: nave).contains(Measurement(value: nave.ceiling ?? 0, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))))
+
+        settings.structure = .cave
+        settings.purpose = .lair
+        let cave = MapGeneratorBuilder.generate(settings)
+        let heights = Set(cave.plan.surfaces.filter { $0.kind == .wall }.map(\.top))
+        #expect(heights.count > 5, "the rock is not one height all round")
+    }
+
+    @Test("A manor's main room has a stone floor, the others wood, and the chosen floor decides the rest")
+    func floorsFollowImportance() {
+        var settings = MapGeneratorSettings()
+        settings.structure = .building
+        settings.purpose = .manor
+        #expect(MapGeneratorFloorTexture.texture(of: .greatHall, settings: settings) == .flagstones)
+        #expect(MapGeneratorFloorTexture.texture(of: .bedroom, settings: settings) == .planks)
+        #expect(MapGeneratorFloorTexture.texture(of: .kitchen, settings: settings) == .flagstones)
+        #expect(MapGeneratorFloorTexture.texture(of: .terrace, settings: settings) == .paving)
+
+        settings.floorStyle = .texture(.tiles)
+        #expect(MapGeneratorFloorTexture.texture(of: .bedroom, settings: settings) == .tiles)
+        #expect(MapGeneratorFloorTexture.texture(of: .kitchen, settings: settings) == .tiles)
+        #expect(MapGeneratorFloorTexture.texture(of: .greatHall, settings: settings) == .marble, "the main room gets the finer floor")
+    }
+
+    @Test("Every floor of a place is a map of its own, with the rooms and walls of that floor")
+    func floorsAreSplitIntoMaps() {
+        var settings = MapGeneratorSettings()
+        settings.structure = .building
+        settings.purpose = .manor
+        settings.roomCount = 20
+        settings.floors = 3
+        let result = MapGeneratorBuilder.generate(settings)
+        let storyOfSurface = RoomScanLayout.stories(of: result.plan)
+
+        #expect(result.stories.count == 3)
+        #expect(result.stories.first == 0 && result.stories.last == -1, "ground floor first, cellar last")
+        var rooms = 0
+        for story in result.stories {
+            let plan = RoomScanPlan(
+                rooms: result.plan.rooms.filter { $0.story == story },
+                surfaces: result.plan.surfaces.filter { storyOfSurface[$0.id] == story }
+            )
+            let layout = RoomScanLayout(plan: plan, pixelsPerMeter: result.pixelsPerMeter)
+            rooms += layout.rooms.count
+            #expect(!layout.pieces.isEmpty)
+            #expect(layout.rooms.allSatisfy { $0.story == story })
+        }
+        #expect(rooms == result.rooms.count)
+    }
+
     @Test("A cave's way in leaves its far end open, and a terrace has no wall of its own")
     func leavesTheOutsideOpen() {
         var settings = MapGeneratorSettings()

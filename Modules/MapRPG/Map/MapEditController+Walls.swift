@@ -89,8 +89,12 @@ extension MapEditController {
         let structureEntries = entries.filter { $0.isStructure && $0.coordinates.count >= 3 }
         guard structureEntries.count(where: { $0.roomType == .wall }) >= Self.minimumWallsForRooms else { return nil }
         let structures = structureEntries.map(\.coordinates)
+        let doors = structureEntries.filter { $0.roomType == .door }.map(\.coordinates)
         let rooms = entries.filter { $0.roomType == .room && $0.coordinates.count >= 3 }.map(\.coordinates)
-        return MapRoomSuggestionRequest(structures: structures, rooms: rooms, canvasSize: editorModel.canvasSize)
+        return MapRoomSuggestionRequest(
+            structures: structures, rooms: rooms, canvasSize: editorModel.canvasSize,
+            doors: doors, hasFill: entries.contains { $0.isFill }
+        )
     }
 
     /// Whether the Scan button can do something for what the editor draws: for a wall the map needs one with a shape to find more
@@ -155,11 +159,11 @@ extension MapEditController {
         suggestions.beginScan(as: type)
         let scanId = suggestions.scanId
 
-        let found = await findSuggestions(as: type, editorModel: editorModel)
+        let (found, fills) = await findSuggestions(as: type, editorModel: editorModel)
         // The user may have stopped the scan, or started another, while the picture was read.
         guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
 
-        suggestions.beginRevealing(replacingPending: !found.isEmpty)
+        suggestions.beginRevealing(replacingPending: !found.isEmpty || !fills.isEmpty)
         let delay = MapWallSuggestionSearch.revealDelay(count: found.count)
         for outline in found {
             guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
@@ -168,25 +172,26 @@ extension MapEditController {
             try? await Task.sleep(for: delay)
         }
         guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
+        suggestions.appendPendingFills(fills)
         takeOverFound(editorModel: editorModel)
         suggestions.finishScan()
-        return !found.isEmpty
+        return !found.isEmpty || !fills.isEmpty
     }
 
     /// The walls, doors or windows like the last one, or the rooms the walls enclose, without those the user removed. Empty
     /// when there is nothing to scan from, or the map changed while the picture was read: what was found belongs to the old one.
     @MainActor
-    private func findSuggestions(as type: MapRoomType, editorModel: MapEditorSession) async -> [[CGPoint]] {
+    private func findSuggestions(as type: MapRoomType, editorModel: MapEditorSession) async -> (outlines: [[CGPoint]], fills: [[CGPoint]]) {
         let suggestions = editorModel.wallSuggestions
         if type == .room {
-            guard let request = roomSuggestionRequest(editorModel: editorModel) else { return [] }
+            guard let request = roomSuggestionRequest(editorModel: editorModel) else { return ([], []) }
             let found = await suggestions.roomSuggestions(for: request)
-            return roomSuggestionRequest(editorModel: editorModel) == request ? found : []
+            return roomSuggestionRequest(editorModel: editorModel) == request ? (found.rooms, found.fills) : ([], [])
         }
         guard let request = wallSuggestionRequest(editorModel: editorModel),
-              let input = wallSearchInput(editorModel: editorModel) else { return [] }
+              let input = wallSearchInput(editorModel: editorModel) else { return ([], []) }
         let found = await suggestions.suggestions(for: request, input: input)
-        return wallSuggestionRequest(editorModel: editorModel) == request ? found : []
+        return (wallSuggestionRequest(editorModel: editorModel) == request ? found : [], [])
     }
 
     /// Puts the rooms the walls enclose up at once, without the scan dialog: what switching the editor to rooms does.
@@ -194,9 +199,10 @@ extension MapEditController {
     func suggestRooms(editorModel: MapEditorSession) async {
         let suggestions = editorModel.wallSuggestions
         guard !suggestions.isScanning, canScan(editorModel: editorModel), editorModel.drawingType == .room else { return }
-        let found = await findSuggestions(as: .room, editorModel: editorModel)
-        guard !found.isEmpty, editorModel.drawingType == .room, !suggestions.isScanning else { return }
+        let (found, fills) = await findSuggestions(as: .room, editorModel: editorModel)
+        guard !found.isEmpty || !fills.isEmpty, editorModel.drawingType == .room, !suggestions.isScanning else { return }
         suggestions.showPending(found, as: .room)
+        suggestions.appendPendingFills(fills)
     }
 
     /// Makes a pending wall a wall of the map, as an undoable step of the editor. The entry being edited stays the one being

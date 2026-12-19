@@ -200,7 +200,7 @@ struct RoomScanMapContentTests {
         #expect(abs(box.width - abs(piece.end.x - piece.start.x)) < 0.001)
         #expect(abs(box.height - thickness) < 0.001)
         #expect(abs(box.midY - piece.start.y) < 0.001)
-        #expect(layout.polygon(of: .init(id: UUID(), kind: .wall, start: .zero, end: .zero, bottom: 0, top: 1)).isEmpty)
+        #expect(layout.polygon(of: .init(id: UUID(), kind: .wall, start: .zero, end: .zero, bottom: 0, top: 1, floor: 0)).isEmpty)
     }
 
     @Test("Walls and doors start hidden in the list and are no rooms")

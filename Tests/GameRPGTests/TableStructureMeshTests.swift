@@ -34,6 +34,19 @@ struct TableStructureMeshTests {
         #expect(mesh.board.positions.map(\.y).min() == 0)
     }
 
+    @Test("A shape that starts above the plane, like the wall over a door, has an underside and faces between its base and top")
+    func raisedShape() throws {
+        let mesh = try #require(TableStructureMesh.make(ring: wall, height: 0.5, base: 0.3, board: board, faceTextureAspect: nil))
+
+        #expect(mesh.board.positions.map(\.y).max() == 0.5)
+        #expect(mesh.board.positions.map(\.y).min() == 0.3)
+        // The top, the underside and four faces.
+        #expect(mesh.board.positions.count == 24)
+        let downward = mesh.board.normals.filter { $0 == SIMD3<Float>(0, -1, 0) }
+        #expect(downward.count == 4)
+        #expect(TableStructureMesh.make(ring: wall, height: 0.3, base: 0.3, board: board, faceTextureAspect: nil) == nil)
+    }
+
     @Test("The triangles face out: the top up, every face away from the shape, whichever way the outline is drawn")
     func windingFacesOut() throws {
         for ring in [wall, Array(wall.reversed())] {

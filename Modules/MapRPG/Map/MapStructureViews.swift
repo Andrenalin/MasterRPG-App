@@ -40,7 +40,10 @@ struct MapStructureLayer: View {
             context.scaleBy(x: transform.scale, y: transform.scale)
             let lineWidth = 2 / max(transform.scale, 0.0001)
             for entry in structures where entry.id != editedId {
-                context.stroke(Self.path(of: entry.coordinates), with: .color(.yellow.opacity(0.8)), lineWidth: lineWidth)
+                // A fill has no outline of its own in the game; the editor draws it violet, a wall yellow, a door red and a window blue.
+                let path = Self.path(of: entry.coordinates)
+                if entry.isFill { context.fill(path, with: .color(entry.roomType.editorColor.opacity(0.18))) }
+                context.stroke(path, with: .color(entry.roomType.editorColor.opacity(0.85)), lineWidth: lineWidth)
             }
             for wall in pending {
                 let width = wall.id == selectedId ? lineWidth * 2 : lineWidth

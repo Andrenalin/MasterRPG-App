@@ -31,7 +31,7 @@ public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendab
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
-    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
+    public init(id: UUID, name: String, content: String, coordinates: [CGPoint], isHexGrid: Bool = false, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, isShown: Bool = false, focused: Bool = false, displayState: Int = 0) {
         self.id = id
         self.name = name
         self.content = content
@@ -39,12 +39,13 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.roomType = isHexGrid ? .hexGrid : roomType
         self.textureId = textureId
         self.standingHeight = standingHeight
+        self.standingBase = standingBase
         self.isShown = isShown
         self.focused = focused
         self.displayState = displayState
     }
 
-    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, isShown: Bool) {
+    public init(id: UUID, name: CRDT<String>, content: CRDT<String>, coordinates: CRDTDataUpdate<[CGPoint]>, isHexGrid: Bool, roomType: MapRoomType = .room, textureId: UUID? = nil, standingHeight: Double? = nil, standingBase: Double? = nil, isShown: Bool) {
         self.id = id
         _name = name
         _content = content
@@ -52,6 +53,7 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.roomType = isHexGrid ? .hexGrid : roomType
         self.textureId = textureId
         self.standingHeight = standingHeight
+        self.standingBase = standingBase
         self.isShown = isShown
         self.focused = false
         self.displayState = self.roomType == .room ? 0 : DisplayStateMask.groupHidden.rawValue
@@ -81,6 +83,9 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
     /// How high a wall, door or window stands on the 3D table, in the map's own unit (the unit of `coordinates`). `nil` takes
     /// the default of its type (`MapStructureShape.defaultHeight`), and so does every other type.
     public var standingHeight: Double?
+    /// How high above the floor a door or window starts, in the map's own unit: the sill of a window. `nil` and 0 mean on the
+    /// floor. The wall stands below a window's sill and, for a door or window, above its top.
+    public var standingBase: Double?
     public var isShown: Bool = false
 
     public var focused: Bool = false
@@ -99,6 +104,7 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
         self.roomType = isHexGrid ? .hexGrid : storedType ?? .room
         self.textureId = try container.decodeIfPresent(UUID.self, forKey: MapEntryModel.CodingKeys.textureId)
         self.standingHeight = try container.decodeIfPresent(Double.self, forKey: MapEntryModel.CodingKeys.standingHeight)
+        self.standingBase = try container.decodeIfPresent(Double.self, forKey: MapEntryModel.CodingKeys.standingBase)
         self.isShown = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.isShown)
         self.focused = try container.decode(Bool.self, forKey: MapEntryModel.CodingKeys.focused)
         self.displayState = try container.decode(Int.self, forKey: MapEntryModel.CodingKeys.displayState)
@@ -315,6 +321,7 @@ extension MapEntryModel {
         case roomType
         case textureId
         case standingHeight
+        case standingBase
         case isShown
         case focused
         case displayState

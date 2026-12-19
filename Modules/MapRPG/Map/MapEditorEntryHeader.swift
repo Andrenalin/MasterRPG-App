@@ -27,7 +27,8 @@ enum MapEditorEntryHeader {
 
     private static func count(_ count: Int, of type: MapRoomType) -> String {
         switch type {
-        case .room, .hexGrid, .fill: String(localized: "\(count) Entries", bundle: .module)
+        case .room, .hexGrid: String(localized: "\(count) Entries", bundle: .module)
+        case .fill: String(localized: "\(count) Fills", bundle: .module)
         case .wall: String(localized: "\(count) Walls", bundle: .module)
         case .door: String(localized: "\(count) Doors", bundle: .module)
         case .window: String(localized: "\(count) Windows", bundle: .module)
@@ -37,7 +38,8 @@ enum MapEditorEntryHeader {
     /// The singular name of a type.
     static func typeName(_ type: MapRoomType) -> String {
         switch type {
-        case .room, .hexGrid, .fill: String(localized: "Room", bundle: .module)
+        case .room, .hexGrid: String(localized: "Room", bundle: .module)
+        case .fill: String(localized: "Fill", bundle: .module)
         case .wall: String(localized: "Wall", bundle: .module)
         case .door: String(localized: "Door", bundle: .module)
         case .window: String(localized: "Window", bundle: .module)

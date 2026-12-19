@@ -235,10 +235,12 @@ final class Board {
             )
         }
         let height = Float(structure.height) * plane.metersPerPoint
+        let base = Float(structure.base) * plane.metersPerPoint
         let texture = structure.texture
         guard let mesh = TableStructureMesh.make(
             ring: ring,
             height: height,
+            base: base,
             board: .init(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV),
             faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init)
         ) else { return nil }
@@ -379,6 +381,8 @@ struct BoardStructure {
     let id: UUID
     let coordinates: [CGPoint]
     let height: Double
+    /// How high above the floor it starts: a window's sill, or the wall above a door.
+    var base: Double = 0
     let textureId: UUID?
     let texture: CGImage?
 }

@@ -22,28 +22,6 @@ struct MapGeneratedEntrance: Equatable, Sendable {
     var side: MapGeneratorSide
 }
 
-/// What the floor of a room is made of: the picture draws it.
-enum MapGeneratorFloorTexture: Equatable, Sendable {
-    case planks, flagstones, paving, rock
-
-    static func texture(of kind: MapGeneratorKind?, structure: MapGeneratorStructure) -> MapGeneratorFloorTexture {
-        switch structure {
-        case .cave: return .rock
-        case .dungeon: return .flagstones
-        case .building:
-            guard let kind else { return .flagstones }
-            if kind == .terrace { return .paving }
-            let traits = kind.profile.traits
-            if traits.contains(.wet) || traits.contains(.below) { return .flagstones }
-            switch kind {
-            case .kitchen, .cellar, .pantry, .storeroom, .stable, .washroom, .gatehouse: return .flagstones
-            case .nave, .sanctuary, .chapel, .refectory: return .paving
-            default: return .planks
-            }
-        }
-    }
-}
-
 /// A room, hall, corridor or tunnel of the generated map with its texts.
 struct MapGeneratedRoom: Identifiable, Equatable, Sendable {
     var id: UUID
@@ -58,6 +36,8 @@ struct MapGeneratedRoom: Identifiable, Equatable, Sendable {
     var exits: [MapGeneratedExit]
     /// The way in from outside, when it is in this room.
     var entrance: MapGeneratedEntrance?
+    /// How high the ceiling is, in meters.
+    var ceiling: Double?
 
     var isPassage: Bool { kind == nil }
 }
@@ -85,6 +65,12 @@ struct MapGeneratorResult: Equatable, Sendable {
     var picture: MapGeneratorPicture
     var pixelsPerMeter: CGFloat
 
+    /// The floors of the place, in the order of their maps: the ground floor, the floors above it, then the cellars.
+    var stories: [Int] {
+        func key(_ story: Int) -> Int { story < 0 ? 1000 - story : story }
+        return Set(rooms.map(\.story)).sorted { key($0) < key($1) }
+    }
+
     func room(_ id: UUID) -> MapGeneratedRoom? {
         rooms.first { $0.id == id }
     }
@@ -103,10 +89,12 @@ struct MapGeneratorResult: Equatable, Sendable {
     }
 
     /// The text of a room's entry: what it looks like, then where its exits lead.
-    func entryContent(of room: MapGeneratedRoom) -> String {
+    /// - Parameter links: The text that stands for a room of another map, a link to it, by room id: a staircase leads there.
+    func entryContent(of room: MapGeneratedRoom, links: [UUID: String] = [:]) -> String {
         var parts: [String] = []
         if !room.text.isEmpty { parts.append(room.text) }
         if let entrance = room.entrance { parts.append(entranceLine(of: entrance)) }
+        if let ceiling = room.ceiling { parts.append(ceilingLine(of: ceiling)) }
         if room.isPassage {
             let names = room.exits.compactMap { self.room($0.roomId) }.map { displayName(of: $0) }
             if names.count >= 2 {
@@ -115,13 +103,21 @@ struct MapGeneratorResult: Equatable, Sendable {
         } else if !room.exits.isEmpty {
             let lines = room.exits.compactMap { exit -> String? in
                 guard let target = self.room(exit.roomId) else { return nil }
-                return exitLine(exit, to: displayName(of: target))
+                return exitLine(exit, to: links[exit.roomId] ?? displayName(of: target))
             }
             if !lines.isEmpty {
                 parts.append(String(localized: "Exits", bundle: .module) + "\n" + lines.joined(separator: "\n"))
             }
         }
         return parts.joined(separator: "\n\n")
+    }
+
+    /// "Ceiling height: 2.5 m."
+    private func ceilingLine(of ceiling: Double) -> String {
+        let height = Measurement(value: ceiling, unit: UnitLength.meters).formatted(
+            .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1)))
+        )
+        return String(localized: "Ceiling height: \(height).", bundle: .module)
     }
 
     /// "Way in from outside: a door (West)."
