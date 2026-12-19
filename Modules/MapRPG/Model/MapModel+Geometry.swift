@@ -297,6 +297,8 @@ extension MapModel {
             return
         }
         let entry = entries[index]
+        // A fill stays hidden: nothing reveals it.
+        guard !entry.isFill else { return }
         if entry.isHexGrid && !entry.isShown {
             // The room polygon must share an area with the cell, not only its bounding box: a hex
             // next to an L-shaped room revealed its name, text and pins. See CODE_AUDIT_29 §6.2.

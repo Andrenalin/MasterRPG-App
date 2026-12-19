@@ -133,7 +133,7 @@ extension TableGameSetup {
         )
         var keptIds: Set<UUID> = []
 
-        for entry in mapModel.entries where !entry.isStructure {
+        for entry in mapModel.entries where !entry.isStructure && !entry.isFill {
             keptIds.insert(entry.id)
             if let area = existingAreas[entry.id] {
                 area.update(entry: entry, projection: projection)

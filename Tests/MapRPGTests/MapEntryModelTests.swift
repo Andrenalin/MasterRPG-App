@@ -129,7 +129,23 @@ struct MapEntryModelTests {
         #expect(!MapEntryModel.fixture(roomType: .wall).isRoom)
         #expect(!MapEntryModel.fixture(roomType: .door).isRoom)
         #expect(!MapEntryModel.fixture(isHexGrid: true).isRoom)
-        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4], "the raw values are stored, never renumber them")
+        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5], "the raw values are stored, never renumber them")
+    }
+
+    @Test("A fill is no room and no structure; only the players see it, and nothing reveals it")
+    func fillIsFogForPlayersOnly() {
+        let fill = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: .fill)
+        #expect(fill.isFill)
+        #expect(!fill.isRoom)
+        #expect(!fill.isStructure)
+        #expect(!fill.isVisibleToGameMaster)
+        #expect(MapEntryModel.fixture().isVisibleToGameMaster)
+
+        var entries = [fill, MapEntryModel.fixture(coordinates: Self.wallPolygon)]
+        MapModel.toggle(fill.id, in: &entries)
+        #expect(!entries[0].isShown, "a fill stays hidden")
+        MapModel.toggle(entries[1].id, in: &entries)
+        #expect(entries[1].isShown, "a room can still be revealed")
     }
 
     @Test("The hex grid flag and the room type always agree")
@@ -162,14 +178,14 @@ struct MapEntryModelTests {
             ).displayState
         }
         #expect(state(.room) == 0)
-        for type in [MapRoomType.hexGrid, .wall, .door, .window] {
+        for type in [MapRoomType.hexGrid, .wall, .door, .window, .fill] {
             #expect(state(type) == DisplayStateMask.groupHidden.rawValue)
         }
     }
 
     @Test("A wall and a door survive encoding and the merge, and duplicating keeps the type")
     func roomTypeRoundTrip() throws {
-        for type in [MapRoomType.wall, .door, .window, .hexGrid] {
+        for type in [MapRoomType.wall, .door, .window, .hexGrid, .fill] {
             let entry = MapEntryModel.fixture(coordinates: Self.wallPolygon, roomType: type)
 
             let decoded = try JSONDecoder().decode(MapEntryModel.self, from: JSONEncoder().encode(entry))

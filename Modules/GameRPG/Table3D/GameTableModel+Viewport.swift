@@ -13,7 +13,7 @@ extension GameTableModel {
     /// its fixed-size surface makes a fill-and-clip crop disorienting. A focused room instead gets a
     /// red highlight border at full scale (see `BoardTextureRenderer`).
     var rooms: [MapEntryModel] {
-        currentMapModel()?.entries.filter { !$0.isStructure } ?? []
+        currentMapModel()?.entries.filter { !$0.isStructure && !$0.isFill } ?? []
     }
 
     /// The room the game master currently has focused, mirroring the 2D map's own notion of a focus

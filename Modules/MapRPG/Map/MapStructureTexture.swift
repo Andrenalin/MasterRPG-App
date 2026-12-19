@@ -27,7 +27,7 @@ public enum MapStructureShape {
         switch type {
         case .door: return thickness * 13
         case .window: return thickness * 8
-        case .room, .hexGrid, .wall: return thickness * 16
+        case .room, .hexGrid, .fill, .wall: return thickness * 16
         }
     }
 

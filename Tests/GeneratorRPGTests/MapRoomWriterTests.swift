@@ -34,6 +34,12 @@ struct MapRoomWriterTests {
         #expect(result.rooms[1]?.text == "Sacks lean against the beams.")
     }
 
+    @Test("A room name starts with a capital")
+    func capitalizesTheName() {
+        let result = MapRoomWriter.parse("8 | reliquary | A locked case.", wanted: [8])
+        #expect(result.rooms[8]?.name == "Reliquary")
+    }
+
     @Test("Rooms that were not asked for, repeated or too long are dropped")
     func dropsWrongLines() {
         let long = String(repeating: "word ", count: 12)

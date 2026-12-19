@@ -81,7 +81,9 @@ struct MapPassiveRoomCanvas: View {
         let visible = Self.visibleContentRect(transform: transform, viewportSize: viewportSize)
         var shown: [MapRoomSnapshot] = []
         var hidden: [MapRoomSnapshot] = []
-        for node in rooms.roomNodes where node.id != excludingEntryId && node.bounds.intersects(visible) {
+        // A fill is fog for the players only: the game master does not see it.
+        for node in rooms.roomNodes where node.id != excludingEntryId && node.bounds.intersects(visible)
+            && (!node.entry.isFill || displayMode == .player) {
             let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown)
             if snapshot.isShown {
                 shown.append(snapshot)
@@ -266,7 +268,7 @@ struct MapRoomHitLayer: View {
     /// One gesture view per room used to exist for all of them, up to 20,000 on a hex map.
     /// See CODE_AUDIT_26 §7.11.
     private var visibleNodes: [MapRoomNode] {
-        rooms.roomNodes.filter { $0.id != excludingEntryId && $0.bounds.intersects(visibleContentRect) }
+        rooms.roomNodes.filter { $0.id != excludingEntryId && !$0.entry.isFill && $0.bounds.intersects(visibleContentRect) }
     }
 
     /// The visible content rect snapped outward to steps of half its size, plus one step on every

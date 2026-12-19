@@ -237,6 +237,41 @@ struct MapGeneratorTests {
         #expect(areas[0] < 0 && areas[1] > 0)
     }
 
+    @Test("What no room covers is one hidden polygon: it holds the rock, and no room", arguments: [MapGeneratorStructure.building, .dungeon, .cave])
+    func coversTheSurroundings(_ structure: MapGeneratorStructure) throws {
+        var settings = MapGeneratorSettings()
+        settings.structure = structure
+        settings.purpose = MapGeneratorPurpose.purposes(for: structure)[0]
+        settings.roomCount = 12
+        settings.seed = 9
+        let result = MapGeneratorBuilder.generate(settings)
+        let layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
+        let polygon = MapGeneratorSurroundings.coordinates(canvas: layout.canvasSize, rooms: layout.rooms.map(\.outline))
+        #expect(!polygon.isEmpty)
+        let path = CGMutablePath()
+        path.addLines(between: polygon)
+        path.closeSubpath()
+
+        // The corner of the canvas is rock; the middle of every room is not.
+        #expect(path.contains(CGPoint(x: 2, y: 2)))
+        for room in layout.rooms where room.outline.count >= 3 {
+            let roomPath = CGMutablePath()
+            roomPath.addLines(between: room.outline)
+            roomPath.closeSubpath()
+            // A point that lies inside the room, away from its edge: the middle of its first triangle's centroid fan.
+            let box = roomPath.boundingBoxOfPath
+            var inside: CGPoint?
+            for step in 1..<10 {
+                for other in 1..<10 {
+                    let point = CGPoint(x: box.minX + box.width * CGFloat(step) / 10, y: box.minY + box.height * CGFloat(other) / 10)
+                    if roomPath.contains(point), inside == nil { inside = point }
+                }
+            }
+            let point = try #require(inside)
+            #expect(!path.contains(point), "A room is covered by the surroundings: \(room.outline.count) corners, box \(box), point \(point), loops \(polygon.count) \(polygon.prefix(3))")
+        }
+    }
+
     // MARK: - Pictures
 
     /// Draws samples into the folder named by `TEST_RUNNER_MAP_GENERATOR_PICTURES`, to look at them. Off by default.

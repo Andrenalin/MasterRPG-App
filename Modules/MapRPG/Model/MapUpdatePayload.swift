@@ -140,7 +140,7 @@ private struct CanonicalMapEntry: Codable, Sendable {
     let content: String
     let coordinates: [CGPoint]
     let isHexGrid: Bool
-    /// The room type of a wall or door. `nil` for rooms and hex cells (`isHexGrid` says it), so a
+    /// The room type of a wall, door, window or fill. `nil` for rooms and hex cells (`isHexGrid` says it), so a
     /// map without walls and doors keeps its fingerprint.
     let roomType: Int?
     /// The texture photo of a wall, door or window, so a new texture is sent. `nil` without one.
@@ -158,7 +158,7 @@ private struct CanonicalMapEntry: Codable, Sendable {
         content = entry.content
         coordinates = entry.coordinates
         isHexGrid = entry.isHexGrid
-        roomType = entry.isStructure ? entry.roomType.rawValue : nil
+        roomType = entry.isStructure || entry.isFill ? entry.roomType.rawValue : nil
         textureId = entry.textureId
         standingHeight = entry.standingHeight
         displayState = entry.displayState

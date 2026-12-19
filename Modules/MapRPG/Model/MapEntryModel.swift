@@ -25,6 +25,9 @@ public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendab
     case wall = 2
     case door = 3
     case window = 4
+    /// Hides ground that no room covers (the rock around a dungeon). Players see it as fog, like a hidden room. The game
+    /// master does not see it at all, cannot select or reveal it, and no list shows it.
+    case fill = 5
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
@@ -103,8 +106,15 @@ public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendabl
 }
 
 public extension MapEntryModel {
-    /// A room the players see and the game master lists: neither a hex cell, a wall, a door nor a window.
+    /// A room the players see and the game master lists: neither a hex cell, a fill, a wall, a door nor a window.
     var isRoom: Bool { roomType == .room }
+
+    /// Fog the players always see over ground that no room covers. It is no room: nothing lists it, the game master
+    /// does not see it and cannot reveal it, and it holds no name or text.
+    var isFill: Bool { roomType == .fill }
+
+    /// Whether the entry takes part in what the game master sees and edits: every entry but a fill.
+    var isVisibleToGameMaster: Bool { !isFill }
 
     /// A wall, door or window of the building. Stored as a polygon like a room, but it is no room and
     /// neither hides pins nor gets revealed. It can carry a texture.

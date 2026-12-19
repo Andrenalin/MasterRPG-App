@@ -63,9 +63,9 @@ public enum MapPinPlacement {
     /// the pin is drawn in, not the first entry. See CODE_AUDIT_30 §5.3.
     public static func defaultRoom(in entries: [MapEntryModel]) -> MapEntryModel? {
         entries.first { $0.isShown && $0.isRoom && !$0.coordinates.isEmpty }
-            ?? entries.first { $0.isShown && !$0.isStructure && !$0.coordinates.isEmpty }
+            ?? entries.first { $0.isShown && !$0.isStructure && !$0.isFill && !$0.coordinates.isEmpty }
             ?? entries.first { $0.isRoom && !$0.coordinates.isEmpty }
-            ?? entries.first { !$0.isStructure && !$0.coordinates.isEmpty }
+            ?? entries.first { !$0.isStructure && !$0.isFill && !$0.coordinates.isEmpty }
     }
 
     @MainActor

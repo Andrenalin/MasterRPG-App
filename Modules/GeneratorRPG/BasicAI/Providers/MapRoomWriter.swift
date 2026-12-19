@@ -208,7 +208,7 @@ public struct MapRoomWriter: Sendable {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }
             guard parts.count == 3, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)), wanted.contains(number) else { continue }
-            let name = cleaned(parts[1])
+            let name = capitalizingFirstLetter(cleaned(parts[1]))
             let text = cleaned(parts[2])
             guard (1...6).contains(wordCount(name)), name.count <= 48, !text.isEmpty, text.count <= 420,
                   result.rooms[number] == nil else { continue }
@@ -227,6 +227,10 @@ public struct MapRoomWriter: Sendable {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
         result = result.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”„<>"))
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func capitalizingFirstLetter(_ text: String) -> String {
+        text.prefix(1).localizedUppercase + text.dropFirst()
     }
 
     private static func wordCount(_ text: String) -> Int {

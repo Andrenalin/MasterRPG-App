@@ -285,7 +285,7 @@ extension GameTableModel {
         if applied {
             setup.board.updateAccessibility(
                 gameMasterSummary: isGameMaster
-                    ? (mapModel.name, mapModel.entries.filter { !$0.isStructure && !$0.isShown }.count, mapModel.entries.count { !$0.isStructure })
+                    ? (mapModel.name, mapModel.entries.filter { !$0.isStructure && !$0.isFill && !$0.isShown }.count, mapModel.entries.count { !$0.isStructure && !$0.isFill })
                     : nil
             )
         }

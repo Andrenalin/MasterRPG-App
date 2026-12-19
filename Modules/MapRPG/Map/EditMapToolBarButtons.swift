@@ -430,7 +430,7 @@ extension MapRoomType {
     /// The name of a type the editor draws, as a key of the module's strings.
     var title: LocalizedStringKey {
         switch self {
-        case .room, .hexGrid: "Room"
+        case .room, .hexGrid, .fill: "Room"
         case .wall: "Wall"
         case .door: "Door"
         case .window: "Window"
@@ -439,7 +439,7 @@ extension MapRoomType {
 
     var symbolName: String {
         switch self {
-        case .room, .hexGrid: "pentagon"
+        case .room, .hexGrid, .fill: "pentagon"
         case .wall: "rectangle.split.3x1"
         case .door: "door.left.hand.open"
         case .window: "window.vertical.closed"
