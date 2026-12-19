@@ -80,6 +80,8 @@ extension GameTableModel {
 struct GameTableWeatherSync: ViewModifier {
     let root: GameRoot
     let game: GameTableModel?
+    /// Off on an external display: the game master's own table plays the weather's sound.
+    var playsSound = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDimFlashingLights) private var dimFlashingLights
@@ -109,7 +111,7 @@ struct GameTableWeatherSync: ViewModifier {
     }
 
     private var ambientAudioId: UUID? {
-        guard game != nil, let weatherId = key.weatherId else { return nil }
+        guard playsSound, game != nil, let weatherId = key.weatherId else { return nil }
         return root.weatherRoot.gameWeather(itemId: weatherId).ambientAudioId
     }
 

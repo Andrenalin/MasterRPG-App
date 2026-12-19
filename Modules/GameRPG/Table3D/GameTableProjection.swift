@@ -293,7 +293,7 @@ extension GameTableModel {
     /// — a player has no local Character to read one from), falling back to
     /// the pin's last *broadcast* `healthPercent` otherwise. Both paths
     /// render through `MapPinModel.healthBorderColor(for:)`.
-    private func healthPercent(for pin: MapPinModel) -> Double? {
+    func healthPercent(for pin: MapPinModel) -> Double? {
         guard let combatant = mapRoot.mapGameControllable.battleRoundModel.combatant(pinId: pin.id) else {
             return pin.healthPercent
         }

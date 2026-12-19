@@ -22,6 +22,9 @@ public struct GameTableView: View {
     let root: GameRoot
     private let showsEmbeddedToolbar: Bool
     private let previewLink: MapTablePreviewLink?
+    /// An external display's table: the players' view of the game's map, which nobody operates.
+    /// See `GameTableModel+ExternalDisplay.swift`.
+    private let isExternalDisplay: Bool
 
     @State private var game: GameTableModel?
     @State private var accessibilitySubscriptions: [any Cancellable] = []
@@ -30,9 +33,10 @@ public struct GameTableView: View {
         self.init(root: root, showsEmbeddedToolbar: true)
     }
 
-    init(root: GameRoot, showsEmbeddedToolbar: Bool) {
+    init(root: GameRoot, showsEmbeddedToolbar: Bool, isExternalDisplay: Bool = false) {
         self.root = root
-        self.showsEmbeddedToolbar = showsEmbeddedToolbar
+        self.showsEmbeddedToolbar = showsEmbeddedToolbar && !isExternalDisplay
+        self.isExternalDisplay = isExternalDisplay
         previewLink = nil
     }
 
@@ -45,7 +49,14 @@ public struct GameTableView: View {
     public init(root: GameRoot, previewLink: MapTablePreviewLink) {
         self.root = root
         showsEmbeddedToolbar = false
+        isExternalDisplay = false
         self.previewLink = previewLink
+    }
+
+    /// The role the table is drawn for: an external display always shows the players' view,
+    /// whoever runs the game.
+    private var drawsAsGameMaster: Bool {
+        !isExternalDisplay && root.gameModel.gameConfig.isMaster
     }
 
     public var body: some View {
@@ -55,7 +66,8 @@ public struct GameTableView: View {
                     root: root,
                     game: game,
                     accessibilitySubscriptions: $accessibilitySubscriptions,
-                    showsEmbeddedToolbar: showsEmbeddedToolbar
+                    showsEmbeddedToolbar: showsEmbeddedToolbar,
+                    isReadOnly: isExternalDisplay
                 )
             } else {
                 ProgressView()
@@ -69,9 +81,13 @@ public struct GameTableView: View {
         .task(id: root.mapRoot.gameControllable.gameModel.currentItemId) {
             // A preview shows its own map; the game's map selection is none of its business.
             guard let game, !game.isPreview else { return }
-            await game.handleMapChange(
-                isGameMaster: root.gameModel.gameConfig.isMaster
-            )
+            await game.handleMapChange(isGameMaster: drawsAsGameMaster)
+        }
+        // What the game master and the network change on the map reaches no controller of this
+        // table, so it follows the map itself.
+        .task(id: game.map { ObjectIdentifier($0) }) {
+            guard isExternalDisplay, let game else { return }
+            await game.followGameMap()
         }
         // The editor's display mode is the table's lens.
         .onChange(of: previewLink?.displayMode) { _, newValue in
@@ -84,7 +100,7 @@ public struct GameTableView: View {
             await game.previewRevisionChanged()
         }
         // The game master's weather, in 3D over the map. Not in a preview: that is the game's.
-        .modifier(GameTableWeatherSync(root: root, game: previewLink == nil ? game : nil))
+        .modifier(GameTableWeatherSync(root: root, game: previewLink == nil ? game : nil, playsSound: !isExternalDisplay))
         .onDisappear {
             accessibilitySubscriptions.removeAll()
             // A view that replaced this one may already have registered its own model; the
@@ -100,11 +116,11 @@ public struct GameTableView: View {
             // SwiftUI may temporarily disappear without destroying @State.
             // Restore the root registration so network controllers continue
             // driving the still-live table after it appears again.
-            if !game.isPreview {
+            if !game.isPreview, !isExternalDisplay {
                 root.gameModel.gameTableModel = game
             }
             await game.handleMapChange(
-                isGameMaster: game.isPreview ? game.isGameMaster : root.gameModel.gameConfig.isMaster
+                isGameMaster: game.isPreview ? game.isGameMaster : drawsAsGameMaster
             )
             return
         }
@@ -123,6 +139,10 @@ public struct GameTableView: View {
             initializedGame.isGameMaster = true
             initializedGame.displayMode = previewLink.displayMode
             initializedGame.drawnPreviewRevision = previewLink.revision
+        } else if isExternalDisplay {
+            // The players' view, with no network actions and no registration: the game master's
+            // table is the game's table.
+            initializedGame.isGameMaster = false
         } else {
             initializedGame.configureSession(from: root)
             root.gameModel.gameTableModel = initializedGame
@@ -147,6 +167,13 @@ private struct GameTableRealityContent: View {
     let game: GameTableModel
     @Binding var accessibilitySubscriptions: [any Cancellable]
     let showsEmbeddedToolbar: Bool
+    /// An external display's table: nobody touches it, so it takes no gesture that changes the
+    /// table or the game, and shows no pin menu or popover. The camera controls stay (a mouse on
+    /// a Mac), since they only change the view.
+    let isReadOnly: Bool
+
+    /// The gestures that change the table or the game.
+    private var gestureMask: GestureMask { isReadOnly ? .subviews : .all }
 
     /// The running total of table-move translation applied so far this drag (`tableMoveGesture` or
     /// `boardDragGesture`) — `DragGesture.Value.translation` is cumulative from the gesture's start,
@@ -181,7 +208,9 @@ private struct GameTableRealityContent: View {
             content.add(game.renderer.root)
             content.add(game.renderer.camera)
             content.cameraTarget = game.setup.board.entity
-            installAccessibilitySubscriptionsIfNeeded()
+            if !isReadOnly {
+                installAccessibilitySubscriptionsIfNeeded()
+            }
             installPinMenuTracking(in: content)
         } update: { content in
             content.camera = .virtual
@@ -212,17 +241,18 @@ private struct GameTableRealityContent: View {
         //     table. It is not entity-targeted, so this ordering keeps it from racing #1/#2 for the
         //     same touch. On macOS it is left out so a mouse drag on the background orbits the
         //     camera through `.realityViewCameraControls(.orbit)` instead of being swallowed.
-        .highPriorityGesture(dragGestureChain)
+        .highPriorityGesture(dragGestureChain, including: gestureMask)
         // A pin sitting over a room's fog always wins the tap — pinTapGesture
         // is listed first, and exclusively(before:) gives it precedence; its
         // targetedToEntity predicate simply never matches when the touch
         // lands only on the fog, letting roomTapGesture win instead.
-        .simultaneousGesture(pinTapGesture.exclusively(before: roomTapGesture))
-        .simultaneousGesture(doorTapGesture)
-        .simultaneousGesture(tableRotateGesture)
+        .simultaneousGesture(pinTapGesture.exclusively(before: roomTapGesture), including: gestureMask)
+        .simultaneousGesture(doorTapGesture, including: gestureMask)
+        .simultaneousGesture(tableRotateGesture, including: gestureMask)
         // A character or photo dragged from a list becomes a pin where it is released.
         .dropDestination(for: MapPinDropTransferable.self) { links, point in
-            dropPins(links, at: point)
+            guard !isReadOnly else { return false }
+            return dropPins(links, at: point)
         }
         .overlay(alignment: .topTrailing) {
             if showsEmbeddedToolbar {
@@ -233,13 +263,19 @@ private struct GameTableRealityContent: View {
         // Above the gestures and the toolbar: the popover is drawn in this view's coordinate
         // space, next to the selected pin.
         .overlay(alignment: .topLeading) {
-            GamePinActionMenu(game: game, viewport: viewport)
+            if !isReadOnly {
+                GamePinActionMenu(game: game, viewport: viewport)
+            }
         }
         .overlay(alignment: .topLeading) {
-            GamePinPhotoPopover(game: game, viewport: viewport)
+            if !isReadOnly {
+                GamePinPhotoPopover(game: game, viewport: viewport)
+            }
         }
         .overlay(alignment: .topLeading) {
-            GameMapPhotoPopover(game: game, viewport: viewport)
+            if !isReadOnly {
+                GameMapPhotoPopover(game: game, viewport: viewport)
+            }
         }
         .onChange(of: root.mapRoot.photoPopover.photo) {
             game.updateMapPhotoAnchor()
@@ -536,7 +572,8 @@ private struct GameTablePinActionsPreview: View {
             root: .preview,
             game: game,
             accessibilitySubscriptions: $accessibilitySubscriptions,
-            showsEmbeddedToolbar: false
+            showsEmbeddedToolbar: false,
+            isReadOnly: false
         )
         .background(.black.gradient)
         .task {

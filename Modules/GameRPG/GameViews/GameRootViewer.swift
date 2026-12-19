@@ -12,10 +12,11 @@ import PdfRPG
 enum GameMapContentType: Hashable {
     case master, player, externalPlayer
 
-    /// Keep an external player display on its role-correct 2D renderer. A
-    /// RealityKit entity hierarchy can only be attached to one RealityView,
-    /// and sharing the local table could expose master-only fog and controls.
-    var supportsInlineThreeDTable: Bool {
+    /// Whether the 3D table the local game master or player operates replaces the map. An
+    /// external player display does not use that table: a RealityKit entity hierarchy can only be
+    /// attached to one RealityView, and sharing it could expose master-only fog and controls. It
+    /// follows the table switch with a read-only table of its own (`isExternalDisplay`).
+    var operatesInlineThreeDTable: Bool {
         self != .externalPlayer
     }
 }
@@ -98,14 +99,13 @@ struct GameRootViewer: View {
     @ViewBuilder
     private func mapView(for mapId: UUID) -> some View {
 #if os(iOS) || os(macOS)
-        if appSettingsModel.showGameTableVolume,
-           contentType.supportsInlineThreeDTable {
+        if appSettingsModel.showGameTableVolume {
             // Deliberately not keyed by `mapId`: the table switches maps itself
             // (`GameTableView`'s `.task(id: currentItemId)`). Rebuilding it per map
             // created the new RealityView while the old one was still live, and
             // handing the shared RealityKit scene between the two left the new
             // map's table black.
-            GameTableView(root: root, showsEmbeddedToolbar: false)
+            GameTableView(root: root, showsEmbeddedToolbar: false, isExternalDisplay: !contentType.operatesInlineThreeDTable)
         } else {
             twoDimensionalMapView(for: mapId)
                 .id(mapId)

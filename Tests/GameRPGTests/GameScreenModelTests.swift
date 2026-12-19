@@ -537,11 +537,11 @@ struct GameScreenModelTests {
         #expect(model.bottomColumnsLeadingFraction == 0.5)
     }
 
-    @Test("3D table remains local to the main game display")
-    func inlineTableSupportExcludesExternalPlayerDisplay() {
-        #expect(GameMapContentType.master.supportsInlineThreeDTable)
-        #expect(GameMapContentType.player.supportsInlineThreeDTable)
-        #expect(!GameMapContentType.externalPlayer.supportsInlineThreeDTable)
+    @Test("The external player display never operates the game's own 3D table")
+    func externalPlayerDisplayDoesNotOperateTheInlineTable() {
+        #expect(GameMapContentType.master.operatesInlineThreeDTable)
+        #expect(GameMapContentType.player.operatesInlineThreeDTable)
+        #expect(!GameMapContentType.externalPlayer.operatesInlineThreeDTable)
     }
 }
 #endif
