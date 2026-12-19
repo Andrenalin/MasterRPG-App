@@ -17,6 +17,8 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
     case smugglersStash, verminNest, lookout, leaderChamber, laboratory, caveMouth
     case den, bonePit, hoard, lair, greatCavern, cavern
     case grotto, gallery, spring, shrineChamber, chamber
+    /// The ways in from outside, which the entrance of a place adds: they are no rooms the game master asked for.
+    case entryStairs, terrace, entranceTunnel, caveOpening
 
     /// The English words of the kind (`minerQuarters` is "miner quarters"): what the writing model is told.
     var englishName: String {
@@ -491,6 +493,30 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
                 name: LocalizedStringResource("Chamber", bundle: .module),
                 blurb: LocalizedStringResource("A bare room of rough stone.", bundle: .module),
                 width: 5...7, depth: 4...6, progress: 0.45, traits: [], near: []
+            )
+        case .entryStairs:
+            MapGeneratorKindProfile(
+                name: LocalizedStringResource("Entry Stairs", bundle: .module),
+                blurb: LocalizedStringResource("Worn steps climb up to the surface.", bundle: .module),
+                width: 2...2, depth: 3...3, progress: 0.0, traits: [.circulation, .stairs, .noWindows, .deadEnd], near: []
+            )
+        case .terrace:
+            MapGeneratorKindProfile(
+                name: LocalizedStringResource("Terrace", bundle: .module),
+                blurb: LocalizedStringResource("An open paved terrace lies in front of the entrance.", bundle: .module),
+                width: 3...3, depth: 3...3, progress: 0.0, traits: [.circulation, .noWindows, .deadEnd, .open], near: []
+            )
+        case .entranceTunnel:
+            MapGeneratorKindProfile(
+                name: LocalizedStringResource("Entrance Tunnel", bundle: .module),
+                blurb: LocalizedStringResource("A narrow tunnel leads out into the open air.", bundle: .module),
+                width: 1...1, depth: 5...5, progress: 0.0, traits: [.circulation, .noWindows, .deadEnd], near: []
+            )
+        case .caveOpening:
+            MapGeneratorKindProfile(
+                name: LocalizedStringResource("Cave Opening", bundle: .module),
+                blurb: LocalizedStringResource("A wide opening in the rock lets in daylight.", bundle: .module),
+                width: 3...3, depth: 2...2, progress: 0.0, traits: [.circulation, .noWindows, .deadEnd], near: []
             )
         }
     }

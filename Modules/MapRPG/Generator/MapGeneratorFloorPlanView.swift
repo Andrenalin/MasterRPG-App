@@ -53,7 +53,8 @@ struct MapGeneratorFloorPlanView: View {
             let palette = palette
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.background))
             drawFloors(&context, palette: palette)
-            drawGrid(&context)
+            drawTextures(&context)
+            if picture.showsGrid { drawGrid(&context) }
             drawStairs(&context)
             drawWalls(&context, palette: palette)
             drawWindows(&context)
@@ -74,19 +75,29 @@ struct MapGeneratorFloorPlanView: View {
 
     /// The cave's floor: the area inside the smoothed wall outlines, which the wall pieces follow one after the other.
     private func caveFloorPath() -> Path {
+        // The wall pieces are chained by their end points: the order of the list is not the order around the cave, and an
+        // opening to the outside leaves a gap that the path closes with a straight line.
+        func key(_ point: CGPoint) -> String { "\(Int((point.x * 10).rounded())),\(Int((point.y * 10).rounded()))" }
+        let walls = layout.pieces.filter { $0.kind == .wall }
+        var byStart: [String: [Int]] = [:]
+        for (index, piece) in walls.enumerated() { byStart[key(piece.start), default: []].append(index) }
+        var used = Set<Int>()
         var path = Path()
-        var last: CGPoint?
-        for piece in layout.pieces where piece.kind == .wall {
-            if let last, abs(last.x - piece.start.x) < 0.01, abs(last.y - piece.start.y) < 0.01 {
-                path.addLine(to: piece.end)
-            } else {
-                if last != nil { path.closeSubpath() }
-                path.move(to: piece.start)
-                path.addLine(to: piece.end)
+        // A chain that has a gap starts at the piece after it, so that the line across the gap is the one that closes it.
+        let ends = Set(walls.map { key($0.end) })
+        let order = walls.indices.filter { !ends.contains(key(walls[$0].start)) } + walls.indices.filter { ends.contains(key(walls[$0].start)) }
+        for first in order where !used.contains(first) {
+            used.insert(first)
+            path.move(to: walls[first].start)
+            path.addLine(to: walls[first].end)
+            var end = walls[first].end
+            while let next = byStart[key(end)]?.first(where: { !used.contains($0) }) {
+                used.insert(next)
+                path.addLine(to: walls[next].end)
+                end = walls[next].end
             }
-            last = piece.end
+            path.closeSubpath()
         }
-        if last != nil { path.closeSubpath() }
         return path
     }
 
@@ -107,6 +118,127 @@ struct MapGeneratorFloorPlanView: View {
                 floors.fill(shape, with: .color(palette.water.opacity(0.75)))
             }
         }
+    }
+
+    // MARK: - Textures
+
+    /// A number from 0 to 1 that depends only on its arguments: the same place always gets the same floor.
+    private static func noise(_ first: Int, _ second: Int, _ third: Int = 0) -> Double {
+        var value = UInt64(bitPattern: Int64(first)) &* 0x9E37_79B9_7F4A_7C15
+        value ^= UInt64(bitPattern: Int64(second)) &* 0xC2B2_AE3D_27D4_EB4F
+        value ^= UInt64(bitPattern: Int64(third)) &* 0x1656_67B1_9E37_79F9
+        value ^= value >> 29
+        value = value &* 0xBF58_476D_1CE4_E5B9
+        value ^= value >> 32
+        return Double(value >> 11) / Double(1 << 53)
+    }
+
+    private static func seed(of id: UUID) -> Int {
+        Int(id.uuid.0) << 24 | Int(id.uuid.1) << 16 | Int(id.uuid.2) << 8 | Int(id.uuid.3)
+    }
+
+    /// The floor of every room: boards, flagstones, pavers or rough rock, drawn in light lines and tints over the colour.
+    private func drawTextures(_ context: inout GraphicsContext) {
+        let line = max(1, cell * 0.014)
+        var base = context
+        if picture.structure == .cave { base.clip(to: caveFloorPath(), style: FillStyle(eoFill: true)) }
+        for room in layout.rooms where room.outline.count >= 3 {
+            guard let texture = picture.floorTextures[room.id] else { continue }
+            let shape = path(of: room)
+            let box = shape.boundingRect
+            let seed = Self.seed(of: room.id)
+            var layer = base
+            layer.clip(to: shape)
+            switch texture {
+            case .planks: drawPlanks(&layer, box: box, seed: seed, line: line)
+            case .flagstones: drawStones(&layer, box: box, seed: seed, line: line, pavers: false)
+            case .paving: drawStones(&layer, box: box, seed: seed, line: line, pavers: true)
+            case .rock: drawRock(&layer, box: box, seed: seed, line: line)
+            }
+        }
+    }
+
+    /// Boards along the room, each with its own tint and joints where two boards meet.
+    private func drawPlanks(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let width = cell * 0.3
+        var seams = Path()
+        var joints = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            let tint = Self.noise(seed, row, 1)
+            let board = CGRect(x: box.minX, y: y, width: box.width, height: width)
+            context.fill(Path(board), with: .color((tint < 0.5 ? Color.black : Color.white).opacity(0.02 + tint * 0.07)))
+            seams.move(to: CGPoint(x: box.minX, y: y))
+            seams.addLine(to: CGPoint(x: box.maxX, y: y))
+            var x = box.minX + Self.noise(seed, row, 2) * cell * 2
+            while x < box.maxX {
+                joints.move(to: CGPoint(x: x, y: y))
+                joints.addLine(to: CGPoint(x: x, y: y + width))
+                x += cell * (1.6 + Self.noise(seed, row, Int(x) + 3))
+            }
+            y += width
+            row += 1
+        }
+        context.stroke(seams, with: .color(.black.opacity(0.18)), lineWidth: line)
+        context.stroke(joints, with: .color(.black.opacity(0.24)), lineWidth: line)
+    }
+
+    /// Stones laid in rows, every row shifted against the one before: flagstones of different lengths, or square pavers.
+    private func drawStones(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat, pavers: Bool) {
+        let height = cell * 0.5
+        var joints = Path()
+        var row = 0
+        var y = box.minY
+        while y < box.maxY {
+            var x = box.minX - (pavers ? (row % 2 == 0 ? 0 : height / 2) : Self.noise(seed, row, 4) * cell)
+            var column = 0
+            while x < box.maxX {
+                let length = pavers ? height : cell * (0.45 + Self.noise(seed, row, column + 5) * 0.55)
+                let stone = CGRect(x: x, y: y, width: length, height: height).insetBy(dx: line, dy: line)
+                let tint = Self.noise(seed ^ 0x55, row, column)
+                context.fill(Path(stone), with: .color((tint < 0.5 ? Color.black : Color.white).opacity(0.03 + tint * 0.08)))
+                joints.addRect(CGRect(x: x, y: y, width: length, height: height))
+                x += length
+                column += 1
+            }
+            y += height
+            row += 1
+        }
+        context.stroke(joints, with: .color(.black.opacity(0.24)), lineWidth: line)
+    }
+
+    /// Rough rock: dark specks and hairline cracks scattered over the floor.
+    private func drawRock(_ context: inout GraphicsContext, box: CGRect, seed: Int, line: CGFloat) {
+        let squares = box.width * box.height / (cell * cell)
+        let specks = min(Int(squares * 9), 600)
+        var dots = Path()
+        var lights = Path()
+        for index in 0..<specks {
+            let point = CGPoint(
+                x: box.minX + Self.noise(seed, index, 6) * box.width,
+                y: box.minY + Self.noise(seed, index, 7) * box.height
+            )
+            let size = cell * (0.03 + Self.noise(seed, index, 8) * 0.08)
+            let speck = CGRect(x: point.x, y: point.y, width: size, height: size * (0.6 + Self.noise(seed, index, 9) * 0.6))
+            if index % 3 == 0 { lights.addEllipse(in: speck) } else { dots.addEllipse(in: speck) }
+        }
+        context.fill(dots, with: .color(.black.opacity(0.14)))
+        context.fill(lights, with: .color(.white.opacity(0.10)))
+        var cracks = Path()
+        for index in 0..<min(Int(squares / 2), 60) {
+            var point = CGPoint(
+                x: box.minX + Self.noise(seed, index, 10) * box.width,
+                y: box.minY + Self.noise(seed, index, 11) * box.height
+            )
+            cracks.move(to: point)
+            for step in 0..<3 {
+                point.x += (Self.noise(seed, index, 20 + step) - 0.5) * cell * 0.6
+                point.y += (Self.noise(seed, index, 30 + step) - 0.5) * cell * 0.6
+                cracks.addLine(to: point)
+            }
+        }
+        context.stroke(cracks, with: .color(.black.opacity(0.2)), lineWidth: line)
     }
 
     /// Lines every square, only on the floors, in step with the corners of the rooms of each floor.

@@ -16,6 +16,34 @@ struct MapGeneratedExit: Equatable, Sendable {
     var style: MapGeneratorExitStyle
 }
 
+/// The way in from outside, which one room of the place holds.
+struct MapGeneratedEntrance: Equatable, Sendable {
+    var style: MapGeneratorEntranceStyle
+    var side: MapGeneratorSide
+}
+
+/// What the floor of a room is made of: the picture draws it.
+enum MapGeneratorFloorTexture: Equatable, Sendable {
+    case planks, flagstones, paving, rock
+
+    static func texture(of kind: MapGeneratorKind?, structure: MapGeneratorStructure) -> MapGeneratorFloorTexture {
+        switch structure {
+        case .cave: return .rock
+        case .dungeon: return .flagstones
+        case .building:
+            guard let kind else { return .flagstones }
+            if kind == .terrace { return .paving }
+            let traits = kind.profile.traits
+            if traits.contains(.wet) || traits.contains(.below) { return .flagstones }
+            switch kind {
+            case .kitchen, .cellar, .pantry, .storeroom, .stable, .washroom, .gatehouse: return .flagstones
+            case .nave, .sanctuary, .chapel, .refectory: return .paving
+            default: return .planks
+            }
+        }
+    }
+}
+
 /// A room, hall, corridor or tunnel of the generated map with its texts.
 struct MapGeneratedRoom: Identifiable, Equatable, Sendable {
     var id: UUID
@@ -28,6 +56,8 @@ struct MapGeneratedRoom: Identifiable, Equatable, Sendable {
     /// What the room looks like.
     var text: String
     var exits: [MapGeneratedExit]
+    /// The way in from outside, when it is in this room.
+    var entrance: MapGeneratedEntrance?
 
     var isPassage: Bool { kind == nil }
 }
@@ -40,6 +70,8 @@ struct MapGeneratorPicture: Equatable, Sendable {
     var waterIds: Set<UUID>
     /// Halls, corridors and tunnels: drawn a little paler than the rooms.
     var passageIds: Set<UUID>
+    var floorTextures: [UUID: MapGeneratorFloorTexture]
+    var showsGrid: Bool
     var storyLabels: [Int: String]
 }
 
@@ -74,6 +106,7 @@ struct MapGeneratorResult: Equatable, Sendable {
     func entryContent(of room: MapGeneratedRoom) -> String {
         var parts: [String] = []
         if !room.text.isEmpty { parts.append(room.text) }
+        if let entrance = room.entrance { parts.append(entranceLine(of: entrance)) }
         if room.isPassage {
             let names = room.exits.compactMap { self.room($0.roomId) }.map { displayName(of: $0) }
             if names.count >= 2 {
@@ -89,6 +122,19 @@ struct MapGeneratorResult: Equatable, Sendable {
             }
         }
         return parts.joined(separator: "\n\n")
+    }
+
+    /// "Way in from outside: a door (West)."
+    private func entranceLine(of entrance: MapGeneratedEntrance) -> String {
+        let side = Self.title(of: entrance.side)
+        switch entrance.style {
+        case .door: return String(localized: "Way in from outside: a door (\(side)).", bundle: .module)
+        case .gate: return String(localized: "Way in from outside: a gate (\(side)).", bundle: .module)
+        case .terrace: return String(localized: "Way in from outside: the open terrace (\(side)).", bundle: .module)
+        case .stairs: return String(localized: "Way in from outside: steps up to the surface (\(side)).", bundle: .module)
+        case .tunnel: return String(localized: "Way in from outside: a tunnel through the rock (\(side)).", bundle: .module)
+        case .opening: return String(localized: "Way in from outside: an opening in the rock (\(side)).", bundle: .module)
+        }
     }
 
     private func exitLine(_ exit: MapGeneratedExit, to name: String) -> String {

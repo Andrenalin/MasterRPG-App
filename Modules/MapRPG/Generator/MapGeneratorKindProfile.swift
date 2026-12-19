@@ -21,6 +21,8 @@ struct MapGeneratorKindTraits: OptionSet, Hashable, Sendable {
     static let below = MapGeneratorKindTraits(rawValue: 1 << 6)
     /// A small room that opens to the room it is next to, not to the hall.
     static let annex = MapGeneratorKindTraits(rawValue: 1 << 7)
+    /// Open to the outside: no wall around it, like a terrace.
+    static let open = MapGeneratorKindTraits(rawValue: 1 << 8)
 }
 
 /// What the generator knows about a kind of room.

@@ -903,6 +903,16 @@
         }
       }
     },
+    "A narrow tunnel leads out into the open air." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein enger Tunnel führt hinaus ins Freie."
+          }
+        }
+      }
+    },
     "A pile of coins, goblets and stolen goods." : {
       "localizations" : {
         "de" : {
@@ -1039,6 +1049,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein weites Becken dunklen Wassers unter einem Gewölbe."
+          }
+        }
+      }
+    },
+    "A wide opening in the rock lets in daylight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine breite Öffnung im Fels lässt Tageslicht herein."
           }
         }
       }
@@ -1526,6 +1546,16 @@
         }
       }
     },
+    "An open paved terrace lies in front of the entrance." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Eingang liegt eine offene, gepflasterte Terrasse."
+          }
+        }
+      }
+    },
     "Another Layout" : {
       "localizations" : {
         "de" : {
@@ -1759,6 +1789,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Höhleneingang"
+          }
+        }
+      }
+    },
+    "Cave Opening" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhlenöffnung"
           }
         }
       }
@@ -3019,6 +3059,16 @@
         }
       }
     },
+    "Entrance Tunnel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingangstunnel"
+          }
+        }
+      }
+    },
     "Entries replaced" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3032,6 +3082,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แทนที่รายการแล้ว"
+          }
+        }
+      }
+    },
+    "Entry Stairs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingangstreppe"
           }
         }
       }
@@ -3306,6 +3366,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Großer Saal"
+          }
+        }
+      }
+    },
+    "Grid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster"
           }
         }
       }
@@ -6512,6 +6582,16 @@
         }
       }
     },
+    "Terrace" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrasse"
+          }
+        }
+      }
+    },
     "The air is damp and cold." : {
       "localizations" : {
         "de" : {
@@ -7279,6 +7359,66 @@
         }
       }
     },
+    "Way in from outside: a door (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: eine Tür (%@)."
+          }
+        }
+      }
+    },
+    "Way in from outside: a gate (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: ein Tor (%@)."
+          }
+        }
+      }
+    },
+    "Way in from outside: a tunnel through the rock (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: ein Tunnel durch den Fels (%@)."
+          }
+        }
+      }
+    },
+    "Way in from outside: an opening in the rock (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: eine Öffnung im Fels (%@)."
+          }
+        }
+      }
+    },
+    "Way in from outside: steps up to the surface (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: Stufen hinauf zur Oberfläche (%@)."
+          }
+        }
+      }
+    },
+    "Way in from outside: the open terrace (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugang von außen: die offene Terrasse (%@)."
+          }
+        }
+      }
+    },
     "Weather" : {
       "localizations" : {
         "de" : {
@@ -7435,6 +7575,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgetretene Stufen führen hinauf zur nächsten Ebene."
+          }
+        }
+      }
+    },
+    "Worn steps climb up to the surface." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgetretene Stufen führen hinauf zur Oberfläche."
           }
         }
       }

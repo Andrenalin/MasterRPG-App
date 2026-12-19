@@ -40,6 +40,9 @@ enum MapGeneratorBuilder {
             case .cave:
                 floor = MapGeneratorCaveLayout.layout(story: story, settings: settings, gap: recipe.gap, random: &random)
             }
+            if story.hasEntrance {
+                MapGeneratorEntranceBuilder.add(to: &floor, settings: settings, random: &random)
+            }
             if let bounds = floor.bounds {
                 floor = floor.shifted(dx: -bounds.minX, dy: -bounds.minY)
             }
@@ -73,8 +76,14 @@ enum MapGeneratorBuilder {
         var numbers: [UUID: Int] = [:]
         var next = 1
         for index in numberingOrder {
-            for area in floors[index].areas where !area.isPassage {
-                numbers[area.id] = next
+            // The way in from outside is the first room of its floor.
+            var order = Array(floors[index].areas.indices)
+            if let entranceArea = floors[index].entrance?.area, let position = order.firstIndex(of: entranceArea) {
+                order.remove(at: position)
+                order.insert(entranceArea, at: 0)
+            }
+            for areaIndex in order where !floors[index].areas[areaIndex].isPassage {
+                numbers[floors[index].areas[areaIndex].id] = next
                 next += 1
             }
         }
@@ -87,6 +96,7 @@ enum MapGeneratorBuilder {
         var stairIds: Set<UUID> = []
         var waterIds: Set<UUID> = []
         var passageIds: Set<UUID> = []
+        var floorTextures: [UUID: MapGeneratorFloorTexture] = [:]
 
         for index in numberingOrder {
             let floor = floors[index]
@@ -106,13 +116,17 @@ enum MapGeneratorBuilder {
                     text = MapGeneratorTexts.description(of: kind, settings: settings, random: &textRandom)
                     if kind.profile.traits.contains(.stairs) { stairIds.insert(area.id) }
                     if kind.profile.traits.contains(.wet) { waterIds.insert(area.id) }
-                    if kind == .hall { passageIds.insert(area.id) }
+                    if kind == .hall || kind.profile.traits.contains(.open) { passageIds.insert(area.id) }
                 } else {
                     title = isTunnel
                         ? String(localized: "Tunnel", bundle: .module)
                         : String(localized: "Corridor", bundle: .module)
                     text = ""
                     passageIds.insert(area.id)
+                }
+                floorTextures[area.id] = MapGeneratorFloorTexture.texture(of: area.kind, structure: settings.structure)
+                let entrance = floor.entrance.flatMap { entrance in
+                    entrance.area == areaIndex ? MapGeneratedEntrance(style: entrance.style, side: entrance.side) : nil
                 }
                 rooms.append(MapGeneratedRoom(
                     id: area.id,
@@ -121,7 +135,8 @@ enum MapGeneratorBuilder {
                     story: story,
                     title: title,
                     text: text,
-                    exits: exits
+                    exits: exits,
+                    entrance: entrance
                 ))
             }
             surfaces += planSurfaces(of: floor, offset: offsets[index], random: &random)
@@ -145,6 +160,8 @@ enum MapGeneratorBuilder {
             stairIds: stairIds,
             waterIds: waterIds,
             passageIds: passageIds,
+            floorTextures: floorTextures,
+            showsGrid: settings.showsGrid,
             storyLabels: program.stories.count > 1
                 ? Dictionary(uniqueKeysWithValues: program.stories.map { ($0.story, $0.label.title) })
                 : [:]
@@ -247,6 +264,8 @@ enum MapGeneratorBuilder {
             for side in MapGeneratorSide.allCases {
                 let other = floor.owner[cell.moved(side)]
                 if other == index { continue }
+                // A terrace is open to the outside: no wall around it, only the wall of the building.
+                if other == nil, floor.areas[index].kind?.profile.traits.contains(.open) == true { continue }
                 // Corridors and the halls that branch off them are open to each other.
                 if let other, floor.areas[index].isPassage, floor.areas[other].isPassage { continue }
                 boundary.insert(MapGeneratorEdge(cell: cell, side: side))
@@ -328,6 +347,10 @@ enum MapGeneratorBuilder {
     /// Cave walls: the outline of the rock around all chambers and tunnels, smoothed along the squares.
     private static func caveSurfaces(of floor: MapGeneratorFloor, offset: SIMD2<Float>, random: inout MapGeneratorRandom) -> [RoomScanPlan.Surface] {
         var surfaces: [RoomScanPlan.Surface] = []
+        // The far end of a tunnel or opening to the outside has no wall: segments near it are left out.
+        let openings = floor.openEdges.map { edge in
+            SIMD2<Double>(Double(edge.start.x + edge.end.x) / 2, Double(edge.start.y + edge.end.y) / 2)
+        }
         for loop in MapGeneratorOutline.loops(of: floor.owner.keys) {
             let points = MapGeneratorOutline.smoothed(loop)
             guard points.count >= 3 else { continue }
@@ -337,6 +360,8 @@ enum MapGeneratorBuilder {
                 let from = SIMD2<Float>(Float(start.x), Float(start.y)) * cellMeters + offset
                 let to = SIMD2<Float>(Float(end.x), Float(end.y)) * cellMeters + offset
                 guard simd_length(to - from) >= RoomScanLayout.minimumSegmentLength else { continue }
+                let middle = (start + end) / 2
+                if openings.contains(where: { simd_length($0 - middle) < 0.75 }) { continue }
                 surfaces.append(RoomScanPlan.Surface(id: random.uuid(), kind: .wall, parentId: nil, start: from, end: to, bottom: 0, top: wallTop))
             }
         }

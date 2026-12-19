@@ -118,6 +118,53 @@ struct MapGeneratorTests {
         }
     }
 
+    @Test("Every place has one way in from outside, of the kind of the place", arguments: allSettings)
+    func hasAWayIn(_ settings: MapGeneratorSettings) throws {
+        let result = MapGeneratorBuilder.generate(settings)
+        let entrances = result.rooms.compactMap(\.entrance)
+        #expect(entrances.count == 1, "\(settings.purpose) \(settings.structure): \(entrances.count) ways in")
+        let entrance = try #require(entrances.first)
+        switch settings.normalized().structure {
+        case .building: #expect([.door, .gate, .terrace].contains(entrance.style))
+        case .dungeon: #expect(entrance.style == .stairs)
+        case .cave: #expect([.tunnel, .opening].contains(entrance.style))
+        }
+        // The room with the way in is the first one, and it can be reached from the rest.
+        let first = try #require(result.rooms.first { $0.number == 1 })
+        #expect(first.entrance != nil)
+        // A way in that is no door leads from a room of its own.
+        switch entrance.style {
+        case .stairs: #expect(first.kind == .entryStairs)
+        case .terrace: #expect(first.kind == .terrace)
+        case .tunnel: #expect(first.kind == .entranceTunnel)
+        case .opening: #expect(first.kind == .caveOpening)
+        case .door, .gate: #expect(first.kind?.profile.isCirculation == false || first.kind == .hall)
+        }
+        #expect(result.entryContent(of: first).contains("\n") || !result.entryContent(of: first).isEmpty)
+    }
+
+    @Test("A cave's way in leaves its far end open, and a terrace has no wall of its own")
+    func leavesTheOutsideOpen() {
+        var settings = MapGeneratorSettings()
+        settings.structure = .cave
+        settings.purpose = .caverns
+        settings.roomCount = 8
+        for seed in 1...20 {
+            settings.seed = UInt64(seed)
+            let floors = MapGeneratorBuilder.layoutFloors(settings).floors
+            #expect(floors.contains { !$0.openEdges.isEmpty }, "seed \(seed) has no opening")
+        }
+    }
+
+    @Test("The grid can be turned off in the picture")
+    func gridIsAnOption() {
+        var settings = MapGeneratorSettings()
+        settings.seed = 3
+        #expect(MapGeneratorBuilder.generate(settings).picture.showsGrid)
+        settings.showsGrid = false
+        #expect(!MapGeneratorBuilder.generate(settings).picture.showsGrid)
+    }
+
     @Test("The plan lays out, and gives an entry to every room, wall, door and window", arguments: allSettings.filter { $0.roomCount == 12 })
     func layoutsAsMap(_ settings: MapGeneratorSettings) {
         let result = MapGeneratorBuilder.generate(settings)

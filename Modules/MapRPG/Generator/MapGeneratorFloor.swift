@@ -11,6 +11,31 @@ enum MapGeneratorDoorStyle: Equatable, Sendable {
     case secret
 }
 
+/// How the way in from outside looks.
+enum MapGeneratorEntranceStyle: Equatable, Sendable {
+    /// A building: a door in the outer wall.
+    case door
+    /// A building: a wide double door.
+    case gate
+    /// A building: an open paved terrace with the door behind it.
+    case terrace
+    /// A dungeon: steps up to the surface.
+    case stairs
+    /// A cave: a long narrow tunnel out of the rock.
+    case tunnel
+    /// A cave: a wide opening.
+    case opening
+}
+
+/// The way in from outside on a floor.
+struct MapGeneratorFloorEntrance: Equatable, Sendable {
+    var style: MapGeneratorEntranceStyle
+    /// The area that touches the outside: the hall of a building, or the terrace, stairs, tunnel or opening.
+    var area: Int
+    /// The side of the place it faces.
+    var side: MapGeneratorSide
+}
+
 /// A room, hall, corridor or tunnel on the grid.
 struct MapGeneratorArea: Equatable, Sendable {
     var id: UUID
@@ -45,6 +70,10 @@ struct MapGeneratorFloor: Equatable, Sendable {
     var links: [MapGeneratorLink] = []
     /// The door to the outside, when the way into the place starts on this floor and it is a building.
     var entranceEdge: MapGeneratorEdge?
+    /// The way in from outside, when it starts on this floor.
+    var entrance: MapGeneratorFloorEntrance?
+    /// Edges of a cave that stay open to the outside: no wall is drawn there.
+    var openEdges: Set<MapGeneratorEdge> = []
     /// A cave has walls that follow the rock, not the grid.
     var isCave = false
 
@@ -130,6 +159,8 @@ struct MapGeneratorFloor: Equatable, Sendable {
             return moved
         }
         result.entranceEdge = entranceEdge.map(move)
+        result.entrance = entrance
+        result.openEdges = Set(openEdges.map(move))
         result.windows = Set(windows.map(move))
         for (edge, style) in doors { result.doors[move(edge)] = style }
         for area in areas {

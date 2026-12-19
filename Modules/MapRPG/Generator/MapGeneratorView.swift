@@ -118,6 +118,9 @@ private struct MapGeneratorQuestionsView: View {
                     Text("Secret Doors", bundle: .module)
                 }
             }
+            Toggle(isOn: $model.settings.showsGrid) {
+                Text("Grid", bundle: .module)
+            }
         }
         Section {
             TextField(text: $model.settings.idea, axis: .vertical) {
