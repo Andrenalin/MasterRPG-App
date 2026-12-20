@@ -163,7 +163,11 @@ final class MapEditorSession {
     }
 
     var iconDisplayMode: String {
-        switch displayMode {
+        Self.icon(for: displayMode)
+    }
+
+    static func icon(for mode: MapDisplayMode) -> String {
+        switch mode {
         case .master: "rectangle.3.offgrid.fill"
         case .player: "rectangle.lefthalf.inset.filled"
         case .reader: "rectangle.3.offgrid"
@@ -178,11 +182,18 @@ final class MapEditorSession {
     }
 
     func toggleDisplayMode() {
-        displayMode = switch displayMode {
+        let next: MapDisplayMode = switch displayMode {
         case .master: .player
         case .player: .reader
         case .reader: .master
         }
+        setDisplayMode(next)
+    }
+
+    /// Chooses the display mode, as the display mode menu does.
+    func setDisplayMode(_ mode: MapDisplayMode) {
+        guard mode != displayMode else { return }
+        displayMode = mode
         if mapMode == .edit {
             displayModeAnnouncement = MapDisplayModeAnnouncement(mode: displayMode)
         }

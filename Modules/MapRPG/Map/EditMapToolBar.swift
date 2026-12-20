@@ -308,8 +308,11 @@ struct EditToolBarViewModifier: ViewModifier {
 #endif
 
                 Group {
-                    ToolbarItem(placement: bottomBarPlacement) {
-                        EditToolBarViewModifierHideScaleButtonView(hideCloseButton: editorModel.hideCloseButton, hideScales: $hideScales)
+                    // On a phone the scale toggle is the first button of the action bar.
+                    if !usesActionBar {
+                        ToolbarItem(placement: bottomBarPlacement) {
+                            EditToolBarViewModifierHideScaleButtonView(hideCloseButton: editorModel.hideCloseButton, hideScales: $hideScales)
+                        }
                     }
 
                     ToolbarItem(placement: bottomBarPlacement) {
@@ -344,13 +347,21 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 
 #if os(iOS)
-                    if editorModel.canDrawWithPencil, !editorModel.isCanvasCovered {
+                    // On a phone the pencil is in the action bar, next to the scale toggle.
+                    if !usesActionBar, editorModel.canDrawWithPencil, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierPencilDrawButtonView(editorModel: editorModel)
                     }
 #endif
 
-                    // The viewer actions are in the action bar on a phone.
-                    if !usesActionBar {
+                    if usesActionBar {
+                        // On a phone the display mode is a menu like the Draw menu, and the 3D view is next to it.
+                        EditToolBarViewModifierDisplayModeMenuView(editorModel: editorModel)
+
+                        EditToolBarViewModifierToggleTablePreviewButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
+                    } else {
                         EditToolBarViewModifierToggleTablePreviewButtonView(
                             mapEditController: mapEditController,
                             editorModel: editorModel
@@ -400,7 +411,7 @@ struct EditToolBarViewModifier: ViewModifier {
                         mapEditController: mapEditController,
                         editorModel: editorModel,
                         structure: editedStructure,
-                        displayModeAccessibilityValue: displayModeAccessibilityValue
+                        hideScales: $hideScales
                     )
                 }
             }

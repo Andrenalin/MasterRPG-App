@@ -249,6 +249,59 @@ struct EditToolBarViewModifierToggleDisplayModeButtonView: View {
     }
 }
 
+/// Chooses the display mode from a menu like the Draw menu: the phone's bottom bar has no room for the three modes, and a
+/// button that cycles through them hides which one comes next.
+struct EditToolBarViewModifierDisplayModeMenuView: View {
+    let editorModel: MapEditorSession
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Menu {
+            Picker(selection: Binding(
+                get: { editorModel.displayMode },
+                set: { mode in
+                    withAnimation(reduceMotion ? nil : .default) { editorModel.setDisplayMode(mode) }
+                    MasterRPGTips.recordMapToolUsed()
+                    MasterRPGTips.recordMapDisplayModeSwitched()
+                }
+            )) {
+                ForEach(MapDisplayMode.allCases) { mode in
+                    Label {
+                        mode.titleText
+                    } icon: {
+                        Image(systemName: MapEditorSession.icon(for: mode))
+                    }
+                    .tag(mode)
+                }
+            } label: {
+                Text("Display Mode", bundle: .module)
+            }
+        } label: {
+            Label {
+                Text("Display Mode", bundle: .module)
+            } icon: {
+                Image(systemName: editorModel.iconDisplayMode)
+            }
+        }
+        .accessibilityValue(editorModel.displayMode.titleText)
+        .popoverTip(MasterRPGTips.mapDisplayModes)
+    }
+}
+
+private extension MapDisplayMode {
+    var titleText: Text {
+        switch self {
+        case .master:
+            Text("Master", bundle: .module)
+        case .player:
+            Text("Player", bundle: .module)
+        case .reader:
+            Text("Reader", bundle: .module)
+        }
+    }
+}
+
 /// Switches the editor between the 2D canvas and a 3D preview of the map on the game table.
 /// Only there when the app provides a 3D preview (`MapRootModel.tablePreviewBuilder`).
 struct EditToolBarViewModifierToggleTablePreviewButtonView: View {
