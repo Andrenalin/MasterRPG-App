@@ -94,12 +94,6 @@ private struct EditToolBarActionButtonsView: View {
                     .frame(maxWidth: .infinity)
             }
 
-            EditToolBarViewModifierToggleSceneButtonView(
-                mapEditController: mapEditController,
-                editorModel: editorModel
-            )
-            .frame(maxWidth: .infinity)
-
             if !editorModel.isCanvasCovered {
                 Divider()
 
@@ -110,15 +104,13 @@ private struct EditToolBarActionButtonsView: View {
             }
 
             // The pins of the 3D table are the editor's own: a pin chosen there stands on the table at once.
-            if !editorModel.isSceneShown {
-                EditToolBarViewModifierShowPinSelectionButtonView(
-                    showPinSelection: $showPinSelection,
-                    showPhotoPinSelection: $showPhotoPinSelection,
-                    photoSelection: photoSelection
-                )
-                .matchedTransitionSource(id: "pin", in: pinSpace)
-                .frame(maxWidth: .infinity)
-            }
+            EditToolBarViewModifierShowPinSelectionButtonView(
+                showPinSelection: $showPinSelection,
+                showPhotoPinSelection: $showPhotoPinSelection,
+                photoSelection: photoSelection
+            )
+            .matchedTransitionSource(id: "pin", in: pinSpace)
+            .frame(maxWidth: .infinity)
 
             if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline, let structure {
                 EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)

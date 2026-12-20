@@ -25,8 +25,6 @@ extension GameTableModel {
         }
         // The seat's panels start where the map does.
         refreshSeatPanelPositions()
-        // The scanned building follows the map, which has its board and canvas by now.
-        await refreshScene()
     }
 
     /// Re-renders the board's fog for a remote map update. Sets the role, then goes through the
@@ -34,8 +32,6 @@ extension GameTableModel {
     func refreshFogOfWar(isGameMaster: Bool) async {
         updateRole(isGameMaster)
         await replaceFogOfWarTask().value
-        // A content update can switch the scanned building on or off.
-        await refreshScene()
     }
 
     /// Loads the pictures of the textures the map's walls, doors and windows use, so the board draws them. A texture photo

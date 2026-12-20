@@ -450,6 +450,8 @@ struct BoardTextureInput: Sendable {
         let coordinates: [CGPoint]
         let isShown: Bool
         let isFocused: Bool
+        /// A fill: the ground no room covers, covered like a hidden room, for the game master too.
+        let isFill: Bool
     }
 
     struct PlayerFog {
@@ -510,8 +512,8 @@ struct BoardTextureInput: Sendable {
         self.displaySize = CGSize(width: displayAspect, height: 1)
         self.isGameMaster = isGameMaster
         self.rooms = mapModel.entries
-            .filter { !$0.isStructure && (isGameMaster ? !$0.isFill : !$0.isShown) }
-            .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused) }
+            .filter { !$0.isStructure && (isGameMaster || !$0.isShown) }
+            .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused, isFill: $0.isFill) }
         self.playerFog = PlayerFog(
             fill: Self.cgColor(displayConfig.color),
             border: displayConfig.hasBorder ? Self.cgColor(displayConfig.borderColor) : nil,
@@ -589,7 +591,8 @@ enum BoardTextureRenderer {
 
         // Snapshotted from the photo layer before any fog is drawn, so the tile repeats the same
         // pixels the 2D map crops from its oriented image.
-        let fogTile = input.isGameMaster
+        // The game master sees the cover only on a fill.
+        let fogTile = input.isGameMaster && !input.rooms.contains(where: \.isFill)
             ? nil
             : fogTileImage(input.playerFog.tile, canvas: canvas, pixelSize: pixelSize) { tileContext in
                 drawPhoto(input, in: tileContext, pixelSize: pixelSize, fitScale: fitScale)
@@ -609,32 +612,44 @@ enum BoardTextureRenderer {
             }
             path.closeSubpath()
 
-            if input.isGameMaster {
+            // The outline of a fill leaves out the lines that join its loops: they enclose nothing, but stroked they would
+            // show as lines from one corner of the map to every room inside the fill.
+            let outline = room.isFill ? MapFillOutline.path(of: room.coordinates).cgPath : path
+
+            if input.isGameMaster && !room.isFill {
                 // Transparent green with a border — lighter for a shown room, more solid for one
-                // still hidden from players.
+                // still hidden from players. A fill has the cover of the map for the game master too (below).
                 context.addPath(path)
                 context.setFillColor(room.isShown ? input.gameMasterShownFill : input.gameMasterHiddenFill)
                 context.fillPath()
-                context.addPath(path)
+                context.addPath(outline)
                 context.setStrokeColor(input.gameMasterStroke)
                 context.setLineWidth(gameMasterStrokeWidth)
                 context.setLineCap(.round)
                 context.setLineJoin(.round)
                 context.strokePath()
             } else {
-                // Players only ever get the hidden rooms (see `BoardTextureInput`), drawn as fog:
+                // Players only ever get the hidden rooms (see `BoardTextureInput`), and the game master the fills, drawn as fog:
                 // the repeated map tile when one is configured, otherwise the solid colour.
                 // A room needing more tiles than the 2D budget gets solid fog there, so here too.
                 // See CODE_AUDIT_19 §5.18.
-                if let fogTile, MapFogTileBudget.allowsTiling(roomBounds: path.boundingBoxOfPath, tileRectangle: fogTile.rect) {
-                    drawTiledFog(fogTile, in: path, context: context, canvas: canvas)
-                } else {
-                    context.addPath(path)
-                    context.setFillColor(input.playerFog.fill)
-                    context.fillPath()
+                // The fog of a fill also covers a hair of what is around it: its polygon stops short of the rooms next to it
+                // (and a fill saved before that was fixed still does), so a strip of the picture would show between them.
+                var fogPaths: [CGPath] = [path]
+                if room.isFill {
+                    fogPaths.append(outline.copy(strokingWithWidth: MapFillOutline.reach * 2, lineCap: .butt, lineJoin: .miter, miterLimit: 2))
+                }
+                for fogPath in fogPaths {
+                    if let fogTile, MapFogTileBudget.allowsTiling(roomBounds: fogPath.boundingBoxOfPath, tileRectangle: fogTile.rect) {
+                        drawTiledFog(fogTile, in: fogPath, context: context, canvas: canvas)
+                    } else {
+                        context.addPath(fogPath)
+                        context.setFillColor(input.playerFog.fill)
+                        context.fillPath()
+                    }
                 }
                 if let border = input.playerFog.border {
-                    context.addPath(path)
+                    context.addPath(outline)
                     context.setStrokeColor(border)
                     context.setLineWidth(input.playerFog.borderThickness)
                     context.strokePath()

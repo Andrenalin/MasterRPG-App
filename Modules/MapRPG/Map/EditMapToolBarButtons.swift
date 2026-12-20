@@ -355,37 +355,6 @@ struct EditToolBarViewModifierToggleTablePreviewButtonView: View {
 #endif
 }
 
-#if !os(tvOS)
-/// Switches the editor between the 2D canvas and the 3D scene of the scanned building the map points to
-/// (`MapModel.sceneObjectId`). Only there when that 3D Object exists with its model file on this device.
-struct EditToolBarViewModifierToggleSceneButtonView: View {
-    let mapEditController: MapEditController
-    let editorModel: MapEditorSession
-
-    @Environment(MapRootModel.self) private var root
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @ViewBuilder
-    var body: some View {
-        if root.spaceRoot?.hasScene(itemId: editorModel.workingCopy?.sceneObjectId) == true {
-            Button {
-                withAnimation(reduceMotion ? nil : .default) {
-                    mapEditController.toggleScene(editorModel: editorModel)
-                }
-            } label: {
-                Image(systemName: editorModel.isSceneShown ? "map" : "building.2")
-                    .contentTransition(.symbolEffect(.replace.byLayer))
-                    .accessibilityLabel(
-                        editorModel.isSceneShown
-                            ? Text("Show 2D Editor", bundle: .module)
-                            : Text("Show 3D Scene", bundle: .module)
-                    )
-            }
-        }
-    }
-}
-#endif
-
 #if os(iOS)
 /// Switches Apple Pencil room drawing on and off: while on, the pencil draws a room outline and
 /// fingers keep panning and zooming.

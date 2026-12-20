@@ -102,11 +102,8 @@ final class MapEditorSession {
     /// window on visionOS): the table reads the working copy and acts on it through it, and
     /// every recorded edit tells it to draw again.
     let tableLink = MapTablePreviewLink()
-    /// Whether the scanned 3D scene of the map (its `sceneObjectId`) covers the 2D canvas, which keeps its state
-    /// underneath. See `MapEditController.toggleScene`.
-    var isSceneShown = false
     /// Whether a read-only 3D view covers the canvas, so the edit tools wait.
-    var isCanvasCovered: Bool { isTablePreview || isSceneShown }
+    var isCanvasCovered: Bool { isTablePreview }
 
     // MARK: - Game Mode State
 

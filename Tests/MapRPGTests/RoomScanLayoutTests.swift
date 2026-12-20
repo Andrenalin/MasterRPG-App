@@ -264,65 +264,6 @@ struct RoomScanMapContentTests {
     }
 }
 
-@Suite("Map 3D scene toggle")
-@MainActor
-struct MapSceneToggleTests {
-    private func makeEditSession(sceneObjectId: UUID?) -> (MapEditorSession, MapEditController) {
-        let map = MapModel(id: MapModel.previewId, name: "Scan", width: 600, height: 400, sceneObjectId: sceneObjectId)
-        let root = MapRootModel.previewFixture(models: [map])
-        let stored = root.editController.itemController.itemSync(for: map.id) ?? map
-        let session = MapEditorSession(
-            map: stored,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 800, height: 600),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master),
-            actions: MapEditorActions()
-        )
-        let controller = MapEditController(editController: root.editController)
-        controller.prepareWorkingCopy(from: stored, editorModel: session)
-        return (session, controller)
-    }
-
-    @Test("The editor's working copy keeps the scanned scene")
-    func workingCopyKeepsTheScene() {
-        let objectId = UUID()
-        let (session, _) = makeEditSession(sceneObjectId: objectId)
-
-        #expect(session.workingCopy?.sceneObjectId == objectId)
-    }
-
-    @Test("Toggling covers the canvas with the scene and back")
-    func toggleCoversAndUncovers() {
-        let (session, controller) = makeEditSession(sceneObjectId: UUID())
-        #expect(!session.isCanvasCovered)
-
-        controller.toggleScene(editorModel: session)
-        #expect(session.isSceneShown)
-        #expect(session.isCanvasCovered)
-
-        controller.toggleScene(editorModel: session)
-        #expect(!session.isSceneShown)
-        #expect(!session.isCanvasCovered)
-    }
-
-    @Test("The scene and the table preview give way to each other")
-    func sceneAndTablePreviewAreExclusive() {
-        let (session, controller) = makeEditSession(sceneObjectId: UUID())
-
-        controller.toggleTablePreview(editorModel: session)
-        #expect(session.isTablePreview)
-
-        controller.toggleScene(editorModel: session)
-        #expect(session.isSceneShown)
-        #expect(!session.isTablePreview)
-
-        controller.toggleTablePreview(editorModel: session)
-        #expect(session.isTablePreview)
-        #expect(!session.isSceneShown)
-    }
-}
-
 @Suite("Map scene on the table")
 @MainActor
 struct MapSceneOnTableTests {
@@ -363,23 +304,6 @@ struct MapSceneOnTableTests {
         #expect(versions.count == 3)
         // A copy of the same map has the same version.
         #expect(MapUpdatePayload.contentVersion(of: plain) == MapUpdatePayload.contentVersion(of: plain.copy()))
-    }
-
-    @Test("The game master can only put a building on the table that the map has")
-    func toggleNeedsAScene() throws {
-        let withScene = MapModel(id: MapModel.previewId, name: "Scan", width: 600, height: 400, sceneObjectId: UUID())
-        let root = MapRootModel.previewFixture(models: [withScene])
-
-        #expect(!root.isSceneOnTable(mapId: withScene.id))
-        #expect(root.toggleSceneOnTable(itemId: withScene.id))
-        #expect(root.isSceneOnTable(mapId: withScene.id))
-        #expect(root.toggleSceneOnTable(itemId: withScene.id))
-        #expect(!root.isSceneOnTable(mapId: withScene.id))
-
-        let plain = MapModel(id: UUID(), name: "Plain", width: 600, height: 400)
-        let plainRoot = MapRootModel.previewFixture(models: [plain])
-        #expect(!plainRoot.toggleSceneOnTable(itemId: plain.id))
-        #expect(!plainRoot.isSceneOnTable(mapId: plain.id))
     }
 
     @Test("A map's merge and the undo of an edit carry the flag")

@@ -157,6 +157,58 @@ struct BoardTextureRendererTests {
         #expect(!pixel.isRed)
         #expect(pixel.blue > pixel.red)
     }
+
+    /// A map whose right 40 units are a fill, which starts at x = 60.
+    private static func mapWithFill() -> MapModel {
+        MapModel(
+            id: UUID(),
+            name: "Fill",
+            entries: [
+                MapEntryModel(
+                    id: UUID(),
+                    name: "",
+                    content: "",
+                    coordinates: [CGPoint(x: 60, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 100), CGPoint(x: 60, y: 100)],
+                    roomType: .fill
+                )
+            ],
+            displayConfig: DisplayConfigModel(tileCoordinates: [], color: .black, border: DisplayBorderViewModel()),
+            width: 100,
+            height: 100
+        )
+    }
+
+    @Test("The fog of a fill reaches a hair past its edge, so no strip of the picture shows next to a room")
+    func fillFogReachesPastItsEdge() async throws {
+        let input = try #require(BoardTextureInput(image: Self.photo(), degrees: 0, mapModel: Self.mapWithFill(), isGameMaster: false))
+        let texture = try #require(await BoardTextureRenderer.render(input))
+
+        #expect(try TexturePixel(texture, x: 80, y: 75).isBlack)
+        // Two units before the edge is still fog; five units before it is the picture again.
+        #expect(try TexturePixel(texture, x: 58, y: 75).isBlack)
+        #expect(try TexturePixel(texture, x: 55, y: 75).isBlue)
+    }
+
+    @Test("The game master sees a fill in 3D with the cover of the map, like the players")
+    func gameMasterSeesTheFillWithTheCover() async throws {
+        let input = try #require(BoardTextureInput(image: Self.photo(), degrees: 0, mapModel: Self.mapWithFill(), isGameMaster: true))
+        let texture = try #require(await BoardTextureRenderer.render(input))
+
+        #expect(try TexturePixel(texture, x: 80, y: 75).isBlack)
+        #expect(try TexturePixel(texture, x: 20, y: 75).isBlue)
+    }
+
+    @Test("A fill is covered with the tile of the map, for the players and the game master")
+    func fillUsesTheTile() async throws {
+        var map = Self.mapWithFill()
+        map.displayConfig = DisplayConfigModel(tileCoordinates: Self.redQuadrant, color: .black, border: DisplayBorderViewModel())
+        for isGameMaster in [false, true] {
+            let input = try #require(BoardTextureInput(image: Self.photo(), degrees: 0, mapModel: map, isGameMaster: isGameMaster))
+            let texture = try #require(await BoardTextureRenderer.render(input))
+            // The tile, a red quadrant of the picture, repeats over the fill.
+            #expect(try TexturePixel(texture, x: 70, y: 20).isRed)
+        }
+    }
 }
 
 /// One pixel of a rendered texture, sampled in top-left-origin image coordinates.

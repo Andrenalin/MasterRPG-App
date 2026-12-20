@@ -67,16 +67,6 @@ extension GameController {
         return result
     }
 
-    @MainActor func missingMapScene(itemId: UUID) async -> NetworkCodableDataType? {
-        guard let sceneId = gameItem(for: itemId).sceneObjectId,
-              let space = root.spaceRoot?.gameControllable else { return nil }
-        // Both checks, like a pin photo: a metadata-only 3D Object cannot show a scene.
-        let hasItem = await space.hasItem(id: sceneId, version: 0)
-        let hasFile = hasItem ? await space.hasLocalFileData(for: sceneId) : false
-        guard !hasItem || !hasFile else { return nil }
-        return await space.share(id: sceneId)
-    }
-
     @MainActor private func hasPhotoImage(for photoId: UUID) async -> Bool {
         // hasItem alone is true for a metadata-only photo whose binary never
         // arrived — the file check sends recovery back through the full map.

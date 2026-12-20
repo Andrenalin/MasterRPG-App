@@ -391,6 +391,36 @@ struct MapGeneratorTests {
         #expect(areas[0] < 0 && areas[1] > 0)
     }
 
+    @Test("The rooms of a cave reach the middle of its wall: the wall's points are on a room's polygon", arguments: [3, 9, 21])
+    func caveRoomsReachTheWall(_ seed: Int) {
+        var settings = MapGeneratorSettings()
+        settings.structure = .cave
+        settings.purpose = MapGeneratorPurpose.purposes(for: .cave)[0]
+        settings.roomCount = 8
+        settings.seed = UInt64(seed)
+        let result = MapGeneratorBuilder.generate(settings)
+        let layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
+        let rooms = layout.rooms.map { room -> CGPath in
+            let path = CGMutablePath()
+            path.addLines(between: room.outline)
+            path.closeSubpath()
+            return path
+        }
+        var samples = 0
+        var uncovered = 0
+        for piece in layout.pieces where piece.kind == .wall {
+            for step in 0...10 {
+                let t = CGFloat(step) / 10
+                let point = CGPoint(x: piece.start.x + (piece.end.x - piece.start.x) * t, y: piece.start.y + (piece.end.y - piece.start.y) * t)
+                samples += 1
+                if !rooms.contains(where: { $0.contains(point) }) { uncovered += 1 }
+            }
+        }
+        #expect(samples > 0)
+        // Before the rooms took the floor between their squares and the line, more than half of the line was bare.
+        #expect(Double(uncovered) / Double(samples) < 0.03, "\(uncovered) of \(samples) points of the wall are outside every room")
+    }
+
     @Test("What no room covers is one hidden polygon: it holds the rock, and no room", arguments: [MapGeneratorStructure.building, .dungeon, .cave])
     func coversTheSurroundings(_ structure: MapGeneratorStructure) throws {
         var settings = MapGeneratorSettings()
@@ -412,13 +442,15 @@ struct MapGeneratorTests {
             let roomPath = CGMutablePath()
             roomPath.addLines(between: room.outline)
             roomPath.closeSubpath()
-            // A point that lies inside the room, away from its edge: the middle of its first triangle's centroid fan.
+            // A point that lies inside the room, away from its edge: the surroundings reach a hair under the edge of a room, so
+            // a point that close to it does not count.
             let box = roomPath.boundingBoxOfPath
+            let edge = roomPath.copy(strokingWithWidth: (MapFillOutline.reach + 1) * 2, lineCap: .butt, lineJoin: .miter, miterLimit: 2)
             var inside: CGPoint?
             for step in 1..<10 {
                 for other in 1..<10 {
                     let point = CGPoint(x: box.minX + box.width * CGFloat(step) / 10, y: box.minY + box.height * CGFloat(other) / 10)
-                    if roomPath.contains(point), inside == nil { inside = point }
+                    if roomPath.contains(point), !edge.contains(point), inside == nil { inside = point }
                 }
             }
             let point = try #require(inside)

@@ -10,8 +10,6 @@ enum MapEditorEvent {
     /// The game master opens or closes a door.
     case toggleDoor(UUID)
     case toggleHexGrid
-    /// The game master switches the scanned building on or off for the 3D table.
-    case toggleSceneOnTable
     case canvasTap(CGPoint)
     /// The user confirmed a wall found by `+` (a double tap on it): it becomes a wall of the map.
     case confirmPendingWall(UUID)
@@ -79,8 +77,6 @@ final class MapEditorActionRouter {
             toggleDoor(entryId)
         case .toggleHexGrid:
             toggleHexGrid()
-        case .toggleSceneOnTable:
-            toggleSceneOnTable()
         case let .canvasTap(location):
             handleCanvasTap(at: location)
         case let .confirmPendingWall(id):
@@ -170,13 +166,6 @@ final class MapEditorActionRouter {
         _ = editController.toggleHexMap(for: liveMap)
         session.hexScale = liveMap.hexMapScale
         session.resetEntries(newEntries: liveMap.entries, map: liveMap, appliesFocus: false)
-        Self.shareStructureEdit(of: session.mapId, root: root, session: session)
-    }
-
-    /// The scanned building goes on or off the players' 3D tables with a content update, like a structural edit.
-    private func toggleSceneOnTable() {
-        guard session.mapMode == .gameMaster,
-              root.toggleSceneOnTable(itemId: session.mapId) else { return }
         Self.shareStructureEdit(of: session.mapId, root: root, session: session)
     }
 

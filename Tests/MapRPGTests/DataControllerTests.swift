@@ -287,7 +287,11 @@ struct DataControllerTests {
             MapEntryModel.fixture(name: "Grid", isHexGrid: true),
             MapEntryModel.fixture(name: "Wall", roomType: .wall),
             MapEntryModel.fixture(name: "Door", roomType: .door, textureId: textureId, standingHeight: 195),
-            MapEntryModel.fixture(name: "Window", roomType: .window)
+            {
+                var window = MapEntryModel.fixture(name: "Window", roomType: .window, standingHeight: 210)
+                window.standingBase = 90
+                return window
+            }()
         ]
         try sut.replaceSync(id: itemId, with: MapModel(id: itemId, name: "Types", entries: entries))
         try await sut.save()
@@ -309,7 +313,8 @@ struct DataControllerTests {
         let fetched = try #require(try await sut.fetch(id: itemId) as? MapModel)
         #expect(fetched.entries.map(\.roomType) == [.room, .hexGrid, .wall, .door, .window])
         #expect(fetched.entries.map(\.textureId) == [nil, nil, nil, textureId, nil], "the texture photo of a door is saved")
-        #expect(fetched.entries.map(\.standingHeight) == [nil, nil, nil, 195, nil], "the height of a door is saved, none stays none")
+        #expect(fetched.entries.map(\.standingHeight) == [nil, nil, nil, 195, 210], "the height of a door and a window is saved, none stays none")
+        #expect(fetched.entries.map(\.standingBase) == [nil, nil, nil, nil, 90], "the sill of a window is saved, none stays none")
 
         // A row saved before the room type has the type's default and only the flag.
         try await store.context.perform {

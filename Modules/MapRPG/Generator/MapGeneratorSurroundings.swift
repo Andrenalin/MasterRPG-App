@@ -27,8 +27,13 @@ enum MapGeneratorSurroundings {
             // One union after the other: rooms that overlap, wound the other way round, would cancel in a sum.
             covered = covered.union(room.union(edge))
         }
-        let rock = Path(CGRect(origin: .zero, size: canvas)).subtracting(covered)
-        return joined(loops(of: rock))
+        let canvasPath = Path(CGRect(origin: .zero, size: canvas))
+        let rock = canvasPath.subtracting(covered)
+        // The rooms were grown, so the rock stops `overlap` short of them: it grows back to their edge, and a hair under it, or a
+        // strip of the picture shows between the fog of the fill and the room.
+        let reaching = rock.union(rock.strokedPath(StrokeStyle(lineWidth: MapFillOutline.reach * 2, lineJoin: .miter, miterLimit: 2)))
+            .intersection(canvasPath)
+        return joined(loops(of: reaching))
     }
 
     private static func loops(of path: Path) -> [[CGPoint]] {
@@ -76,14 +81,18 @@ enum MapGeneratorSurroundings {
 /// The outline of a fill as it is stroked in the editor. `MapGeneratorSurroundings` joins the loops of a fill with lines that
 /// run to a loop and back; they enclose no area, so the fog is right, but stroked they would show as lines from one corner of
 /// the map to every room inside the fill. The outline leaves out every edge whose reverse is also in the polygon.
-enum MapFillOutline {
+public enum MapFillOutline {
     private struct Edge: Hashable {
         var from: CGPoint
         var to: CGPoint
     }
 
+    /// How far a fill reaches past the edge it is drawn to, in map units, so that no hairline of the picture shows between a
+    /// fill and the room next to it: the 3D board strokes the outline of a fill this far (on each side) in the colour of the fog.
+    public static let reach: CGFloat = MapGeneratorSurroundings.overlap + 1
+
     /// The polygon's edges, without the ones that are walked in both directions.
-    static func path(of polygon: [CGPoint]) -> Path {
+    public static func path(of polygon: [CGPoint]) -> Path {
         var path = Path()
         guard polygon.count >= 3 else { return path }
         var edges: [Edge] = []
