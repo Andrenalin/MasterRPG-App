@@ -278,13 +278,10 @@ final class Board {
         let base = Float(structure.base) * plane.metersPerPoint
         let texture = structure.texture
         var boardCoordinates = TableStructureMesh.BoardCoordinates(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV)
-        if let source = structure.colorSource, let first = structure.coordinates.first {
-            let xs = structure.coordinates.map(\.x)
-            let ys = structure.coordinates.map(\.y)
-            let middle = CGPoint(x: ((xs.min() ?? first.x) + (xs.max() ?? first.x)) / 2, y: ((ys.min() ?? first.y) + (ys.max() ?? first.y)) / 2)
-            boardCoordinates.shift = SIMD2<Float>(
-                Float((source.x - middle.x) / canvas.width) * plane.imagePlaneWidth,
-                Float((source.y - middle.y) / canvas.height) * plane.imagePlaneDepth
+        if let source = structure.colorSource {
+            boardCoordinates.fixedPoint = SIMD2<Float>(
+                Float(source.x / canvas.width - 0.5) * plane.imagePlaneWidth,
+                Float(source.y / canvas.height - 0.5) * plane.imagePlaneDepth
             )
         }
         guard let mesh = TableStructureMesh.make(
@@ -298,6 +295,10 @@ final class Board {
         var descriptors: [MeshDescriptor] = []
         var materials: [any RealityKit.Material] = []
         var topMaterial = layout.topMaterial
+        // The pane of a window is blue glass, not the picture under it, where the plan draws the window as a bar.
+        if structure.isGlass, texture == nil {
+            topMaterial = Self.glassMaterial
+        }
         topMaterial.faceCulling = .none
         descriptors.append(Self.descriptor(of: mesh.board, name: "StructureBoard", materialIndex: 0))
         materials.append(topMaterial)
@@ -323,6 +324,14 @@ final class Board {
             entity.components.set(accessibility)
         }
         return entity
+    }
+
+    /// The pane of a window without a texture: light blue, see-through.
+    private static var glassMaterial: UnlitMaterial {
+        var material = UnlitMaterial()
+        material.color = .init(tint: .init(red: 0.45, green: 0.72, blue: 0.95, alpha: 1))
+        material.blending = .transparent(opacity: .init(floatLiteral: 0.6))
+        return material
     }
 
     private static func descriptor(of part: TableStructureMesh.Part, name: String, materialIndex: UInt32) -> MeshDescriptor {
@@ -452,8 +461,10 @@ struct BoardStructure {
     var doorId: UUID? = nil
     /// Whether the cutaway may lower it: a wall, door or window, not a piece of furniture.
     var isCutaway = false
-    /// Where on the map the board's picture is read for this piece, when not at its own place: the wall next to a door or window.
+    /// The one spot of the map whose colour the whole piece takes, when not its own place: the wall next to a door or window.
     var colorSource: CGPoint? = nil
+    /// Whether it is the pane of a window: blue glass unless a texture is picked.
+    var isGlass = false
 }
 
 /// Immutable snapshot of everything the board texture depends on, captured on the main actor so

@@ -34,13 +34,15 @@ struct TableStructureMesh: Equatable {
         let depth: Float
         /// The vertical texture coordinate of the plane's far edge (z = -depth / 2), where the picture's top row lies: 0 or 1.
         let topV: Float
-        /// Where the picture is read, relative to where the point is (x and z, meters): a piece of wall around a door or window
-        /// takes the colour of the wall next to it, not of the opening it stands over. Zero reads the picture in place.
-        var shift = SIMD2<Float>(0, 0)
+        /// A spot of the plane (x and z, meters) whose colour every point of the piece takes: a piece of wall around a door or
+        /// window is the colour of the wall next to it, not of the opening it stands over, and not a strip of the picture
+        /// beside it either, which would carry other windows and doors over. `nil` reads the picture in place.
+        var fixedPoint: SIMD2<Float>?
 
         func coordinates(x: Float, z: Float) -> SIMD2<Float> {
-            let along = (z + shift.y) / depth + 0.5
-            return SIMD2<Float>((x + shift.x) / width + 0.5, topV == 0 ? along : 1 - along)
+            let spot = fixedPoint ?? SIMD2<Float>(x, z)
+            let along = spot.y / depth + 0.5
+            return SIMD2<Float>(spot.x / width + 0.5, topV == 0 ? along : 1 - along)
         }
     }
 

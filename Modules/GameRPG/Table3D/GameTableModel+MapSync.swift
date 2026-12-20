@@ -317,7 +317,8 @@ extension GameTableModel {
                 textureId: entry.textureId,
                 texture: texture,
                 doorId: entry.roomType == .door ? entry.id : nil,
-                isCutaway: true
+                isCutaway: true,
+                isGlass: entry.roomType == .window
             )
             // The wall around a door or window: above its opening, and below a window's sill.
             let closing = (infills[entry.id] ?? []).map { piece in
