@@ -601,9 +601,19 @@ extension MapGeneratorFloorPlanView {
             let xs = room.outline.map(\.x)
             let ys = room.outline.map(\.y)
             guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { continue }
-            let box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            var box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
             let stair = picture.stairs[room.id]
             let isAlongX = stair.map { $0.entry == .east || $0.entry == .west } ?? (box.width >= box.height)
+            // Stairs take one square across; the rest of the room is floor.
+            if let stair {
+                if isAlongX {
+                    let lane = stair.across(start: box.minY, size: box.height, cell: cell)
+                    (box.origin.y, box.size.height) = (lane.start, lane.size)
+                } else {
+                    let lane = stair.across(start: box.minX, size: box.width, cell: cell)
+                    (box.origin.x, box.size.width) = (lane.start, lane.size)
+                }
+            }
             let isReversed = stair.map { $0.entry == .east || $0.entry == .south } ?? false
             let length = isAlongX ? box.width : box.height
             let count = max(2, Int((length / (cell * 0.5)).rounded()))

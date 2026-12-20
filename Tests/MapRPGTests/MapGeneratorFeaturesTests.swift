@@ -158,28 +158,45 @@ struct MapGeneratorFeaturesTests {
 
     // MARK: - Stairs
 
-    @Test("Stairs have treads of different height: higher and higher going up, lower and lower going down")
+    @Test("Stairs up have treads of rising height; stairs down are not raised, they start on the floor")
     func treadsHaveDifferentHeights() throws {
         var floor = MapGeneratorFloor()
-        let id = UUID()
-        floor.addArea(id: id, kind: .staircase, cells: [MapGeneratorCell(x: 0, y: 0), MapGeneratorCell(x: 1, y: 0), MapGeneratorCell(x: 2, y: 0)])
-        let hall = floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: 0)])
-        _ = hall
+        floor.addArea(id: UUID(), kind: .staircase, cells: [MapGeneratorCell(x: 0, y: 0), MapGeneratorCell(x: 1, y: 0), MapGeneratorCell(x: 2, y: 0)])
+        floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: 0)])
         floor.addDoor(from: MapGeneratorCell(x: 0, y: 0), side: .west, style: .door)
         let area = floor.areas[0]
-        for direction in [MapGeneratorStairDirection.up, .down] {
-            let stair = MapGeneratedStair(direction: direction, entry: .west)
-            let steps = MapGeneratorStairs.steps(of: area, stair: stair, story: 0, offset: .zero, ceiling: 2.6, texture: .planks)
-            #expect(steps.count >= 2)
-            #expect(Set(steps.map(\.height)).count == steps.count, "two steps are as high")
-            let ordered = steps.sorted { $0.center.x < $1.center.x }
-            let heights = ordered.map(\.height)
-            #expect(direction == .up ? heights == heights.sorted() : heights == heights.sorted(by: >))
-            #expect(steps.allSatisfy { $0.kind == .step && $0.height > 0 && $0.height < 2.6 })
-            // The treads fill the stairs end to end without a gap.
-            let total = ordered.reduce(Float(0)) { $0 + $1.width }
-            #expect(abs(total - 3 * MapGeneratorBuilder.cellMeters) < 0.001)
-            _ = id
+        let up = MapGeneratorStairs.steps(
+            of: area, stair: MapGeneratedStair(direction: .up, entry: .west), story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+        )
+        #expect(up.count >= 2)
+        #expect(Set(up.map(\.height)).count == up.count, "two steps are as high")
+        let ordered = up.sorted { $0.center.x < $1.center.x }
+        let heights = ordered.map(\.height)
+        #expect(heights == heights.sorted())
+        #expect(up.allSatisfy { $0.kind == .step && $0.height > 0 && $0.height < 2.6 })
+        // The treads fill the stairs end to end without a gap.
+        let total = ordered.reduce(Float(0)) { $0 + $1.width }
+        #expect(abs(total - 3 * MapGeneratorBuilder.cellMeters) < 0.001)
+        let down = MapGeneratorStairs.steps(
+            of: area, stair: MapGeneratedStair(direction: .down, entry: .west), story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+        )
+        #expect(down.isEmpty, "stairs down stand nowhere above the floor")
+    }
+
+    @Test("Stairs in an area wider than a square take one square, on the side of the door; the rest is floor")
+    func stairsTakeALane() throws {
+        let cells = (0..<3).flatMap { x in (0..<2).map { MapGeneratorCell(x: x, y: $0) } }
+        for (doorY, lane, expectedY) in [(0, MapGeneratorStairLane.near, Float(0.75)), (1, .far, 2.25)] {
+            var floor = MapGeneratorFloor()
+            floor.addArea(id: UUID(), kind: .staircase, cells: cells)
+            floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: doorY)])
+            floor.addDoor(from: MapGeneratorCell(x: 0, y: doorY), side: .west, style: .door)
+            let stair = try #require(MapGeneratorStairs.stair(of: floor.areas[0], in: floor, exitStyle: nil))
+            #expect(stair.lane == lane)
+            let steps = MapGeneratorStairs.steps(
+                of: floor.areas[0], stair: stair, story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+            )
+            #expect(steps.allSatisfy { abs($0.depth - MapGeneratorBuilder.cellMeters) < 0.001 && abs($0.center.y - expectedY) < 0.001 })
         }
     }
 
@@ -222,7 +239,7 @@ struct MapGeneratorFeaturesTests {
             #expect(result.picture.stairIds.contains(id))
         }
         let treads = result.plan.furniture.filter { $0.kind == .step }
-        #expect(treads.count >= result.picture.stairs.count * 2)
+        #expect(treads.count >= result.picture.stairs.values.filter { $0.direction == .up }.count * 2)
         #expect(Set(treads.map(\.id)).count == treads.count, "two treads share an id")
         #expect(result.picture.stairs.values.contains { $0.direction == .up })
         #expect(result.picture.stairs.values.contains { $0.direction == .down })

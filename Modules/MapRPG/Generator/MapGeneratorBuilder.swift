@@ -155,9 +155,10 @@ enum MapGeneratorBuilder {
             let story = program.stories[index].story
             let isTunnel = settings.structure == .cave
             for (areaIndex, area) in floor.areas.enumerated() {
-                let outline = MapGeneratorOutline.largestLoop(of: area.cells).map {
-                    SIMD2<Float>(Float($0.x), Float($0.y)) * cellMeters + offsets[index]
-                }
+                let corners = floor.isCave
+                    ? MapGeneratorCaveFloor.outline(of: area.cells, in: floor)
+                    : MapGeneratorOutline.largestLoop(of: area.cells).map { SIMD2(Double($0.x), Double($0.y)) }
+                let outline = corners.map { SIMD2<Float>(Float($0.x), Float($0.y)) * cellMeters + offsets[index] }
                 planRooms.append(RoomScanPlan.Room(id: area.id, name: "", story: story, outline: outline))
 
                 let exits = exits(of: areaIndex, in: floor)

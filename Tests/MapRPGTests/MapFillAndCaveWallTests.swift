@@ -80,6 +80,28 @@ struct MapFillAndCaveWallTests {
         #expect(joined.allSatisfy { ($0.standingHeight ?? 0) > 0 })
     }
 
+    @Test("A room of a cave follows the wall's middle line instead of the squares", arguments: [1, 2, 3, 4])
+    func caveRoomsFollowTheWall(_ seed: Int) {
+        var settings = MapGeneratorSettings()
+        settings.structure = .cave
+        settings.purpose = .caverns
+        settings.roomCount = 8
+        settings.seed = UInt64(seed)
+        let result = MapGeneratorBuilder.generate(settings)
+        var cutRooms = 0
+        for room in result.plan.rooms {
+            #expect(room.outline.count >= 3)
+            // Every corner of a room that is not a corner of a square lies off the grid: the room was cut along the rock.
+            let isOffGrid = room.outline.contains { point in
+                let cell = MapGeneratorBuilder.cellMeters
+                let x = Double(point.x / cell), y = Double(point.y / cell)
+                return abs(x - x.rounded()) > 0.01 || abs(y - y.rounded()) > 0.01
+            }
+            if isOffGrid { cutRooms += 1 }
+        }
+        #expect(cutRooms > 0, "no room follows the wall")
+    }
+
     @Test("The band around a line is as wide as asked")
     func bandWidth() throws {
         let band = RoomScanLayout.band(around: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 100)], thickness: 10)
