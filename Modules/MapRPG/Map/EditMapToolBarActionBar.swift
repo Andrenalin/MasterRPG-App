@@ -107,7 +107,10 @@ private struct EditToolBarActionButtonsView: View {
                     .frame(maxWidth: .infinity)
                 EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     .frame(maxWidth: .infinity)
+            }
 
+            // The pins of the 3D table are the editor's own: a pin chosen there stands on the table at once.
+            if !editorModel.isSceneShown {
                 EditToolBarViewModifierShowPinSelectionButtonView(
                     showPinSelection: $showPinSelection,
                     showPhotoPinSelection: $showPhotoPinSelection,
@@ -115,11 +118,11 @@ private struct EditToolBarActionButtonsView: View {
                 )
                 .matchedTransitionSource(id: "pin", in: pinSpace)
                 .frame(maxWidth: .infinity)
+            }
 
-                if editorModel.canEditRoomOutline, let structure {
-                    EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
-                        .frame(maxWidth: .infinity)
-                }
+            if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline, let structure {
+                EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

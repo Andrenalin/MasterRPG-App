@@ -11,6 +11,9 @@ struct MapRoomSnapshot {
     let isShown: Bool
     /// The colour of the room's outline and tint in the editor: green for a room, by type for the rest.
     var color: Color = .green
+    /// What is stroked as the room's boundary; the path itself when `nil`. A fill strokes less than it fills: the lines that
+    /// join its loops are no boundary. See `MapFillOutline`.
+    var outline: Path?
 }
 
 /// A fog coverage plan deliberately preserves one path per hidden room.

@@ -72,3 +72,36 @@ enum MapGeneratorSurroundings {
         return sum / 2
     }
 }
+
+/// The outline of a fill as it is stroked in the editor. `MapGeneratorSurroundings` joins the loops of a fill with lines that
+/// run to a loop and back; they enclose no area, so the fog is right, but stroked they would show as lines from one corner of
+/// the map to every room inside the fill. The outline leaves out every edge whose reverse is also in the polygon.
+enum MapFillOutline {
+    private struct Edge: Hashable {
+        var from: CGPoint
+        var to: CGPoint
+    }
+
+    /// The polygon's edges, without the ones that are walked in both directions.
+    static func path(of polygon: [CGPoint]) -> Path {
+        var path = Path()
+        guard polygon.count >= 3 else { return path }
+        var edges: [Edge] = []
+        edges.reserveCapacity(polygon.count)
+        for index in polygon.indices {
+            edges.append(Edge(from: polygon[index], to: polygon[(index + 1) % polygon.count]))
+        }
+        let all = Set(edges)
+        var pen: CGPoint?
+        for edge in edges where edge.from != edge.to {
+            if all.contains(Edge(from: edge.to, to: edge.from)) {
+                pen = nil
+                continue
+            }
+            if pen != edge.from { path.move(to: edge.from) }
+            path.addLine(to: edge.to)
+            pen = edge.to
+        }
+        return path
+    }
+}

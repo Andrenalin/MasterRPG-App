@@ -89,7 +89,11 @@ struct MapPassiveRoomCanvas: View {
         // A fill is fog for the players only: the game master does not see it.
         for node in rooms.roomNodes where node.id != excludingEntryId && node.bounds.intersects(visible)
             && (!node.entry.isFill || displayMode == .player || showsFill) {
-            let snapshot = MapRoomSnapshot(path: node.path, bounds: node.bounds, isShown: node.entry.isShown, color: node.entry.roomType.editorColor(highlighting: highlightedType))
+            let snapshot = MapRoomSnapshot(
+                path: node.path, bounds: node.bounds, isShown: node.entry.isShown,
+                color: node.entry.roomType.editorColor(highlighting: highlightedType),
+                outline: node.entry.isFill ? MapFillOutline.path(of: node.entry.coordinates) : nil
+            )
             if snapshot.isShown {
                 shown.append(snapshot)
             } else {
@@ -144,15 +148,16 @@ struct MapPassiveRoomCanvas: View {
         for snapshot: MapRoomSnapshot,
         in context: inout GraphicsContext
     ) {
+        let outline = snapshot.outline ?? snapshot.path
         if colorSchemeContrast == .increased {
             context.stroke(
-                snapshot.path,
+                outline,
                 with: .color(.primary.opacity(0.9)),
                 style: StrokeStyle(lineWidth: MapRoomStroke.increasedContrastHalo, lineCap: .round, lineJoin: .round)
             )
         }
         context.stroke(
-            snapshot.path,
+            outline,
             with: .color(snapshot.color),
             style: StrokeStyle(
                 lineWidth: colorSchemeContrast == .increased ? MapRoomStroke.increasedContrastBorder : MapRoomStroke.border,

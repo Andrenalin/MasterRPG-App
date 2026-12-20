@@ -46,7 +46,9 @@ struct MapStructureLayer: View {
                 let isHighlighted = entry.roomType.isHighlighted(by: session.highlightedType)
                 let color = entry.roomType.editorColor(highlighting: session.highlightedType)
                 if entry.isFill { context.fill(path, with: .color(color.opacity(isHighlighted ? 0.18 : 0.08))) }
-                context.stroke(path, with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)), lineWidth: isHighlighted ? lineWidth * 1.5 : lineWidth)
+                // The lines that join the loops of a fill are no outline.
+                let outline = entry.isFill ? MapFillOutline.path(of: entry.coordinates) : path
+                context.stroke(outline, with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)), lineWidth: isHighlighted ? lineWidth * 1.5 : lineWidth)
             }
             for wall in pending {
                 let width = wall.id == selectedId ? lineWidth * 2 : lineWidth
@@ -55,7 +57,7 @@ struct MapStructureLayer: View {
                     context.fill(Self.path(of: wall.coordinates), with: .color(.blue.opacity(wall.id == selectedId ? 0.25 : 0.12)))
                 }
                 context.stroke(
-                    Self.path(of: wall.coordinates),
+                    wall.isFill ? MapFillOutline.path(of: wall.coordinates) : Self.path(of: wall.coordinates),
                     with: .color(.blue),
                     style: StrokeStyle(lineWidth: width, dash: [width * 4, width * 3])
                 )

@@ -36,7 +36,8 @@ extension MapRootModel {
             picture.storyLabels = picture.storyLabels.filter { $0.key == story }
             picture.showsDoors = false
             guard let data = MapGeneratorImageRenderer.pngData(of: layout, picture: picture) else { return nil }
-            var entries = layout.mapEntries()
+            // A cave's wall is one polygon along its outline, not a rectangle for every stretch of it.
+            var entries = layout.mapEntries(joinsWalls: result.settings.structure == .cave)
             for index in entries.indices {
                 guard let room = result.room(entries[index].id) else { continue }
                 entries[index].name = result.displayName(of: room)

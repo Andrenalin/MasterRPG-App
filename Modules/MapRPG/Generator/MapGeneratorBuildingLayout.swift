@@ -151,10 +151,16 @@ enum MapGeneratorBuildingLayout {
                 let y = isTop ? top : hallY + thickness
                 let depth = isTop ? rows[index].topDepth : rows[index].bottomDepth
                 let extra = width - row.reduce(0) { $0 + $1.width }
+                // The row is stretched to the width of the building; a staircase stays as wide as it is, a stretch of one or two
+                // squares, unless it is all the row has.
+                let stretching = row.filter { !$0.profile.traits.contains(.stairs) }
+                let stretched = stretching.isEmpty ? row.map(\.id) : stretching.map(\.id)
                 var x = spineWidth
-                for (position, room) in row.enumerated() {
-                    // The row is stretched to the width of the building.
-                    let stretch = extra / row.count + (position < extra % row.count ? 1 : 0)
+                for room in row {
+                    var stretch = 0
+                    if let position = stretched.firstIndex(of: room.id) {
+                        stretch = extra / stretched.count + (position < extra % stretched.count ? 1 : 0)
+                    }
                     let rect = MapGeneratorRect(x: x, y: y, width: room.width + stretch, height: depth)
                     pending.append(Pending(room: room, rect: rect, isTop: isTop, block: index))
                     x += rect.width

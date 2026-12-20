@@ -93,7 +93,8 @@ struct EditToolBarViewModifier: ViewModifier {
             // Normal Edit Mode
             content
             .overlay(alignment: .bottom) {
-                if !hideScales, !editorModel.isCanvasCovered {
+                // The scales belong to the 2D editor and to the 3D table, whose pins and hex grid they set; not to the building's 3D scene.
+                if !hideScales, !editorModel.isSceneShown {
                     GlassEffectContainerView {
                         VStack(spacing: 8) {
                             // On a phone undo and redo are in the action bar.
@@ -383,7 +384,7 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 
                     // On a phone the pin selection is in the action bar, after redo.
-                    if !usesActionBar, !editorModel.isCanvasCovered {
+                    if !usesActionBar, !editorModel.isSceneShown {
                         EditToolBarViewModifierShowPinSelectionButtonView(
                             showPinSelection: $showPinSelection,
                             showPhotoPinSelection: $showPhotoPinSelection,

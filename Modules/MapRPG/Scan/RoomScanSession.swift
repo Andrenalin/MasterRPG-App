@@ -72,18 +72,34 @@ final class RoomScanSession {
         guard phase == .reviewing, !rooms.isEmpty else { return }
         phase = .building
         let rooms = rooms
+        // A merge that RoomPlan never finishes must not leave the spinner up for ever: after the deadline the scan fails and
+        // the rooms stay, so that the person can try again. A late result is dropped.
+        let watchdog = Task {
+            try await Task.sleep(for: Self.buildDeadline)
+            guard phase == .building else { return }
+            Logger.roomScan.error("Merging the rooms took longer than the deadline")
+            phase = .failed(String(localized: "Merging the rooms took too long.", bundle: .module))
+        }
         Task {
             do {
+                Logger.roomScan.info("Merging \(rooms.count) rooms")
                 var outcome = try await Self.build(from: rooms)
+                watchdog.cancel()
+                guard phase == .building else { return }
+                Logger.roomScan.info("Merged the rooms, floor \(String(describing: self.floorTexture), privacy: .public)")
                 outcome.floorTexture = floorTexture
                 captureView.captureSession.stop()
                 onFinished?(outcome)
             } catch {
+                watchdog.cancel()
                 Logger.roomScan.error("Merging the rooms failed: \(error.localizedDescription, privacy: .public)")
                 phase = .failed(error.localizedDescription)
             }
         }
     }
+
+    /// How long merging the rooms and writing the model may take.
+    private static let buildDeadline: Duration = .seconds(180)
 
     /// Ends the scan without a result.
     func cancel() {

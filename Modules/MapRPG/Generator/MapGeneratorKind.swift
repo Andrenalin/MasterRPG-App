@@ -44,19 +44,19 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
             MapGeneratorKindProfile(
                 name: LocalizedStringResource("Staircase", bundle: .module),
                 blurb: LocalizedStringResource("A steep stair leads to the other floors.", bundle: .module),
-                width: 2...3, depth: 3...4, progress: 0.3, traits: [.circulation, .stairs, .noWindows], near: []
+                width: 1...2, depth: 3...4, progress: 0.3, traits: [.circulation, .stairs, .noWindows], near: []
             )
         case .stairsUp:
             MapGeneratorKindProfile(
                 name: LocalizedStringResource("Stairs Up", bundle: .module),
                 blurb: LocalizedStringResource("Worn steps climb to the level above.", bundle: .module),
-                width: 3...3, depth: 3...3, progress: 0.0, traits: [.circulation, .stairs, .noWindows], near: []
+                width: 1...2, depth: 3...4, progress: 0.0, traits: [.circulation, .stairs, .noWindows], near: []
             )
         case .stairsDown:
             MapGeneratorKindProfile(
                 name: LocalizedStringResource("Stairs Down", bundle: .module),
                 blurb: LocalizedStringResource("Worn steps lead down into the dark.", bundle: .module),
-                width: 3...3, depth: 3...3, progress: 0.9, traits: [.circulation, .stairs, .noWindows], near: []
+                width: 1...2, depth: 3...4, progress: 0.9, traits: [.circulation, .stairs, .noWindows], near: []
             )
         case .commonRoom:
             MapGeneratorKindProfile(
@@ -500,7 +500,7 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
             MapGeneratorKindProfile(
                 name: LocalizedStringResource("Entry Stairs", bundle: .module),
                 blurb: LocalizedStringResource("Worn steps climb up to the surface.", bundle: .module),
-                width: 2...2, depth: 3...3, progress: 0.0, traits: [.circulation, .stairs, .noWindows, .deadEnd], near: []
+                width: 1...2, depth: 3...3, progress: 0.0, traits: [.circulation, .stairs, .noWindows, .deadEnd], near: []
             )
         case .terrace:
             MapGeneratorKindProfile(

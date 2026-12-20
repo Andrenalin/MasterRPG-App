@@ -5032,6 +5032,16 @@
         }
       }
     },
+    "Merging the rooms took too long." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zusammenfügen der Räume hat zu lange gedauert."
+          }
+        }
+      }
+    },
     "Metal" : {
       "localizations" : {
         "de" : {
@@ -6262,6 +6272,16 @@
         }
       }
     },
+    "Restart the app to scan rooms. A 3D view was already opened in this session and blocks the camera." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte die App neu, um Räume zu scannen. In dieser Sitzung wurde bereits eine 3D-Ansicht geöffnet, die die Kamera blockiert."
+          }
+        }
+      }
+    },
     "Revive Pin" : {
       "localizations" : {
         "de" : {
@@ -6344,6 +6364,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อห้อง"
+          }
+        }
+      }
+    },
+    "Room Scan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raumscan"
           }
         }
       }

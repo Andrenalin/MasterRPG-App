@@ -3,6 +3,7 @@
 import CoreGraphics
 import CoreRPG
 import Foundation
+import os
 
 /// What the search is asked: the wall, door or window the user drew last, and what the map has already. The points are in
 /// canvas coordinates. ("Wall" in the names of this file's types and of the editor's pending-wall functions also means a
@@ -61,10 +62,40 @@ enum MapRoomSuggestionSearch {
         // The ground that no room covers: only for a map with rooms, and when the map has no fill yet.
         if !request.hasFill, !(areas.rooms.isEmpty && request.rooms.isEmpty) {
             let covered = request.rooms + areas.rooms + areas.closed
-            let surroundings = MapGeneratorSurroundings.coordinates(canvas: request.canvasSize, rooms: covered)
-            if !surroundings.isEmpty { result.fills.append(surroundings) }
+            let canvas = request.canvasSize
+            // The outlines of a picture are many and ragged, and the union of them is not cheap: a map where it takes too
+            // long gets its rooms without the ground around, not a search that never ends.
+            let surroundings = await withDeadline(surroundingsDeadline) {
+                MapGeneratorSurroundings.coordinates(canvas: canvas, rooms: covered)
+            }
+            if let surroundings, !surroundings.isEmpty { result.fills.append(surroundings) }
         }
         return result
+    }
+
+    /// How long the ground around the rooms may take.
+    static let surroundingsDeadline = Duration.seconds(8)
+
+    /// The result of `work`, or `nil` when it is not done after `deadline`. The work cannot be stopped: it runs on in the
+    /// background and its result is dropped.
+    private static func withDeadline<Value: Sendable>(
+        _ deadline: Duration,
+        _ work: @escaping @Sendable () -> Value
+    ) async -> Value? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
+            let pending = OSAllocatedUnfairLock<CheckedContinuation<Value?, Never>?>(uncheckedState: continuation)
+            @Sendable func finish(_ value: Value?) {
+                pending.withLock { continuation in
+                    continuation?.resume(returning: value)
+                    continuation = nil
+                }
+            }
+            Task.detached { finish(work()) }
+            Task.detached {
+                try? await Task.sleep(for: deadline)
+                finish(nil)
+            }
+        }
     }
 }
 

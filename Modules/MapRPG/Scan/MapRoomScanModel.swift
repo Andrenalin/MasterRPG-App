@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import Observation
 
@@ -20,6 +21,11 @@ final class MapRoomScanModel {
     }
 
     private(set) var phase: Phase = .idle
+
+    /// Set when the scanner was asked for after a `RealityView` (the 3D viewer, the 3D game table) was made in this process.
+    /// The scan gets no camera feed then, like the 3D object scanner, so it asks for a relaunch instead.
+    /// See `RealityViewPresence`.
+    var needsRelaunch = false
 
 #if os(iOS) && canImport(RoomPlan)
     private(set) var session: RoomScanSession?
@@ -44,6 +50,10 @@ final class MapRoomScanModel {
     func begin() {
 #if os(iOS) && canImport(RoomPlan)
         guard Self.isAvailable, phase == .idle else { return }
+        guard !RealityViewPresence.wasCreated else {
+            needsRelaunch = true
+            return
+        }
         let session = RoomScanSession()
         self.session = session
         phase = .scanning

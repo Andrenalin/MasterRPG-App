@@ -38,6 +38,16 @@ struct MapRoomScanPresentationModifier: ViewModifier {
                 model.dismissResult()
             }
             .alert(
+                Text("Room Scan", bundle: .module),
+                isPresented: Binding(get: { model.needsRelaunch }, set: { model.needsRelaunch = $0 })
+            ) {
+                Button(role: .cancel) {} label: {
+                    Text("OK", bundle: .module)
+                }
+            } message: {
+                Text("Restart the app to scan rooms. A 3D view was already opened in this session and blocks the camera.", bundle: .module)
+            }
+            .alert(
                 Text("The map could not be created", bundle: .module),
                 isPresented: isFailed
             ) {
