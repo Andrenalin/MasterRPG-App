@@ -58,7 +58,8 @@ struct TableStructureMesh: Equatable {
         height: Float,
         base: Float = 0,
         board: BoardCoordinates,
-        faceTextureAspect: Float?
+        faceTextureAspect: Float?,
+        faceTextureHeight: Float? = nil
     ) -> TableStructureMesh? {
         guard height.isFinite, base.isFinite, base >= 0, height > base, board.width > 0, board.depth > 0 else { return nil }
         let points = ring.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
@@ -105,7 +106,7 @@ struct TableStructureMesh: Equatable {
             let outward = isClockwise ? SIMD2<Float>(-direction.y, direction.x) : SIMD2<Float>(direction.y, -direction.x)
             let normal = SIMD3<Float>(outward.x, 0, outward.y)
             if let aspect = faceTextureAspect, aspect.isFinite, aspect > 0 {
-                mesh.faces.addFace(from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: board.topV)
+                mesh.faces.addFace(from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: board.topV, pictureHeight: faceTextureHeight)
             } else {
                 mesh.board.addFace(from: start, to: end, base: base, height: height, normal: normal, board: board)
             }
@@ -182,16 +183,23 @@ private extension TableStructureMesh.Part {
         height: Float,
         normal: SIMD3<Float>,
         aspect: Float,
-        topV: Float
+        topV: Float,
+        pictureHeight: Float? = nil
     ) {
         let length = simd_distance(start, end)
-        let tileLength = (height - base) * aspect
+        // A picture covers the face from base to top, unless the face is a piece of a bigger one, such as the wall around a
+        // window: then a picture is as high as that wall, standing on the plane, and the piece shows its part of it.
+        let coveredHeight = pictureHeight.map { max($0, height) } ?? (height - base)
+        let origin = pictureHeight == nil ? base : 0
+        let tileLength = coveredHeight * aspect
         let count = Int((length / tileLength).rounded(.up))
         let isTiled = count > 0 && count <= TableStructureMesh.maximumTilesPerFace
         let tiles = isTiled ? count : 1
         let step = isTiled ? tileLength : length
-        let topV = topV
-        let bottomV = 1 - topV
+        // The vertical texture coordinates of the face's lower and upper edge: the picture runs from `bottomV` at its foot to `topV`.
+        let pictureBottomV = 1 - topV
+        let bottomV = pictureBottomV + (topV - pictureBottomV) * (base - origin) / coveredHeight
+        let upperV = pictureBottomV + (topV - pictureBottomV) * (height - origin) / coveredHeight
         for tile in 0..<tiles {
             let from = Float(tile) * step
             let to = min(from + step, length)
@@ -208,7 +216,7 @@ private extension TableStructureMesh.Part {
                 ],
                 coordinates: [
                     SIMD2<Float>(0, bottomV), SIMD2<Float>(u1, bottomV),
-                    SIMD2<Float>(u1, topV), SIMD2<Float>(0, topV)
+                    SIMD2<Float>(u1, upperV), SIMD2<Float>(0, upperV)
                 ],
                 normal: normal
             )

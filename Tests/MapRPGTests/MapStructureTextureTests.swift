@@ -128,6 +128,13 @@ struct MapStructureTextureTests {
                 return path.contains(source)
             }
             #expect(inWall, "\(source) is not in a wall")
+            // The piece takes the texture of the wall that spot is in.
+            let wallId = try #require(piece.wallId)
+            let wall = try #require([left, right].first { $0.id == wallId })
+            let path = CGMutablePath()
+            path.addLines(between: wall.coordinates)
+            path.closeSubpath()
+            #expect(path.contains(source), "the spot is in the wall the piece names")
         }
     }
 

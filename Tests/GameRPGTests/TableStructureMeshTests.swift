@@ -35,6 +35,19 @@ struct TableStructureMeshTests {
         #expect(Set(one.board.coordinates) == [SIMD2<Float>(0.75, 0.75)])
     }
 
+    @Test("A piece of a higher wall shows its part of the wall's picture: the wall above a window continues the picture of the wall beside it")
+    func pieceOfAHigherWall() throws {
+        let whole = try #require(TableStructureMesh.make(ring: wall, height: 0.5, board: board, faceTextureAspect: 1))
+        let above = try #require(TableStructureMesh.make(ring: wall, height: 0.5, base: 0.4, board: board, faceTextureAspect: 1, faceTextureHeight: 0.5))
+        let alone = try #require(TableStructureMesh.make(ring: wall, height: 0.5, base: 0.4, board: board, faceTextureAspect: 1))
+
+        // With topV 0 the picture's foot is at v = 1 and its top at 0.
+        #expect(Set(whole.faces.coordinates.map(\.y)) == [1, 0])
+        #expect(abs((above.faces.coordinates.map(\.y).max() ?? 0) - 0.2) < 0.0001, "the piece starts four fifths up the picture")
+        #expect(above.faces.coordinates.map(\.y).min() == 0, "and ends at its top")
+        #expect(Set(alone.faces.coordinates.map(\.y)) == [1, 0], "a piece with no wall to belong to shows a whole picture")
+    }
+
     @Test("A wall has a top at its height and a face on each side, all on the board's texture without a picked one")
     func plainWall() throws {
         let mesh = try #require(TableStructureMesh.make(ring: wall, height: 0.3, board: board, faceTextureAspect: nil))

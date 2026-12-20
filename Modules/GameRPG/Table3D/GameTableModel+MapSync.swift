@@ -297,8 +297,15 @@ extension GameTableModel {
         let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
         // The players do not see what stands in a room that is still hidden.
         let hiddenRooms = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
+        // The cutaway lowers walls to see into a building; the walls of ground the players cannot see stay as high as they are.
+        let hiddenGround = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
+        let shownRooms = mapModel.entries.filter { $0.isRoom && $0.isShown }
+        let groundTolerance = MapStructureShape.defaultThickness(forCanvas: canvas) * 1.5
         return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
+            let canBeLowered = hiddenGround.isEmpty || !TableHiddenStructures.isInHiddenGround(
+                entry.coordinates, hidden: hiddenGround, shown: shownRooms, tolerance: groundTolerance
+            )
             if entry.isFurniture {
                 if let middle = MapFurnitureShape.center(of: entry), hiddenRooms.contains(where: { $0.contains(middle) }) {
                     return []
@@ -317,12 +324,25 @@ extension GameTableModel {
                 textureId: entry.textureId,
                 texture: texture,
                 doorId: entry.roomType == .door ? entry.id : nil,
-                isCutaway: true,
+                isCutaway: canBeLowered,
                 isGlass: entry.roomType == .window
             )
             // The wall around a door or window: above its opening, and below a window's sill.
+            // It takes the texture of the wall next to the opening, as high as that wall is; without one, its colour.
             let closing = (infills[entry.id] ?? []).map { piece in
-                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil, isCutaway: true, colorSource: piece.colorSource)
+                let wall = piece.wallId.flatMap { id in mapModel.entries.first { $0.id == id } }
+                let wallTexture = wall?.textureId.flatMap { structureTextures.images[$0] }
+                return BoardStructure(
+                    id: entry.id,
+                    coordinates: entry.coordinates,
+                    height: piece.top,
+                    base: piece.base,
+                    textureId: wallTexture == nil ? nil : wall?.textureId,
+                    texture: wallTexture,
+                    isCutaway: canBeLowered,
+                    colorSource: piece.colorSource,
+                    faceTextureHeight: wallTexture == nil ? nil : wall.map { MapStructureShape.height(of: $0, forCanvas: canvas) }
+                )
             }
             return [own] + closing
         }

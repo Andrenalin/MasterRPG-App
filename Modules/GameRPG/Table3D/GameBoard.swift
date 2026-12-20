@@ -289,7 +289,8 @@ final class Board {
             height: height,
             base: base,
             board: boardCoordinates,
-            faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init)
+            faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init),
+            faceTextureHeight: structure.faceTextureHeight.map { Float($0) * plane.metersPerPoint }
         ) else { return nil }
 
         var descriptors: [MeshDescriptor] = []
@@ -463,6 +464,9 @@ struct BoardStructure {
     var isCutaway = false
     /// The one spot of the map whose colour the whole piece takes, when not its own place: the wall next to a door or window.
     var colorSource: CGPoint? = nil
+    /// How high one picture of its texture is, when the piece is a part of a higher wall: the wall around a window shows its part
+    /// of the picture of the wall next to it. `nil` for a picture as high as the piece.
+    var faceTextureHeight: Double? = nil
     /// Whether it is the pane of a window: blue glass unless a texture is picked.
     var isGlass = false
 }

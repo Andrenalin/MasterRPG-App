@@ -54,11 +54,14 @@ public enum MapStructureShape {
         /// A spot of the nearest wall, where the piece takes its colour from the map's picture: the picture shows the door or
         /// window itself at the opening, and the wall around it must look like a wall. `nil` when no wall is near.
         public var colorSource: CGPoint? = nil
+        /// The wall that spot is in: the piece takes its texture too, when it has one.
+        public var wallId: UUID? = nil
 
-        public init(base: Double, top: Double, colorSource: CGPoint? = nil) {
+        public init(base: Double, top: Double, colorSource: CGPoint? = nil, wallId: UUID? = nil) {
             self.base = base
             self.top = top
             self.colorSource = colorSource
+            self.wallId = wallId
         }
     }
 
@@ -67,9 +70,9 @@ public enum MapStructureShape {
     /// height of a wall. Pieces thinner than a hand are left out.
     public static func infills(of entries: [MapEntryModel], forCanvas size: CGSize) -> [UUID: [Infill]] {
         let thickness = Double(defaultThickness(forCanvas: size))
-        let walls = entries.filter { $0.roomType == .wall && $0.coordinates.count >= 3 }.compactMap { entry -> (bounds: CGRect, height: Double, coordinates: [CGPoint])? in
+        let walls = entries.filter { $0.roomType == .wall && $0.coordinates.count >= 3 }.compactMap { entry -> (id: UUID, bounds: CGRect, height: Double, coordinates: [CGPoint])? in
             guard let bounds = entry.coordinates.bounds else { return nil }
-            return (bounds, height(of: entry, forCanvas: size), entry.coordinates)
+            return (entry.id, bounds, height(of: entry, forCanvas: size), entry.coordinates)
         }
         let openings = entries.filter { ($0.roomType == .door || $0.roomType == .window) && $0.coordinates.count >= 3 }.map { entry -> CGPath in
             let path = CGMutablePath()
@@ -85,11 +88,12 @@ public enum MapStructureShape {
             let nearWalls = walls.filter { $0.bounds.intersects(near) }
             let wallTop = nearWalls.map(\.height).max() ?? Double(defaultHeight(for: .wall, forCanvas: size))
             let source = wallColorSource(near: CGPoint(x: bounds.midX, y: bounds.midY), walls: nearWalls.map(\.coordinates), openings: openings, thickness: thickness)
+            let sourceWallId = source.map { nearWalls[$0.wall].id }
             let top = height(of: entry, forCanvas: size)
             let base = base(of: entry, forCanvas: size)
             var pieces: [Infill] = []
-            if base > smallest { pieces.append(Infill(base: 0, top: base, colorSource: source)) }
-            if wallTop - top > smallest { pieces.append(Infill(base: top, top: wallTop, colorSource: source)) }
+            if base > smallest { pieces.append(Infill(base: 0, top: base, colorSource: source?.point, wallId: sourceWallId)) }
+            if wallTop - top > smallest { pieces.append(Infill(base: top, top: wallTop, colorSource: source?.point, wallId: sourceWallId)) }
             if !pieces.isEmpty { result[entry.id] = pieces }
         }
         return result
@@ -97,9 +101,9 @@ public enum MapStructureShape {
 
     /// A spot inside the wall nearest to `center` that no door or window covers: the picture shows a wall there. Looks at the
     /// walls' edges from the nearest on and steps a little to either side of it, into the wall.
-    static func wallColorSource(near center: CGPoint, walls: [[CGPoint]], openings: [CGPath], thickness: Double) -> CGPoint? {
-        var edges: [(start: CGPoint, end: CGPoint, polygon: CGPath, spot: CGPoint, distance: CGFloat)] = []
-        for coordinates in walls {
+    static func wallColorSource(near center: CGPoint, walls: [[CGPoint]], openings: [CGPath], thickness: Double) -> (point: CGPoint, wall: Int)? {
+        var edges: [(start: CGPoint, end: CGPoint, polygon: CGPath, spot: CGPoint, distance: CGFloat, wall: Int)] = []
+        for (wall, coordinates) in walls.enumerated() {
             let polygon = CGMutablePath()
             polygon.addLines(between: coordinates)
             polygon.closeSubpath()
@@ -112,7 +116,7 @@ public enum MapStructureShape {
                 guard squared > 0 else { continue }
                 let t = max(0, min(1, ((center.x - start.x) * dx + (center.y - start.y) * dy) / squared))
                 let spot = CGPoint(x: start.x + dx * t, y: start.y + dy * t)
-                edges.append((start, end, polygon, spot, hypot(center.x - spot.x, center.y - spot.y)))
+                edges.append((start, end, polygon, spot, hypot(center.x - spot.x, center.y - spot.y), wall))
             }
         }
         for edge in edges.sorted(by: { $0.distance < $1.distance }).prefix(16) {
@@ -123,7 +127,7 @@ public enum MapStructureShape {
             for side in [CGFloat(1), -1] {
                 let probe = CGPoint(x: edge.spot.x - dy / length * step * side, y: edge.spot.y + dx / length * step * side)
                 if edge.polygon.contains(probe) && !openings.contains(where: { $0.contains(probe) }) {
-                    return probe
+                    return (probe, edge.wall)
                 }
             }
         }
@@ -175,7 +179,7 @@ public enum MapStructureHitTest {
     }
 
     /// 0 inside the polygon, otherwise the distance to its nearest edge.
-    static func distance(from point: CGPoint, to polygon: [CGPoint]) -> CGFloat {
+    public static func distance(from point: CGPoint, to polygon: [CGPoint]) -> CGFloat {
         guard polygon.count >= 3 else { return .infinity }
         let path = CGMutablePath()
         path.addLines(between: polygon)
