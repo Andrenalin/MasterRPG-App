@@ -69,27 +69,33 @@ struct MapEditorCanvas: View {
             }
             .overlay(alignment: .topLeading) {
                 // The textured walls, doors and windows: above the picture, below the rooms and the fog.
-                MapStructureLayer(session: session, transform: displayedTransform, viewportSize: renderSize)
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapStructureLayer(session: session, transform: transform, viewportSize: renderSize)
+                }
             }
             .overlay(alignment: .topLeading) {
                 // The doors, closed or open, in the state the game master gave them.
                 if !session.configuration.isTileEditor {
-                    MapDoorLayer(session: session, transform: displayedTransform, viewportSize: renderSize)
+                    MapAnimatedTransform(transform: displayedTransform) { transform in
+                        MapDoorLayer(session: session, transform: transform, viewportSize: renderSize)
+                    }
                 }
             }
             .overlay(alignment: .topLeading) {
                 // The GM boundary/dim overlay (.master/.reader). Rendered in
                 // viewport space, not inside the scaled layer above — see
                 // MapPassiveRoomCanvas.
-                MapRoomOverlayCanvas(
-                    session: session,
-                    map: map,
-                    image: image,
-                    degrees: degrees,
-                    phase: .base,
-                    transform: displayedTransform,
-                    viewportSize: renderSize
-                )
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapRoomOverlayCanvas(
+                        session: session,
+                        map: map,
+                        image: image,
+                        degrees: degrees,
+                        phase: .base,
+                        transform: transform,
+                        viewportSize: renderSize
+                    )
+                }
             }
             .overlay(alignment: .topLeading) {
                 MapLogicalCanvasHitAndOrdinaryPins(
@@ -105,15 +111,17 @@ struct MapEditorCanvas: View {
                 // them when their room is unrevealed) but below the pointer
                 // and photo-shared pins layered in next, matching the original
                 // single-ZStack ordering.
-                MapRoomOverlayCanvas(
-                    session: session,
-                    map: map,
-                    image: image,
-                    degrees: degrees,
-                    phase: .fog,
-                    transform: displayedTransform,
-                    viewportSize: renderSize
-                )
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapRoomOverlayCanvas(
+                        session: session,
+                        map: map,
+                        image: image,
+                        degrees: degrees,
+                        phase: .fog,
+                        transform: transform,
+                        viewportSize: renderSize
+                    )
+                }
             }
             .overlay(alignment: .topLeading) {
                 MapLogicalCanvasPointerAndPhotoSharedPins(
@@ -123,17 +131,21 @@ struct MapEditorCanvas: View {
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
-                MapActiveRoomOverlayCanvas(
-                    session: session,
-                    map: map,
-                    image: image,
-                    degrees: degrees,
-                    transform: displayedTransform,
-                    viewportSize: renderSize
-                )
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapActiveRoomOverlayCanvas(
+                        session: session,
+                        map: map,
+                        image: image,
+                        degrees: degrees,
+                        transform: transform,
+                        viewportSize: renderSize
+                    )
+                }
             }
             .overlay(alignment: .topLeading) {
-                MapPencilStrokeOverlay(session: session, transform: displayedTransform)
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapPencilStrokeOverlay(session: session, transform: transform)
+                }
             }
             .overlay(alignment: .topLeading) {
                 MapLogicalCanvasNeedleLayer(
@@ -143,13 +155,15 @@ struct MapEditorCanvas: View {
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
-                MapViewportOverlayLayer(
-                    session: session,
-                    image: image,
-                    degrees: degrees,
-                    transform: displayedTransform,
-                    safeAreaInsets: safeAreaInsets
-                )
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapViewportOverlayLayer(
+                        session: session,
+                        image: image,
+                        degrees: degrees,
+                        transform: transform,
+                        safeAreaInsets: safeAreaInsets
+                    )
+                }
                 // Menus and the loupe live in viewport space and must remain above
                 // every transformed map hit target, including selected needles.
                 .zIndex(100)
@@ -181,6 +195,35 @@ struct MapLogicalTransformModifier: ViewModifier {
         content
             .scaleEffect(transform.scale, anchor: .topLeading)
             .offset(x: transform.offset.x, y: transform.offset.y)
+    }
+}
+
+/// Hands its content the viewport transform interpolated frame by frame while a transaction
+/// animates it. The layers that scale with `scaleEffect` and `offset` animate on their own, but a
+/// `Canvas` or a layer that places things in viewport space takes the transform as a plain value,
+/// so it would jump to the end state at once while the picture is still moving: the double tap
+/// zoom then showed the rooms and the fog at their final place under the animating map.
+struct MapAnimatedTransform<Content: View>: View, Animatable {
+    var transform: ViewportTransform
+    private let content: (ViewportTransform) -> Content
+
+    init(transform: ViewportTransform, @ViewBuilder content: @escaping (ViewportTransform) -> Content) {
+        self.transform = transform
+        self.content = content
+    }
+
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(transform.scale, AnimatablePair(transform.offset.x, transform.offset.y)) }
+        set {
+            transform = ViewportTransform(
+                scale: newValue.first,
+                offset: CGPoint(x: newValue.second.first, y: newValue.second.second)
+            )
+        }
+    }
+
+    var body: some View {
+        content(transform)
     }
 }
 

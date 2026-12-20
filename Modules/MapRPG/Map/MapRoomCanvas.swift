@@ -261,13 +261,24 @@ struct MapRoomHitLayer: View {
 
     var body: some View {
         if isEnabled {
-            ForEach(visibleNodes) { node in
-                MapRoomHitTarget(
-                    node: node,
-                    session: session,
-                    interactionTransform: interactionTransform
-                )
+            // One pan and pinch gesture for all the rooms. A gesture per room only sees the touches
+            // on its own room, so a pinch whose fingers rest on two rooms never started; and a
+            // room's start location is in map content, not in the viewport the default surface
+            // assumes, which put the zoom anchor in the wrong place.
+            ZStack(alignment: .topLeading) {
+                ForEach(visibleNodes) { node in
+                    MapRoomHitTarget(node: node, session: session)
+                }
             }
+            .frame(width: session.mapCanvasSize.width, height: session.mapCanvasSize.height, alignment: .topLeading)
+            .modifier(
+                MapViewportGestureModifier(
+                    session: session,
+                    interactionTransform: interactionTransform,
+                    isEnabled: true,
+                    surface: .content(session.mapCanvasSize)
+                )
+            )
         }
     }
 
@@ -302,7 +313,6 @@ private struct MapRoomHitTarget: View {
 
     let node: MapRoomNode
     let session: MapEditorSession
-    let interactionTransform: GestureState<ViewportTransform?>
 #if os(visionOS)
     @Namespace private var hoverNamespace
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -334,13 +344,6 @@ private struct MapRoomHitTarget: View {
 #endif
             .highPriorityGesture(
                 doubleTapGesture.exclusively(before: longPressGesture)
-            )
-            .modifier(
-                MapViewportGestureModifier(
-                    session: session,
-                    interactionTransform: interactionTransform,
-                    isEnabled: true
-                )
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Self.accessibilityLabel(for: node.entry))

@@ -96,7 +96,8 @@ struct EditToolBarViewModifier: ViewModifier {
                 if !hideScales, !editorModel.isCanvasCovered {
                     GlassEffectContainerView {
                         VStack(spacing: 8) {
-                            if appSizeModel.mode == .compact {
+                            // On a phone undo and redo are in the action bar.
+                            if appSizeModel.mode == .compact, !usesActionBar {
                                 HStack(spacing: 24) {
                                     Spacer()
                                     EditToolBarViewModifierUndoButtonView(mapEditController: mapEditController, editorModel: editorModel)
@@ -338,7 +339,7 @@ struct EditToolBarViewModifier: ViewModifier {
                         )
                     }
 
-                    if editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let structure = editedStructure {
+                    if !usesActionBar, editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let structure = editedStructure {
                         EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
                     }
 
@@ -348,22 +349,25 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 #endif
 
-                    EditToolBarViewModifierToggleTablePreviewButtonView(
-                        mapEditController: mapEditController,
-                        editorModel: editorModel
-                    )
+                    // The viewer actions are in the action bar on a phone.
+                    if !usesActionBar {
+                        EditToolBarViewModifierToggleTablePreviewButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
 
 #if !os(tvOS)
-                    EditToolBarViewModifierToggleSceneButtonView(
-                        mapEditController: mapEditController,
-                        editorModel: editorModel
-                    )
+                        EditToolBarViewModifierToggleSceneButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
 #endif
 
-                    EditToolBarViewModifierToggleDisplayModeButtonView(
-                        editorModel: editorModel,
-                        displayModeAccessibilityValue: displayModeAccessibilityValue
-                    )
+                        EditToolBarViewModifierToggleDisplayModeButtonView(
+                            editorModel: editorModel,
+                            displayModeAccessibilityValue: displayModeAccessibilityValue
+                        )
+                    }
 
                     if !editorModel.isCanvasCovered {
                         EditToolBarViewModifierShowPinSelectionButtonView(
@@ -388,6 +392,19 @@ struct EditToolBarViewModifier: ViewModifier {
                     )
                 }
             }
+#if os(iOS)
+            // The action bar sits above the bottom bar; the scale panel and the dialogs above sit on it.
+            .safeAreaInset(edge: .bottom) {
+                if usesActionBar {
+                    EditToolBarActionBarView(
+                        mapEditController: mapEditController,
+                        editorModel: editorModel,
+                        structure: editedStructure,
+                        displayModeAccessibilityValue: displayModeAccessibilityValue
+                    )
+                }
+            }
+#endif
 #if os(macOS)
             .toolbarBackground(.windowBackground, for: .windowToolbar)
             .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
@@ -397,11 +414,22 @@ struct EditToolBarViewModifier: ViewModifier {
 }
 
 private extension EditToolBarViewModifier {
+    /// Whether the viewer and room type actions are in a bar of their own above the bottom bar: on a phone, where the
+    /// toolbars have no room for them.
+    var usesActionBar: Bool {
+#if os(iOS)
+        appSizeModel.mode == .compact
+#else
+        false
+#endif
+    }
+
     var bottomPadding: CGFloat {
 #if os(macOS)
         32
 #else
-        92
+        // The action bar is a safe area inset, so what sits above it needs no room for the toolbar.
+        usesActionBar ? 8 : 92
 #endif
     }
 

@@ -122,7 +122,14 @@ private struct MapDoorHitTarget: View {
             .fill(.white.opacity(0.001))
             .contentShape(path)
             .onTapGesture { session.route(.toggleDoor(door.id)) }
-            .modifier(MapViewportGestureModifier(session: session, interactionTransform: interactionTransform, isEnabled: true))
+            .modifier(
+                MapViewportGestureModifier(
+                    session: session,
+                    interactionTransform: interactionTransform,
+                    isEnabled: true,
+                    surface: .content(session.mapCanvasSize)
+                )
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Door", bundle: .module))
             .accessibilityValue(door.isOpenDoor ? Text("Open", bundle: .module) : Text("Closed", bundle: .module))
