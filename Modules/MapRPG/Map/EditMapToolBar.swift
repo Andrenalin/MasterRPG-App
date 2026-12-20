@@ -335,6 +335,11 @@ struct EditToolBarViewModifier: ViewModifier {
                         EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     }
 
+                    // On a phone the display mode is a menu like the Draw menu, in front of it.
+                    if usesActionBar {
+                        EditToolBarViewModifierDisplayModeMenuView(editorModel: editorModel)
+                    }
+
                     if editorModel.canEditRoomOutline, !editorModel.configuration.isTileEditor, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierDrawingTypeMenuView(
                             mapEditController: mapEditController,
@@ -354,9 +359,6 @@ struct EditToolBarViewModifier: ViewModifier {
 #endif
 
                     if usesActionBar {
-                        // On a phone the display mode is a menu like the Draw menu, and the 3D view is next to it.
-                        EditToolBarViewModifierDisplayModeMenuView(editorModel: editorModel)
-
                         EditToolBarViewModifierToggleTablePreviewButtonView(
                             mapEditController: mapEditController,
                             editorModel: editorModel
@@ -380,7 +382,8 @@ struct EditToolBarViewModifier: ViewModifier {
                         )
                     }
 
-                    if !editorModel.isCanvasCovered {
+                    // On a phone the pin selection is in the action bar, after redo.
+                    if !usesActionBar, !editorModel.isCanvasCovered {
                         EditToolBarViewModifierShowPinSelectionButtonView(
                             showPinSelection: $showPinSelection,
                             showPhotoPinSelection: $showPhotoPinSelection,
@@ -411,7 +414,11 @@ struct EditToolBarViewModifier: ViewModifier {
                         mapEditController: mapEditController,
                         editorModel: editorModel,
                         structure: editedStructure,
-                        hideScales: $hideScales
+                        hideScales: $hideScales,
+                        showPinSelection: $showPinSelection,
+                        showPhotoPinSelection: $showPhotoPinSelection,
+                        photoSelection: selectedPhotoPin,
+                        pinSpace: pinSpace
                     )
                 }
             }

@@ -391,22 +391,39 @@ struct EditToolBarViewModifierToggleSceneButtonView: View {
 /// fingers keep panning and zooming.
 struct EditToolBarViewModifierPencilDrawButtonView: View {
     let editorModel: MapEditorSession
+    /// Marks the armed pencil by the filled symbol instead of the filled box of a toggle button, for a bar of plain icon buttons.
+    var highlightsWithTint: Bool = false
 
     var body: some View {
-        Toggle(isOn: Binding(
-            get: { editorModel.isPencilDrawing },
-            set: { editorModel.setPencilDrawing($0) }
-        )) {
-            Label {
-                Text("Draw Room with Pencil", bundle: .module)
-            } icon: {
-                Image(systemName: "pencil.tip.crop.circle")
-                    .symbolVariant(editorModel.isPencilDrawing ? .fill : .none)
+        if highlightsWithTint {
+            Button {
+                editorModel.setPencilDrawing(!editorModel.isPencilDrawing)
+            } label: {
+                Label {
+                    Text("Draw Room with Pencil", bundle: .module)
+                } icon: {
+                    Image(systemName: "pencil.tip.crop.circle")
+                        .symbolVariant(editorModel.isPencilDrawing ? .fill : .none)
+                }
             }
+            .accessibilityAddTraits(editorModel.isPencilDrawing ? .isSelected : [])
+            .disabled(!editorModel.canDrawWithPencil)
+        } else {
+            Toggle(isOn: Binding(
+                get: { editorModel.isPencilDrawing },
+                set: { editorModel.setPencilDrawing($0) }
+            )) {
+                Label {
+                    Text("Draw Room with Pencil", bundle: .module)
+                } icon: {
+                    Image(systemName: "pencil.tip.crop.circle")
+                        .symbolVariant(editorModel.isPencilDrawing ? .fill : .none)
+                }
+            }
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .disabled(!editorModel.canDrawWithPencil)
         }
-        .toggleStyle(.button)
-        .labelStyle(.iconOnly)
-        .disabled(!editorModel.canDrawWithPencil)
     }
 }
 #endif
