@@ -352,8 +352,8 @@ struct EditToolBarViewModifier: ViewModifier {
                         )
                     }
 
-                    if !usesActionBar, editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let structure = editedStructure {
-                        EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
+                    if !usesActionBar, editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let entry = editedEntry {
+                        EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
                     }
 
 #if os(iOS)
@@ -406,7 +406,7 @@ struct EditToolBarViewModifier: ViewModifier {
                     EditToolBarActionBarView(
                         mapEditController: mapEditController,
                         editorModel: editorModel,
-                        structure: editedStructure,
+                        entry: editedEntry,
                         hideScales: $hideScales,
                         showPinSelection: $showPinSelection,
                         showPhotoPinSelection: $showPhotoPinSelection,
@@ -464,13 +464,16 @@ private extension EditToolBarViewModifier {
         )
     }
 
-    /// The wall, door or window being edited, `nil` for a room or none. Its texture and height are read from the working
-    /// copy: the editor's own copy of the entry changes only its outline.
-    var editedStructure: MapEntryModel? {
+    /// The room, wall, door, window or cover tile being edited, `nil` for a fill, a hex cell or none. Its texture and height
+    /// are read from the working copy: the editor's own copy of the entry changes only its outline.
+    var editedEntry: MapEntryModel? {
         guard let mapModel = editorModel.workingCopy,
-              let entryId = editController.editorModel.sheetEditorModel.entryId,
-              let entry = mapModel.entries.first(where: { $0.id == entryId }),
-              entry.isStructure else { return nil }
+              let entryId = editController.editorModel.sheetEditorModel.entryId else { return nil }
+        if entryId == mapModel.displayConfig.id {
+            return .cover(of: mapModel.displayConfig)
+        }
+        guard let entry = mapModel.entries.first(where: { $0.id == entryId }),
+              entry.isStructure || entry.isRoom else { return nil }
         return entry
     }
 

@@ -129,7 +129,7 @@ struct MapEntryModelTests {
         #expect(!MapEntryModel.fixture(roomType: .wall).isRoom)
         #expect(!MapEntryModel.fixture(roomType: .door).isRoom)
         #expect(!MapEntryModel.fixture(isHexGrid: true).isRoom)
-        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5, 6], "the raw values are stored, never renumber them")
+        #expect(MapRoomType.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5, 6, 7], "the raw values are stored, never renumber them")
     }
 
     @Test("A fill is no room and no structure; only the players see it, and nothing reveals it")

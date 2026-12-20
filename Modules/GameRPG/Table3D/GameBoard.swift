@@ -122,13 +122,15 @@ final class Board {
         mapModel: MapModel,
         isGameMaster: Bool,
         structures: [BoardStructure] = [],
+        floorTextures: [UUID: CGImage] = [:],
         shouldApply: @MainActor () -> Bool = { true }
     ) async -> Bool {
         guard var input = BoardTextureInput(
             image: image,
             degrees: degrees,
             mapModel: mapModel,
-            isGameMaster: isGameMaster
+            isGameMaster: isGameMaster,
+            floorTextures: floorTextures
         ) else {
             Logger.gameTable.error("Failed to snapshot the current photo for the board texture")
             clearMap()
@@ -466,6 +468,12 @@ struct BoardTextureInput: Sendable {
         let isFill: Bool
     }
 
+    /// A room with a floor texture: the picture is repeated inside its outline, under the fog.
+    struct Floor {
+        let coordinates: [CGPoint]
+        let image: CGImage
+    }
+
     struct PlayerFog {
         let fill: CGColor
         let border: CGColor?
@@ -486,6 +494,10 @@ struct BoardTextureInput: Sendable {
     /// the canvas onto it, the same way the 2D map stretches the photo over the canvas.
     let displaySize: CGSize
     let rooms: [Room]
+    /// The rooms that have a floor texture, whose picture is loaded.
+    let floors: [Floor]
+    /// The side of one repeat of a floor texture, in `coordinateSize` units.
+    let floorTileSide: CGFloat
     let isGameMaster: Bool
     /// PROTOTYPE (animated maps): the texture holds only the fog and room overlays on a
     /// transparent background, because a video plays under it.
@@ -497,7 +509,7 @@ struct BoardTextureInput: Sendable {
     let focusStroke: CGColor
 
     @MainActor
-    init?(image: AKImage, degrees: Double, mapModel: MapModel, isGameMaster: Bool) {
+    init?(image: AKImage, degrees: Double, mapModel: MapModel, isGameMaster: Bool, floorTextures: [UUID: CGImage] = [:]) {
         // `image.size` — not the CGImage's pixel size — matches the unit `MapModel.resetImage`
         // measured the stored width/height in; mixing the two rendered the photo at a fraction of
         // its size on Retina `NSImage`s.
@@ -526,6 +538,12 @@ struct BoardTextureInput: Sendable {
         self.rooms = mapModel.entries
             .filter { !$0.isStructure && (isGameMaster || !$0.isShown) }
             .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused, isFill: $0.isFill) }
+        self.floors = mapModel.entries.compactMap { entry in
+            guard entry.isRoom, entry.coordinates.count >= 3,
+                  let image = entry.textureId.flatMap({ floorTextures[$0] }) else { return nil }
+            return Floor(coordinates: entry.coordinates, image: image)
+        }
+        self.floorTileSide = MapRoomFloor.tileSide(forCanvas: coordinateSize)
         self.playerFog = PlayerFog(
             fill: Self.cgColor(displayConfig.color),
             border: displayConfig.hasBorder ? Self.cgColor(displayConfig.borderColor) : nil,
@@ -610,6 +628,8 @@ enum BoardTextureRenderer {
                 drawPhoto(input, in: tileContext, pixelSize: pixelSize, fitScale: fitScale)
             }
 
+        drawFloors(input, in: context)
+
         // Room polygons use `entry.coordinates`' top-left-origin, +y-down convention. The 3D board
         // never crops into a focused room; a red border marks the focus instead.
         context.saveGState()
@@ -680,6 +700,35 @@ enum BoardTextureRenderer {
         context.restoreGState()
 
         return context.makeImage()
+    }
+
+    /// The floor textures of the rooms, repeated inside their outlines, over the photo and under the fog. `context` maps canvas
+    /// units onto pixels with Core Graphics' bottom-left origin, so the outlines are turned over here: the repeat starts at the
+    /// map's top left corner, where the 2D map's repeat starts, and the pictures stand upright.
+    private static func drawFloors(_ input: BoardTextureInput, in context: CGContext) {
+        let canvas = input.coordinateSize
+        let side = input.floorTileSide
+        guard side > 0 else { return }
+        context.interpolationQuality = .high
+        for floor in input.floors {
+            guard let first = floor.coordinates.first else { continue }
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: first.x, y: canvas.height - first.y))
+            for point in floor.coordinates.dropFirst() {
+                path.addLine(to: CGPoint(x: point.x, y: canvas.height - point.y))
+            }
+            path.closeSubpath()
+            let bounds = path.boundingBoxOfPath
+            context.saveGState()
+            context.addPath(path)
+            context.clip()
+            if MapRoomFloor.isTiled(roomBounds: bounds, tileSide: side) {
+                context.draw(floor.image, in: CGRect(x: 0, y: canvas.height - side, width: side, height: side), byTiling: true)
+            } else {
+                context.draw(floor.image, in: bounds)
+            }
+            context.restoreGState()
+        }
     }
 
     /// The dark background and the oriented photo, in pixel space (Core Graphics'

@@ -40,9 +40,10 @@ struct MapStructureTextureTests {
         #expect(MapStructureHitTest.structureId(at: CGPoint(x: 50, y: 15), in: [wall, overlapping], tolerance: 0) == overlapping.id)
     }
 
-    @Test("Only the textures of walls, doors and windows are loaded")
+    @Test("The textures of walls, doors, windows and rooms are loaded, the textures of nothing else")
     @MainActor
     func textureIdsOfStructures() {
+        let floorTexture = UUID()
         let wallTexture = UUID()
         let doorTexture = UUID()
         let entries = [
@@ -50,10 +51,11 @@ struct MapStructureTextureTests {
             MapEntryModel.fixture(roomType: .door, textureId: doorTexture),
             MapEntryModel.fixture(roomType: .window),
             MapEntryModel.fixture(roomType: .wall, textureId: wallTexture),
-            MapEntryModel.fixture(textureId: UUID())
+            MapEntryModel.fixture(textureId: floorTexture),
+            MapEntryModel.fixture(roomType: .fill, textureId: UUID())
         ]
 
-        #expect(MapStructureTextureStore.textureIds(of: entries) == [wallTexture, doorTexture])
+        #expect(MapStructureTextureStore.textureIds(of: entries) == [wallTexture, doorTexture, floorTexture])
     }
 
     @Test("A new texture or height changes the content version a player is sent, a map without them keeps it")

@@ -6,13 +6,13 @@ import SwiftUI
 
 /// A second toolbar in liquid glass above the bottom bar, for the phone, where the navigation bar and the bottom bar have no room
 /// for everything: the scale toggle first, the Apple Pencil, the 3D scene, and the actions of the type being drawn (undo, redo and
-/// the pin selection after redo and the menu of a wall, door or window). The entries and the scan stay in the navigation bar, the
+/// the pin selection after redo and the menu of a room, wall, door, window or the cover tile). The entries and the scan stay in the navigation bar, the
 /// display mode menu, the Draw menu and the 3D view in the bottom bar. Scrolls when the buttons do not fit, as with a large Dynamic Type size.
 struct EditToolBarActionBarView: View {
     let mapEditController: MapEditController
     let editorModel: MapEditorSession
-    /// The wall, door or window being edited, `nil` for a room or none.
-    let structure: MapEntryModel?
+    /// The room, wall, door, window or cover tile being edited, `nil` for none.
+    let entry: MapEntryModel?
     @Binding var hideScales: Bool
     @Binding var showPinSelection: Bool
     @Binding var showPhotoPinSelection: Bool
@@ -24,7 +24,7 @@ struct EditToolBarActionBarView: View {
         let buttons = EditToolBarActionButtonsView(
             mapEditController: mapEditController,
             editorModel: editorModel,
-            structure: structure,
+            entry: entry,
             hideScales: $hideScales,
             showPinSelection: $showPinSelection,
             showPhotoPinSelection: $showPhotoPinSelection,
@@ -76,7 +76,7 @@ private struct EditToolBarActionButtonLabelView: View {
 private struct EditToolBarActionButtonsView: View {
     let mapEditController: MapEditController
     let editorModel: MapEditorSession
-    let structure: MapEntryModel?
+    let entry: MapEntryModel?
     @Binding var hideScales: Bool
     @Binding var showPinSelection: Bool
     @Binding var showPhotoPinSelection: Bool
@@ -112,8 +112,8 @@ private struct EditToolBarActionButtonsView: View {
             .matchedTransitionSource(id: "pin", in: pinSpace)
             .frame(maxWidth: .infinity)
 
-            if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline, let structure {
-                EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: structure)
+            if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline, let entry {
+                EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
                     .frame(maxWidth: .infinity)
             }
         }

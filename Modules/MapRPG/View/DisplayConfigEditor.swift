@@ -189,7 +189,9 @@ private struct TileCoordinatesView: View {
                 Spacer()
 
                 Button {
-                    MapEditorKind.tile.open(model: model, root: root, navigator: navigator, scenesManager: scenesManager)
+                    // The cover tile is a type of the map editor: it opens there, drawing that type.
+                    root.requestedDrawingType = .cover
+                    MapEditorKind.map.open(model: model, root: root, navigator: navigator, scenesManager: scenesManager)
                 } label: {
                     Label {
                         Text("Edit cover tile", bundle: .module)

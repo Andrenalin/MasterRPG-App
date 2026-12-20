@@ -358,7 +358,7 @@ final class MapEditorSession {
     }
 
     /// The types the editor can draw, in the order of the toolbar menu.
-    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .fill]
+    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .fill, .cover]
 
     /// Switches the type the editor edits. The entry being edited is the caller's to end
     /// (`MapEditController.changeDrawingType`), as it is of the old type.
@@ -366,6 +366,8 @@ final class MapEditorSession {
         guard Self.drawingTypes.contains(type), type != drawingType else { return }
         drawingType = type
         clearSelections()
+        // The pencil toggle leaves the toolbar with a type it cannot draw.
+        if !canDrawWithPencil { setPencilDrawing(false) }
     }
 
     /// Opens the photo picker for the texture of a wall, door or window.

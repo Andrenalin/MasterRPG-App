@@ -28,6 +28,8 @@ struct MapStructureLayer: View {
     var body: some View {
         let structures = session.structures
         let editedId = session.editEntries.entries.first?.id
+        let cover = session.workingCopy?.displayConfig.tileCoordinates ?? []
+        let coverId = session.workingCopy?.displayConfig.id
         // The walls, doors or windows `+` found, dashed blue, while the editor draws that type; the one whose menu is open is
         // drawn thicker.
         let pending = session.wallSuggestions.pending(for: session.drawingType)
@@ -49,6 +51,13 @@ struct MapStructureLayer: View {
                 // The lines that join the loops of a fill are no outline.
                 let outline = entry.isFill ? MapFillOutline.path(of: entry.coordinates) : path
                 context.stroke(outline, with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)), lineWidth: isHighlighted ? lineWidth * 1.5 : lineWidth)
+            }
+            // The cover tile, while the editor draws that type: it is no entry, so it is not among the structures. The one being
+            // edited is left out like them.
+            if cover.count >= 2, session.drawingType == .cover, editedId != coverId {
+                let path = Self.path(of: cover)
+                context.fill(path, with: .color(MapRoomType.cover.editorColor.opacity(0.18)))
+                context.stroke(path, with: .color(MapRoomType.cover.editorColor.opacity(0.9)), lineWidth: lineWidth * 1.5)
             }
             for wall in pending {
                 let width = wall.id == selectedId ? lineWidth * 2 : lineWidth
@@ -129,6 +138,11 @@ private struct MapStructureTextureSelectionModifier: ViewModifier {
     private func applyTexture(_ photoId: UUID) {
         defer { selectedPhoto.resetSelection(itemId: nil, entryId: nil) }
         guard let entryId = session.textureStructureId else { return }
-        session.route(.setStructureTexture(entryId: entryId, photoId: photoId))
+        // A room's texture is its floor; a wall, door or window wears it on its faces.
+        if session.workingCopy?[entryId].isRoom == true {
+            session.route(.setFloorTexture(entryId: entryId, photoId: photoId))
+        } else {
+            session.route(.setStructureTexture(entryId: entryId, photoId: photoId))
+        }
     }
 }

@@ -430,58 +430,34 @@ struct EditToolBarViewModifierDrawingTypeMenuView: View {
     }
 }
 
-/// The actions of the wall, door or window being edited: its texture on the 3D table, its height and deleting it. Only
-/// there while one is being edited.
+/// The actions of the entry being edited: of a wall, door or window its texture on the 3D table, its height and deleting it; of
+/// a room its floor texture and deleting it; of the cover tile deleting it. Only there while one is being edited.
 struct EditToolBarViewModifierStructureMenuView: View {
     let editorModel: MapEditorSession
     let entry: MapEntryModel
 
     var body: some View {
         Menu {
-            Menu {
-                // The textures of the app first, then a Photo of the library.
-                ForEach(MapGeneratorFloorTexture.Category.allCases) { category in
-                    Section {
-                        ForEach(category.textures) { texture in
-                            let textureId = MapSystemTexture.id(of: texture)
-                            Button {
-                                editorModel.route(.setStructureTexture(entryId: entry.id, photoId: textureId))
-                            } label: {
-                                Label {
-                                    Text(texture.title)
-                                } icon: {
-                                    Image(systemName: entry.textureId == textureId ? "checkmark" : "square.grid.3x3")
-                                }
-                            }
-                        }
-                    } header: {
-                        Text(category.title)
-                    }
+            if entry.isCover {
+                Button(String(localized: "Delete Cover Tile", bundle: .module), systemImage: "trash", role: .destructive) {
+                    editorModel.route(.deleteCover)
                 }
-                Divider()
-                Button(String(localized: "Photo…", bundle: .module), systemImage: "photo") {
-                    editorModel.beginTextureSelection(for: entry.id)
+            } else if entry.isRoom {
+                EditToolBarViewModifierTextureMenuView(editorModel: editorModel, entry: entry)
+                Button(String(localized: "Delete Room", bundle: .module), systemImage: "trash", role: .destructive) {
+                    editorModel.route(.deleteRoom(entry.id))
                 }
-            } label: {
-                Label {
-                    Text("Choose Texture", bundle: .module)
-                } icon: {
-                    Image(systemName: "photo")
+            } else {
+                EditToolBarViewModifierTextureMenuView(editorModel: editorModel, entry: entry)
+                Button(String(localized: "Higher", bundle: .module), systemImage: "arrow.up.to.line") {
+                    editorModel.route(.stepStructureHeight(entryId: entry.id, higher: true))
                 }
-            }
-            if entry.textureId != nil {
-                Button(String(localized: "Remove Texture", bundle: .module), systemImage: "photo.badge.minus") {
-                    editorModel.route(.setStructureTexture(entryId: entry.id, photoId: nil))
+                Button(String(localized: "Lower", bundle: .module), systemImage: "arrow.down.to.line") {
+                    editorModel.route(.stepStructureHeight(entryId: entry.id, higher: false))
                 }
-            }
-            Button(String(localized: "Higher", bundle: .module), systemImage: "arrow.up.to.line") {
-                editorModel.route(.stepStructureHeight(entryId: entry.id, higher: true))
-            }
-            Button(String(localized: "Lower", bundle: .module), systemImage: "arrow.down.to.line") {
-                editorModel.route(.stepStructureHeight(entryId: entry.id, higher: false))
-            }
-            Button(String(localized: "Delete", bundle: .module), systemImage: "trash", role: .destructive) {
-                editorModel.route(.deleteStructure(entry.id))
+                Button(String(localized: "Delete", bundle: .module), systemImage: "trash", role: .destructive) {
+                    editorModel.route(.deleteStructure(entry.id))
+                }
             }
         } label: {
             Label {
@@ -497,6 +473,65 @@ struct EditToolBarViewModifierStructureMenuView: View {
     }
 }
 
+/// The texture actions of a room (its floor) or of a wall, door or window (its faces): choosing one of the textures of the
+/// app or a Photo, and removing it.
+private struct EditToolBarViewModifierTextureMenuView: View {
+    let editorModel: MapEditorSession
+    let entry: MapEntryModel
+
+    var body: some View {
+        Menu {
+            // The textures of the app first, then a Photo of the library.
+            ForEach(MapGeneratorFloorTexture.Category.allCases) { category in
+                Section {
+                    ForEach(category.textures) { texture in
+                        let textureId = MapSystemTexture.id(of: texture)
+                        Button {
+                            editorModel.route(event(photoId: textureId))
+                        } label: {
+                            Label {
+                                Text(texture.title)
+                            } icon: {
+                                Image(systemName: entry.textureId == textureId ? "checkmark" : "square.grid.3x3")
+                            }
+                        }
+                    }
+                } header: {
+                    Text(category.title)
+                }
+            }
+            Divider()
+            Button(String(localized: "Photo…", bundle: .module), systemImage: "photo") {
+                editorModel.beginTextureSelection(for: entry.id)
+            }
+        } label: {
+            Label {
+                if entry.isRoom {
+                    Text("Choose Floor Texture", bundle: .module)
+                } else {
+                    Text("Choose Texture", bundle: .module)
+                }
+            } icon: {
+                Image(systemName: "photo")
+            }
+        }
+        if entry.textureId != nil {
+            Button(
+                entry.isRoom ? String(localized: "Remove Floor Texture", bundle: .module) : String(localized: "Remove Texture", bundle: .module),
+                systemImage: "photo.badge.minus"
+            ) {
+                editorModel.route(event(photoId: nil))
+            }
+        }
+    }
+
+    private func event(photoId: UUID?) -> MapEditorEvent {
+        entry.isRoom
+            ? .setFloorTexture(entryId: entry.id, photoId: photoId)
+            : .setStructureTexture(entryId: entry.id, photoId: photoId)
+    }
+}
+
 extension MapRoomType {
     /// The name of a type the editor draws, as a key of the module's strings.
     var title: LocalizedStringKey {
@@ -507,6 +542,7 @@ extension MapRoomType {
         case .window: "Window"
         case .fill: "Fill"
         case .furniture: "Furniture"
+        case .cover: "Cover Tile"
         }
     }
 
@@ -519,6 +555,7 @@ extension MapRoomType {
         case .window: .blue
         case .fill: .purple
         case .furniture: .brown
+        case .cover: .orange
         }
     }
 
@@ -541,6 +578,7 @@ extension MapRoomType {
         case .door: "door.left.hand.open"
         case .window: "window.vertical.closed"
         case .furniture: "chair"
+        case .cover: "rectangle.dashed"
         }
     }
 }

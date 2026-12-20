@@ -302,6 +302,10 @@ private extension MapEditor {
                 currentEntryId: editController.editorModel.sheetEditorModel.entryId,
                 editorModel: session
             )
+            if let type = root.requestedDrawingType {
+                root.requestedDrawingType = nil
+                mapEditController.changeDrawingType(type, editorModel: session)
+            }
         }
     }
 

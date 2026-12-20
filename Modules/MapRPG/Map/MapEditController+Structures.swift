@@ -24,7 +24,7 @@ extension MapEditController {
     @MainActor
     func beginEditingEntry(_ entryId: UUID, editorModel: MapEditorSession) {
         guard let copy = editorModel.workingCopy,
-              copy.entries.contains(where: { $0.id == entryId }) else { return }
+              entryId == copy.displayConfig.id || copy.entries.contains(where: { $0.id == entryId }) else { return }
         editController.editorModel.sheetEditorModel.entryId = entryId
         changeMap(map: copy, currentEntryId: entryId, editorModel: editorModel)
     }
@@ -91,6 +91,50 @@ extension MapEditController {
             photoId == nil
                 ? String(localized: "Remove structure texture", bundle: .module)
                 : String(localized: "Change structure texture", bundle: .module),
+            editorModel: editorModel
+        )
+    }
+
+    /// Sets or removes the floor texture of a room, as an undoable step of the editor: a texture of the app or a Photo, drawn
+    /// inside the room's outline on the 2D map and on the 3D table.
+    /// - Returns: whether the texture changed.
+    @MainActor
+    @discardableResult
+    func setFloorTexture(_ photoId: UUID?, entryId: UUID, editorModel: MapEditorSession) -> Bool {
+        guard let copy = editorModel.workingCopy else { return false }
+        synchronizeWorkingCopy(editorModel: editorModel)
+        guard var entry = copy.entries.first(where: { $0.id == entryId }),
+              entry.isRoom, entry.textureId != photoId else { return false }
+        entry.textureId = photoId
+        store(entry, in: copy, editorModel: editorModel)
+        return recordMutation(
+            photoId == nil
+                ? String(localized: "Remove floor texture", bundle: .module)
+                : String(localized: "Change floor texture", bundle: .module),
+            editorModel: editorModel
+        )
+    }
+
+    /// Deletes a room, as an undoable step of the editor.
+    /// - Returns: whether it was deleted.
+    @MainActor
+    @discardableResult
+    func deleteRoom(entryId: UUID, editorModel: MapEditorSession) -> Bool {
+        guard let copy = editorModel.workingCopy,
+              copy.entries.contains(where: { $0.id == entryId && $0.isRoom }) else { return false }
+        if editorModel.editEntries.entries.first?.id == entryId {
+            // Nothing of it is left to flush into the working copy.
+            editorModel.editEntries.resetEntries(mapId: copy.id, entries: [])
+            editController.editorModel.sheetEditorModel.entryId = nil
+        }
+        synchronizeWorkingCopy(editorModel: editorModel)
+        copy.entries.removeAll { $0.id == entryId }
+        if editorModel.focusId == entryId {
+            editorModel.focusId = copy.entries.first(where: \.focused)?.id
+        }
+        syncDisplayEntries(from: copy, editorModel: editorModel)
+        return recordMutation(
+            String(localized: "Delete room", bundle: .module),
             editorModel: editorModel
         )
     }

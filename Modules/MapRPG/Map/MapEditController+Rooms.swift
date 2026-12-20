@@ -60,7 +60,7 @@ extension MapEditController {
             let coordinates = editorModel.editEntries.entry(entryId).coordinates
             copy.displayConfig.tileCoordinates = coordinates
         } else {
-            copy[entryId] = editorModel.editEntries.entry(entryId)
+            Self.write(editorModel.editEntries.entry(entryId), into: copy)
         }
         recordMutation(
             String(localized: "Edit map area", bundle: .module),
@@ -78,6 +78,9 @@ extension MapEditController {
     @MainActor
     func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
         guard let copy = editorModel.workingCopy else { return nil }
+        if editorModel.drawingType == .cover {
+            return addCover(coordinates: coordinates, editorModel: editorModel)
+        }
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
         entry.roomType = editorModel.drawingType
@@ -185,15 +188,15 @@ extension MapEditController {
                     if entry.isStructure || entry.isFill {
                         editorModel.updateStructures(from: copy.entries)
                     }
-                    if entry.isStructure {
-                        // The structure layer shows it.
+                    if entry.isStructure || entry.isCover {
+                        // The structure layer shows it, or the cover layer: it is no room.
                     } else if editorModel.entries.entries.contains(where: { $0.id == entry.id }) {
                         editorModel.entries.setEntry(entry: copy[entry.id])
                     } else {
                         // The display never held it: it was the entry being edited since it was added.
                         needsDisplayRebuild = true
                     }
-                } else if !entry.isStructure {
+                } else if !entry.isStructure, !entry.isCover {
                     editorModel.entries.setEntry(entry: entry)
                 }
             }
@@ -201,7 +204,7 @@ extension MapEditController {
             // Load new entry from working copy into editEntries
             withAnimation(editorModel.motion(.bouncy)) {
                 if let currentEntryId {
-                    let entry = editorModel.workingCopy?[currentEntryId] ?? map[currentEntryId]
+                    let entry = editorModel.workingCopy.map { Self.entry(withId: currentEntryId, in: $0) } ?? map[currentEntryId]
                     editorModel.editEntries.resetEntries(mapId: map.id, entries: [entry])
                 } else {
                     editorModel.editEntries.resetEntries(mapId: map.id, entries: [])
@@ -229,7 +232,7 @@ extension MapEditController {
         guard var updatedEntry = editorModel.editEntries.entries.first else { return }
         updatedEntry.coordinates.append(point)
         editorModel.editEntries.setEntry(entry: updatedEntry)
-        editorModel.workingCopy?[updatedEntry.id] = updatedEntry
+        if let copy = editorModel.workingCopy { Self.write(updatedEntry, into: copy) }
         recordMutation(
             String(localized: "Add map area point", bundle: .module),
             editorModel: editorModel

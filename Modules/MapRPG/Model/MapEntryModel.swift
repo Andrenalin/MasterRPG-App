@@ -31,6 +31,10 @@ public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendab
     /// A table, chair, bed or another piece of furniture: a solid with its own look on the 3D table. Like a wall it is no room:
     /// it is not listed, not revealed and not a place for a pin, and it can carry a texture.
     case furniture = 6
+    /// The cover tile of the map: the piece of the picture the fog of hidden rooms repeats. It is no entry of the map: it lives in
+    /// `DisplayConfigModel.tileCoordinates`, and the editor shows it as an entry of this type only while it edits it. No map
+    /// stores an entry of this type.
+    case cover = 7
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {
@@ -133,6 +137,9 @@ public extension MapEntryModel {
     /// A wall, door, window or piece of furniture of the building. Stored as a polygon like a room, but it is no room and
     /// neither hides pins nor gets revealed. It can carry a texture.
     var isStructure: Bool { roomType == .wall || roomType == .door || roomType == .window || roomType == .furniture }
+
+    /// The editor's stand-in for the cover tile (`MapRoomType.cover`).
+    var isCover: Bool { roomType == .cover }
 
     /// A piece of furniture: stands in a room, and shows only when the room does.
     var isFurniture: Bool { roomType == .furniture }
@@ -248,6 +255,11 @@ extension MapEntryModel: EntryDataAccessible {
 
     public static func empty(_ id: UUID) -> MapEntryModel {
         MapEntryModel(id: id, name: "", content: "", coordinates: [])
+    }
+
+    /// The editor's stand-in for the cover tile of a map: it has the id of the display configuration and the tile's points.
+    public static func cover(of displayConfig: DisplayConfigModel) -> MapEntryModel {
+        MapEntryModel(id: displayConfig.id, name: "", content: "", coordinates: displayConfig.tileCoordinates, roomType: .cover, isShown: true)
     }
 
     public func duplicate() -> MapEntryModel {

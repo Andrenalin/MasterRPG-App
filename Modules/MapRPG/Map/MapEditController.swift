@@ -89,6 +89,11 @@ extension MapEditController {
     /// editor while the room was selected here was lost on the next commit. See CODE_AUDIT_31 §5.23.
     @MainActor
     static func flush(_ entry: MapEntryModel, into copy: MapModel) {
+        // The cover tile is no entry of the map: its points are the map's tile coordinates.
+        if entry.isCover {
+            writeCover(entry, into: copy)
+            return
+        }
         guard copy.entries.contains(where: { $0.id == entry.id }) else { return }
         var merged = copy[entry.id]
         if merged.coordinates != entry.coordinates { merged.coordinates = entry.coordinates }
@@ -211,15 +216,16 @@ extension MapEditController {
         }
 
         let activeEntryId = snapshot.activeEntryId.flatMap { entryId in
-            copy.entries.contains(where: { $0.id == entryId && ($0.isRoom || $0.isStructure || $0.isFill) })
+            entryId == copy.displayConfig.id
+                || copy.entries.contains(where: { $0.id == entryId && ($0.isRoom || $0.isStructure || $0.isFill) })
                 ? entryId
                 : nil
         }
         // The header and Previous and Next follow the type of the entry being edited.
         if let activeEntryId {
-            editorModel.setDrawingType(copy[activeEntryId].roomType)
+            editorModel.setDrawingType(Self.entry(withId: activeEntryId, in: copy).roomType)
         }
-        let activeEntries = activeEntryId.map { [copy[$0]] } ?? []
+        let activeEntries = activeEntryId.map { [Self.entry(withId: $0, in: copy)] } ?? []
         editorModel.editEntries.resetEntries(mapId: copy.id, entries: activeEntries)
         syncDisplayEntries(from: copy, editorModel: editorModel)
         editorModel.focusId = copy.entries.first(where: \.focused)?.id

@@ -199,6 +199,10 @@ public final class MapRootModel {
     public let tablePreview = MapTablePreviewModel()
 #endif
 
+    /// The type the next map editor starts on instead of rooms, set by what opens it (the display configuration's cover tile
+    /// button) and taken by the editor when it prepares its map.
+    @ObservationIgnored var requestedDrawingType: MapRoomType?
+
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel
     @ObservationIgnored public var itemSelectionModel: ItemSelectionModel

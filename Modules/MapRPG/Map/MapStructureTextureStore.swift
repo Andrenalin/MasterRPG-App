@@ -41,9 +41,10 @@ public final class MapStructureTextureStore {
     @ObservationIgnored private var loadingKeys: [UUID: MapStructureTextureKey] = [:]
     @ObservationIgnored private var failedKeys: [UUID: MapStructureTextureKey] = [:]
 
-    /// The texture photo ids of the entries that have one.
+    /// The texture photo ids of the entries that have one: the faces of a wall, door, window or piece of furniture, the floor of
+    /// a room.
     public static func textureIds(of entries: [MapEntryModel]) -> Set<UUID> {
-        Set(entries.filter(\.isStructure).compactMap(\.textureId))
+        Set(entries.filter { $0.isStructure || $0.isRoom }.compactMap(\.textureId))
     }
 
     /// The keys of the textures `entries` use, to react to a photo that arrives.

@@ -12,7 +12,8 @@ extension MapEditorSession {
     var canDrawWithPencil: Bool {
 #if os(iOS)
         if #available(iOS 27.0, *) {
-            return canEditRoomOutline && !configuration.isTileEditor
+            // The cover tile has four corners: a drawn outline would not be a tile.
+            return canEditRoomOutline && !configuration.isTileEditor && drawingType != .cover
         }
 #endif
         return false

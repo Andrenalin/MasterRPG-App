@@ -26,6 +26,12 @@ enum MapEditorEvent {
     case stepStructureHeight(entryId: UUID, higher: Bool)
     /// The editor deleted a wall, door or window.
     case deleteStructure(UUID)
+    /// The editor picked a floor texture for a room, or removed it (`nil`).
+    case setFloorTexture(entryId: UUID, photoId: UUID?)
+    /// The editor deleted a room.
+    case deleteRoom(UUID)
+    /// The editor deleted the cover tile.
+    case deleteCover
     /// The pin photo popover was dismissed by the user (Escape, canvas tap).
     case dismissPinPhoto
 }
@@ -103,6 +109,15 @@ final class MapEditorActionRouter {
         case let .deleteStructure(entryId):
             guard session.mapMode == .edit else { return }
             mapEditController.deleteStructure(entryId: entryId, editorModel: session)
+        case let .setFloorTexture(entryId, photoId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.setFloorTexture(photoId, entryId: entryId, editorModel: session)
+        case let .deleteRoom(entryId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.deleteRoom(entryId: entryId, editorModel: session)
+        case .deleteCover:
+            guard session.mapMode == .edit else { return }
+            mapEditController.deleteCover(editorModel: session)
         case .dismissPinPhoto:
             dismissPinPhoto()
         }
@@ -149,6 +164,7 @@ final class MapEditorActionRouter {
             // With no entry being edited, a tap on a wall, door or window picks it to be edited instead of drawing a point.
             // With one, the tap places its next point, whatever the type.
             if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
+            if mapEditController.selectCover(atViewport: location, editorModel: session) { return }
             mapEditController.releaseAction(
                 at: location,
                 map: map,

@@ -68,6 +68,14 @@ struct MapEditorCanvas: View {
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
+                // The floor textures of the rooms: above the picture, below the walls, the rooms and the fog.
+                if !session.configuration.isTileEditor {
+                    MapAnimatedTransform(transform: displayedTransform) { transform in
+                        MapRoomFloorLayer(session: session, transform: transform, viewportSize: renderSize)
+                    }
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 // The textured walls, doors and windows: above the picture, below the rooms and the fog.
                 MapAnimatedTransform(transform: displayedTransform) { transform in
                     MapStructureLayer(session: session, transform: transform, viewportSize: renderSize)

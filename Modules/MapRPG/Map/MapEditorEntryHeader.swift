@@ -9,7 +9,11 @@ import Foundation
 enum MapEditorEntryHeader {
     /// The entries of the type, in the order of the map.
     static func entries(in map: MapModel, type: MapRoomType) -> [MapEntryModel] {
-        map.entries.filter { $0.roomType == type }
+        // The cover tile is no entry of the map: its stand-in is there once it has points.
+        if type == .cover {
+            return map.displayConfig.tileCoordinates.isEmpty ? [] : [.cover(of: map.displayConfig)]
+        }
+        return map.entries.filter { $0.roomType == type }
     }
 
     /// The header's second line. Without an entry being edited it counts the entries of the type ("23 Entries", "4 Walls");
@@ -33,6 +37,7 @@ enum MapEditorEntryHeader {
         case .door: String(localized: "\(count) Doors", bundle: .module)
         case .window: String(localized: "\(count) Windows", bundle: .module)
         case .furniture: String(localized: "\(count) Furniture", bundle: .module)
+        case .cover: String(localized: "\(count) Cover Tiles", bundle: .module)
         }
     }
 
@@ -45,6 +50,7 @@ enum MapEditorEntryHeader {
         case .door: String(localized: "Door", bundle: .module)
         case .window: String(localized: "Window", bundle: .module)
         case .furniture: String(localized: "Furniture", bundle: .module)
+        case .cover: String(localized: "Cover Tile", bundle: .module)
         }
     }
 }

@@ -278,6 +278,7 @@ extension GameTableModel {
             mapModel: mapModel,
             isGameMaster: renderIsGameMaster,
             structures: boardStructures(for: mapModel),
+            floorTextures: structureTextures.images,
             shouldApply: { [weak self] in self?.boardRenderGeneration == generation }
         )
         if applied {
