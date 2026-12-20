@@ -32,6 +32,8 @@ final class MapEditorSession {
     private(set) var structures: [MapEntryModel] = []
     /// The walls like the one just drawn that `+` adds next; see `MapEditController+Walls.swift`.
     let wallSuggestions = MapWallSuggestionModel()
+    /// The sheet and progress of "Generate Room"; see `MapEditController+GenerateRoom.swift`.
+    let roomGeneration = MapRoomGenerationModel()
     /// The guide that leads a user through detecting the rooms of a photo map; see `MapEditController+Onboarding.swift`.
     let roomOnboarding = MapRoomOnboardingModel()
     /// What the editor edits: `.room` (the default), `.wall`, `.door` or `.window`. The header counts the entries of this
@@ -44,9 +46,12 @@ final class MapEditorSession {
     var highlightedType: MapRoomType? {
         mapMode == .edit && displayMode != .player && !configuration.isTileEditor ? drawingType : nil
     }
-    /// The wall, door or window the photo picker is up for. Kept apart from the edited entry so a tap on the map that
-    /// clears the selections cannot lose it while the picker is open.
-    var textureStructureId: UUID?
+    /// The walls or doors that are picked together, the ones along a room: the toolbar's menu then acts on all of them at once.
+    /// Empty when no group is picked. The next tap on the map, or another type, ends it.
+    private(set) var selectedStructureIds: [UUID] = []
+    /// The walls, doors or windows the photo picker is up for. Kept apart from the edited entry so a tap on the map that
+    /// clears the selections cannot lose them while the picker is open.
+    var textureStructureIds: [UUID] = []
     /// Whether the photo picker for the texture of `textureStructureId` is up.
     var isTextureSelectionPresented = false
     /// The playable video of an animated map, `nil` for a still map and while the video file is
@@ -372,8 +377,18 @@ final class MapEditorSession {
 
     /// Opens the photo picker for the texture of a wall, door or window.
     func beginTextureSelection(for entryId: UUID) {
-        textureStructureId = entryId
+        beginTextureSelection(forAll: [entryId])
+    }
+
+    /// Opens the photo picker for the texture of several walls, doors or windows at once.
+    func beginTextureSelection(forAll entryIds: [UUID]) {
+        textureStructureIds = entryIds
         isTextureSelectionPresented = true
+    }
+
+    /// Picks `entryIds` together, replacing an earlier group.
+    func selectStructures(_ entryIds: [UUID]) {
+        selectedStructureIds = entryIds
     }
 
     /// Takes the walls, doors, windows and fills out of `entries`, the entries a map change brings: the ones the editor draws as
@@ -396,6 +411,7 @@ final class MapEditorSession {
     }
 
     func clearSelections() {
+        if !selectedStructureIds.isEmpty { selectedStructureIds = [] }
         wallSuggestions.clearSelection()
         selection.clear()
         pins.isExpandedId = nil

@@ -112,6 +112,7 @@ extension MapEditController {
         target.displayConfig = source.displayConfig
         target.pinScale = source.pinScale
         target.hexMapScale = source.hexMapScale
+        target.pixelsPerMeter = source.pixelsPerMeter
         target.mapPins = source.mapPins
     }
 
@@ -121,6 +122,7 @@ extension MapEditController {
             && lhs.displayConfig == rhs.displayConfig
             && lhs.pinScale == rhs.pinScale
             && lhs.hexMapScale == rhs.hexMapScale
+            && lhs.pixelsPerMeter == rhs.pixelsPerMeter
             && lhs.mapPins == rhs.mapPins
     }
 }

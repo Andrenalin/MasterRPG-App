@@ -51,6 +51,21 @@ extension MapEditController {
         return MapWallSuggestionRequest(kind: kind, seed: seed.polygon, covered: inTheWay.map(\.polygon), walls: walls, rooms: rooms)
     }
 
+    /// The texture and heights of the shape that a scan looks like (the one being edited, else the last of the drawn type): the
+    /// walls, doors or windows the scan finds take them over. `nil` when the editor draws no such type or the shape has none.
+    @MainActor
+    func wallSuggestionSample(editorModel: MapEditorSession) -> MapWallSample? {
+        let kind = editorModel.drawingType
+        guard Self.suggestsOutlines(for: kind), let copy = editorModel.workingCopy else { return nil }
+        // The entry being edited is newer than the working copy's.
+        let edited = editorModel.editEntries.entries.first
+        var entries = copy.entries.map { $0.id == edited?.id ? edited ?? $0 : $0 }
+        if let edited, !entries.contains(where: { $0.id == edited.id }) { entries.append(edited) }
+        let shapes = entries.filter { $0.roomType == kind && $0.isStructure && !$0.isFurniture && $0.coordinates.count >= 3 }
+        guard let seed = shapes.first(where: { $0.id == edited?.id }) ?? shapes.last else { return nil }
+        return MapWallSample(of: seed)
+    }
+
     /// How many walls a map needs for the editor to look for doors or windows, besides one to look like: two, which a door or
     /// window closes between.
     static let minimumWallsForOpenings = 2
@@ -156,6 +171,7 @@ extension MapEditController {
         let suggestions = editorModel.wallSuggestions
         guard !suggestions.isScanning, canScan(editorModel: editorModel) else { return false }
         let type = editorModel.drawingType
+        suggestions.sample = wallSuggestionSample(editorModel: editorModel)
         suggestions.beginScan(as: type)
         let scanId = suggestions.scanId
 

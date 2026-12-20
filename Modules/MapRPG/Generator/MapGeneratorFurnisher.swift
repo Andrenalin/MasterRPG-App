@@ -85,40 +85,98 @@ enum MapGeneratorFurnisher {
                     }
                 }
             }
-            let items = recipe(for: kind, squares: room.count)
-            guard !items.isEmpty else { continue }
-            var state = RoomState(room: room, doorFronts: doorFronts(of: area, in: floor), windows: windowSquares(of: area, in: floor))
             let ceiling = index < ceilings.count ? ceilings[index] : 2.6
-            var placed: [(item: Item, block: Block)] = []
-            var tables: [Block] = []
-            // The big pieces first, then what stands around the tables, then what stands against the walls.
-            for item in items.sorted(by: { $0.mode.priority < $1.mode.priority }) {
-                let wanted = random.int(item.count)
-                guard wanted > 0 else { continue }
-                var blocks: [Block] = []
-                if item.mode == .carpet {
-                    blocks = putCarpet(item, state: state).map { [$0] } ?? []
-                } else if item.mode == .aroundTable {
-                    blocks = putAroundTables(item, tables: tables, wanted: wanted, state: &state, random: &random)
-                } else {
-                    // Every row of pews of one room is on the same rhythm, with an empty row between.
-                    let parity = item.mode == .rows ? random.int(0...1) : 0
-                    for _ in 0..<wanted {
-                        guard let block = putDown(item, rowParity: parity, state: &state, random: &random) else { break }
-                        blocks.append(block)
-                    }
-                }
-                for block in blocks {
-                    placed.append((item, block))
-                    if item.kind == .table || item.kind == .roundTable { tables.append(block) }
-                }
-            }
-            kindsByArea[area.id] = placed.map(\.item.kind)
-            for (item, block) in placed {
-                result.append(furniture(of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random))
-            }
+            // `nil` for a kind of room that holds nothing.
+            guard let placed = furnish(
+                kind: kind, room: room, doorFronts: doorFronts(of: area, in: floor), windows: windowSquares(of: area, in: floor),
+                ceiling: ceiling, story: story, offset: offset, settings: settings, random: &random
+            ) else { continue }
+            kindsByArea[area.id] = placed.map(\.kind)
+            result += placed
         }
         return result
+    }
+
+    /// The furniture of one room of `kind` made of the squares `room`; `nil` for a kind of room that holds nothing.
+    private static func furnish(
+        kind: MapGeneratorKind, room: Set<Sub>, doorFronts: Set<Sub>, windows: Set<Sub>, ceiling: Double, story: Int,
+        offset: SIMD2<Float>, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+    ) -> [RoomScanPlan.Furniture]? {
+        let items = recipe(for: kind, squares: room.count)
+        guard !items.isEmpty else { return nil }
+        var state = RoomState(room: room, doorFronts: doorFronts, windows: windows)
+        var placed: [(item: Item, block: Block)] = []
+        var tables: [Block] = []
+        // The big pieces first, then what stands around the tables, then what stands against the walls.
+        for item in items.sorted(by: { $0.mode.priority < $1.mode.priority }) {
+            let wanted = random.int(item.count)
+            guard wanted > 0 else { continue }
+            var blocks: [Block] = []
+            if item.mode == .carpet {
+                blocks = putCarpet(item, state: state).map { [$0] } ?? []
+            } else if item.mode == .aroundTable {
+                blocks = putAroundTables(item, tables: tables, wanted: wanted, state: &state, random: &random)
+            } else {
+                // Every row of pews of one room is on the same rhythm, with an empty row between.
+                let parity = item.mode == .rows ? random.int(0...1) : 0
+                for _ in 0..<wanted {
+                    guard let block = putDown(item, rowParity: parity, state: &state, random: &random) else { break }
+                    blocks.append(block)
+                }
+            }
+            for block in blocks {
+                placed.append((item, block))
+                if item.kind == .table || item.kind == .roundTable { tables.append(block) }
+            }
+        }
+        return placed.map { item, block in
+            furniture(of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random)
+        }
+    }
+
+    // MARK: - A room of any shape
+
+    /// The squares of the room's own grid are half a meter on a side; the grid starts at the corner of the room's box.
+    static let freeformSquareMeters: Float = subMeters
+
+    /// The furniture of one room of any shape: `outline` is the floor in meters, `doors` and `windows` are the line each takes
+    /// along a wall, also in meters. The pieces stand in the same frame; they stand square to its axes. A shape no square fits
+    /// in gets none.
+    static func furnish(
+        kind: MapGeneratorKind, outline: [SIMD2<Float>], doors: [(SIMD2<Float>, SIMD2<Float>)], windows: [(SIMD2<Float>, SIMD2<Float>)],
+        ceiling: Double, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+    ) -> [RoomScanPlan.Furniture] {
+        guard outline.count >= 3 else { return [] }
+        let low = outline.reduce(outline[0]) { pointwiseMin($0, $1) }
+        let high = outline.reduce(outline[0]) { pointwiseMax($0, $1) }
+        let columns = Int(((high.x - low.x) / subMeters).rounded(.up))
+        let rows = Int(((high.y - low.y) / subMeters).rounded(.up))
+        guard columns > 0, rows > 0 else { return [] }
+        func center(of square: Sub) -> SIMD2<Float> {
+            low + SIMD2(Float(square.x) + 0.5, Float(square.y) + 0.5) * subMeters
+        }
+        // Only squares that are whole inside the room count: all four corners must be in it.
+        let reach = subMeters / 2 - 0.01
+        let corners = [SIMD2<Float>(-reach, -reach), SIMD2(reach, -reach), SIMD2(reach, reach), SIMD2(-reach, reach)]
+        var room = Set<Sub>()
+        for y in 0..<rows {
+            for x in 0..<columns {
+                let middle = center(of: Sub(x: x, y: y))
+                if corners.allSatisfy({ RoomScanGeometry.contains(outline, point: middle + $0) }) { room.insert(Sub(x: x, y: y)) }
+            }
+        }
+        func squares(near lines: [(SIMD2<Float>, SIMD2<Float>)], within distance: Float) -> Set<Sub> {
+            Set(room.filter { square in
+                lines.contains { RoomScanGeometry.distance(from: center(of: square), toSegment: $0.0, $0.1) <= distance }
+            })
+        }
+        return furnish(
+            kind: kind, room: room,
+            // The squares in front of a door, a meter deep.
+            doorFronts: squares(near: doors, within: 0.8),
+            windows: squares(near: windows, within: 0.5),
+            ceiling: ceiling, story: 0, offset: low, settings: settings, random: &random
+        ) ?? []
     }
 
     // MARK: - What a room holds

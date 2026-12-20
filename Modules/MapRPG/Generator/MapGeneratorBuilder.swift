@@ -193,7 +193,11 @@ enum MapGeneratorBuilder {
                     ceiling: area.kind?.profile.traits.contains(.open) == true ? nil : ceilingsOfFloors[index][areaIndex]
                 ))
             }
-            surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random)
+            surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random).map { surface in
+                var textured = surface
+                textured.texture = MapGeneratorFloorTexture.texture(ofSurface: surface.kind, settings: settings)
+                return textured
+            }
             if settings.furnishes {
                 var kindsByArea: [UUID: [MapFurnitureKind]] = [:]
                 furniture += MapGeneratorFurnisher.furnish(

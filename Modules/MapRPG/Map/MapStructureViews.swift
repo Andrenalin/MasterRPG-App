@@ -34,6 +34,7 @@ struct MapStructureLayer: View {
         // drawn thicker.
         let pending = session.wallSuggestions.pending(for: session.drawingType)
         let selectedId = session.wallSuggestions.selectedId
+        let selectedIds = Set(session.selectedStructureIds)
         Canvas(opaque: false, colorMode: .nonLinear, rendersAsynchronously: false) { context, _ in
             guard showsOutlines else { return }
             // Translate then scale, like `ViewportGeometry.viewportPoint`: `content * scale + offset`. Everything below stays in
@@ -48,9 +49,16 @@ struct MapStructureLayer: View {
                 let isHighlighted = entry.roomType.isHighlighted(by: session.highlightedType)
                 let color = entry.roomType.editorColor(highlighting: session.highlightedType)
                 if entry.isFill { context.fill(path, with: .color(color.opacity(isHighlighted ? 0.18 : 0.08))) }
+                // The walls or doors picked together (those along a room): filled and thick, so the group is plain to see.
+                let isSelected = selectedIds.contains(entry.id)
+                if isSelected { context.fill(path, with: .color(color.opacity(0.55))) }
                 // The lines that join the loops of a fill are no outline.
                 let outline = entry.isFill ? MapFillOutline.path(of: entry.coordinates) : path
-                context.stroke(outline, with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)), lineWidth: isHighlighted ? lineWidth * 1.5 : lineWidth)
+                context.stroke(
+                    outline,
+                    with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)),
+                    lineWidth: isSelected ? lineWidth * 3 : (isHighlighted ? lineWidth * 1.5 : lineWidth)
+                )
             }
             // The cover tile, while the editor draws that type: it is no entry, so it is not among the structures. The one being
             // edited is left out like them.
@@ -137,7 +145,13 @@ private struct MapStructureTextureSelectionModifier: ViewModifier {
 
     private func applyTexture(_ photoId: UUID) {
         defer { selectedPhoto.resetSelection(itemId: nil, entryId: nil) }
-        guard let entryId = session.textureStructureId else { return }
+        let entryIds = session.textureStructureIds
+        guard let entryId = entryIds.first else { return }
+        // Several walls or doors picked together get it all at once.
+        if entryIds.count > 1 {
+            session.route(.setStructuresTexture(entryIds: entryIds, photoId: photoId))
+            return
+        }
         // A room's texture is its floor; a wall, door or window wears it on its faces.
         if session.workingCopy?[entryId].isRoom == true {
             session.route(.setFloorTexture(entryId: entryId, photoId: photoId))

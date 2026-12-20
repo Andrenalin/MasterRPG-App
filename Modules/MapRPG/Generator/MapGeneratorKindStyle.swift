@@ -182,6 +182,31 @@ extension MapGeneratorFloorTexture {
         }
     }
 
+    /// What the faces of a wall, door or window of a generated place are made of: rock in a cave, blocks of stone in a dungeon,
+    /// and in a building what the kind of place is built of. Doors are wooden. A window has no texture: the table shows it as
+    /// glass.
+    /// - Returns: `nil` for a surface that stays plain.
+    static func texture(ofSurface kind: RoomScanPlan.SurfaceKind, settings: MapGeneratorSettings) -> MapGeneratorFloorTexture? {
+        switch kind {
+        case .window, .opening:
+            return nil
+        case .door:
+            return settings.purpose == .sewer ? .ironPlate : .darkWood
+        case .wall:
+            switch settings.structure {
+            case .cave: return .rock
+            case .dungeon: return settings.purpose == .sewer ? .brick : (settings.purpose == .mine ? .rock : .stoneBlocks)
+            case .building:
+                switch settings.purpose {
+                case .fortress, .temple: return .stoneBlocks
+                case .manor, .library: return .brick
+                case .shop, .house, .tavern: return .lightWood
+                default: return .brick
+                }
+            }
+        }
+    }
+
     private static func caveTexture(of kind: MapGeneratorKind?) -> MapGeneratorFloorTexture {
         guard let kind else { return .earth }
         switch kind {

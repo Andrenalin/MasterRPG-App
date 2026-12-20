@@ -352,8 +352,12 @@ struct EditToolBarViewModifier: ViewModifier {
                         )
                     }
 
-                    if !usesActionBar, editorModel.canEditRoomOutline, !editorModel.isCanvasCovered, let entry = editedEntry {
-                        EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
+                    if !usesActionBar, editorModel.canEditRoomOutline, !editorModel.isCanvasCovered {
+                        if let entry = editedEntry {
+                            EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
+                        } else if !editorModel.selectedStructureIds.isEmpty {
+                            EditToolBarViewModifierStructureSelectionMenuView(editorModel: editorModel)
+                        }
                     }
 
 #if os(iOS)

@@ -63,13 +63,27 @@ extension MapEditController {
     @MainActor
     @discardableResult
     func stepStructureHeight(higher: Bool, entryId: UUID, editorModel: MapEditorSession) -> Bool {
+        stepStructureHeight(higher: higher, entryIds: [entryId], editorModel: editorModel)
+    }
+
+    /// Makes several walls, doors or windows higher or lower by one step each, as one undoable step of the editor. Each is
+    /// stepped from its own height, so walls of different heights stay different.
+    /// - Returns: whether a height changed.
+    @MainActor
+    @discardableResult
+    func stepStructureHeight(higher: Bool, entryIds: [UUID], editorModel: MapEditorSession) -> Bool {
         guard let copy = editorModel.workingCopy else { return false }
-        // The outline being edited goes into the working copy first, so the entry read below has it.
+        // The outline being edited goes into the working copy first, so the entries read below have it.
         synchronizeWorkingCopy(editorModel: editorModel)
-        guard var entry = copy.entries.first(where: { $0.id == entryId }), entry.isStructure else { return false }
-        let current = MapStructureShape.height(of: entry, forCanvas: editorModel.canvasSize)
-        entry.standingHeight = higher ? current * MapStructureShape.heightStep : current / MapStructureShape.heightStep
-        store(entry, in: copy, editorModel: editorModel)
+        var changed = false
+        for entryId in entryIds {
+            guard var entry = copy.entries.first(where: { $0.id == entryId }), entry.isStructure else { continue }
+            let current = MapStructureShape.height(of: entry, forCanvas: editorModel.canvasSize)
+            entry.standingHeight = higher ? current * MapStructureShape.heightStep : current / MapStructureShape.heightStep
+            store(entry, in: copy, editorModel: editorModel)
+            changed = true
+        }
+        guard changed else { return false }
         return recordMutation(
             String(localized: "Change structure height", bundle: .module),
             editorModel: editorModel
@@ -81,12 +95,25 @@ extension MapEditController {
     @MainActor
     @discardableResult
     func setStructureTexture(_ photoId: UUID?, entryId: UUID, editorModel: MapEditorSession) -> Bool {
+        setStructureTexture(photoId, entryIds: [entryId], editorModel: editorModel)
+    }
+
+    /// Sets or removes the texture of several walls, doors or windows at once, as one undoable step of the editor.
+    /// - Returns: whether a texture changed.
+    @MainActor
+    @discardableResult
+    func setStructureTexture(_ photoId: UUID?, entryIds: [UUID], editorModel: MapEditorSession) -> Bool {
         guard let copy = editorModel.workingCopy else { return false }
         synchronizeWorkingCopy(editorModel: editorModel)
-        guard var entry = copy.entries.first(where: { $0.id == entryId }),
-              entry.isStructure, entry.textureId != photoId else { return false }
-        entry.textureId = photoId
-        store(entry, in: copy, editorModel: editorModel)
+        var changed = false
+        for entryId in entryIds {
+            guard var entry = copy.entries.first(where: { $0.id == entryId }),
+                  entry.isStructure, entry.textureId != photoId else { continue }
+            entry.textureId = photoId
+            store(entry, in: copy, editorModel: editorModel)
+            changed = true
+        }
+        guard changed else { return false }
         return recordMutation(
             photoId == nil
                 ? String(localized: "Remove structure texture", bundle: .module)
@@ -162,10 +189,56 @@ extension MapEditController {
         )
     }
 
+    /// Deletes several walls, doors or windows at once, as one undoable step of the editor.
+    /// - Returns: whether any was deleted.
+    @MainActor
+    @discardableResult
+    func deleteStructures(entryIds: [UUID], editorModel: MapEditorSession) -> Bool {
+        guard let copy = editorModel.workingCopy else { return false }
+        let ids = Set(entryIds)
+        guard copy.entries.contains(where: { ids.contains($0.id) && $0.isStructure }) else { return false }
+        if let edited = editorModel.editEntries.entries.first?.id, ids.contains(edited) {
+            editorModel.editEntries.resetEntries(mapId: copy.id, entries: [])
+            editController.editorModel.sheetEditorModel.entryId = nil
+        }
+        synchronizeWorkingCopy(editorModel: editorModel)
+        for id in ids { editorModel.wallSuggestions.noteDeleted(id) }
+        copy.entries.removeAll { ids.contains($0.id) && $0.isStructure }
+        editorModel.selectStructures([])
+        syncDisplayEntries(from: copy, editorModel: editorModel)
+        return recordMutation(
+            String(localized: "Delete structures", bundle: .module),
+            editorModel: editorModel
+        )
+    }
+
+    /// Picks all walls (`type` `.wall`) or doors (`.door`) along a room together: the editor switches to that type, puts the
+    /// room down, and highlights them, so the toolbar's texture and height actions reach every one of them.
+    /// - Returns: how many were picked.
+    @MainActor
+    @discardableResult
+    func selectStructures(of type: MapRoomType, alongRoom roomId: UUID, editorModel: MapEditorSession) -> Int {
+        guard editorModel.mapMode == .edit, type == .wall || type == .door || type == .window,
+              let copy = editorModel.workingCopy else { return 0 }
+        synchronizeWorkingCopy(editorModel: editorModel)
+        guard let room = copy.entries.first(where: { $0.id == roomId && $0.isRoom }) else { return 0 }
+        let ids = MapRoomStructures.ids(
+            of: type,
+            along: room.coordinates,
+            in: copy.entries,
+            fallbackThickness: MapStructureShape.defaultThickness(forCanvas: editorModel.canvasSize)
+        )
+        // The room is put down and the type switched first: both clear the selection.
+        changeDrawingType(type, editorModel: editorModel)
+        endEditingEntry(editorModel: editorModel)
+        editorModel.selectStructures(ids)
+        return ids.count
+    }
+
     /// Writes an edited entry into the working copy, and into the editor's copy when it is the entry being edited, so the
     /// next outline commit does not write the old field values back.
     @MainActor
-    private func store(_ entry: MapEntryModel, in copy: MapModel, editorModel: MapEditorSession) {
+    func store(_ entry: MapEntryModel, in copy: MapModel, editorModel: MapEditorSession) {
         copy[entry.id] = entry
         if editorModel.editEntries.entries.first?.id == entry.id {
             editorModel.editEntries.setEntry(entry: entry)

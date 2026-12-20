@@ -1,0 +1,159 @@
+// @copyright André Trettin
+
+import CoreRPG
+import SwiftUI
+
+/// What the editor knows about the "Generate Room" action of the room being edited: the sheet that asks what kind of room it is
+/// (and how large it is, when the map has no scale), the work in progress, and the note that tells how it went.
+@MainActor @Observable
+final class MapRoomGenerationModel {
+    /// The room the sheet is up for; `nil` while no sheet is.
+    private(set) var roomId: UUID?
+    var kind: MapGeneratorKind = .chamber
+    /// Whether the map has no scale yet: the sheet asks for the length of the room's longest side.
+    private(set) var needsScale = false
+    /// The length of the room's longest side in meters, for a map without a scale.
+    var meters: Double = 5
+    private(set) var isWorking = false
+    /// How the last generation went, when it is worth saying: the room was too small or too large to be furnished.
+    var notice: MapRoomGenerationNotice?
+    @ObservationIgnored var task: Task<Void, Never>?
+
+    var isPresented: Bool {
+        get { roomId != nil }
+        set { if !newValue { cancel() } }
+    }
+
+    /// Opens the sheet for a room: its kind is the one its name says, else a general one for the kind of map.
+    func begin(roomId: UUID, name: String, isBuilding: Bool, needsScale: Bool) {
+        guard !isWorking else { return }
+        self.roomId = roomId
+        self.needsScale = needsScale
+        kind = MapRoomGenerator.kind(named: name) ?? (isBuilding ? .livingRoom : .chamber)
+    }
+
+    func startWork() { isWorking = true }
+
+    func finish(_ verdict: MapRoomGeneration.Verdict?) {
+        isWorking = false
+        task = nil
+        roomId = nil
+        switch verdict {
+        case .tooSmall: notice = .tooSmall
+        case .tooLarge: notice = .tooLarge
+        case .generated, nil: break
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+        isWorking = false
+        roomId = nil
+    }
+}
+
+enum MapRoomGenerationNotice: Identifiable {
+    case tooSmall, tooLarge
+
+    var id: Self { self }
+
+    var message: LocalizedStringKey {
+        switch self {
+        case .tooSmall: "The room is too small for furniture. It got its description, ceiling height and textures."
+        case .tooLarge: "The room is too large to be furnished. It got its description, ceiling height and textures."
+        }
+    }
+}
+
+/// Hosts the sheet of "Generate Room" and the note about how it went. Empty on screen.
+struct MapRoomGenerationHost: View {
+    let session: MapEditorSession
+
+    var body: some View {
+        @Bindable var model = session.roomGeneration
+
+        Color.clear
+            .frame(width: 0, height: 0)
+            .allowsHitTesting(false)
+            .sheet(isPresented: $model.isPresented) {
+                MapRoomGenerationSheetView(session: session)
+            }
+            .alert(
+                Text("Generate Room", bundle: .module),
+                isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } }),
+                presenting: model.notice
+            ) { _ in
+                Button(String(localized: "OK", bundle: .module)) { model.notice = nil }
+            } message: { notice in
+                Text(notice.message, bundle: .module)
+            }
+    }
+}
+
+private struct MapRoomGenerationSheetView: View {
+    let session: MapEditorSession
+
+    var body: some View {
+        @Bindable var model = session.roomGeneration
+
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: $model.kind) {
+                        ForEach(MapRoomGenerator.selectableKinds, id: \.self) { kind in
+                            Text(kind.profile.name).tag(kind)
+                        }
+                    } label: {
+                        Text("Kind of Room", bundle: .module)
+                    }
+                    if model.needsScale {
+                        LabeledContent {
+                            TextField(value: $model.meters, format: .number.precision(.fractionLength(0...1))) {
+                                Text("Meters", bundle: .module)
+                            }
+                            .multilineTextAlignment(.trailing)
+#if os(iOS) || os(visionOS)
+                            .keyboardType(.decimalPad)
+#endif
+                        } label: {
+                            Text("Longest Side of the Room (m)", bundle: .module)
+                        }
+                    }
+                } footer: {
+                    Text(
+                        model.needsScale
+                            ? "This map has no scale yet. The length you give sets it for the whole map. The room gets a new description with an inventory, furniture, a ceiling height, and textures for its floor, walls and doors. What it had before is replaced."
+                            : "The room gets a new description with an inventory, furniture, a ceiling height, and textures for its floor, walls and doors. What it had before is replaced.",
+                        bundle: .module
+                    )
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(Text("Generate Room", bundle: .module))
+#if os(iOS) || os(visionOS)
+            .navigationBarTitleDisplayMode(.inline)
+#endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { model.cancel() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if model.isWorking {
+                        ProgressView()
+                    } else {
+                        Button(String(localized: "Generate", bundle: .module)) { generate() }
+                            .disabled(model.needsScale && !(model.meters > 0))
+                    }
+                }
+            }
+            .disabled(model.isWorking)
+        }
+    }
+
+    private func generate() {
+        let model = session.roomGeneration
+        guard let roomId = model.roomId else { return }
+        session.route(.generateRoom(roomId: roomId, kind: model.kind, metersAcross: model.needsScale ? model.meters : nil))
+    }
+}

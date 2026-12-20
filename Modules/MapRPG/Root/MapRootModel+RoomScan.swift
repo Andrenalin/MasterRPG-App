@@ -32,7 +32,7 @@ extension MapRootModel {
         guard let picture = drawn,
               let photoId = await photoRoot.addPhoto(data: picture, name: name) else { return nil }
 
-        let model = MapModel(id: UUID(), name: name, entries: layout.mapEntries(), walls: layout.mapWalls(), degrees: 0)
+        let model = MapModel(id: UUID(), name: name, entries: layout.mapEntries(), walls: layout.mapWalls(), degrees: 0, pixelsPerMeter: Double(layout.pixelsPerMeter))
         // The rooms and walls are drawn on the canvas of the picture: it is the size of the map before the photo is
         // installed, so that installing the photo does not stretch them.
         model.width = layout.canvasSize.width

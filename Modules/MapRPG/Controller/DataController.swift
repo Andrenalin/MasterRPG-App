@@ -55,7 +55,8 @@ extension DataController: CoreDataSnapshotPersistable {
             parentId: model.parentId,
             hasRecordedDegrees: model.degrees != nil,
             sceneObjectId: model.sceneObjectUUID,
-            isSceneOnTable: model.isSceneOnTable
+            isSceneOnTable: model.isSceneOnTable,
+            pixelsPerMeter: model.pixelsPerMeter
         )
     }
 
@@ -109,6 +110,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.parentId <=> snapshot.parentId
         model.sceneObjectUUID <=> snapshot.sceneObjectId
         model.isSceneOnTable <=> snapshot.isSceneOnTable
+        model.pixelsPerMeter <=> snapshot.pixelsPerMeter
     }
 
 

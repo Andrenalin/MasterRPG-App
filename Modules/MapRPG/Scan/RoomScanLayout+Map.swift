@@ -30,6 +30,7 @@ extension RoomScanLayout {
                 content: "",
                 coordinates: outline,
                 roomType: Self.roomType(of: piece.kind),
+                textureId: piece.texture.map(MapSystemTexture.id(of:)),
                 standingHeight: Self.structureHeight(of: piece, pixelsPerMeter: pixelsPerMeter),
                 standingBase: Self.structureBase(of: piece, pixelsPerMeter: pixelsPerMeter),
                 displayState: DisplayStateMask.groupHidden.rawValue
@@ -77,6 +78,7 @@ extension RoomScanLayout {
                 content: "",
                 coordinates: outline,
                 roomType: .wall,
+                textureId: chain[0].texture.map(MapSystemTexture.id(of:)),
                 standingHeight: heights.isEmpty ? nil : heights.reduce(0, +) / Double(heights.count),
                 displayState: DisplayStateMask.groupHidden.rawValue
             ))

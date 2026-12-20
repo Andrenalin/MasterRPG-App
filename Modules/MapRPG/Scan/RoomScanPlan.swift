@@ -28,6 +28,8 @@ struct RoomScanPlan: Equatable, Sendable {
         /// Height above the floor of the scan's origin.
         var bottom: Float
         var top: Float
+        /// What the faces of the surface are made of; `nil` for a surface that is plain, like every scanned one.
+        var texture: MapGeneratorFloorTexture?
     }
 
     struct Room: Equatable, Sendable {
@@ -106,6 +108,8 @@ struct RoomScanLayout: Equatable, Sendable {
         /// Where the floor is at this piece: the bottom of the wall a door or window sits in, its own bottom otherwise. The sill of
         /// a window is `bottom - floor`.
         var floor: Double
+        /// What the faces of the piece are made of, from the surface it was cut from.
+        var texture: MapGeneratorFloorTexture?
     }
 
     /// A piece of furniture on the canvas: the center and size in pixels, its height in pixels too.
@@ -197,7 +201,8 @@ struct RoomScanLayout: Equatable, Sendable {
                 end: canvasPoint(piece.end, story: piece.story),
                 bottom: Double(piece.bottom),
                 top: Double(piece.top),
-                floor: Double(piece.floor)
+                floor: Double(piece.floor),
+                texture: piece.texture
             )
         }
     }
@@ -213,6 +218,7 @@ struct RoomScanLayout: Equatable, Sendable {
         var top: Float
         var floor: Float
         var story: Int
+        var texture: MapGeneratorFloorTexture?
     }
 
     /// The floor a surface is on: the floor of the room whose outline holds the surface's middle, the first floor otherwise.
@@ -256,7 +262,7 @@ struct RoomScanLayout: Equatable, Sendable {
                 result.append(MeterPiece(
                     id: pieceId(wall.id, from), kind: .wall,
                     start: wall.start + direction * from, end: wall.start + direction * to,
-                    bottom: wall.bottom, top: wall.top, floor: wall.bottom, story: story
+                    bottom: wall.bottom, top: wall.top, floor: wall.bottom, story: story, texture: wall.texture
                 ))
             }
             for part in covered {
@@ -265,7 +271,7 @@ struct RoomScanLayout: Equatable, Sendable {
                     result.append(MeterPiece(
                         id: part.child.id, kind: part.child.kind,
                         start: wall.start + direction * part.from, end: wall.start + direction * part.to,
-                        bottom: part.child.bottom, top: part.child.top, floor: wall.bottom, story: story
+                        bottom: part.child.bottom, top: part.child.top, floor: wall.bottom, story: story, texture: part.child.texture
                     ))
                 }
                 position = max(position, part.to)
@@ -277,7 +283,7 @@ struct RoomScanLayout: Equatable, Sendable {
             guard surface.kind != .opening, simd_length(surface.end - surface.start) >= minimumSegmentLength else { continue }
             result.append(MeterPiece(
                 id: surface.id, kind: surface.kind, start: surface.start, end: surface.end,
-                bottom: surface.bottom, top: surface.top, floor: surface.bottom, story: storyOfSurface[surface.id] ?? 0
+                bottom: surface.bottom, top: surface.top, floor: surface.bottom, story: storyOfSurface[surface.id] ?? 0, texture: surface.texture
             ))
         }
         return result

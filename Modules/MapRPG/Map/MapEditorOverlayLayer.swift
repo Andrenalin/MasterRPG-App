@@ -39,6 +39,8 @@ struct MapViewportOverlayLayer: View {
 
             MapStructureTexturePicker(session: session)
 
+            MapRoomGenerationHost(session: session)
+
             MapPinPhotoViewportLayer(
                 pins: session.pins,
                 displayMode: session.displayMode,

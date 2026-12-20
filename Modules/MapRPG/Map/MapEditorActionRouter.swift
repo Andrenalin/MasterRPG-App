@@ -26,10 +26,23 @@ enum MapEditorEvent {
     case stepStructureHeight(entryId: UUID, higher: Bool)
     /// The editor deleted a wall, door or window.
     case deleteStructure(UUID)
+    /// The editor picked a texture photo for the walls or doors picked together, or removed it (`nil`).
+    case setStructuresTexture(entryIds: [UUID], photoId: UUID?)
+    /// The editor made the walls or doors picked together higher or lower by one step.
+    case stepStructuresHeight(entryIds: [UUID], higher: Bool)
+    /// The editor deleted the walls or doors picked together.
+    case deleteStructures([UUID])
+    /// The editor picks all walls or doors (`type`) along a room together.
+    case selectStructures(type: MapRoomType, roomId: UUID)
     /// The editor picked a floor texture for a room, or removed it (`nil`).
     case setFloorTexture(entryId: UUID, photoId: UUID?)
     /// The editor deleted a room.
     case deleteRoom(UUID)
+    /// The editor opens the sheet of "Generate Room" for a room.
+    case beginGeneratingRoom(UUID)
+    /// The sheet of "Generate Room" asked to make the room as a room of `kind`; `metersAcross` is the length of its longest side
+    /// when the map has no scale.
+    case generateRoom(roomId: UUID, kind: MapGeneratorKind, metersAcross: Double?)
     /// The editor deleted the cover tile.
     case deleteCover
     /// The pin photo popover was dismissed by the user (Escape, canvas tap).
@@ -109,12 +122,38 @@ final class MapEditorActionRouter {
         case let .deleteStructure(entryId):
             guard session.mapMode == .edit else { return }
             mapEditController.deleteStructure(entryId: entryId, editorModel: session)
+        case let .setStructuresTexture(entryIds, photoId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.setStructureTexture(photoId, entryIds: entryIds, editorModel: session)
+        case let .stepStructuresHeight(entryIds, higher):
+            guard session.mapMode == .edit else { return }
+            mapEditController.stepStructureHeight(higher: higher, entryIds: entryIds, editorModel: session)
+        case let .deleteStructures(entryIds):
+            guard session.mapMode == .edit else { return }
+            mapEditController.deleteStructures(entryIds: entryIds, editorModel: session)
+        case let .selectStructures(type, roomId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.selectStructures(of: type, alongRoom: roomId, editorModel: session)
         case let .setFloorTexture(entryId, photoId):
             guard session.mapMode == .edit else { return }
             mapEditController.setFloorTexture(photoId, entryId: entryId, editorModel: session)
         case let .deleteRoom(entryId):
             guard session.mapMode == .edit else { return }
             mapEditController.deleteRoom(entryId: entryId, editorModel: session)
+        case let .beginGeneratingRoom(entryId):
+            guard session.mapMode == .edit else { return }
+            mapEditController.beginGeneratingRoom(entryId: entryId, editorModel: session)
+        case let .generateRoom(roomId, kind, metersAcross):
+            guard session.mapMode == .edit, !session.roomGeneration.isWorking else { return }
+            session.roomGeneration.startWork()
+            let model = session.roomGeneration
+            let controller = mapEditController
+            let editorModel = session
+            model.task = Task {
+                let verdict = await controller.generateRoom(entryId: roomId, kind: kind, metersAcross: metersAcross, editorModel: editorModel)
+                guard !Task.isCancelled else { return }
+                model.finish(verdict)
+            }
         case .deleteCover:
             guard session.mapMode == .edit else { return }
             mapEditController.deleteCover(editorModel: session)

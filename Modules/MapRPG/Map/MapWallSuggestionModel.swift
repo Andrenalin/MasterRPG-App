@@ -22,6 +22,25 @@ struct MapWallSuggestionRequest: Equatable, Sendable {
     var rooms: [[CGPoint]] = []
 }
 
+/// What a wall, door or window that the user drew has besides its shape: what the scan copies to the shapes it finds.
+struct MapWallSample: Equatable, Sendable {
+    var kind: MapRoomType
+    var textureId: UUID?
+    /// The height of a wall, or the top of a door or window.
+    var standingHeight: Double?
+    /// The sill of a window.
+    var standingBase: Double?
+
+    /// The sample of `entry`, `nil` when it has no texture and no height.
+    init?(of entry: MapEntryModel) {
+        guard entry.textureId != nil || entry.standingHeight != nil || entry.standingBase != nil else { return nil }
+        kind = entry.roomType
+        textureId = entry.textureId
+        standingHeight = entry.standingHeight
+        standingBase = entry.standingBase
+    }
+}
+
 /// The picture a search reads, with what it takes to find its pixels on the canvas.
 struct MapWallSearchInput: Sendable {
     var image: CGImage
@@ -283,6 +302,9 @@ final class MapWallSuggestionModel {
     /// Whether what a scan found becomes walls, doors, windows or rooms of the map when the scan ends or is stopped, instead of
     /// waiting for the user to confirm each. Off in tests of the confirming.
     @ObservationIgnored var takesOverFound = true
+    /// The texture and heights of the shape the scan looks for, which the walls, doors or windows it finds take over. `nil` when
+    /// that shape has none of them.
+    @ObservationIgnored var sample: MapWallSample?
     /// The walls found for `+` that the user has not confirmed or removed yet. Each is made like the entry it becomes, with
     /// the id it keeps.
     private(set) var pending: [MapEntryModel] = []
@@ -345,7 +367,7 @@ final class MapWallSuggestionModel {
     /// room.
     func appendPendingFills(_ outlines: [[CGPoint]]) {
         for outline in outlines {
-            pending.append(Self.pendingEntry(outline, as: .fill))
+            pending.append(pendingEntry(outline, as: .fill))
             scan?.found += 1
         }
     }
@@ -353,7 +375,7 @@ final class MapWallSuggestionModel {
     /// Puts the walls, doors or windows (`type`) up for the user to confirm, in place of those still waiting.
     func showPending(_ outlines: [[CGPoint]], as type: MapRoomType) {
         pendingType = type
-        pending = outlines.map { Self.pendingEntry($0, as: type) }
+        pending = outlines.map { pendingEntry($0, as: type) }
         selectedId = nil
     }
 
@@ -375,7 +397,7 @@ final class MapWallSuggestionModel {
     /// Puts one more found wall, door, window or room up, after those already there.
     func appendPending(_ outline: [CGPoint]) {
         guard let type = scan?.type else { return }
-        pending.append(Self.pendingEntry(outline, as: type))
+        pending.append(pendingEntry(outline, as: type))
         scan?.found += 1
     }
 
@@ -403,9 +425,15 @@ final class MapWallSuggestionModel {
         return taken
     }
 
-    private static func pendingEntry(_ outline: [CGPoint], as type: MapRoomType) -> MapEntryModel {
+    private func pendingEntry(_ outline: [CGPoint], as type: MapRoomType) -> MapEntryModel {
         var entry = MapEntryModel.empty
         entry.roomType = type
+        // Like the shape the scan looked for: its texture and height, when it has them.
+        if let sample, sample.kind == type {
+            entry.textureId = sample.textureId
+            entry.standingHeight = sample.standingHeight
+            entry.standingBase = sample.standingBase
+        }
         // A wall, door or window is hidden from the room list and the players' fog; a room is not.
         if entry.isStructure || entry.isFill { entry.displayState = DisplayStateMask.groupHidden.rawValue }
         entry.coordinates = outline

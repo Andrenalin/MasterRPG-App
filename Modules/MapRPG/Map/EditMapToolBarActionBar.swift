@@ -112,9 +112,14 @@ private struct EditToolBarActionButtonsView: View {
             .matchedTransitionSource(id: "pin", in: pinSpace)
             .frame(maxWidth: .infinity)
 
-            if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline, let entry {
-                EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
-                    .frame(maxWidth: .infinity)
+            if !editorModel.isCanvasCovered, editorModel.canEditRoomOutline {
+                if let entry {
+                    EditToolBarViewModifierStructureMenuView(editorModel: editorModel, entry: entry)
+                        .frame(maxWidth: .infinity)
+                } else if !editorModel.selectedStructureIds.isEmpty {
+                    EditToolBarViewModifierStructureSelectionMenuView(editorModel: editorModel)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
     }

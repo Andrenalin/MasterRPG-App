@@ -29,6 +29,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     var hasRecordedDegrees: Bool = true
     var sceneObjectId: UUID?
     var isSceneOnTable: Bool = false
+    var pixelsPerMeter: Double = 0
 }
 
 extension MapSnapshot {
@@ -55,6 +56,7 @@ extension MapSnapshot {
         hasRecordedDegrees = model.hasRecordedDegrees
         sceneObjectId = model.sceneObjectId
         isSceneOnTable = model.isSceneOnTable
+        pixelsPerMeter = model.pixelsPerMeter
     }
 
     @MainActor
@@ -80,7 +82,8 @@ extension MapSnapshot {
             parentId: parentId,
             hasRecordedDegrees: hasRecordedDegrees,
             sceneObjectId: sceneObjectId,
-            isSceneOnTable: isSceneOnTable
+            isSceneOnTable: isSceneOnTable,
+            pixelsPerMeter: pixelsPerMeter
         )
     }
 
@@ -157,6 +160,7 @@ extension MapSnapshot {
         model.hasRecordedDegrees = hasRecordedDegrees
         model.sceneObjectId = sceneObjectId
         model.isSceneOnTable = isSceneOnTable
+        model.pixelsPerMeter = pixelsPerMeter
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -214,7 +218,8 @@ extension MapSnapshot {
             parentId: parentId,
             hasRecordedDegrees: hasRecordedDegrees,
             sceneObjectId: sceneObjectId,
-            isSceneOnTable: isSceneOnTable
+            isSceneOnTable: isSceneOnTable,
+            pixelsPerMeter: pixelsPerMeter
         )
     }
 }
@@ -244,6 +249,7 @@ extension MapSnapshot {
         case hasRecordedDegrees
         case sceneObjectId
         case isSceneOnTable
+        case pixelsPerMeter
     }
 
     init(from decoder: Decoder) throws {
@@ -270,6 +276,7 @@ extension MapSnapshot {
         hasRecordedDegrees = try container.decodeIfPresent(Bool.self, forKey: .hasRecordedDegrees) ?? false
         sceneObjectId = try container.decodeIfPresent(UUID.self, forKey: .sceneObjectId)
         isSceneOnTable = try container.decodeIfPresent(Bool.self, forKey: .isSceneOnTable) ?? false
+        pixelsPerMeter = try container.decodeIfPresent(Double.self, forKey: .pixelsPerMeter) ?? 0
     }
 
     func encode(to encoder: Encoder) throws {
@@ -297,6 +304,9 @@ extension MapSnapshot {
         // Only when on, so a snapshot of a map without a scene encodes as before.
         if isSceneOnTable {
             try container.encode(true, forKey: .isSceneOnTable)
+        }
+        if pixelsPerMeter > 0 {
+            try container.encode(pixelsPerMeter, forKey: .pixelsPerMeter)
         }
     }
 }

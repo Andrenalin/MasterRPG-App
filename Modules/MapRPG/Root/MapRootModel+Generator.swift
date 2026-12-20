@@ -68,7 +68,8 @@ extension MapRootModel {
                 category: result.settings.structure == .building ? .building : .dungeon,
                 entries: entries,
                 walls: layout.mapWalls(),
-                degrees: 0
+                degrees: 0,
+                pixelsPerMeter: Double(layout.pixelsPerMeter)
             )
             // The rooms and walls are drawn on the canvas of the picture: it is the size of the map before the photo is
             // installed, so that installing the photo does not stretch them.
