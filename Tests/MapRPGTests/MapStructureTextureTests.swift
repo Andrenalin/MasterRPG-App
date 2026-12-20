@@ -104,6 +104,31 @@ struct MapStructureTextureTests {
         #expect(MapStructureShape.base(of: door, forCanvas: canvas) == 0)
     }
 
+    @Test("The wall around a window takes its colour from the wall next to it, never from the window itself")
+    func infillsTakeTheColourOfTheWall() throws {
+        let canvas = CGSize(width: 3000, height: 1500)
+        // Two pieces of wall with a window between them, the way a room scan lays them out: the wall stops at the opening.
+        let left = MapEntryModel.fixture(id: UUID(), coordinates: [CGPoint(x: 10, y: 10), CGPoint(x: 50, y: 10), CGPoint(x: 50, y: 20), CGPoint(x: 10, y: 20)], roomType: .wall, standingHeight: 400)
+        let right = MapEntryModel.fixture(id: UUID(), coordinates: [CGPoint(x: 70, y: 10), CGPoint(x: 110, y: 10), CGPoint(x: 110, y: 20), CGPoint(x: 70, y: 20)], roomType: .wall, standingHeight: 400)
+        var window = MapEntryModel.fixture(id: UUID(), coordinates: [CGPoint(x: 50, y: 10), CGPoint(x: 70, y: 10), CGPoint(x: 70, y: 20), CGPoint(x: 50, y: 20)], roomType: .window)
+        window.standingHeight = 340
+        window.standingBase = 140
+
+        let pieces = try #require(MapStructureShape.infills(of: [left, right, window], forCanvas: canvas)[window.id])
+
+        #expect(pieces.count == 2)
+        for piece in pieces {
+            let source = try #require(piece.colorSource)
+            let inWall = [left, right].contains { entry in
+                let path = CGMutablePath()
+                path.addLines(between: entry.coordinates)
+                path.closeSubpath()
+                return path.contains(source)
+            }
+            #expect(inWall, "\(source) is not in a wall")
+        }
+    }
+
     @Test("A window with no base of its own starts at the sill height of its type, and one as high as its sill starts on the floor")
     func windowDefaultBase() {
         let canvas = CGSize(width: 3000, height: 1500)

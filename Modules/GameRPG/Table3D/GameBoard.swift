@@ -275,11 +275,21 @@ final class Board {
         let height = Float(structure.height) * plane.metersPerPoint
         let base = Float(structure.base) * plane.metersPerPoint
         let texture = structure.texture
+        var boardCoordinates = TableStructureMesh.BoardCoordinates(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV)
+        if let source = structure.colorSource, let first = structure.coordinates.first {
+            let xs = structure.coordinates.map(\.x)
+            let ys = structure.coordinates.map(\.y)
+            let middle = CGPoint(x: ((xs.min() ?? first.x) + (xs.max() ?? first.x)) / 2, y: ((ys.min() ?? first.y) + (ys.max() ?? first.y)) / 2)
+            boardCoordinates.shift = SIMD2<Float>(
+                Float((source.x - middle.x) / canvas.width) * plane.imagePlaneWidth,
+                Float((source.y - middle.y) / canvas.height) * plane.imagePlaneDepth
+            )
+        }
         guard let mesh = TableStructureMesh.make(
             ring: ring,
             height: height,
             base: base,
-            board: .init(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV),
+            board: boardCoordinates,
             faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init)
         ) else { return nil }
 
@@ -440,6 +450,8 @@ struct BoardStructure {
     var doorId: UUID? = nil
     /// Whether the cutaway may lower it: a wall, door or window, not a piece of furniture.
     var isCutaway = false
+    /// Where on the map the board's picture is read for this piece, when not at its own place: the wall next to a door or window.
+    var colorSource: CGPoint? = nil
 }
 
 /// Immutable snapshot of everything the board texture depends on, captured on the main actor so

@@ -320,7 +320,7 @@ extension GameTableModel {
             )
             // The wall around a door or window: above its opening, and below a window's sill.
             let closing = (infills[entry.id] ?? []).map { piece in
-                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil, isCutaway: true)
+                BoardStructure(id: entry.id, coordinates: entry.coordinates, height: piece.top, base: piece.base, textureId: nil, texture: nil, isCutaway: true, colorSource: piece.colorSource)
             }
             return [own] + closing
         }

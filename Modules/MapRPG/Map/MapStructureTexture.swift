@@ -51,6 +51,15 @@ public enum MapStructureShape {
     public struct Infill: Equatable, Sendable {
         public var base: Double
         public var top: Double
+        /// A spot of the nearest wall, where the piece takes its colour from the map's picture: the picture shows the door or
+        /// window itself at the opening, and the wall around it must look like a wall. `nil` when no wall is near.
+        public var colorSource: CGPoint? = nil
+
+        public init(base: Double, top: Double, colorSource: CGPoint? = nil) {
+            self.base = base
+            self.top = top
+            self.colorSource = colorSource
+        }
     }
 
     /// The wall above every door and window and below every window, by entry id: from the top of the opening to the top of the
@@ -58,24 +67,67 @@ public enum MapStructureShape {
     /// height of a wall. Pieces thinner than a hand are left out.
     public static func infills(of entries: [MapEntryModel], forCanvas size: CGSize) -> [UUID: [Infill]] {
         let thickness = Double(defaultThickness(forCanvas: size))
-        let walls = entries.filter { $0.roomType == .wall && $0.coordinates.count >= 3 }.compactMap { entry -> (bounds: CGRect, height: Double)? in
+        let walls = entries.filter { $0.roomType == .wall && $0.coordinates.count >= 3 }.compactMap { entry -> (bounds: CGRect, height: Double, coordinates: [CGPoint])? in
             guard let bounds = entry.coordinates.bounds else { return nil }
-            return (bounds, height(of: entry, forCanvas: size))
+            return (bounds, height(of: entry, forCanvas: size), entry.coordinates)
+        }
+        let openings = entries.filter { ($0.roomType == .door || $0.roomType == .window) && $0.coordinates.count >= 3 }.map { entry -> CGPath in
+            let path = CGMutablePath()
+            path.addLines(between: entry.coordinates)
+            path.closeSubpath()
+            return path
         }
         let smallest = thickness * 0.5
         var result: [UUID: [Infill]] = [:]
         for entry in entries where (entry.roomType == .door || entry.roomType == .window) && entry.coordinates.count >= 3 {
             guard let bounds = entry.coordinates.bounds else { continue }
             let near = bounds.insetBy(dx: -thickness * 1.5, dy: -thickness * 1.5)
-            let wallTop = walls.filter { $0.bounds.intersects(near) }.map(\.height).max() ?? Double(defaultHeight(for: .wall, forCanvas: size))
+            let nearWalls = walls.filter { $0.bounds.intersects(near) }
+            let wallTop = nearWalls.map(\.height).max() ?? Double(defaultHeight(for: .wall, forCanvas: size))
+            let source = wallColorSource(near: CGPoint(x: bounds.midX, y: bounds.midY), walls: nearWalls.map(\.coordinates), openings: openings, thickness: thickness)
             let top = height(of: entry, forCanvas: size)
             let base = base(of: entry, forCanvas: size)
             var pieces: [Infill] = []
-            if base > smallest { pieces.append(Infill(base: 0, top: base)) }
-            if wallTop - top > smallest { pieces.append(Infill(base: top, top: wallTop)) }
+            if base > smallest { pieces.append(Infill(base: 0, top: base, colorSource: source)) }
+            if wallTop - top > smallest { pieces.append(Infill(base: top, top: wallTop, colorSource: source)) }
             if !pieces.isEmpty { result[entry.id] = pieces }
         }
         return result
+    }
+
+    /// A spot inside the wall nearest to `center` that no door or window covers: the picture shows a wall there. Looks at the
+    /// walls' edges from the nearest on and steps a little to either side of it, into the wall.
+    static func wallColorSource(near center: CGPoint, walls: [[CGPoint]], openings: [CGPath], thickness: Double) -> CGPoint? {
+        var edges: [(start: CGPoint, end: CGPoint, polygon: CGPath, spot: CGPoint, distance: CGFloat)] = []
+        for coordinates in walls {
+            let polygon = CGMutablePath()
+            polygon.addLines(between: coordinates)
+            polygon.closeSubpath()
+            for index in coordinates.indices {
+                let start = coordinates[index]
+                let end = coordinates[(index + 1) % coordinates.count]
+                let dx = end.x - start.x
+                let dy = end.y - start.y
+                let squared = dx * dx + dy * dy
+                guard squared > 0 else { continue }
+                let t = max(0, min(1, ((center.x - start.x) * dx + (center.y - start.y) * dy) / squared))
+                let spot = CGPoint(x: start.x + dx * t, y: start.y + dy * t)
+                edges.append((start, end, polygon, spot, hypot(center.x - spot.x, center.y - spot.y)))
+            }
+        }
+        for edge in edges.sorted(by: { $0.distance < $1.distance }).prefix(16) {
+            let dx = edge.end.x - edge.start.x
+            let dy = edge.end.y - edge.start.y
+            let length = (dx * dx + dy * dy).squareRoot()
+            let step = CGFloat(thickness) * 0.25
+            for side in [CGFloat(1), -1] {
+                let probe = CGPoint(x: edge.spot.x - dy / length * step * side, y: edge.spot.y + dx / length * step * side)
+                if edge.polygon.contains(probe) && !openings.contains(where: { $0.contains(probe) }) {
+                    return probe
+                }
+            }
+        }
+        return nil
     }
 
     /// The height of a structure on the 3D table: its own, or the default of its type.

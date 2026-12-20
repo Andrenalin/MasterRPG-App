@@ -22,6 +22,20 @@ struct TableStructureMeshTests {
         return simd_normalize(simd_cross(b - a, c - a))
     }
 
+    @Test("A shifted board reads the picture beside the piece: the faces and the top of a window's wall take the wall's colour")
+    func shiftedBoardReadsBesideThePiece() throws {
+        var shifted = board
+        shifted.shift = SIMD2<Float>(1, 0)
+        let plain = try #require(TableStructureMesh.make(ring: wall, height: 0.3, board: board, faceTextureAspect: nil))
+        let moved = try #require(TableStructureMesh.make(ring: wall, height: 0.3, board: shifted, faceTextureAspect: nil))
+
+        #expect(plain.board.positions == moved.board.positions, "the shape stays where it is")
+        for (before, after) in zip(plain.board.coordinates, moved.board.coordinates) {
+            #expect(abs(after.x - before.x - 0.25) < 0.0001, "a metre to the right is a quarter of the 4 m plane")
+            #expect(after.y == before.y)
+        }
+    }
+
     @Test("A wall has a top at its height and a face on each side, all on the board's texture without a picked one")
     func plainWall() throws {
         let mesh = try #require(TableStructureMesh.make(ring: wall, height: 0.3, board: board, faceTextureAspect: nil))
