@@ -335,9 +335,14 @@ struct EditToolBarViewModifier: ViewModifier {
                         EditToolBarViewModifierRedoButtonView(mapEditController: mapEditController, editorModel: editorModel)
                     }
 
-                    // On a phone the display mode is a menu like the Draw menu, in front of it.
+                    // On a phone the display mode menu, the 3D view and then the Draw menu.
                     if usesActionBar {
                         EditToolBarViewModifierDisplayModeMenuView(editorModel: editorModel)
+
+                        EditToolBarViewModifierToggleTablePreviewButtonView(
+                            mapEditController: mapEditController,
+                            editorModel: editorModel
+                        )
                     }
 
                     if editorModel.canEditRoomOutline, !editorModel.configuration.isTileEditor, !editorModel.isCanvasCovered {
@@ -358,12 +363,7 @@ struct EditToolBarViewModifier: ViewModifier {
                     }
 #endif
 
-                    if usesActionBar {
-                        EditToolBarViewModifierToggleTablePreviewButtonView(
-                            mapEditController: mapEditController,
-                            editorModel: editorModel
-                        )
-                    } else {
+                    if !usesActionBar {
                         EditToolBarViewModifierToggleTablePreviewButtonView(
                             mapEditController: mapEditController,
                             editorModel: editorModel

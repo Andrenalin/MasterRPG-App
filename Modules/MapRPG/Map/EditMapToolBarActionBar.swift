@@ -40,14 +40,36 @@ struct EditToolBarActionBarView: View {
                 .scrollIndicators(.hidden)
             }
             .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+            .buttonStyle(EditToolBarActionButtonStyle())
             // The divider and the scroll view would otherwise take all the height they are offered.
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal)
-            .padding(.vertical, 4)
             .glassEffect(.regular, in: .capsule)
         }
         .padding(.horizontal)
+    }
+}
+
+/// An icon button with the height and the tap area of a button of the toolbars: the plain borderless button is tappable on its
+/// icon only, which is about 20 points.
+private struct EditToolBarActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        EditToolBarActionButtonLabelView(configuration: configuration)
+    }
+}
+
+private struct EditToolBarActionButtonLabelView: View {
+    let configuration: ButtonStyleConfiguration
+
+    @ScaledMetric private var height: CGFloat = 44
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .foregroundStyle(.tint)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .contentShape(.rect)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.5 : 1) : 0.4)
     }
 }
 
