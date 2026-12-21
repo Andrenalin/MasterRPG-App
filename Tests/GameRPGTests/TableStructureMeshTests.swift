@@ -35,6 +35,37 @@ struct TableStructureMeshTests {
         #expect(Set(one.board.coordinates) == [SIMD2<Float>(0.75, 0.75)])
     }
 
+    @Test("A texture with a real size repeats along and up the face from the plane, instead of one picture as high as the wall")
+    func sizedPicturesRepeat() throws {
+        // The wall is 1 m long and 2 m high; a picture is half a meter: two columns and four rows on each long face.
+        let sized = try #require(TableStructureMesh.make(ring: wall, height: 2, board: board, faceTextureAspect: 1, faceTextureSide: 0.5))
+        let one = try #require(TableStructureMesh.make(ring: wall, height: 2, board: board, faceTextureAspect: 1))
+        #expect(sized.faces.positions.count > one.faces.positions.count * 4)
+        // With topV 0 the picture's foot is at v = 1 and its top at 0: every piece shows a whole picture here.
+        #expect(Set(sized.faces.coordinates.map(\.y)) == [1, 0])
+        #expect(sized.faces.coordinates.map(\.x).contains(1), "the long faces show whole pictures along")
+        #expect((sized.faces.coordinates.map(\.x).max() ?? 0) <= 1)
+        #expect(sized.faces.positions.map(\.y).max() == 2)
+        #expect(sized.faces.positions.map(\.y).min() == 0)
+    }
+
+    @Test("A piece that does not start on the plane takes its part of the row's picture, the same as the wall beside it")
+    func sizedPicturesContinueAbove() throws {
+        // A piece from 0.9 m to 1.2 m: the row from 1 m to 1.5 m is cut at the bottom of the piece's first piece.
+        let above = try #require(TableStructureMesh.make(ring: wall, height: 1.2, base: 0.9, board: board, faceTextureAspect: 1, faceTextureSide: 0.5))
+        let ys = Set(above.faces.positions.map(\.y))
+        #expect(ys == [0.9, 1.0, 1.2], "cut where the pictures are cut")
+        // The piece from 0.9 to 1 is the top fifth of the picture from 0.5 to 1.
+        #expect(above.faces.coordinates.map(\.y).contains { abs($0 - 0.2) < 0.0001 })
+    }
+
+    @Test("A face that would need too many pieces keeps one stretched picture")
+    func sizedPicturesAreLimited() throws {
+        let tiny = try #require(TableStructureMesh.make(ring: wall, height: 2, board: board, faceTextureAspect: 1, faceTextureSide: 0.0005))
+        let one = try #require(TableStructureMesh.make(ring: wall, height: 2, board: board, faceTextureAspect: 1))
+        #expect(tiny.faces.positions.count == one.faces.positions.count)
+    }
+
     @Test("A piece of a higher wall shows its part of the wall's picture: the wall above a window continues the picture of the wall beside it")
     func pieceOfAHigherWall() throws {
         let whole = try #require(TableStructureMesh.make(ring: wall, height: 0.5, board: board, faceTextureAspect: 1))

@@ -535,14 +535,15 @@ private struct EditToolBarViewModifierTextureMenuView: View {
             ForEach(MapGeneratorFloorTexture.Category.allCases) { category in
                 Section {
                     ForEach(category.textures) { texture in
-                        let id = MapSystemTexture.id(of: texture)
+                        // A new texture keeps the size the entry has.
+                        let id = MapSystemTexture.id(of: texture, size: isRoom ? .standard : currentSize)
                         Button {
                             editorModel.route(event(photoId: id))
                         } label: {
                             Label {
                                 Text(texture.title)
                             } icon: {
-                                Image(systemName: textureId == id ? "checkmark" : "square.grid.3x3")
+                                Image(systemName: currentTexture == texture ? "checkmark" : "square.grid.3x3")
                             }
                         }
                     }
@@ -565,6 +566,24 @@ private struct EditToolBarViewModifierTextureMenuView: View {
                 Image(systemName: "photo")
             }
         }
+        // How large the pattern of a texture of the app is on the faces: fine to huge.
+        if !isRoom, let currentTexture {
+            Menu {
+                ForEach(MapSystemTextureSize.allCases) { size in
+                    Button {
+                        editorModel.route(event(photoId: MapSystemTexture.id(of: currentTexture, size: size)))
+                    } label: {
+                        Label {
+                            Text(size.title)
+                        } icon: {
+                            Image(systemName: currentSize == size ? "checkmark" : "ruler")
+                        }
+                    }
+                }
+            } label: {
+                Label(String(localized: "Texture Size", bundle: .module), systemImage: "arrow.up.left.and.arrow.down.right")
+            }
+        }
         if hasTexture ?? (textureId != nil) {
             Button(
                 isRoom ? String(localized: "Remove Floor Texture", bundle: .module) : String(localized: "Remove Texture", bundle: .module),
@@ -574,6 +593,11 @@ private struct EditToolBarViewModifierTextureMenuView: View {
             }
         }
     }
+
+    /// The texture of the app all of them wear, whatever its size; `nil` for a Photo, none, or different ones.
+    private var currentTexture: MapGeneratorFloorTexture? { textureId.flatMap(MapSystemTexture.texture(for:)) }
+
+    private var currentSize: MapSystemTextureSize { textureId.flatMap(MapSystemTexture.size(for:)) ?? .standard }
 
     private func event(photoId: UUID?) -> MapEditorEvent {
         if isRoom, let roomId = entryIds.first { return .setFloorTexture(entryId: roomId, photoId: photoId) }

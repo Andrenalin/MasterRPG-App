@@ -17,6 +17,47 @@ struct MapSystemTextureTests {
         #expect(Set(listed) == Set(MapGeneratorFloorTexture.allCases))
     }
 
+    @Test("The size is part of the id: every texture in every size round-trips, and an id from before the sizes is the standard size")
+    func sizesAreInTheId() {
+        for texture in MapGeneratorFloorTexture.allCases {
+            for size in MapSystemTextureSize.allCases {
+                let id = MapSystemTexture.id(of: texture, size: size)
+                #expect(MapSystemTexture.texture(for: id) == texture)
+                #expect(MapSystemTexture.size(for: id) == size)
+            }
+            #expect(MapSystemTexture.id(of: texture) == MapSystemTexture.id(of: texture, size: .standard))
+        }
+        // The id of the first nine textures as saved before the sizes: a 0 in the byte before the number.
+        let saved = UUID(uuid: (0x53, 0x59, 0x53, 0x54, 0x45, 0x4D, 0x54, 0x58, 0, 0, 0, 0, 0, 0, 0, 7))
+        #expect(MapSystemTexture.texture(for: saved) == .cobblestone)
+        #expect(MapSystemTexture.size(for: saved) == .standard)
+        #expect(MapSystemTexture.id(of: .cobblestone) == saved)
+        let photo = UUID()
+        #expect(MapSystemTexture.texture(for: photo) == nil)
+        #expect(MapSystemTexture.size(for: photo) == nil)
+    }
+
+    @Test("A size is the length of one picture in meters, scaled to the map: a wall is 15 cm thick")
+    func sizesScaleWithTheMap() {
+        let canvas = CGSize(width: 1500, height: 1000)
+        let thickness = Double(MapStructureShape.defaultThickness(forCanvas: canvas))
+        let standard = MapStructureShape.textureSide(of: MapSystemTexture.id(of: .stoneBlocks), forCanvas: canvas)
+        #expect(abs((standard ?? 0) - thickness / 0.15) < 0.0001, "a meter is a standard picture")
+        let huge = MapStructureShape.textureSide(of: MapSystemTexture.id(of: .stoneBlocks, size: .huge), forCanvas: canvas)
+        #expect(abs((huge ?? 0) - 4 * (standard ?? 0)) < 0.0001)
+        #expect(MapStructureShape.textureSide(of: UUID(), forCanvas: canvas) == nil, "a Photo covers the height of the face")
+        #expect(MapStructureShape.textureSide(of: nil, forCanvas: canvas) == nil)
+    }
+
+    @Test("A tile is drawn with a pixel to a millimeter, so the 3D table can be looked at close by")
+    @MainActor
+    func tileIsSharp() {
+        #expect(MapSystemTexture.tilePixels >= 1024)
+        let image = MapSystemTexture.image(of: .stoneBlocks)
+        #expect(image?.width == MapSystemTexture.tilePixels)
+        #expect(image?.height == MapSystemTexture.tilePixels)
+    }
+
     @Test("The picker offers the new grounds, woods and metals")
     func newTexturesExist() {
         #expect(MapGeneratorFloorTexture.Category.wood.textures.contains(.lightWood))

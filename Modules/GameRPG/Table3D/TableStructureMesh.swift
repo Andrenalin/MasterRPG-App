@@ -52,6 +52,9 @@ struct TableStructureMesh: Equatable {
     ///   - base: how high above the plane the shape starts, meters: a window's sill, or the wall above a door. 0 stands on the plane.
     ///   - board: how the plane's texture covers the plane.
     ///   - faceTextureAspect: the picked texture's width over its height, `nil` without one.
+    ///   - faceTextureHeight: how high one picture is when the shape is a part of a higher wall, `nil` for a picture as high as the face.
+    ///   - faceTextureSide: how high one picture is in meters, for a texture of the app that has a real size: the picture then repeats
+    ///     up the face too, from the plane, instead of covering the face's height. `nil` for a picture as high as the face.
     /// - Returns: `nil` for an outline without area or a height of nothing.
     static func make(
         ring: [SIMD2<Float>],
@@ -59,7 +62,8 @@ struct TableStructureMesh: Equatable {
         base: Float = 0,
         board: BoardCoordinates,
         faceTextureAspect: Float?,
-        faceTextureHeight: Float? = nil
+        faceTextureHeight: Float? = nil,
+        faceTextureSide: Float? = nil
     ) -> TableStructureMesh? {
         guard height.isFinite, base.isFinite, base >= 0, height > base, board.width > 0, board.depth > 0 else { return nil }
         let points = ring.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
@@ -106,7 +110,10 @@ struct TableStructureMesh: Equatable {
             let outward = isClockwise ? SIMD2<Float>(-direction.y, direction.x) : SIMD2<Float>(direction.y, -direction.x)
             let normal = SIMD3<Float>(outward.x, 0, outward.y)
             if let aspect = faceTextureAspect, aspect.isFinite, aspect > 0 {
-                mesh.faces.addFace(from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: board.topV, pictureHeight: faceTextureHeight)
+                mesh.faces.addFace(
+                    from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: board.topV,
+                    pictureHeight: faceTextureHeight, pictureSide: faceTextureSide
+                )
             } else {
                 mesh.board.addFace(from: start, to: end, base: base, height: height, normal: normal, board: board)
             }
@@ -174,6 +181,47 @@ private extension TableStructureMesh.Part {
         )
     }
 
+    /// The most rows of pictures a face is cut into when its pictures have a real size.
+    static let maximumRowsPerFace = 64
+
+    /// A face whose pictures have a real size: `side` high, standing on the plane (the plane's 0), side by side along the face from
+    /// its start and one above the other, the first and the last of each row and column cut where the face ends.
+    /// - Returns: `false` when that would be more pieces than a face is cut into, and nothing is added.
+    private mutating func addSizedFace(
+        from start: SIMD2<Float>, to end: SIMD2<Float>, base: Float, height: Float, normal: SIMD3<Float>,
+        aspect: Float, topV: Float, side: Float
+    ) -> Bool {
+        let length = simd_distance(start, end)
+        let tileLength = side * aspect
+        let columns = Int((length / tileLength).rounded(.up))
+        let firstRow = Int((base / side).rounded(.down))
+        let lastRow = Int((height / side).rounded(.up))
+        let rows = lastRow - firstRow
+        guard columns > 0, columns <= TableStructureMesh.maximumTilesPerFace, rows > 0, rows <= Self.maximumRowsPerFace else { return false }
+        let pictureBottomV = 1 - topV
+        for row in firstRow..<lastRow {
+            let rowBottom = Float(row) * side
+            let bottom = max(base, rowBottom)
+            let top = min(height, rowBottom + side)
+            guard top > bottom else { continue }
+            let bottomV = pictureBottomV + (topV - pictureBottomV) * (bottom - rowBottom) / side
+            let upperV = pictureBottomV + (topV - pictureBottomV) * (top - rowBottom) / side
+            for column in 0..<columns {
+                let from = Float(column) * tileLength
+                let to = min(from + tileLength, length)
+                let a = start + (end - start) * (from / length)
+                let b = start + (end - start) * (to / length)
+                let u1 = (to - from) / tileLength
+                appendQuad(
+                    [SIMD3<Float>(a.x, bottom, a.y), SIMD3<Float>(b.x, bottom, b.y), SIMD3<Float>(b.x, top, b.y), SIMD3<Float>(a.x, top, a.y)],
+                    coordinates: [SIMD2<Float>(0, bottomV), SIMD2<Float>(u1, bottomV), SIMD2<Float>(u1, upperV), SIMD2<Float>(0, upperV)],
+                    normal: normal
+                )
+            }
+        }
+        return true
+    }
+
     /// A face with the picked texture: pictures as high as the face, keeping their proportions, side by side along it. The
     /// last one is cut where the face ends.
     mutating func addFace(
@@ -184,9 +232,14 @@ private extension TableStructureMesh.Part {
         normal: SIMD3<Float>,
         aspect: Float,
         topV: Float,
-        pictureHeight: Float? = nil
+        pictureHeight: Float? = nil,
+        pictureSide: Float? = nil
     ) {
         let length = simd_distance(start, end)
+        if let side = pictureSide, side.isFinite, side > 0,
+           addSizedFace(from: start, to: end, base: base, height: height, normal: normal, aspect: aspect, topV: topV, side: side) {
+            return
+        }
         // A picture covers the face from base to top, unless the face is a piece of a bigger one, such as the wall around a
         // window: then a picture is as high as that wall, standing on the plane, and the piece shows its part of it.
         let coveredHeight = pictureHeight.map { max($0, height) } ?? (height - base)

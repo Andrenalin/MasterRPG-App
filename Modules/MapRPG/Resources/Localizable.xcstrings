@@ -4225,6 +4225,17 @@
         }
       }
     },
+    "Fine" : {
+      "comment" : "Size of a texture on the faces of walls and furniture on the 3D table: the pattern repeats every half meter.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fein"
+          }
+        }
+      }
+    },
     "Finish Room" : {
       "localizations" : {
         "de" : {
@@ -4914,6 +4925,17 @@
         }
       }
     },
+    "Huge" : {
+      "comment" : "Size of a texture on the faces of walls and furniture on the 3D table: the pattern repeats every four meters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riesig"
+          }
+        }
+      }
+    },
     "I can guide you through finding the walls, doors and rooms of this map picture. It takes a few minutes, and you can stop at any time." : {
       "localizations" : {
         "de" : {
@@ -5139,6 +5161,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lampenöl"
+          }
+        }
+      }
+    },
+    "Large" : {
+      "comment" : "Size of a texture on the faces of walls and furniture on the 3D table: the pattern repeats every two meters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß"
           }
         }
       }
@@ -7992,6 +8025,17 @@
         }
       }
     },
+    "Standard" : {
+      "comment" : "Size of a texture on the faces of walls and furniture on the 3D table: the pattern repeats every meter.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
     "Steel Tread" : {
       "localizations" : {
         "de" : {
@@ -8314,6 +8358,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terrasse"
+          }
+        }
+      }
+    },
+    "Texture Size" : {
+      "comment" : "Menu of a wall, door, window or piece of furniture: how large the pattern of its texture is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texturgröße"
           }
         }
       }

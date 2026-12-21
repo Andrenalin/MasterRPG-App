@@ -290,7 +290,8 @@ final class Board {
             base: base,
             board: boardCoordinates,
             faceTextureAspect: texture.map { MapStructureTexture.aspect(of: $0) }.map(Float.init),
-            faceTextureHeight: structure.faceTextureHeight.map { Float($0) * plane.metersPerPoint }
+            faceTextureHeight: structure.faceTextureHeight.map { Float($0) * plane.metersPerPoint },
+            faceTextureSide: structure.faceTextureSide.map { Float($0) * plane.metersPerPoint }
         ) else { return nil }
 
         var descriptors: [MeshDescriptor] = []
@@ -467,6 +468,9 @@ struct BoardStructure {
     /// How high one picture of its texture is, when the piece is a part of a higher wall: the wall around a window shows its part
     /// of the picture of the wall next to it. `nil` for a picture as high as the piece.
     var faceTextureHeight: Double? = nil
+    /// How long one picture of its texture is, in map units, for a texture of the app that has a real size: the pictures repeat
+    /// along and up the faces from the floor. `nil` for a Photo, whose picture is as high as the piece.
+    var faceTextureSide: Double? = nil
     /// Whether it is the pane of a window: blue glass unless a texture is picked.
     var isGlass = false
 }

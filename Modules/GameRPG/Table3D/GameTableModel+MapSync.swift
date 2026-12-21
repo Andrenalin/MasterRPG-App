@@ -312,7 +312,10 @@ extension GameTableModel {
                 }
                 // A piece is a few simple solids: the top of a table on its legs, the seat and back of a chair.
                 return MapFurnitureShape.parts(of: entry, forCanvas: canvas).map { part in
-                    BoardStructure(id: entry.id, coordinates: part.coordinates, height: part.top, base: part.base, textureId: entry.textureId, texture: texture)
+                    BoardStructure(
+                        id: entry.id, coordinates: part.coordinates, height: part.top, base: part.base, textureId: entry.textureId, texture: texture,
+                        faceTextureSide: MapStructureShape.textureSide(of: entry.textureId, forCanvas: canvas)
+                    )
                 }
             }
             // An open door is its leaf swung into the room; the wall above the opening stays (`closing`, below).
@@ -325,6 +328,7 @@ extension GameTableModel {
                 texture: texture,
                 doorId: entry.roomType == .door ? entry.id : nil,
                 isCutaway: canBeLowered,
+                faceTextureSide: MapStructureShape.textureSide(of: entry.textureId, forCanvas: canvas),
                 isGlass: entry.roomType == .window
             )
             // The wall around a door or window: above its opening, and below a window's sill.
@@ -341,7 +345,8 @@ extension GameTableModel {
                     texture: wallTexture,
                     isCutaway: canBeLowered,
                     colorSource: piece.colorSource,
-                    faceTextureHeight: wallTexture == nil ? nil : wall.map { MapStructureShape.height(of: $0, forCanvas: canvas) }
+                    faceTextureHeight: wallTexture == nil ? nil : wall.map { MapStructureShape.height(of: $0, forCanvas: canvas) },
+                    faceTextureSide: wallTexture == nil ? nil : MapStructureShape.textureSide(of: wall?.textureId, forCanvas: canvas)
                 )
             }
             return [own] + closing

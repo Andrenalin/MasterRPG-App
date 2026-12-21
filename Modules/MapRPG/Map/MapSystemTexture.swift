@@ -11,21 +11,33 @@ enum MapSystemTexture {
     /// "SYSTEMTX", then zeros, then the number of the texture.
     private static let prefix: [UInt8] = [0x53, 0x59, 0x53, 0x54, 0x45, 0x4D, 0x54, 0x58]
 
-    /// The id an entry stores for `texture`.
+    /// The id an entry stores for `texture` at the standard size.
     static func id(of texture: MapGeneratorFloorTexture) -> UUID {
+        id(of: texture, size: .standard)
+    }
+
+    /// The id an entry stores for `texture` at `size`. The size is the byte before the number of the texture; ids stored before
+    /// there were sizes have a 0 there, which is the standard size.
+    static func id(of texture: MapGeneratorFloorTexture, size: MapSystemTextureSize) -> UUID {
         UUID(uuid: (
             prefix[0], prefix[1], prefix[2], prefix[3], prefix[4], prefix[5], prefix[6], prefix[7],
-            0, 0, 0, 0, 0, 0, 0, UInt8(texture.rawValue + 1)
+            0, 0, 0, 0, 0, 0, UInt8(size.rawValue), UInt8(texture.rawValue + 1)
         ))
     }
 
-    /// The texture a stored id stands for; `nil` for the id of a Photo.
+    /// The texture a stored id stands for, whatever its size; `nil` for the id of a Photo.
     static func texture(for id: UUID) -> MapGeneratorFloorTexture? {
         let bytes = id.uuid
         guard bytes.0 == prefix[0], bytes.1 == prefix[1], bytes.2 == prefix[2], bytes.3 == prefix[3],
               bytes.4 == prefix[4], bytes.5 == prefix[5], bytes.6 == prefix[6], bytes.7 == prefix[7],
-              bytes.8 == 0, bytes.9 == 0, bytes.10 == 0, bytes.11 == 0, bytes.12 == 0, bytes.13 == 0, bytes.14 == 0 else { return nil }
+              bytes.8 == 0, bytes.9 == 0, bytes.10 == 0, bytes.11 == 0, bytes.12 == 0, bytes.13 == 0,
+              MapSystemTextureSize(rawValue: Int(bytes.14)) != nil else { return nil }
         return MapGeneratorFloorTexture(rawValue: Int(bytes.15) - 1)
+    }
+
+    /// The size a stored id stands for; `nil` for the id of a Photo.
+    static func size(for id: UUID) -> MapSystemTextureSize? {
+        texture(for: id) == nil ? nil : MapSystemTextureSize(rawValue: Int(id.uuid.14))
     }
 
     /// Whether `id` is the id of a texture of the app, not of a Photo.
@@ -33,12 +45,14 @@ enum MapSystemTexture {
         texture(for: id) != nil
     }
 
-    /// The side of a tile, in pixels.
-    static let tilePixels = 256
+    /// The side of a tile, in pixels: a tile is a meter at the standard size, so a pixel is a millimeter, and the 3D table can be
+    /// looked at from close by.
+    static let tilePixels = 1024
 
     @MainActor private static var tiles: [MapGeneratorFloorTexture: CGImage] = [:]
 
-    /// The picture of a texture: a tile of two squares of the plan on each side, made once.
+    /// The picture of a texture: a tile of two squares of the plan on each side, made once. How large it is on a wall depends on
+    /// the size of the id.
     @MainActor
     static func image(of texture: MapGeneratorFloorTexture) -> CGImage? {
         if let tile = tiles[texture] { return tile }
@@ -48,6 +62,35 @@ enum MapSystemTexture {
         guard let image = renderer.cgImage else { return nil }
         tiles[texture] = image
         return image
+    }
+}
+
+/// How large the pattern of a texture of the app is on the faces of walls, doors and furniture on the 3D table: the length of one
+/// picture of it in the world of the map. The stored id carries it, so a texture can be chosen in several sizes.
+enum MapSystemTextureSize: Int, CaseIterable, Identifiable, Sendable {
+    /// Added with the first sizes: an id without a size is this one, so maps saved before keep their id.
+    case standard = 0
+    case fine, large, huge
+
+    var id: Int { rawValue }
+
+    /// The side of one picture, in meters.
+    var meters: Double {
+        switch self {
+        case .fine: 0.5
+        case .standard: 1
+        case .large: 2
+        case .huge: 4
+        }
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .fine: LocalizedStringResource("Fine", bundle: .module)
+        case .standard: LocalizedStringResource("Standard", bundle: .module)
+        case .large: LocalizedStringResource("Large", bundle: .module)
+        case .huge: LocalizedStringResource("Huge", bundle: .module)
+        }
     }
 }
 

@@ -20,6 +20,14 @@ public enum MapStructureShape {
         max(4, max(size.width, size.height) / 150)
     }
 
+    /// How long one picture of a texture of the app is, in map units, on a map of this size: its size in meters, where a wall is
+    /// 15 cm thick (`defaultThickness`).
+    /// - Returns: `nil` for the id of a Photo, whose picture covers the height of the face.
+    public static func textureSide(of textureId: UUID?, forCanvas size: CGSize) -> Double? {
+        guard let textureId, let textureSize = MapSystemTexture.size(for: textureId) else { return nil }
+        return textureSize.meters * Double(defaultThickness(forCanvas: size)) / 0.15
+    }
+
     /// How high a structure of this type stands on the 3D table when it has no height of its own, in map units: in thicknesses
     /// of a wall, so a scanned wall (15 cm) comes out at 2.4 m, a door at 1.95 m and the top of a window at 2.1 m.
     public static func defaultHeight(for type: MapRoomType, forCanvas size: CGSize) -> CGFloat {
