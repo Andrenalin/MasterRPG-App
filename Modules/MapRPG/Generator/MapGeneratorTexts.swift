@@ -77,12 +77,12 @@ enum MapGeneratorTexts {
     private static func contents(of kind: MapFurnitureKind, settings: MapGeneratorSettings) -> [LocalizedStringResource] {
         let isPlain = settings.structure != .building
         switch kind {
-        case .chest:
+        case .chest, .coffer, .largeChest:
             return [
                 LocalizedStringResource("a handful of copper coins", bundle: .module), LocalizedStringResource("folded linen", bundle: .module),
                 LocalizedStringResource("a rusty key", bundle: .module), LocalizedStringResource("a small silver ring", bundle: .module)
             ]
-        case .bookcase, .shelf:
+        case .bookcase, .shelf, .wallShelf:
             return [
                 LocalizedStringResource("dusty ledgers", bundle: .module), LocalizedStringResource("a worn prayer book", bundle: .module),
                 LocalizedStringResource("clay jars", bundle: .module), LocalizedStringResource("a half-burnt candle", bundle: .module)
@@ -92,7 +92,7 @@ enum MapGeneratorTexts {
                 LocalizedStringResource("tin plates", bundle: .module), LocalizedStringResource("a clay jug", bundle: .module),
                 LocalizedStringResource("spare blankets", bundle: .module), LocalizedStringResource("a ring of keys", bundle: .module)
             ]
-        case .table, .roundTable:
+        case .table, .roundTable, .smallTable, .longTable, .smallRoundTable:
             return [
                 LocalizedStringResource("a tallow candle", bundle: .module), LocalizedStringResource("a pewter tankard", bundle: .module),
                 LocalizedStringResource("a deck of worn cards", bundle: .module), LocalizedStringResource("a folded letter", bundle: .module)
@@ -102,7 +102,7 @@ enum MapGeneratorTexts {
                 LocalizedStringResource("a set of scales", bundle: .module), LocalizedStringResource("a cash box", bundle: .module),
                 LocalizedStringResource("a stack of bowls", bundle: .module)
             ]
-        case .barrel:
+        case .barrel, .keg, .largeBarrel:
             return [
                 LocalizedStringResource("salted fish", bundle: .module), LocalizedStringResource("dark ale", bundle: .module),
                 LocalizedStringResource("lamp oil", bundle: .module), LocalizedStringResource("dried peas", bundle: .module)
@@ -128,7 +128,44 @@ enum MapGeneratorTexts {
             return [LocalizedStringResource("a rough towel", bundle: .module)]
         case .throne:
             return [LocalizedStringResource("a velvet cushion", bundle: .module)]
-        case .chair, .bench, .carpet, .toilet, .step:
+        case .strawSack, .bunkBed:
+            return [LocalizedStringResource("a straw mattress", bundle: .module), LocalizedStringResource("a rolled-up blanket", bundle: .module)]
+        case .childBed:
+            return [LocalizedStringResource("a patched blanket", bundle: .module), LocalizedStringResource("a wooden toy horse", bundle: .module)]
+        case .doubleBed:
+            return [LocalizedStringResource("a feather pillow", bundle: .module), LocalizedStringResource("a heavy quilt", bundle: .module)]
+        case .canopyBed:
+            return [LocalizedStringResource("a feather pillow", bundle: .module), LocalizedStringResource("a silk bed curtain", bundle: .module)]
+        case .hammock:
+            return [LocalizedStringResource("a frayed blanket", bundle: .module)]
+        case .cradle:
+            return [LocalizedStringResource("a knitted blanket", bundle: .module), LocalizedStringResource("a wooden rattle", bundle: .module)]
+        case .desk:
+            return [
+                LocalizedStringResource("a quill and ink", bundle: .module), LocalizedStringResource("a stack of parchment", bundle: .module),
+                LocalizedStringResource("a stick of sealing wax", bundle: .module), LocalizedStringResource("a folded letter", bundle: .module)
+            ]
+        case .workbench:
+            return [
+                LocalizedStringResource("a set of carving tools", bundle: .module), LocalizedStringResource("a half-finished piece of work", bundle: .module),
+                LocalizedStringResource("a wooden mallet", bundle: .module)
+            ]
+        case .wardrobe, .dresser:
+            return [
+                LocalizedStringResource("folded clothes", bundle: .module), LocalizedStringResource("a heavy cloak", bundle: .module),
+                LocalizedStringResource("a hairbrush", bundle: .module), LocalizedStringResource("a small jewelry box", bundle: .module)
+            ]
+        case .weaponRack:
+            return [
+                LocalizedStringResource("a rusty spear", bundle: .module), LocalizedStringResource("a notched sword", bundle: .module),
+                LocalizedStringResource("a wooden shield", bundle: .module), LocalizedStringResource("a hunting bow", bundle: .module)
+            ]
+        case .crate:
+            return [
+                LocalizedStringResource("packed straw", bundle: .module), LocalizedStringResource("dried fruit", bundle: .module),
+                LocalizedStringResource("iron nails", bundle: .module)
+            ]
+        case .chair, .stool, .armchair, .bench, .carpet, .roundCarpet, .runner, .furRug, .toilet, .step, .ladder:
             return []
         }
     }

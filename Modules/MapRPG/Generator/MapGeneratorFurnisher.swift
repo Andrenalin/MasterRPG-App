@@ -102,7 +102,7 @@ enum MapGeneratorFurnisher {
         kind: MapGeneratorKind, room: Set<Sub>, doorFronts: Set<Sub>, windows: Set<Sub>, ceiling: Double, story: Int,
         offset: SIMD2<Float>, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
     ) -> [RoomScanPlan.Furniture]? {
-        let items = recipe(for: kind, squares: room.count)
+        let items = recipe(for: kind, squares: room.count, random: &random)
         guard !items.isEmpty else { return nil }
         var state = RoomState(room: room, doorFronts: doorFronts, windows: windows)
         var placed: [(item: Item, block: Block)] = []
@@ -126,7 +126,7 @@ enum MapGeneratorFurnisher {
             }
             for block in blocks {
                 placed.append((item, block))
-                if item.kind == .table || item.kind == .roundTable { tables.append(block) }
+                if item.kind.isTable { tables.append(block) }
             }
         }
         return placed.map { item, block in
@@ -181,84 +181,143 @@ enum MapGeneratorFurnisher {
 
     // MARK: - What a room holds
 
-    private static func recipe(for kind: MapGeneratorKind, squares: Int) -> [Item] {
+    private static func recipe(for kind: MapGeneratorKind, squares: Int, random: inout MapGeneratorRandom) -> [Item] {
         func bed(_ count: ClosedRange<Int>) -> Item { Item(kind: .bed, count: count, width: 2, depth: 4, mode: .wall) }
-        func chest(_ count: ClosedRange<Int>) -> Item { Item(kind: .chest, count: count, width: 2, depth: 1, mode: .wall) }
+        func doubleBed() -> Item { Item(kind: .doubleBed, count: 1...1, width: 3, depth: 4, mode: .wall) }
+        func canopyBed() -> Item { Item(kind: .canopyBed, count: 1...1, width: 3, depth: 4, mode: .wall, isTall: true) }
+        func childBed(_ count: ClosedRange<Int>) -> Item { Item(kind: .childBed, count: count, width: 2, depth: 3, mode: .wall) }
+        func cradle(_ count: ClosedRange<Int>) -> Item { Item(kind: .cradle, count: count, width: 1, depth: 2, mode: .wall) }
+        /// A bed for one that the random chooses from `kinds`; the same size for all of them.
+        func sleeper(_ count: ClosedRange<Int>, _ kinds: [MapFurnitureKind]) -> Item {
+            let chosen = random.pick(kinds) ?? .bed
+            return Item(kind: chosen, count: chosen == .bunkBed ? max(1, count.lowerBound / 2)...max(1, count.upperBound / 2) : count, width: 2, depth: 4, mode: .wall, isTall: chosen == .bunkBed)
+        }
+        /// One bed that the random chooses from `kinds`; a double or canopy bed is wider.
+        func bedChoice(_ kinds: [MapFurnitureKind]) -> Item {
+            switch random.pick(kinds) ?? .bed {
+            case .doubleBed: doubleBed()
+            case .canopyBed: canopyBed()
+            case let other: Item(kind: other, count: 1...1, width: 2, depth: 4, mode: .wall)
+            }
+        }
+        func chest(_ count: ClosedRange<Int>) -> Item {
+            // Most are plain chests, some are a small box or a big one.
+            switch random.pick([MapFurnitureKind.chest, .chest, .coffer, .largeChest]) ?? .chest {
+            case .coffer: Item(kind: .coffer, count: count, width: 1, depth: 1, mode: .wall)
+            case .largeChest: Item(kind: .largeChest, count: count, width: 3, depth: 1, mode: .wall)
+            default: Item(kind: .chest, count: count, width: 2, depth: 1, mode: .wall)
+            }
+        }
+        func largeChest(_ count: ClosedRange<Int>) -> Item { Item(kind: .largeChest, count: count, width: 3, depth: 1, mode: .wall) }
+        func crate(_ count: ClosedRange<Int>) -> Item { Item(kind: .crate, count: count, width: 1, depth: 1, mode: .wall) }
+        func keg(_ count: ClosedRange<Int>) -> Item { Item(kind: .keg, count: count, width: 1, depth: 1, mode: .wall) }
+        func largeBarrel(_ count: ClosedRange<Int>) -> Item { Item(kind: .largeBarrel, count: count, width: 2, depth: 2, mode: .wall) }
+        func stools(_ count: ClosedRange<Int>) -> Item { Item(kind: .stool, count: count, width: 1, depth: 1, mode: .aroundTable) }
+        func armchair(_ count: ClosedRange<Int>) -> Item { Item(kind: .armchair, count: count, width: 2, depth: 2, mode: .wall) }
+        func smallTable(_ count: ClosedRange<Int>) -> Item { Item(kind: .smallTable, count: count, width: 2, depth: 2, mode: .wall) }
+        func longTable(width: Int = 6) -> Item { Item(kind: .longTable, count: 1...1, width: width, depth: 2, mode: .center) }
+        func desk(_ count: ClosedRange<Int>) -> Item { Item(kind: .desk, count: count, width: 3, depth: 2, mode: .wall) }
+        func wardrobe(_ count: ClosedRange<Int>) -> Item { Item(kind: .wardrobe, count: count, width: 2, depth: 1, mode: .wall, isTall: true) }
+        func dresser(_ count: ClosedRange<Int>) -> Item { Item(kind: .dresser, count: count, width: 2, depth: 1, mode: .wall) }
+        /// A wardrobe, a dresser or a plain cupboard for a room to sleep or live in.
+        func bedroomCupboard(_ count: ClosedRange<Int>) -> Item {
+            switch random.pick([MapFurnitureKind.cupboard, .wardrobe, .dresser]) ?? .cupboard {
+            case .wardrobe: wardrobe(count)
+            case .dresser: dresser(count)
+            default: Item(kind: .cupboard, count: count, width: 2, depth: 1, mode: .wall, isTall: true)
+            }
+        }
+        func weaponRack(_ count: ClosedRange<Int>) -> Item { Item(kind: .weaponRack, count: count, width: 3, depth: 1, mode: .wall, isTall: true) }
         func bookcase(_ count: ClosedRange<Int>) -> Item { Item(kind: .bookcase, count: count, width: 2, depth: 1, mode: .wall, isTall: true) }
         func counter(_ count: ClosedRange<Int>) -> Item { Item(kind: .counter, count: count, width: 4, depth: 1, mode: .wall, isTall: true) }
         func barrel(_ count: ClosedRange<Int>) -> Item { Item(kind: .barrel, count: count, width: 1, depth: 1, mode: .wall) }
         func table(_ count: ClosedRange<Int>, width: Int = 3, depth: Int = 2) -> Item { Item(kind: .table, count: count, width: width, depth: depth, mode: .center) }
-        func workbench(_ count: ClosedRange<Int>) -> Item { Item(kind: .table, count: count, width: 3, depth: 2, mode: .wall) }
-        func roundTable(_ count: ClosedRange<Int>) -> Item { Item(kind: .roundTable, count: count, width: 2, depth: 2, mode: .center) }
+        func workbench(_ count: ClosedRange<Int>) -> Item { Item(kind: .workbench, count: count, width: 3, depth: 2, mode: .wall) }
+        func roundTable(_ count: ClosedRange<Int>) -> Item {
+            // Now and then a small one.
+            Item(kind: random.chance(0.3) ? .smallRoundTable : .roundTable, count: count, width: 2, depth: 2, mode: .center)
+        }
         func chairs(_ count: ClosedRange<Int>) -> Item { Item(kind: .chair, count: count, width: 1, depth: 1, mode: .aroundTable) }
         func benches(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .aroundTable) }
         func wallBench(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .wall) }
         func pews(_ count: ClosedRange<Int>) -> Item { Item(kind: .bench, count: count, width: 3, depth: 1, mode: .rows) }
         func altar() -> Item { Item(kind: .altar, count: 1...1, width: 3, depth: 2, mode: .wall) }
         func sarcophagus(_ count: ClosedRange<Int>, mode: Mode) -> Item { Item(kind: .sarcophagus, count: count, width: 2, depth: 4, mode: mode) }
-        func carpet(width: Int = 5, depth: Int = 4) -> Item { Item(kind: .carpet, count: 1...1, width: width, depth: depth, mode: .carpet) }
+        func carpet(width: Int = 5, depth: Int = 4) -> Item {
+            // Mostly a rectangular carpet; now and then a round one or the hide of an animal.
+            switch random.int(0...9) {
+            case 0, 1: return Item(kind: .roundCarpet, count: 1...1, width: min(width, depth), depth: min(width, depth), mode: .carpet)
+            case 2: return Item(kind: .furRug, count: 1...1, width: max(2, width / 2 + 1), depth: max(2, depth / 2 + 1), mode: .carpet)
+            default: return Item(kind: .carpet, count: 1...1, width: width, depth: depth, mode: .carpet)
+            }
+        }
+        func runner(width: Int, depth: Int = 2) -> Item { Item(kind: .runner, count: 1...1, width: width, depth: depth, mode: .carpet) }
         func cupboard(_ count: ClosedRange<Int>) -> Item { Item(kind: .cupboard, count: count, width: 2, depth: 1, mode: .wall, isTall: true) }
-        func shelf(_ count: ClosedRange<Int>) -> Item { Item(kind: .shelf, count: count, width: 2, depth: 1, mode: .wall, isTall: true) }
+        func shelf(_ count: ClosedRange<Int>) -> Item {
+            // A shelf on the floor or a board on the wall.
+            let hangs = random.chance(0.4)
+            return Item(kind: hangs ? .wallShelf : .shelf, count: count, width: 2, depth: 1, mode: .wall, isTall: true)
+        }
         func fireplace() -> Item { Item(kind: .fireplace, count: 1...1, width: 3, depth: 2, mode: .wall, isTall: true) }
         func stove() -> Item { Item(kind: .stove, count: 1...1, width: 2, depth: 2, mode: .wall) }
         func cauldron() -> Item { Item(kind: .cauldron, count: 1...1, width: 2, depth: 2, mode: .center) }
         func washstand(_ count: ClosedRange<Int>) -> Item { Item(kind: .washstand, count: count, width: 1, depth: 1, mode: .wall) }
         func toilet(_ count: ClosedRange<Int>) -> Item { Item(kind: .toilet, count: count, width: 1, depth: 1, mode: .wall) }
         func bathtub(_ count: ClosedRange<Int>) -> Item { Item(kind: .bathtub, count: count, width: 4, depth: 2, mode: .wall) }
-        func beds() -> Item { bed(max(2, squares / 18)...max(2, squares / 14)) }
+        func beds(_ kinds: [MapFurnitureKind] = [.bed]) -> Item { sleeper(max(2, squares / 18)...max(2, squares / 14), kinds) }
 
         switch kind {
-        case .commonRoom: return [table(2...3, width: 5), benches(4...8), counter(1...1), barrel(1...2), fireplace(), shelf(0...1)]
-        case .kitchen: return [table(1...1), counter(1...2), barrel(1...2), chest(0...1), stove(), cupboard(1...2), shelf(0...1)]
-        case .pantry: return [barrel(2...4), chest(1...2), shelf(1...3), cupboard(0...1)]
-        case .cellar: return [barrel(3...6), chest(1...2)]
-        case .storeroom: return [chest(2...3), barrel(2...4), shelf(0...2)]
-        case .guestRoom: return [carpet(width: 4, depth: 3), bed(1...2), chest(1...1), cupboard(0...1)]
-        case .bedroom: return [carpet(width: 4, depth: 3), bed(1...1), chest(1...1), cupboard(0...1)]
-        case .masterBedroom: return [carpet(), bed(1...1), chest(1...2), bookcase(1...1), table(1...1), chairs(1...2), cupboard(1...1), fireplace()]
-        case .livingRoom: return [carpet(), roundTable(1...1), chairs(3...4), bookcase(1...2), wallBench(0...1), fireplace()]
-        case .diningRoom: return [carpet(width: 7, depth: 4), table(1...1, width: 5), chairs(6...8), counter(1...1), cupboard(1...1)]
-        case .study: return [carpet(width: 4, depth: 3), table(1...1), chairs(1...1), bookcase(2...3), chest(0...1), shelf(0...1)]
+        case .commonRoom: return [table(2...3, width: 5), benches(4...8), stools(0...3), counter(1...1), barrel(0...1), keg(1...2), fireplace(), shelf(0...1)]
+        case .kitchen: return [table(1...1), stools(0...2), counter(1...2), barrel(1...2), crate(0...1), chest(0...1), stove(), cupboard(1...2), shelf(0...1)]
+        case .pantry: return [barrel(1...3), keg(0...2), crate(1...2), chest(1...2), shelf(1...3), cupboard(0...1)]
+        case .cellar: return [barrel(2...4), largeBarrel(0...1), keg(0...2), crate(0...2), chest(1...2)]
+        case .storeroom: return [chest(2...3), crate(1...3), barrel(2...4), shelf(0...2)]
+        case .guestRoom: return [carpet(width: 4, depth: 3), random.chance(0.4) ? doubleBed() : bed(1...2), chest(1...1), bedroomCupboard(0...1)]
+        case .bedroom: return [carpet(width: 4, depth: 3), bedChoice([.bed, .bed, .doubleBed]), childBed(0...1), cradle(0...1), chest(1...1), bedroomCupboard(0...1)]
+        case .masterBedroom: return [carpet(), bedChoice([.canopyBed, .doubleBed]), chest(1...2), bookcase(1...1), table(1...1), chairs(1...2), armchair(0...1), wardrobe(1...1), dresser(0...1), fireplace()]
+        case .livingRoom: return [carpet(), roundTable(1...1), chairs(2...3), armchair(1...2), smallTable(0...1), bookcase(1...2), wallBench(0...1), fireplace()]
+        case .diningRoom: return [carpet(width: 7, depth: 4), random.chance(0.4) ? longTable() : table(1...1, width: 5), chairs(6...8), counter(1...1), cupboard(1...1), dresser(0...1)]
+        case .study: return [carpet(width: 4, depth: 3), random.chance(0.5) ? desk(1...1) : table(1...1), chairs(1...1), armchair(0...1), bookcase(2...3), chest(0...1), shelf(0...1)]
         case .washroom: return [bathtub(1...1), washstand(1...2), toilet(1...2), barrel(0...1)]
-        case .stable: return [chest(0...1), barrel(1...2)]
+        case .stable: return [chest(0...1), crate(0...2), barrel(1...2)]
         case .workshop: return [workbench(2...2), chest(1...1), barrel(1...1), shelf(1...2)]
         case .shopFloor: return [counter(1...1), shelf(2...3), cupboard(0...1), barrel(1...2), chest(1...1)]
         case .backRoom: return [table(1...1), chairs(1...2), chest(2...3), barrel(1...2)]
         case .countingRoom: return [table(1...1), chairs(2...2), chest(2...2), bookcase(1...1)]
-        case .servantsQuarters: return [beds(), chest(1...1), cupboard(1...1)]
+        case .servantsQuarters: return [beds([.bed, .strawSack]), chest(1...1), bedroomCupboard(1...1)]
         case .nave: return [pews(6...10)]
         case .sanctuary: return [carpet(width: 5, depth: 3), altar()]
         case .sacristy: return [chest(2...2), bookcase(1...1), workbench(1...1), cupboard(1...2)]
         case .chapel: return [altar(), pews(2...4)]
-        case .acolyteCell: return [bed(1...1), chest(0...1)]
+        case .acolyteCell: return [sleeper(1...1, [.bed, .strawSack]), chest(0...1)]
         case .reliquary: return [altar(), chest(1...2)]
         case .refectory: return [table(2...3, width: 5), benches(4...8), fireplace()]
         case .readingHall: return [carpet(width: 6, depth: 4), table(2...3, width: 4), chairs(4...6), bookcase(3...5)]
         case .archive: return [bookcase(4...6), table(1...1), chairs(1...2)]
         case .scriptorium: return [table(2...3), chairs(2...4), bookcase(2...3)]
         case .gatehouse: return [table(1...1), chairs(2...2), chest(1...1)]
-        case .guardRoom: return [table(1...1), chairs(2...3), chest(1...1), bed(0...1)]
-        case .barracks: return [beds(), chest(1...2)]
-        case .armory: return [shelf(2...4), chest(1...2), barrel(1...1)]
+        case .guardRoom: return [table(1...1), chairs(1...2), stools(0...2), weaponRack(0...1), chest(1...1), sleeper(0...1, [.bed, .strawSack])]
+        case .barracks: return [beds([.bed, .bunkBed, .bunkBed]), weaponRack(0...2), chest(1...2)]
+        case .armory: return [weaponRack(2...3), shelf(1...3), chest(1...2), barrel(1...1)]
         case .greatHall: return [carpet(width: 8, depth: 5), table(2...2, width: 6), benches(4...8), Item(kind: .throne, count: 1...1, width: 2, depth: 2, mode: .wall), fireplace()]
-        case .prisonCell: return [bed(1...1), barrel(0...1)]
+        case .prisonCell: return [sleeper(1...1, [.strawSack, .strawSack, .bed]), barrel(0...1)]
         case .jailerOffice: return [table(1...1), chairs(1...2), chest(1...1), bookcase(1...1)]
         case .interrogationRoom: return [table(1...1), chairs(2...2), chest(1...1)]
         case .warRoom: return [carpet(width: 6, depth: 4), table(1...1, width: 4), chairs(4...6), bookcase(1...1)]
-        case .treasury: return [chest(3...6)]
-        case .vault: return [chest(3...5)]
-        case .hoard: return [chest(3...5)]
-        case .officerQuarters: return [carpet(width: 4, depth: 3), bed(1...1), chest(1...1), table(1...1), chairs(1...1), cupboard(0...1)]
+        case .treasury: return [chest(2...4), largeChest(1...2)]
+        case .vault: return [chest(2...3), largeChest(1...2)]
+        case .hoard: return [chest(2...3), largeChest(1...2)]
+        case .officerQuarters: return [carpet(width: 4, depth: 3), bedChoice([.bed, .doubleBed]), chest(1...1), desk(1...1), chairs(1...1), bedroomCupboard(0...1)]
         case .antechamber: return [wallBench(1...2), chest(0...1)]
         case .burialChamber: return [sarcophagus(1...3, mode: .wall)]
         case .sarcophagusChamber: return [sarcophagus(1...1, mode: .center)]
         case .embalmingRoom: return [workbench(2...2), barrel(1...1), chest(0...1)]
-        case .minerQuarters: return [beds(), chest(1...1)]
+        case .minerQuarters: return [beds([.strawSack, .hammock]), chest(1...1)]
         case .oreChamber: return [barrel(0...1), chest(0...1)]
-        case .toolStore: return [bookcase(2...2), barrel(1...2), chest(1...1)]
-        case .smugglersStash: return [chest(3...5), barrel(2...4)]
+        case .toolStore: return [bookcase(2...2), crate(0...2), barrel(1...2), chest(1...1)]
+        case .smugglersStash: return [chest(2...4), crate(1...3), barrel(1...3), keg(0...2)]
         case .laboratory: return [workbench(2...2), bookcase(2...2), chest(1...1), barrel(1...2), cauldron()]
-        case .leaderChamber: return [carpet(width: 5, depth: 3), Item(kind: .throne, count: 1...1, width: 2, depth: 2, mode: .wall), table(1...1), chairs(2...2), bed(1...1), chest(2...2)]
+        case .leaderChamber: return [carpet(width: 5, depth: 3), Item(kind: .throne, count: 1...1, width: 2, depth: 2, mode: .wall), table(1...1), chairs(2...2), bedChoice([.bed, .doubleBed, .canopyBed]), chest(2...2)]
         case .lookout: return [chest(1...1)]
         case .terrace: return [roundTable(1...2), chairs(3...5)]
         case .shrineChamber: return [altar()]
@@ -565,14 +624,15 @@ extension MapGeneratorFloorTexture {
     static func furnitureTexture(of kind: MapFurnitureKind, settings: MapGeneratorSettings) -> MapGeneratorFloorTexture {
         switch kind {
         case .altar, .sarcophagus: return .marble
-        case .carpet: return .carpet
+        case .carpet, .roundCarpet, .runner, .furRug: return .carpet
         case .fireplace: return .stoneBlocks
         case .stove: return .ironPlate
         case .cauldron: return .ironPlate
         case .washstand, .toilet, .bathtub: return .marble
-        case .cupboard, .shelf: return settings.purpose == .manor || settings.purpose == .library ? .darkWood : .planks
+        case .cupboard, .shelf, .wardrobe, .dresser, .wallShelf, .canopyBed:
+            return settings.purpose == .manor || settings.purpose == .library ? .darkWood : .planks
         case .throne: return settings.purpose == .manor || settings.purpose == .temple ? .marble : .parquet
-        case .bookcase, .table, .roundTable, .counter:
+        case .bookcase, .table, .roundTable, .counter, .smallTable, .longTable, .desk, .smallRoundTable:
             return settings.purpose == .manor || settings.purpose == .library ? .parquet : .planks
         default: return .planks
         }

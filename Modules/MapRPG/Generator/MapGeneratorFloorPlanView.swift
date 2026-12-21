@@ -429,7 +429,8 @@ extension MapGeneratorFloorPlanView {
         let line = max(1, cell * 0.02)
         let outline = Color(red: 0.12, green: 0.08, blue: 0.05)
         // Carpets lie on the floor under everything else.
-        for item in layout.furniture.sorted(by: { $0.kind.isFlat && !$1.kind.isFlat }) where item.kind != .step {
+        // The treads and the ladder of stairs are drawn with the stairs.
+        for item in layout.furniture.sorted(by: { $0.kind.isFlat && !$1.kind.isFlat }) where item.kind != .step && item.kind != .ladder {
             let box = CGRect(x: -item.width / 2, y: -item.depth / 2, width: item.width, height: item.depth)
             let shape = item.kind.isRound ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: min(item.width, item.depth) * 0.06)
             let turn = CGAffineTransform(translationX: item.center.x, y: item.center.y).rotated(by: item.angle)
@@ -455,13 +456,30 @@ extension MapGeneratorFloorPlanView {
         let dark = Color.black.opacity(0.35)
         let seed = MapGeneratorTextureBrush.seed(of: item.id)
         switch item.kind {
-        case .chair:
+        case .chair, .armchair:
             context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.24)), with: .color(dark))
+            if item.kind == .armchair {
+                context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
+                context.fill(Path(CGRect(x: box.maxX - box.width * 0.16, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
+            }
+        case .stool:
+            context.stroke(Path(ellipseIn: box.insetBy(dx: box.width * 0.15, dy: box.height * 0.15)), with: .color(dark), lineWidth: line)
         case .throne:
             context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.2)), with: .color(dark))
             context.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
             context.fill(Path(CGRect(x: box.maxX - box.width * 0.16, y: box.minY, width: box.width * 0.16, height: box.height)), with: .color(dark))
-        case .bed:
+        case .strawSack, .hammock, .cradle:
+            // A sack of straw, a sling between two posts, a basket on rockers: an inner outline and a few strokes across.
+            let inner = box.insetBy(dx: box.width * 0.12, dy: box.height * 0.06)
+            context.stroke(Path(roundedRect: inner, cornerRadius: min(inner.width, inner.height) * 0.4), with: .color(.black.opacity(0.4)), lineWidth: line)
+            var strokes = Path()
+            for level in 1..<4 {
+                let y = inner.minY + inner.height * Double(level) / 4
+                strokes.move(to: CGPoint(x: inner.minX + inner.width * 0.15, y: y))
+                strokes.addLine(to: CGPoint(x: inner.maxX - inner.width * 0.15, y: y))
+            }
+            context.stroke(strokes, with: .color(.black.opacity(0.25)), lineWidth: line)
+        case .bed, .childBed, .doubleBed, .bunkBed, .canopyBed:
             let blankets = [Color(red: 0.55, green: 0.15, blue: 0.15), Color(red: 0.18, green: 0.30, blue: 0.50), Color(red: 0.2, green: 0.4, blue: 0.25)]
             let blanket = CGRect(x: box.minX, y: box.minY + box.height * 0.36, width: box.width, height: box.height * 0.64)
             context.fill(Path(blanket), with: .color(blankets[seed % blankets.count].opacity(0.7)))
@@ -472,7 +490,15 @@ extension MapGeneratorFloorPlanView {
             fold.move(to: CGPoint(x: box.minX, y: blanket.minY))
             fold.addLine(to: CGPoint(x: box.maxX, y: blanket.minY))
             context.stroke(fold, with: .color(.black.opacity(0.4)), lineWidth: line)
-        case .chest:
+        case .crate:
+            context.stroke(Path(box.insetBy(dx: box.width * 0.1, dy: box.height * 0.1)), with: .color(.black.opacity(0.4)), lineWidth: line)
+            var cross = Path()
+            cross.move(to: CGPoint(x: box.minX, y: box.minY))
+            cross.addLine(to: CGPoint(x: box.maxX, y: box.maxY))
+            cross.move(to: CGPoint(x: box.maxX, y: box.minY))
+            cross.addLine(to: CGPoint(x: box.minX, y: box.maxY))
+            context.stroke(cross, with: .color(.black.opacity(0.3)), lineWidth: line)
+        case .chest, .coffer, .largeChest:
             var lid = Path()
             lid.move(to: CGPoint(x: box.minX, y: box.minY + box.height * 0.38))
             lid.addLine(to: CGPoint(x: box.maxX, y: box.minY + box.height * 0.38))
@@ -499,10 +525,11 @@ extension MapGeneratorFloorPlanView {
                 cross.addLine(to: CGPoint(x: box.midX + box.width * 0.18, y: lid.minY + lid.height * 0.2))
                 context.stroke(cross, with: .color(.black.opacity(0.4)), lineWidth: line)
             }
-        case .roundTable, .barrel:
-            let ring = box.insetBy(dx: box.width * (item.kind == .barrel ? 0.18 : 0.12), dy: box.height * (item.kind == .barrel ? 0.18 : 0.12))
+        case .roundTable, .smallRoundTable, .barrel, .keg, .largeBarrel:
+            let isBarrel = item.kind == .barrel || item.kind == .keg || item.kind == .largeBarrel
+            let ring = box.insetBy(dx: box.width * (isBarrel ? 0.18 : 0.12), dy: box.height * (isBarrel ? 0.18 : 0.12))
             context.stroke(Path(ellipseIn: ring), with: .color(.black.opacity(0.4)), lineWidth: line)
-            if item.kind == .barrel {
+            if isBarrel {
                 var staves = Path()
                 staves.move(to: CGPoint(x: box.minX, y: box.midY))
                 staves.addLine(to: CGPoint(x: box.maxX, y: box.midY))
@@ -512,14 +539,27 @@ extension MapGeneratorFloorPlanView {
             }
         case .counter:
             context.stroke(Path(box.insetBy(dx: box.width * 0.02, dy: box.height * 0.18)), with: .color(.black.opacity(0.3)), lineWidth: line)
-        case .table, .bench, .step:
+        case .table, .smallTable, .longTable, .workbench, .bench, .step, .ladder:
             break
-        case .carpet:
+        case .desk:
+            // The drawers under one end.
+            context.stroke(Path(CGRect(x: box.minX + box.width * 0.04, y: box.minY + box.height * 0.1, width: box.width * 0.3, height: box.height * 0.8)), with: .color(.black.opacity(0.35)), lineWidth: line)
+        case .carpet, .runner, .furRug:
             context.stroke(Path(box.insetBy(dx: box.width * 0.07, dy: box.height * 0.1)), with: .color(Color(red: 0.95, green: 0.8, blue: 0.4).opacity(0.6)), lineWidth: line * 1.4)
-        case .cupboard, .shelf:
+        case .roundCarpet:
+            context.stroke(Path(ellipseIn: box.insetBy(dx: box.width * 0.1, dy: box.height * 0.1)), with: .color(Color(red: 0.95, green: 0.8, blue: 0.4).opacity(0.6)), lineWidth: line * 1.4)
+        case .weaponRack:
+            var bars = Path()
+            for level in 1..<3 {
+                let y = box.minY + box.height * Double(level) / 3
+                bars.move(to: CGPoint(x: box.minX + box.width * 0.05, y: y))
+                bars.addLine(to: CGPoint(x: box.maxX - box.width * 0.05, y: y))
+            }
+            context.stroke(bars, with: .color(.black.opacity(0.5)), lineWidth: line * 1.5)
+        case .cupboard, .shelf, .wardrobe, .dresser, .wallShelf:
             // The doors of a cupboard, the boards of a shelf.
             var lines = Path()
-            if item.kind == .cupboard {
+            if item.kind == .cupboard || item.kind == .wardrobe || item.kind == .dresser {
                 lines.move(to: CGPoint(x: box.midX, y: box.minY))
                 lines.addLine(to: CGPoint(x: box.midX, y: box.maxY))
             } else {
@@ -601,70 +641,85 @@ extension MapGeneratorFloorPlanView {
             let xs = room.outline.map(\.x)
             let ys = room.outline.map(\.y)
             guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { continue }
-            var box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            let box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
             let stair = picture.stairs[room.id]
-            let isAlongX = stair.map { $0.entry == .east || $0.entry == .west } ?? (box.width >= box.height)
-            // Stairs take one square across; the rest of the room is floor.
-            if let stair {
-                if isAlongX {
-                    let lane = stair.across(start: box.minY, size: box.height, cell: cell)
-                    (box.origin.y, box.size.height) = (lane.start, lane.size)
-                } else {
-                    let lane = stair.across(start: box.minX, size: box.width, cell: cell)
-                    (box.origin.x, box.size.width) = (lane.start, lane.size)
-                }
-            }
-            let isReversed = stair.map { $0.entry == .east || $0.entry == .south } ?? false
-            let length = isAlongX ? box.width : box.height
-            let count = max(2, Int((length / (cell * 0.5)).rounded()))
-            let tread = length / CGFloat(count)
+            // Without what the generator knew about the stairs, they are straight treads along the long side of the room.
+            let resolved = stair ?? MapGeneratedStair(direction: .up, entry: box.width >= box.height ? .west : .north)
+            let stairLayout = resolved.layout(in: box, cell: cell)
+            let count = stairLayout.levelCount
             var steps = Path()
-            for index in 0..<count {
-                // The tread nearest the entry is number 0; the ones further on lie higher when the stairs lead up.
-                let along = isReversed ? count - 1 - index : index
-                let rect = isAlongX
-                    ? CGRect(x: box.minX + CGFloat(along) * tread, y: box.minY, width: tread, height: box.height)
-                    : CGRect(x: box.minX, y: box.minY + CGFloat(along) * tread, width: box.width, height: tread)
+            for tread in stairLayout.treads {
+                let rect = CGRect(x: -tread.width / 2, y: -tread.depth / 2, width: tread.width, height: tread.depth)
+                let turn = CGAffineTransform(translationX: tread.center.x, y: tread.center.y).rotated(by: tread.angle)
+                let outline = Path(rect).applying(turn)
                 if let stair {
                     // Light for the high steps, dark for the low ones.
-                    let height = Double(stair.direction == .up ? index + 1 : count - index) / Double(count)
-                    context.fill(Path(rect), with: .color(Color.white.opacity(0.05 + height * 0.35)))
+                    let height = Double(stair.direction == .up ? tread.level : count - tread.level + 1) / Double(count)
+                    context.fill(outline, with: .color(Color.white.opacity(0.05 + height * 0.35)))
                 }
-                steps.move(to: rect.origin)
-                steps.addLine(to: CGPoint(x: isAlongX ? rect.minX : rect.maxX, y: isAlongX ? rect.maxY : rect.minY))
+                steps.addPath(outline)
             }
             context.stroke(steps, with: .color(.black.opacity(0.45)), lineWidth: max(1, cell * 0.03))
-            if let stair { drawStairIndicator(stair, box: box, isAlongX: isAlongX, isReversed: isReversed, in: &context) }
+            if let ladder = stairLayout.ladder { drawLadder(ladder, in: &context) }
+            if let stair { drawStairIndicator(stair, guide: stairLayout.guide, in: &context) }
         }
     }
 
+    /// A ladder from above: two rails with the rungs between them, laid out from the wall into the room.
+    private func drawLadder(_ ladder: MapGeneratorStairLadder, in context: inout GraphicsContext) {
+        let length = cell * 0.8
+        let line = max(1, cell * 0.03)
+        var layer = context
+        layer.translateBy(x: ladder.center.x, y: ladder.center.y)
+        layer.rotate(by: .radians(Double(ladder.angle)))
+        // The back, at the top of the turned piece, is against the wall.
+        let box = CGRect(x: -ladder.width / 2, y: -ladder.depth / 2, width: ladder.width, height: length)
+        layer.fill(Path(box), with: .color(Color(red: 0.55, green: 0.38, blue: 0.2).opacity(0.85)))
+        var rungs = Path()
+        var y = box.minY + length * 0.12
+        while y < box.maxY - length * 0.05 {
+            rungs.move(to: CGPoint(x: box.minX, y: y))
+            rungs.addLine(to: CGPoint(x: box.maxX, y: y))
+            y += length / 6
+        }
+        layer.stroke(rungs, with: .color(.black.opacity(0.6)), lineWidth: line)
+        var rails = Path()
+        rails.move(to: CGPoint(x: box.minX + line / 2, y: box.minY))
+        rails.addLine(to: CGPoint(x: box.minX + line / 2, y: box.maxY))
+        rails.move(to: CGPoint(x: box.maxX - line / 2, y: box.minY))
+        rails.addLine(to: CGPoint(x: box.maxX - line / 2, y: box.maxY))
+        layer.stroke(rails, with: .color(.black.opacity(0.8)), lineWidth: line * 1.6)
+    }
+
     /// An arrow along the stairs in the way one walks, with the word "Up" or "Down" next to it.
-    private func drawStairIndicator(
-        _ stair: MapGeneratedStair, box: CGRect, isAlongX: Bool, isReversed: Bool, in context: inout GraphicsContext
-    ) {
-        let direction = CGVector(dx: isAlongX ? (isReversed ? -1 : 1) : 0, dy: isAlongX ? 0 : (isReversed ? -1 : 1))
-        let center = CGPoint(x: box.midX, y: box.midY)
-        let length = isAlongX ? box.width : box.height
-        // The word sits at the entry end, the arrow runs from behind the room number to the far end.
-        let tail = CGPoint(x: center.x - direction.dx * length * 0.2, y: center.y - direction.dy * length * 0.2)
-        let tip = CGPoint(x: center.x + direction.dx * length * 0.38, y: center.y + direction.dy * length * 0.38)
+    private func drawStairIndicator(_ stair: MapGeneratedStair, guide: [CGPoint], in context: inout GraphicsContext) {
+        guard guide.count >= 2, let tip = guide.last, let before = guide.dropLast().last, let start = guide.first else { return }
+        let length = hypot(tip.x - before.x, tip.y - before.y)
+        guard length > 0 else { return }
+        let direction = CGVector(dx: (tip.x - before.x) / length, dy: (tip.y - before.y) / length)
         let head = cell * 0.2
         let side = CGVector(dx: -direction.dy, dy: direction.dx)
+        // The arrow follows the way one walks, round the corner of an L or round the post of a spiral.
         var arrow = Path()
-        arrow.move(to: tail)
-        arrow.addLine(to: tip)
+        arrow.move(to: start)
+        for point in guide.dropFirst() { arrow.addLine(to: point) }
         arrow.move(to: CGPoint(x: tip.x - direction.dx * head + side.dx * head * 0.7, y: tip.y - direction.dy * head + side.dy * head * 0.7))
         arrow.addLine(to: tip)
         arrow.addLine(to: CGPoint(x: tip.x - direction.dx * head - side.dx * head * 0.7, y: tip.y - direction.dy * head - side.dy * head * 0.7))
         let color: Color = stair.direction == .up ? Color(red: 0.1, green: 0.45, blue: 0.2) : Color(red: 0.7, green: 0.2, blue: 0.1)
         context.stroke(arrow, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: cell * 0.1, lineCap: .round, lineJoin: .round))
         context.stroke(arrow, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.05, lineCap: .round, lineJoin: .round))
-        // The word beside the shaft, on the side where there is room.
+        // The word at the entry end of the arrow.
         let label = stair.direction == .up ? String(localized: "Up", bundle: .module) : String(localized: "Down", bundle: .module)
-        let at = CGPoint(x: center.x - direction.dx * length * 0.36, y: center.y - direction.dy * length * 0.36)
+        let next = guide[1]
+        let along = hypot(next.x - start.x, next.y - start.y)
+        let back = along > 0 ? CGVector(dx: (next.x - start.x) / along, dy: (next.y - start.y) / along) : direction
+        let at = CGPoint(x: start.x - back.dx * cell * 0.08, y: start.y - back.dy * cell * 0.08)
         var text = context.resolve(Text(label).font(.system(size: cell * 0.24, weight: .bold)).foregroundColor(color))
         text.shading = .color(color)
-        context.draw(text, at: at, anchor: .center)
+        // The word lies behind the start of the arrow, whichever way the arrow points.
+        let anchor: UnitPoint = abs(back.dx) >= abs(back.dy) ? (back.dx > 0 ? .trailing : .leading) : (back.dy > 0 ? .bottom : .top)
+        context.draw(text, at: at, anchor: anchor)
     }
 
     private func drawWalls(_ context: inout GraphicsContext, palette: Palette) {

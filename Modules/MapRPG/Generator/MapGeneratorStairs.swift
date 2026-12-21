@@ -26,6 +26,8 @@ struct MapGeneratedStair: Equatable, Sendable {
     var entry: MapGeneratorSide
     /// Where the stairs lie across the area: stairs are one square wide (1.5 m, two people side by side), never as wide as a room.
     var lane: MapGeneratorStairLane = .whole
+    /// How the stairs are built: straight, steep, wide, in an L, wound around a post, or a ladder.
+    var style: MapGeneratorStairStyle = .straight
 
     /// The part of a box across the stairs that the stairs take, given the box's own start and size and the length of a square.
     func across(start: CGFloat, size: CGFloat, cell: CGFloat) -> (start: CGFloat, size: CGFloat) {
@@ -41,8 +43,7 @@ struct MapGeneratedStair: Equatable, Sendable {
 /// The steps of the staircases that lead up: every tread is a slab of its own, each one higher than the last, so that the 3D table
 /// shows the climb. Stairs that lead down have none: they start on the floor, and the picture of the map draws them.
 enum MapGeneratorStairs {
-    /// How deep a tread is and how much a step rises, in meters.
-    static let treadDepth: Float = 0.5
+    /// How much a step rises, in meters. The depth of the treads is in `MapGeneratorStairLayout`.
     static let riser: Float = 0.2
 
     /// The way a staircase leads and where it is entered. `exitStyle` is the stairs exit that links it to the next floor, if any.
@@ -92,44 +93,75 @@ enum MapGeneratorStairs {
         guard let minX = area.cells.map(\.x).min(), let maxX = area.cells.map(\.x).max(),
               let minY = area.cells.map(\.y).min(), let maxY = area.cells.map(\.y).max() else { return [] }
         let cell = MapGeneratorBuilder.cellMeters
-        let isAlongX = stair.entry == .east || stair.entry == .west
         // Stairs leading down are not raised: they start on the floor and the picture of the map shows their treads and the way down.
         // A raised slab would read as stairs up, and nothing can be lower than the map.
         guard stair.direction == .up else { return [] }
-        var low = SIMD2<Float>(Float(minX), Float(minY)) * cell + offset
-        var high = SIMD2<Float>(Float(maxX + 1), Float(maxY + 1)) * cell + offset
-        // Only the lane of the stairs is stepped.
-        if isAlongX {
-            let lane = stair.across(start: CGFloat(low.y), size: CGFloat(high.y - low.y), cell: CGFloat(cell))
-            (low.y, high.y) = (Float(lane.start), Float(lane.start + lane.size))
-        } else {
-            let lane = stair.across(start: CGFloat(low.x), size: CGFloat(high.x - low.x), cell: CGFloat(cell))
-            (low.x, high.x) = (Float(lane.start), Float(lane.start + lane.size))
+        let low = SIMD2<Float>(Float(minX), Float(minY)) * cell + offset
+        let high = SIMD2<Float>(Float(maxX + 1), Float(maxY + 1)) * cell + offset
+        let box = CGRect(x: CGFloat(low.x), y: CGFloat(low.y), width: CGFloat(high.x - low.x), height: CGFloat(high.y - low.y))
+        let layout = stair.layout(in: box, cell: CGFloat(cell))
+        var pieces: [RoomScanPlan.Furniture] = []
+        if let ladder = layout.ladder {
+            // A ladder goes up to the hatch in the ceiling; it is wood in a dungeon as well.
+            pieces.append(RoomScanPlan.Furniture(
+                id: stepId(of: area.id, index: 0),
+                kind: .ladder,
+                story: story,
+                center: SIMD2(Float(ladder.center.x), Float(ladder.center.y)),
+                width: Float(ladder.width),
+                depth: Float(ladder.depth),
+                angle: Float(ladder.angle),
+                height: max(1.8, Float(ceiling) - 0.1),
+                texture: .planks
+            ))
         }
-        let length = isAlongX ? high.x - low.x : high.y - low.y
-        let count = max(2, Int((length / treadDepth).rounded()))
-        let tread = length / Float(count)
-        let isReversed = stair.entry == .east || stair.entry == .south
-        let rise = min(riser, Float(ceiling) * 0.8 / Float(count))
-        return (0..<count).map { index in
-            // The tread nearest the entry is number 0.
-            let along = isReversed ? count - 1 - index : index
-            let steps = index + 1
-            let center = isAlongX
-                ? SIMD2<Float>(low.x + (Float(along) + 0.5) * tread, (low.y + high.y) / 2)
-                : SIMD2<Float>((low.x + high.x) / 2, low.y + (Float(along) + 0.5) * tread)
-            return RoomScanPlan.Furniture(
+        let rise = min(riser, Float(ceiling) * 0.8 / Float(max(layout.levelCount, 1)))
+        for (index, tread) in layout.treads.enumerated() {
+            pieces.append(RoomScanPlan.Furniture(
                 id: stepId(of: area.id, index: index),
                 kind: .step,
                 story: story,
-                center: center,
-                width: isAlongX ? tread : high.x - low.x,
-                depth: isAlongX ? high.y - low.y : tread,
-                angle: 0,
-                height: rise * Float(steps),
+                center: SIMD2(Float(tread.center.x), Float(tread.center.y)),
+                width: Float(tread.width),
+                depth: Float(tread.depth),
+                angle: Float(tread.angle),
+                height: rise * Float(tread.level),
                 texture: texture
-            )
+            ))
         }
+        return pieces
+    }
+
+    /// How the stairs of an area are built: chosen from what the place is, with the area's size deciding what fits. Wide and L-shaped
+    /// stairs need an area wider than a square, an L also a long one. A ladder is for places that are rough, never for a manor.
+    static func style(
+        of area: MapGeneratorArea, stair: MapGeneratedStair, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+    ) -> MapGeneratorStairStyle {
+        guard let minX = area.cells.map(\.x).min(), let maxX = area.cells.map(\.x).max(),
+              let minY = area.cells.map(\.y).min(), let maxY = area.cells.map(\.y).max() else { return .straight }
+        let isAlongX = stair.entry == .east || stair.entry == .west
+        let along = isAlongX ? maxX - minX + 1 : maxY - minY + 1
+        let across = isAlongX ? maxY - minY + 1 : maxX - minX + 1
+        // The way in from outside is a flight of steps.
+        let isEntry = area.kind == .entryStairs
+        let purpose = settings.purpose
+        func weight(_ favoured: [MapGeneratorPurpose], _ fallback: Double, favoured boost: Double) -> Double {
+            favoured.contains(purpose) ? boost : fallback
+        }
+        var options: [(MapGeneratorStairStyle, Double)] = [(.straight, 4)]
+        options.append((.narrow, weight([.hideout, .mine, .sewer, .crypt, .lair, .shrine, .house, .shop], 1, favoured: 2)))
+        if across >= 2 {
+            options.append((.wide, weight([.manor, .temple, .fortress, .library, .tavern], 1, favoured: 3)))
+            if along >= 3, !isEntry {
+                options.append((.lShaped, weight([.manor, .house, .tavern, .library, .shop], 0.5, favoured: 2)))
+            }
+        }
+        if !isEntry {
+            options.append((.spiral, weight([.fortress, .library, .temple, .crypt, .shrine, .manor], 0, favoured: 1.5)))
+            options.append((.ladder, weight([.hideout, .mine, .sewer, .lair, .shop, .house, .tavern], 0, favoured: 2)))
+        }
+        guard let index = random.weightedIndex(options.map(\.1)) else { return .straight }
+        return options[index].0
     }
 
     /// The same ids for the same staircase, so that a map made again from the same seed has the same entries.

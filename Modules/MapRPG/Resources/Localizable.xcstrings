@@ -905,6 +905,16 @@
         }
       }
     },
+    "a frayed blanket" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine ausgefranste Decke"
+          }
+        }
+      }
+    },
     "A great stone sarcophagus stands in the middle." : {
       "localizations" : {
         "de" : {
@@ -925,12 +935,32 @@
         }
       }
     },
+    "a hairbrush" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Haarbürste"
+          }
+        }
+      }
+    },
     "a half-burnt candle" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine halb abgebrannte Kerze"
+          }
+        }
+      }
+    },
+    "a half-finished piece of work" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein halbfertiges Werkstück"
           }
         }
       }
@@ -965,12 +995,32 @@
         }
       }
     },
+    "a heavy cloak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein schwerer Umhang"
+          }
+        }
+      }
+    },
     "A heavy gate with a winch and arrow slits." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein schweres Tor mit Winde und Schießscharten."
+          }
+        }
+      }
+    },
+    "a heavy quilt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine schwere Steppdecke"
           }
         }
       }
@@ -991,6 +1041,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine riesige Höhle mit einem Haufen Streu in der Mitte."
+          }
+        }
+      }
+    },
+    "a hunting bow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Jagdbogen"
+          }
+        }
+      }
+    },
+    "a knitted blanket" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine gestrickte Decke"
           }
         }
       }
@@ -1065,6 +1135,26 @@
         }
       }
     },
+    "a notched sword" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein schartiges Schwert"
+          }
+        }
+      }
+    },
+    "a patched blanket" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine geflickte Decke"
+          }
+        }
+      }
+    },
     "a pewter tankard" : {
       "localizations" : {
         "de" : {
@@ -1101,6 +1191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine schlichte Pritsche, ein Hocker und ein Gebetbuch."
+          }
+        }
+      }
+    },
+    "a quill and ink" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Feder und Tinte"
           }
         }
       }
@@ -1155,6 +1255,16 @@
         }
       }
     },
+    "a rusty spear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein rostiger Speer"
+          }
+        }
+      }
+    },
     "A sealed room of stone with a heavy chest." : {
       "localizations" : {
         "de" : {
@@ -1165,12 +1275,32 @@
         }
       }
     },
+    "a set of carving tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Satz Schnitzwerkzeug"
+          }
+        }
+      }
+    },
     "a set of scales" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Waage"
+          }
+        }
+      }
+    },
+    "a silk bed curtain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein seidener Bettvorhang"
           }
         }
       }
@@ -1205,6 +1335,16 @@
         }
       }
     },
+    "a small jewelry box" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Schmuckkästchen"
+          }
+        }
+      }
+    },
     "a small silver ring" : {
       "localizations" : {
         "de" : {
@@ -1235,12 +1375,32 @@
         }
       }
     },
+    "a stack of parchment" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Stapel Pergament"
+          }
+        }
+      }
+    },
     "A steep stair leads to the other floors." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine steile Treppe führt zu den anderen Stockwerken."
+          }
+        }
+      }
+    },
+    "a stick of sealing wax" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Stange Siegelwachs"
           }
         }
       }
@@ -1381,6 +1541,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Holzkelle"
+          }
+        }
+      }
+    },
+    "a wooden mallet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Holzhammer"
+          }
+        }
+      }
+    },
+    "a wooden rattle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine hölzerne Rassel"
+          }
+        }
+      }
+    },
+    "a wooden shield" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein hölzerner Schild"
+          }
+        }
+      }
+    },
+    "a wooden toy horse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein hölzernes Spielzeugpferd"
           }
         }
       }
@@ -1949,6 +2149,16 @@
         }
       }
     },
+    "Armchair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessel"
+          }
+        }
+      }
+    },
     "Armory" : {
       "localizations" : {
         "de" : {
@@ -2190,6 +2400,16 @@
         }
       }
     },
+    "Bunk Bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etagenbett"
+          }
+        }
+      }
+    },
     "Bunks, a stove and old lamps." : {
       "localizations" : {
         "de" : {
@@ -2232,6 +2452,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยกเลิก"
+          }
+        }
+      }
+    },
+    "Canopy Bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himmelbett"
           }
         }
       }
@@ -2536,6 +2766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Truhe"
+          }
+        }
+      }
+    },
+    "Child's Bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinderbett"
           }
         }
       }
@@ -2943,6 +3183,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไทล์ปกคลุม"
+          }
+        }
+      }
+    },
+    "Cradle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiege"
+          }
+        }
+      }
+    },
+    "Crate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiste"
           }
         }
       }
@@ -3424,6 +3684,16 @@
         }
       }
     },
+    "Double Bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppelbett"
+          }
+        }
+      }
+    },
     "Down" : {
       "localizations" : {
         "de" : {
@@ -3590,6 +3860,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "วาดห้องด้วยดินสอ"
+          }
+        }
+      }
+    },
+    "Dresser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommode"
+          }
+        }
+      }
+    },
+    "dried fruit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trockenobst"
           }
         }
       }
@@ -4027,6 +4317,16 @@
         }
       }
     },
+    "folded clothes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gefaltete Kleidung"
+          }
+        }
+      }
+    },
     "folded linen" : {
       "localizations" : {
         "de" : {
@@ -4059,6 +4359,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เต็มจอ"
+          }
+        }
+      }
+    },
+    "Fur Rug" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fellteppich"
           }
         }
       }
@@ -4301,6 +4611,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halle"
+          }
+        }
+      }
+    },
+    "Hammock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hängematte"
           }
         }
       }
@@ -4666,6 +4986,16 @@
         }
       }
     },
+    "iron nails" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eisennägel"
+          }
+        }
+      }
+    },
     "Iron Plates" : {
       "localizations" : {
         "de" : {
@@ -4732,6 +5062,16 @@
         }
       }
     },
+    "Keg" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fässchen"
+          }
+        }
+      }
+    },
     "Kind of Place" : {
       "localizations" : {
         "de" : {
@@ -4773,6 +5113,16 @@
         }
       }
     },
+    "Ladder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leiter"
+          }
+        }
+      }
+    },
     "Lair" : {
       "localizations" : {
         "de" : {
@@ -4789,6 +5139,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lampenöl"
+          }
+        }
+      }
+    },
+    "Large Barrel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großes Fass"
+          }
+        }
+      }
+    },
+    "Large Chest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Große Truhe"
           }
         }
       }
@@ -4891,6 +5261,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lange schlichte Tische, an denen die Gläubigen essen."
+          }
+        }
+      }
+    },
+    "Long Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Tafel"
           }
         }
       }
@@ -5858,6 +6238,16 @@
         }
       }
     },
+    "packed straw" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packstroh"
+          }
+        }
+      }
+    },
     "Pantry" : {
       "localizations" : {
         "de" : {
@@ -6688,6 +7078,16 @@
         }
       }
     },
+    "Round Carpet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runder Teppich"
+          }
+        }
+      }
+    },
     "Round Table" : {
       "localizations" : {
         "de" : {
@@ -6734,6 +7134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zerstört"
+          }
+        }
+      }
+    },
+    "Runner" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läufer"
           }
         }
       }
@@ -7432,6 +7842,36 @@
         }
       }
     },
+    "Small Chest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleine Truhe"
+          }
+        }
+      }
+    },
+    "Small Round Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiner runder Tisch"
+          }
+        }
+      }
+    },
+    "Small Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiner Tisch"
+          }
+        }
+      }
+    },
     "Smugglers' Stash" : {
       "localizations" : {
         "de" : {
@@ -7602,6 +8042,16 @@
         }
       }
     },
+    "Stool" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hocker"
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "de" : {
@@ -7650,6 +8100,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Herd"
+          }
+        }
+      }
+    },
+    "Straw Sack" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strohsack"
           }
         }
       }
@@ -8693,6 +9153,16 @@
         }
       }
     },
+    "Wall Shelf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandregal"
+          }
+        }
+      }
+    },
     "Walls" : {
       "localizations" : {
         "de" : {
@@ -8725,6 +9195,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kriegsraum"
+          }
+        }
+      }
+    },
+    "Wardrobe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleiderschrank"
           }
         }
       }
@@ -8825,6 +9305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zugang von außen: die offene Terrasse (%@)."
+          }
+        }
+      }
+    },
+    "Weapon Rack" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waffenständer"
           }
         }
       }
@@ -8979,6 +9469,16 @@
         }
       }
     },
+    "Workbench" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkbank"
+          }
+        }
+      }
+    },
     "Workshop" : {
       "localizations" : {
         "de" : {
@@ -9035,6 +9535,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Namen und Beschreibungen mit Apple Intelligence schreiben"
+          }
+        }
+      }
+    },
+    "Writing Desk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch"
           }
         }
       }

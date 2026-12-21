@@ -139,6 +139,8 @@ enum MapGeneratorBuilder {
         var furnitureRandom = MapGeneratorRandom(seed: settings.seed ^ 0x2F0F_00D5_1DE5_B0A7)
         var inventoryRandom = MapGeneratorRandom(seed: settings.seed ^ 0x1A7E_47B0_C0FF_EE11)
         var furniture: [RoomScanPlan.Furniture] = []
+        // How each staircase is built. Another separate random, so that the stairs change nothing else.
+        var stairRandom = MapGeneratorRandom(seed: settings.seed ^ 0x57A1_85B0_9C3D_E7F1)
 
         // The rooms with their offline texts.
         var textRandom = MapGeneratorRandom(seed: settings.seed ^ 0x5DEE_CE66_D1CE_4E5B)
@@ -221,7 +223,10 @@ enum MapGeneratorBuilder {
         for (index, floor) in floors.enumerated() {
             for (areaIndex, area) in floor.areas.enumerated() {
                 let exitStyle = rooms.first { $0.id == area.id }?.exits.first { $0.style == .stairsUp || $0.style == .stairsDown }?.style
-                guard let stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle) else { continue }
+                guard var stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle) else { continue }
+                stair.style = MapGeneratorStairs.style(of: area, stair: stair, settings: settings, random: &stairRandom)
+                // Wide stairs take the whole width of the area.
+                if stair.style == .wide { stair.lane = .whole }
                 stairs[area.id] = stair
                 furniture += MapGeneratorStairs.steps(
                     of: area, stair: stair, story: program.stories[index].story, offset: offsets[index],
