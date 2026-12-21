@@ -39,6 +39,10 @@ struct MapGeneratorStoryProgram: Equatable, Sendable {
     var hasEntrance: Bool
     /// Buildings above the ground: the rooms of every part that has this floor.
     var wings: [MapGeneratorWingProgram] = []
+    /// A cellar of a big building has a hall between its rooms.
+    var cellarHasHall = false
+    /// The rooms of a cellar that are dug beside the vaults: rooms joined by passages, like a dungeon.
+    var cellarAddon: [MapGeneratorProgramRoom] = []
 }
 
 enum MapGeneratorStoryLabel: Equatable, Sendable {
@@ -69,6 +73,7 @@ struct MapGeneratorProgram: Equatable, Sendable {
         var total = 0
         for story in stories {
             for room in story.rooms where !room.profile.isCirculation { total += 1 }
+            for room in story.cellarAddon where !room.profile.isCirculation { total += 1 }
             if let hub = story.hub, !hub.profile.isCirculation { total += 1 }
             for wing in story.wings {
                 for room in wing.rooms where !room.profile.isCirculation { total += 1 }

@@ -21,14 +21,23 @@ enum MapGeneratorBuildingLayout {
         rooms: [MapGeneratorProgramRoom],
         hasEntrance: Bool,
         minLength: Int,
+        minThickness: Int = 0,
         settings: MapGeneratorSettings,
         random: inout MapGeneratorRandom
     ) -> MapGeneratorFloor {
         var floor = MapGeneratorFloor()
+        // The staircase comes first, at the top left corner of the part, so that it lies in the same place on every floor.
+        let ordered = rooms.filter { $0.profile.traits.contains(.stairs) } + rooms.filter { !$0.profile.traits.contains(.stairs) }
         if let hub {
-            layoutAlongHub(hub: hub, rooms: rooms, hasEntrance: hasEntrance, minLength: minLength, settings: settings, floor: &floor, random: &random)
+            layoutAlongHub(
+                hub: hub, rooms: ordered, hasEntrance: hasEntrance, minLength: minLength, minThickness: minThickness,
+                settings: settings, floor: &floor, random: &random
+            )
         } else {
-            layoutInRow(rooms: rooms, hasEntrance: hasEntrance, minLength: minLength, settings: settings, floor: &floor, random: &random)
+            layoutInRow(
+                rooms: ordered, hasEntrance: hasEntrance, minLength: minLength, minThickness: minThickness,
+                settings: settings, floor: &floor, random: &random
+            )
         }
         return floor
     }
@@ -43,12 +52,13 @@ enum MapGeneratorBuildingLayout {
         rooms: [MapGeneratorProgramRoom],
         hasEntrance: Bool,
         minLength: Int,
+        minThickness: Int,
         settings: MapGeneratorSettings,
         floor: inout MapGeneratorFloor,
         random: inout MapGeneratorRandom
     ) {
         guard !rooms.isEmpty else { return }
-        let depth = max(3, rooms.map(\.depth).max() ?? 3)
+        let depth = max(3, rooms.map(\.depth).max() ?? 3, minThickness)
         var x = 0
         var indexes: [Int] = []
         var rects: [MapGeneratorRect] = []
@@ -80,6 +90,7 @@ enum MapGeneratorBuildingLayout {
         rooms: [MapGeneratorProgramRoom],
         hasEntrance: Bool,
         minLength: Int,
+        minThickness: Int,
         settings: MapGeneratorSettings,
         floor: inout MapGeneratorFloor,
         random: inout MapGeneratorRandom
@@ -99,12 +110,15 @@ enum MapGeneratorBuildingLayout {
         struct Rows {
             var top: [MapGeneratorProgramRoom] = []
             var bottom: [MapGeneratorProgramRoom] = []
+            /// Depth added to the row so that the part is as thick as its other floors.
+            var topExtra = 0
+            var bottomExtra = 0
             var topWidth: Int { top.reduce(0) { $0 + $1.width } }
             var bottomWidth: Int { bottom.reduce(0) { $0 + $1.width } }
-            var topDepth: Int { top.isEmpty ? 0 : max(3, top.map(\.depth).max() ?? 3) }
-            var bottomDepth: Int { bottom.isEmpty ? 0 : max(3, bottom.map(\.depth).max() ?? 3) }
+            var topDepth: Int { top.isEmpty ? 0 : max(3, top.map(\.depth).max() ?? 3) + topExtra }
+            var bottomDepth: Int { bottom.isEmpty ? 0 : max(3, bottom.map(\.depth).max() ?? 3) + bottomExtra }
         }
-        let rows = blocks.map { block -> Rows in
+        var rows = blocks.map { block -> Rows in
             var result = Rows()
             for group in groups(of: block) {
                 if result.topWidth <= result.bottomWidth {
@@ -117,8 +131,23 @@ enum MapGeneratorBuildingLayout {
         }
 
         let spineWidth = blockCount > 1 ? 2 : 0
-        let hubThickness = max(hub.depth, 1)
+        var hubThickness = max(hub.depth, 1)
         let hallThickness = 2
+        // As thick as the part is on its other floors: the first block takes what is missing.
+        var naturalHeight = 0
+        for index in rows.indices {
+            naturalHeight += rows[index].topDepth + (index == 0 ? hubThickness : hallThickness) + rows[index].bottomDepth
+        }
+        let missing = max(0, minThickness - naturalHeight)
+        if missing > 0 {
+            if !rows[0].bottom.isEmpty {
+                rows[0].bottomExtra = missing
+            } else if !rows[0].top.isEmpty {
+                rows[0].topExtra = missing
+            } else {
+                hubThickness += missing
+            }
+        }
         let width = max(hub.width, rows.map { max($0.topWidth, $0.bottomWidth) }.max() ?? 0, 4, minLength - spineWidth)
 
         // The blocks from north to south, the first block at the bottom.
@@ -270,6 +299,10 @@ enum MapGeneratorBuildingLayout {
             let existing = floor.links.indices.filter { index in
                 let link = floor.links[index]
                 guard link.style == .door, link.first != mainRoom, link.second != mainRoom else { return false }
+                // Not a pair that is joined by another way as well: the exits of a room list one way to every neighbour.
+                guard !floor.links.indices.contains(where: { other in
+                    other != index && Set([floor.links[other].first, floor.links[other].second]) == Set([link.first, link.second])
+                }) else { return false }
                 return floor.areas[link.first].kind?.profile.isCirculation == false && floor.areas[link.second].kind?.profile.isCirculation == false
             }
             if let chosen = random.pick(existing) {
@@ -291,7 +324,9 @@ enum MapGeneratorBuildingLayout {
                     let next = row[position + 1]
                     let cell = MapGeneratorCell(x: placed.rect.maxX - 1, y: placed.rect.y + placed.rect.height / 2)
                     guard !placed.room.profile.isCirculation, !next.room.profile.isCirculation,
-                          floor.doors[MapGeneratorEdge(cell: cell, side: .east)] == nil else { continue }
+                          floor.doors[MapGeneratorEdge(cell: cell, side: .east)] == nil,
+                          let first = floor.owner[cell], let second = floor.owner[cell.moved(.east)],
+                          !floor.links.contains(where: { Set([$0.first, $0.second]) == Set([first, second]) }) else { continue }
                     candidates.append((cell, .east))
                 }
             }

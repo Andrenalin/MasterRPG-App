@@ -146,7 +146,11 @@ struct MapGeneratorTests {
 
     @Test("Numbering starts at the way in and follows the doors", arguments: allSettings)
     func numbersFollowTheDoors(_ settings: MapGeneratorSettings) {
-        for floor in MapGeneratorBuilder.layoutFloors(settings).floors {
+        let layout = MapGeneratorBuilder.layoutFloors(settings)
+        for (index, floor) in layout.floors.enumerated() {
+            // Towers above the roof of the building stand apart: each is a piece of its own, reached by its own stairs.
+            let story = layout.program.stories[index]
+            let towersApart = story.wings.contains { $0.wing == 0 } ? 1 : max(story.wings.count, 1)
             let order = MapGeneratorBuilder.areaNumberingOrder(of: floor)
             #expect(Set(order).count == floor.areas.count)
             if let entrance = floor.entrance?.area { #expect(order.first == entrance) }
@@ -161,7 +165,7 @@ struct MapGeneratorTests {
                 if !joined { starts += 1 }
                 before.insert(area)
             }
-            #expect(starts == 1, "\(settings.purpose) \(settings.structure): \(starts) separate pieces")
+            #expect(starts <= towersApart, "\(settings.purpose) \(settings.structure): \(starts) separate pieces")
         }
     }
 

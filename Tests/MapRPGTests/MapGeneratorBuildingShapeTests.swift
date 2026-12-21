@@ -50,7 +50,10 @@ struct MapGeneratorBuildingShapeTests {
         let layout = MapGeneratorBuilder.layoutFloors(settings)
         let name = "\(asked.buildingShape) \(asked.purpose) rooms \(asked.roomCount) floors \(asked.floors) cellar \(asked.hasCellar) seed \(asked.seed)"
 
-        for floor in layout.floors {
+        for (index, floor) in layout.floors.enumerated() {
+            // Towers above the roof of the building stand apart: each is a piece of its own, reached by its own stairs.
+            let story = layout.program.stories[index]
+            let pieces = story.wings.contains { $0.wing == 0 } ? 1 : max(story.wings.count, 1)
             #expect(floor.areas.reduce(0) { $0 + $1.cells.count } == floor.owner.count, "overlap: \(name)")
             for area in floor.areas where !area.cells.isEmpty {
                 #expect(MapGeneratorTowerLayout.isConnected(area.cells), "a room in pieces: \(name)")
@@ -72,7 +75,7 @@ struct MapGeneratorBuildingShapeTests {
                 if !joined { starts += 1 }
                 before.insert(area)
             }
-            #expect(starts == 1, "\(starts) pieces: \(name)")
+            #expect(starts <= pieces, "\(starts) pieces: \(name)")
         }
 
         let result = MapGeneratorBuilder.generate(settings)
@@ -364,12 +367,13 @@ struct MapGeneratorBuildingShapeTests {
 
     // MARK: - Cellar
 
-    @Test("A cellar is dug like a dungeon: rooms and passages, no block under the building")
-    func cellarIsADungeon() {
-        var passages = 0
-        var notBlocks = 0
-        for seed in UInt64(1)...12 {
-            let answers = Self.settings(.manor, shape: .rectangle, rooms: 16, floors: 2, cellar: true, towers: false, seed: seed * 19)
+    @Test("Most cellars are rooms next to each other without a hall; one in five has a dug part with passages")
+    func cellarIsMostlyVaults() {
+        var withPassages = 0
+        var halls = 0
+        let seeds = 60
+        for seed in UInt64(1)...UInt64(seeds) {
+            let answers = Self.settings(.house, shape: .rectangle, rooms: 16, floors: 1, cellar: true, towers: false, seed: seed * 19)
             let layout = MapGeneratorBuilder.layoutFloors(answers)
             guard let index = layout.program.stories.firstIndex(where: { $0.story == -1 }) else {
                 Issue.record("no cellar")
@@ -378,13 +382,80 @@ struct MapGeneratorBuildingShapeTests {
             let cellar = layout.floors[index]
             #expect(cellar.entrance == nil)
             #expect(cellar.areas.contains { $0.kind == .stairsUp })
-            if cellar.areas.contains(where: { $0.isPassage }) { passages += 1 }
-            if !Self.isRectangle(cellar) { notBlocks += 1 }
-            // The ground floor above is a block, as before.
-            #expect(Self.isRectangle(layout.floors[layout.program.stories.firstIndex { $0.story == 0 }!]))
+            if cellar.areas.contains(where: { $0.isPassage }) { withPassages += 1 }
+            if cellar.areas.contains(where: { $0.kind == .hall }) { halls += 1 }
         }
-        #expect(passages >= 10, "cellars without passages")
-        #expect(notBlocks == 12)
+        // A house has no hall in its cellar; about one cellar in five is dug (only those with rooms enough to share).
+        #expect(halls == 0)
+        #expect(withPassages >= 2 && withPassages <= seeds * 3 / 10, "\(withPassages) of \(seeds) cellars have passages")
+
+        // A castle has a hall in the cellar now and then.
+        var castleHalls = 0
+        for seed in UInt64(1)...30 {
+            let answers = Self.settings(.fortress, shape: .rectangle, rooms: 32, floors: 2, cellar: true, towers: false, seed: seed * 23)
+            let layout = MapGeneratorBuilder.layoutFloors(answers)
+            guard let index = layout.program.stories.firstIndex(where: { $0.story == -1 }) else { continue }
+            if layout.floors[index].areas.contains(where: { $0.kind == .hall }) { castleHalls += 1 }
+        }
+        #expect(castleHalls >= 15, "only \(castleHalls) of 30 castles have a hall in the cellar")
+    }
+
+    /// The floors of a building as they lie on the grid, before each is moved to its corner.
+    private static func floorsOnTheGrid(_ answers: MapGeneratorSettings) -> (program: MapGeneratorProgram, plan: MapGeneratorBuildingComposer.Plan, floors: [Int: MapGeneratorFloor]) {
+        let settings = answers.normalized()
+        var random = MapGeneratorRandom(seed: settings.seed)
+        let program = MapGeneratorProgramBuilder.make(settings: settings, random: &random)
+        let plan = MapGeneratorBuildingComposer.makePlan(program: program, settings: settings)
+        var floors: [Int: MapGeneratorFloor] = [:]
+        for story in program.stories where story.story >= 0 {
+            floors[story.story] = MapGeneratorBuildingComposer.compose(story: story, program: program, plan: plan, settings: settings, random: &random)
+        }
+        return (program, plan, floors)
+    }
+
+    @Test("A floor lies on the floor below it: every part keeps its place, and no square is outside the parts of the floor below")
+    func floorsLieOnEachOther() {
+        for shape in MapGeneratorBuildingShape.allCases {
+            for seed in UInt64(1)...8 {
+                let grid = Self.floorsOnTheGrid(Self.settings(.manor, shape: shape, rooms: 30, floors: 4, towers: seed % 2 == 0, seed: seed * 29))
+                for story in grid.floors.keys.sorted() where story > 0 {
+                    guard let below = grid.floors[story - 1], let floor = grid.floors[story] else { continue }
+                    let parts = grid.program.stories.first { $0.story == story }?.wings.map(\.wing) ?? []
+                    for wing in parts {
+                        // A part that has this floor has the one below it, in the same place.
+                        let lower = grid.program.stories.first { $0.story == story - 1 }?.wings.map(\.wing) ?? []
+                        #expect(lower.contains(wing), "part \(wing) is on floor \(story) but not on floor \(story - 1): \(shape) \(seed)")
+                    }
+                    let covered = Set(below.owner.keys)
+                    let outside = floor.owner.keys.filter { cell in
+                        // A square outside the floor below is allowed only for a corner of a tower that was cut below and not above.
+                        !covered.contains(cell) && !parts.contains { wing in
+                            grid.program.wings[wing].isTower && grid.plan.rects[wing].map { $0.contains(cell) } == true
+                        }
+                    }
+                    #expect(outside.isEmpty, "\(outside.count) squares of floor \(story) hang over floor \(story - 1): \(shape) \(seed)")
+                }
+            }
+        }
+    }
+
+    @Test("The staircase of a part lies in the same place on every floor")
+    func stairsLieOnEachOther() {
+        for seed in UInt64(1)...12 {
+            let grid = Self.floorsOnTheGrid(Self.settings(.fortress, rooms: 30, floors: 4, cellar: false, seed: seed * 37))
+            for wing in grid.program.wings where wing.levels > 1 {
+                var previous: Set<MapGeneratorCell>?
+                for story in 0..<wing.levels {
+                    guard let floor = grid.floors[story] else { continue }
+                    let cells = Set(floor.areas.filter { grid.program.stairStacks[$0.id] == wing.id }.flatMap(\.cells))
+                    #expect(!cells.isEmpty)
+                    if let previous {
+                        #expect(!previous.isDisjoint(with: cells), "the stairs of part \(wing.id) do not meet on floor \(story): seed \(seed)")
+                    }
+                    previous = cells
+                }
+            }
+        }
     }
 
     @Test("A cellar only comes when it is asked for and the place is big enough")

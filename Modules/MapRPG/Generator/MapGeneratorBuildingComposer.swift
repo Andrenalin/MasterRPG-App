@@ -139,38 +139,69 @@ enum MapGeneratorBuildingComposer {
         return nil
     }
 
+    // MARK: - Plan
+
+    /// Where every part of a building stands. It is the same on every floor, so that a floor lies on the floor below it, a
+    /// part keeps its size, and a tower stands where it stood.
+    struct Plan: Equatable, Sendable {
+        var lengths: [Int: Int] = [:]
+        var thicknesses: [Int: Int] = [:]
+        var rects: [Int: MapGeneratorRect] = [:]
+    }
+
+    static func makePlan(program: MapGeneratorProgram, settings: MapGeneratorSettings) -> Plan {
+        let measures = measure(program: program, settings: settings)
+        var plan = Plan()
+        plan.lengths = minimumLengths(program: program, measures: measures)
+        plan.thicknesses = measures.mapValues(\.thickness)
+        var placed: [Placed] = []
+        var reserved: [MapGeneratorRect] = []
+        for wing in program.wings {
+            let length = plan.lengths[wing.id] ?? wing.size
+            let thickness = plan.thicknesses[wing.id] ?? wing.size
+            let size = wing.isTower || !wing.isVertical ? (width: length, height: thickness) : (width: thickness, height: length)
+            guard let rect = place(size: size, wing: wing, placed: placed, reserved: reserved) else { continue }
+            placed.append(Placed(wing: wing.id, rect: rect, areas: 0..<0))
+            plan.rects[wing.id] = rect
+            // The ground in front of the way in stays free.
+            if wing.role == .main { reserved.append(MapGeneratorRect(x: rect.x - 3, y: rect.y, width: 3, height: rect.height)) }
+        }
+        return plan
+    }
+
     // MARK: - Composing
 
-    /// One floor of a building: every part of it that has this floor, set against each other and joined by doors.
+    /// One floor of a building: every part of it that has this floor, in its place of the plan, joined by doors.
     static func compose(
         story: MapGeneratorStoryProgram,
         program: MapGeneratorProgram,
-        minimumLengths: [Int: Int],
+        plan: Plan,
         settings: MapGeneratorSettings,
         random: inout MapGeneratorRandom
     ) -> MapGeneratorFloor {
         var floor = MapGeneratorFloor()
         var placed: [Placed] = []
-        var reserved: [MapGeneratorRect] = []
         var towers: [(wing: MapGeneratorWing, rect: MapGeneratorRect)] = []
         var towerAreas: Set<Int> = []
 
         for part in story.wings {
             let wing = program.wings[part.wing]
+            guard let rect = plan.rects[wing.id] else { continue }
+            let touching = placed.filter { contact($0.rect, rect) > 0 }
+            // Joined to the part it belongs to, or to the one it shares the longest wall with.
+            let partner = touching.first { $0.wing == wing.parent } ?? touching.max { contact($0.rect, rect) < contact($1.rect, rect) }
+
             if wing.isTower {
-                let size = (width: wing.size, height: wing.size)
-                guard let rect = place(size: size, wing: wing, placed: placed, reserved: reserved) else { continue }
-                // The side that faces a part, and which end of it is free.
-                let touching = placed.filter { contact($0.rect, rect) > 0 }
-                let neighbour = touching.first { $0.wing == wing.parent } ?? touching.max { contact($0.rect, rect) < contact($1.rect, rect) }
-                let facing = neighbour.map { facingSide(of: rect, towards: $0.rect) }
-                let stairAtLowEnd: Bool = {
-                    guard let neighbour, let facing else { return random.chance(0.5) }
-                    let low = facing.isHorizontal ? rect.x < neighbour.rect.x : rect.y < neighbour.rect.y
-                    let high = facing.isHorizontal ? rect.maxX > neighbour.rect.maxX : rect.maxY > neighbour.rect.maxY
-                    if low != high { return high }
-                    return random.chance(0.5)
-                }()
+                // The side that faces the part it stands at, and which end of it is free: the same on every floor.
+                let anchor = wing.parent.flatMap { plan.rects[$0] }.flatMap { contact($0, rect) > 0 ? $0 : nil }
+                    ?? plan.rects.sorted { $0.key < $1.key }.map(\.value).first { $0 != rect && contact($0, rect) > 0 }
+                let facing = anchor.map { facingSide(of: rect, towards: $0) }
+                var stairAtLowEnd = true
+                if let anchor, let facing {
+                    let low = facing.isHorizontal ? rect.x < anchor.x : rect.y < anchor.y
+                    let high = facing.isHorizontal ? rect.maxX > anchor.maxX : rect.maxY > anchor.maxY
+                    stairAtLowEnd = low ? false : (high ? true : true)
+                }
                 let tower = MapGeneratorTowerLayout.layout(
                     rooms: part.rooms, rect: rect, facing: facing, stairAtLowEnd: stairAtLowEnd, settings: settings, random: &random
                 )
@@ -178,7 +209,7 @@ enum MapGeneratorBuildingComposer {
                 towerAreas.formUnion(areas)
                 placed.append(Placed(wing: wing.id, rect: rect, areas: areas))
                 towers.append((wing, rect))
-                if let neighbour { connect(&floor, areas, neighbour.areas, settings: settings, random: &random) }
+                if let partner { connect(&floor, areas, partner.areas, settings: settings, random: &random) }
                 continue
             }
 
@@ -186,23 +217,14 @@ enum MapGeneratorBuildingComposer {
                 hub: part.hub,
                 rooms: part.rooms,
                 hasEntrance: story.hasEntrance && wing.role == .main,
-                minLength: minimumLengths[wing.id] ?? 0,
+                minLength: plan.lengths[wing.id] ?? 0,
+                minThickness: plan.thicknesses[wing.id] ?? 0,
                 settings: settings,
                 random: &random
             )
             if wing.isVertical { wingFloor = wingFloor.transposed() }
-            guard let bounds = wingFloor.bounds else { continue }
-            let size = (width: bounds.maxX + 1, height: bounds.maxY + 1)
-            guard let rect = place(size: size, wing: wing, placed: placed, reserved: reserved) else { continue }
-            if let edge = wingFloor.entranceEdge, wing.role == .main {
-                // Keep the ground in front of the way in free for the terrace of the way in.
-                reserved.append(MapGeneratorRect(x: rect.x - 3, y: rect.y + edge.y - 2, width: 3, height: 5))
-            }
-            let neighbours = placed.filter { contact($0.rect, rect) > 0 }
             let areas = floor.append(wingFloor.shifted(dx: rect.x, dy: rect.y))
             placed.append(Placed(wing: wing.id, rect: rect, areas: areas))
-            // Joined to the part it belongs to, or to the one it shares the longest wall with.
-            let partner = neighbours.first { $0.wing == wing.parent } ?? neighbours.max { contact($0.rect, rect) < contact($1.rect, rect) }
             if let partner { connect(&floor, areas, partner.areas, settings: settings, random: &random) }
         }
 

@@ -111,18 +111,47 @@ extension MapGeneratorProgramBuilder {
         let levelCount = wings.map(\.levels).max() ?? 1
         var stairStacks: [UUID: Int] = [:]
         var programs: [MapGeneratorStoryProgram] = []
-        if hasCellar, let slot = slots.first(where: { $0.story < 0 }) {
-            let stair = room(.stairsUp, random: &random, progress: 0)
+        // The cellar is made after the staircases are known: its stairs are as big as those of the main building.
+        let cellarSlot = hasCellar ? slots.first(where: { $0.story < 0 }) : nil
+        // The staircase of a part is built the same on every floor, so that it lies one above the other.
+        var prototypes: [Int: MapGeneratorProgramRoom] = [:]
+        for wing in wings {
+            var stair = room(.staircase, random: &random, progress: 0.3)
+            // A tower holds a spiral staircase two squares across.
+            if wing.isTower {
+                stair.width = 2
+                stair.depth = 2
+            }
+            prototypes[wing.id] = stair
+        }
+        if let slot = cellarSlot {
+            var stair = prototypes[0] ?? room(.staircase, random: &random, progress: 0)
+            stair.kind = .stairsUp
+            stair.id = random.uuid()
+            stair.progress = 0
             stairStacks[stair.id] = 0
-            let chunk = [stair] + slot.rooms.map { rooms[$0] }.sorted { $0.progress < $1.progress }
-            programs.append(MapGeneratorStoryProgram(
+            let cellarRooms = slot.rooms.map { rooms[$0] }.sorted { $0.progress < $1.progress }
+            // Most cellars are rooms next to each other, without a hall; a big building such as a castle has a hall. One cellar in
+            // five has a dug part with passages beside the vaults.
+            let isBig = settings.roomCount >= 16 && [.fortress, .manor, .temple, .library].contains(settings.purpose)
+            var packed = cellarRooms
+            var addon: [MapGeneratorProgramRoom] = []
+            if cellarRooms.count >= 4, random.chance(0.2) {
+                let count = max(2, cellarRooms.count / 2)
+                addon = Array(cellarRooms.suffix(count))
+                packed = Array(cellarRooms.dropLast(count))
+            }
+            var story = MapGeneratorStoryProgram(
                 story: -1,
                 label: .cellar,
                 hub: nil,
-                rooms: chunk,
-                parents: parents(of: chunk, flow: .branching, random: &random),
+                rooms: [stair] + packed,
+                parents: [],
                 hasEntrance: false
-            ))
+            )
+            story.cellarHasHall = isBig && packed.count >= 4
+            story.cellarAddon = addon
+            programs.append(story)
         }
         for story in 0..<levelCount {
             var parts: [MapGeneratorWingProgram] = []
@@ -130,12 +159,8 @@ extension MapGeneratorProgramBuilder {
                 guard let slot = slots.first(where: { $0.wing == wing.id && $0.story == story }) else { continue }
                 var wingRooms = slot.rooms.map { rooms[$0] }
                 if wing.hasStair(onLevel: story, hasCellar: hasCellar) {
-                    var stair = room(.staircase, random: &random, progress: 0.3)
-                    // A tower holds a spiral staircase two squares across.
-                    if wing.isTower {
-                        stair.width = 2
-                        stair.depth = 2
-                    }
+                    var stair = prototypes[wing.id] ?? room(.staircase, random: &random, progress: 0.3)
+                    stair.id = random.uuid()
                     stairStacks[stair.id] = wing.id
                     wingRooms.append(stair)
                 }

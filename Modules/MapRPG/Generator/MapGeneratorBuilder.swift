@@ -74,23 +74,25 @@ enum MapGeneratorBuilder {
         let program = MapGeneratorProgramBuilder.make(settings: settings, random: &random)
         let recipe = MapGeneratorRecipe.recipe(for: settings.purpose, structure: settings.structure)
 
-        // The lengths of the parts of a building, the same on every floor.
-        let minimumLengths = settings.structure == .building
-            ? MapGeneratorBuildingComposer.minimumLengths(
-                program: program, measures: MapGeneratorBuildingComposer.measure(program: program, settings: settings)
-            )
-            : [:]
-        var floors: [MapGeneratorFloor] = []
-        for story in program.stories {
+        // Where the parts of a building stand: the same on every floor.
+        let plan = settings.structure == .building
+            ? MapGeneratorBuildingComposer.makePlan(program: program, settings: settings)
+            : MapGeneratorBuildingComposer.Plan()
+        // The cellar of a building is made after the floors above it: it looks at the ground floor.
+        var ground: MapGeneratorCellarLayout.Ground?
+        var floors = [MapGeneratorFloor](repeating: MapGeneratorFloor(), count: program.stories.count)
+        let order = program.stories.indices.sorted { lhs, rhs in
+            func key(_ story: Int) -> Int { story < 0 ? 1000 - story : story }
+            return key(program.stories[lhs].story) < key(program.stories[rhs].story)
+        }
+        for index in order {
+            let story = program.stories[index]
             var floor: MapGeneratorFloor
             switch settings.structure {
             case .building where story.story < 0:
-                // A cellar is rooms and passages dug into the ground, not a block like the floors above.
-                floor = MapGeneratorDungeonLayout.layout(story: story, settings: settings, gap: 1...4, random: &random)
+                floor = MapGeneratorCellarLayout.layout(story: story, ground: ground, settings: settings, random: &random)
             case .building:
-                floor = MapGeneratorBuildingComposer.compose(
-                    story: story, program: program, minimumLengths: minimumLengths, settings: settings, random: &random
-                )
+                floor = MapGeneratorBuildingComposer.compose(story: story, program: program, plan: plan, settings: settings, random: &random)
             case .dungeon:
                 floor = MapGeneratorDungeonLayout.layout(story: story, settings: settings, gap: recipe.gap, random: &random)
             case .cave:
@@ -99,13 +101,44 @@ enum MapGeneratorBuilder {
             if story.hasEntrance {
                 MapGeneratorEntranceBuilder.add(to: &floor, settings: settings, random: &random)
             }
+            if settings.structure == .building, story.story == 0, let main = plan.rects[0] {
+                // The staircase of the main building, measured from its corner.
+                let stair = floor.areas.filter { program.stairStacks[$0.id] == 0 }.flatMap(\.cells)
+                if let minX = stair.map(\.x).min(), let maxX = stair.map(\.x).max(),
+                   let minY = stair.map(\.y).min(), let maxY = stair.map(\.y).max() {
+                    ground = MapGeneratorCellarLayout.Ground(
+                        width: main.width, height: main.height,
+                        stair: MapGeneratorRect(x: minX - main.x, y: minY - main.y, width: maxX - minX + 1, height: maxY - minY + 1)
+                    )
+                }
+            }
             if let bounds = floor.bounds {
                 floor = floor.shifted(dx: -bounds.minX, dy: -bounds.minY)
             }
             if settings.structure == .dungeon, settings.hasSealedRooms {
                 MapGeneratorSealedRooms.add(to: &floor, seed: settings.seed ^ UInt64(truncatingIfNeeded: story.story &+ 17))
             }
-            floors.append(floor)
+            floors[index] = floor
+        }
+        // A place with secret doors has one somewhere, also when no floor had a pair of rooms to put it between.
+        if settings.structure == .building, settings.hasSecretDoors, !floors.contains(where: { $0.links.contains { $0.style == .secret } }) {
+            // Between two rooms if there is a pair, else a door of a hall to a room.
+            search: for onlyRooms in [true, false] {
+                for index in order {
+                    let floor = floors[index]
+                    let candidates = floor.links.indices.filter { linkIndex in
+                        let link = floor.links[linkIndex]
+                        guard link.style == .door, let first = floor.areas[link.first].kind, let second = floor.areas[link.second].kind else { return false }
+                        let ends = [first, second]
+                        if ends.contains(where: { $0 == .terrace || $0 == .staircase || $0 == .stairsUp || $0 == .stairsDown }) { return false }
+                        return !onlyRooms || !ends.contains { $0.profile.isCirculation }
+                    }
+                    if let chosen = random.pick(candidates) {
+                        floors[index].makeSecret(linkIndex: chosen)
+                        break search
+                    }
+                }
+            }
         }
         return Layout(settings: settings, program: program, floors: floors, random: random)
     }
