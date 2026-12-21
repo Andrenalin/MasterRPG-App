@@ -224,7 +224,7 @@ struct MapGeneratorFeaturesTests {
         floor.addDoor(from: MapGeneratorCell(x: 0, y: 0), side: .west, style: .door)
         let area = floor.areas[0]
         let up = MapGeneratorStairs.steps(
-            of: area, stair: MapGeneratedStair(direction: .up, entry: .west), story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+            of: area, stair: MapGeneratedStair(direction: .up, entry: .west), story: 0, offset: .zero, texture: .planks
         )
         #expect(up.count >= 2)
         #expect(Set(up.map(\.height)).count == up.count, "two steps are as high")
@@ -232,11 +232,20 @@ struct MapGeneratorFeaturesTests {
         let heights = ordered.map(\.height)
         #expect(heights == heights.sorted())
         #expect(up.allSatisfy { $0.kind == .step && $0.height > 0 && $0.height < 2.6 })
-        // The treads fill the stairs end to end without a gap.
+        // Default steps: 19 cm risers and 27 cm treads, one riser fewer than treads' count plus one, the last leading to the floor above.
+        #expect(up.count == 13)
+        #expect(ordered.allSatisfy { abs($0.width - 0.27) < 0.001 })
+        let rise = 2.6 / 14
+        #expect(abs(Double(heights[0]) - rise) < 0.001)
+        #expect(abs(Double(heights[12]) - rise * 13) < 0.001)
+        // The treads follow each other without a gap, and the stairs end before the end of a long room.
+        for (before, after) in zip(ordered, ordered.dropFirst()) {
+            #expect(abs((before.center.x + before.width / 2) - (after.center.x - after.width / 2)) < 0.001)
+        }
         let total = ordered.reduce(Float(0)) { $0 + $1.width }
-        #expect(abs(total - 3 * MapGeneratorBuilder.cellMeters) < 0.001)
+        #expect(total < 3 * MapGeneratorBuilder.cellMeters)
         let down = MapGeneratorStairs.steps(
-            of: area, stair: MapGeneratedStair(direction: .down, entry: .west), story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+            of: area, stair: MapGeneratedStair(direction: .down, entry: .west), story: 0, offset: .zero, texture: .planks
         )
         #expect(down.isEmpty, "stairs down stand nowhere above the floor")
     }
@@ -252,7 +261,7 @@ struct MapGeneratorFeaturesTests {
             let stair = try #require(MapGeneratorStairs.stair(of: floor.areas[0], in: floor, exitStyle: nil))
             #expect(stair.lane == lane)
             let steps = MapGeneratorStairs.steps(
-                of: floor.areas[0], stair: stair, story: 0, offset: .zero, ceiling: 2.6, texture: .planks
+                of: floor.areas[0], stair: stair, story: 0, offset: .zero, texture: .planks
             )
             #expect(steps.allSatisfy { abs($0.depth - MapGeneratorBuilder.cellMeters) < 0.001 && abs($0.center.y - expectedY) < 0.001 })
         }
@@ -366,8 +375,10 @@ struct MapGeneratorFeaturesTests {
         #expect(straight.treads.allSatisfy { abs($0.depth - cell) < 0.001 })
         #expect(narrow.treads.allSatisfy { $0.depth < cell * 0.7 && $0.depth > 0.5 })
         #expect(wide.treads.allSatisfy { abs($0.depth - 2 * cell) < 0.001 })
-        // A steep stair has more, lower treads over the same length.
-        #expect(narrow.treads.count > straight.treads.count)
+        // A steep stair has fewer, higher and shallower steps: it is shorter than a straight one for the same climb.
+        #expect(narrow.treads.count < straight.treads.count)
+        #expect(narrow.treads[0].width < straight.treads[0].width)
+        #expect(narrow.riserCount < straight.riserCount)
         // A wide stair in a one-square area is a straight one.
         #expect(Self.layout(of: .wide, across: 1, along: 3).treads == Self.layout(of: .straight, across: 1, along: 3).treads)
     }
@@ -389,14 +400,81 @@ struct MapGeneratorFeaturesTests {
         #expect(Self.layout(of: .lShaped, across: 2, along: 2).treads == Self.layout(of: .straight, across: 2, along: 2).treads)
     }
 
-    @Test("A spiral has twelve wedges that turn all the way round and rise one by one")
+    @Test("A spiral has a wedge for every step that turn all the way round and rise one by one")
     func spiralStair() {
         let layout = Self.layout(of: .spiral, across: 1, along: 3)
-        #expect(layout.treads.count == 12)
-        #expect(layout.treads.map(\.level) == Array(1...12))
+        #expect(layout.treads.count == 13)
+        #expect(layout.treads.map(\.level) == Array(1...13))
         // The first one points back at the entry (west), the next ones turn on.
         #expect(abs(abs(layout.treads[0].angle) - .pi) < 0.001)
-        #expect(Set(layout.treads.map { ($0.angle * 100).rounded() }).count == 12)
+        #expect(Set(layout.treads.map { ($0.angle * 100).rounded() }).count == 13)
+        // The spiral stands at the entry end; the rest of a long area is floor.
+        #expect(layout.span.upperBound < 3 * CGFloat(MapGeneratorBuilder.cellMeters) * 0.8)
+    }
+
+    @Test("The steps follow the height: a higher wall gets more steps of the same size, never a stretched stair")
+    func stepsFollowTheHeight() {
+        let cell = CGFloat(MapGeneratorBuilder.cellMeters)
+        let box = CGRect(x: 0, y: 0, width: 6 * cell, height: cell)
+        func layout(height: Double) -> MapGeneratorStairLayout {
+            MapGeneratedStair(direction: .up, entry: .west, height: height).layout(in: box, cell: cell)
+        }
+        let low = layout(height: 2.2)
+        let high = layout(height: 3.2)
+        #expect(low.riserCount == 12)
+        #expect(high.riserCount == 17)
+        #expect(low.treads.allSatisfy { abs($0.width - 0.27) < 0.001 })
+        #expect(high.treads.allSatisfy { abs($0.width - 0.27) < 0.001 })
+        #expect(abs(low.span.upperBound - 11 * 0.27) < 0.001)
+        #expect(high.span.upperBound > low.span.upperBound)
+        #expect(high.span.upperBound < box.width, "the stairs of a long room stop short of its end")
+    }
+
+    @Test("Stairs that do not fit the length of the area are squeezed, steeper, and in the end wound up")
+    func stairsThatDoNotFit() {
+        let cell = CGFloat(MapGeneratorBuilder.cellMeters)
+        func built(height: Double, along: CGFloat) -> MapGeneratorStairStyle {
+            MapGeneratedStair(direction: .up, entry: .west, height: height).builtStyle(across: cell, along: along, cell: cell)
+        }
+        #expect(built(height: 2.6, along: 3 * cell) == .straight, "squeezed, not stretched")
+        #expect(built(height: 2.6, along: 2 * cell) == .straight)
+        #expect(built(height: 4.5, along: 2 * cell) == .spiral)
+        let squeezed = MapGeneratedStair(direction: .up, entry: .west, height: 2.6).layout(in: CGRect(x: 0, y: 0, width: 2 * cell, height: cell), cell: cell)
+        #expect(squeezed.span.upperBound <= 2 * cell + 0.001)
+        #expect(squeezed.treads.allSatisfy { $0.width >= 0.22 })
+    }
+
+    @Test("The stairs lie along a wall without doors; a door at the start or the end of the stairs is fine")
+    func stairsAvoidWallsWithDoors() throws {
+        // Three squares long, two wide. A door in the long south wall next to the start, and one at the west end.
+        for doorSide in [MapGeneratorSide.north, .south] {
+            var floor = MapGeneratorFloor()
+            let cells = (0..<3).flatMap { x in (0..<2).map { MapGeneratorCell(x: x, y: $0) } }
+            floor.addArea(id: UUID(), kind: .staircase, cells: cells)
+            let doorY = doorSide == .north ? 0 : 1
+            floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: doorY)])
+            floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: 1, y: doorY + (doorSide == .north ? -1 : 1))])
+            floor.addDoor(from: MapGeneratorCell(x: 0, y: doorY), side: .west, style: .door)
+            floor.addDoor(from: MapGeneratorCell(x: 1, y: doorY), side: doorSide, style: .door)
+            let stair = try #require(MapGeneratorStairs.stair(of: floor.areas[0], in: floor, exitStyle: nil))
+            #expect(stair.entry == .west)
+            #expect(stair.lane == (doorSide == .north ? .far : .near), "\(doorSide): the stairs lie along the wall with the door")
+            #expect(MapGeneratorStairs.doorsInTheWay(of: stair, in: floor.areas[0], floor: floor) == 0)
+        }
+    }
+
+    @Test("A door in the long wall beyond the end of the stairs does not matter")
+    func doorBeyondTheStairsIsFine() throws {
+        // Six squares long: the stairs (about 3.5 m) end before the last squares, where the door is.
+        var floor = MapGeneratorFloor()
+        floor.addArea(id: UUID(), kind: .staircase, cells: (0..<6).map { MapGeneratorCell(x: $0, y: 0) })
+        floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: 0)])
+        floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: 5, y: -1)])
+        floor.addDoor(from: MapGeneratorCell(x: 0, y: 0), side: .west, style: .door)
+        floor.addDoor(from: MapGeneratorCell(x: 5, y: 0), side: .north, style: .door)
+        let stair = try #require(MapGeneratorStairs.stair(of: floor.areas[0], in: floor, exitStyle: nil))
+        #expect(stair.entry == .west)
+        #expect(MapGeneratorStairs.doorsInTheWay(of: stair, in: floor.areas[0], floor: floor) == 0)
     }
 
     @Test("A ladder is one thin piece with its back at the far wall and no treads")
@@ -420,7 +498,7 @@ struct MapGeneratorFeaturesTests {
         var stair = try #require(MapGeneratorStairs.stair(of: area, in: floor, exitStyle: nil))
         stair.style = style
         if style == .wide { stair.lane = .whole }
-        let up = MapGeneratorStairs.steps(of: area, stair: stair, story: 0, offset: .zero, ceiling: 2.6, texture: .planks)
+        let up = MapGeneratorStairs.steps(of: area, stair: stair, story: 0, offset: .zero, texture: .planks)
         #expect(Set(up.map(\.id)).count == up.count)
         if style == .ladder {
             #expect(up.map(\.kind) == [.ladder])
@@ -432,7 +510,7 @@ struct MapGeneratorFeaturesTests {
             #expect(heights == heights.sorted())
         }
         stair.direction = .down
-        #expect(MapGeneratorStairs.steps(of: area, stair: stair, story: 0, offset: .zero, ceiling: 2.6, texture: .planks).isEmpty)
+        #expect(MapGeneratorStairs.steps(of: area, stair: stair, story: 0, offset: .zero, texture: .planks).isEmpty)
     }
 
     @Test("The style that is chosen fits the area and the place")
@@ -445,12 +523,12 @@ struct MapGeneratorFeaturesTests {
             var random = MapGeneratorRandom(seed: seed)
             let slim = Self.stairArea(across: 1, along: 3)
             let slimStair = try #require(MapGeneratorStairs.stair(of: slim.area, in: slim.floor, exitStyle: nil))
-            narrowSeen.insert(MapGeneratorStairs.style(of: slim.area, stair: slimStair, settings: Self.settings(.building, .house, rooms: 8, seed: seed), random: &random))
+            narrowSeen.insert(MapGeneratorStairs.style(of: slim.area, stair: slimStair, in: slim.floor, settings: Self.settings(.building, .house, rooms: 8, seed: seed), random: &random))
             let broad = Self.stairArea(across: 2, along: 4)
             let broadStair = try #require(MapGeneratorStairs.stair(of: broad.area, in: broad.floor, exitStyle: nil))
-            wideSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, settings: Self.settings(.dungeon, .fortress, rooms: 8, seed: seed), random: &random))
-            manorSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, settings: Self.settings(.building, .manor, rooms: 8, seed: seed), random: &random))
-            hideoutSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, settings: Self.settings(.building, .hideout, rooms: 8, seed: seed), random: &random))
+            wideSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, in: broad.floor, settings: Self.settings(.dungeon, .fortress, rooms: 8, seed: seed), random: &random))
+            manorSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, in: broad.floor, settings: Self.settings(.building, .manor, rooms: 8, seed: seed), random: &random))
+            hideoutSeen.insert(MapGeneratorStairs.style(of: broad.area, stair: broadStair, in: broad.floor, settings: Self.settings(.building, .hideout, rooms: 8, seed: seed), random: &random))
         }
         #expect(!narrowSeen.contains(.wide) && !narrowSeen.contains(.lShaped), "a one-square area holds no wide or L-shaped stair")
         #expect(narrowSeen.contains(.straight) && narrowSeen.contains(.narrow) && narrowSeen.contains(.ladder))

@@ -268,14 +268,16 @@ enum MapGeneratorBuilder {
             for (areaIndex, area) in floor.areas.enumerated() {
                 let stairExits = rooms.first { $0.id == area.id }?.exits.filter { $0.style == .stairsUp || $0.style == .stairsDown } ?? []
                 let exitStyle = (stairExits.first { $0.style == .stairsUp } ?? stairExits.first)?.style
-                guard var stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle) else { continue }
-                stair.style = MapGeneratorStairs.style(of: area, stair: stair, settings: settings, random: &stairRandom)
-                // Wide stairs take the whole width of the area.
-                if stair.style == .wide { stair.lane = .whole }
+                // The stairs climb as high as the walls around them are; the style decides how long they are, and where in the
+                // area they go: at the end of a door, along a wall with no door.
+                let ceiling = ceilingsOfFloors[index][areaIndex]
+                guard let first = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle, ceiling: ceiling) else { continue }
+                let style = MapGeneratorStairs.style(of: area, stair: first, in: floor, settings: settings, random: &stairRandom)
+                guard let stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle, ceiling: ceiling, style: style) else { continue }
                 stairs[area.id] = stair
                 furniture += MapGeneratorStairs.steps(
                     of: area, stair: stair, story: program.stories[index].story, offset: offsets[index],
-                    ceiling: ceilingsOfFloors[index][areaIndex], texture: settings.structure == .building ? .planks : .flagstones
+                    texture: settings.structure == .building ? .planks : .flagstones
                 )
             }
         }
