@@ -74,12 +74,23 @@ enum MapGeneratorBuilder {
         let program = MapGeneratorProgramBuilder.make(settings: settings, random: &random)
         let recipe = MapGeneratorRecipe.recipe(for: settings.purpose, structure: settings.structure)
 
+        // The lengths of the parts of a building, the same on every floor.
+        let minimumLengths = settings.structure == .building
+            ? MapGeneratorBuildingComposer.minimumLengths(
+                program: program, measures: MapGeneratorBuildingComposer.measure(program: program, settings: settings)
+            )
+            : [:]
         var floors: [MapGeneratorFloor] = []
         for story in program.stories {
             var floor: MapGeneratorFloor
             switch settings.structure {
+            case .building where story.story < 0:
+                // A cellar is rooms and passages dug into the ground, not a block like the floors above.
+                floor = MapGeneratorDungeonLayout.layout(story: story, settings: settings, gap: 1...4, random: &random)
             case .building:
-                floor = MapGeneratorBuildingLayout.layout(story: story, settings: settings, random: &random)
+                floor = MapGeneratorBuildingComposer.compose(
+                    story: story, program: program, minimumLengths: minimumLengths, settings: settings, random: &random
+                )
             case .dungeon:
                 floor = MapGeneratorDungeonLayout.layout(story: story, settings: settings, gap: recipe.gap, random: &random)
             case .cave:
@@ -159,7 +170,7 @@ enum MapGeneratorBuilder {
             for (areaIndex, area) in floor.areas.enumerated() {
                 let corners = floor.isCave
                     ? MapGeneratorCaveFloor.outline(of: area.cells, in: floor)
-                    : MapGeneratorOutline.largestLoop(of: area.cells).map { SIMD2(Double($0.x), Double($0.y)) }
+                    : floor.outlineCorners(of: area.cells).map { SIMD2(Double($0.x), Double($0.y)) }
                 let outline = corners.map { SIMD2<Float>(Float($0.x), Float($0.y)) * cellMeters + offsets[index] }
                 planRooms.append(RoomScanPlan.Room(id: area.id, name: "", story: story, outline: outline))
 
@@ -222,7 +233,8 @@ enum MapGeneratorBuilder {
         var stairs: [UUID: MapGeneratedStair] = [:]
         for (index, floor) in floors.enumerated() {
             for (areaIndex, area) in floor.areas.enumerated() {
-                let exitStyle = rooms.first { $0.id == area.id }?.exits.first { $0.style == .stairsUp || $0.style == .stairsDown }?.style
+                let stairExits = rooms.first { $0.id == area.id }?.exits.filter { $0.style == .stairsUp || $0.style == .stairsDown } ?? []
+                let exitStyle = (stairExits.first { $0.style == .stairsUp } ?? stairExits.first)?.style
                 guard var stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle) else { continue }
                 stair.style = MapGeneratorStairs.style(of: area, stair: stair, settings: settings, random: &stairRandom)
                 // Wide stairs take the whole width of the area.
@@ -312,6 +324,30 @@ enum MapGeneratorBuilder {
     /// Joins the stairs of neighbouring floors, in both directions.
     private static func linkStairs(rooms: inout [MapGeneratedRoom], program: MapGeneratorProgram, floors: [MapGeneratorFloor]) {
         let order = program.stories.indices.sorted { program.stories[$0].story < program.stories[$1].story }
+        // A building: the stairs of one part (main building, wing or tower) lead to the stairs of the same part one floor up.
+        if !program.stairStacks.isEmpty {
+            func stacks(on index: Int) -> [Int: UUID] {
+                var result: [Int: UUID] = [:]
+                for area in floors[index].areas {
+                    if let stack = program.stairStacks[area.id] { result[stack] = area.id }
+                }
+                return result
+            }
+            for pair in zip(order, order.dropFirst()) {
+                let lower = stacks(on: pair.0)
+                let upper = stacks(on: pair.1)
+                for stack in lower.keys.sorted() {
+                    guard let lowerId = lower[stack], let upperId = upper[stack] else { continue }
+                    if let lowerIndex = rooms.firstIndex(where: { $0.id == lowerId }) {
+                        rooms[lowerIndex].exits.append(MapGeneratedExit(roomId: upperId, side: nil, style: .stairsUp))
+                    }
+                    if let upperIndex = rooms.firstIndex(where: { $0.id == upperId }) {
+                        rooms[upperIndex].exits.append(MapGeneratedExit(roomId: lowerId, side: nil, style: .stairsDown))
+                    }
+                }
+            }
+            return
+        }
         func stairs(on index: Int, kinds: [MapGeneratorKind]) -> UUID? {
             floors[index].areas.first { $0.kind.map(kinds.contains) == true }?.id
         }
@@ -397,6 +433,8 @@ enum MapGeneratorBuilder {
                 boundary.insert(MapGeneratorEdge(cell: cell, side: side))
             }
         }
+        // The corners of round towers are walled along a diagonal, not in steps.
+        if !floor.chamfers.isEmpty { boundary = boundary.filter { !floor.isCutStep($0) } }
         let ordered = boundary.sorted { lhs, rhs in
             (lhs.isHorizontal ? 0 : 1, lhs.isHorizontal ? lhs.y : lhs.x, lhs.isHorizontal ? lhs.x : lhs.y)
                 < (rhs.isHorizontal ? 0 : 1, rhs.isHorizontal ? rhs.y : rhs.x, rhs.isHorizontal ? rhs.x : rhs.y)
@@ -485,6 +523,15 @@ enum MapGeneratorBuilder {
             if let opening = slot.opening { runOpenings.append((edge, opening)) }
         }
         closeRun()
+        for chamfer in floor.chamfers {
+            let ends = chamfer.chord
+            let heights = chamfer.behindCells.compactMap { cell in floor.owner[cell].map { ceilings[$0] } }
+            surfaces.append(RoomScanPlan.Surface(
+                id: random.uuid(), kind: .wall, parentId: nil,
+                start: point(ends.0, offset: offset), end: point(ends.1, offset: offset),
+                bottom: 0, top: Float(heights.max() ?? 2.5)
+            ))
+        }
         return surfaces
     }
 

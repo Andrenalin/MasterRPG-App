@@ -97,6 +97,23 @@ private struct MapGeneratorQuestionsView: View {
                     Text("Floors: \(model.settings.floors)", bundle: .module)
                 }
             }
+            if model.settings.structure == .building {
+                Picker(selection: $model.settings.buildingShape) {
+                    ForEach(MapGeneratorBuildingShape.allCases) { shape in
+                        Text(shape.title).tag(shape)
+                    }
+                } label: {
+                    Text("Shape", bundle: .module)
+                }
+                Toggle(isOn: $model.settings.hasTowers) {
+                    Text("Towers", bundle: .module)
+                }
+                if model.settings.canHaveCellar {
+                    Toggle(isOn: $model.settings.hasCellar) {
+                        Text("Cellar", bundle: .module)
+                    }
+                }
+            }
             if model.settings.structure != .building {
                 Picker(selection: $model.settings.flow) {
                     ForEach(MapGeneratorFlow.allCases) { flow in

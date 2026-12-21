@@ -14,18 +14,22 @@ enum MapGeneratorBuildingLayout {
         var isTop: Bool
     }
 
-    static func layout(
-        story: MapGeneratorStoryProgram,
+    /// One part of a building on one floor, along the x axis, without windows: the area numbers are those of the part alone.
+    /// `minLength` is the least length (along the hall) it has, so that the floors of a part have the same length.
+    static func layoutWing(
+        hub: MapGeneratorProgramRoom?,
+        rooms: [MapGeneratorProgramRoom],
+        hasEntrance: Bool,
+        minLength: Int,
         settings: MapGeneratorSettings,
         random: inout MapGeneratorRandom
     ) -> MapGeneratorFloor {
         var floor = MapGeneratorFloor()
-        if let hub = story.hub {
-            layoutAlongHub(hub: hub, rooms: story.rooms, hasEntrance: story.hasEntrance, settings: settings, floor: &floor, random: &random)
+        if let hub {
+            layoutAlongHub(hub: hub, rooms: rooms, hasEntrance: hasEntrance, minLength: minLength, settings: settings, floor: &floor, random: &random)
         } else {
-            layoutInRow(rooms: story.rooms, hasEntrance: story.hasEntrance, settings: settings, floor: &floor, random: &random)
+            layoutInRow(rooms: rooms, hasEntrance: hasEntrance, minLength: minLength, settings: settings, floor: &floor, random: &random)
         }
-        if story.story >= 0 { floor.addWindows() }
         return floor
     }
 
@@ -38,6 +42,7 @@ enum MapGeneratorBuildingLayout {
     private static func layoutInRow(
         rooms: [MapGeneratorProgramRoom],
         hasEntrance: Bool,
+        minLength: Int,
         settings: MapGeneratorSettings,
         floor: inout MapGeneratorFloor,
         random: inout MapGeneratorRandom
@@ -47,11 +52,15 @@ enum MapGeneratorBuildingLayout {
         var x = 0
         var indexes: [Int] = []
         var rects: [MapGeneratorRect] = []
-        for room in rooms {
-            let rect = MapGeneratorRect(x: x, y: 0, width: room.width, height: depth)
+        // The last room that is no staircase takes the length that is missing.
+        let natural = rooms.reduce(0) { $0 + $1.width }
+        let stretched = rooms.lastIndex { !$0.profile.traits.contains(.stairs) } ?? rooms.count - 1
+        for (index, room) in rooms.enumerated() {
+            let extra = index == stretched ? max(0, minLength - natural) : 0
+            let rect = MapGeneratorRect(x: x, y: 0, width: room.width + extra, height: depth)
             indexes.append(floor.addArea(id: room.id, kind: room.kind, cells: rect.cells))
             rects.append(rect)
-            x += room.width
+            x += rect.width
         }
         for index in 1..<max(rooms.count, 1) {
             let rect = rects[index]
@@ -70,6 +79,7 @@ enum MapGeneratorBuildingLayout {
         hub: MapGeneratorProgramRoom,
         rooms: [MapGeneratorProgramRoom],
         hasEntrance: Bool,
+        minLength: Int,
         settings: MapGeneratorSettings,
         floor: inout MapGeneratorFloor,
         random: inout MapGeneratorRandom
@@ -109,7 +119,7 @@ enum MapGeneratorBuildingLayout {
         let spineWidth = blockCount > 1 ? 2 : 0
         let hubThickness = max(hub.depth, 1)
         let hallThickness = 2
-        let width = max(hub.width, rows.map { max($0.topWidth, $0.bottomWidth) }.max() ?? 0, 4)
+        let width = max(hub.width, rows.map { max($0.topWidth, $0.bottomWidth) }.max() ?? 0, 4, minLength - spineWidth)
 
         // The blocks from north to south, the first block at the bottom.
         var blockTops = [Int](repeating: 0, count: blockCount)

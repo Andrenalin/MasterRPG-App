@@ -15,22 +15,36 @@ struct MapGeneratorProgramRoom: Equatable, Sendable {
     var area: Int { width * depth }
 }
 
+/// The rooms of one part of a building on one floor.
+struct MapGeneratorWingProgram: Equatable, Sendable {
+    /// The number of the part in `MapGeneratorProgram.wings`.
+    var wing: Int
+    /// The main room, or hall, the others are along.
+    var hub: MapGeneratorProgramRoom?
+    var rooms: [MapGeneratorProgramRoom]
+}
+
 /// The rooms of one floor, still without a place.
 struct MapGeneratorStoryProgram: Equatable, Sendable {
     /// -1 below the ground, 0 on the ground, then up. A dungeon counts its levels from 0 downwards in the picture, left to right.
     var story: Int
     var label: MapGeneratorStoryLabel
-    /// The main room, or hall, the others are along. Buildings only.
+    /// The main room, or hall, the others are along. Not used by buildings: they have `wings`.
     var hub: MapGeneratorProgramRoom?
+    /// The rooms of a dungeon, a cave or the cellar of a building.
     var rooms: [MapGeneratorProgramRoom]
-    /// Dungeons and caves: the index of the room each room is reached from; the first room has none.
+    /// Dungeons, caves and cellars: the index of the room each room is reached from; the first room has none.
     var parents: [Int?]
     /// Whether the way into the place starts on this floor.
     var hasEntrance: Bool
+    /// Buildings above the ground: the rooms of every part that has this floor.
+    var wings: [MapGeneratorWingProgram] = []
 }
 
 enum MapGeneratorStoryLabel: Equatable, Sendable {
     case cellar, ground, upper, level(Int)
+    /// One of several floors above the ground floor, counted from 1.
+    case upperFloor(Int)
 
     var title: String {
         switch self {
@@ -38,12 +52,17 @@ enum MapGeneratorStoryLabel: Equatable, Sendable {
         case .ground: String(localized: "Ground Floor", bundle: .module)
         case .upper: String(localized: "Upper Floor", bundle: .module)
         case let .level(number): String(localized: "Level \(number)", bundle: .module)
+        case let .upperFloor(number): String(localized: "Upper Floor \(number)", bundle: .module)
         }
     }
 }
 
 struct MapGeneratorProgram: Equatable, Sendable {
     var stories: [MapGeneratorStoryProgram]
+    /// The parts of a building: the main building, wings, buildings beside it and towers.
+    var wings: [MapGeneratorWing] = []
+    /// The part each staircase of a building belongs to: the stairs of one part lead to each other from floor to floor.
+    var stairStacks: [UUID: Int] = [:]
 
     /// The rooms that count towards the number the game master asked for.
     var countedRoomCount: Int {
@@ -51,6 +70,10 @@ struct MapGeneratorProgram: Equatable, Sendable {
         for story in stories {
             for room in story.rooms where !room.profile.isCirculation { total += 1 }
             if let hub = story.hub, !hub.profile.isCirculation { total += 1 }
+            for wing in story.wings {
+                for room in wing.rooms where !room.profile.isCirculation { total += 1 }
+                if let hub = wing.hub, !hub.profile.isCirculation { total += 1 }
+            }
         }
         return total
     }
@@ -70,7 +93,7 @@ enum MapGeneratorProgramBuilder {
 
     // MARK: - Choosing kinds
 
-    private static func room(_ kind: MapGeneratorKind, random: inout MapGeneratorRandom, progress: Double? = nil) -> MapGeneratorProgramRoom {
+    static func room(_ kind: MapGeneratorKind, random: inout MapGeneratorRandom, progress: Double? = nil) -> MapGeneratorProgramRoom {
         let profile = kind.profile
         return MapGeneratorProgramRoom(
             id: random.uuid(),
@@ -105,83 +128,6 @@ enum MapGeneratorProgramBuilder {
             }
         }
         return result
-    }
-
-    // MARK: - Buildings
-
-    private static func makeBuilding(settings: MapGeneratorSettings, recipe: MapGeneratorRecipe, random: inout MapGeneratorRandom) -> MapGeneratorProgram {
-        let hubKind = recipe.hub
-        let hubCounts = !hubKind.profile.isCirculation
-        let kinds = kinds(
-            count: settings.roomCount - (hubCounts ? 1 : 0),
-            first: [],
-            required: recipe.required,
-            pool: recipe.pool,
-            fallback: .storeroom,
-            random: &random
-        )
-        var rooms = kinds.map { room($0, random: &random) }
-        rooms.sort { $0.progress < $1.progress }
-
-        let stories: [Int] = switch settings.floors {
-        case 1: [0]
-        case 2: [0, 1]
-        default: [-1, 0, 1]
-        }
-
-        // Which floor each room is on.
-        var floorOfRoom: [Int] = rooms.map { room in
-            let traits = room.profile.traits
-            if stories.count > 1, traits.contains(.upper) { return 1 }
-            if stories.count == 3, traits.contains(.below) { return -1 }
-            return 0
-        }
-        // Every floor gets rooms: move some of the rooms of the fullest floor.
-        for story in stories where story != 0 {
-            while floorOfRoom.count(where: { $0 == story }) < 2, let moved = roomToMove(rooms, floors: floorOfRoom, to: story) {
-                floorOfRoom[moved] = story
-            }
-        }
-
-        var programs: [MapGeneratorStoryProgram] = []
-        for story in stories {
-            var storyRooms = rooms.indices.filter { floorOfRoom[$0] == story }.map { rooms[$0] }
-            if stories.count > 1 {
-                storyRooms.append(room(.staircase, random: &random, progress: 0.3))
-            }
-            storyRooms.sort { $0.progress < $1.progress }
-            let hub: MapGeneratorProgramRoom?
-            if story == 0 {
-                hub = room(hubKind, random: &random, progress: 0)
-            } else if storyRooms.count >= 4 {
-                hub = room(.hall, random: &random, progress: 0)
-            } else {
-                hub = nil
-            }
-            let label: MapGeneratorStoryLabel = story < 0 ? .cellar : (story == 0 ? .ground : .upper)
-            programs.append(MapGeneratorStoryProgram(
-                story: story,
-                label: label,
-                hub: hub,
-                rooms: storyRooms,
-                parents: [],
-                hasEntrance: story == 0
-            ))
-        }
-        return MapGeneratorProgram(stories: programs.sorted { $0.story < $1.story })
-    }
-
-    /// The room to move to `story`: the most private room of the ground floor for an upper floor, a windowless one for a
-    /// cellar. `nil` when no floor can spare one.
-    private static func roomToMove(_ rooms: [MapGeneratorProgramRoom], floors: [Int], to story: Int) -> Int? {
-        var counts: [Int: Int] = [:]
-        for floor in floors { counts[floor, default: 0] += 1 }
-        guard let fullest = counts.max(by: { $0.value < $1.value }), fullest.value > 3 else { return nil }
-        let candidates = rooms.indices.filter { floors[$0] == fullest.key }
-        if story < 0 {
-            return candidates.max { rooms[$0].profile.traits.contains(.noWindows) ? false : rooms[$1].profile.traits.contains(.noWindows) }
-        }
-        return candidates.max { rooms[$0].progress < rooms[$1].progress }
     }
 
     // MARK: - Dungeons and caves

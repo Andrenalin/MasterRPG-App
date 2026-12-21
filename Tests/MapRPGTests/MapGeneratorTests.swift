@@ -229,7 +229,8 @@ struct MapGeneratorTests {
         settings.structure = .building
         settings.purpose = .manor
         settings.roomCount = 20
-        settings.floors = 3
+        settings.floors = 2
+        settings.hasCellar = true
         let result = MapGeneratorBuilder.generate(settings)
         let storyOfSurface = RoomScanLayout.stories(of: result.plan)
 
@@ -318,10 +319,13 @@ struct MapGeneratorTests {
         settings.structure = .building
         settings.purpose = .manor
         settings.roomCount = 12
-        settings.floors = 3
+        settings.floors = 2
+        settings.hasCellar = true
+        settings.buildingShape = .rectangle
+        settings.hasTowers = false
         let result = MapGeneratorBuilder.generate(settings)
         #expect(Set(result.rooms.map(\.story)) == [-1, 0, 1])
-        let stairs = result.rooms.filter { $0.kind == .staircase }
+        let stairs = result.rooms.filter { $0.kind == .staircase || $0.kind == .stairsUp }
         #expect(stairs.count == 3)
         #expect(result.rooms.contains { $0.exits.contains { $0.style == .stairsUp } })
         #expect(result.rooms.contains { $0.exits.contains { $0.style == .stairsDown } })

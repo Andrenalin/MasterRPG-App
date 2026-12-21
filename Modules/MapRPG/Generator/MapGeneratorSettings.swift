@@ -34,6 +34,49 @@ enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Sendable {
     var isRectilinear: Bool { self != .cave }
 }
 
+/// The outline of a building seen from above. Every shape but the rectangle is made of a main building and wings or buildings
+/// beside it.
+enum MapGeneratorBuildingShape: Int, CaseIterable, Identifiable, Sendable {
+    /// The generator chooses by what the place is for and how many rooms it has.
+    case automatic
+    case rectangle
+    /// A main building and a wing at one end, at a right angle.
+    case lShape
+    /// A main building with a wing in the middle of one side.
+    case tShape
+    /// A main building with a wing at each end, opening to one side.
+    case uShape
+    /// Four wings around a yard.
+    case courtyard
+    /// A main building with smaller buildings next to it, often with fewer floors.
+    case sideBuildings
+
+    var id: Int { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .automatic: LocalizedStringResource("Automatic", bundle: .module)
+        case .rectangle: LocalizedStringResource("Rectangle", bundle: .module)
+        case .lShape: LocalizedStringResource("L Shape", bundle: .module)
+        case .tShape: LocalizedStringResource("T Shape", bundle: .module)
+        case .uShape: LocalizedStringResource("U Shape", bundle: .module)
+        case .courtyard: LocalizedStringResource("Around a Courtyard", bundle: .module)
+        case .sideBuildings: LocalizedStringResource("Side Buildings", bundle: .module)
+        }
+    }
+
+    /// The fewest rooms the shape is made for: with fewer, the generator takes the shape away wing by wing.
+    var minimumRooms: Int {
+        switch self {
+        case .automatic, .rectangle: 3
+        case .lShape, .sideBuildings: 5
+        case .tShape: 6
+        case .uShape: 8
+        case .courtyard: 10
+        }
+    }
+}
+
 /// What the place is for. It decides which rooms there are and how they follow each other.
 enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
     case house, manor, tavern, temple, shop, library, fortress
@@ -203,7 +246,14 @@ struct MapGeneratorSettings: Equatable, Sendable {
     var purpose: MapGeneratorPurpose = .tavern
     /// The rooms of the place. Halls, corridors and passages come on top.
     var roomCount = 8
+    /// The floors above the ground of a building, the levels of a dungeon.
     var floors = 1
+    /// The outline of a building.
+    var buildingShape: MapGeneratorBuildingShape = .automatic
+    /// Whether a building may have towers, round or square.
+    var hasTowers = true
+    /// Whether a building has a cellar below the ground floor.
+    var hasCellar = false
     var flow: MapGeneratorFlow = .branching
     var loops: MapGeneratorLoops = .some
     var hasSecretDoors = false
@@ -220,9 +270,19 @@ struct MapGeneratorSettings: Equatable, Sendable {
     var idea = ""
     var seed: UInt64 = 1
 
-    /// A cave is one level; a place needs three rooms for every floor.
+    /// A cave is one level; a place needs three rooms for every floor. A building has up to four floors above the ground, a
+    /// dungeon three levels.
     var maximumFloors: Int {
-        structure == .cave ? 1 : max(1, min(3, roomCount / 3))
+        switch structure {
+        case .cave: 1
+        case .dungeon: max(1, min(3, roomCount / 3))
+        case .building: max(1, min(4, roomCount / 3))
+        }
+    }
+
+    /// A cellar needs a few rooms of its own.
+    var canHaveCellar: Bool {
+        structure == .building && roomCount >= 6
     }
 
     /// The same answers made consistent: a purpose the structure can be, a room count and floor count in range.
@@ -233,6 +293,7 @@ struct MapGeneratorSettings: Equatable, Sendable {
             result.purpose = MapGeneratorPurpose.purposes(for: structure).first ?? .caverns
         }
         result.floors = min(max(floors, 1), result.maximumFloors)
+        result.hasCellar = hasCellar && result.canHaveCellar
         result.idea = idea.trimmingCharacters(in: .whitespacesAndNewlines)
         return result
     }

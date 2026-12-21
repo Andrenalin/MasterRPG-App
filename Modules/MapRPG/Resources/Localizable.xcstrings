@@ -101,6 +101,17 @@
         }
       }
     },
+    "%lld Cover Tiles" : {
+      "comment" : "Header of the map editor while it draws cover tiles: how many there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Deckkacheln"
+          }
+        }
+      }
+    },
     "%lld Doors" : {
       "comment" : "Second line of the map editor's header while doors are edited and none is selected: how many doors the map has.",
       "localizations" : {
@@ -238,17 +249,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%lld Cover Tiles" : {
-      "comment" : "Header of the map editor while it draws cover tiles: how many there are.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Deckkacheln"
           }
         }
       }
@@ -1764,17 +1764,6 @@
         }
       }
     },
-    "Add Link" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link hinzufügen"
-          }
-        }
-      }
-    },
     "Add cover tile" : {
       "comment" : "Name of the undo step that starts the cover tile.",
       "localizations" : {
@@ -1782,6 +1771,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deckkachel hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link hinzufügen"
           }
         }
       }
@@ -1884,12 +1884,12 @@
         }
       }
     },
-    "Add suggestions" : {
+    "Add suggestion" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorschläge hinzufügen"
+            "value" : "Vorschlag hinzufügen"
           }
         },
         "th" : {
@@ -1900,12 +1900,12 @@
         }
       }
     },
-    "Add suggestion" : {
+    "Add suggestions" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorschlag hinzufügen"
+            "value" : "Vorschläge hinzufügen"
           }
         },
         "th" : {
@@ -2165,6 +2165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waffenkammer"
+          }
+        }
+      }
+    },
+    "Around a Courtyard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um einen Innenhof"
           }
         }
       }
@@ -2650,6 +2660,17 @@
         }
       }
     },
+    "Change floor texture" : {
+      "comment" : "Name of the undo step that sets the floor texture of a room.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bodentextur ändern"
+          }
+        }
+      }
+    },
     "Change Photo" : {
       "localizations" : {
         "de" : {
@@ -2678,17 +2699,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยนความสูง"
-          }
-        }
-      }
-    },
-    "Change floor texture" : {
-      "comment" : "Name of the undo step that sets the floor texture of a room.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bodentextur ändern"
           }
         }
       }
@@ -2796,6 +2806,17 @@
         }
       }
     },
+    "Choose Floor Texture" : {
+      "comment" : "Menu of a room in the map editor: pick a texture of the app or a Photo for its floor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bodentextur auswählen"
+          }
+        }
+      }
+    },
     "Choose Map Pins" : {
       "localizations" : {
         "de" : {
@@ -2834,17 +2855,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือกภาพถ่ายหมุด"
-          }
-        }
-      }
-    },
-    "Choose Floor Texture" : {
-      "comment" : "Menu of a room in the map editor: pick a texture of the app or a Photo for its floor.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bodentextur auswählen"
           }
         }
       }
@@ -3158,17 +3168,6 @@
         }
       }
     },
-    "Cover Tile" : {
-      "comment" : "A type of the map editor's Draw menu: the piece of the map picture the fog of hidden rooms repeats.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deckkachel"
-          }
-        }
-      }
-    },
     "Cover tile" : {
       "comment" : "A label displayed above the cover tile.",
       "isCommentAutoGenerated" : true,
@@ -3183,6 +3182,17 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไทล์ปกคลุม"
+          }
+        }
+      }
+    },
+    "Cover Tile" : {
+      "comment" : "A type of the map editor's Draw menu: the piece of the map picture the fog of hidden rooms repeats.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkachel"
           }
         }
       }
@@ -3362,6 +3372,28 @@
         }
       }
     },
+    "Delete cover tile" : {
+      "comment" : "Name of the undo step that deletes the cover tile.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkachel löschen"
+          }
+        }
+      }
+    },
+    "Delete Cover Tile" : {
+      "comment" : "Menu button of the map editor: removes the cover tile of the map.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkachel löschen"
+          }
+        }
+      }
+    },
     "Delete Map" : {
       "comment" : "Title of the intent to delete a map.",
       "isCommentAutoGenerated" : true,
@@ -3380,30 +3412,8 @@
         }
       }
     },
-    "Delete Cover Tile" : {
-      "comment" : "Menu button of the map editor: removes the cover tile of the map.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deckkachel löschen"
-          }
-        }
-      }
-    },
-    "Delete cover tile" : {
-      "comment" : "Name of the undo step that deletes the cover tile.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deckkachel löschen"
-          }
-        }
-      }
-    },
-    "Delete Room" : {
-      "comment" : "Menu button of the map editor: deletes the room being edited.",
+    "Delete room" : {
+      "comment" : "Name of the undo step that deletes a room.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3413,8 +3423,8 @@
         }
       }
     },
-    "Delete room" : {
-      "comment" : "Name of the undo step that deletes a room.",
+    "Delete Room" : {
+      "comment" : "Menu button of the map editor: deletes the room being edited.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3684,6 +3694,22 @@
         }
       }
     },
+    "Doors found: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Türen: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบประตู: %lld"
+          }
+        }
+      }
+    },
     "Double Bed" : {
       "localizations" : {
         "de" : {
@@ -3736,6 +3762,22 @@
         }
       }
     },
+    "Draw map area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenbereich zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดพื้นที่แผนที่"
+          }
+        }
+      }
+    },
     "Draw One Door" : {
       "localizations" : {
         "de" : {
@@ -3784,6 +3826,22 @@
         }
       }
     },
+    "Draw Room with Pencil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum mit dem Stift zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาดห้องด้วยดินสอ"
+          }
+        }
+      }
+    },
     "Draw two walls and a door first, then scan the map picture for more like it." : {
       "localizations" : {
         "de" : {
@@ -3812,54 +3870,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "วาดกำแพงสองด้านและหน้าต่างก่อน แล้วสแกนภาพแผนที่เพื่อหาอันที่คล้ายกัน"
-          }
-        }
-      }
-    },
-    "Doors found: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefundene Türen: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "พบประตู: %lld"
-          }
-        }
-      }
-    },
-    "Draw map area" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartenbereich zeichnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "วาดพื้นที่แผนที่"
-          }
-        }
-      }
-    },
-    "Draw Room with Pencil" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum mit dem Stift zeichnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "วาดห้องด้วยดินสอ"
           }
         }
       }
@@ -4451,6 +4461,17 @@
         }
       }
     },
+    "Generate room" : {
+      "comment" : "Name of the undo step that generates a room.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum generieren"
+          }
+        }
+      }
+    },
     "Generate Room" : {
       "comment" : "Title of the sheet that generates a room of the map, and of its note.",
       "localizations" : {
@@ -4469,17 +4490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum generieren …"
-          }
-        }
-      }
-    },
-    "Generate room" : {
-      "comment" : "Name of the undo step that generates a room.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raum generieren"
           }
         }
       }
@@ -5121,6 +5131,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Küche"
+          }
+        }
+      }
+    },
+    "L Shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L-Form"
           }
         }
       }
@@ -6337,16 +6357,6 @@
         }
       }
     },
-    "Photo…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto …"
-          }
-        }
-      }
-    },
     "Photo of %@" : {
       "localizations" : {
         "de" : {
@@ -6375,6 +6385,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หมุดรูปภาพ"
+          }
+        }
+      }
+    },
+    "Photo…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto …"
           }
         }
       }
@@ -6587,6 +6607,16 @@
         }
       }
     },
+    "Rectangle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechteck"
+          }
+        }
+      }
+    },
     "Redo" : {
       "localizations" : {
         "de" : {
@@ -6655,6 +6685,28 @@
         }
       }
     },
+    "Remove floor texture" : {
+      "comment" : "Name of the undo step that removes the floor texture of a room.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bodentextur entfernen"
+          }
+        }
+      }
+    },
+    "Remove Floor Texture" : {
+      "comment" : "Menu button of a room in the map editor: takes its floor texture away.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bodentextur entfernen"
+          }
+        }
+      }
+    },
     "Remove Pin" : {
       "localizations" : {
         "de" : {
@@ -6693,28 +6745,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "นำจุดออก"
-          }
-        }
-      }
-    },
-    "Remove floor texture" : {
-      "comment" : "Name of the undo step that removes the floor texture of a room.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bodentextur entfernen"
-          }
-        }
-      }
-    },
-    "Remove Floor Texture" : {
-      "comment" : "Menu button of a room in the map editor: takes its floor texture away.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bodentextur entfernen"
           }
         }
       }
@@ -7641,6 +7671,16 @@
         }
       }
     },
+    "Shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Form"
+          }
+        }
+      }
+    },
     "Share Map" : {
       "localizations" : {
         "de" : {
@@ -7851,6 +7891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schrein"
+          }
+        }
+      }
+    },
+    "Side Buildings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebengebäude"
           }
         }
       }
@@ -8228,6 +8278,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สลับไปที่หน้าต่าง"
+          }
+        }
+      }
+    },
+    "T Shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T-Form"
           }
         }
       }
@@ -8903,6 +8963,16 @@
         }
       }
     },
+    "Towers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Türme"
+          }
+        }
+      }
+    },
     "Trapped Room" : {
       "localizations" : {
         "de" : {
@@ -8945,6 +9015,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tunnel"
+          }
+        }
+      }
+    },
+    "U Shape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U-Form"
           }
         }
       }
@@ -9062,6 +9142,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obergeschoss"
+          }
+        }
+      }
+    },
+    "Upper Floor %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. Obergeschoss"
           }
         }
       }

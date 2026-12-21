@@ -84,6 +84,7 @@ final class MapGeneratorModel {
         }
         fixed.roomCount = min(max(fixed.roomCount, MapGeneratorSettings.roomCountRange.lowerBound), MapGeneratorSettings.roomCountRange.upperBound)
         fixed.floors = min(max(fixed.floors, 1), fixed.maximumFloors)
+        fixed.hasCellar = fixed.hasCellar && fixed.canHaveCellar
         return fixed
     }
 
