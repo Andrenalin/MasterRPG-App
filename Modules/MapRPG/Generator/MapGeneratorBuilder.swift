@@ -200,10 +200,11 @@ enum MapGeneratorBuilder {
             let floor = floors[index]
             let story = program.stories[index].story
             let isTunnel = settings.structure == .cave
+            // The wall of a cave is the same for all its rooms: smoothed once for the floor, not for every room.
+            let caveContext = floor.isCave ? MapGeneratorCaveFloor.Context(floor: floor) : nil
             for (areaIndex, area) in floor.areas.enumerated() {
-                let corners = floor.isCave
-                    ? MapGeneratorCaveFloor.outline(of: area.cells, in: floor)
-                    : floor.outlineCorners(of: area.cells).map { SIMD2(Double($0.x), Double($0.y)) }
+                let corners = caveContext.map { MapGeneratorCaveFloor.outline(of: area.cells, in: $0) }
+                    ?? floor.outlineCorners(of: area.cells).map { SIMD2(Double($0.x), Double($0.y)) }
                 let outline = corners.map { SIMD2<Float>(Float($0.x), Float($0.y)) * cellMeters + offsets[index] }
                 planRooms.append(RoomScanPlan.Room(id: area.id, name: "", story: story, outline: outline))
 

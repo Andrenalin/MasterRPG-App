@@ -370,10 +370,16 @@ enum MapGeneratorFurnisher {
             while head < queue.count {
                 let current = queue[head]
                 head += 1
-                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    let next = Sub(x: current.x + dx, y: current.y + dy)
-                    if walkable.contains(next), seen.insert(next).inserted { queue.append(next) }
-                }
+                // The four neighbours, written out: an array of tuples made here for every square is slow, and with many rooms
+                // generated at once the runtime's type cache becomes the bottleneck.
+                let right = Sub(x: current.x + 1, y: current.y)
+                let left = Sub(x: current.x - 1, y: current.y)
+                let below = Sub(x: current.x, y: current.y + 1)
+                let above = Sub(x: current.x, y: current.y - 1)
+                if walkable.contains(right), seen.insert(right).inserted { queue.append(right) }
+                if walkable.contains(left), seen.insert(left).inserted { queue.append(left) }
+                if walkable.contains(below), seen.insert(below).inserted { queue.append(below) }
+                if walkable.contains(above), seen.insert(above).inserted { queue.append(above) }
             }
             return starts.isSubset(of: seen) && seen.count * 100 >= walkable.count * 85
         }
@@ -428,6 +434,23 @@ enum MapGeneratorFurnisher {
         }
     }
 
+    /// Whether every square of `block` is free. Looks square by square without making a list: every position of every piece of every
+    /// room is tried, so this is where the generator spends its time.
+    private static func isFree(_ block: Block, in state: RoomState) -> Bool {
+        // Plain counting loops: a `for` over a range goes through the generic collection code in an unoptimized build, which asks
+        // the runtime for type metadata under one lock, so tests that generate many places at once wait on each other.
+        var y = block.origin.y
+        while y < block.origin.y + block.height {
+            var x = block.origin.x
+            while x < block.origin.x + block.width {
+                if !state.isFree(Sub(x: x, y: y)) { return false }
+                x += 1
+            }
+            y += 1
+        }
+        return true
+    }
+
     private static func size(of item: Item, rotation: Int) -> (width: Int, height: Int) {
         rotation % 2 == 0 ? (item.width, item.depth) : (item.depth, item.width)
     }
@@ -470,12 +493,11 @@ enum MapGeneratorFurnisher {
             for y in minY...(maxY - height + 1) {
                 for x in minX...(maxX - width + 1) {
                     let block = Block(origin: Sub(x: x, y: y), width: width, height: height, rotation: rotation)
-                    let covered = squares(of: block)
-                    guard covered.allSatisfy(state.isFree) else { continue }
+                    guard isFree(block, in: state) else { continue }
                     switch item.mode {
                     case .wall:
                         guard backSquares(of: block).allSatisfy({ !state.room.contains($0) }) else { continue }
-                        if item.isTall, !state.windows.isDisjoint(with: covered) { continue }
+                        if item.isTall, !state.windows.isDisjoint(with: squares(of: block)) { continue }
                     case .center:
                         guard ring(of: block).allSatisfy({ state.room.contains($0) && !state.occupied.contains($0) }) else { continue }
                     case .rows:

@@ -693,7 +693,9 @@ struct MapRoomSuggesterTests {
         let result = MapGeneratorBuilder.generate(settings)
         let layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
         let entries = layout.mapEntries()
-        let structures = entries.filter(\.isStructure)
+        // Like the editor: furniture is no wall. A table or a cupboard against a wall can shut off a pocket of the room, which
+        // would then count as ground that no door leads to.
+        let structures = entries.filter { $0.isStructure && !$0.isFurniture }
 
         let areas = MapRoomSuggester.areas(
             structures: structures.map(\.coordinates),

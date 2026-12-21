@@ -14,18 +14,38 @@ enum MapGeneratorCaveFloor {
     /// of the wall moves the line by less than half a square.
     static let reach = 0.5
 
+    /// What every room of one floor shares: the smoothed wall, the strip along its middle line and the squares of the floor. They
+    /// depend on the whole cave, so they are made once for the floor and not again for each of its rooms.
+    struct Context {
+        fileprivate let wall: CGPath
+        fileprivate let hair: CGPath
+        fileprivate let squaresOfFloor: CGPath
+
+        init(floor: MapGeneratorFloor) {
+            let wall = MapGeneratorCaveFloor.wallLine(of: floor)
+            self.wall = wall
+            hair = wall.copy(strokingWithWidth: MapGeneratorCaveFloor.overlap * 2, lineCap: .butt, lineJoin: .miter, miterLimit: 2)
+            squaresOfFloor = MapGeneratorCaveFloor.floorSquares(of: floor)
+        }
+    }
+
     /// The outline of the room made of `cells`, cut to the space the wall of `floor` encloses, in squares. Falls back to the
     /// outline of the squares when nothing is left to cut.
     static func outline(of cells: some Collection<MapGeneratorCell>, in floor: MapGeneratorFloor) -> [SIMD2<Double>] {
+        outline(of: cells, in: Context(floor: floor))
+    }
+
+    /// The same for many rooms of one floor: build the `Context` once.
+    static func outline(of cells: some Collection<MapGeneratorCell>, in context: Context) -> [SIMD2<Double>] {
         let squares = MapGeneratorOutline.largestLoop(of: cells)
         let fallback = squares.map { SIMD2(Double($0.x), Double($0.y)) }
         guard squares.count >= 3 else { return fallback }
-        let wall = wallLine(of: floor)
+        let wall = context.wall
+        let hair = context.hair
         let room = CGMutablePath()
         room.addLines(between: squares.map { CGPoint(x: $0.x, y: $0.y) })
         room.closeSubpath()
         // Inside the wall, and the strip along the wall's middle line that reaches a little past it.
-        let hair = wall.copy(strokingWithWidth: overlap * 2, lineCap: .butt, lineJoin: .miter, miterLimit: 2)
         let inside = room.intersection(wall, using: .evenOdd)
         let strip = room.intersection(hair, using: .winding)
         var cut = inside.union(strip, using: .winding)
@@ -34,7 +54,7 @@ enum MapGeneratorCaveFloor {
         // that lies within `reach` of its squares, and the hair past the line there, so that the rooms together cover the
         // floor up to the middle of the wall.
         let nearby = room.union(room.copy(strokingWithWidth: reach * 2, lineCap: .butt, lineJoin: .miter, miterLimit: 2), using: .winding)
-        let squaresOfFloor = floorSquares(of: floor)
+        let squaresOfFloor = context.squaresOfFloor
         let between = nearby.intersection(wall, using: .evenOdd).subtracting(squaresOfFloor, using: .evenOdd)
         let betweenHair = nearby.intersection(hair, using: .winding).subtracting(squaresOfFloor, using: .evenOdd)
         cut = cut.union(between, using: .winding).union(betweenHair, using: .winding)
