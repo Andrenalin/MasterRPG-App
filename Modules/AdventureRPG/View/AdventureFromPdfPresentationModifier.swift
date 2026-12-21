@@ -15,10 +15,18 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
 
     @Environment(\.routeActions) private var routeActions
     @Environment(ScenesManager.self) private var scenesManager
+    /// "New Adventure from Generator…" shares the "+" menu with the PDF choice: a view has one new-item action.
+    @State private var generator: AdventureGeneratorModel
+
+    init(root: AdventureRootModel) {
+        self.root = root
+        _generator = State(initialValue: AdventureGeneratorModel(steps: root.generatorSteps))
+    }
 
     func body(content: Content) -> some View {
         let model = root.pdfImport
         content
+            .modifier(AdventureGeneratorPresentationModifier(model: generator))
             .environment(\.newItemSourceAction, action(for: model))
             .focusedValue(\.newItemSourceAction, action(for: model))
             .onAppear { connectRoute(of: model) }
@@ -47,9 +55,18 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
                     id: Self.choiceId,
                     title: LocalizedStringResource("New Adventure from PDF…", bundle: .module),
                     systemImage: "doc.text.magnifyingglass"
+                ),
+                NewItemSourceAction.Choice(
+                    id: AdventureGeneratorModel.choiceId,
+                    title: LocalizedStringResource("New Adventure from Generator…", bundle: .module),
+                    systemImage: "wand.and.stars"
                 )
             ]
-        ) { [weak model, scenesManager] _ in
+        ) { [weak model, weak generator, scenesManager] choiceId in
+            if choiceId == AdventureGeneratorModel.choiceId {
+                generator?.begin()
+                return
+            }
             guard let model else { return }
             model.begin()
 #if !os(iOS)

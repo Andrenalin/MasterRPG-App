@@ -187,6 +187,16 @@
         }
       }
     },
+    "A place could not be saved. Places that were saved before stay in your library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ort konnte nicht gespeichert werden. Orte, die vorher gespeichert wurden, bleiben in deiner Bibliothek."
+          }
+        }
+      }
+    },
     "A short summary of the adventure's story, such as its premise and goal. Leave empty when the request gives none." : {
       "localizations" : {
         "de" : {
@@ -571,6 +581,26 @@
         }
       }
     },
+    "Clue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweis"
+          }
+        }
+      }
+    },
+    "Clue or Item" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweis oder Gegenstand"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "localizations" : {
         "de" : {
@@ -601,6 +631,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เนื้อหา"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
           }
         }
       }
@@ -699,6 +739,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstellt ein neues Abenteuer mit Namen, einer Zusammenfassung der Geschichte und einer Liste von Abschnitten, etwa Szenen, Orten oder Begegnungen. Das Abenteuer wird in der Bibliothek gespeichert und kann in der App bearbeitet werden."
+          }
+        }
+      }
+    },
+    "Creatures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreaturen"
+          }
+        }
+      }
+    },
+    "Creatures and People" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreaturen und Personen"
+          }
+        }
+      }
+    },
+    "Danger" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahr"
+          }
+        }
+      }
+    },
+    "Dangerous" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefährlich"
+          }
+        }
+      }
+    },
+    "Deadly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tödlich"
           }
         }
       }
@@ -900,6 +990,36 @@
         }
       }
     },
+    "Dungeon Delve" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlies-Erkundung"
+          }
+        }
+      }
+    },
+    "Easy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leicht"
+          }
+        }
+      }
+    },
+    "Ending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende"
+          }
+        }
+      }
+    },
     "Entry" : {
       "localizations" : {
         "de" : {
@@ -958,6 +1078,26 @@
         }
       }
     },
+    "Foes and People" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegner und Personen"
+          }
+        }
+      }
+    },
+    "Fortress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festung"
+          }
+        }
+      }
+    },
     "Found in a picture on page %lld" : {
       "localizations" : {
         "de" : {
@@ -990,6 +1130,56 @@
         }
       }
     },
+    "Generated: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzeugt: %@"
+          }
+        }
+      }
+    },
+    "Grim" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düster"
+          }
+        }
+      }
+    },
+    "Haunting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spuk"
+          }
+        }
+      }
+    },
+    "Heist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raubzug"
+          }
+        }
+      }
+    },
+    "Heroic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heldenhaft"
+          }
+        }
+      }
+    },
     "Hide PDF Page" : {
       "comment" : "Toolbar button of the review of an imported Adventure that hides the page of the PDF.",
       "localizations" : {
@@ -997,6 +1187,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF-Seite ausblenden"
+          }
+        }
+      }
+    },
+    "Hook" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufhänger"
+          }
+        }
+      }
+    },
+    "Horror" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horror"
+          }
+        }
+      }
+    },
+    "House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus"
+          }
+        }
+      }
+    },
+    "Idea" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idee"
           }
         }
       }
@@ -1049,6 +1279,56 @@
         }
       }
     },
+    "Kind of Adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art des Abenteuers"
+          }
+        }
+      }
+    },
+    "Kind of Place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art des Ortes"
+          }
+        }
+      }
+    },
+    "Large" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß"
+          }
+        }
+      }
+    },
+    "Let the Model Choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell wählt"
+          }
+        }
+      }
+    },
+    "Lighthearted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heiter"
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "de" : {
@@ -1077,6 +1357,66 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "Loot" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beute"
+          }
+        }
+      }
+    },
+    "Loot to roll: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beute zum Würfeln: %@"
+          }
+        }
+      }
+    },
+    "Loot: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beute: %@"
+          }
+        }
+      }
+    },
+    "Making %@ (%lld of %lld)…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird erstellt (%lld von %lld) …"
+          }
+        }
+      }
+    },
+    "Making the creatures…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kreaturen werden erstellt …"
+          }
+        }
+      }
+    },
+    "Manor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herrenhaus"
           }
         }
       }
@@ -1117,6 +1457,46 @@
         }
       }
     },
+    "Medium" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittel"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell"
+          }
+        }
+      }
+    },
+    "Moderate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittel"
+          }
+        }
+      }
+    },
+    "Monster Hunt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monsterjagd"
+          }
+        }
+      }
+    },
     "More Text of the Adventure" : {
       "comment" : "Header in the sheet that makes a Map from a Photo: the other text of the Adventure that can become rooms of the Map.",
       "localizations" : {
@@ -1124,6 +1504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weiterer Text des Abenteuers"
+          }
+        }
+      }
+    },
+    "More to roll: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr zum Würfeln: %@"
           }
         }
       }
@@ -1140,6 +1530,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ย้ายการผจญภัยไปที่ถังขยะ กู้คืนได้ในแอป"
+          }
+        }
+      }
+    },
+    "Mystery" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rätsel"
           }
         }
       }
@@ -1174,6 +1574,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อ คำอธิบาย และแท็กของสิ่งที่พบจะเขียนด้วยภาษานี้ ระบบรู้จำจากข้อความของ PDF หากไม่ถูกต้องให้เปลี่ยน"
+          }
+        }
+      }
+    },
+    "Needed for the story" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die Geschichte nötig"
+          }
+        }
+      }
+    },
+    "New Adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Abenteuer"
+          }
+        }
+      }
+    },
+    "New Adventure from Generator…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Abenteuer aus Generator …"
           }
         }
       }
@@ -1284,6 +1714,26 @@
         }
       }
     },
+    "No language model is available on this device. Turn on Apple Intelligence in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät ist kein Sprachmodell verfügbar. Schalte Apple Intelligence in den Einstellungen ein."
+          }
+        }
+      }
+    },
+    "No outline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Gliederung"
+          }
+        }
+      }
+    },
     "No text was found in the PDF." : {
       "localizations" : {
         "de" : {
@@ -1354,6 +1804,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
+          }
+        }
+      }
+    },
+    "On Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Gerät"
           }
         }
       }
@@ -1452,12 +1912,32 @@
         }
       }
     },
+    "Optional: a few words about the story. The model reads them when it writes the outline." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: ein paar Worte zur Geschichte. Das Modell liest sie, wenn es die Gliederung schreibt."
+          }
+        }
+      }
+    },
     "outline" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entwurf"
+          }
+        }
+      }
+    },
+    "Outline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gliederung"
           }
         }
       }
@@ -1474,6 +1954,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ภาษาของผลลัพธ์"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überblick"
           }
         }
       }
@@ -1516,6 +2006,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หน้า"
+          }
+        }
+      }
+    },
+    "People and foes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personen und Gegner"
           }
         }
       }
@@ -1578,6 +2078,36 @@
         }
       }
     },
+    "Place %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort %lld"
+          }
+        }
+      }
+    },
+    "Places" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orte"
+          }
+        }
+      }
+    },
+    "Places: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orte: %lld"
+          }
+        }
+      }
+    },
     "plan" : {
       "localizations" : {
         "de" : {
@@ -1594,6 +2124,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handlung"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
           }
         }
       }
@@ -1775,6 +2315,26 @@
         }
       }
     },
+    "Rescue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rettung"
+          }
+        }
+      }
+    },
+    "Rooms that matter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wichtige Räume"
+          }
+        }
+      }
+    },
     "Saving the adventure" : {
       "localizations" : {
         "de" : {
@@ -1787,6 +2347,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังบันทึกการผจญภัย"
+          }
+        }
+      }
+    },
+    "Saving the adventure…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer wird gespeichert …"
           }
         }
       }
@@ -1906,6 +2476,16 @@
         }
       }
     },
+    "Shop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        }
+      }
+    },
     "Show PDF Page" : {
       "comment" : "Toolbar button of the review of an imported Adventure that shows the page of the PDF again.",
       "localizations" : {
@@ -1945,6 +2525,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แสดงการผจญภัยใหม่ในแอป"
+          }
+        }
+      }
+    },
+    "Size of the Places" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe der Orte"
+          }
+        }
+      }
+    },
+    "Small" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
           }
         }
       }
@@ -2057,6 +2657,16 @@
         }
       }
     },
+    "Tavern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taverne"
+          }
+        }
+      }
+    },
     "Template" : {
       "localizations" : {
         "de" : {
@@ -2069,6 +2679,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แม่แบบ"
+          }
+        }
+      }
+    },
+    "Temple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel"
           }
         }
       }
@@ -2115,6 +2735,16 @@
         }
       }
     },
+    "The adventure could not be created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer konnte nicht erstellt werden"
+          }
+        }
+      }
+    },
     "The adventure to add the section to." : {
       "localizations" : {
         "de" : {
@@ -2141,6 +2771,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Abenteuer, das aktualisiert wird."
+          }
+        }
+      }
+    },
+    "The adventure uses the Characters of the folders you tick, and makes simple new ones where none fits." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer nutzt die Charaktere der angehakten Ordner und erstellt einfache neue, wo keiner passt."
           }
         }
       }
@@ -2210,6 +2850,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แผนที่สร้างจากรูปภาพ ตรวจสอบได้ในขั้นตอนแผนที่"
+          }
+        }
+      }
+    },
+    "The model gave no usable outline. Try again, or choose the other model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell hat keine brauchbare Gliederung geliefert. Versuche es erneut oder wähle das andere Modell."
+          }
+        }
+      }
+    },
+    "The on-device model is private and works offline, but it is small. Private Cloud Compute writes better and longer outlines; Apple cannot see what is sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell auf dem Gerät ist privat und funktioniert offline, ist aber klein. Private Cloud Compute schreibt bessere und längere Gliederungen; Apple kann nicht sehen, was gesendet wird."
           }
         }
       }
@@ -2380,6 +3040,16 @@
         }
       }
     },
+    "There are no Character folders yet. The creatures will be made new." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch keine Charakter-Ordner. Die Kreaturen werden neu erstellt."
+          }
+        }
+      }
+    },
     "This adventure has no entries to analyze." : {
       "localizations" : {
         "de" : {
@@ -2412,6 +3082,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Element lässt sich nicht ändern."
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        }
+      }
+    },
+    "Tone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton"
           }
         }
       }
@@ -2460,6 +3150,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "อัปเดต \"%@\" แล้ว"
+          }
+        }
+      }
+    },
+    "What Happens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was geschieht"
           }
         }
       }
@@ -2568,6 +3268,56 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "คำ"
+          }
+        }
+      }
+    },
+    "Write Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu schreiben"
+          }
+        }
+      }
+    },
+    "Write Outline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gliederung schreiben"
+          }
+        }
+      }
+    },
+    "Writing the loot…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Beute wird geschrieben …"
+          }
+        }
+      }
+    },
+    "Writing the outline…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gliederung wird geschrieben …"
+          }
+        }
+      }
+    },
+    "Your Idea" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Idee"
           }
         }
       }

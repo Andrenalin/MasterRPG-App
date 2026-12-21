@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CharacterRPG
 import CoreRPG
 import Foundation
 import PhotoRPG
@@ -22,6 +23,13 @@ extension MapRootModel {
     /// - Returns: the id of the first map (the ground floor); `nil` when a picture could not be made or saved.
     @MainActor
     func saveGeneratedMap(_ result: MapGeneratorResult) async -> UUID? {
+        await saveGeneratedPlace(result)?.mapIds.first
+    }
+
+    /// `saveGeneratedMap` that gives every map it made, and adds what `fill` holds to the rooms before they are saved: more
+    /// text in a room's entry, and hidden pins standing in the room.
+    @MainActor
+    func saveGeneratedPlace(_ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill()) async -> MapPlaceSaved? {
         let stories = result.stories
         let storyOfSurface = RoomScanLayout.stories(of: result.plan)
         var floors: [GeneratedFloor] = []
@@ -94,12 +102,42 @@ extension MapRootModel {
                     guard let target = mapOfRoom[exit.roomId], target.id != model.id else { continue }
                     links[exit.roomId] = target.url(linkNumber: 0, entryId: exit.roomId)
                 }
-                model.entries[index].content = result.entryContent(of: room, links: links)
+                var content = result.entryContent(of: room, links: links)
+                if let extra = fill.roomText[entryId], !extra.isEmpty { content += content.isEmpty ? extra : "\n\n" + extra }
+                model.entries[index].content = content
             }
+            model.mapPins = hiddenPins(for: model, fill: fill)
         }
         for model in models {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
         }
-        return models.first?.id
+        guard let first = models.first else { return nil }
+        return MapPlaceSaved(
+            mapIds: models.map(\.id), mapOfRoom: mapOfRoom.mapValues(\.id), mainMapId: first.id,
+            mapNames: Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0.name) })
+        )
+    }
+
+    /// The pins of `fill` standing in their rooms of `model`: not shown to the players, named like their Character and with
+    /// its portrait, side by side inside the room.
+    @MainActor
+    private func hiddenPins(for model: MapModel, fill: MapPlaceFill) -> [MapPinModel] {
+        var pins: [MapPinModel] = []
+        for entry in model.entries {
+            guard let wanted = fill.pins[entry.id], !wanted.isEmpty else { continue }
+            var made: [MapPinModel] = []
+            for pin in wanted {
+                let name = characterRoot.linkControllable.name(for: pin.characterId)
+                let photoId = characterRoot.valueGameControllable.imageIds(for: pin.characterId).first
+                for _ in 0..<min(max(pin.count, 1), 12) {
+                    made.append(MapPinModel(
+                        id: UUID(), name: name, color: .random, photoId: photoId, characterId: pin.characterId, size: .normal,
+                        isShown: false
+                    ))
+                }
+            }
+            pins += MapPinPlacement.cascade(pins: made, in: entry, pinScale: model.pinScale, occupied: pins.map(\.location))
+        }
+        return pins
     }
 }

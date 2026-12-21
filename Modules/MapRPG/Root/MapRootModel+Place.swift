@@ -1,0 +1,138 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import GeneratorRPG
+
+/// How worn a generated place is.
+public enum MapPlaceCondition: Int, Sendable, CaseIterable {
+    case intact, worn, abandoned, ruined
+
+    var generatorCondition: MapGeneratorCondition {
+        switch self {
+        case .intact: .intact
+        case .worn: .worn
+        case .abandoned: .abandoned
+        case .ruined: .ruined
+        }
+    }
+}
+
+/// What a place for an adventure is asked to be: the generator's questions an adventure can answer.
+public struct MapPlaceRequest: Sendable, Equatable {
+    /// The English name of the kind of place (`MapPlaces.choices`).
+    public var placeName: String
+    public var roomCount: Int
+    public var condition: MapPlaceCondition
+    /// What the game master and the outline say about the place; only the writing model reads it.
+    public var idea: String
+    public var seed: UInt64
+    /// The English name of the language to write in.
+    public var language: String
+    public var model: AdventureWriterModel
+
+    public init(placeName: String, roomCount: Int, condition: MapPlaceCondition, idea: String, seed: UInt64, language: String, model: AdventureWriterModel) {
+        self.placeName = placeName
+        self.roomCount = roomCount
+        self.condition = condition
+        self.idea = idea
+        self.seed = seed
+        self.language = language
+        self.model = model
+    }
+}
+
+/// The kinds of place the generator can build.
+public enum MapPlaces {
+    /// Every kind of place with a few words on what it is, for the outline writer.
+    public static var choices: [AdventurePlaceChoice] {
+        MapGeneratorPurpose.allCases.map { purpose in
+            let structure = defaultStructure(of: purpose)
+            let words = structure == .building ? "building" : structure == .dungeon ? "dungeon" : "cave"
+            return AdventurePlaceChoice(name: purpose.englishName, blurb: "a \(words)")
+        }
+    }
+
+    /// The name of a kind of place in the app's language ("Tavern"); the English name itself when it is unknown.
+    public static func title(of name: String) -> String {
+        purpose(named: name).map { String(localized: $0.title) } ?? name
+    }
+
+    static func purpose(named name: String) -> MapGeneratorPurpose? {
+        MapGeneratorPurpose.allCases.first { $0.englishName == name }
+    }
+
+    /// The first way the purpose is built: a temple is a building (its crypt is a cellar), a crypt a dungeon.
+    static func defaultStructure(of purpose: MapGeneratorPurpose) -> MapGeneratorStructure {
+        purpose.structures.first ?? .dungeon
+    }
+
+    /// Whether the kind of place has rooms below the ground floor by default: a temple, a manor, a fortress or a tavern.
+    static func hasCellar(_ purpose: MapGeneratorPurpose) -> Bool {
+        [.temple, .manor, .fortress, .tavern, .library].contains(purpose)
+    }
+}
+
+/// A numbered room of a generated place.
+public struct MapPlaceRoom: Sendable, Equatable, Identifiable {
+    /// The id of the room's entry on its Map.
+    public var id: UUID
+    public var number: Int
+    /// What the room is for, in English ("common room").
+    public var kind: String
+    public var name: String
+    /// Halls, stairs and the like: a place to pass, not to stay.
+    public var isPassage: Bool
+    public var story: Int
+}
+
+/// A place made and described, not saved yet. The rooms are known, so that people and loot can be put in them before the maps
+/// are saved with them.
+public struct MapPlaceDraft: Sendable {
+    let result: MapGeneratorResult
+    public var title: String { result.title }
+    public var summary: String { result.summary }
+    public let rooms: [MapPlaceRoom]
+    /// The kind of place, in English.
+    public var placeName: String { result.settings.purpose.englishName }
+}
+
+extension MapRootModel {
+    /// Lays out a place and has the chosen model name and describe its rooms. Nothing is saved. A room the model does not
+    /// describe keeps the generator's own text.
+    @MainActor
+    public func draftPlace(_ request: MapPlaceRequest) async throws -> MapPlaceDraft {
+        let purpose = MapPlaces.purpose(named: request.placeName) ?? .house
+        var settings = MapGeneratorSettings()
+        settings.purpose = purpose
+        settings.structure = MapPlaces.defaultStructure(of: purpose)
+        settings.roomCount = request.roomCount
+        settings.condition = request.condition.generatorCondition
+        settings.idea = request.idea
+        settings.seed = max(request.seed, 1)
+        settings.hasCellar = MapPlaces.hasCellar(purpose)
+        settings.floors = max(1, request.roomCount / 6)
+        settings = settings.normalized()
+        var result = MapGeneratorBuilder.generate(settings)
+        let written = try await MapRoomWriter(only: request.model).write(result.writerRequest(language: request.language))
+        result = result.applying(written)
+        let rooms = result.rooms.compactMap { room -> MapPlaceRoom? in
+            guard let number = room.number, let kind = room.kind else { return nil }
+            return MapPlaceRoom(
+                id: room.id, number: number, kind: kind.englishName, name: room.title,
+                isPassage: kind.profile.isCirculation, story: room.story
+            )
+        }
+        return MapPlaceDraft(result: result, rooms: rooms)
+    }
+
+    /// Saves a drafted place as Maps, one per floor, with what `fill` puts into the rooms.
+    @MainActor
+    public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill) async -> MapPlaceSaved? {
+        await saveGeneratedPlace(draft.result, fill: fill)
+    }
+}
+
+#endif

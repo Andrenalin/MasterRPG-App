@@ -1,0 +1,221 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import Foundation
+import Testing
+
+@testable import GeneratorRPG
+
+/// The answers of the adventure writers are plain lines; only lines that look right become part of the adventure.
+@Suite("Adventure writers")
+struct AdventureWriterParsingTests {
+    private let places = [
+        AdventurePlaceChoice(name: "house", blurb: "a home"),
+        AdventurePlaceChoice(name: "manor house", blurb: "a noble home"),
+        AdventurePlaceChoice(name: "tavern with an inn", blurb: "food and beds"),
+        AdventurePlaceChoice(name: "temple", blurb: "a holy place"),
+        AdventurePlaceChoice(name: "crypt", blurb: "tombs below")
+    ]
+
+    private func request(count: Int = 3) -> AdventureOutlineRequest {
+        AdventureOutlineRequest(
+            type: "mystery", tone: "eerie", danger: "dangerous", locationCount: count, startPlace: "tavern with an inn",
+            places: places, idea: "", language: "English", model: .onDevice
+        )
+    }
+
+    // MARK: - Outline
+
+    @Test("A good answer gives the title, the hook, the places and the ending")
+    func readsAnOutline() throws {
+        let answer = """
+        Title: The Silent Bells
+        Hook: A bell rings at night and a priest vanishes.
+        1 | tavern with an inn | The Gilded Tankard | The party hears of the vanished priest. | drunk locals, a nervous innkeeper | a torn page of a prayer book
+        2 | temple | Temple of Saint Verel | Strange chanting from below. | cultists | a rusted key
+        3 | crypt | The Lower Crypt | The priest is held by the cult. | undead, cult leader | -
+        Ending: Free the priest and break the cult's ritual.
+        """
+        let outline = try #require(AdventureOutlineWriter.parse(answer, request: request()))
+        #expect(outline.title == "The Silent Bells")
+        #expect(outline.hook == "A bell rings at night and a priest vanishes.")
+        #expect(outline.locations.map(\.place) == ["tavern with an inn", "temple", "crypt"])
+        #expect(outline.locations[1].foes == "cultists")
+        #expect(outline.locations[1].clue == "a rusted key")
+        #expect(outline.locations[2].clue == "")
+        #expect(outline.ending == "Free the priest and break the cult's ritual.")
+    }
+
+    @Test("A place that is not allowed is dropped, and the longest name wins")
+    func checksThePlace() throws {
+        let answer = """
+        Title: Haunted Halls
+        Hook: A noble family is cursed.
+        1 | spaceship | The Ship | Not allowed. | a | b
+        2 | a manor house | Ravenhall | The family lives here. | servants | -
+        """
+        let outline = try #require(AdventureOutlineWriter.parse(answer, request: request()))
+        #expect(outline.locations.count == 1)
+        #expect(outline.locations[0].place == "manor house")
+    }
+
+    @Test("More places than asked for are cut, bullets and bold marks are ignored")
+    func cutsToTheCount() throws {
+        let answer = """
+        **Title:** The Silent Bells
+        **Hook:** A bell rings.
+        - 1 | crypt | One | Text one. | x | y
+        - 2 | crypt | Two | Text two. | x | y
+        - 3 | crypt | Three | Text three. | x | y
+        """
+        let outline = try #require(AdventureOutlineWriter.parse(answer, request: request(count: 2)))
+        #expect(outline.locations.map(\.name) == ["One", "Two"])
+    }
+
+    @Test("Without a title or a hook the answer is not an outline, except when only a place is rewritten")
+    func needsTheStory() {
+        let answer = "1 | crypt | The Crypt | Dark and cold. | ghouls | -"
+        #expect(AdventureOutlineWriter.parse(answer, request: request()) == nil)
+        #expect(AdventureOutlineWriter.parse(answer, request: request(), allowsMissingStory: true)?.locations.count == 1)
+        #expect(AdventureOutlineWriter.parse("nothing useful", request: request(), allowsMissingStory: true) == nil)
+    }
+
+    // MARK: - Encounters
+
+    private let candidates = [
+        CreatureCandidate(id: UUID(), name: "Skeleton", kind: "monster"),
+        CreatureCandidate(id: UUID(), name: "Cult Leader", kind: "character"),
+        CreatureCandidate(id: UUID(), name: "Giant Rat", kind: "monster")
+    ]
+
+    @Test("Creatures are checked against the offered list; new ones keep their description")
+    func readsEncounters() {
+        let answer = """
+        Room 1
+        Creatures: none
+        Loot: -
+        Needed: none
+
+        Room 2
+        Creatures: #1 x3; #3 x2
+        Loot: a silver coin
+        Needed: -
+
+        **Room 3:**
+        Creatures: #2, +Cult acolyte x4
+        Loot: an altar candlestick
+        Needed: a rusted key
+        New: Cult acolyte | A robed believer with a knife.
+        """
+        let result = AdventureEncounterWriter.parse(answer, wanted: [1, 2, 3], candidates: candidates)
+        #expect(result.rooms[1]?.creatures.isEmpty == true)
+        #expect(result.rooms[2]?.creatures == [
+            .init(source: .library(candidates[0].id), count: 3), .init(source: .library(candidates[2].id), count: 2)
+        ])
+        #expect(result.rooms[2]?.loot == "A silver coin")
+        #expect(result.rooms[3]?.plot == "A rusted key")
+        #expect(result.rooms[3]?.creatures.last == .init(source: .new("Cult acolyte"), count: 4))
+        #expect(result.newCreatures == ["Cult acolyte": "A robed believer with a knife."])
+    }
+
+    @Test("A number outside the list, a room not asked for and a double room are ignored; counts are capped")
+    func rejectsBadNumbers() {
+        let answer = """
+        Room 1
+        Creatures: #9 x2; #1 x30
+        Room 7
+        Creatures: #1
+        Room 1
+        Creatures: #2
+        """
+        let result = AdventureEncounterWriter.parse(answer, wanted: [1, 2], candidates: candidates)
+        #expect(result.rooms[7] == nil)
+        #expect(result.rooms[1]?.creatures == [.init(source: .library(candidates[0].id), count: AdventureEncounterWriter.maximumCount)])
+    }
+
+    @Test("A room holds at most three kinds of creature, each once")
+    func capsTheKinds() {
+        let answer = "<1> | Creatures: #1; #1 x2; #2; #3; +Ghost; +Wisp | Loot: none | Needed: none"
+        let result = AdventureEncounterWriter.parse(answer, wanted: [1], candidates: candidates)
+        #expect(result.rooms[1]?.creatures.count == AdventureEncounterWriter.maximumKinds)
+        #expect(result.rooms[1]?.creatures.first?.count == 1)
+    }
+
+    @Test("The labels may stand on one line, and the layout of a small model is read: numbers in brackets, names after the number")
+    func readsALooseAnswer() {
+        let answer = """
+        <1> | Creatures: #1 Skeleton; - | Loot: rusted bone shard | Needed: clue to the priest's fate
+        <2> | Creatures: #1 Skeleton x2; #3 Giant Rat x3
+        """
+        let result = AdventureEncounterWriter.parse(answer, wanted: [1, 2], candidates: candidates)
+        #expect(result.rooms[1]?.creatures == [.init(source: .library(candidates[0].id), count: 1)])
+        #expect(result.rooms[1]?.loot == "Rusted bone shard")
+        #expect(result.rooms[1]?.plot == "Clue to the priest's fate")
+        #expect(result.rooms[2]?.creatures.count == 2)
+    }
+
+    @Test("A clue no room holds goes to the deepest room that is no passage")
+    func placesTheClue() {
+        let rooms = [
+            AdventureEncounterRequest.Room(number: 1, kind: "hall", name: "Hall", isPassage: true),
+            AdventureEncounterRequest.Room(number: 2, kind: "vault", name: "Vault"),
+            AdventureEncounterRequest.Room(number: 3, kind: "stairs up", name: "Stairs", isPassage: true)
+        ]
+        let request = AdventureEncounterRequest(
+            adventureTitle: "A", hook: "B", type: "t", tone: "t", danger: "d", locationName: "L", place: "crypt",
+            locationSummary: "S", foes: "", clue: "a golden key", rooms: rooms, candidates: [], language: "English", model: .onDevice
+        )
+        var result = AdventureEncounterResult(rooms: [1: .init(loot: "Coins")])
+        var guarded = AdventureEncounterResult(rooms: [1: .init(creatures: [.init(source: .new("Rat"), count: 2)], loot: "Coins"), 2: .init(creatures: [.init(source: .new("Rat"), count: 1)])])
+        AdventureEncounterWriter.emptyPassages(request, in: &guarded)
+        #expect(guarded.rooms[1]?.creatures.isEmpty == true)
+        #expect(guarded.rooms[1]?.loot == "Coins")
+        #expect(guarded.rooms[2]?.creatures.count == 1)
+        AdventureEncounterWriter.ensureClue(request, in: &result)
+        #expect(result.rooms[2]?.plot == "A golden key")
+        // A clue a room already holds is left alone.
+        var held = AdventureEncounterResult(rooms: [1: .init(plot: "A map")])
+        AdventureEncounterWriter.ensureClue(request, in: &held)
+        #expect(held.rooms[2] == nil)
+    }
+
+    // MARK: - Loot
+
+    @Test("Loot lines lose their numbers and bullets, doubles and long lines are dropped")
+    func readsLoot() {
+        let answer = """
+        Here is the table:
+        1. A handful of copper coins
+        2) A tarnished silver ring.
+        - A cracked lantern
+        - a cracked lantern
+        \(String(repeating: "word ", count: 30))
+        """
+        #expect(AdventureLootWriter.parse(answer, limit: 12) == ["A handful of copper coins", "A tarnished silver ring", "A cracked lantern"])
+        #expect(AdventureLootWriter.parse(answer, limit: 2).count == 2)
+    }
+
+    // MARK: - Ranking
+
+    @Test("Creatures that share words with the theme come first, the rest is a seeded sample")
+    func ranksByTheme() {
+        var many = (0..<40).map { CreatureCandidate(id: UUID(), name: "Beast \($0)", kind: "monster", summary: "Lives in the woods") }
+        many.append(CreatureCandidate(id: UUID(), name: "Crypt Skeleton", kind: "monster", tags: ["undead"], summary: "Bones in a crypt"))
+        many.append(CreatureCandidate(id: UUID(), name: "Cult Acolytes", kind: "character", summary: "Servants of the cult"))
+        let theme = "crypt undead skeletons and cult acolytes"
+        let ranked = CreatureCandidateRanker.rank(many, theme: theme, limit: 10, seed: 7)
+        #expect(ranked.count == 10)
+        #expect(Set(ranked.prefix(2).map(\.name)) == ["Crypt Skeleton", "Cult Acolytes"])
+        #expect(CreatureCandidateRanker.rank(many, theme: theme, limit: 10, seed: 7).map(\.id) == ranked.map(\.id))
+        #expect(CreatureCandidateRanker.rank(many, theme: "", limit: 10, seed: 8).map(\.id) != CreatureCandidateRanker.rank(many, theme: "", limit: 10, seed: 9).map(\.id))
+    }
+
+    @Test("A short list is returned whole, by name")
+    func keepsAShortList() {
+        let ranked = CreatureCandidateRanker.rank(candidates, theme: "anything", limit: 10, seed: 1)
+        #expect(ranked.map(\.name) == ["Cult Leader", "Giant Rat", "Skeleton"])
+    }
+}
+
+#endif

@@ -85,7 +85,12 @@ public struct MapRoomWriterResult: Sendable {
 /// leaves out or gets wrong goes to the Private Cloud Compute model when that is available; what is still missing stays with
 /// the generator's own tables. Nothing here fails: a model that cannot help just leaves its rooms to the next one.
 public struct MapRoomWriter: Sendable {
-    public init() {}
+    /// The one model that writes; `nil` lets the on-device model go first and the cloud model finish what is missing.
+    public var only: AdventureWriterModel?
+
+    public init(only: AdventureWriterModel? = nil) {
+        self.only = only
+    }
 
     /// Rooms per request of the small on-device model: it loses track of more.
     static let onDeviceChunk = 5
@@ -107,7 +112,7 @@ public struct MapRoomWriter: Sendable {
 
     public func write(_ request: MapRoomWriterRequest) async throws -> MapRoomWriterResult {
         var result = MapRoomWriterResult(title: nil, summary: nil, rooms: [:], usedOnDevice: false, usedPrivateCloud: false)
-        if Self.isOnDeviceAvailable {
+        if Self.isOnDeviceAvailable, only != .privateCloud {
             var isFirst = true
             for start in stride(from: 0, to: request.rooms.count, by: Self.onDeviceChunk) {
                 try Task.checkCancellation()
@@ -128,7 +133,7 @@ public struct MapRoomWriter: Sendable {
 
         // What the small model did not manage goes to the cloud model, all at once.
         let missing = request.rooms.filter { result.rooms[$0.number] == nil }
-        if (!missing.isEmpty || result.title == nil), Self.isPrivateCloudAvailable {
+        if (!missing.isEmpty || result.title == nil), Self.isPrivateCloudAvailable, only != .onDevice {
             try Task.checkCancellation()
             let rooms = missing.isEmpty ? Array(request.rooms.prefix(1)) : missing
             let prompt = Self.prompt(request, describing: rooms, includesPlace: result.title == nil)
