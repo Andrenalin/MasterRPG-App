@@ -23,7 +23,7 @@ struct TableHiddenStructuresTests {
         [CGPoint(x: x - 5, y: 30), CGPoint(x: x + 5, y: 30), CGPoint(x: x + 5, y: 70), CGPoint(x: x - 5, y: 70)]
     }
 
-    @Test("A wall inside a hidden room stays as high as it is")
+    @Test("A wall inside a hidden room is in hidden ground")
     func insideAHiddenRoom() {
         let hidden = room(0, isShown: false)
         #expect(TableHiddenStructures.isInHiddenGround(wall(middleX: 50), hidden: [hidden], shown: [], tolerance: 10))

@@ -5,9 +5,8 @@ import CoreRPG
 import Foundation
 import MapRPG
 
-/// Which walls, doors and windows stand in ground the players cannot see, where the table must not lower them: the cutaway lowers
-/// the walls on the camera's side so that it sees into a building, but a hidden room has nothing to see into. Its walls stay at
-/// their full height, as solid as the rock they are covered like.
+/// Which walls, doors and windows stand in ground the players cannot see, where the table leaves them out for the players: a wall
+/// that stands alone in the dark would show where the rooms are.
 enum TableHiddenStructures {
     /// Whether the outline stands in hidden ground: its middle is in, or within `tolerance` of, a room that is not shown yet or a
     /// fill, and not in or near a shown room. A wall between a hidden and a shown room belongs to the shown one, which is

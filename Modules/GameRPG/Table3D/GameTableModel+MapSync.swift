@@ -297,7 +297,8 @@ extension GameTableModel {
         let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
         // The players do not see what stands in a room that is still hidden.
         let hiddenRooms = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
-        // The cutaway lowers walls to see into a building; the walls of ground the players cannot see stay as high as they are.
+        // The players do not see the walls, doors and windows of ground they cannot see either: a wall standing alone in the dark
+        // would show where the rooms are. A wall between a hidden and a shown room is the shown room's, and stays.
         let hiddenGround = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
         let shownRooms = mapModel.entries.filter { $0.isRoom && $0.isShown }
         // The two halves of a double door turn on their outer ends.
@@ -305,9 +306,11 @@ extension GameTableModel {
         let groundTolerance = MapStructureShape.defaultThickness(forCanvas: canvas) * 1.5
         return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
-            let canBeLowered = hiddenGround.isEmpty || !TableHiddenStructures.isInHiddenGround(
+            if !hiddenGround.isEmpty, TableHiddenStructures.isInHiddenGround(
                 entry.coordinates, hidden: hiddenGround, shown: shownRooms, tolerance: groundTolerance
-            )
+            ) {
+                return []
+            }
             if entry.isFurniture {
                 if let middle = MapFurnitureShape.center(of: entry), hiddenRooms.contains(where: { $0.contains(middle) }) {
                     return []
@@ -329,7 +332,7 @@ extension GameTableModel {
                 textureId: entry.textureId,
                 texture: texture,
                 doorId: entry.roomType == .door ? entry.id : nil,
-                isCutaway: canBeLowered,
+                isCutaway: true,
                 faceTextureSide: MapStructureShape.textureSide(of: entry.textureId, forCanvas: canvas),
                 isGlass: entry.roomType == .window
             )
@@ -345,7 +348,7 @@ extension GameTableModel {
                     base: piece.base,
                     textureId: wallTexture == nil ? nil : wall?.textureId,
                     texture: wallTexture,
-                    isCutaway: canBeLowered,
+                    isCutaway: true,
                     colorSource: piece.colorSource,
                     faceTextureHeight: wallTexture == nil ? nil : wall.map { MapStructureShape.height(of: $0, forCanvas: canvas) },
                     faceTextureSide: wallTexture == nil ? nil : MapStructureShape.textureSide(of: wall?.textureId, forCanvas: canvas)
