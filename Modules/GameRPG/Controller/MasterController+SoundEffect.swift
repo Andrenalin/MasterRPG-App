@@ -28,6 +28,7 @@ extension MasterController {
         _ = await audio.playSoundEffect(id: reference.id)
 
         let payload = await soundEffectPayload(for: reference)
+        Logger.networking.info("MasterController: Sound effect \(reference.id, privacy: .public) sent with \(payload.data?.count ?? 0, privacy: .public) package bytes")
         await send(type: .update, subtype: .generic, updated: payload)
     }
 

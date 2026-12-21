@@ -80,10 +80,12 @@ extension PlayerController {
         // The game master's device played it when it sent it.
         guard model.isSoundEffect, !gameModel.asGameMaster else { return nil }
         let carriesPackage = model.data.data != nil
+        Logger.networking.info("PlayerController: Sound effect \(model.data.id, privacy: .public) \(model.counter, privacy: .public) received, package: \(model.data.data?.count ?? 0, privacy: .public) bytes")
         if carriesPackage {
             try await root.audioRoot.gameControllable.updateGame(data: model.data, hide: true, deep: true)
         }
-        await root.audioRoot.audioGameControllable.playSoundEffect(id: model.data.id)
+        let started = await root.audioRoot.audioGameControllable.playSoundEffect(id: model.data.id)
+        Logger.networking.info("PlayerController: Sound effect \(model.data.id, privacy: .public) \(started ? "started" : "did not start", privacy: .public)")
         // The receipt names the file that arrived, whether or not this device could play it.
         guard carriesPackage,
               await holdsFile(of: model.data, in: root.audioRoot.gameControllable)

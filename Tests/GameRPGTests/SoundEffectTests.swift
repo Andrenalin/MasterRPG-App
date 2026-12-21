@@ -262,6 +262,8 @@ struct SoundEffectTests {
         #expect(receipt.data.data == nil)
         #expect(await playerAudio.hasItem(id: audioId, version: withPackage.data.version))
         #expect(await playerAudio.hasLocalFileData(for: audioId))
+        // ... and played it.
+        #expect(env.player2Root.audioRoot.gameController.soundEffectController.activeEffectCount == 1)
 
         // The receipt makes the next effect an id only.
         _ = try await env.master.handleAudio(receipt)
@@ -277,6 +279,27 @@ struct SoundEffectTests {
 
         // A player without the file is not answered either: it does not ask for it.
         #expect(try await env.player3.handleAudio(idOnly) == nil)
+    }
+
+    @Test("A sound effect that arrives through the player's SharePlay receive pipeline plays")
+    func playerPlaysSoundEffectFromSharePlay() async throws {
+        let env = try await MultiConnectionAudioTests.preparedEnvironment()
+        let audioId = try await Self.soundEffectId(in: env.masterRoot)
+        let reference = await env.masterRoot.audioRoot.gameController.share(id: audioId)
+        try await MultiConnectionAudioTests.reportAvailability(in: env, audioId: audioId, availablePlayerIds: [])
+
+        let baseline = env.masterNetworkSpy.sendResponseHistory.count
+        await env.master.game(message: reference, actionType: .generic)
+        let sent = try #require(Self.sentMessages(in: env, after: baseline).last)
+        #expect(sent.data.data != nil)
+        // As SharePlay delivers it: encoded, chunked and decoded again.
+        let onTheWire = try #require(GameNetworkModel.decodeData(of: sent.encodeData()))
+
+        let player = env.player2Root.audioRoot.gameController
+        #expect(player.soundEffectController.activeEffectCount == 0)
+        await env.player2.receivedSharePlay(onTheWire, participantId: UUID())
+        #expect(await env.player2Root.audioRoot.audioGameControllable.hasLocalFileData(for: audioId))
+        #expect(player.soundEffectController.activeEffectCount == 1)
     }
 
     @Test("A sound effect from a player, or one on the game master's own device, is ignored")
