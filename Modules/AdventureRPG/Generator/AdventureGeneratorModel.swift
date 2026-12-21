@@ -193,8 +193,8 @@ final class AdventureGeneratorModel {
         phase = .building(AdventureGeneratorProgress(step: .placing(outline.locations[0].name), completed: 0, total: outline.locations.count))
         task = Task {
             do {
-                let id = try await steps.build(outline, settings) { [weak self] progress in
-                    guard let self, case .building = self.phase else { return }
+                let id = try await steps.build(outline, settings) { progress in
+                    guard case .building = self.phase else { return }
                     self.phase = .building(progress)
                 }
                 phase = id.map { .finished($0) } ?? .failed(.build)

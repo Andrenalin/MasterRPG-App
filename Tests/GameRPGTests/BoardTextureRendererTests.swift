@@ -200,7 +200,7 @@ struct BoardTextureRendererTests {
 
     @Test("A fill is covered with the tile of the map, for the players and the game master")
     func fillUsesTheTile() async throws {
-        var map = Self.mapWithFill()
+        let map = Self.mapWithFill()
         map.displayConfig = DisplayConfigModel(tileCoordinates: Self.redQuadrant, color: .black, border: DisplayBorderViewModel())
         for isGameMaster in [false, true] {
             let input = try #require(BoardTextureInput(image: Self.photo(), degrees: 0, mapModel: map, isGameMaster: isGameMaster))
