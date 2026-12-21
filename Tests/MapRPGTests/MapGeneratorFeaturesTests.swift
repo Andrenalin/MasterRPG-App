@@ -87,6 +87,43 @@ struct MapGeneratorFeaturesTests {
         #expect(kinds.filter { $0.isFlat && $0 != .carpet }.isEmpty == false)
     }
 
+    @Test("Furniture of one kind is made of different materials, the same way for the same seed")
+    func materialsVary() {
+        var byKind: [MapFurnitureKind: Set<MapGeneratorFloorTexture>] = [:]
+        for settings in Self.buildings + Self.dungeons {
+            let furniture = MapGeneratorBuilder.generate(settings).plan.furniture
+            #expect(furniture.map(\.texture) == MapGeneratorBuilder.generate(settings).plan.furniture.map(\.texture))
+            for piece in furniture { byKind[piece.kind, default: []].insert(piece.texture) }
+        }
+        for kind in [MapFurnitureKind.bed, .table, .chest, .cupboard, .barrel] {
+            #expect((byKind[kind]?.count ?? 0) >= 3, "\(kind) is made of \(byKind[kind] ?? [])")
+        }
+        #expect(byKind[.chest]?.contains(.ironPlate) == true, "some chests are iron-bound")
+        #expect(byKind[.fireplace]?.count ?? 0 >= 2)
+        #expect(byKind[.carpet] == [.carpet])
+    }
+
+    @Test("The pieces of a room mostly share their wood")
+    func roomsShareTheirWood() {
+        var shared = 0
+        var total = 0
+        for settings in Self.buildings {
+            let result = MapGeneratorBuilder.generate(settings)
+            for room in result.plan.rooms {
+                let woods = result.plan.furniture
+                    .filter { $0.story == room.story && RoomScanGeometry.contains(room.outline, point: $0.center) }
+                    .filter { [MapFurnitureKind.bed, .table, .chair, .cupboard, .bookcase, .shelf].contains($0.kind) }
+                    .map(\.texture)
+                guard woods.count >= 3 else { continue }
+                total += 1
+                let counts = Dictionary(grouping: woods, by: { $0 }).mapValues(\.count)
+                if (counts.values.max() ?? 0) * 2 > woods.count { shared += 1 }
+            }
+        }
+        #expect(total > 0)
+        #expect(shared * 10 >= total * 7, "\(shared) of \(total) rooms share a wood")
+    }
+
     @Test("Buildings get the new pieces: carpets, cupboards, shelves, fireplaces, a stove, toilets, tubs")
     func buildingsGetTheNewPieces() {
         var kinds = Set<MapFurnitureKind>()

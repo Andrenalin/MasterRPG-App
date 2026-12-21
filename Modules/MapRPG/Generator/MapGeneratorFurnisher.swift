@@ -129,8 +129,17 @@ enum MapGeneratorFurnisher {
                 if item.kind.isTable { tables.append(block) }
             }
         }
+        // The materials have a random of their own, taken from the place and the room, so they never move a piece.
+        let corner = (room.map(\.y).min() ?? 0) &* 1009 &+ (room.map(\.x).min() ?? 0)
+        var materialRandom = MapGeneratorRandom(
+            seed: settings.seed ^ 0x6D2B_79F5_A4C1_03E9 ^ UInt64(bitPattern: Int64(corner)) ^ (UInt64(bitPattern: Int64(story)) << 40)
+        )
+        let materials = MapGeneratorFurnitureMaterials(settings: settings, random: &materialRandom)
         return placed.map { item, block in
-            furniture(of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random)
+            furniture(
+                of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random,
+                materials: materials, materialRandom: &materialRandom
+            )
         }
     }
 
@@ -590,7 +599,8 @@ enum MapGeneratorFurnisher {
 
     private static func furniture(
         of item: Item, block: Block, story: Int, offset: SIMD2<Float>, ceiling: Double,
-        settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+        settings: MapGeneratorSettings, random: inout MapGeneratorRandom,
+        materials: MapGeneratorFurnitureMaterials, materialRandom: inout MapGeneratorRandom
     ) -> RoomScanPlan.Furniture {
         let center = SIMD2<Float>(Float(block.origin.x) + Float(block.width) / 2, Float(block.origin.y) + Float(block.height) / 2) * subMeters + offset
         var bytes = random.next()
@@ -614,27 +624,93 @@ enum MapGeneratorFurnisher {
             depth: Float(item.depth) * subMeters - margin,
             angle: Float(block.rotation) * .pi / 2,
             height: height,
-            texture: MapGeneratorFloorTexture.furnitureTexture(of: item.kind, settings: settings)
+            texture: MapGeneratorFloorTexture.furnitureTexture(of: item.kind, settings: settings, materials: materials, random: &materialRandom)
         )
     }
 }
 
+/// What the furniture of one room is made of: the wood most of its pieces share, so a room looks of one piece, and the stone and
+/// the metal of its fireplace, its altar or its pots. A piece keeps to these most of the time and departs from them now and then.
+struct MapGeneratorFurnitureMaterials: Sendable {
+    var wood: MapGeneratorFloorTexture
+    var stone: MapGeneratorFloorTexture
+
+    /// Every wood a piece may be made of, from light to dark.
+    static let woods: [MapGeneratorFloorTexture] = [.lightWood, .planks, .parquet, .darkWood]
+
+    /// Whether the place is one of fine furniture: dark wood and polished stone.
+    static func isFine(_ settings: MapGeneratorSettings) -> Bool {
+        settings.purpose == .manor || settings.purpose == .library || settings.purpose == .temple
+    }
+
+    init(settings: MapGeneratorSettings, random: inout MapGeneratorRandom) {
+        let fine = Self.isFine(settings)
+        let woods: [(MapGeneratorFloorTexture, Double)] = fine
+            ? [(.darkWood, 3), (.parquet, 2), (.planks, 1)]
+            : [(.planks, 3), (.lightWood, 2), (.darkWood, 1)]
+        wood = Self.pick(woods, random: &random)
+        let stones: [(MapGeneratorFloorTexture, Double)] = fine
+            ? [(.marble, 3), (.flagstones, 1)]
+            : [(.stoneBlocks, 2), (.flagstones, 2), (.marble, 1)]
+        stone = Self.pick(stones, random: &random)
+    }
+
+    /// One of the options, by weight.
+    static func pick(_ options: [(MapGeneratorFloorTexture, Double)], random: inout MapGeneratorRandom) -> MapGeneratorFloorTexture {
+        let index = random.weightedIndex(options.map(\.1)) ?? 0
+        return options[index].0
+    }
+
+    /// The wood of a piece: the room's wood, or now and then another one.
+    func wood(random: inout MapGeneratorRandom) -> MapGeneratorFloorTexture {
+        random.chance(0.2) ? (random.pick(Self.woods) ?? wood) : wood
+    }
+}
+
 extension MapGeneratorFloorTexture {
-    /// What a piece of furniture is made of: wood, and stone for what stands in a temple or holds the dead.
-    static func furnitureTexture(of kind: MapFurnitureKind, settings: MapGeneratorSettings) -> MapGeneratorFloorTexture {
+    /// What a piece of furniture is made of. A room has one wood and one stone (`materials`), and a piece takes them most of the
+    /// time: wood for beds, tables, chairs and cases, stone for what stands in a temple or holds the dead, iron or copper for pots
+    /// and stoves. Now and then a piece is made of something else that fits it, an iron-bound chest or a table of another wood.
+    static func furnitureTexture(
+        of kind: MapFurnitureKind, settings: MapGeneratorSettings, materials: MapGeneratorFurnitureMaterials, random: inout MapGeneratorRandom
+    ) -> MapGeneratorFloorTexture {
+        let fine = MapGeneratorFurnitureMaterials.isFine(settings)
         switch kind {
-        case .altar, .sarcophagus: return .marble
-        case .carpet, .roundCarpet, .runner, .furRug: return .carpet
-        case .fireplace: return .stoneBlocks
-        case .stove: return .ironPlate
-        case .cauldron: return .ironPlate
-        case .washstand, .toilet, .bathtub: return .marble
-        case .cupboard, .shelf, .wardrobe, .dresser, .wallShelf, .canopyBed:
-            return settings.purpose == .manor || settings.purpose == .library ? .darkWood : .planks
-        case .throne: return settings.purpose == .manor || settings.purpose == .temple ? .marble : .parquet
-        case .bookcase, .table, .roundTable, .counter, .smallTable, .longTable, .desk, .smallRoundTable:
-            return settings.purpose == .manor || settings.purpose == .library ? .parquet : .planks
-        default: return .planks
+        case .altar, .sarcophagus:
+            return random.chance(0.25) ? MapGeneratorFurnitureMaterials.pick([(.marble, 2), (.stoneBlocks, 1), (.flagstones, 1)], random: &random) : materials.stone
+        case .carpet, .roundCarpet, .runner, .furRug, .hammock:
+            return .carpet
+        case .strawSack:
+            return .sand
+        case .fireplace:
+            return MapGeneratorFurnitureMaterials.pick(fine ? [(.stoneBlocks, 2), (.marble, 2), (.brick, 1)] : [(.stoneBlocks, 3), (.brick, 2), (.flagstones, 1)], random: &random)
+        case .stove:
+            return MapGeneratorFurnitureMaterials.pick([(.ironPlate, 3), (.steel, 1), (.brick, 1)], random: &random)
+        case .cauldron:
+            return MapGeneratorFurnitureMaterials.pick([(.ironPlate, 3), (.copper, 2), (.steel, 1)], random: &random)
+        case .washstand:
+            return MapGeneratorFurnitureMaterials.pick([(.marble, 2), (.tiles, 2), (.flagstones, 1)], random: &random)
+        case .toilet:
+            return MapGeneratorFurnitureMaterials.pick([(.marble, 2), (.tiles, 2), (.flagstones, 1)], random: &random)
+        case .bathtub:
+            return MapGeneratorFurnitureMaterials.pick([(.marble, 2), (.copper, 2), (.tiles, 1)], random: &random)
+        case .chest, .coffer, .largeChest:
+            // An iron-bound chest is as common as a wooden one in a plain place.
+            return random.chance(fine ? 0.15 : 0.25) ? .ironPlate : materials.wood(random: &random)
+        case .crate:
+            return MapGeneratorFurnitureMaterials.pick([(.planks, 3), (.lightWood, 2)], random: &random)
+        case .barrel, .keg, .largeBarrel:
+            return MapGeneratorFurnitureMaterials.pick([(.planks, 2), (.lightWood, 2), (.darkWood, 1)], random: &random)
+        case .throne:
+            return MapGeneratorFurnitureMaterials.pick(fine ? [(.marble, 2), (.darkWood, 2), (.parquet, 1)] : [(.darkWood, 2), (.parquet, 1), (.lightWood, 1)], random: &random)
+        case .counter:
+            return fine && random.chance(0.25) ? materials.stone : materials.wood(random: &random)
+        case .cradle, .childBed:
+            return random.chance(0.6) ? .lightWood : materials.wood(random: &random)
+        case .weaponRack, .workbench:
+            return random.chance(0.7) ? .planks : materials.wood(random: &random)
+        default:
+            return materials.wood(random: &random)
         }
     }
 }
