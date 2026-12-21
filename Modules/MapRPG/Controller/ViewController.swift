@@ -153,6 +153,28 @@ public extension ViewController {
             .environment(root)
     }
     
+    /// The map of a Co-Master game on the host's screen: the players' view (fog, shown rooms and pins only) that the host
+    /// operates, with door and room taps handed to `coMaster`.
+    @MainActor
+    func gameCoMasterMapView(
+        root: MapRootModel,
+        id: UUID?,
+        coMaster: MapCoMasterActions,
+        trailingViewportReservation: CGFloat = 0,
+        bottomViewportReservation: CGFloat = 0
+    ) -> some View {
+        RootCanvasMap(
+            root: root,
+            itemId: id ?? UUID(),
+            mode: .master,
+            playerPinId: nil,
+            trailingViewportReservation: trailingViewportReservation,
+            bottomViewportReservation: bottomViewportReservation,
+            coMaster: coMaster
+        )
+            .environment(root)
+    }
+
     @MainActor @ViewBuilder
     func gameToolBarView(root: MapRootModel, isMaster: Bool) -> some View {
         if let model = root.rootModel.gameEditorModel {

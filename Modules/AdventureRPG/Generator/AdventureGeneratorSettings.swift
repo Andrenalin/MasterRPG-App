@@ -156,7 +156,7 @@ enum AdventureGeneratorStart: Int, CaseIterable, Identifiable, Sendable {
 
 /// The answers to the questions of "New Adventure from Generator".
 struct AdventureGeneratorSettings: Equatable, Sendable {
-    static let locationCountRange = 2...6
+    static let locationCountRange = 1...6
 
     var kind: AdventureGeneratorKind = .mystery
     var tone: AdventureGeneratorTone = .grim
@@ -170,12 +170,29 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
     /// The Character folders the creatures and people are taken from.
     var folderIds: Set<UUID> = []
     var seed: UInt64 = 1
+    /// Set for a Co-Master game: the hours and the party decide the places, their size and how many creatures stand in a room.
+    var coMaster: CoMasterSettings?
+
+    /// The places of the adventure: those of the hours of a Co-Master game, otherwise the game master's choice.
+    var places: Int {
+        coMaster.map { CoMasterPlan.shape(forHours: $0.hours).places } ?? locationCount
+    }
+
+    /// How big the places are: set by the hours of a Co-Master game.
+    var placeSize: AdventureGeneratorSize {
+        coMaster.map { CoMasterPlan.shape(forHours: $0.hours).size } ?? size
+    }
+
+    /// The most creatures of one kind in a room; no limit outside a Co-Master game.
+    var creatureLimit: Int {
+        coMaster.map { CoMasterPlan.creatureLimit(party: $0.party, danger: danger) } ?? .max
+    }
 
     /// The questions of the outline writer: the places are those the map generator can build.
     func outlineRequest(language: String) -> AdventureOutlineRequest {
         AdventureOutlineRequest(
             type: kind.englishName, tone: tone.englishName, danger: danger.englishName,
-            locationCount: min(max(locationCount, Self.locationCountRange.lowerBound), Self.locationCountRange.upperBound),
+            locationCount: min(max(places, Self.locationCountRange.lowerBound), Self.locationCountRange.upperBound),
             startPlace: start.placeName, places: MapPlaces.choices,
             idea: idea.trimmingCharacters(in: .whitespacesAndNewlines), language: language, model: model
         )

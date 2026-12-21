@@ -96,6 +96,9 @@ final class GameRootModel: Sendable {
     var masterController: MasterController?
     var playerController: PlayerController?
 
+    /// The story of a running Co-Master game; `nil` in every other game. Host-only and not sent: the players see a normal game.
+    var coMaster: CoMasterGameModel?
+
     #if !os(tvOS)
     var gameTableModel: GameTableModel?
     #endif

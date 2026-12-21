@@ -7,6 +7,7 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
 #if !os(tvOS)
     case player = 0
     case master = 1
+    case coMaster = 3
 #endif
     case join = 2
 
@@ -19,6 +20,8 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
             LocalizedStringResource("Player", bundle: .module)
         case .master:
             LocalizedStringResource("Game Master", bundle: .module)
+        case .coMaster:
+            LocalizedStringResource("Co-Master", bundle: .module)
 #endif
         case .join:
             LocalizedStringResource("Join", bundle: .module)
@@ -32,6 +35,8 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
             LocalizedStringResource("Choose a character and join a shared game.", bundle: .module)
         case .master:
             LocalizedStringResource("Choose an adventure and host the session.", bundle: .module)
+        case .coMaster:
+            LocalizedStringResource("Host a ready-made story and play along. The app tells you what to do next.", bundle: .module)
 #endif
         case .join:
             LocalizedStringResource("Find a nearby game as observer or proxy.", bundle: .module)
@@ -43,6 +48,7 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
 #if !os(tvOS)
         case .player: "theatermasks.fill"
         case .master: "wand.and.stars"
+        case .coMaster: "book.closed"
 #endif
         case .join: "person.2.wave.2.fill"
         }

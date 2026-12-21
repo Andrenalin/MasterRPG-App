@@ -786,6 +786,16 @@
         }
       }
     },
+    "Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwenden"
+          }
+        }
+      }
+    },
     "Ascending" : {
       "localizations" : {
         "de" : {
@@ -926,6 +936,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "การต่อสู้"
+          }
+        }
+      }
+    },
+    "Battle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampf"
           }
         }
       }
@@ -1446,6 +1466,16 @@
         }
       }
     },
+    "Co-Master" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co-Master"
+          }
+        }
+      }
+    },
     "code" : {
       "localizations" : {
         "de" : {
@@ -1833,6 +1863,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ปรับแต่งสถิติ"
+          }
+        }
+      }
+    },
+    "Damage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaden"
+          }
+        }
+      }
+    },
+    "Damage:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaden:"
           }
         }
       }
@@ -2522,6 +2572,16 @@
         }
       }
     },
+    "Enter the Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte betreten"
+          }
+        }
+      }
+    },
     "Every adventurer is welcome" : {
       "localizations" : {
         "de" : {
@@ -2704,6 +2764,16 @@
         }
       }
     },
+    "Finish" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        }
+      }
+    },
     "Finish a game lasting at least 15 minutes to replace this preview with your own story." : {
       "localizations" : {
         "de" : {
@@ -2716,6 +2786,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เล่นเกมให้ครบอย่างน้อย 15 นาทีเพื่อแทนที่ตัวอย่างนี้ด้วยเรื่องราวของคุณเอง"
+          }
+        }
+      }
+    },
+    "Foes in the room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegner im Raum"
           }
         }
       }
@@ -3479,6 +3559,16 @@
         }
       }
     },
+    "Host a ready-made story and play along. The app tells you what to do next." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leite eine fertige Geschichte und spiele mit. Die App sagt dir, was als Nächstes zu tun ist."
+          }
+        }
+      }
+    },
     "Host Game" : {
       "localizations" : {
         "de" : {
@@ -3841,6 +3931,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สมุดบันทึก"
+          }
+        }
+      }
+    },
+    "Leave This Place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Ort verlassen"
           }
         }
       }
@@ -4360,12 +4460,32 @@
         }
       }
     },
+    "New Co-Master Game…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Co-Master-Spiel …"
+          }
+        }
+      }
+    },
     "New Code" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuer Code"
+          }
+        }
+      }
+    },
+    "Next Place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Ort"
           }
         }
       }
@@ -4631,6 +4751,16 @@
         }
       }
     },
+    "No one leaves a battle." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus einem Kampf geht niemand weg."
+          }
+        }
+      }
+    },
     "No Players" : {
       "localizations" : {
         "de" : {
@@ -4755,6 +4885,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยังไม่ได้เลือก"
+          }
+        }
+      }
+    },
+    "Nothing is left to fight here. On to the next place." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gibt es nichts mehr zu bekämpfen. Weiter zum nächsten Ort."
+          }
+        }
+      }
+    },
+    "Nothing is left to fight here. Read the ending next." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gibt es nichts mehr zu bekämpfen. Lies als Nächstes das Ende vor."
+          }
+        }
+      }
+    },
+    "Nothing lies behind that door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter dieser Tür liegt nichts."
           }
         }
       }
@@ -5394,6 +5554,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ออกจากเกม?"
+          }
+        }
+      }
+    },
+    "Read the Ending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies das Ende vor"
+          }
+        }
+      }
+    },
+    "Read the Introduction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies die Einleitung vor"
           }
         }
       }
@@ -6653,6 +6833,16 @@
         }
       }
     },
+    "Start Co-Master Game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co-Master-Spiel starten"
+          }
+        }
+      }
+    },
     "Start Game" : {
       "localizations" : {
         "de" : {
@@ -6751,6 +6941,16 @@
         }
       }
     },
+    "Tap a door to open it. Tap the staircase the party stands in to take it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf eine Tür, um sie zu öffnen. Tippe auf die Treppe, in der die Gruppe steht, um sie zu nehmen."
+          }
+        }
+      }
+    },
     "Thank you for helping keep the adventure going." : {
       "localizations" : {
         "de" : {
@@ -6763,6 +6963,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ขอบคุณที่ช่วยให้การผจญภัยดำเนินต่อไป"
+          }
+        }
+      }
+    },
+    "Thank you for playing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke fürs Spielen."
           }
         }
       }
@@ -6799,6 +7009,36 @@
         }
       }
     },
+    "That door is not in the room the party stands in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Tür liegt nicht im Raum, in dem die Gruppe steht."
+          }
+        }
+      }
+    },
+    "The battle could not be started." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kampf konnte nicht begonnen werden."
+          }
+        }
+      }
+    },
+    "The battle ends." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kampf endet."
+          }
+        }
+      }
+    },
     "The battle has ended." : {
       "localizations" : {
         "de" : {
@@ -6827,6 +7067,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รหัสมีสี่หลัก รหัสของเกมมาสเตอร์คืออะไร?"
+          }
+        }
+      }
+    },
+    "The End" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende"
+          }
+        }
+      }
+    },
+    "The foes are down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gegner sind besiegt"
           }
         }
       }
@@ -6912,6 +7172,56 @@
         }
       }
     },
+    "The party arrives: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe kommt an: %@"
+          }
+        }
+      }
+    },
+    "The party does not stand in a staircase. Use a door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe steht in keiner Treppe. Nimm eine Tür."
+          }
+        }
+      }
+    },
+    "The Party Takes the Adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe nimmt das Abenteuer an"
+          }
+        }
+      }
+    },
+    "The place is cleared" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ort ist bereinigt"
+          }
+        }
+      }
+    },
+    "The players roll their attacks and tell you the damage. Enter it in the Battle Round." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spieler würfeln ihre Angriffe und nennen dir den Schaden. Trage ihn in der Kampfrunde ein."
+          }
+        }
+      }
+    },
     "The saved game and its files are removed from all modules. This cannot be undone." : {
       "localizations" : {
         "de" : {
@@ -6980,6 +7290,26 @@
         }
       }
     },
+    "The way is blocked: foes are still alive in %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Weg ist versperrt: In %@ leben noch Gegner."
+          }
+        }
+      }
+    },
+    "The way is blocked: foes are still alive in the room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Weg ist versperrt: Im Raum leben noch Gegner."
+          }
+        }
+      }
+    },
     "This action cannot be undone." : {
       "comment" : "A message displayed when the user is about to delete all game statistics.",
       "isCommentAutoGenerated" : true,
@@ -6994,6 +7324,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "การกระทำนี้ไม่สามารถยกเลิกได้"
+          }
+        }
+      }
+    },
+    "This Adventure has no Map to play in. Make a story with “New Co-Master Game…”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Abenteuer hat keine Karte zum Spielen. Erstelle eine Geschichte mit „Neues Co-Master-Spiel …“."
           }
         }
       }
@@ -7038,6 +7378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Tisch hat weniger Plätze als Spieler (%lld). Möglicherweise teilst du dir einen Platz und die Würfel."
+          }
+        }
+      }
+    },
+    "To the Ending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Ende"
           }
         }
       }
@@ -7460,6 +7810,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เมื่อคุณเล่น"
+          }
+        }
+      }
+    },
+    "Where does the party go?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohin geht die Gruppe?"
           }
         }
       }

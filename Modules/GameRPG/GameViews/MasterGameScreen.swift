@@ -45,6 +45,11 @@ struct MasterGameScreen: View {
             BattleRoundGameChrome(root: root)
                 .environment(gameScreenModel)
         }
+        .overlay(alignment: .bottomLeading) {
+            if let coMaster = root.gameModel.coMaster {
+                CoMasterPanel(root: root, model: coMaster)
+            }
+        }
         .focusSectionAll()
         .sheet(isPresented: $gameScreenModel.showExport) {
             if gameScreenModel.showExport {
@@ -117,7 +122,7 @@ private extension MasterGameScreen {
         guard appGameStateModel.isGameRunning, !root.isStopping, root.gameModel.gameConfig.state != .stopped else { return }
 
 #if os(macOS)
-        if gameScreenModel.restoreMainTab(
+        if root.gameModel.coMaster == nil, gameScreenModel.restoreMainTab(
             savedMode: appSettingsModel.masterMainTabDisplayMode,
             tab: .game,
             animation: accessibilityReduceMotion ? nil : .default
@@ -128,7 +133,8 @@ private extension MasterGameScreen {
             )
         }
 #else
-        let isShown = appSettingsModel.autoShowMasterMainTab
+        // A Co-Master game's host plays: the Adventure would cover the map with what the players must not read.
+        let isShown = appSettingsModel.autoShowMasterMainTab && root.gameModel.coMaster == nil
         gameScreenModel.showMainTabIOS = isShown
 
         if isShown {

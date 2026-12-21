@@ -17,6 +17,28 @@ import CharacterRPG
 import SwiftUI
 import WeatherRPG
 
+// MARK: - Co-Master Game
+
+extension GameRoot {
+    /// Starts the game of `adventureId` as a Co-Master game: the host runs the game as ever, and its screen follows the story. The
+    /// story is read from the Adventure; one without a Map to play in starts nothing.
+    /// - Returns: whether the game started.
+    @discardableResult
+    func startCoMaster(adventureId: UUID, supporterTier: SupporterTier = .none) async -> Bool {
+        guard gameModel.gameConfig.state == .stopped,
+              let story = adventureRoot.coMasterStory(for: adventureId) else { return false }
+        gameModel.selectedAdventure = adventureId
+        // Set first: the game screen picks the host's view when the game turns on.
+        gameModel.coMaster = CoMasterGameModel(story: story, adventureId: adventureId)
+        await startMaster(supporterTier: supporterTier)
+        guard gameModel.gameConfig.state == .started else {
+            gameModel.coMaster = nil
+            return false
+        }
+        return true
+    }
+}
+
 // MARK: - Master Control Game
 
 extension GameRoot {

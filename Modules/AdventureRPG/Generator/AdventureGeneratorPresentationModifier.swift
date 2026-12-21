@@ -9,6 +9,8 @@ import SwiftUI
 /// alert tells what went wrong.
 struct AdventureGeneratorPresentationModifier: ViewModifier {
     let model: AdventureGeneratorModel
+    /// Called with the new Adventure instead of opening it in the list.
+    var onFinished: ((UUID) -> Void)?
 
     @Environment(\.routeActions) private var routeActions
 
@@ -19,7 +21,11 @@ struct AdventureGeneratorPresentationModifier: ViewModifier {
             }
             .onChange(of: finishedAdventureId) { _, adventureId in
                 guard let adventureId else { return }
-                routeActions.routePage(.adventure, adventureId, nil)
+                if let onFinished {
+                    onFinished(adventureId)
+                } else {
+                    routeActions.routePage(.adventure, adventureId, nil)
+                }
                 model.dismissResult()
             }
             .alert(

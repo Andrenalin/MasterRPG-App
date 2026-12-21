@@ -22,7 +22,8 @@ struct RootCanvasMap: View {
         bottomViewportReservation: CGFloat = 0,
         initialImage: AKImage? = nil,
         initialDegrees: Double = 0,
-        loadsImage: Bool = true
+        loadsImage: Bool = true,
+        coMaster: MapCoMasterActions? = nil
     ) {
         self.root = root
         self.itemId = itemId
@@ -32,6 +33,7 @@ struct RootCanvasMap: View {
         self.trailingViewportReservation = trailingViewportReservation
         self.bottomViewportReservation = bottomViewportReservation
         self.loadsImage = loadsImage
+        self.coMaster = coMaster
         // Install the map/session immediately so game chrome never disappears
         // while the backing photo is loading or unavailable.
         self._image = State(wrappedValue: initialImage ?? AKImage())
@@ -46,6 +48,7 @@ struct RootCanvasMap: View {
     let trailingViewportReservation: CGFloat
     let bottomViewportReservation: CGFloat
     private let loadsImage: Bool
+    private let coMaster: MapCoMasterActions?
 
     @State private var dropPinModel = DropPinModel()
     @State private var image: AKImage
@@ -64,7 +67,8 @@ struct RootCanvasMap: View {
             bottomViewportReservation: bottomViewportReservation,
             image: image,
             video: video,
-            degrees: degrees
+            degrees: degrees,
+            coMaster: coMaster
         )
         .environment(dropPinModel)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

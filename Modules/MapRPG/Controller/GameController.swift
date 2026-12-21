@@ -128,6 +128,9 @@ public protocol MapGameStorable: Sendable {
     @MainActor func awaitMapFiles(itemId: UUID) async -> Bool
     func missingMapImages(itemId: UUID) async -> [NetworkCodableDataType]
     @MainActor func movePin(itemId: UUID, pinId: UUID, location: CGPoint) -> Bool
+    /// The map as the game holds it: the game's copy while one is live, the library's otherwise. A guided (Co-Master) game reads
+    /// the rooms and pins of every floor of a place through it.
+    @MainActor func liveMap(for itemId: UUID) -> MapModel
     @MainActor func toggleRoom(itemId: UUID, roomId: UUID) -> Bool
     @MainActor func toggleRoomFocus(itemId: UUID, roomId: UUID) -> Bool
     /// Opens the door if it is closed and closes it if it is open. `false` when the map has no such door.

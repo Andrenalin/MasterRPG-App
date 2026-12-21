@@ -17,6 +17,9 @@ struct GameSetupRoleContent: View {
             case .master:
                 SelectedAdventureView(root: root)
                 MasterStartView(root: root)
+            case .coMaster:
+                SelectedAdventureView(root: root)
+                CoMasterStartView(root: root)
 #endif
             case .join:
                 SearchProxyView(root: root)

@@ -1211,6 +1211,16 @@
         }
       }
     },
+    "Hours of Play: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielzeit: %lld Std."
+          }
+        }
+      }
+    },
     "House" : {
       "localizations" : {
         "de" : {
@@ -1656,6 +1666,16 @@
         }
       }
     },
+    "New Co-Master Game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Co-Master-Spiel"
+          }
+        }
+      }
+    },
     "New Map" : {
       "localizations" : {
         "de" : {
@@ -1968,6 +1988,16 @@
         }
       }
     },
+    "Party Level: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe der Gruppe: %lld"
+          }
+        }
+      }
+    },
     "PDF page" : {
       "localizations" : {
         "de" : {
@@ -2114,6 +2144,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan"
+          }
+        }
+      }
+    },
+    "Players: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieler: %lld"
           }
         }
       }
@@ -2834,6 +2874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แท็บเกมเปิดอยู่ เลือก \"%@\" ที่นั่นเพื่อเริ่ม"
+          }
+        }
+      }
+    },
+    "The hours decide how many places there are and how big they are. The number of players limits how many creatures stand in a room." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spielzeit bestimmt, wie viele Orte es gibt und wie groß sie sind. Die Zahl der Spieler begrenzt, wie viele Kreaturen in einem Raum stehen."
           }
         }
       }

@@ -99,7 +99,8 @@ struct GameRootViewer: View {
     @ViewBuilder
     private func mapView(for mapId: UUID) -> some View {
 #if os(iOS) || os(macOS)
-        if appSettingsModel.showGameTableVolume {
+        // The 3D table is the game master's view; a Co-Master game's host plays on the map.
+        if appSettingsModel.showGameTableVolume && root.gameModel.coMaster == nil {
             // Deliberately not keyed by `mapId`: the table switches maps itself
             // (`GameTableView`'s `.task(id: currentItemId)`). Rebuilding it per map
             // created the new RealityView while the old one was still live, and
@@ -119,6 +120,17 @@ struct GameRootViewer: View {
     @ViewBuilder
     private func twoDimensionalMapView(for mapId: UUID) -> some View {
         switch contentType {
+        case .master where root.gameModel.coMaster != nil:
+            root.mapRoot.viewController.gameCoMasterMapView(
+                root: root.mapRoot,
+                id: mapId,
+                coMaster: MapCoMasterActions(
+                    door: { [coMasterController = root.coMasterController] in coMasterController.tapDoor($0) },
+                    room: { [coMasterController = root.coMasterController] in coMasterController.tapRoom($0) }
+                ),
+                trailingViewportReservation: mapTrailingViewportReservation,
+                bottomViewportReservation: mapBottomViewportReservation
+            )
         case .master:
             root.mapRoot.viewController.gameMasterMapView(
                 root: root.mapRoot,

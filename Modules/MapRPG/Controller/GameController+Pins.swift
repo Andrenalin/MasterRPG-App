@@ -75,6 +75,11 @@ extension GameController {
         return hasItem && hasFile
     }
 
+    @MainActor
+    func liveMap(for itemId: UUID) -> MapModel {
+        gameItem(for: itemId)
+    }
+
     /// Toggles a room using `MapModel`'s domain behavior. In particular, this
     /// preserves the hex-grid rule that revealing a hex also reveals rooms it
     /// intersects instead of duplicating that rule in a tabletop view.

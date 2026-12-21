@@ -32,16 +32,33 @@ struct MapEditorConfiguration: Equatable, Sendable {
     let registersGameToolbarSession: Bool
 }
 
+/// What a tap on a door or a room does in a Co-Master game, where the host's screen shows the players' view and the story's rules
+/// decide what opens. The closures belong to the game, which MapRPG does not know.
+public struct MapCoMasterActions: Sendable {
+    public init(door: @escaping @MainActor @Sendable (UUID) -> Void, room: @escaping @MainActor @Sendable (UUID) -> Void) {
+        self.door = door
+        self.room = room
+    }
+
+    public let door: @MainActor @Sendable (UUID) -> Void
+    public let room: @MainActor @Sendable (UUID) -> Void
+}
+
 struct MapEditorActions {
     init(
         sendMapUpdates: (@MainActor () -> Void)? = nil,
         sendPinUpdate: (@MainActor (UUID) -> Void)? = nil,
-        focused: (@MainActor () -> Void)? = nil
+        focused: (@MainActor () -> Void)? = nil,
+        coMaster: MapCoMasterActions? = nil
     ) {
         self.sendMapUpdates = sendMapUpdates
         self.sendPinUpdate = sendPinUpdate
         self.focused = focused
+        self.coMaster = coMaster
     }
+
+    /// Set in a Co-Master game: door and room taps go here instead of changing the map.
+    let coMaster: MapCoMasterActions?
 
     let sendMapUpdates: (@MainActor () -> Void)?
     let sendPinUpdate: (@MainActor (UUID) -> Void)?

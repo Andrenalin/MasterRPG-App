@@ -210,6 +210,8 @@ public final class GameRoot {
     /// the same `BattleRoundModel` instance, so retained player identity and
     /// initiative carry over as already implemented in `BattleRoundModel`.
     lazy var battleRoundController = BattleRoundController(root: self)
+    /// The story actions of a Co-Master game; see `gameModel.coMaster`.
+    lazy var coMasterController = CoMasterController(root: self)
 
     /// The battle round messages last sent, so `battleRoundController` skips
     /// a broadcast that would repeat them.

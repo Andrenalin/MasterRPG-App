@@ -85,7 +85,7 @@ extension AdventureRootModel {
             progress(AdventureGeneratorProgress(step: .placing(location.name), completed: index, total: total))
             try Task.checkCancellation()
             let draft = try await mapRoot.draftPlace(MapPlaceRequest(
-                placeName: location.place, roomCount: settings.size.roomCount, condition: settings.condition(ofLocation: index),
+                placeName: location.place, roomCount: settings.placeSize.roomCount, condition: settings.condition(ofLocation: index),
                 idea: "\(location.name). \(location.summary)", seed: settings.seed &+ UInt64(index) &* 7919,
                 language: language, model: settings.model
             ))
@@ -150,7 +150,7 @@ extension AdventureRootModel {
                     case let .new(name): id = created[canonical[name.lowercased()] ?? name]
                     }
                     guard let id, let name = names[id] else { return nil }
-                    return AdventureResolvedCreature(characterId: id, name: name, count: creature.count)
+                    return AdventureResolvedCreature(characterId: id, name: name, count: min(creature.count, settings.creatureLimit))
                 }
                 plans[number] = AdventureResolvedRoom(creatures: creatures, loot: room.loot, plot: room.plot)
             }

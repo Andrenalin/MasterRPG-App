@@ -66,17 +66,23 @@ private struct AdventureQuestionsView: View {
                     Text("Danger", bundle: .module)
                 }
             }
-            Section {
-                Stepper(value: $model.settings.locationCount, in: AdventureGeneratorSettings.locationCountRange) {
-                    Text("Places: \(model.settings.locationCount)", bundle: .module)
-                }
-                Picker(selection: $model.settings.size) {
-                    ForEach(AdventureGeneratorSize.allCases) { size in
-                        Text(size.title).tag(size)
+            if let coMaster = Binding($model.settings.coMaster) {
+                AdventureCoMasterSection(settings: coMaster)
+            } else {
+                Section {
+                    Stepper(value: $model.settings.locationCount, in: AdventureGeneratorSettings.locationCountRange) {
+                        Text("Places: \(model.settings.locationCount)", bundle: .module)
                     }
-                } label: {
-                    Text("Size of the Places", bundle: .module)
+                    Picker(selection: $model.settings.size) {
+                        ForEach(AdventureGeneratorSize.allCases) { size in
+                            Text(size.title).tag(size)
+                        }
+                    } label: {
+                        Text("Size of the Places", bundle: .module)
+                    }
                 }
+            }
+            Section {
                 Picker(selection: $model.settings.start) {
                     ForEach(AdventureGeneratorStart.allCases) { start in
                         Text(start.title).tag(start)
@@ -99,7 +105,7 @@ private struct AdventureQuestionsView: View {
             AdventureFolderSection(model: model)
         }
         .formStyle(.grouped)
-        .navigationTitle(Text("New Adventure", bundle: .module))
+        .navigationTitle(model.settings.coMaster == nil ? Text("New Adventure", bundle: .module) : Text("New Co-Master Game", bundle: .module))
         .navigationBarTitleDisplayModeAll(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -118,6 +124,27 @@ private struct AdventureQuestionsView: View {
                 }
                 .disabled(!model.canCreateOutline)
             }
+        }
+    }
+}
+
+/// The questions only a Co-Master game asks: how long it should take and who plays.
+private struct AdventureCoMasterSection: View {
+    @Binding var settings: CoMasterSettings
+
+    var body: some View {
+        Section {
+            Stepper(value: $settings.hours, in: CoMasterPlan.hoursRange) {
+                Text("Hours of Play: \(settings.hours)", bundle: .module)
+            }
+            Stepper(value: $settings.party.players, in: CoMasterParty.playerRange) {
+                Text("Players: \(settings.party.players)", bundle: .module)
+            }
+            Stepper(value: $settings.party.level, in: CoMasterParty.levelRange) {
+                Text("Party Level: \(settings.party.level)", bundle: .module)
+            }
+        } footer: {
+            Text("The hours decide how many places there are and how big they are. The number of players limits how many creatures stand in a room.", bundle: .module)
         }
     }
 }

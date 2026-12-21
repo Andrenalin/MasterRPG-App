@@ -76,6 +76,7 @@ extension GameRoot {
         let hostedGame = gameModel.masterController != nil
         await gameModel.masterController?.stop()
         gameModel.masterController = nil
+        gameModel.coMaster = nil
         await gameModel.playerController?.stop()
         gameModel.playerController?.uninstallMapPhotoActions()
         gameModel.playerController?.uninstallCharacterEditAnnouncement()

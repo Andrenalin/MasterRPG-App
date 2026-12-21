@@ -243,6 +243,11 @@ final class MapEditorActionRouter {
             synchronizeRooms(from: workingCopy)
 
         case .gameMaster:
+            // A Co-Master game decides what opens: the story's rules, not a free toggle.
+            if let coMaster = session.actions.coMaster {
+                coMaster.room(entryId)
+                return
+            }
             // Mutate the controller's current live map so the payload cannot
             // be built from a stale MapEditor reference, then broadcast
             // exactly one mapState — unless sharing is paused, like the 3D
@@ -262,6 +267,10 @@ final class MapEditorActionRouter {
 
     /// Opens or closes a door of the live game map, and sends the map to the players. Only the game master does it.
     private func toggleDoor(_ entryId: UUID) {
+        if session.mapMode == .gameMaster, let coMaster = session.actions.coMaster {
+            coMaster.door(entryId)
+            return
+        }
         guard session.mapMode == .gameMaster,
               root.gameController.toggleDoor(itemId: session.mapId, doorId: entryId) else { return }
         session.updateStructures(from: root.gameController.gameItem(for: session.mapId).entries)
@@ -297,6 +306,8 @@ final class MapEditorActionRouter {
             synchronizeRooms(from: workingCopy)
 
         case .gameMaster:
+            // In a Co-Master game the party's room is focused by the story.
+            guard session.actions.coMaster == nil else { return }
             // Focus is authoritative shared game state. Resolve the current
             // live map through GameController instead of mutating the map
             // captured when this router was installed; retained views can

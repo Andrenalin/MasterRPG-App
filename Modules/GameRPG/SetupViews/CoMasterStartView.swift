@@ -1,0 +1,77 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import AdventureRPG
+import CoreRPG
+import SwiftUI
+
+/// The Co-Master card of the start screen: make a new story with the wizard and play it at once, or play the Adventure chosen
+/// above when it has a story (an Adventure made by "New Adventure from Generator").
+struct CoMasterStartView: View {
+    let root: GameRoot
+
+    @Environment(AppGameStateModel.self) private var appGameStateModel
+    @Environment(\.supporterTier) private var supporterTier
+
+    @State private var showsWizard = false
+    /// Set in the button action itself, like `MasterStartView`: a second tap is refused before the first start has run.
+    @State private var isStarting = false
+
+    private var hasStory: Bool {
+        root.gameModel.selectedAdventure.map { root.adventureRoot.coMasterStory(for: $0) != nil } ?? false
+    }
+
+    var body: some View {
+        VStack {
+            Button {
+                showsWizard = true
+            } label: {
+                Label {
+                    Text("New Co-Master Game…", bundle: .module)
+                } icon: {
+                    Image(systemName: "wand.and.stars")
+                        .imageScale(.large)
+                }
+                .padding()
+            }
+            .disabled(isStarting)
+
+            if root.gameModel.selectedAdventure != nil {
+                Button {
+                    start(root.gameModel.selectedAdventure)
+                } label: {
+                    Label {
+                        Text("Start Co-Master Game", bundle: .module)
+                    } icon: {
+                        Image(systemName: "play.square.stack")
+                            .imageScale(.large)
+                    }
+                    .padding()
+                }
+                .disabled(isStarting || !hasStory)
+                if !hasStory {
+                    Text("This Adventure has no Map to play in. Make a story with “New Co-Master Game…”.", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+        .coMasterWizard(isPresented: $showsWizard, root: root.adventureRoot) { adventureId in
+            start(adventureId)
+        }
+    }
+
+    private func start(_ adventureId: UUID?) {
+        guard let adventureId, !isStarting else { return }
+        isStarting = true
+        Task {
+            let started = await root.startCoMaster(adventureId: adventureId, supporterTier: supporterTier)
+            appGameStateModel.gameModus = started ? .master : .edit
+            isStarting = false
+        }
+    }
+}
+
+#endif

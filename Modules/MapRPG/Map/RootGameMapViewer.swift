@@ -14,7 +14,8 @@ struct RootGameMapViewer: View {
         bottomViewportReservation: CGFloat = 0,
         image: AKImage,
         video: PhotoVideoSource? = nil,
-        degrees: Double
+        degrees: Double,
+        coMaster: MapCoMasterActions? = nil
     ) {
         self.root = root
         self.itemId = itemId
@@ -26,6 +27,7 @@ struct RootGameMapViewer: View {
         self.image = image
         self.video = video
         self.degrees = degrees
+        self.coMaster = coMaster
     }
 
     let root: MapRootModel
@@ -38,6 +40,8 @@ struct RootGameMapViewer: View {
     let image: AKImage
     let video: PhotoVideoSource?
     let degrees: Double
+    /// Set in a Co-Master game: the host's screen shows the players' view and its door and room taps follow the story.
+    let coMaster: MapCoMasterActions?
 
     @Environment(\.networkActions) private var networkActions
 
@@ -52,14 +56,15 @@ struct RootGameMapViewer: View {
             bottomViewportReservation: bottomViewportReservation,
             configuration: MapEditorConfiguration(
                 mode: mode == .player ? .player : .gameMaster,
-                displayMode: mode == .player ? .player : .master,
+                displayMode: mode == .player || coMaster != nil ? .player : .master,
                 playerPinId: playerPinId,
                 registersGameToolbarSession: registersGameToolbarSession
             ),
             actions: MapEditorActions(
                 sendMapUpdates: sendMapUpdates,
                 sendPinUpdate: sendPinUpdate,
-                focused: focused
+                focused: focused,
+                coMaster: coMaster
             )
         )
         .id(itemId)

@@ -61,9 +61,61 @@ struct BattleAttackerConfigRows: View {
                         controller: controller,
                         select: screenModel.selectHitPoints
                     )
+                    if controller.hitPoints(for: combatant) != nil {
+                        BattleDamageRow(combatant: combatant, controller: controller)
+                    }
                 }
             }
         }
+    }
+}
+
+/// `Damage: [number] Apply`: the players roll and tell the damage, the game master types it. It comes off the hit points, and a
+/// foe that reaches zero falls.
+private struct BattleDamageRow: View {
+    let combatant: BattleCombatant
+    let controller: BattleRoundController
+
+    @Environment(\.locale) private var locale
+    @State private var text = ""
+    @State private var isInvalid = false
+
+    var body: some View {
+        GridRow {
+            Text("Damage:", bundle: .module)
+                .font(.caption)
+            HStack {
+                TextField(text: $text) {
+                    Text("Damage", bundle: .module)
+                }
+                .monospacedDigit()
+                .multilineTextAlignment(.center)
+                .foregroundStyle(isInvalid ? Color.red : Color.primary)
+                .onSubmit(apply)
+                .submitLabel(.done)
+                .onChange(of: text) { isInvalid = false }
+#if !os(macOS)
+                .keyboardType(.numberPad)
+#endif
+#if !os(tvOS)
+                .textFieldStyle(.roundedBorder)
+#endif
+                Button {
+                    apply()
+                } label: {
+                    Text("Apply", bundle: .module)
+                }
+                .disabled(text.isEmpty)
+            }
+        }
+    }
+
+    private func apply() {
+        guard let damage = BattleNumberInput.parse(text, locale: locale), damage > 0 else {
+            isInvalid = !text.isEmpty
+            return
+        }
+        if controller.applyDamage(combatant.id, damage) { text = "" } else { isInvalid = true }
     }
 }
 

@@ -101,8 +101,10 @@ final class AdventureGeneratorModel {
 
     // MARK: - Questions
 
-    func begin() {
+    /// Opens the questions. `coMaster` makes it a Co-Master game: the hours and the party replace the places and their size.
+    func begin(coMaster: CoMasterSettings? = nil) {
         guard phase == .idle else { return }
+        settings.coMaster = coMaster
         availableModels = steps.availableModels()
         folders = steps.folders()
         if !availableModels.contains(settings.model), let first = availableModels.first { settings.model = first }
