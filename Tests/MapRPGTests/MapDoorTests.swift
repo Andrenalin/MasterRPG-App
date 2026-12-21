@@ -29,6 +29,47 @@ struct MapDoorTests {
         #expect(shape.latch == CGPoint(x: 100, y: 5))
     }
 
+    /// A door 100 long from `x`, drawn from left to right or the other way round.
+    private static func door(at x: CGFloat, reversed: Bool = false, y: CGFloat = 0) -> MapEntryModel {
+        var corners = [CGPoint(x: x, y: y), CGPoint(x: x + 100, y: y), CGPoint(x: x + 100, y: y + 10), CGPoint(x: x, y: y + 10)]
+        if reversed { corners = [corners[1], corners[0], corners[3], corners[2]] }
+        return MapEntryModel(id: UUID(), name: "", content: "", coordinates: corners, roomType: .door, isShown: true)
+    }
+
+    @Test("The two halves of a double door turn on their outer ends and swing to the same side, whichever way each is drawn", arguments: [false, true])
+    func doubleDoor(secondReversed: Bool) throws {
+        let left = Self.door(at: 0)
+        let right = Self.door(at: 100, reversed: secondReversed)
+        let hinges = MapDoorShape.hinges(of: [left, right])
+        let leftHinge = try #require(hinges[left.id])
+        let rightHinge = try #require(hinges[right.id])
+        let first = try #require(MapDoorShape(coordinates: left.coordinates, hinge: leftHinge))
+        let second = try #require(MapDoorShape(coordinates: right.coordinates, hinge: rightHinge))
+        #expect(first.hinge == CGPoint(x: 0, y: 5), "the left leaf turns on the left end")
+        #expect(second.hinge == CGPoint(x: 200, y: 5), "the right leaf turns on the right end, not in the middle")
+        #expect(first.openTip.y == second.openTip.y, "both leaves swing to the same side")
+        #expect(first.openTip.y != 5)
+        // The open leaves stand at the ends of the opening, 100 apart from the outside edge.
+        let leaves = [left, right].map { MapDoorShape.outline(of: $0, hinge: hinges[$0.id] ?? .natural) }
+        #expect(leaves[0].map(\.x).max() ?? 0 < 20)
+        #expect(leaves[1].map(\.x).min() ?? 0 > 180)
+    }
+
+    @Test("A door on its own, or beside one that is not in line, keeps its hinge")
+    func singleDoors() {
+        let alone = Self.door(at: 0)
+        #expect(MapDoorShape.hinges(of: [alone]).isEmpty)
+        #expect(MapDoorShape.hinges(of: [alone, Self.door(at: 100, y: 60)]).isEmpty, "in another wall")
+        #expect(MapDoorShape.hinges(of: [alone, Self.door(at: 400)]).isEmpty, "far along the same wall")
+    }
+
+    @Test("Three doors in a row make one pair at most for each door")
+    func aDoorIsPairedOnce() {
+        let doors = [Self.door(at: 0), Self.door(at: 100), Self.door(at: 200)]
+        let hinges = MapDoorShape.hinges(of: doors)
+        #expect(hinges.count == 2)
+    }
+
     @Test("The shape of a door lying the other way is found as well")
     func turnedShape() throws {
         let turned = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 80), CGPoint(x: 0, y: 80)]

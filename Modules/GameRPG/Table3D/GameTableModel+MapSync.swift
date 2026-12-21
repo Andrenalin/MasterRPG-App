@@ -300,6 +300,8 @@ extension GameTableModel {
         // The cutaway lowers walls to see into a building; the walls of ground the players cannot see stay as high as they are.
         let hiddenGround = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
         let shownRooms = mapModel.entries.filter { $0.isRoom && $0.isShown }
+        // The two halves of a double door turn on their outer ends.
+        let doorHinges = MapDoorShape.hinges(of: mapModel.entries)
         let groundTolerance = MapStructureShape.defaultThickness(forCanvas: canvas) * 1.5
         return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
@@ -321,7 +323,7 @@ extension GameTableModel {
             // An open door is its leaf swung into the room; the wall above the opening stays (`closing`, below).
             let own = BoardStructure(
                 id: entry.id,
-                coordinates: MapDoorShape.outline(of: entry),
+                coordinates: MapDoorShape.outline(of: entry, hinge: doorHinges[entry.id] ?? .natural),
                 height: MapStructureShape.height(of: entry, forCanvas: canvas),
                 base: MapStructureShape.base(of: entry, forCanvas: canvas),
                 textureId: entry.textureId,

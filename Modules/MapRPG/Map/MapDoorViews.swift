@@ -16,13 +16,15 @@ struct MapDoorLayer: View {
 
     var body: some View {
         let doors = session.structures.filter { $0.roomType == .door }
+        // The two halves of a double door turn on their outer ends.
+        let hinges = MapDoorShape.hinges(of: doors)
         Canvas(opaque: false, colorMode: .nonLinear, rendersAsynchronously: false) { context, _ in
             guard !doors.isEmpty else { return }
             context.translateBy(x: transform.offset.x, y: transform.offset.y)
             context.scaleBy(x: transform.scale, y: transform.scale)
             let lineWidth = 1.5 / max(transform.scale, 0.0001)
             for door in doors {
-                guard let shape = MapDoorShape(coordinates: door.coordinates) else { continue }
+                guard let shape = MapDoorShape(coordinates: door.coordinates, hinge: hinges[door.id] ?? .natural) else { continue }
                 Self.draw(shape, isOpen: door.isOpenDoor, lineWidth: lineWidth, in: &context)
             }
         }
@@ -55,11 +57,12 @@ struct MapDoorLayer: View {
             let jamb = path(of: MapDoorShape.jamb(at: end, shape: shape, thickness: thickness))
             context.fill(jamb, with: .color(Self.frame))
         }
-        // The leaf turns a quarter around the hinge, from along the wall to across it: the same quarter turn as `across`.
+        // The leaf turns a quarter around the hinge, from along the wall to across it, whichever way `across` lies.
         var swing = Path()
         let first = atan2(shape.along.dy, shape.along.dx)
+        let turn: CGFloat = shape.along.dx * shape.across.dy - shape.along.dy * shape.across.dx >= 0 ? 1 : -1
         for step in 0...12 {
-            let angle = first + CGFloat(step) / 12 * .pi / 2
+            let angle = first + turn * CGFloat(step) / 12 * .pi / 2
             let point = CGPoint(x: shape.hinge.x + cos(angle) * shape.length, y: shape.hinge.y + sin(angle) * shape.length)
             if step == 0 { swing.move(to: point) } else { swing.addLine(to: point) }
         }
@@ -95,8 +98,10 @@ struct MapDoorHitLayer: View {
 
     var body: some View {
         if isEnabled {
-            ForEach(session.structures.filter { $0.roomType == .door }, id: \.id) { door in
-                if let shape = MapDoorShape(coordinates: door.coordinates) {
+            let doors = session.structures.filter { $0.roomType == .door }
+            let hinges = MapDoorShape.hinges(of: doors)
+            ForEach(doors, id: \.id) { door in
+                if let shape = MapDoorShape(coordinates: door.coordinates, hinge: hinges[door.id] ?? .natural) {
                     MapDoorHitTarget(door: door, shape: shape, session: session, interactionTransform: interactionTransform)
                 }
             }
