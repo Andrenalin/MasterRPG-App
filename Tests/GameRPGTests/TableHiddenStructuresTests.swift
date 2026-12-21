@@ -43,6 +43,16 @@ struct TableHiddenStructuresTests {
         #expect(!TableHiddenStructures.isInHiddenGround(wall(middleX: 100), hidden: [hidden], shown: [shown], tolerance: 10))
     }
 
+    @Test("A long wall that touches a shown room is shown, though its middle is far from the room")
+    func touchingAShownRoom() {
+        let hidden = MapEntryModel(id: UUID(), name: "", content: "", coordinates: square(0, 0, 300), isShown: false)
+        let shown = room(300, isShown: true)
+        // A wall whose middle is inside the hidden room, far from the shown one, but whose end reaches into the shown room.
+        let wall = [CGPoint(x: 100, y: 40), CGPoint(x: 310, y: 40), CGPoint(x: 310, y: 50), CGPoint(x: 100, y: 50)]
+        #expect(TableHiddenStructures.isInHiddenGround(wall, hidden: [hidden], shown: [], tolerance: 10))
+        #expect(!TableHiddenStructures.isInHiddenGround(wall, hidden: [hidden], shown: [shown], tolerance: 10))
+    }
+
     @Test("A wall in the middle of a shown room is not in hidden ground")
     func insideAShownRoom() {
         let hidden = room(0, isShown: false)
