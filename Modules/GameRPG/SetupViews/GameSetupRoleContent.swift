@@ -18,8 +18,12 @@ struct GameSetupRoleContent: View {
                 SelectedAdventureView(root: root)
                 MasterStartView(root: root)
             case .coMaster:
-                SelectedAdventureView(root: root)
-                CoMasterStartView(root: root)
+                // The Character comes first: the story and the start buttons appear once one is chosen.
+                SelectedPlayerView(root: root, isSolo: true)
+                if root.gameModel.selectedCharacter != nil {
+                    SelectedAdventureView(root: root)
+                    CoMasterStartView(root: root)
+                }
 #endif
             case .join:
                 SearchProxyView(root: root)

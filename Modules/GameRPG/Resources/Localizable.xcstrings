@@ -6165,6 +6165,16 @@
         }
       }
     },
+    "Selected Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewählter Charakter"
+          }
+        }
+      }
+    },
     "Selected Date" : {
       "localizations" : {
         "de" : {

@@ -9,6 +9,8 @@ struct SelectedPlayerView: View {
     // Scaled with Dynamic Type instead of fixed points. See CODE_AUDIT_29 §8.7.
     @ScaledMetric private var spacing12: CGFloat = 12
     let root: GameRoot
+    /// The card of the Solo Game: the Character is required (the story and the start buttons wait for it) and there are no join buttons.
+    var isSolo = false
 
     @AppStorage(GameStorageKeys.lastPlayerUUID, store: .standard)
     private var playerUUID: String = ""
@@ -36,7 +38,7 @@ struct SelectedPlayerView: View {
                     VStack(alignment: .leading, spacing: spacing12) {
                         SelectedPlayerViewCharacterSelectionView(root: root, selection: selection)
                         
-                        if root.gameModel.selectedCharacter != nil {
+                        if root.gameModel.selectedCharacter != nil, !isSolo {
                             SelectedPlayerViewSharePlayStartView(root: root, isCompactLayout: isCompactLayout)
                         }
                     }
@@ -47,7 +49,7 @@ struct SelectedPlayerView: View {
                         HStack(alignment: .top, spacing: spacing12) {
                             SelectedPlayerViewCharacterSelectionView(root: root, selection: selection)
                         }
-                        if root.gameModel.selectedCharacter != nil {
+                        if root.gameModel.selectedCharacter != nil, !isSolo {
                             SelectedPlayerViewSharePlayStartView(root: root, isCompactLayout: isCompactLayout)
                         }
                     }
@@ -57,8 +59,14 @@ struct SelectedPlayerView: View {
 #endif
         } label: {
             Label {
-                Text(root.gameModel.selectedCharacter != nil ? "Selected Player" : "Player missing", bundle: .module)
-                    .font(.headline)
+                Group {
+                    if isSolo {
+                        Text(root.gameModel.selectedCharacter != nil ? "Selected Character" : "Character missing", bundle: .module)
+                    } else {
+                        Text(root.gameModel.selectedCharacter != nil ? "Selected Player" : "Player missing", bundle: .module)
+                    }
+                }
+                .font(.headline)
             } icon: {
                 Image(systemName: "theatermasks.fill")
                     .imageScale(.large)
