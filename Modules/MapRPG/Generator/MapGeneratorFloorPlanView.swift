@@ -652,9 +652,9 @@ extension MapGeneratorFloorPlanView {
                 let rect = CGRect(x: -tread.width / 2, y: -tread.depth / 2, width: tread.width, height: tread.depth)
                 let turn = CGAffineTransform(translationX: tread.center.x, y: tread.center.y).rotated(by: tread.angle)
                 let outline = Path(rect).applying(turn)
-                if let stair {
-                    // Light for the high steps, dark for the low ones.
-                    let height = Double(stair.direction == .up ? tread.level : count - tread.level + 1) / Double(count)
+                if stair != nil {
+                    // Light for the high steps, dark for the low ones; the stairs look the same from above and from below.
+                    let height = Double(tread.level) / Double(count)
                     context.fill(outline, with: .color(Color.white.opacity(0.05 + height * 0.35)))
                 }
                 steps.addPath(outline)
@@ -709,16 +709,19 @@ extension MapGeneratorFloorPlanView {
         let color: Color = stair.direction == .up ? Color(red: 0.1, green: 0.45, blue: 0.2) : Color(red: 0.7, green: 0.2, blue: 0.1)
         context.stroke(arrow, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: cell * 0.1, lineCap: .round, lineJoin: .round))
         context.stroke(arrow, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.05, lineCap: .round, lineJoin: .round))
-        // The word at the entry end of the arrow.
+        // The word at the low end of the stairs: behind the start of the arrow going up, past the tip of the arrow going down (the
+        // arrow starts at the highest end, at the wall).
         let label = stair.direction == .up ? String(localized: "Up", bundle: .module) : String(localized: "Down", bundle: .module)
         let next = guide[1]
         let along = hypot(next.x - start.x, next.y - start.y)
         let back = along > 0 ? CGVector(dx: (next.x - start.x) / along, dy: (next.y - start.y) / along) : direction
-        let at = CGPoint(x: start.x - back.dx * cell * 0.08, y: start.y - back.dy * cell * 0.08)
+        let point = stair.direction == .up ? start : tip
+        let outward = stair.direction == .up ? CGVector(dx: -back.dx, dy: -back.dy) : direction
+        let at = CGPoint(x: point.x + outward.dx * cell * 0.08, y: point.y + outward.dy * cell * 0.08)
         var text = context.resolve(Text(label).font(.system(size: cell * 0.24, weight: .bold)).foregroundColor(color))
         text.shading = .color(color)
-        // The word lies behind the start of the arrow, whichever way the arrow points.
-        let anchor: UnitPoint = abs(back.dx) >= abs(back.dy) ? (back.dx > 0 ? .trailing : .leading) : (back.dy > 0 ? .bottom : .top)
+        // The word lies beyond the end of the arrow it is put at, whichever way the arrow points.
+        let anchor: UnitPoint = abs(outward.dx) >= abs(outward.dy) ? (outward.dx > 0 ? .leading : .trailing) : (outward.dy > 0 ? .top : .bottom)
         context.draw(text, at: at, anchor: anchor)
     }
 

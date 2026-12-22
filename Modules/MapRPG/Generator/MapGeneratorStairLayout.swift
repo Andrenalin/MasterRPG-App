@@ -41,13 +41,16 @@ struct MapGeneratorStairLadder: Equatable, Sendable {
 /// Where the parts of a staircase are, from above. The unit is the one of the box it was made for: meters for the 3D table, pixels
 /// for the picture of the map.
 struct MapGeneratorStairLayout: Equatable, Sendable {
+    /// The style that was built, which is not the style asked for when that did not fit.
+    var style: MapGeneratorStairStyle = .straight
     var treads: [MapGeneratorStairTread] = []
     var ladder: MapGeneratorStairLadder?
     /// The way one walks, from the entry to the top: the points of the arrow on the picture.
     var guide: [CGPoint] = []
     /// How many risers the climb has: the treads are one fewer, because the last riser leads onto the floor above.
     var riserCount = 1
-    /// The part of the area along the stairs that they take, measured from the entry end, in the unit of the box.
+    /// The part of the area along the stairs that they take, measured from the entry end, in the unit of the box. It always ends at
+    /// the far end of the area: the highest end of the stairs is at a wall.
     var span: ClosedRange<CGFloat> = 0...0
     /// Whether the stairs need both long walls of the area free of doors: wide, L-shaped and spiral stairs reach across the area.
     var usesBothWalls = false
@@ -98,8 +101,9 @@ extension MapGeneratedStair {
     private static let ladderDepth: CGFloat = 0.12
     private static let spiralDiameter: CGFloat = 2.2
 
-    /// The style that is built: an L needs room for two flights, so a smaller area gets a straight stair instead, and stairs that
-    /// do not fit the length of the area even squeezed wind up as a spiral.
+    /// The style that is built: an L needs room for two flights, so a smaller area gets a straight stair instead. Stairs that do not
+    /// fit the length of the area even squeezed and made steeper become a ladder, never a spiral: a spiral is never mixed with
+    /// another style in the stairs of a part (the planner decides that for the whole stack and checks it fits beforehand).
     func builtStyle(across: CGFloat, along: CGFloat, cell: CGFloat) -> MapGeneratorStairStyle {
         let meter = cell / CGFloat(MapGeneratorBuilder.cellMeters)
         var built = style
@@ -112,24 +116,29 @@ extension MapGeneratedStair {
         }
         if built == .straight || built == .wide,
            MapGeneratorStairRule.flight(rise: height, available: Double(along / meter), steep: false) == nil {
-            built = .spiral
+            built = .ladder
         }
         return built
     }
 
     /// The two flights of an L in an area of `across` by `along` meters: how many treads the first and the second flight have and
-    /// how deep a tread is. The landing in the corner is one square; `nil` when the flights do not fit.
-    func lShape(across: Double, along: Double) -> (first: Int, second: Int, tread: Double)? {
+    /// how deep a tread of each is. The landing in the corner at the far wall is one square; the second flight leaves it across the
+    /// area and ends at the far side wall, so the highest end is at a wall. `nil` when the flights do not fit.
+    func lShape(across: Double, along: Double) -> (first: Int, second: Int, tread: Double, secondTread: Double)? {
         let landing = Double(MapGeneratorBuilder.cellMeters)
         let treads = MapGeneratorStairRule.risers(rise: height, riser: MapGeneratorStairRule.riser) - 1
-        let room = Int(((across - landing) / MapGeneratorStairRule.tread).rounded(.down))
-        let second = min(room, max(1, (treads - 1) / 2))
+        let sideRun = across - landing
+        guard sideRun > 0.4 else { return nil }
+        let second = max(1, Int((sideRun / MapGeneratorStairRule.tread).rounded()))
         let first = treads - 1 - second
-        guard second >= 1, first >= 2 else { return nil }
+        guard first >= 2 else { return nil }
+        // The second flight fills the way to the wall; its treads may be a little deeper or shallower than the default.
+        let secondTread = sideRun / Double(second)
+        guard secondTread >= MapGeneratorStairRule.leastTread, secondTread <= 0.4 else { return nil }
         // The first flight and the landing lie along the area; squeeze the treads when they do not fit.
         let tread = min(MapGeneratorStairRule.tread, (along - landing) / Double(first))
         guard tread >= MapGeneratorStairRule.leastTread else { return nil }
-        return (first, second, tread)
+        return (first, second, tread, secondTread)
     }
 
     /// The parts of the stairs inside `box`, the box around the stair area, with `cell` the length of a square in the box's unit.
@@ -162,6 +171,7 @@ extension MapGeneratedStair {
         let lane = across(start: 0, size: wholeAcross, cell: cell)
         let style = builtStyle(across: wholeAcross, along: length, cell: cell)
         var result = MapGeneratorStairLayout()
+        result.style = style
 
         switch style {
         case .straight, .narrow, .wide:
@@ -179,47 +189,57 @@ extension MapGeneratedStair {
             let depth = CGFloat(flight.tread) * meter
             let count = flight.risers - 1
             result.riserCount = flight.risers
-            result.treads = (0..<count).map { index in
-                tread(CGFloat(index) * depth, CGFloat(index + 1) * depth, t0, t0 + width, level: index + 1)
-            }
+            // The highest end is at the far wall; what is left of a long area is floor in front of the lowest step.
             let run = depth * CGFloat(count)
-            result.span = 0...run
+            let start = length - run
+            result.treads = (0..<count).map { index in
+                tread(start + CGFloat(index) * depth, start + CGFloat(index + 1) * depth, t0, t0 + width, level: index + 1)
+            }
+            result.span = start...length
             result.usesBothWalls = style == .wide
-            result.guide = [world(run * 0.2, t0 + width / 2), world(run * 0.9, t0 + width / 2)]
+            result.guide = [world(start + run * 0.1, t0 + width / 2), world(start + run * 0.85, t0 + width / 2)]
 
         case .lShaped:
-            // The first flight runs along the lane from the entry, the landing is the square where it ends, and the second
-            // flight leaves it across the area, away from the lane. The area behind the landing is floor.
+            // The landing is the square in the corner at the far wall; the first flight runs along the lane from the entry to it,
+            // and the second flight leaves it across the area, away from the lane, and ends at the side wall. What lies before the
+            // first flight is floor.
             let laneStart = lane.start
             let isTowardsHigh = laneStart < wholeAcross / 2
             guard let shape = lShape(across: Double(wholeAcross / meter), along: Double(length / meter)) else { break }
             let depth = CGFloat(shape.tread) * meter
-            let flight = depth * CGFloat(shape.first)
+            let secondDepth = CGFloat(shape.secondTread) * meter
+            let landingStart = length - cell
+            let flightStart = landingStart - depth * CGFloat(shape.first)
             for index in 0..<shape.first {
-                result.treads.append(tread(CGFloat(index) * depth, CGFloat(index + 1) * depth, laneStart, laneStart + cell, level: index + 1))
+                result.treads.append(tread(
+                    flightStart + CGFloat(index) * depth, flightStart + CGFloat(index + 1) * depth, laneStart, laneStart + cell, level: index + 1
+                ))
             }
-            result.treads.append(tread(flight, flight + cell, laneStart, laneStart + cell, level: shape.first + 1))
+            result.treads.append(tread(landingStart, length, laneStart, laneStart + cell, level: shape.first + 1))
             for index in 0..<shape.second {
-                let near = isTowardsHigh ? laneStart + cell + CGFloat(index) * depth : laneStart - CGFloat(index + 1) * depth
-                result.treads.append(tread(flight, flight + cell, near, near + depth, level: shape.first + 2 + index))
+                let near = isTowardsHigh ? laneStart + cell + CGFloat(index) * secondDepth : laneStart - CGFloat(index + 1) * secondDepth
+                result.treads.append(tread(landingStart, length, near, near + secondDepth, level: shape.first + 2 + index))
             }
             result.riserCount = result.treads.count + 1
-            result.span = 0...(flight + cell)
+            result.span = flightStart...length
             result.usesBothWalls = true
             let landing = laneStart + cell / 2
-            let end = isTowardsHigh ? laneStart + cell + depth * CGFloat(shape.second) * 0.9 : laneStart - depth * CGFloat(shape.second) * 0.9
-            result.guide = [world(flight * 0.25, landing), world(flight + cell / 2, landing), world(flight + cell / 2, end)]
+            let reach = secondDepth * CGFloat(shape.second) * 0.85
+            let end = isTowardsHigh ? laneStart + cell + reach : laneStart - reach
+            result.guide = [
+                world(flightStart + depth * CGFloat(shape.first) * 0.15, landing), world(landingStart + cell / 2, landing), world(landingStart + cell / 2, end)
+            ]
 
         case .spiral:
-            // Wedges around a post at the entry end, the first one pointing back at the entry, turning on from there.
+            // Wedges around a post in the corner at the far wall, the first one pointing back at the entry, turning on from there.
             let diameter = min(wholeAcross - cell * 0.07, length - cell * 0.07, Self.spiralDiameter * meter)
             let radius = diameter / 2
-            let middleS = radius + cell * 0.03
+            let middleS = length - radius - cell * 0.035
             let middleT = wholeAcross / 2
             let risers = MapGeneratorStairRule.risers(rise: height, riser: MapGeneratorStairRule.riser)
             let count = risers - 1
             result.riserCount = risers
-            result.span = 0...(middleS + radius)
+            result.span = (middleS - radius)...length
             result.usesBothWalls = true
             let treadDepth = 2 * .pi * radius * 0.7 / CGFloat(count) * 1.1
             for index in 0..<count {
@@ -231,7 +251,7 @@ extension MapGeneratedStair {
                     center: center, width: radius, depth: treadDepth, angle: atan2(toWorld.y, toWorld.x), level: index + 1
                 ))
             }
-            var guide = [world(cell * 0.08, middleT)]
+            var guide = [world(max(cell * 0.05, middleS - radius - cell * 0.02), middleT)]
             for step in 0...6 {
                 let turn = CGFloat.pi + CGFloat(step) * 2 * .pi * 0.85 / 6
                 guide.append(world(middleS + cos(turn) * radius * 0.62, middleT + sin(turn) * radius * 0.62))
@@ -250,6 +270,8 @@ extension MapGeneratedStair {
             result.guide = [world(length * 0.3, middleT), world(length - cell * 0.45, middleT)]
             result.span = max(0, length - cell)...length
         }
+        // The stairs are the same seen from above or below; one who goes down starts at the highest end, at the far wall.
+        if direction == .down { result.guide.reverse() }
         return result
     }
 }

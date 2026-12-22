@@ -408,8 +408,10 @@ struct MapGeneratorFeaturesTests {
         // The first one points back at the entry (west), the next ones turn on.
         #expect(abs(abs(layout.treads[0].angle) - .pi) < 0.001)
         #expect(Set(layout.treads.map { ($0.angle * 100).rounded() }).count == 13)
-        // The spiral stands at the entry end; the rest of a long area is floor.
-        #expect(layout.span.upperBound < 3 * CGFloat(MapGeneratorBuilder.cellMeters) * 0.8)
+        // The spiral stands in the corner at the far wall; the rest of a long area is floor in front of it.
+        let cell = CGFloat(MapGeneratorBuilder.cellMeters)
+        #expect(abs(layout.span.upperBound - 3 * cell) < 0.001)
+        #expect(layout.span.lowerBound > 0)
     }
 
     @Test("The steps follow the height: a higher wall gets more steps of the same size, never a stretched stair")
@@ -425,12 +427,14 @@ struct MapGeneratorFeaturesTests {
         #expect(high.riserCount == 17)
         #expect(low.treads.allSatisfy { abs($0.width - 0.27) < 0.001 })
         #expect(high.treads.allSatisfy { abs($0.width - 0.27) < 0.001 })
-        #expect(abs(low.span.upperBound - 11 * 0.27) < 0.001)
-        #expect(high.span.upperBound > low.span.upperBound)
-        #expect(high.span.upperBound < box.width, "the stairs of a long room stop short of its end")
+        // The highest end is at the far wall; the stairs of a long room stop short of its entry end, where the floor is.
+        #expect(abs(low.span.upperBound - box.width) < 0.001)
+        #expect(abs((low.span.upperBound - low.span.lowerBound) - 11 * 0.27) < 0.001)
+        #expect(high.span.lowerBound < low.span.lowerBound)
+        #expect(high.span.lowerBound > 0, "the stairs of a long room stop short of its entry end")
     }
 
-    @Test("Stairs that do not fit the length of the area are squeezed, steeper, and in the end wound up")
+    @Test("Stairs that do not fit the length of the area are squeezed, steeper, and in the end a ladder, never a spiral")
     func stairsThatDoNotFit() {
         let cell = CGFloat(MapGeneratorBuilder.cellMeters)
         func built(height: Double, along: CGFloat) -> MapGeneratorStairStyle {
@@ -438,7 +442,7 @@ struct MapGeneratorFeaturesTests {
         }
         #expect(built(height: 2.6, along: 3 * cell) == .straight, "squeezed, not stretched")
         #expect(built(height: 2.6, along: 2 * cell) == .straight)
-        #expect(built(height: 4.5, along: 2 * cell) == .spiral)
+        #expect(built(height: 4.5, along: 2 * cell) == .ladder, "a spiral is only built where the planner chose one for the whole stack")
         let squeezed = MapGeneratedStair(direction: .up, entry: .west, height: 2.6).layout(in: CGRect(x: 0, y: 0, width: 2 * cell, height: cell), cell: cell)
         #expect(squeezed.span.upperBound <= 2 * cell + 0.001)
         #expect(squeezed.treads.allSatisfy { $0.width >= 0.22 })
@@ -463,9 +467,10 @@ struct MapGeneratorFeaturesTests {
         }
     }
 
-    @Test("A door in the long wall beyond the end of the stairs does not matter")
+    @Test("A door in the long wall in front of the stairs, where the floor is, does not matter")
     func doorBeyondTheStairsIsFine() throws {
-        // Six squares long: the stairs (about 3.5 m) end before the last squares, where the door is.
+        // Six squares long: the stairs (about 3.5 m) end at a wall and leave the squares in front of them as floor. The door in the
+        // long wall is in the last square, so the stairs run to the west wall, which has a door of its own.
         var floor = MapGeneratorFloor()
         floor.addArea(id: UUID(), kind: .staircase, cells: (0..<6).map { MapGeneratorCell(x: $0, y: 0) })
         floor.addArea(id: UUID(), kind: .hall, cells: [MapGeneratorCell(x: -1, y: 0)])
@@ -473,7 +478,7 @@ struct MapGeneratorFeaturesTests {
         floor.addDoor(from: MapGeneratorCell(x: 0, y: 0), side: .west, style: .door)
         floor.addDoor(from: MapGeneratorCell(x: 5, y: 0), side: .north, style: .door)
         let stair = try #require(MapGeneratorStairs.stair(of: floor.areas[0], in: floor, exitStyle: nil))
-        #expect(stair.entry == .west)
+        #expect(stair.entry == .east, "one steps onto the stairs from the east, and the highest end is at the west wall")
         #expect(MapGeneratorStairs.doorsInTheWay(of: stair, in: floor.areas[0], floor: floor) == 0)
     }
 

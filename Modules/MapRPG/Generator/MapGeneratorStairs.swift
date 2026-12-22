@@ -71,6 +71,8 @@ enum MapGeneratorStairs {
         var longWalls: [(isHigh: Bool, along: Int)] = []
         /// Doors in the short walls at the ends: which end (the high one is east or south) and the square across.
         var ends: [(isHigh: Bool, across: Int)] = []
+        /// The ends (the high one is east or south) where the way in from outside leads in.
+        var outsideEnds: Set<Bool> = []
 
         init?(area: MapGeneratorArea, floor: MapGeneratorFloor) {
             guard let minX = area.cells.map(\.x).min(), let maxX = area.cells.map(\.x).max(),
@@ -89,6 +91,13 @@ enum MapGeneratorStairs {
                     case (true, .south), (false, .east): longWalls.append((true, along))
                     case (true, .west), (false, .north): ends.append((false, across))
                     case (true, .east), (false, .south): ends.append((true, across))
+                    }
+                    if floor.entranceEdge == edge {
+                        switch (isAlongX, side) {
+                        case (true, .west), (false, .north): outsideEnds.insert(false)
+                        case (true, .east), (false, .south): outsideEnds.insert(true)
+                        default: break
+                        }
                     }
                 }
             }
@@ -114,25 +123,67 @@ enum MapGeneratorStairs {
     static func placed(
         _ base: MapGeneratedStair, style: MapGeneratorStairStyle, area: MapGeneratorArea, floor: MapGeneratorFloor
     ) -> MapGeneratedStair {
-        guard let sites = DoorSites(area: area, floor: floor) else { return base }
-        var best: (score: [Double], stair: MapGeneratedStair)?
-        let lanes: [MapGeneratorStairLane] = sites.acrossCount <= 1 || style == .wide ? [.whole] : [.near, .far]
+        var styled = base
+        styled.style = style
+        return placedTogether([(styled, area, floor)])[0]
+    }
+
+    /// Where the stairs go on every floor of a stack, with the style each of them already has: all in the same place, so that the
+    /// stairs of two floors match. The place is the one with the fewest doors in the way, counted over all the floors; areas that are
+    /// not of the same shape (the two ends of the stairs of a dungeon) are placed one by one.
+    static func placedTogether(_ items: [(stair: MapGeneratedStair, area: MapGeneratorArea, floor: MapGeneratorFloor)]) -> [MapGeneratedStair] {
+        let sites = items.map { DoorSites(area: $0.area, floor: $0.floor) }
+        guard let firstSites = sites.first ?? nil, !sites.contains(where: { $0 == nil }) else { return items.map(\.stair) }
+        let all = sites.compactMap { $0 }
+        let isSameShape = all.allSatisfy {
+            $0.isAlongX == firstSites.isAlongX && $0.alongCount == firstSites.alongCount && $0.acrossCount == firstSites.acrossCount
+        }
+        guard isSameShape || items.count == 1 else { return items.map { placedTogether([$0])[0] } }
+
+        var best: (score: [Double], stairs: [MapGeneratedStair])?
+        let lanes: [MapGeneratorStairLane] = firstSites.acrossCount <= 1 ? [.whole] : [.near, .far]
         for isHigh in [false, true] {
             for lane in lanes {
-                var candidate = base
-                candidate.style = style
-                candidate.entry = sites.entry(isHigh: isHigh)
-                candidate.lane = lane
-                let blocked = doorsInTheWay(of: candidate, sites: sites, isHigh: isHigh)
-                let endDoors = sites.ends.filter { $0.isHigh == isHigh }
-                let isAligned = endDoors.contains { ($0.across * 2 < sites.acrossCount) == (lane == .near) }
-                let nearest = sites.longWalls.map { Double(isHigh ? sites.alongCount - 1 - $0.along : $0.along) }.min() ?? 0
-                let score = [Double(blocked), endDoors.isEmpty ? 1 : 0, isAligned || lane == .whole ? 0 : 1, nearest, isHigh ? 1 : 0]
-                if let current = best, !score.lexicographicallyPrecedes(current.score) { continue }
-                best = (score, candidate)
+                // outside, blocked, no door at the entry end, door and lane on different sides, distance to the nearest door, end
+                var total = [Double](repeating: 0, count: 6)
+                var stairs: [MapGeneratedStair] = []
+                for (item, site) in zip(items, all) {
+                    var candidate = item.stair
+                    candidate.entry = site.entry(isHigh: isHigh)
+                    candidate.lane = candidate.style == .wide || site.acrossCount <= 1 ? .whole : lane
+                    let blocked = doorsInTheWay(of: candidate, sites: site, isHigh: isHigh)
+                    let endDoors = site.ends.filter { $0.isHigh == isHigh }
+                    let isAligned = endDoors.contains { ($0.across * 2 < site.acrossCount) == (candidate.lane == .near) }
+                    let nearest = site.longWalls.map { Double(isHigh ? site.alongCount - 1 - $0.along : $0.along) }.min() ?? 0
+                    // The way in from outside leads onto the stairs at the end where it is.
+                    let isOutside = site.outsideEnds.isEmpty || site.outsideEnds.contains(isHigh)
+                    let terms = [isOutside ? 0 : 1, Double(blocked), endDoors.isEmpty ? 1 : 0, isAligned || candidate.lane == .whole ? 0 : 1, nearest]
+                    for (index, term) in terms.enumerated() { total[index] += term }
+                    stairs.append(candidate)
+                }
+                total[5] = isHigh ? 1 : 0
+                if let current = best, !total.lexicographicallyPrecedes(current.score) { continue }
+                best = (total, stairs)
             }
         }
-        return best?.stair ?? base
+        return best?.stairs ?? items.map(\.stair)
+    }
+
+    /// The area as a box in meters from the origin, longer side along x when the stairs are entered from west or east.
+    static func box(of area: MapGeneratorArea, floor: MapGeneratorFloor) -> CGRect {
+        DoorSites(area: area, floor: floor)?.box ?? .zero
+    }
+
+    /// Whether a staircase of `style` that climbs `height` meters is built as it is in the area (it is not when it does not fit, then
+    /// it is another one).
+    static func builds(_ style: MapGeneratorStairStyle, height: Double, in area: MapGeneratorArea, floor: MapGeneratorFloor) -> Bool {
+        guard let sites = DoorSites(area: area, floor: floor) else { return false }
+        // Wound stairs need room to turn: a square alone is too small.
+        if style == .spiral, sites.acrossCount < 2 || sites.alongCount < 2 { return false }
+        let stair = MapGeneratedStair(
+            direction: .up, entry: sites.entry(isHigh: false), lane: sites.acrossCount > 1 ? .near : .whole, style: style, height: height
+        )
+        return stair.layout(in: sites.box, cell: CGFloat(MapGeneratorBuilder.cellMeters)).style == style
     }
 
     /// How many doors open onto the stairs from the side: those in the long wall the stairs run along (or both walls for stairs that
@@ -146,6 +197,8 @@ enum MapGeneratorStairs {
         let layout = stair.layout(in: sites.box, cell: CGFloat(MapGeneratorBuilder.cellMeters))
         let cell = Double(MapGeneratorBuilder.cellMeters)
         let span = Double(layout.span.lowerBound)...Double(layout.span.upperBound)
+        // A spiral that fills its area (a tower) is entered from wherever the doors are: they can't be in its way.
+        if layout.style == .spiral, span.lowerBound < cell * 0.75 { return 0 }
         let isWholeWidth = stair.lane == .whole || layout.usesBothWalls
         var count = 0
         for door in sites.longWalls {
@@ -153,7 +206,10 @@ enum MapGeneratorStairs {
             guard wallIsInTheWay else { continue }
             // The square the door is in, from the entry end.
             let start = Double(isHigh ? sites.alongCount - 1 - door.along : door.along) * cell
-            if start < span.upperBound - 0.01, start + cell > span.lowerBound + 0.01 { count += 1 }
+            guard start < span.upperBound - 0.01, start + cell > span.lowerBound + 0.01 else { continue }
+            // A door that only reaches the lowest steps is at the start of the stairs, which is fine.
+            if min(start + cell, span.upperBound) <= span.lowerBound + cell * 0.6 { continue }
+            count += 1
         }
         if layout.ladder != nil {
             // The ladder stands against the short wall at the far end.
@@ -213,9 +269,10 @@ enum MapGeneratorStairs {
     /// How the stairs of an area are built: chosen from what the place is, with the area's size deciding what fits. Wide and L-shaped
     /// stairs need an area wider than a square, an L also a long one. A ladder is for places that are rough, never for a manor.
     /// A style whose stairs would have a door beside them wherever they are put is left out; a straight stair is always possible.
+    /// `allowsSpiral` is false for a flight that follows a flight that is not a spiral: a spiral is never mixed with other styles.
     static func style(
         of area: MapGeneratorArea, stair: MapGeneratedStair, in floor: MapGeneratorFloor,
-        settings: MapGeneratorSettings, random: inout MapGeneratorRandom
+        settings: MapGeneratorSettings, random: inout MapGeneratorRandom, allowsSpiral: Bool = true
     ) -> MapGeneratorStairStyle {
         guard let minX = area.cells.map(\.x).min(), let maxX = area.cells.map(\.x).max(),
               let minY = area.cells.map(\.y).min(), let maxY = area.cells.map(\.y).max() else { return .straight }
@@ -237,7 +294,9 @@ enum MapGeneratorStairs {
             }
         }
         if !isEntry {
-            options.append((.spiral, weight([.fortress, .library, .temple, .crypt, .shrine, .manor], 0, favoured: 1.5)))
+            // Wound stairs need room to turn: not in an area one square wide.
+            let spiral = allowsSpiral && across >= 2 && along >= 2
+            options.append((.spiral, spiral ? weight([.fortress, .library, .temple, .crypt, .shrine, .manor], 0, favoured: 1.5) : 0))
             options.append((.ladder, weight([.hideout, .mine, .sewer, .lair, .shop, .house, .tavern], 0, favoured: 2)))
         }
         // The draw is made over all options, so a door somewhere does not change what the random numbers decide elsewhere.

@@ -263,24 +263,28 @@ enum MapGeneratorBuilder {
         // The stairs between floors.
         linkStairs(rooms: &rooms, program: program, floors: floors)
 
-        // Which way each staircase leads, and its treads, every one at its own height.
+        // Which way each staircase leads, and its treads, every one at its own height. The stairs of a stack (one part of a building
+        // on all its floors, the two ends of the stairs between two levels) are made together, so that they match.
         var stairs: [UUID: MapGeneratedStair] = [:]
-        for (index, floor) in floors.enumerated() {
-            for (areaIndex, area) in floor.areas.enumerated() {
-                let stairExits = rooms.first { $0.id == area.id }?.exits.filter { $0.style == .stairsUp || $0.style == .stairsDown } ?? []
-                let exitStyle = (stairExits.first { $0.style == .stairsUp } ?? stairExits.first)?.style
-                // The stairs climb as high as the walls around them are; the style decides how long they are, and where in the
-                // area they go: at the end of a door, along a wall with no door.
-                let ceiling = ceilingsOfFloors[index][areaIndex]
-                guard let first = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle, ceiling: ceiling) else { continue }
-                let style = MapGeneratorStairs.style(of: area, stair: first, in: floor, settings: settings, random: &stairRandom)
-                guard let stair = MapGeneratorStairs.stair(of: area, in: floor, exitStyle: exitStyle, ceiling: ceiling, style: style) else { continue }
-                stairs[area.id] = stair
-                furniture += MapGeneratorStairs.steps(
-                    of: area, stair: stair, story: program.stories[index].story, offset: offsets[index],
-                    texture: settings.structure == .building ? .planks : .flagstones
+        var treads: [(floorIndex: Int, areaIndex: Int, stair: MapGeneratedStair)] = []
+        for group in stairStacks(program: program, floors: floors) {
+            let views = group.members.map { member in
+                MapGeneratorStairView(
+                    floorIndex: member.floorIndex, areaIndex: member.areaIndex, area: floors[member.floorIndex].areas[member.areaIndex],
+                    floor: floors[member.floorIndex], ceiling: ceilingsOfFloors[member.floorIndex][member.areaIndex]
                 )
             }
+            let planned = MapGeneratorStairPlanner.plan(views: views, isTower: group.isTower, settings: settings, random: &stairRandom)
+            for (view, stair) in zip(views, planned) {
+                stairs[view.area.id] = stair
+                treads.append((view.floorIndex, view.areaIndex, stair))
+            }
+        }
+        for item in treads.sorted(by: { ($0.floorIndex, $0.areaIndex) < ($1.floorIndex, $1.areaIndex) }) {
+            furniture += MapGeneratorStairs.steps(
+                of: floors[item.floorIndex].areas[item.areaIndex], stair: item.stair, story: program.stories[item.floorIndex].story,
+                offset: offsets[item.floorIndex], texture: settings.structure == .building ? .planks : .flagstones
+            )
         }
 
         // The rooms the game master walks through first: numbered rooms in order, then corridors.
@@ -355,6 +359,45 @@ enum MapGeneratorBuilder {
             }
         }
         return result
+    }
+
+    /// The staircases of the place in stacks, each from the lowest floor to the highest: the stairs of one part of a building on all
+    /// its floors, the two ends of the stairs between two levels of a dungeon, or a flight of steps on its own.
+    private static func stairStacks(
+        program: MapGeneratorProgram, floors: [MapGeneratorFloor]
+    ) -> [(members: [(floorIndex: Int, areaIndex: Int)], isTower: Bool)] {
+        let order = program.stories.indices.sorted { program.stories[$0].story < program.stories[$1].story }
+        var claimed = Set<UUID>()
+        var groups: [(members: [(floorIndex: Int, areaIndex: Int)], isTower: Bool)] = []
+        if !program.stairStacks.isEmpty {
+            var members: [Int: [(floorIndex: Int, areaIndex: Int)]] = [:]
+            for index in order {
+                for (areaIndex, area) in floors[index].areas.enumerated() {
+                    guard let stack = program.stairStacks[area.id] else { continue }
+                    members[stack, default: []].append((index, areaIndex))
+                    claimed.insert(area.id)
+                }
+            }
+            for stack in members.keys.sorted() {
+                groups.append((members[stack] ?? [], program.wings.first { $0.id == stack }?.isTower ?? false))
+            }
+        } else {
+            // The stairs up of the deeper level are the bottom, the stairs down of the level above it the top.
+            for pair in zip(order, order.dropFirst()) {
+                guard let down = floors[pair.0].areas.firstIndex(where: { $0.kind == .stairsDown }),
+                      let up = floors[pair.1].areas.firstIndex(where: { $0.kind == .stairsUp }) else { continue }
+                claimed.insert(floors[pair.0].areas[down].id)
+                claimed.insert(floors[pair.1].areas[up].id)
+                groups.append(([(pair.1, up), (pair.0, down)], false))
+            }
+        }
+        for index in order {
+            for (areaIndex, area) in floors[index].areas.enumerated()
+            where area.kind?.profile.traits.contains(.stairs) == true && !claimed.contains(area.id) {
+                groups.append(([(index, areaIndex)], false))
+            }
+        }
+        return groups
     }
 
     /// Joins the stairs of neighbouring floors, in both directions.
