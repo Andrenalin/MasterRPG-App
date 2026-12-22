@@ -212,15 +212,15 @@ enum MapGeneratorBuilder {
                 let title: String
                 let text: String
                 if let kind = area.kind {
-                    title = String(localized: kind.profile.name)
+                    title = MapGeneratorLanguage.string(kind.profile.name)
                     text = MapGeneratorTexts.description(of: kind, settings: settings, random: &textRandom)
                     if kind.profile.traits.contains(.stairs) { stairIds.insert(area.id) }
                     if kind.profile.traits.contains(.wet) { waterIds.insert(area.id) }
                     if kind == .hall || kind.profile.traits.contains(.open) { passageIds.insert(area.id) }
                 } else {
                     title = isTunnel
-                        ? String(localized: "Tunnel", bundle: .module)
-                        : String(localized: "Corridor", bundle: .module)
+                        ? MapGeneratorLanguage.text("Tunnel")
+                        : MapGeneratorLanguage.text("Corridor")
                     text = ""
                     passageIds.insert(area.id)
                 }

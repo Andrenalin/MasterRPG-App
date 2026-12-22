@@ -101,23 +101,23 @@ struct MapGeneratorResult: Equatable, Sendable {
     func entryContent(of room: MapGeneratedRoom, links: [UUID: String] = [:]) -> String {
         var parts: [String] = []
         if !room.text.isEmpty { parts.append(room.text) }
-        if !room.inventory.isEmpty { parts.append(String(localized: "Inventory", bundle: .module) + ": " + room.inventory) }
+        if !room.inventory.isEmpty { parts.append(MapGeneratorLanguage.text("Inventory") + ": " + room.inventory) }
         if let entrance = room.entrance { parts.append(entranceLine(of: entrance)) }
         if let ceiling = room.ceiling { parts.append(ceilingLine(of: ceiling)) }
         if room.isPassage {
             let names = room.exits.compactMap { self.room($0.roomId) }.map { displayName(of: $0) }
             if names.count >= 2 {
-                parts.append(String(localized: "Joins \(names[0]) and \(names[1]).", bundle: .module))
+                parts.append(MapGeneratorLanguage.text("Joins \(names[0]) and \(names[1])."))
             }
         } else if room.kind == .sealedChamber {
-            parts.append(String(localized: "No door leads here: only a broken wall, a tunnel or magic gets one in.", bundle: .module))
+            parts.append(MapGeneratorLanguage.text("No door leads here: only a broken wall, a tunnel or magic gets one in."))
         } else if !room.exits.isEmpty {
             let lines = room.exits.compactMap { exit -> String? in
                 guard let target = self.room(exit.roomId) else { return nil }
                 return exitLine(exit, to: links[exit.roomId] ?? displayName(of: target))
             }
             if !lines.isEmpty {
-                parts.append(String(localized: "Exits", bundle: .module) + "\n" + lines.joined(separator: "\n"))
+                parts.append(MapGeneratorLanguage.text("Exits") + "\n" + lines.joined(separator: "\n"))
             }
         }
         return parts.joined(separator: "\n\n")
@@ -128,42 +128,42 @@ struct MapGeneratorResult: Equatable, Sendable {
         let height = Measurement(value: ceiling, unit: UnitLength.meters).formatted(
             .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1)))
         )
-        return String(localized: "Ceiling height: \(height).", bundle: .module)
+        return MapGeneratorLanguage.text("Ceiling height: \(height).")
     }
 
     /// "Way in from outside: a door (West)."
     private func entranceLine(of entrance: MapGeneratedEntrance) -> String {
         let side = Self.title(of: entrance.side)
         switch entrance.style {
-        case .door: return String(localized: "Way in from outside: a door (\(side)).", bundle: .module)
-        case .gate: return String(localized: "Way in from outside: a gate (\(side)).", bundle: .module)
-        case .terrace: return String(localized: "Way in from outside: the open terrace (\(side)).", bundle: .module)
-        case .stairs: return String(localized: "Way in from outside: steps up to the surface (\(side)).", bundle: .module)
-        case .tunnel: return String(localized: "Way in from outside: a tunnel through the rock (\(side)).", bundle: .module)
-        case .opening: return String(localized: "Way in from outside: an opening in the rock (\(side)).", bundle: .module)
+        case .door: return MapGeneratorLanguage.text("Way in from outside: a door (\(side)).")
+        case .gate: return MapGeneratorLanguage.text("Way in from outside: a gate (\(side)).")
+        case .terrace: return MapGeneratorLanguage.text("Way in from outside: the open terrace (\(side)).")
+        case .stairs: return MapGeneratorLanguage.text("Way in from outside: steps up to the surface (\(side)).")
+        case .tunnel: return MapGeneratorLanguage.text("Way in from outside: a tunnel through the rock (\(side)).")
+        case .opening: return MapGeneratorLanguage.text("Way in from outside: an opening in the rock (\(side)).")
         }
     }
 
     private func exitLine(_ exit: MapGeneratedExit, to name: String) -> String {
         let way: String = switch exit.style {
-        case .stairsUp: String(localized: "Stairs up", bundle: .module)
-        case .stairsDown: String(localized: "Stairs down", bundle: .module)
+        case .stairsUp: MapGeneratorLanguage.text("Stairs up")
+        case .stairsDown: MapGeneratorLanguage.text("Stairs down")
         default: exit.side.map(Self.title(of:)) ?? ""
         }
         let line = way.isEmpty ? name : "\(way): \(name)"
         switch exit.style {
-        case .secret: return String(localized: "\(line) (secret door)", bundle: .module)
-        case .opening: return String(localized: "\(line) (archway)", bundle: .module)
+        case .secret: return MapGeneratorLanguage.text("\(line) (secret door)")
+        case .opening: return MapGeneratorLanguage.text("\(line) (archway)")
         default: return line
         }
     }
 
     private static func title(of side: MapGeneratorSide) -> String {
         switch side {
-        case .north: String(localized: "North", bundle: .module)
-        case .east: String(localized: "East", bundle: .module)
-        case .south: String(localized: "South", bundle: .module)
-        case .west: String(localized: "West", bundle: .module)
+        case .north: MapGeneratorLanguage.text("North")
+        case .east: MapGeneratorLanguage.text("East")
+        case .south: MapGeneratorLanguage.text("South")
+        case .west: MapGeneratorLanguage.text("West")
         }
     }
 }

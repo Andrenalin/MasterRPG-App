@@ -95,6 +95,9 @@ public struct MapPlaceDraft: Sendable {
     public var title: String { result.title }
     public var summary: String { result.summary }
     public let rooms: [MapPlaceRoom]
+    /// The language the place is written in ("de"); the generator's own words, where no model wrote them, are in it too. `nil`
+    /// is the app's language.
+    let languageCode: String?
     /// The kind of place, in English.
     public var placeName: String { result.settings.purpose.englishName }
 }
@@ -115,7 +118,9 @@ extension MapRootModel {
         settings.hasCellar = MapPlaces.hasCellar(purpose)
         settings.floors = max(1, request.roomCount / 6)
         settings = settings.normalized()
-        var result = MapGeneratorBuilder.generate(settings)
+        // The generator's own words (the rooms no model wrote, the labels in an entry) follow the story's language, not the app's.
+        let languageCode = OutputLanguage.supported.first { $0.englishName == request.language }?.id
+        var result = MapGeneratorLanguage.with(code: languageCode) { MapGeneratorBuilder.generate(settings) }
         let written = try await MapRoomWriter(only: request.model).write(result.writerRequest(language: request.language))
         result = result.applying(written)
         let rooms = result.rooms.compactMap { room -> MapPlaceRoom? in
@@ -125,13 +130,15 @@ extension MapRootModel {
                 isPassage: kind.profile.isCirculation, story: room.story
             )
         }
-        return MapPlaceDraft(result: result, rooms: rooms)
+        return MapPlaceDraft(result: result, rooms: rooms, languageCode: languageCode)
     }
 
     /// Saves a drafted place as Maps, one per floor, with what `fill` puts into the rooms.
     @MainActor
     public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill) async -> MapPlaceSaved? {
-        await saveGeneratedPlace(draft.result, fill: fill)
+        await MapGeneratorLanguage.withAsync(code: draft.languageCode) {
+            await saveGeneratedPlace(draft.result, fill: fill)
+        }
     }
 }
 

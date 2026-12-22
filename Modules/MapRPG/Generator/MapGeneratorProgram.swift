@@ -52,11 +52,11 @@ enum MapGeneratorStoryLabel: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .cellar: String(localized: "Cellar", bundle: .module)
-        case .ground: String(localized: "Ground Floor", bundle: .module)
-        case .upper: String(localized: "Upper Floor", bundle: .module)
-        case let .level(number): String(localized: "Level \(number)", bundle: .module)
-        case let .upperFloor(number): String(localized: "Upper Floor \(number)", bundle: .module)
+        case .cellar: MapGeneratorLanguage.text("Cellar")
+        case .ground: MapGeneratorLanguage.text("Ground Floor")
+        case .upper: MapGeneratorLanguage.text("Upper Floor")
+        case let .level(number): MapGeneratorLanguage.text("Level \(number)")
+        case let .upperFloor(number): MapGeneratorLanguage.text("Upper Floor \(number)")
         }
     }
 }

@@ -6,7 +6,7 @@ import Foundation
 enum MapGeneratorTexts {
     /// The sentence a room is described with: what it is, how the place is kept, sometimes a detail of the place.
     static func description(of kind: MapGeneratorKind, settings: MapGeneratorSettings, random: inout MapGeneratorRandom) -> String {
-        var sentences = [String(localized: kind.profile.blurb)]
+        var sentences = [MapGeneratorLanguage.string(kind.profile.blurb)]
         let conditionLines: [LocalizedStringResource] = switch settings.condition {
         case .intact:
             []
@@ -26,7 +26,7 @@ enum MapGeneratorTexts {
                 LocalizedStringResource("Rubble and broken timber fill the corners.", bundle: .module)
             ]
         }
-        if let line = random.pick(conditionLines) { sentences.append(String(localized: line)) }
+        if let line = random.pick(conditionLines) { sentences.append(MapGeneratorLanguage.string(line)) }
 
         if random.chance(0.45) {
             let details: [LocalizedStringResource] = switch settings.structure {
@@ -49,7 +49,7 @@ enum MapGeneratorTexts {
                     LocalizedStringResource("Something rustles high in the dark.", bundle: .module)
                 ]
             }
-            if let detail = random.pick(details) { sentences.append(String(localized: detail)) }
+            if let detail = random.pick(details) { sentences.append(MapGeneratorLanguage.string(detail)) }
         }
         return sentences.joined(separator: " ")
     }
@@ -64,7 +64,7 @@ enum MapGeneratorTexts {
             let wanted = furniture.filter { $0 == kind }.count > 1 ? 2 : 1
             while taken < wanted, !pool.isEmpty {
                 let index = random.int(0...(pool.count - 1))
-                let thing = String(localized: pool.remove(at: index))
+                let thing = MapGeneratorLanguage.string(pool.remove(at: index))
                 if !things.contains(thing) { things.append(thing) }
                 taken += 1
             }
@@ -172,16 +172,16 @@ enum MapGeneratorTexts {
 
     /// The name of the map: what the place is, and its state when it is not intact.
     static func title(settings: MapGeneratorSettings) -> String {
-        let purpose = String(localized: settings.purpose.title)
+        let purpose = MapGeneratorLanguage.string(settings.purpose.title)
         guard settings.condition != .intact else { return purpose }
-        return "\(purpose) (\(String(localized: settings.condition.title)))"
+        return "\(purpose) (\(MapGeneratorLanguage.string(settings.condition.title)))"
     }
 
     static func summary(settings: MapGeneratorSettings, roomCount: Int, floorCount: Int) -> String {
-        let purpose = String(localized: settings.purpose.title)
+        let purpose = MapGeneratorLanguage.string(settings.purpose.title)
         if floorCount > 1 {
-            return String(localized: "\(purpose) with \(roomCount) rooms on \(floorCount) floors.", bundle: .module)
+            return MapGeneratorLanguage.text("\(purpose) with \(roomCount) rooms on \(floorCount) floors.")
         }
-        return String(localized: "\(purpose) with \(roomCount) rooms.", bundle: .module)
+        return MapGeneratorLanguage.text("\(purpose) with \(roomCount) rooms.")
     }
 }
