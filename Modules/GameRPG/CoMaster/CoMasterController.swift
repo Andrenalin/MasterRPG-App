@@ -4,6 +4,7 @@ import AdventureRPG
 import CoreRPG
 import Foundation
 import MapRPG
+import TableRPG
 
 /// The story actions of a Co-Master game: the choices of the panel, a door and a staircase. Everything goes through the existing
 /// game master controllers, so the players get what they get in a normal game: the shown map, the revealed rooms, the pins and
@@ -62,6 +63,14 @@ struct CoMasterController: Sendable {
         root.scheduleNetworkAction {
             await run(choice, in: model)
             model.isWorking = false
+        }
+    }
+
+    /// The host rolls a Table of the story (the loot of the ending): it is shown as in any game, with its Generate button.
+    func showTable(_ tableId: UUID) {
+        root.scheduleNetworkAction {
+            let reference = await root.tableRoot.gameControllable.share(id: tableId)
+            await root.gameModel.masterController?.show(for: reference)
         }
     }
 

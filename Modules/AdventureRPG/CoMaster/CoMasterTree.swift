@@ -33,6 +33,17 @@ public struct CoMasterTree: Equatable, Sendable {
         }
     }
 
+    /// A Table a step links to, for example the loot of the ending.
+    public struct TableLink: Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var name: String
+
+        public init(id: UUID, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
     public struct Node: Equatable, Sendable, Identifiable {
         public var id: UUID
         public var name: String
@@ -42,14 +53,17 @@ public struct CoMasterTree: Equatable, Sendable {
         public var mapIds: [UUID]
         /// The room of the first Map the party enters in, when the link names one.
         public var startRoomId: UUID?
+        /// The Tables the text of the step links to, in the order of the text, each once: the host rolls them in the Story View.
+        public var tables: [TableLink]
 
-        public init(id: UUID, name: String, text: String, options: [Option], mapIds: [UUID], startRoomId: UUID?) {
+        public init(id: UUID, name: String, text: String, options: [Option], mapIds: [UUID], startRoomId: UUID?, tables: [TableLink] = []) {
             self.id = id
             self.name = name
             self.text = text
             self.options = options
             self.mapIds = mapIds
             self.startRoomId = startRoomId
+            self.tables = tables
         }
 
         public var hasMap: Bool { !mapIds.isEmpty }
@@ -125,8 +139,24 @@ public struct CoMasterTree: Equatable, Sendable {
                 textLines.append(rawLine)
             }
         }
-        let text = LinkBuilder.labels(in: textLines.joined(separator: "\n")).trimmingCharacters(in: .whitespacesAndNewlines)
-        return Node(id: entry.id, name: entry.name, text: text, options: options, mapIds: mapIds, startRoomId: startRoomId)
+        let rawText = textLines.joined(separator: "\n")
+        let text = LinkBuilder.labels(in: rawText).trimmingCharacters(in: .whitespacesAndNewlines)
+        return Node(
+            id: entry.id, name: entry.name, text: text, options: options, mapIds: mapIds, startRoomId: startRoomId,
+            tables: tableLinks(in: rawText)
+        )
+    }
+
+    /// The Tables linked in `text` (`[Loot](RPG://TABLES/0/<table>)`), each once.
+    static func tableLinks(in text: String) -> [TableLink] {
+        var tables: [TableLink] = []
+        for match in text.matches(of: LinkBuilder.markdownLinkPattern) {
+            guard let parts = addressParts(of: String(match.output.target)), parts.count == 4 || parts.count == 5,
+                  parts[1] == NetworkModules.table.token, let tableId = UUID(uuidString: parts[3]),
+                  !tables.contains(where: { $0.id == tableId }) else { continue }
+            tables.append(TableLink(id: tableId, name: LinkBuilder.unescapedLabel(String(match.output.label))))
+        }
+        return tables
     }
 
     private static func option(in line: String) -> Option? {

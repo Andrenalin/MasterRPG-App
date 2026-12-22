@@ -58,6 +58,9 @@ enum CoMasterPanelText {
 
     static func restartTitle(locale: Locale) -> String { text("Restart", locale) }
 
+    /// The button of a Table the step links to: it opens the Table, where the host generates.
+    static func rollTitle(table name: String, locale: Locale) -> String { text("Roll \(name)", locale) }
+
     /// `locale` only formats a string; the words come from the bundle of its language, so that one is looked up by hand. A
     /// language the module has no words for gets the module's own (the app's language).
     private static func text(_ value: String.LocalizationValue, _ locale: Locale) -> String {

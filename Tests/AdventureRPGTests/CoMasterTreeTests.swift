@@ -112,5 +112,23 @@ struct CoMasterTreeTests {
         #expect(tree.reachableIds == [start, next])
         #expect(tree.endings.map(\.name) == ["Next", "Lost"])
     }
+
+    @Test("A Table linked in the text of a step is kept for the host to roll, each Table once, and stays a name in the text")
+    func tableLinks() throws {
+        let loot = UUID(), other = UUID(), next = UUID()
+        let entries = [
+            entry(UUID(), "Start", ["Begin.", "→ \(entryLink("On", to: next))"]),
+            entry(next, "Ending", [
+                "Well done. Loot to roll: \(LinkBuilder.markdown(name: "Loot: Bells", module: .table, itemId: loot))",
+                "Again: \(LinkBuilder.markdown(name: "Loot: Bells", module: .table, itemId: loot)) and \(LinkBuilder.markdown(name: "Rumors", module: .table, itemId: other))",
+                "A [Person](RPG://VALUES/0/\(UUID().uuidString))."
+            ])
+        ]
+        let tree = try #require(CoMasterTree(title: "Test", entries: entries))
+        let ending = try #require(tree.node(next))
+        #expect(ending.tables == [CoMasterTree.TableLink(id: loot, name: "Loot: Bells"), CoMasterTree.TableLink(id: other, name: "Rumors")])
+        #expect(ending.text.contains("Loot to roll: Loot: Bells"))
+        #expect(tree.start.tables.isEmpty)
+    }
 }
 #endif

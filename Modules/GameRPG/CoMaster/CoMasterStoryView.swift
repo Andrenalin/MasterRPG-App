@@ -11,6 +11,9 @@ struct CoMasterStoryView: View {
     let root: GameRoot
     let model: CoMasterGameModel
 
+    @Environment(GameScreenModel.self) private var gameScreenModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     private var locale: Locale { model.locale }
 
     var body: some View {
@@ -67,6 +70,25 @@ struct CoMasterStoryView: View {
                     }
                     .font(.callout)
                     .foregroundStyle(.orange)
+                }
+                if !model.isFinished {
+                    ForEach(model.node.tables) { table in
+                        Button {
+                            root.coMasterController.showTable(table.id)
+#if os(iOS)
+                            // On a narrow screen the sidebar covers the Table: the story steps aside, the book button brings it back.
+                            if horizontalSizeClass == .compact { gameScreenModel.hideInlineSidebar() }
+#endif
+                        } label: {
+                            Label {
+                                Text(CoMasterPanelText.rollTitle(table: table.name, locale: locale))
+                            } icon: {
+                                Image(systemName: "dice")
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
                 ForEach(choices) { choice in
                     Button {

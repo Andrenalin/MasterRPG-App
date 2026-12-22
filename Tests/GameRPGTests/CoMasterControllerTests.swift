@@ -309,6 +309,8 @@ struct CoMasterStoryLanguageTests {
         #expect(CoMasterPanelText.title(of: .startBattle, locale: Locale(identifier: "de")) != "Start Battle")
         #expect(CoMasterPanelText.restartTitle(locale: Locale(identifier: "en")) == "Restart")
         #expect(CoMasterPanelText.restartTitle(locale: Locale(identifier: "de")) == "Neu starten")
+        #expect(CoMasterPanelText.rollTitle(table: "Loot", locale: Locale(identifier: "en")) == "Roll Loot")
+        #expect(CoMasterPanelText.rollTitle(table: "Beute", locale: Locale(identifier: "de")) == "Beute würfeln")
         // A language the module has no words for gets the module's own.
         #expect(CoMasterPanelText.title(of: .room(exit), locale: Locale(identifier: "ja")).contains("3. Stable"))
     }
