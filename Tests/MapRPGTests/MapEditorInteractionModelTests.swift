@@ -85,6 +85,35 @@ struct MapEditorInteractionModelTests {
         #expect(!editSession.roomHitTargetsAreEnabled)
     }
 
+    @Test("A Solo Game's player view still takes the host's door and room taps")
+    func soloGameDoorAndRoomTaps() {
+        let actions = MapEditorActions(coMaster: MapCoMasterActions(door: { _ in }, room: { _ in }))
+        let soloSession = MapEditorSession(
+            map: .previewEmpty,
+            image: AKImage(),
+            photoDegrees: 0,
+            containerSize: CGSize(width: 800, height: 600),
+            configuration: MapEditorConfiguration(mode: .gameMaster, displayMode: .player),
+            actions: actions
+        )
+        #expect(soloSession.roomHitTargetsAreEnabled)
+
+        // The pointer still wins, as for the game master.
+        soloSession.isPointing = true
+        #expect(!soloSession.roomHitTargetsAreEnabled)
+
+        // Without the Solo Game's actions the player view has no hit targets.
+        let playerView = MapEditorSession(
+            map: .previewEmpty,
+            image: AKImage(),
+            photoDegrees: 0,
+            containerSize: CGSize(width: 800, height: 600),
+            mapMode: .gameMaster
+        )
+        playerView.displayMode = .player
+        #expect(!playerView.roomHitTargetsAreEnabled)
+    }
+
     @Test("Needles render from top-left to bottom-right without changing persisted indices")
     func needlePainterOrder() {
         let entryId = UUID()

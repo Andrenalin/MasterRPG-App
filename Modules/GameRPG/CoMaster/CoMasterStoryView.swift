@@ -11,15 +11,18 @@ struct CoMasterStoryView: View {
     let root: GameRoot
     let model: CoMasterGameModel
 
+    private var locale: Locale { model.locale }
+
     var body: some View {
         let phase = root.coMasterController.phase(of: model)
         let choices = root.coMasterController.choices(of: model)
+        let room = root.coMasterController.partyRoom(of: model)
         ScrollView {
             VStack(alignment: .leading) {
                 if model.isFinished {
-                    Text("The End", bundle: .module)
+                    Text(CoMasterPanelText.endTitle(locale: locale))
                         .font(.headline)
-                    Text("Thank you for playing.", bundle: .module)
+                    Text(CoMasterPanelText.endThanks(locale: locale))
                         .font(.callout)
                 } else {
                     Text(model.node.name)
@@ -29,7 +32,18 @@ struct CoMasterStoryView: View {
                             .font(.callout)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let note = CoMasterPanelText.note(of: phase) {
+                    // The room the party stands in: what the players would see told, as the story's text does.
+                    if let room {
+                        Text(room.name)
+                            .font(.subheadline.bold())
+                        let description = CoMasterPanelText.description(ofRoomContent: room.content)
+                        if !description.isEmpty {
+                            Text(description)
+                                .font(.callout)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if let note = CoMasterPanelText.note(of: phase, locale: locale) {
                         Text(note)
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -38,7 +52,7 @@ struct CoMasterStoryView: View {
                 }
                 if let notice = model.notice {
                     Label {
-                        Text(CoMasterPanelText.message(of: notice))
+                        Text(CoMasterPanelText.message(of: notice, locale: locale))
                     } icon: {
                         Image(systemName: "exclamationmark.triangle")
                     }
@@ -49,7 +63,7 @@ struct CoMasterStoryView: View {
                     Button {
                         root.coMasterController.perform(choice)
                     } label: {
-                        Text(CoMasterPanelText.title(of: choice))
+                        Text(CoMasterPanelText.title(of: choice, locale: locale))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.borderedProminent)

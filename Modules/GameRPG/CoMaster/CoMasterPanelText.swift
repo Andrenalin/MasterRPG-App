@@ -3,44 +3,69 @@
 import AdventureRPG
 import SwiftUI
 
-/// The words of the panel.
+/// The words of the panel, in the language of the story (`locale`, see `CoMasterStoryLanguage`): the story, the rooms and their
+/// descriptions are written in the output language of the generator, so the buttons and notes around them follow it.
 enum CoMasterPanelText {
     /// What the co-master is told besides the text of the step.
-    static func note(of phase: CoMasterPhase) -> String? {
+    static func note(of phase: CoMasterPhase, locale: Locale) -> String? {
         switch phase {
         case .reading, .arriving: nil
-        case .foes(let names): String(localized: "Foes in the room: \(names.joined(separator: ", "))", bundle: .module)
+        case .foes(let names): text("Foes in the room: \(names.joined(separator: ", "))", locale)
         case .fight(let allDown):
             allDown
-                ? String(localized: "The foes are down. The battle ends.", bundle: .module)
-                : String(localized: "The players roll their attacks and tell you the damage. Enter it in the Battle Round.", bundle: .module)
-        case .exploring: String(localized: "Where does the party go? Tap a door of the map or choose.", bundle: .module)
+                ? text("The foes are down. The battle ends.", locale)
+                : text("The players roll their attacks and tell you the damage. Enter it in the Battle Round.", locale)
+        case .exploring: text("Where does the party go? Tap a door of the map or choose.", locale)
         }
     }
 
-    static func title(of choice: CoMasterChoice) -> LocalizedStringResource {
+    static func title(of choice: CoMasterChoice, locale: Locale) -> String {
         switch choice {
-        case .enterMap: LocalizedStringResource("Enter the Map", bundle: .module)
-        case .startBattle: LocalizedStringResource("Start Battle", bundle: .module)
-        case .endBattle: LocalizedStringResource("End Battle", bundle: .module)
-        case .stairs: LocalizedStringResource("Take the Stairs", bundle: .module)
-        case .finish: LocalizedStringResource("Finish", bundle: .module)
-        case .option(let option): LocalizedStringResource(stringLiteral: option.label)
-        case .room(let exit): LocalizedStringResource("Go to \(exit.roomName)", bundle: .module)
+        case .enterMap: text("Enter the Map", locale)
+        case .startBattle: text("Start Battle", locale)
+        case .endBattle: text("End Battle", locale)
+        case .stairs: text("Take the Stairs", locale)
+        case .finish: text("Finish", locale)
+        case .option(let option): option.label
+        case .room(let exit): text("Go to \(exit.roomName)", locale)
         }
     }
 
-    static func message(of notice: CoMasterNotice) -> LocalizedStringResource {
+    static func message(of notice: CoMasterNotice, locale: Locale) -> String {
         switch notice {
         case .lockedByFoes(let name):
             name.isEmpty
-                ? LocalizedStringResource("The way is blocked: foes are still alive in the room.", bundle: .module)
-                : LocalizedStringResource("The way is blocked: foes are still alive in \(name).", bundle: .module)
-        case .battleRunning: LocalizedStringResource("No one leaves a battle.", bundle: .module)
-        case .doorNotNextToParty: LocalizedStringResource("That door is not in the room the party stands in.", bundle: .module)
-        case .nothingBehind: LocalizedStringResource("Nothing lies behind that door.", bundle: .module)
-        case .noStairs: LocalizedStringResource("The party does not stand in a staircase. Use a door.", bundle: .module)
-        case .battleNotStarted: LocalizedStringResource("The battle could not be started.", bundle: .module)
+                ? text("The way is blocked: foes are still alive in the room.", locale)
+                : text("The way is blocked: foes are still alive in \(name).", locale)
+        case .battleRunning: text("No one leaves a battle.", locale)
+        case .doorNotNextToParty: text("That door is not in the room the party stands in.", locale)
+        case .nothingBehind: text("Nothing lies behind that door.", locale)
+        case .noStairs: text("The party does not stand in a staircase. Use a door.", locale)
+        case .battleNotStarted: text("The battle could not be started.", locale)
         }
+    }
+
+    /// What the host reads out of a room's text: its description, the first paragraph. The rest (what lies in it, the exits, the
+    /// loot, the ceiling) is notes for the Map, and would push the story's buttons off the screen.
+    static func description(ofRoomContent content: String) -> String {
+        let first = content.components(separatedBy: "\n\n").first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    static func endTitle(locale: Locale) -> String { text("The End", locale) }
+
+    static func endThanks(locale: Locale) -> String { text("Thank you for playing.", locale) }
+
+    /// `locale` only formats a string; the words come from the bundle of its language, so that one is looked up by hand. A
+    /// language the module has no words for gets the module's own (the app's language).
+    private static func text(_ value: String.LocalizationValue, _ locale: Locale) -> String {
+        String(localized: value, bundle: bundle(for: locale), locale: locale)
+    }
+
+    private static func bundle(for locale: Locale) -> Bundle {
+        guard let code = locale.language.languageCode?.identifier,
+              let path = Bundle.module.path(forResource: code, ofType: "lproj"),
+              let bundle = Bundle(path: path) else { return .module }
+        return bundle
     }
 }

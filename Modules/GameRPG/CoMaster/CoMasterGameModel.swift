@@ -37,9 +37,13 @@ final class CoMasterGameModel {
     /// An action is running: the panel offers no second one.
     var isWorking = false
 
-    init(tree: CoMasterTree, adventureId: UUID) {
+    /// The language of the story: the words around it (buttons, notes) are shown in it.
+    let locale: Locale
+
+    init(tree: CoMasterTree, adventureId: UUID, locale: Locale? = nil) {
         self.tree = tree
         self.adventureId = adventureId
+        self.locale = locale ?? CoMasterStoryLanguage.locale(of: tree)
         nodeId = tree.startId
     }
 

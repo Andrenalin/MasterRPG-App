@@ -153,7 +153,8 @@ final class MapEditorSession {
     }
 
     var roomHitTargetsAreEnabled: Bool {
-        guard displayMode == .master, !isPointerInteractionActive, !isPencilDrawing else { return false }
+        // A Solo Game shows the players' view (`.player`) on the host's screen, and the door and room taps are the host's.
+        guard displayMode == .master || actions.coMaster != nil, !isPointerInteractionActive, !isPencilDrawing else { return false }
         return switch mapMode {
         case .edit:
             editEntries.entries.isEmpty

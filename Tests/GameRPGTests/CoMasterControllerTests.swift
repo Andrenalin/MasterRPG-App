@@ -244,5 +244,71 @@ struct CoMasterControllerTests {
         await fixture.settle()
         #expect(fixture.model.partyRoomId == fixture.roomIds[1])
     }
+
+    @Test("The room the party stands in is read from the live map, with its description")
+    func partyRoomDescription() async throws {
+        let fixture = try await Self.makeFixture()
+        #expect(fixture.root.coMasterController.partyRoom(of: fixture.model) == nil, "before the map is entered")
+
+        let ground = fixture.map
+        var entries = ground.entries
+        entries[0].content = "A low hall."
+        entries[1].content = "A damp cell."
+        ground.entries = entries
+
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        #expect(fixture.root.coMasterController.partyRoom(of: fixture.model)?.content == "A low hall.")
+
+        fixture.root.coMasterController.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+        let room = fixture.root.coMasterController.partyRoom(of: fixture.model)
+        #expect(room?.name == "Room 2")
+        #expect(room?.content == "A damp cell.")
+    }
+}
+
+/// The words around a Solo Game's story follow the language the story is written in.
+@Suite("Co-Master story language")
+@MainActor
+struct CoMasterStoryLanguageTests {
+    private static let german = "Die Gruppe erreicht ein Dorf, in dem die Toten nicht begraben bleiben wollen. Eine alte Frau beobachtet sie vom Brunnen aus und flüstert von einem gebrochenen Versprechen. Der Wirt schweigt, doch seine Hände zittern, wenn er von der Nacht spricht."
+    private static let english = "The party arrives in a town where the dead refuse to stay buried. An old woman watches them from the well and whispers of a promise broken long ago. The innkeeper says nothing, but his hands shake when he speaks of the night."
+
+    @Test("The words follow the language of the story when the app has them")
+    func detectsSupportedLanguage() {
+        let fallback = Locale(identifier: "en")
+        let supported = ["en", "de"]
+        #expect(CoMasterStoryLanguage.locale(ofText: Self.german, supported: supported, fallback: fallback).identifier == "de")
+        #expect(CoMasterStoryLanguage.locale(ofText: Self.english, supported: supported, fallback: Locale(identifier: "de")).identifier == "en")
+    }
+
+    @Test("A language the app has no words for, no text and an unclear text keep the app's language")
+    func fallsBack() {
+        let fallback = Locale(identifier: "fr")
+        #expect(CoMasterStoryLanguage.locale(ofText: Self.german, supported: ["en"], fallback: fallback) == fallback)
+        #expect(CoMasterStoryLanguage.locale(ofText: "", supported: ["en", "de"], fallback: fallback) == fallback)
+        #expect(CoMasterStoryLanguage.locale(ofText: "12 3", supported: ["en", "de"], fallback: fallback) == fallback)
+    }
+
+    @Test("A room is read out by its description, not by the notes after it")
+    func roomDescription() {
+        let content = "A bustling space.\n\nInventory: cards, a tankard\n\nCeiling height: 3.4 m.\n\nExits\nNorth: 2. Staircase"
+        #expect(CoMasterPanelText.description(ofRoomContent: content) == "A bustling space.")
+        #expect(CoMasterPanelText.description(ofRoomContent: "  \n\nOnly this\n\nand that") == "Only this")
+        #expect(CoMasterPanelText.description(ofRoomContent: "") == "")
+    }
+
+    @Test("The panel's buttons are written in the story's language")
+    func panelTextFollowsLocale() {
+        let exit = CoMasterRoomExit(doorId: UUID(), roomName: "3. Stable")
+        let german = CoMasterPanelText.title(of: .room(exit), locale: Locale(identifier: "de"))
+        let english = CoMasterPanelText.title(of: .room(exit), locale: Locale(identifier: "en"))
+        #expect(english == "Go to 3. Stable")
+        #expect(german == "Gehe zu 3. Stable")
+        #expect(CoMasterPanelText.title(of: .startBattle, locale: Locale(identifier: "de")) != "Start Battle")
+        // A language the module has no words for gets the module's own.
+        #expect(CoMasterPanelText.title(of: .room(exit), locale: Locale(identifier: "ja")).contains("3. Stable"))
+    }
 }
 #endif

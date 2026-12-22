@@ -38,6 +38,12 @@ struct CoMasterController: Sendable {
         return situation
     }
 
+    /// The room the party stands in, as the map has it now: its name and description are what the story view reads out.
+    func partyRoom(of model: CoMasterGameModel) -> MapEntryModel? {
+        guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return nil }
+        return maps.liveMap(for: mapId).entries.first { $0.id == roomId }
+    }
+
     func phase(of model: CoMasterGameModel) -> CoMasterPhase {
         CoMasterDirector.phase(of: model.node, in: situation(of: model))
     }
