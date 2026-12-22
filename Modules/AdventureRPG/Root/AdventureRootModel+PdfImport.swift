@@ -226,7 +226,9 @@ extension AdventureRootModel {
         }
         await photoRoot.fileImportedPhotos(photoIds, folderName: content.name)
         let drafts = Self.importedEntryDrafts(text: content.text, classification: classification, pictureLinks: links, pieces: pieces)
-        let entries = drafts.map(\.entry)
+        // A gamebook ("turn to 112") becomes a decision tree the Co-Master game can play.
+        let adventureId = UUID()
+        let entries = AdventureGamebook.converted(drafts.map(\.entry), adventureId: adventureId) ?? drafts.map(\.entry)
         for draft in drafts {
             guard let sectionIndex = draft.sectionIndex, content.text.sections.indices.contains(sectionIndex) else { continue }
             record(AdventureReviewItem(
@@ -235,7 +237,7 @@ extension AdventureRootModel {
             ))
         }
         let model = AdventureModel(
-            id: UUID(),
+            id: adventureId,
             name: content.name.trimmingCharacters(in: .whitespacesAndNewlines),
             entries: entries
         )

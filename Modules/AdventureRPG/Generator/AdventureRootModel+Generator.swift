@@ -16,6 +16,8 @@ struct AdventureGeneratorProgress: Equatable, Sendable {
         case placing(String)
         case creatures
         case loot
+        /// The first decision of a Co-Master story.
+        case story
         case saving
     }
 
@@ -30,10 +32,13 @@ typealias AdventureGeneratorProgressHandler = @MainActor (AdventureGeneratorProg
 struct AdventureGeneratorWriters: Sendable {
     var encounters: @Sendable (AdventureEncounterRequest) async throws -> AdventureEncounterResult
     var loot: @Sendable (AdventureLootRequest) async throws -> [String]
+    /// The words of the first decision of a Co-Master story; tests leave it empty, the story then has plain words.
+    var choices: @Sendable (AdventureChoiceRequest) async throws -> AdventureChoiceTexts = { _ in AdventureChoiceTexts() }
 
     static let live = AdventureGeneratorWriters(
         encounters: { try await AdventureEncounterWriter().write($0) },
-        loot: { try await AdventureLootWriter().write($0) }
+        loot: { try await AdventureLootWriter().write($0) },
+        choices: { try await AdventureChoiceWriter().write($0) }
     )
 }
 
@@ -62,7 +67,8 @@ extension AdventureRootModel {
     /// Makes the Adventure of an outline the game master accepted: a Map for every place with its rooms described, creatures
     /// from the chosen folders standing in them as hidden pins (new simple Characters for those the folders do not have),
     /// loot and needed items in the rooms' entries, one loot Table, and the Adventure with its overview, a place entry for
-    /// every place and the ending. Nothing is saved until every place is laid out and stocked, so a cancelled run leaves
+    /// every place and the ending. For a Co-Master game (`settings.coMaster`) the Adventure is a decision tree instead: a start
+    /// with choices, a step for every place and three endings (see `AdventureGeneratorTree`). Nothing is saved until every place is laid out and stocked, so a cancelled run leaves
     /// nothing behind; a Map that cannot be saved ends the run with `AdventureGeneratorError.saveFailed`.
     /// - Returns: the id of the new Adventure.
     @MainActor
@@ -137,6 +143,17 @@ extension AdventureRootModel {
             }
         }
 
+        var choiceTexts = AdventureChoiceTexts()
+        if settings.coMaster != nil, let first = outline.locations.first {
+            progress(AdventureGeneratorProgress(step: .story, completed: 0, total: 0))
+            try Task.checkCancellation()
+            choiceTexts = try await writers.choices(AdventureChoiceRequest(
+                adventureTitle: outline.title, hook: outline.hook, type: settings.kind.englishName, tone: settings.tone.englishName,
+                startPlace: first.place, firstPlaceName: first.name, firstPlaceSummary: first.summary, language: language,
+                model: settings.model
+            ))
+        }
+
         var generated: [AdventureGeneratedLocation] = []
         for (index, item) in placed.enumerated() {
             progress(AdventureGeneratorProgress(step: .saving, completed: index, total: total))
@@ -164,10 +181,14 @@ extension AdventureRootModel {
             generated.append(AdventureGeneratedLocation(location: item.location, rooms: item.draft.rooms, saved: saved, plans: plans))
         }
 
-        let model = AdventureModel(
-            id: UUID(), name: outline.title, description: outline.hook,
-            entries: AdventureGeneratorAssembler.entries(outline: outline, locations: generated, lootTable: lootTable)
-        )
+        let adventureId = UUID()
+        let entries = settings.coMaster == nil
+            ? AdventureGeneratorAssembler.entries(outline: outline, locations: generated, lootTable: lootTable)
+            : AdventureGeneratorTree.entries(
+                adventureId: adventureId, outline: outline, locations: generated, lootTable: lootTable,
+                words: AdventureGeneratorTree.Words(texts: choiceTexts)
+            )
+        let model = AdventureModel(id: adventureId, name: outline.title, description: outline.hook, entries: entries)
         itemController.replace(model: model, isInsert: true, forceSave: true)
         progress(AdventureGeneratorProgress(step: .saving, completed: total, total: total))
         return model.id

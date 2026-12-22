@@ -218,4 +218,56 @@ struct AdventureWriterParsingTests {
     }
 }
 
+/// The first decision of a Co-Master story as the model writes it.
+@Suite("Adventure choice writer parsing")
+struct AdventureChoiceParsingTests {
+    @Test("Labeled lines give the choices, the scene, the answers and the two endings")
+    func readsAnAnswer() {
+        let answer = """
+        Choice 1: Search the cellar.
+        Choice 2: **Speak to the host**
+        - Choice 3: "Run away"
+        Scene: The host whispers about a bell. He pales.
+        Answer 1: Go down to the cellar
+        Answer 2: Leave
+        Walk away: You never learn the truth.
+        Flee: You run into the night.
+        """
+        let texts = AdventureChoiceWriter.parse(answer)
+        #expect(texts.choices == ["Search the cellar", "Speak to the host", "Run away"])
+        #expect(texts.answers == ["Go down to the cellar", "Leave"])
+        #expect(texts.scene == "The host whispers about a bell. He pales.")
+        #expect(texts.walkAway == "You never learn the truth.")
+        #expect(texts.flee == "You run into the night.")
+        #expect(!texts.isEmpty)
+    }
+
+    @Test("A field that runs over several lines is read whole")
+    func readsLongFields() {
+        let answer = """
+        Choice 1: Search the cellar
+        Scene:
+        The host whispers about a bell.
+        He pales and looks at the door.
+        Answer 1: Go down
+        """
+        let texts = AdventureChoiceWriter.parse(answer)
+        #expect(texts.scene == "The host whispers about a bell. He pales and looks at the door.")
+        #expect(texts.answers == ["Go down", nil])
+    }
+
+    @Test("Missing, empty and too long fields stay nil")
+    func keepsGapsEmpty() {
+        let answer = """
+        Choice 1: none
+        Choice 2:
+        Scene: \(String(repeating: "x", count: 800))
+        Something else entirely.
+        """
+        let texts = AdventureChoiceWriter.parse(answer)
+        #expect(texts.isEmpty)
+        #expect(AdventureChoiceWriter.parse("").isEmpty)
+    }
+}
+
 #endif

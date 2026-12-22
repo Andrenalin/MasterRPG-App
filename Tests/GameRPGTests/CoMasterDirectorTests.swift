@@ -1,103 +1,91 @@
 // @copyright André Trettin
 
+import AdventureRPG
 import Foundation
 import Testing
 
 @testable import GameRPG
 
-/// Co-Master game: the story from the intro to the ending, the order the co-master is given and where the party may pass.
+/// Co-Master game: where the party is in a step of the decision tree, what the panel offers and where the party may pass.
 @Suite("Co-Master director")
 struct CoMasterDirectorTests {
-    private func order(_ situation: CoMasterSituation, places: Int = 2) -> CoMasterOrder {
-        CoMasterDirector.order(for: situation, placeCount: places)
+    private let goTarget = UUID()
+    private let retreatTarget = UUID()
+
+    private func node(map: Bool, go: Int = 1, retreat: Int = 0) -> CoMasterTree.Node {
+        var options = (0..<go).map { CoMasterTree.Option(label: "Go \($0)", targetId: goTarget) }
+        options += (0..<retreat).map { CoMasterTree.Option(label: "Run \($0)", targetId: retreatTarget, kind: .retreat) }
+        return CoMasterTree.Node(
+            id: UUID(), name: "Step", text: "Text", options: options, mapIds: map ? [UUID()] : [], startRoomId: nil
+        )
     }
 
-    @Test("The story starts with the intro, which the co-master reads")
-    func intro() {
-        let start = CoMasterSituation()
-        #expect(order(start) == .readIntro)
-        #expect(CoMasterDirector.actions(for: .readIntro) == [.beginAdventure])
-        let next = CoMasterDirector.apply(.beginAdventure, to: start, placeCount: 2)
-        #expect(next.stage == .place(0))
-        #expect(order(next) == .enterPlace(0))
+    @Test("A step without a Map shows its choices; without any choice it ends with Finish")
+    func reading() {
+        let situation = CoMasterSituation()
+        #expect(CoMasterDirector.phase(of: node(map: false), in: situation) == .reading)
+        let choices = CoMasterDirector.choices(for: node(map: false, go: 3), in: situation)
+        #expect(choices.count == 3)
+        #expect(choices.first == .option(CoMasterTree.Option(label: "Go 0", targetId: goTarget)))
+        #expect(CoMasterDirector.choices(for: node(map: false, go: 0), in: situation) == [.finish])
     }
 
-    @Test("Entering the place leads to exploring")
-    func enter() {
-        var situation = CoMasterSituation(stage: .place(0))
-        situation = CoMasterDirector.apply(.enterPlace, to: situation, placeCount: 2)
-        situation.livingFoesInPlace = 3
-        #expect(order(situation) == .explore)
+    @Test("A step with a Map first has the party enter it")
+    func arriving() {
+        let step = node(map: true, go: 2, retreat: 1)
+        #expect(CoMasterDirector.phase(of: step, in: CoMasterSituation()) == .arriving)
+        #expect(CoMasterDirector.choices(for: step, in: CoMasterSituation()) == [.enterMap])
     }
 
-    @Test("Creatures in the party's room start a battle; a battle ends when all are down")
-    func battle() {
-        var situation = CoMasterSituation(stage: .place(0), placeEntered: true, livingFoesInPlace: 3)
-        situation.foesInPartyRoom = ["Goblin", "Goblin"]
-        #expect(order(situation) == .startBattle(foes: ["Goblin", "Goblin"]))
-        situation = CoMasterDirector.apply(.startBattle, to: situation, placeCount: 2)
-        #expect(order(situation) == .fight(allDown: false))
-        #expect(CoMasterDirector.actions(for: .fight(allDown: false)).isEmpty, "nobody leaves a battle")
+    @Test("Creatures in the room leave the fight and the way out of it; the choices of the story wait")
+    func foes() {
+        let step = node(map: true, go: 2, retreat: 1)
+        let situation = CoMasterSituation(mapIsEntered: true, foesInPartyRoom: ["Goblin"], exits: [CoMasterRoomExit(doorId: UUID(), roomName: "Hall")])
+        #expect(CoMasterDirector.phase(of: step, in: situation) == .foes(["Goblin"]))
+        let choices = CoMasterDirector.choices(for: step, in: situation)
+        #expect(choices == [.startBattle, .option(CoMasterTree.Option(label: "Run 0", targetId: retreatTarget, kind: .retreat))])
+        #expect(CoMasterDirector.choices(for: node(map: true, go: 1), in: situation) == [.startBattle], "sometimes fighting is the only way")
+    }
+
+    @Test("A battle offers nothing until all foes are down, then its end")
+    func fight() {
+        let step = node(map: true, go: 1, retreat: 1)
+        var situation = CoMasterSituation(mapIsEntered: true, battleIsRunning: true, foesInPartyRoom: ["Goblin"])
+        #expect(CoMasterDirector.phase(of: step, in: situation) == .fight(allDown: false))
+        #expect(CoMasterDirector.choices(for: step, in: situation).isEmpty)
         situation.foesInPartyRoom = []
-        situation.livingFoesInPlace = 1
-        #expect(order(situation) == .fight(allDown: true))
-        #expect(CoMasterDirector.actions(for: .fight(allDown: true)) == [.endBattle])
-        situation = CoMasterDirector.apply(.endBattle, to: situation, placeCount: 2)
-        #expect(order(situation) == .explore)
+        #expect(CoMasterDirector.phase(of: step, in: situation) == .fight(allDown: true))
+        #expect(CoMasterDirector.choices(for: step, in: situation) == [.endBattle])
     }
 
-    @Test("A place without a living creature is cleared; the last place leads to the ending")
-    func cleared() {
-        let first = CoMasterSituation(stage: .place(0), placeEntered: true)
-        #expect(order(first) == .placeCleared(isLast: false))
-        let last = CoMasterSituation(stage: .place(1), placeEntered: true)
-        #expect(order(last) == .placeCleared(isLast: true))
-        #expect(CoMasterDirector.actions(for: .placeCleared(isLast: false)) == [.leavePlace])
+    @Test("A free room offers its doors, the stairs and the choices of the story, never the way out of a fight")
+    func exploring() {
+        let step = node(map: true, go: 1, retreat: 1)
+        let exit = CoMasterRoomExit(doorId: UUID(), roomName: "Hall")
+        let situation = CoMasterSituation(mapIsEntered: true, exits: [exit], hasStairs: true)
+        #expect(CoMasterDirector.phase(of: step, in: situation) == .exploring)
+        #expect(CoMasterDirector.choices(for: step, in: situation) == [
+            .room(exit), .stairs, .option(CoMasterTree.Option(label: "Go 0", targetId: goTarget))
+        ])
+        #expect(CoMasterDirector.choices(for: node(map: true, go: 0), in: CoMasterSituation(mapIsEntered: true)) == [.finish])
     }
 
-    @Test("Leaving a place goes to the next place with the map not yet entered, then to the ending, then the end")
-    func leaving() {
-        var situation = CoMasterSituation(stage: .place(0), placeEntered: true, battleIsRunning: true)
-        situation = CoMasterDirector.apply(.leavePlace, to: situation, placeCount: 2)
-        #expect(situation.stage == .place(1))
-        #expect(!situation.placeEntered)
-        #expect(!situation.battleIsRunning)
-        situation = CoMasterDirector.apply(.leavePlace, to: situation, placeCount: 2)
-        #expect(situation.stage == .ending)
-        #expect(order(situation) == .readEnding)
-        situation = CoMasterDirector.apply(.finish, to: situation, placeCount: 2)
-        #expect(order(situation) == .finished)
-        #expect(CoMasterDirector.actions(for: .finished).isEmpty)
+    @Test("Every choice has its own id")
+    func ids() {
+        let choices: [CoMasterChoice] = [
+            .enterMap, .startBattle, .endBattle, .stairs, .finish,
+            .option(CoMasterTree.Option(label: "A", targetId: goTarget)),
+            .option(CoMasterTree.Option(label: "A", targetId: goTarget, kind: .retreat)),
+            .room(CoMasterRoomExit(doorId: UUID(), roomName: "A")), .room(CoMasterRoomExit(doorId: UUID(), roomName: "A"))
+        ]
+        #expect(Set(choices.map(\.id)).count == choices.count)
     }
 
-    @Test("Leaving is offered while exploring, not in a battle")
-    func leavingWhileExploring() {
-        #expect(CoMasterDirector.actions(for: .explore) == [.leavePlace])
-    }
-
-    @Test("An action that does not fit the stage changes nothing")
-    func misfit() {
-        let intro = CoMasterSituation()
-        for action in [CoMasterAction.enterPlace, .startBattle, .endBattle, .leavePlace, .finish] {
-            let result = CoMasterDirector.apply(action, to: intro, placeCount: 2)
-            // The battle flags only change inside a place; a misfit at the intro leaves the intro.
-            #expect(result.stage == .intro, "\(action)")
-        }
-        let ending = CoMasterSituation(stage: .ending)
-        #expect(CoMasterDirector.apply(.beginAdventure, to: ending, placeCount: 2).stage == .ending)
-    }
-
-    @Test("An adventure without places goes from the intro to the ending")
-    func noPlaces() {
-        let result = CoMasterDirector.apply(.beginAdventure, to: CoMasterSituation(), placeCount: 0)
-        #expect(result.stage == .ending)
-    }
-
-    @Test("Doors and stairs: a battle and living creatures hold the party back")
+    @Test("A running battle holds the party; creatures next door hold the door")
     func passage() {
-        #expect(CoMasterDirector.passage(battleIsRunning: false, lockedByFoes: false) == .allowed)
-        #expect(CoMasterDirector.passage(battleIsRunning: false, lockedByFoes: true) == .blockedByFoes)
         #expect(CoMasterDirector.passage(battleIsRunning: true, lockedByFoes: false) == .battleRunning)
         #expect(CoMasterDirector.passage(battleIsRunning: true, lockedByFoes: true) == .battleRunning)
+        #expect(CoMasterDirector.passage(battleIsRunning: false, lockedByFoes: true) == .blockedByFoes)
+        #expect(CoMasterDirector.passage(battleIsRunning: false, lockedByFoes: false) == .allowed)
     }
 }

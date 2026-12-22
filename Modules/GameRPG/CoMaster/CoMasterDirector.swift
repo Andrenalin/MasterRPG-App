@@ -1,115 +1,98 @@
 // @copyright André Trettin
 
+import AdventureRPG
 import Foundation
 
-// The story of a Co-Master game as a small state machine: where the party is in the story, what the co-master is told to do next
-// and which buttons the panel offers. Pure; the game fills `CoMasterSituation` from the live map and applies the actions.
+// The decision tree of a Co-Master game as a small state machine: what the party can do in the step it is in. Pure; the game fills
+// `CoMasterSituation` from the live map and carries out the choices.
 
-/// Where the party is in the story.
-enum CoMasterStage: Equatable, Sendable {
-    /// The co-master reads the introduction aloud.
-    case intro
-    /// The place with this number (from 0).
-    case place(Int)
-    /// The co-master reads the ending aloud.
-    case ending
-    case finished
+/// A way out of the room the party stands in, through a door.
+struct CoMasterRoomExit: Equatable, Sendable {
+    var doorId: UUID
+    var roomName: String
 }
 
-/// What the game knows right now, as far as the story needs it.
+/// What the game knows right now, as far as the choices need it.
 struct CoMasterSituation: Equatable, Sendable {
-    var stage: CoMasterStage = .intro
-    /// The map of the current place is shared and the party stands on it.
-    var placeEntered = false
-    /// A battle is running.
+    /// The Map of the step is shared and the party stands on it.
+    var mapIsEntered = false
     var battleIsRunning = false
     /// The names of the living creatures in the room the party stands in (alive, shown or not).
     var foesInPartyRoom: [String] = []
-    /// The living creatures of all floors of the current place.
-    var livingFoesInPlace = 0
+    /// The rooms the party may go to through a door of its room: no living creature holds the way.
+    var exits: [CoMasterRoomExit] = []
+    /// The room the party stands in leads to another floor.
+    var hasStairs = false
 }
 
-/// What the co-master is told to do.
-enum CoMasterOrder: Equatable, Sendable {
-    case readIntro
-    case enterPlace(Int)
-    /// Creatures stand in the room the party entered: start the battle.
-    case startBattle(foes: [String])
+/// Where the party is in a step.
+enum CoMasterPhase: Equatable, Sendable {
+    /// A step without a Map: read it, then choose.
+    case reading
+    /// A step with a Map the party has not entered yet.
+    case arriving
+    /// Creatures stand in the room: fight or flee.
+    case foes([String])
     /// The battle runs. `allDown` when no creature of it is alive: end it.
     case fight(allDown: Bool)
-    /// Ask the party where it goes: open a door, take the stairs.
-    case explore
-    /// No creature of the place is left.
-    case placeCleared(isLast: Bool)
-    case readEnding
-    case finished
+    /// The room is free: go through a door, up or down, or on with the story.
+    case exploring
 }
 
-enum CoMasterAction: Equatable, Sendable {
-    /// After the intro: the party takes the adventure.
-    case beginAdventure
-    /// Shares the map of the place and shows its first room.
-    case enterPlace
+/// A button of the panel.
+enum CoMasterChoice: Equatable, Sendable, Identifiable {
+    case enterMap
     case startBattle
     case endBattle
-    /// Done with this place, cleared or not: on to the next place, or the ending.
-    case leavePlace
+    case stairs
     case finish
+    /// A choice or a way out of the story.
+    case option(CoMasterTree.Option)
+    case room(CoMasterRoomExit)
+
+    var id: String {
+        switch self {
+        case .enterMap: "enterMap"
+        case .startBattle: "startBattle"
+        case .endBattle: "endBattle"
+        case .stairs: "stairs"
+        case .finish: "finish"
+        case .option(let option): "option-\(option.targetId)-\(option.kind == .go ? "go" : "retreat")"
+        case .room(let exit): "room-\(exit.doorId)"
+        }
+    }
 }
 
 enum CoMasterDirector {
-    /// The order for the situation. A running battle comes before everything else of a place; creatures in the room start one.
-    static func order(for situation: CoMasterSituation, placeCount: Int) -> CoMasterOrder {
-        switch situation.stage {
-        case .intro: return .readIntro
-        case .ending: return .readEnding
-        case .finished: return .finished
-        case .place(let index):
-            if !situation.placeEntered { return .enterPlace(index) }
-            if situation.battleIsRunning { return .fight(allDown: situation.foesInPartyRoom.isEmpty) }
-            if !situation.foesInPartyRoom.isEmpty { return .startBattle(foes: situation.foesInPartyRoom) }
-            if situation.livingFoesInPlace == 0 { return .placeCleared(isLast: index >= placeCount - 1) }
-            return .explore
-        }
+    static func phase(of node: CoMasterTree.Node, in situation: CoMasterSituation) -> CoMasterPhase {
+        guard node.hasMap else { return .reading }
+        if !situation.mapIsEntered { return .arriving }
+        if situation.battleIsRunning { return .fight(allDown: situation.foesInPartyRoom.isEmpty) }
+        if !situation.foesInPartyRoom.isEmpty { return .foes(situation.foesInPartyRoom) }
+        return .exploring
     }
 
-    /// The buttons of an order. Leaving the place is offered while exploring too, for a group that has had enough; never in a battle.
-    static func actions(for order: CoMasterOrder) -> [CoMasterAction] {
-        switch order {
-        case .readIntro: [.beginAdventure]
-        case .enterPlace: [.enterPlace]
-        case .startBattle: [.startBattle]
-        case .fight(let allDown): allDown ? [.endBattle] : []
-        case .explore: [.leavePlace]
-        case .placeCleared: [.leavePlace]
-        case .readEnding: [.finish]
-        case .finished: []
+    /// The buttons of a step. Creatures in the room leave the fight and, where the story allows it, the way out; a battle leaves
+    /// nothing but its end. A step without a choice ends the story.
+    static func choices(for node: CoMasterTree.Node, in situation: CoMasterSituation) -> [CoMasterChoice] {
+        let goes = node.options.filter { $0.kind == .go }.map(CoMasterChoice.option)
+        let retreats = node.options.filter { $0.kind == .retreat }.map(CoMasterChoice.option)
+        switch phase(of: node, in: situation) {
+        case .reading:
+            return goes.isEmpty ? [.finish] : goes
+        case .arriving:
+            return [.enterMap]
+        case .fight(let allDown):
+            return allDown ? [.endBattle] : []
+        case .foes:
+            return [.startBattle] + retreats
+        case .exploring:
+            var choices: [CoMasterChoice] = situation.exits.map(CoMasterChoice.room)
+            if situation.hasStairs { choices.append(.stairs) }
+            choices.append(contentsOf: goes)
+            if choices.isEmpty { choices.append(.finish) }
+            return choices
         }
-    }
-
-    /// The stage and the place flag after an action. An action that does not fit the stage changes nothing.
-    static func apply(_ action: CoMasterAction, to situation: CoMasterSituation, placeCount: Int) -> CoMasterSituation {
-        var next = situation
-        switch (action, situation.stage) {
-        case (.beginAdventure, .intro):
-            next.stage = placeCount > 0 ? .place(0) : .ending
-            next.placeEntered = false
-        case (.enterPlace, .place):
-            next.placeEntered = true
-        case (.startBattle, .place):
-            next.battleIsRunning = true
-        case (.endBattle, .place):
-            next.battleIsRunning = false
-        case (.leavePlace, .place(let index)):
-            next.battleIsRunning = false
-            next.placeEntered = false
-            next.stage = index + 1 < placeCount ? .place(index + 1) : .ending
-        case (.finish, .ending):
-            next.stage = .finished
-        default:
-            break
-        }
-        return next
     }
 
     enum Passage: Equatable, Sendable {

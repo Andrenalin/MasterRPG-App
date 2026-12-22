@@ -3,103 +3,101 @@
 import AdventureRPG
 import SwiftUI
 
-/// The host's orders in a Co-Master game: what to read, what to ask the party, and the buttons of the story.
+/// The step of the story the party is in: its text to read aloud and the buttons that lead on.
 struct CoMasterPanel: View {
     let root: GameRoot
     let model: CoMasterGameModel
 
     /// Keeps the panel clear of the Battle Round button in the corner.
     @ScaledMetric private var cornerClearance: CGFloat = 80
+    /// The most the panel takes before it scrolls, so the map stays in view.
+    @ScaledMetric private var panelHeight: CGFloat = 320
 
     var body: some View {
-        let order = root.coMasterController.order(of: model)
-        VStack(alignment: .leading) {
-            Text(CoMasterPanelText.title(of: order, in: model.story, place: model.place))
-                .font(.headline)
-            if let detail = CoMasterPanelText.detail(of: order, in: model.story, place: model.place), !detail.isEmpty {
-                Text(detail)
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let notice = model.notice {
-                Label {
-                    Text(CoMasterPanelText.message(of: notice))
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
+        let phase = root.coMasterController.phase(of: model)
+        let choices = root.coMasterController.choices(of: model)
+        ScrollView {
+            VStack(alignment: .leading) {
+                if model.isFinished {
+                    Text("The End", bundle: .module)
+                        .font(.headline)
+                    Text("Thank you for playing.", bundle: .module)
+                        .font(.callout)
+                } else {
+                    Text(model.node.name)
+                        .font(.headline)
+                    if !model.node.text.isEmpty {
+                        Text(model.node.text)
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let note = CoMasterPanelText.note(of: phase) {
+                        Text(note)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .font(.callout)
-                .foregroundStyle(.orange)
-            }
-            HStack {
-                ForEach(CoMasterDirector.actions(for: order), id: \.self) { action in
+                if let notice = model.notice {
+                    Label {
+                        Text(CoMasterPanelText.message(of: notice))
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                }
+                ForEach(choices) { choice in
                     Button {
-                        root.coMasterController.perform(action)
+                        root.coMasterController.perform(choice)
                     } label: {
-                        Text(CoMasterPanelText.title(of: action, order: order))
+                        Text(CoMasterPanelText.title(of: choice))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(model.isWorking)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: panelHeight)
+        .fixedSize(horizontal: false, vertical: true)
         .padding()
         .frame(maxWidth: 480, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         .padding(.trailing, cornerClearance)
         // The battle ends by itself when the last creature of the room falls.
-        .onChange(of: order) { _, newOrder in
-            if newOrder == .fight(allDown: true) { root.coMasterController.perform(.endBattle) }
+        .onChange(of: phase) { _, newPhase in
+            if newPhase == .fight(allDown: true) { root.coMasterController.perform(.endBattle) }
         }
     }
 }
 
 /// The words of the panel.
 enum CoMasterPanelText {
-    static func title(of order: CoMasterOrder, in story: CoMasterStory, place: CoMasterStory.Place?) -> LocalizedStringResource {
-        switch order {
-        case .readIntro: LocalizedStringResource("Read the Introduction", bundle: .module)
-        case .enterPlace: LocalizedStringResource("The party arrives: \(place?.name ?? "")", bundle: .module)
-        case .startBattle: LocalizedStringResource("Foes in the room", bundle: .module)
-        case .fight(let allDown): allDown ? LocalizedStringResource("The foes are down", bundle: .module) : LocalizedStringResource("Battle", bundle: .module)
-        case .explore: LocalizedStringResource("Where does the party go?", bundle: .module)
-        case .placeCleared: LocalizedStringResource("The place is cleared", bundle: .module)
-        case .readEnding: LocalizedStringResource("Read the Ending", bundle: .module)
-        case .finished: LocalizedStringResource("The End", bundle: .module)
-        }
-    }
-
-    static func detail(of order: CoMasterOrder, in story: CoMasterStory, place: CoMasterStory.Place?) -> String? {
-        switch order {
-        case .readIntro: story.intro
-        case .enterPlace: place?.text
-        case .startBattle(let foes): foes.joined(separator: ", ")
+    /// What the co-master is told besides the text of the step.
+    static func note(of phase: CoMasterPhase) -> String? {
+        switch phase {
+        case .reading, .arriving: nil
+        case .foes(let names): String(localized: "Foes in the room: \(names.joined(separator: ", "))", bundle: .module)
         case .fight(let allDown):
             allDown
-                ? String(localized: "The battle ends.", bundle: .module)
+                ? String(localized: "The foes are down. The battle ends.", bundle: .module)
                 : String(localized: "The players roll their attacks and tell you the damage. Enter it in the Battle Round.", bundle: .module)
-        case .explore: String(localized: "Tap a door to open it. Tap the staircase the party stands in to take it.", bundle: .module)
-        case .placeCleared(let isLast):
-            isLast
-                ? String(localized: "Nothing is left to fight here. Read the ending next.", bundle: .module)
-                : String(localized: "Nothing is left to fight here. On to the next place.", bundle: .module)
-        case .readEnding: story.ending
-        case .finished: String(localized: "Thank you for playing.", bundle: .module)
+        case .exploring: String(localized: "Where does the party go? Tap a door of the map or choose.", bundle: .module)
         }
     }
 
-    static func title(of action: CoMasterAction, order: CoMasterOrder) -> LocalizedStringResource {
-        switch action {
-        case .beginAdventure: LocalizedStringResource("The Party Takes the Adventure", bundle: .module)
-        case .enterPlace: LocalizedStringResource("Enter the Map", bundle: .module)
+    static func title(of choice: CoMasterChoice) -> LocalizedStringResource {
+        switch choice {
+        case .enterMap: LocalizedStringResource("Enter the Map", bundle: .module)
         case .startBattle: LocalizedStringResource("Start Battle", bundle: .module)
         case .endBattle: LocalizedStringResource("End Battle", bundle: .module)
-        case .leavePlace:
-            if case .placeCleared(let isLast) = order {
-                isLast ? LocalizedStringResource("To the Ending", bundle: .module) : LocalizedStringResource("Next Place", bundle: .module)
-            } else {
-                LocalizedStringResource("Leave This Place", bundle: .module)
-            }
+        case .stairs: LocalizedStringResource("Take the Stairs", bundle: .module)
         case .finish: LocalizedStringResource("Finish", bundle: .module)
+        case .option(let option): LocalizedStringResource(stringLiteral: option.label)
+        case .room(let exit): LocalizedStringResource("Go to \(exit.roomName)", bundle: .module)
         }
     }
 

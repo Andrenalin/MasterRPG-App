@@ -1,0 +1,171 @@
+// @copyright André Trettin
+
+import CoreRPG
+import Foundation
+
+/// The story of a Co-Master game: a decision tree made of the entries of an Adventure. The first entry is the start. Every entry
+/// is one step of the story: the text the co-master (or the solo player) reads aloud, and what the party can do next.
+///
+/// What an entry says is written in its text, so the Adventure can be read and edited like any other:
+/// - a line `→ [Order food](RPG://ADVENTURES/0/<adventure>/<entry>)` is a choice that leads on to that entry,
+/// - a line `↩ [Run away](…)` is a way out that is offered only while creatures of the room are alive,
+/// - a line with nothing but a link to a Map (`[The Cellar](RPG://MAPS/0/<map>)`, optionally to a room of it) makes the step a
+///   place on that Map; the first Map is where the party enters, more Maps are the other floors,
+/// - everything else is the text of the step.
+/// A step without a choice is an ending.
+public struct CoMasterTree: Equatable, Sendable {
+    public struct Option: Equatable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            /// A choice of the story.
+            case go
+            /// A way out of a fight.
+            case retreat
+        }
+
+        public var label: String
+        public var targetId: UUID
+        public var kind: Kind
+
+        public init(label: String, targetId: UUID, kind: Kind = .go) {
+            self.label = label
+            self.targetId = targetId
+            self.kind = kind
+        }
+    }
+
+    public struct Node: Equatable, Sendable, Identifiable {
+        public var id: UUID
+        public var name: String
+        public var text: String
+        public var options: [Option]
+        /// The floors of the place of this step, the one the party enters first; empty for a step without a Map.
+        public var mapIds: [UUID]
+        /// The room of the first Map the party enters in, when the link names one.
+        public var startRoomId: UUID?
+
+        public init(id: UUID, name: String, text: String, options: [Option], mapIds: [UUID], startRoomId: UUID?) {
+            self.id = id
+            self.name = name
+            self.text = text
+            self.options = options
+            self.mapIds = mapIds
+            self.startRoomId = startRoomId
+        }
+
+        public var hasMap: Bool { !mapIds.isEmpty }
+        /// No choice leads on from here.
+        public var isEnding: Bool { options.isEmpty }
+    }
+
+    /// The marker of a line that is a choice, and of a line that is a way out of a fight.
+    public static let goMarker = "→"
+    public static let retreatMarker = "↩"
+
+    public var title: String
+    public let startId: UUID
+    private let nodes: [UUID: Node]
+    /// The ids in the order of the entries.
+    public let order: [UUID]
+
+    public var start: Node { nodes[startId] ?? Node(id: startId, name: "", text: "", options: [], mapIds: [], startRoomId: nil) }
+
+    public func node(_ id: UUID) -> Node? { nodes[id] }
+
+    /// The steps in the order of the entries.
+    public var allNodes: [Node] { order.compactMap { nodes[$0] } }
+
+    /// The steps nothing leads on from.
+    public var endings: [Node] { allNodes.filter(\.isEnding) }
+
+    /// The steps the start leads to, directly or not.
+    public var reachableIds: Set<UUID> {
+        var seen: Set<UUID> = [startId]
+        var open = [startId]
+        while let id = open.popLast() {
+            for option in nodes[id]?.options ?? [] where seen.insert(option.targetId).inserted { open.append(option.targetId) }
+        }
+        return seen
+    }
+
+    /// `nil` when no entry has a choice (the Adventure is no decision tree) or there is no entry at all. Choices to an entry that
+    /// does not exist are dropped.
+    public init?(title: String, entries: [AdventureEntryModel]) {
+        guard let first = entries.first else { return nil }
+        let ids = Set(entries.map(\.id))
+        var nodes: [UUID: Node] = [:]
+        var hasChoice = false
+        for entry in entries {
+            var node = Self.node(from: entry)
+            node.options = node.options.filter { ids.contains($0.targetId) }
+            hasChoice = hasChoice || !node.options.isEmpty
+            nodes[entry.id] = node
+        }
+        guard hasChoice else { return nil }
+        self.title = title
+        startId = first.id
+        self.nodes = nodes
+        order = entries.map(\.id)
+    }
+
+    // MARK: - Reading an entry
+
+    static func node(from entry: AdventureEntryModel) -> Node {
+        var textLines: [String] = []
+        var options: [Option] = []
+        var mapIds: [UUID] = []
+        var startRoomId: UUID?
+        for rawLine in entry.content.components(separatedBy: "\n") {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if let option = option(in: line) {
+                options.append(option)
+            } else if let map = mapLink(in: line) {
+                if mapIds.isEmpty { startRoomId = map.roomId }
+                if !mapIds.contains(map.mapId) { mapIds.append(map.mapId) }
+            } else {
+                textLines.append(rawLine)
+            }
+        }
+        let text = LinkBuilder.labels(in: textLines.joined(separator: "\n")).trimmingCharacters(in: .whitespacesAndNewlines)
+        return Node(id: entry.id, name: entry.name, text: text, options: options, mapIds: mapIds, startRoomId: startRoomId)
+    }
+
+    private static func option(in line: String) -> Option? {
+        let kind: Option.Kind
+        if line.hasPrefix(goMarker) {
+            kind = .go
+        } else if line.hasPrefix(retreatMarker) {
+            kind = .retreat
+        } else {
+            return nil
+        }
+        let rest = line.dropFirst().trimmingCharacters(in: .whitespaces)
+        guard let match = rest.wholeMatch(of: LinkBuilder.markdownLinkPattern),
+              let parts = addressParts(of: String(match.output.target)), parts.count == 5,
+              parts[1] == NetworkModules.adventure.token, let targetId = UUID(uuidString: parts[4]) else { return nil }
+        return Option(label: LinkBuilder.unescapedLabel(String(match.output.label)), targetId: targetId, kind: kind)
+    }
+
+    private static func mapLink(in line: String) -> (mapId: UUID, roomId: UUID?)? {
+        let text = line.hasPrefix("- ") ? String(line.dropFirst(2)) : line
+        guard let match = text.wholeMatch(of: LinkBuilder.markdownLinkPattern),
+              let parts = addressParts(of: String(match.output.target)), parts.count == 4 || parts.count == 5,
+              parts[1] == NetworkModules.map.token, let mapId = UUID(uuidString: parts[3]) else { return nil }
+        return (mapId, parts.count == 5 ? UUID(uuidString: parts[4]) : nil)
+    }
+
+    /// `RPG://<module>/<number>/<id>[/<id>]` as `["RPG:", module, number, id, …]`; `nil` for any other address.
+    private static func addressParts(of target: String) -> [String]? {
+        let parts = target.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        guard parts.count >= 4, parts[0].caseInsensitiveCompare(URL.appScheme + ":") == .orderedSame else { return nil }
+        return parts
+    }
+}
+
+extension AdventureRootModel {
+    /// The decision tree of an Adventure of the library; `nil` when it is none.
+    @MainActor
+    public func coMasterTree(for adventureId: UUID) -> CoMasterTree? {
+        guard let adventure = itemController.itemSync(for: adventureId, noGame: true) else { return nil }
+        return CoMasterTree(title: adventure.name, entries: adventure.entries)
+    }
+}

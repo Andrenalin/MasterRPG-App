@@ -10,7 +10,7 @@ import Testing
 @testable import GameRPG
 @testable import MapRPG
 
-/// Co-Master game on a master's root: entering the place, doors that reveal the room behind them, and doors that stay shut while
+/// Co-Master game on a master's root: entering the map of a step, the choices of the panel, doors that reveal the room behind them, and doors that stay shut while
 /// a room next to them holds a living creature.
 @Suite("Co-Master controller", .serialized)
 @MainActor
@@ -27,6 +27,8 @@ struct CoMasterControllerTests {
         let roomIds: [UUID]
         let doorIds: [UUID]
         let monsterId: UUID
+        let placeId: UUID
+        let endId: UUID
 
         var map: MapModel { root.mapRoot.mapGameControllable.liveMap(for: mapId) }
 
@@ -36,6 +38,26 @@ struct CoMasterControllerTests {
         func settle() async {
             _ = await awaitCondition(timeout: .seconds(20), pollInterval: .milliseconds(10)) { !model.isWorking }
         }
+    }
+
+    /// A start that leads to the step the tests play in (a place on `mapIds`, with a choice and a way out) and an ending. The model
+    /// stands in the place.
+    private static func makeModel(mapIds: [UUID]) -> (model: CoMasterGameModel, placeId: UUID, endId: UUID) {
+        let adventureId = UUID(), startId = UUID(), placeId = UUID(), endId = UUID()
+        func link(_ name: String, to id: UUID) -> String {
+            LinkBuilder.markdown(name: name, module: .adventure, itemId: adventureId, entryId: id)
+        }
+        let maps = mapIds.map { LinkBuilder.markdown(name: "Map", module: .map, itemId: $0) }
+        let entries = [
+            AdventureEntryModel(id: startId, name: "Start", content: "Intro\n→ \(link("Down", to: placeId))"),
+            AdventureEntryModel(
+                id: placeId, name: "Cellar", content: "Dark.\n\(maps.joined(separator: "\n"))\n→ \(link("Climb out", to: endId))\n↩ \(link("Run", to: endId))"
+            ),
+            AdventureEntryModel(id: endId, name: "Outside", content: "Fresh air.")
+        ]
+        let model = CoMasterGameModel(tree: CoMasterTree(title: "T", entries: entries)!, adventureId: adventureId)
+        model.moveTo(placeId)
+        return (model, placeId, endId)
     }
 
     /// Three rooms in a row, A (nobody), B (a monster) and C (nobody), with a door between each two.
@@ -61,21 +83,17 @@ struct CoMasterControllerTests {
         let map = MapModel(id: UUID(), name: "Cellar", entries: rooms + doors, mapPins: [monster])
         root.mapRoot.gameController.setGame(item: map, itemId: map.id)
 
-        let story = CoMasterStory(
-            title: "T", intro: "Intro", places: [CoMasterStory.Place(name: "Cellar", text: "Dark.", mapIds: [map.id])], ending: "End"
-        )
-        let model = CoMasterGameModel(story: story, adventureId: UUID())
-        model.progress = CoMasterDirector.apply(.beginAdventure, to: model.progress, placeCount: 1)
+        let (model, placeId, endId) = makeModel(mapIds: [map.id])
         root.gameModel.coMaster = model
-        return Fixture(root: root, model: model, mapId: map.id, roomIds: rooms.map(\.id), doorIds: doors.map(\.id), monsterId: monster.id)
+        return Fixture(root: root, model: model, mapId: map.id, roomIds: rooms.map(\.id), doorIds: doors.map(\.id), monsterId: monster.id, placeId: placeId, endId: endId)
     }
 
     @Test("Entering the place shows its first room and puts the party in it")
     func enterPlace() async throws {
         let fixture = try await Self.makeFixture()
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
-        #expect(fixture.model.progress.placeEntered)
+        #expect(fixture.model.mapIsEntered)
         #expect(fixture.model.partyRoomId == fixture.roomIds[0])
         #expect(fixture.room(0)?.isShown == true)
         #expect(fixture.room(1)?.isShown == false)
@@ -85,7 +103,7 @@ struct CoMasterControllerTests {
     @Test("A door shows the room behind it and its creatures, and the party steps in")
     func openDoor() async throws {
         let fixture = try await Self.makeFixture()
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
 
         fixture.root.coMasterController.tapDoor(fixture.doorIds[0])
@@ -96,13 +114,13 @@ struct CoMasterControllerTests {
         #expect(fixture.model.partyRoomId == fixture.roomIds[1])
         #expect(fixture.map.mapPins.first { $0.id == fixture.monsterId }?.isShown == true, "the monster shows with its room")
         #expect(fixture.map.entries.first { $0.id == fixture.doorIds[0] }?.isShown == true, "the door is open")
-        #expect(fixture.root.coMasterController.order(of: fixture.model) == .startBattle(foes: ["Goblin"]))
+        #expect(fixture.root.coMasterController.phase(of: fixture.model) == .foes(["Goblin"]))
     }
 
     @Test("The door out of a room with a living creature stays shut until it is dead")
     func lockedUntilDead() async throws {
         let fixture = try await Self.makeFixture()
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
         fixture.root.coMasterController.tapDoor(fixture.doorIds[0])
         await fixture.settle()
@@ -118,13 +136,13 @@ struct CoMasterControllerTests {
         #expect(fixture.room(2)?.isShown == true)
         #expect(fixture.model.partyRoomId == fixture.roomIds[2])
         #expect(fixture.model.notice == nil)
-        #expect(fixture.root.coMasterController.order(of: fixture.model) == .placeCleared(isLast: true))
+        #expect(fixture.root.coMasterController.phase(of: fixture.model) == .exploring)
     }
 
     @Test("A door that is not in the party's room does nothing")
     func farDoor() async throws {
         let fixture = try await Self.makeFixture()
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
         fixture.root.coMasterController.tapDoor(fixture.doorIds[1])
         await fixture.settle()
@@ -149,19 +167,15 @@ struct CoMasterControllerTests {
             pins.append(MapPinModel(id: UUID(), name: "Rat", characterId: UUID(), location: CGPoint(x: 20, y: 20), isShown: false))
             ground.mapPins = pins
         }
-        let story = CoMasterStory(
-            title: "T", intro: "", places: [CoMasterStory.Place(name: "Cellar", text: "", mapIds: [ground.id, cellar.id])], ending: ""
-        )
-        let model = CoMasterGameModel(story: story, adventureId: UUID())
-        model.progress = CoMasterDirector.apply(.beginAdventure, to: model.progress, placeCount: 1)
+        let (model, placeId, endId) = makeModel(mapIds: [ground.id, cellar.id])
         fixture.root.gameModel.coMaster = model
-        return (Fixture(root: fixture.root, model: model, mapId: ground.id, roomIds: fixture.roomIds, doorIds: fixture.doorIds, monsterId: fixture.monsterId), cellar.id, cellarRoom.id)
+        return (Fixture(root: fixture.root, model: model, mapId: ground.id, roomIds: fixture.roomIds, doorIds: fixture.doorIds, monsterId: fixture.monsterId, placeId: placeId, endId: endId), cellar.id, cellarRoom.id)
     }
 
     @Test("The staircase the party stands in loads the next floor and puts the party on its stairs")
     func stairs() async throws {
         let (fixture, cellarId, cellarRoomId) = try await Self.makeTwoFloors(guarded: false)
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
         fixture.root.coMasterController.tapRoom(fixture.roomIds[0])
         await fixture.settle()
@@ -174,7 +188,7 @@ struct CoMasterControllerTests {
     @Test("Stairs with a living creature in them stay unused; a room that is no staircase is no way down")
     func stairsLocked() async throws {
         let (fixture, _, _) = try await Self.makeTwoFloors(guarded: true)
-        fixture.root.coMasterController.perform(.enterPlace)
+        fixture.root.coMasterController.perform(.enterMap)
         await fixture.settle()
         // The rat shows with the room and holds the party in it.
         fixture.root.coMasterController.tapRoom(fixture.roomIds[0])
@@ -185,6 +199,50 @@ struct CoMasterControllerTests {
         fixture.root.coMasterController.tapRoom(fixture.roomIds[1])
         await fixture.settle()
         #expect(fixture.model.partyRoomId == fixture.roomIds[0], "only the room the party stands in can be tapped")
+    }
+
+    @Test("A fight leaves the way out the story gives; taking it goes on to the next step and ends with Finish")
+    func retreatAndFinish() async throws {
+        let fixture = try await Self.makeFixture()
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        fixture.root.coMasterController.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+
+        let choices = fixture.root.coMasterController.choices(of: fixture.model)
+        #expect(choices.first == .startBattle)
+        let retreat = try #require(choices.dropFirst().first)
+        #expect(choices.count == 2)
+
+        fixture.root.coMasterController.perform(retreat)
+        await fixture.settle()
+        #expect(fixture.model.node.id == fixture.endId)
+        #expect(!fixture.model.mapIsEntered)
+        #expect(fixture.model.partyRoomId == nil)
+        #expect(fixture.root.coMasterController.choices(of: fixture.model) == [.finish])
+
+        fixture.root.coMasterController.perform(.finish)
+        await fixture.settle()
+        #expect(fixture.model.isFinished)
+        #expect(fixture.root.coMasterController.choices(of: fixture.model).isEmpty)
+    }
+
+    @Test("The rooms behind the doors of the party's room are choices; taking one steps in")
+    func roomChoices() async throws {
+        let fixture = try await Self.makeFixture()
+        #expect(fixture.root.coMasterController.choices(of: fixture.model) == [.enterMap])
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+
+        let choices = fixture.root.coMasterController.choices(of: fixture.model)
+        let exit = CoMasterRoomExit(doorId: fixture.doorIds[0], roomName: "Room 2")
+        #expect(choices.first == .room(exit))
+        #expect(choices.contains { if case .option(let option) = $0 { option.kind == .go } else { false } })
+        #expect(!choices.contains { if case .option(let option) = $0 { option.kind == .retreat } else { false } }, "no way out of a fight without a fight")
+
+        fixture.root.coMasterController.perform(.room(exit))
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[1])
     }
 }
 #endif

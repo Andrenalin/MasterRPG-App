@@ -402,6 +402,16 @@
         }
       }
     },
+    "Begin the adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer beginnen"
+          }
+        }
+      }
+    },
     "Campaign" : {
       "comment" : "Another name users say for this kind of item, so Siri finds it.",
       "localizations" : {
@@ -1030,6 +1040,16 @@
         }
       }
     },
+    "Explore %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erkunden"
+          }
+        }
+      }
+    },
     "Extracting the pictures" : {
       "localizations" : {
         "de" : {
@@ -1078,12 +1098,32 @@
         }
       }
     },
+    "Finish the adventure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abenteuer beenden"
+          }
+        }
+      }
+    },
     "Foes and People" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gegner und Personen"
+          }
+        }
+      }
+    },
+    "Follow the trail to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Spur nach %@ folgen"
           }
         }
       }
@@ -1136,6 +1176,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erzeugt: %@"
+          }
+        }
+      }
+    },
+    "Give up and leave" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgeben und gehen"
+          }
+        }
+      }
+    },
+    "Go on to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter nach %@"
+          }
+        }
+      }
+    },
+    "Go to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zu %@"
           }
         }
       }
@@ -1351,6 +1421,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลิงก์"
+          }
+        }
+      }
+    },
+    "Look around first" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sich zuerst umsehen"
+          }
+        }
+      }
+    },
+    "Looking around" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umsehen"
           }
         }
       }
@@ -2375,6 +2465,16 @@
         }
       }
     },
+    "Run away" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weglaufen"
+          }
+        }
+      }
+    },
     "Saving the adventure" : {
       "localizations" : {
         "de" : {
@@ -2924,6 +3024,36 @@
         }
       }
     },
+    "The party flees" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe flieht"
+          }
+        }
+      }
+    },
+    "The party has done what it came for. The story ends here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe hat getan, weswegen sie gekommen ist. Die Geschichte endet hier."
+          }
+        }
+      }
+    },
+    "The party walks away" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe geht fort"
+          }
+        }
+      }
+    },
     "The PDF could not be read" : {
       "localizations" : {
         "de" : {
@@ -3342,6 +3472,16 @@
         }
       }
     },
+    "Writing the first decision…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erste Entscheidung wird geschrieben …"
+          }
+        }
+      }
+    },
     "Writing the loot…" : {
       "localizations" : {
         "de" : {
@@ -3358,6 +3498,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Gliederung wird geschrieben …"
+          }
+        }
+      }
+    },
+    "You run, and the danger stays behind you. What you left unfinished stays unfinished." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr lauft, und die Gefahr bleibt hinter euch. Was ihr unvollendet lasst, bleibt unvollendet."
+          }
+        }
+      }
+    },
+    "You take a moment to look around. Nothing stands in your way, but the longer you wait, the colder the trail gets." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr seht euch kurz um. Nichts hält euch auf, aber je länger ihr wartet, desto kälter wird die Spur."
+          }
+        }
+      }
+    },
+    "You turn your back on the story. Whatever is going on here goes on without you, and you never learn the truth." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr kehrt der Geschichte den Rücken. Was hier vor sich geht, geschieht ohne euch, und ihr erfahrt nie die Wahrheit."
           }
         }
       }

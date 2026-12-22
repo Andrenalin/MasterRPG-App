@@ -7,7 +7,7 @@ import CoreRPG
 import SwiftUI
 
 /// The Co-Master card of the start screen: make a new story with the wizard and play it at once, or play the Adventure chosen
-/// above when it has a story (an Adventure made by "New Adventure from Generator").
+/// above when it is a decision tree (made by "New Co-Master Game…", or an imported one).
 struct CoMasterStartView: View {
     let root: GameRoot
 
@@ -19,7 +19,7 @@ struct CoMasterStartView: View {
     @State private var isStarting = false
 
     private var hasStory: Bool {
-        root.gameModel.selectedAdventure.map { root.adventureRoot.coMasterStory(for: $0) != nil } ?? false
+        root.gameModel.selectedAdventure.map { root.adventureRoot.coMasterTree(for: $0) != nil } ?? false
     }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct CoMasterStartView: View {
                 }
                 .disabled(isStarting || !hasStory)
                 if !hasStory {
-                    Text("This Adventure has no Map to play in. Make a story with “New Co-Master Game…”.", bundle: .module)
+                    Text("This Adventure is no decision tree to play. Make one with “New Co-Master Game…”.", bundle: .module)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

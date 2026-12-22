@@ -5,7 +5,7 @@ import CoreRPG
 import Foundation
 import MapRPG
 
-/// The story actions of a Co-Master game: the co-master's buttons, a door and a staircase. Everything goes through the existing
+/// The story actions of a Co-Master game: the choices of the panel, a door and a staircase. Everything goes through the existing
 /// game master controllers, so the players get what they get in a normal game: the shown map, the revealed rooms, the pins and
 /// the Battle Round. The rules (when a door may open) are the pure `CoMasterDirector` and `MapDoorRules`.
 @MainActor
@@ -19,36 +19,42 @@ struct CoMasterController: Sendable {
 
     /// The situation as the maps show it right now.
     func situation(of model: CoMasterGameModel) -> CoMasterSituation {
-        var situation = model.progress
-        situation.battleIsRunning = maps.battleRoundModel.isRunning
-        situation.foesInPartyRoom = []
-        situation.livingFoesInPlace = 0
-        guard model.progress.placeEntered, let place = model.place else { return situation }
-        for mapId in place.mapIds {
-            situation.livingFoesInPlace += maps.liveMap(for: mapId).mapPins.filter(MapDoorRules.isLivingCreature).count
-        }
-        if let mapId = model.partyMapId, let roomId = model.partyRoomId {
-            let map = maps.liveMap(for: mapId)
-            if let room = map.entries.first(where: { $0.id == roomId }) {
-                situation.foesInPartyRoom = MapDoorRules.livingCreatures(in: room, pins: map.mapPins).map(\.name)
-            }
+        var situation = CoMasterSituation(mapIsEntered: model.mapIsEntered, battleIsRunning: maps.battleRoundModel.isRunning)
+        guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return situation }
+        let map = maps.liveMap(for: mapId)
+        let entries = map.entries
+        guard let room = entries.first(where: { $0.id == roomId }) else { return situation }
+        situation.foesInPartyRoom = MapDoorRules.livingCreatures(in: room, pins: map.mapPins).map(\.name)
+        situation.hasStairs = MapStairLink.destination(of: room, leaving: mapId).map { model.node.mapIds.contains($0.mapId) } ?? false
+        var seen: Set<UUID> = []
+        for door in entries where door.roomType == .door {
+            let touching = MapDoorRules.rooms(touching: door, in: entries)
+            guard touching.contains(where: { $0.id == roomId }),
+                  MapDoorRules.lockingRoom(of: door, in: entries, pins: map.mapPins) == nil else { continue }
+            let others = touching.filter { $0.id != roomId }
+            guard let destination = others.first(where: { !$0.isShown }) ?? others.first, seen.insert(destination.id).inserted else { continue }
+            situation.exits.append(CoMasterRoomExit(doorId: door.id, roomName: destination.name))
         }
         return situation
     }
 
-    func order(of model: CoMasterGameModel) -> CoMasterOrder {
-        CoMasterDirector.order(for: situation(of: model), placeCount: model.story.places.count)
+    func phase(of model: CoMasterGameModel) -> CoMasterPhase {
+        CoMasterDirector.phase(of: model.node, in: situation(of: model))
+    }
+
+    func choices(of model: CoMasterGameModel) -> [CoMasterChoice] {
+        model.isFinished ? [] : CoMasterDirector.choices(for: model.node, in: situation(of: model))
     }
 
     // MARK: - Actions
 
     /// A button of the panel.
-    func perform(_ action: CoMasterAction) {
+    func perform(_ choice: CoMasterChoice) {
         guard let model = root.gameModel.coMaster, !model.isWorking else { return }
         model.isWorking = true
         model.notice = nil
         root.scheduleNetworkAction {
-            await run(action, in: model)
+            await run(choice, in: model)
             model.isWorking = false
         }
     }
@@ -75,44 +81,41 @@ struct CoMasterController: Sendable {
         }
     }
 
-    private func run(_ action: CoMasterAction, in model: CoMasterGameModel) async {
-        let count = model.story.places.count
-        switch action {
-        case .beginAdventure, .finish:
-            model.progress = CoMasterDirector.apply(action, to: model.progress, placeCount: count)
-        case .enterPlace:
-            await enterPlace(of: model)
+    private func run(_ choice: CoMasterChoice, in model: CoMasterGameModel) async {
+        switch choice {
+        case .enterMap:
+            await enterMap(of: model)
         case .startBattle:
-            guard root.battleRoundController.start() else {
-                model.notice = .battleNotStarted
-                return
-            }
-            model.progress = CoMasterDirector.apply(action, to: model.progress, placeCount: count)
+            if !root.battleRoundController.start() { model.notice = .battleNotStarted }
         case .endBattle:
             _ = root.battleRoundController.end()
-            model.progress = CoMasterDirector.apply(action, to: model.progress, placeCount: count)
-        case .leavePlace:
+        case .stairs:
+            if let roomId = model.partyRoomId { await useStairs(of: roomId, in: model) }
+        case .room(let exit):
+            await openDoor(exit.doorId, in: model)
+        case .option(let option):
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
-            model.partyMapId = nil
-            model.partyRoomId = nil
-            model.progress = CoMasterDirector.apply(action, to: model.progress, placeCount: count)
+            model.moveTo(option.targetId)
+        case .finish:
+            if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
+            model.isFinished = true
         }
     }
 
     // MARK: - Maps
 
-    /// Shows the first floor of the place to everyone and the party's first room on it.
-    private func enterPlace(of model: CoMasterGameModel) async {
-        guard let place = model.place, let mapId = place.mapIds.first else { return }
+    /// Shows the first floor of the step to everyone and the party's first room on it: the room the story names, or the first one.
+    private func enterMap(of model: CoMasterGameModel) async {
+        guard let mapId = model.node.mapIds.first else { return }
         await show(mapId)
-        let map = maps.liveMap(for: mapId)
-        guard let first = map.entries.first(where: \.isRoom) else { return }
+        let rooms = maps.liveMap(for: mapId).entries.filter(\.isRoom)
+        guard let first = rooms.first(where: { $0.id == model.node.startRoomId }) ?? rooms.first else { return }
         await arrive(in: first, of: mapId, model: model)
-        model.progress = CoMasterDirector.apply(.enterPlace, to: model.progress, placeCount: model.story.places.count)
+        model.mapIsEntered = true
     }
 
     private func openDoor(_ doorId: UUID, in model: CoMasterGameModel) async {
-        guard model.progress.placeEntered, let mapId = model.partyMapId, let partyRoomId = model.partyRoomId else { return }
+        guard model.mapIsEntered, let mapId = model.partyMapId, let partyRoomId = model.partyRoomId else { return }
         let map = maps.liveMap(for: mapId)
         let entries = map.entries
         guard let door = entries.first(where: { $0.id == doorId && $0.roomType == .door }) else { return }
@@ -144,11 +147,11 @@ struct CoMasterController: Sendable {
     }
 
     private func useStairs(of roomId: UUID, in model: CoMasterGameModel) async {
-        guard model.progress.placeEntered, let place = model.place, let mapId = model.partyMapId,
+        guard model.mapIsEntered, let mapId = model.partyMapId,
               roomId == model.partyRoomId else { return }
         let map = maps.liveMap(for: mapId)
         guard let room = map.entries.first(where: { $0.id == roomId }),
-              let target = MapStairLink.destination(of: room, leaving: mapId), place.mapIds.contains(target.mapId) else {
+              let target = MapStairLink.destination(of: room, leaving: mapId), model.node.mapIds.contains(target.mapId) else {
             model.notice = .noStairs
             return
         }

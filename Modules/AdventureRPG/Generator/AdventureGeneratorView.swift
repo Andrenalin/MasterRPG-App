@@ -357,6 +357,8 @@ private struct AdventureGeneratorProgressText: View {
             Text("Making the creatures…", bundle: .module)
         case .loot:
             Text("Writing the loot…", bundle: .module)
+        case .story:
+            Text("Writing the first decision…", bundle: .module)
         case .saving:
             Text("Saving the adventure…", bundle: .module)
         }

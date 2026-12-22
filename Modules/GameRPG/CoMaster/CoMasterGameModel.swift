@@ -13,19 +13,23 @@ enum CoMasterNotice: Equatable, Sendable {
     case doorNotNextToParty
     /// The door leads nowhere: no other room touches it.
     case nothingBehind
-    /// The party stands in no staircase.
+    /// The party stands in no staircase, or the staircase leads to no floor of this step.
     case noStairs
     case battleNotStarted
 }
 
-/// A running Co-Master game on the host's device: the story, where the party is in it, and the room it stands in. The live
+/// A running Co-Master game on the host's device: the decision tree, the step the party is in, and the room it stands in. The live
 /// facts (creatures alive, a battle running) are read from the maps when needed, so they never go stale here.
 @MainActor @Observable
 final class CoMasterGameModel {
-    let story: CoMasterStory
+    let tree: CoMasterTree
     let adventureId: UUID
-    /// Stage and whether the map of the place is entered. The battle flag is read from the live game, not kept here.
-    var progress = CoMasterSituation()
+    /// The step the party is in.
+    private(set) var nodeId: UUID
+    /// The Map of the step is shared and the party stands on it. The battle flag is read from the live game, not kept here.
+    var mapIsEntered = false
+    /// The story ended: the co-master chose "Finish" at an ending.
+    var isFinished = false
     /// The Map and the room the party stands in.
     var partyMapId: UUID?
     var partyRoomId: UUID?
@@ -33,16 +37,20 @@ final class CoMasterGameModel {
     /// An action is running: the panel offers no second one.
     var isWorking = false
 
-    init(story: CoMasterStory, adventureId: UUID) {
-        self.story = story
+    init(tree: CoMasterTree, adventureId: UUID) {
+        self.tree = tree
         self.adventureId = adventureId
+        nodeId = tree.startId
     }
 
-    var placeIndex: Int? {
-        if case .place(let index) = progress.stage, story.places.indices.contains(index) { index } else { nil }
-    }
+    var node: CoMasterTree.Node { tree.node(nodeId) ?? tree.start }
 
-    var place: CoMasterStory.Place? {
-        placeIndex.map { story.places[$0] }
+    /// The party goes on to another step: nothing of the last one stays entered.
+    func moveTo(_ id: UUID) {
+        guard tree.node(id) != nil else { return }
+        nodeId = id
+        mapIsEntered = false
+        partyMapId = nil
+        partyRoomId = nil
     }
 }
