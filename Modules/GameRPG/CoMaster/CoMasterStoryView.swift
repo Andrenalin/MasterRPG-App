@@ -24,6 +24,15 @@ struct CoMasterStoryView: View {
                         .font(.headline)
                     Text(CoMasterPanelText.endThanks(locale: locale))
                         .font(.callout)
+                    Button {
+                        // Not a task of the view: the game screen goes away while the game stops and comes back when it starts.
+                        Task { await root.restartCoMaster() }
+                    } label: {
+                        Text(CoMasterPanelText.restartTitle(locale: locale))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.isWorking)
                 } else {
                     Text(model.node.name)
                         .font(.headline)

@@ -56,6 +56,8 @@ enum CoMasterPanelText {
 
     static func endThanks(locale: Locale) -> String { text("Thank you for playing.", locale) }
 
+    static func restartTitle(locale: Locale) -> String { text("Restart", locale) }
+
     /// `locale` only formats a string; the words come from the bundle of its language, so that one is looked up by hand. A
     /// language the module has no words for gets the module's own (the app's language).
     private static func text(_ value: String.LocalizationValue, _ locale: Locale) -> String {

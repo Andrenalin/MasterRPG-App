@@ -37,6 +37,18 @@ extension GameRoot {
         }
         return true
     }
+
+    /// Plays the Solo Game again from its first step, after its end: the game stops and starts anew with the same Adventure and
+    /// Character, so the maps are the Adventure's again (rooms hidden, creatures alive) and the story is at its start. Players who
+    /// joined have to join again.
+    /// - Returns: whether the new game started.
+    @discardableResult
+    func restartCoMaster() async -> Bool {
+        guard let adventureId = gameModel.coMaster?.adventureId else { return false }
+        let supporterTier = gameModel.gameConfig.master.supporterTier
+        await stopGame()
+        return await startCoMaster(adventureId: adventureId, supporterTier: supporterTier)
+    }
 }
 
 // MARK: - Master Control Game
