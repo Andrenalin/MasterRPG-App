@@ -109,6 +109,37 @@ struct AdventureGeneratorTreeTests {
         #expect(!map.entries.isEmpty)
     }
 
+    @Test("The rooms of a Co-Master story offer what the writer wrote, and plain sentences in the story's language where it wrote nothing")
+    func roomsOfferActions() async throws {
+        let root = try await MockRoot.importTestData()
+        var settings = AdventureGeneratorSettings()
+        settings.coMaster = CoMasterSettings()
+        settings.model = .onDevice
+        settings.language = try #require(OutputLanguage.supported.first { $0.id == "de" })
+        var writers = AdventureGeneratorTests.writers()
+        writers.roomStories = { request in
+            // Only the search and a risk for the first room; the bodies and the listening are left to the generator.
+            guard let room = request.rooms.first else { return AdventureRoomStoryResult() }
+            return AdventureRoomStoryResult(rooms: [room.number: .init(
+                search: "You find a lamp.", risk: .init(label: "Pick the lock", success: "It opens.", failure: "It jams.")
+            )])
+        }
+
+        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 1), settings: settings, writers: writers) { _ in }
+
+        let tree = try #require(root.coMasterTree(for: id))
+        let place = try #require(tree.allNodes.first { $0.hasMap })
+        let map = try #require(root.mapRoot.itemController.itemSync(for: place.mapIds[0]))
+        let withActions = map.entries.map { CoMasterRoomActions(content: $0.content) }.filter { !$0.isEmpty }
+        let room = try #require(withActions.first)
+        #expect(room.search == "You find a lamp.")
+        #expect(room.gamble == CoMasterRoomActions.Gamble(label: "Pick the lock", success: "It opens.", failure: "It jams."))
+        #expect(room.bodies == "Ihr durchsucht die Leichen und findet nichts Brauchbares.")
+        #expect(room.listen?.hasPrefix("Hinter der Tür hört ihr etwas: ") == true)
+        let entry = try #require(map.entries.first { $0.content.contains("🔍") })
+        #expect(entry.content.contains("Creatures:") || entry.content.contains("Loot:"), "the writer's lines come after the stock of the room")
+    }
+
     @Test("An Adventure of the plain generator is no decision tree")
     func plainIsNoTree() async throws {
         let root = try await MockRoot.importTestData()

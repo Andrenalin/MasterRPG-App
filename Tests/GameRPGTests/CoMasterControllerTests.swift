@@ -245,6 +245,71 @@ struct CoMasterControllerTests {
         #expect(fixture.model.partyRoomId == fixture.roomIds[1])
     }
 
+    @Test("A free room offers its search, its risk and the listening at doors to rooms not opened; each is done once and shown in the story")
+    func roomActions() async throws {
+        let fixture = try await Self.makeFixture()
+        var entries = fixture.map.entries
+        entries[0].content = "A low hall.\n\n🔍 A coin lies in the dust.\n🎲 Pick the lock | The lock clicks open. | The pick breaks."
+        entries[1].content = "A damp cell.\n\n💀 A rusted key hangs from a belt.\n👂 Something growls and scratches."
+        fixture.map.entries = entries
+
+        let controller = fixture.root.coMasterController
+        controller.perform(.enterMap)
+        await fixture.settle()
+
+        func actions() -> [CoMasterRoomAction] { controller.situation(of: fixture.model).roomActions }
+        let listen = CoMasterRoomAction.listen(doorId: fixture.doorIds[0], roomName: "Room 2")
+        #expect(actions() == [.search, .gamble(label: "Pick the lock"), listen])
+        let choices = controller.choices(of: fixture.model)
+        #expect(choices.prefix(3) == [.act(.search), .act(.gamble(label: "Pick the lock")), .act(listen)])
+
+        controller.perform(.search, roll: 1, in: fixture.model)
+        controller.perform(.search, roll: 1, in: fixture.model)
+        controller.perform(.gamble(label: "Pick the lock"), roll: 14, in: fixture.model)
+        controller.perform(listen, roll: 1, in: fixture.model)
+        let found = fixture.model.discoveries[fixture.roomIds[0]] ?? []
+        #expect(found.map(\.text).count == 3, "a search is done once")
+        #expect(found[0].text == "A coin lies in the dust.")
+        #expect(found[1].heading == "Pick the lock")
+        #expect(found[1].text.hasSuffix("The lock clicks open."), "a 14 wins")
+        #expect(found[1].text.hasPrefix("Rolled 14"))
+        #expect(found[2].text == "Something growls and scratches.")
+        #expect(actions().isEmpty)
+
+        // A failed roll shows the other text and is done as well.
+        let failed = try await Self.makeFixture()
+        var again = failed.map.entries
+        again[0].content = "Hall.\n\n🎲 Climb | Up you go. | You slip."
+        failed.map.entries = again
+        failed.root.coMasterController.perform(.enterMap)
+        await failed.settle()
+        failed.root.coMasterController.perform(.gamble(label: "Climb"), roll: 10, in: failed.model)
+        #expect(failed.model.discoveries[failed.roomIds[0]]?.first?.text.hasSuffix("You slip.") == true, "a 10 fails")
+    }
+
+    @Test("The bodies are offered after the fight, not while creatures hold the room; the door of an opened room is not listened at")
+    func bodiesAfterTheFight() async throws {
+        let fixture = try await Self.makeFixture()
+        var entries = fixture.map.entries
+        entries[1].content = "A damp cell.\n\n💀 A rusted key hangs from a belt.\n👂 Growling."
+        fixture.map.entries = entries
+        let controller = fixture.root.coMasterController
+        controller.perform(.enterMap)
+        await fixture.settle()
+        controller.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+        #expect(controller.situation(of: fixture.model).roomActions.isEmpty, "the goblin is alive")
+
+        let index = try #require(fixture.map.mapPins.firstIndex { $0.id == fixture.monsterId })
+        fixture.map.mapPins[index].isDead = true
+        let situation = controller.situation(of: fixture.model)
+        #expect(situation.foesInPartyRoom.isEmpty)
+        #expect(situation.roomActions == [.bodies])
+        controller.perform(.bodies, roll: 1, in: fixture.model)
+        #expect(controller.situation(of: fixture.model).roomActions.isEmpty)
+        #expect(fixture.model.discoveries[fixture.roomIds[1]]?.first?.text == "A rusted key hangs from a belt.")
+    }
+
     @Test("The room the party stands in is read from the live map, with its description")
     func partyRoomDescription() async throws {
         let fixture = try await Self.makeFixture()

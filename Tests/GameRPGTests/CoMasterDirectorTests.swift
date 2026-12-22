@@ -70,6 +70,19 @@ struct CoMasterDirectorTests {
         #expect(CoMasterDirector.choices(for: node(map: true, go: 0), in: CoMasterSituation(mapIsEntered: true)) == [.finish])
     }
 
+    @Test("What the party can do in a free room comes before the doors; with creatures alive nothing but the fight is offered")
+    func roomActions() {
+        let step = node(map: true, go: 1)
+        let exit = CoMasterRoomExit(doorId: UUID(), roomName: "Hall")
+        let actions: [CoMasterRoomAction] = [.search, .gamble(label: "Pick the lock"), .listen(doorId: exit.doorId, roomName: "Hall")]
+        let free = CoMasterSituation(roomActions: actions, mapIsEntered: true, exits: [exit])
+        #expect(CoMasterDirector.choices(for: step, in: free).prefix(4) == [
+            .act(.search), .act(.gamble(label: "Pick the lock")), .act(.listen(doorId: exit.doorId, roomName: "Hall")), .room(exit)
+        ])
+        let held = CoMasterSituation(roomActions: actions, mapIsEntered: true, foesInPartyRoom: ["Goblin"], exits: [exit])
+        #expect(CoMasterDirector.choices(for: step, in: held) == [.startBattle])
+    }
+
     @Test("Every choice has its own id")
     func ids() {
         let choices: [CoMasterChoice] = [

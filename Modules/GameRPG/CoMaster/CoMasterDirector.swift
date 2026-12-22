@@ -12,8 +12,30 @@ struct CoMasterRoomExit: Equatable, Sendable {
     var roomName: String
 }
 
+/// Something the party can do in the room it stands in besides leaving it: what the room's entry offers (see
+/// `CoMasterRoomActions`) and the party has not done yet.
+enum CoMasterRoomAction: Hashable, Sendable {
+    case search
+    case bodies
+    /// A risk of the room; the host rolls for it. The label is what the party tries.
+    case gamble(label: String)
+    /// Listening at a door of the room: the party hears what waits behind it.
+    case listen(doorId: UUID, roomName: String)
+
+    var id: String {
+        switch self {
+        case .search: "search"
+        case .bodies: "bodies"
+        case .gamble: "gamble"
+        case .listen(let doorId, _): "listen-\(doorId)"
+        }
+    }
+}
+
 /// What the game knows right now, as far as the choices need it.
 struct CoMasterSituation: Equatable, Sendable {
+    /// What the party can still do in its room, when no creature of it is alive.
+    var roomActions: [CoMasterRoomAction] = []
     /// The Map of the step is shared and the party stands on it.
     var mapIsEntered = false
     var battleIsRunning = false
@@ -49,6 +71,8 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
     /// A choice or a way out of the story.
     case option(CoMasterTree.Option)
     case room(CoMasterRoomExit)
+    /// Search the room or its bodies, listen at a door, take a risk.
+    case act(CoMasterRoomAction)
 
     var id: String {
         switch self {
@@ -59,6 +83,7 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
         case .finish: "finish"
         case .option(let option): "option-\(option.targetId)-\(option.kind == .go ? "go" : "retreat")"
         case .room(let exit): "room-\(exit.doorId)"
+        case .act(let action): "act-\(action.id)"
         }
     }
 }
@@ -87,7 +112,9 @@ enum CoMasterDirector {
         case .foes:
             return [.startBattle] + retreats
         case .exploring:
-            var choices: [CoMasterChoice] = situation.exits.map(CoMasterChoice.room)
+            // What the party can do here comes first (search, then listen, then risk), then where it can go.
+            var choices: [CoMasterChoice] = situation.roomActions.map(CoMasterChoice.act)
+            choices.append(contentsOf: situation.exits.map(CoMasterChoice.room))
             if situation.hasStairs { choices.append(.stairs) }
             choices.append(contentsOf: goes)
             if choices.isEmpty { choices.append(.finish) }

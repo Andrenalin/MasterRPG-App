@@ -18,6 +18,14 @@ enum CoMasterNotice: Equatable, Sendable {
     case battleNotStarted
 }
 
+/// What the party found or heard in a room: shown in the Story View under the room's text.
+struct CoMasterDiscovery: Equatable, Sendable, Identifiable {
+    var id = UUID()
+    /// What the party did ("Listening at the door to 3. Stable"); `nil` for a search, whose text speaks for itself.
+    var heading: String?
+    var text: String
+}
+
 /// A running Co-Master game on the host's device: the decision tree, the step the party is in, and the room it stands in. The live
 /// facts (creatures alive, a battle running) are read from the maps when needed, so they never go stale here.
 @MainActor @Observable
@@ -36,6 +44,26 @@ final class CoMasterGameModel {
     var notice: CoMasterNotice?
     /// An action is running: the panel offers no second one.
     var isWorking = false
+
+    /// What the party did in its rooms (searched, listened, took the risk): each is done once.
+    private var doneActions: Set<DoneAction> = []
+    /// What the party found, by room.
+    private(set) var discoveries: [UUID: [CoMasterDiscovery]] = [:]
+
+    private struct DoneAction: Hashable {
+        var roomId: UUID
+        var action: CoMasterRoomAction
+    }
+
+    func isDone(_ action: CoMasterRoomAction, in roomId: UUID) -> Bool {
+        doneActions.contains(DoneAction(roomId: roomId, action: action))
+    }
+
+    /// The party did `action` in the room and found `discovery`.
+    func record(_ action: CoMasterRoomAction, in roomId: UUID, discovery: CoMasterDiscovery) {
+        doneActions.insert(DoneAction(roomId: roomId, action: action))
+        discoveries[roomId, default: []].append(discovery)
+    }
 
     /// The language of the story: the words around it (buttons, notes) are shown in it.
     let locale: Locale

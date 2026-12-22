@@ -27,6 +27,15 @@ struct CoMasterController: Sendable {
         guard let room = entries.first(where: { $0.id == roomId }) else { return situation }
         situation.foesInPartyRoom = MapDoorRules.livingCreatures(in: room, pins: map.mapPins).map(\.name)
         situation.hasStairs = MapStairLink.destination(of: room, leaving: mapId).map { model.node.mapIds.contains($0.mapId) } ?? false
+        // What the room offers: search, the bodies of the creatures that are down, a risk. Not while creatures hold the room.
+        let isFree = situation.foesInPartyRoom.isEmpty
+        let actions = CoMasterRoomActions(content: room.content)
+        func offer(_ action: CoMasterRoomAction, if isOffered: Bool) {
+            if isFree, isOffered, !model.isDone(action, in: roomId) { situation.roomActions.append(action) }
+        }
+        offer(.search, if: actions.search != nil)
+        offer(.bodies, if: actions.bodies != nil)
+        if let gamble = actions.gamble { offer(.gamble(label: gamble.label), if: true) }
         var seen: Set<UUID> = []
         for door in entries where door.roomType == .door {
             let touching = MapDoorRules.rooms(touching: door, in: entries)
@@ -35,6 +44,10 @@ struct CoMasterController: Sendable {
             let others = touching.filter { $0.id != roomId }
             guard let destination = others.first(where: { !$0.isShown }) ?? others.first, seen.insert(destination.id).inserted else { continue }
             situation.exits.append(CoMasterRoomExit(doorId: door.id, roomName: destination.name))
+            // A room not opened yet may be listened to first.
+            if !destination.isShown, CoMasterRoomActions(content: destination.content).listen != nil {
+                offer(.listen(doorId: door.id, roomName: destination.name), if: true)
+            }
         }
         return situation
     }
@@ -108,6 +121,8 @@ struct CoMasterController: Sendable {
             if let roomId = model.partyRoomId { await useStairs(of: roomId, in: model) }
         case .room(let exit):
             await openDoor(exit.doorId, in: model)
+        case .act(let action):
+            perform(action, roll: Int.random(in: 1...20), in: model)
         case .option(let option):
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
             model.moveTo(option.targetId)
@@ -115,6 +130,40 @@ struct CoMasterController: Sendable {
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
             model.isFinished = true
         }
+    }
+
+    // MARK: - Rooms
+
+    /// The party searches its room, or the bodies in it, listens at a door or takes the risk of the room (`roll` is the host's d20).
+    /// What it finds is read from the room's entry and shown in the Story View; each thing is done once.
+    func perform(_ action: CoMasterRoomAction, roll: Int, in model: CoMasterGameModel) {
+        guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId,
+              !model.isDone(action, in: roomId) else { return }
+        let entries = maps.liveMap(for: mapId).entries
+        guard let room = entries.first(where: { $0.id == roomId }) else { return }
+        let actions = CoMasterRoomActions(content: room.content)
+        let locale = model.locale
+        let discovery: CoMasterDiscovery
+        switch action {
+        case .search:
+            guard let text = actions.search else { return }
+            discovery = CoMasterDiscovery(text: text)
+        case .bodies:
+            guard let text = actions.bodies else { return }
+            discovery = CoMasterDiscovery(text: text)
+        case .listen(let doorId, let roomName):
+            guard let door = entries.first(where: { $0.id == doorId && $0.roomType == .door }),
+                  let behind = MapDoorRules.rooms(touching: door, in: entries).first(where: { $0.id != roomId }),
+                  let text = CoMasterRoomActions(content: behind.content).listen else { return }
+            discovery = CoMasterDiscovery(heading: CoMasterPanelText.listeningTitle(roomName: roomName, locale: locale), text: text)
+        case .gamble:
+            guard let gamble = actions.gamble, let outcome = actions.outcome(ofRoll: roll) else { return }
+            discovery = CoMasterDiscovery(
+                heading: gamble.label,
+                text: CoMasterPanelText.rollResult(roll: roll, isSuccess: outcome.isSuccess, locale: locale) + " " + outcome.text
+            )
+        }
+        model.record(action, in: roomId, discovery: discovery)
     }
 
     // MARK: - Maps

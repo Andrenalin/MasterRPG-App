@@ -34,11 +34,15 @@ struct AdventureGeneratorWriters: Sendable {
     var loot: @Sendable (AdventureLootRequest) async throws -> [String]
     /// The words of the first decision of a Co-Master story; tests leave it empty, the story then has plain words.
     var choices: @Sendable (AdventureChoiceRequest) async throws -> AdventureChoiceTexts = { _ in AdventureChoiceTexts() }
+    /// What the party finds and may do in the rooms of a place of a Co-Master story; tests leave it empty, the rooms then have plain
+    /// sentences.
+    var roomStories: @Sendable (AdventureRoomStoryRequest) async throws -> AdventureRoomStoryResult = { _ in AdventureRoomStoryResult() }
 
     static let live = AdventureGeneratorWriters(
         encounters: { try await AdventureEncounterWriter().write($0) },
         loot: { try await AdventureLootWriter().write($0) },
-        choices: { try await AdventureChoiceWriter().write($0) }
+        choices: { try await AdventureChoiceWriter().write($0) },
+        roomStories: { try await AdventureRoomStoryWriter().write($0) }
     )
 }
 
@@ -85,6 +89,8 @@ extension AdventureRootModel {
             var location: AdventureOutline.Location
             var draft: MapPlaceDraft
             var encounters: AdventureEncounterResult
+            /// What the party finds and may do in the rooms (a Co-Master story only).
+            var roomStories = AdventureRoomStoryResult()
         }
         var placed: [Placed] = []
         for (index, location) in outline.locations.enumerated() {
@@ -108,7 +114,28 @@ extension AdventureRootModel {
                 ),
                 language: language, model: settings.model
             ))
-            placed.append(Placed(location: location, draft: draft, encounters: encounters))
+            var roomStories = AdventureRoomStoryResult()
+            if settings.coMaster != nil {
+                // One more request for the place: what is found and heard in its rooms, and the risks to take. The foes are named as
+                // the encounter writer chose them, before the new Characters exist.
+                let rooms = draft.rooms.filter { !$0.isPassage }.map { room -> AdventureRoomStoryRequest.Room in
+                    let plan = encounters.rooms[room.number]
+                    let foes = (plan?.creatures ?? []).map { creature -> String in
+                        switch creature.source {
+                        case let .library(id): names[id] ?? ""
+                        case let .new(name): name
+                        }
+                    }.filter { !$0.isEmpty }.joined(separator: ", ")
+                    return AdventureRoomStoryRequest.Room(
+                        number: room.number, kind: room.kind, name: room.name, foes: foes, loot: plan?.loot ?? "", plot: plan?.plot ?? ""
+                    )
+                }
+                roomStories = try await writers.roomStories(AdventureRoomStoryRequest(
+                    adventureTitle: outline.title, hook: outline.hook, tone: settings.tone.englishName, locationName: location.name,
+                    place: location.place, locationSummary: location.summary, rooms: rooms, language: language, model: settings.model
+                ))
+            }
+            placed.append(Placed(location: location, draft: draft, encounters: encounters, roomStories: roomStories))
         }
 
         // The creatures the folders do not have become simple Characters in a folder of their own.
@@ -173,9 +200,19 @@ extension AdventureRootModel {
             }
             var fill = MapPlaceFill()
             for room in item.draft.rooms {
-                guard let plan = plans[room.number], !plan.isEmpty else { continue }
-                fill.roomText[room.id] = AdventureGeneratorAssembler.roomText(plan, lootTable: lootTable)
-                fill.pins[room.id] = AdventureGeneratorAssembler.pins(of: plan)
+                let plan = plans[room.number] ?? AdventureResolvedRoom()
+                var lines: [String] = []
+                if !plan.isEmpty {
+                    lines.append(AdventureGeneratorAssembler.roomText(plan, lootTable: lootTable))
+                    fill.pins[room.id] = AdventureGeneratorAssembler.pins(of: plan)
+                }
+                if settings.coMaster != nil, !room.isPassage {
+                    // What the party finds and may do here: written into the entry, where the Solo Game reads it.
+                    lines.append(contentsOf: AdventureRoomStoryAssembler.actions(
+                        for: plan, written: item.roomStories.rooms[room.number], languageCode: settings.language.id
+                    ).lines)
+                }
+                if !lines.isEmpty { fill.roomText[room.id] = lines.joined(separator: "\n") }
             }
             guard let saved = await mapRoot.savePlace(item.draft, fill: fill) else { throw AdventureGeneratorError.saveFailed }
             generated.append(AdventureGeneratedLocation(location: item.location, rooms: item.draft.rooms, saved: saved, plans: plans))

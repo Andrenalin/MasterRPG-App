@@ -459,6 +459,17 @@
         }
       }
     },
+    "Behind the door you hear something move: %@." : {
+      "comment" : "What the party hears at the door of a room where creatures wait; the argument lists them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter der Tür hört ihr etwas: %@."
+          }
+        }
+      }
+    },
     "Campaign" : {
       "comment" : "Another name users say for this kind of item, so Siri finds it.",
       "localizations" : {
@@ -3827,6 +3838,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ihr lauft, und die Gefahr bleibt hinter euch. Was ihr unvollendet lasst, bleibt unvollendet."
+          }
+        }
+      }
+    },
+    "You search the bodies and find nothing of use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr durchsucht die Leichen und findet nichts Brauchbares."
+          }
+        }
+      }
+    },
+    "You search the room and find: %@." : {
+      "comment" : "What the party finds when it searches a room; the argument lists the loot and the item the story needs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr durchsucht den Raum und findet: %@."
           }
         }
       }

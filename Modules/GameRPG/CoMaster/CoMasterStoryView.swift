@@ -55,6 +55,20 @@ struct CoMasterStoryView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    // What the party found and heard here: the search, the bodies, the door it listened at, the risk it took.
+                    if let roomId = model.partyRoomId {
+                        ForEach(model.discoveries[roomId] ?? []) { discovery in
+                            VStack(alignment: .leading) {
+                                if let heading = discovery.heading {
+                                    Text(heading)
+                                        .font(.subheadline.bold())
+                                }
+                                Text(discovery.text)
+                                    .font(.callout)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
                     if let note = CoMasterPanelText.note(of: phase, locale: locale) {
                         Text(note)
                             .font(.callout)

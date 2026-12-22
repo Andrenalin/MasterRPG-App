@@ -268,6 +268,79 @@ struct AdventureChoiceParsingTests {
         #expect(texts.isEmpty)
         #expect(AdventureChoiceWriter.parse("").isEmpty)
     }
+
+    // MARK: - Room stories
+
+    private let storyRooms = [
+        AdventureRoomStoryRequest.Room(number: 1, kind: "common room", name: "Common Room", foes: "Shadow rat", loot: "Silver coins"),
+        AdventureRoomStoryRequest.Room(number: 2, kind: "kitchen", name: "Kitchen", plot: "A rusted key")
+    ]
+
+    @Test("A room story answer gives the search, the bodies, the listening and the risk of each room")
+    func readsRoomStories() {
+        let answer = """
+        Room 1
+        Search: You find silver coins under the bench.
+        Bodies: A rat wears a tiny silver ring.
+        Listen: Claws scratch on the other side.
+        Risk: Sneak past the nest | You slip by unseen. | The rats wake up.
+        Room 2
+        Search: The key hangs behind the stove.
+        Bodies: none
+        Listen: none
+        Risk: none
+        """
+        let result = AdventureRoomStoryWriter.parse(answer, rooms: storyRooms)
+        let first = result.rooms[1]
+        #expect(first?.search == "You find silver coins under the bench.")
+        #expect(first?.bodies == "A rat wears a tiny silver ring.")
+        #expect(first?.listen == "Claws scratch on the other side.")
+        #expect(first?.risk == AdventureRoomStoryResult.Risk(label: "Sneak past the nest", success: "You slip by unseen.", failure: "The rats wake up."))
+        let second = result.rooms[2]
+        #expect(second?.search == "The key hangs behind the stove.")
+        #expect(second?.risk == nil)
+    }
+
+    @Test("A room without creatures gets neither bodies nor listening; rooms that were not asked for and broken risks are dropped")
+    func filtersRoomStories() {
+        let answer = """
+        Room 2
+        Search: The key hangs behind the stove.
+        Bodies: Bones everywhere.
+        Listen: Something growls.
+        Risk: Open the hatch | It opens.
+        Room 7
+        Search: A room nobody asked for.
+        """
+        let result = AdventureRoomStoryWriter.parse(answer, rooms: storyRooms)
+        #expect(result.rooms.keys.sorted() == [2])
+        #expect(result.rooms[2]?.bodies == nil)
+        #expect(result.rooms[2]?.listen == nil)
+        #expect(result.rooms[2]?.risk == nil, "a risk needs a label, a success and a failure")
+        #expect(AdventureRoomStoryWriter.parse("", rooms: storyRooms).rooms.isEmpty)
+    }
+
+    @Test("Angle brackets of the layout that the model kept are taken out")
+    func dropsBrackets() {
+        let answer = """
+        Room 1
+        Search: <You find coins.>
+        Risk: <Force the door> | <It opens.> | <It slams shut.>
+        """
+        let room = AdventureRoomStoryWriter.parse(answer, rooms: storyRooms).rooms[1]
+        #expect(room?.search == "You find coins.")
+        #expect(room?.risk == AdventureRoomStoryResult.Risk(label: "Force the door", success: "It opens.", failure: "It slams shut."))
+    }
+
+    @Test("A text that runs over several lines is read whole")
+    func readsLongRoomStories() {
+        let answer = """
+        Room 1
+        Search: You find silver coins
+        under the bench.
+        """
+        #expect(AdventureRoomStoryWriter.parse(answer, rooms: storyRooms).rooms[1]?.search == "You find silver coins under the bench.")
+    }
 }
 
 #endif

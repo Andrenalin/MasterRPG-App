@@ -28,7 +28,27 @@ enum CoMasterPanelText {
         case .finish: text("Finish", locale)
         case .option(let option): option.label
         case .room(let exit): text("Go to \(exit.roomName)", locale)
+        case .act(let action): title(of: action, locale: locale)
         }
+    }
+
+    static func title(of action: CoMasterRoomAction, locale: Locale) -> String {
+        switch action {
+        case .search: text("Search the room", locale)
+        case .bodies: text("Search the bodies", locale)
+        case .gamble(let label): label
+        case .listen(_, let roomName): text("Listen at the door to \(roomName)", locale)
+        }
+    }
+
+    /// The heading of what the party heard at a door.
+    static func listeningTitle(roomName: String, locale: Locale) -> String {
+        text("Listening at the door to \(roomName)", locale)
+    }
+
+    /// What the d20 of a risk said.
+    static func rollResult(roll: Int, isSuccess: Bool, locale: Locale) -> String {
+        isSuccess ? text("Rolled \(roll): it works.", locale) : text("Rolled \(roll): it fails.", locale)
     }
 
     static func message(of notice: CoMasterNotice, locale: Locale) -> String {
