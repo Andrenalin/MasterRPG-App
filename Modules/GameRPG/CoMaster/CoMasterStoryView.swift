@@ -1,6 +1,8 @@
 // @copyright André Trettin
 
 import AdventureRPG
+import CoreRPG
+import MapRPG
 import SwiftUI
 
 /// The Story View of a Solo Game: the step of the story the party is in, its text and the buttons that lead on. It is a view of
@@ -66,11 +68,22 @@ struct CoMasterStoryEffectsModifier: ViewModifier {
     let root: GameRoot
     let model: CoMasterGameModel?
     let gameScreenModel: GameScreenModel
+    @Environment(ScenesManager.self) private var scenesManager
 
     func body(content: Content) -> some View {
         if let model {
             let phase = root.coMasterController.phase(of: model)
+            let isBattleRunning = root.battleRoundController.model.isRunning
             content
+                // "Start Battle" in the Story View brings up the Battle Round, where the damage is entered: the sidebar
+                // panel on the iPhone and iPad, the window on the Mac and Apple Vision Pro.
+                .onChange(of: isBattleRunning) { wasRunning, isRunning in
+                    if isRunning, !wasRunning {
+                        showBattleRound()
+                    } else if wasRunning, !isRunning {
+                        showStoryAfterBattle()
+                    }
+                }
                 // The battle ends by itself when the last creature of the room falls, whichever view is shown.
                 .onChange(of: phase) { _, newPhase in
                     if newPhase == .fight(allDown: true) { root.coMasterController.perform(.endBattle) }
@@ -83,5 +96,24 @@ struct CoMasterStoryEffectsModifier: ViewModifier {
         } else {
             content
         }
+    }
+
+    private func showBattleRound() {
+#if os(iOS)
+        withAnimation {
+            gameScreenModel.setSidebarBattleRound(true)
+        }
+#else
+        scenesManager.openWindow(.battleRound)
+#endif
+    }
+
+    /// The Battle Round panel closes with the battle: the sidebar shows the story again, where the way on is.
+    private func showStoryAfterBattle() {
+#if os(iOS)
+        withAnimation {
+            gameScreenModel.showStoryView()
+        }
+#endif
     }
 }
