@@ -73,3 +73,9 @@ Built (uncommitted):
 - **Generator** (`AdventureGeneratorTree`): start (hook + three choices) -> straight to the first place / "Looking around" scene -> first place / walk away; a step per place (up to three places in a row; from four places the second step has two to choose between); last place leads to the ending, every other place has a way out to "The party flees"; three endings (done, walked away, fled). `AdventureChoiceWriter` (model) writes the first decision's words, plain words in code fill gaps. Not for tests: `AdventureGeneratorWriters.choices` defaults to empty.
 - **Import** (`AdventureGamebook`): at PDF import, an Adventure with at least ten numbered sections ("12", "Section 12", "Abschnitt 12") and a way on in half of them is converted: "turn to 112" / "gehe zu 112" sentences become choices, the introduction leads to section 1. Patterns for English and German only; not tried on a real gamebook PDF.
 - Verified in the iPhone simulator with the real model: wizard -> tree with model-written start choices -> looking around -> map step -> rooms and stairs as choices.
+
+## Round 6 (2026-12-22): renamed to "Solo Game"
+User-facing name is now **Solo Game** (role card, "New Solo Game…", "Start Solo Game", wizard title). Behaviour is unchanged: the host starts the game as before, other players join over SharePlay or the local network, and only the host reads the story and controls it. The code keeps the `CoMaster` names (types, files, tests, this document).
+
+## Round 7 (2026-12-22): output language picker
+The Adventure generator (so also the Solo Game wizard, which is the same form) and the Map generator have an "Output Language" picker (`OutputLanguagePickerView`, default = app language). The language goes to every writer: outline, places, encounters, choices, ending, loot and the Map's room writer. Fixed words written by code (fallback texts like "Go to %@", "The party flees") stay in the app language.

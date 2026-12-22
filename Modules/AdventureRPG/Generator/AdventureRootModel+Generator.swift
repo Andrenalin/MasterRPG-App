@@ -76,7 +76,7 @@ extension AdventureRootModel {
         outline: AdventureOutline, settings: AdventureGeneratorSettings, writers: AdventureGeneratorWriters = .live,
         progress: AdventureGeneratorProgressHandler
     ) async throws -> UUID {
-        let language = OutputLanguage.forCurrentLocale().englishName
+        let language = settings.language.englishName
         let library = characterRoot.creatureCandidates(inFolders: settings.folderIds)
         var names = Dictionary(library.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let total = outline.locations.count

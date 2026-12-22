@@ -96,7 +96,7 @@ final class AdventureGeneratorModel {
     }
 
     var outlineRequest: AdventureOutlineRequest {
-        settings.outlineRequest(language: OutputLanguage.forCurrentLocale().englishName)
+        settings.outlineRequest(language: settings.language.englishName)
     }
 
     // MARK: - Questions

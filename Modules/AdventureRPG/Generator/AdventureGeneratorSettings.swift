@@ -167,6 +167,8 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
     /// What the game master wants the adventure to be about, in their own words. Only the writing model reads it.
     var idea = ""
     var model: AdventureWriterModel = .onDevice
+    /// The language the model writes in; the app's language until the game master picks another.
+    var language = OutputLanguage.forCurrentLocale()
     /// The Character folders the creatures and people are taken from.
     var folderIds: Set<UUID> = []
     var seed: UInt64 = 1

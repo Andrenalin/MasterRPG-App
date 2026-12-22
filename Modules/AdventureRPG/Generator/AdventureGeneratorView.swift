@@ -105,7 +105,7 @@ private struct AdventureQuestionsView: View {
             AdventureFolderSection(model: model)
         }
         .formStyle(.grouped)
-        .navigationTitle(model.settings.coMaster == nil ? Text("New Adventure", bundle: .module) : Text("New Co-Master Game", bundle: .module))
+        .navigationTitle(model.settings.coMaster == nil ? Text("New Adventure", bundle: .module) : Text("New Solo Game", bundle: .module))
         .navigationBarTitleDisplayModeAll(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -166,6 +166,7 @@ private struct AdventureModelSection: View {
                     Text("Model", bundle: .module)
                 }
             }
+            OutputLanguagePickerView(selectedLanguage: $model.settings.language)
         } footer: {
             Text("The on-device model is private and works offline, but it is small. Private Cloud Compute writes better and longer outlines; Apple cannot see what is sent.", bundle: .module)
         }

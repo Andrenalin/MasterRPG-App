@@ -26,6 +26,8 @@ final class MapGeneratorModel {
     var settings = MapGeneratorSettings()
     /// Whether the models write the names and descriptions; otherwise the generator's own tables do.
     var usesWriter = true
+    /// The language the writer uses for the names and descriptions; the app's language until another is picked.
+    var language = OutputLanguage.forCurrentLocale()
     private(set) var result: MapGeneratorResult
     private(set) var layout: RoomScanLayout
 
@@ -114,8 +116,7 @@ final class MapGeneratorModel {
         task = Task {
             var final = generated
             if useWriter {
-                let language = Locale(identifier: "en").localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
-                let request = generated.writerRequest(language: language)
+                let request = generated.writerRequest(language: language.englishName)
                 // The writer only throws when it is cancelled; then the questions are open again and nothing is saved.
                 guard let written = try? await MapRoomWriter().write(request) else { return }
                 final = generated.applying(written)

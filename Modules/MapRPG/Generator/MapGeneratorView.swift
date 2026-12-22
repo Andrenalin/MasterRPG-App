@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreRPG
+import GeneratorRPG
 import SwiftUI
 
 /// The questions of "Generate Map", with the place they describe drawn below.
@@ -170,6 +171,9 @@ private struct MapGeneratorQuestionsView: View {
             if MapGeneratorModel.isWriterAvailable {
                 Toggle(isOn: $model.usesWriter) {
                     Text("Write Names and Descriptions with Apple Intelligence", bundle: .module)
+                }
+                if model.usesWriter {
+                    OutputLanguagePickerView(selectedLanguage: $model.language)
                 }
             }
         } footer: {
