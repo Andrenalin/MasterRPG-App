@@ -19,7 +19,7 @@ struct GameSetupRoleCards: View {
                             VStack {
                                 Image(systemName: role.systemImage)
                                     .font(.title)
-                                Text(role.title)
+                                Text(role.shortTitle)
                                     .bold()
                                 if appSizeModel.mode == .regular {
                                     Text(role.subtitle)
@@ -32,6 +32,7 @@ struct GameSetupRoleCards: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(selection == role ? nil : .secondary.opacity(0.35))
+                        .accessibilityLabel(Text(role.title))
                         .accessibilityAddTraits(selection == role ? .isSelected : [])
                     }
                 }

@@ -1756,16 +1756,6 @@
         }
       }
     },
-    "New Co-Master Game" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Co-Master-Spiel"
-          }
-        }
-      }
-    },
     "New Map" : {
       "localizations" : {
         "de" : {
@@ -1794,6 +1784,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อใหม่"
+          }
+        }
+      }
+    },
+    "New Solo Game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Solo-Spiel"
           }
         }
       }

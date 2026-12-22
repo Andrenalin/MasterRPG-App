@@ -21,10 +21,26 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
         case .master:
             LocalizedStringResource("Game Master", bundle: .module)
         case .coMaster:
-            LocalizedStringResource("Co-Master", bundle: .module)
+            LocalizedStringResource("Solo Game", bundle: .module)
 #endif
         case .join:
             LocalizedStringResource("Join", bundle: .module)
+        }
+    }
+
+    /// The short name on the role cards; `title` is the full name (the accessibility label).
+    var shortTitle: LocalizedStringResource {
+        switch self {
+#if !os(tvOS)
+        case .master:
+            LocalizedStringResource("Master", bundle: .module)
+        case .coMaster:
+            LocalizedStringResource("Solo", bundle: .module)
+        case .player:
+            title
+#endif
+        case .join:
+            title
         }
     }
 
@@ -36,7 +52,7 @@ enum GameSetupRole: Int, CaseIterable, Hashable, Identifiable {
         case .master:
             LocalizedStringResource("Choose an adventure and host the session.", bundle: .module)
         case .coMaster:
-            LocalizedStringResource("Host a ready-made story and play along. The app tells you what to do next.", bundle: .module)
+            LocalizedStringResource("Play a ready-made story alone. Others can join over SharePlay or the local network. The app tells you what to do next.", bundle: .module)
 #endif
         case .join:
             LocalizedStringResource("Find a nearby game as observer or proxy.", bundle: .module)
