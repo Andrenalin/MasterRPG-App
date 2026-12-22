@@ -9,6 +9,9 @@ import SpaceRPG
 struct PlayerGameScreen: View {
     let root: GameRoot
     let playerController: PlayerController
+    /// A Solo Game: this device hosts the game and its host plays here, with the map the story allows, the Story View next to
+    /// the Character View, and the host's quit alert (save the game first).
+    var isSolo = false
 
     @Environment(AppGameStateModel.self) private var appGameStateModel
     @Environment(AppSettingsModel.self) private var appSettingsModel
@@ -26,11 +29,13 @@ struct PlayerGameScreen: View {
                 root: root,
                 playerController: playerController,
                 emptyTitle: "Game is running",
-                contentType: .player,
+                // The host of a Solo Game taps the map the way the story allows: the map the game master's
+                // viewer builds for it, shown in the players' view.
+                contentType: isSolo ? .master : .player,
                 gameScreenModel: gameScreenModel
             )
         } chrome: {
-            PlayerOverlayMenu(root: root, playerController: playerController)
+            PlayerOverlayMenu(root: root, playerController: playerController, isSolo: isSolo)
                 .environment(diceShowOptionModel)
                 .environment(gameScreenModel)
                 .environment(gameScreenModel.searchBarVisibleModel)
@@ -40,19 +45,13 @@ struct PlayerGameScreen: View {
                 .environment(gameScreenModel)
         }
         .focusSectionAll()
-        .alert(Text("Quit Game?", bundle: .module), isPresented: $gameScreenModel.showQuitGameAlert) {
-            Button {
-                endGame()
-            } label: {
-                Text("Quit", bundle: .module)
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-        } message: {
-            Text("Do you really want to quit the game?", bundle: .module)
-        }
+        .modifier(GameQuitAlertsModifier(
+            root: root,
+            saveAdventureId: isSolo ? root.gameModel.gameConfig.master.adventureId : nil,
+            gameScreenModel: gameScreenModel,
+            endGame: endGame
+        ))
+        .modifier(CoMasterStoryEffectsModifier(root: root, model: isSolo ? root.gameModel.coMaster : nil, gameScreenModel: gameScreenModel))
         .task {
             await prepareWindows()
         }
@@ -90,6 +89,12 @@ private extension PlayerGameScreen {
         }
         // The game may have been quit during the delay: its windows must not open then.
         guard appGameStateModel.isGameRunning, !root.isStopping, root.gameModel.gameConfig.state != .stopped else { return }
+
+        // A Solo Game opens on its first step: the Story View.
+        if isSolo {
+            withAnimation(accessibilityReduceMotion ? nil : .default) { gameScreenModel.showStoryView() }
+            return
+        }
 
 #if os(macOS)
         if gameScreenModel.restoreMainTab(

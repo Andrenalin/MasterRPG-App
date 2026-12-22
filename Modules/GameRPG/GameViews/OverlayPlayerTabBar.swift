@@ -5,6 +5,8 @@ import SwiftUI
 
 struct OverlayPlayerTabBar: View {
     let root: GameRoot
+    /// A Solo Game: the Story View next to the Character View, and the Battle Round.
+    var isSolo = false
 
     @Environment(GameScreenModel.self) private var gameScreenModel
 
@@ -12,7 +14,7 @@ struct OverlayPlayerTabBar: View {
         let _ = Self.printViewChangesOnlyInDebug()
         ZStack(alignment: .trailing) {
 #if os(macOS) || os(visionOS)
-            OnlyPlayerGameView(root: root)
+            OnlyPlayerGameView(root: root, isSolo: isSolo)
 #elseif os(tvOS)
             if root.gameModel.gameType != .observer {
                 TabPlayerGameView(root: root)
@@ -20,9 +22,15 @@ struct OverlayPlayerTabBar: View {
             }
 #else
             GameSidebarSlotsLayout(layout: .single, placement: gameScreenModel.sidebarPlacement) {
-                TabPlayerGameView(root: root)
+                TabPlayerGameView(root: root, isSolo: isSolo)
             } secondary: {
                 TabSecondGameView(root: root, isPlayer: true)
+#if os(iOS)
+                if isSolo {
+                    // The host enters the damage of the battle: the master's Battle Round panel.
+                    BattleRoundSideOverlay(root: root)
+                }
+#endif
             }
 #if os(iOS)
             .gameSidebarLayoutSync(isMaster: false)

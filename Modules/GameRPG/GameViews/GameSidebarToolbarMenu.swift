@@ -15,11 +15,23 @@ struct GameSidebarToolbarMenu: View {
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
         Menu {
-            Toggle(isOn: gameSidebarBinding) {
-                Label {
-                    Text("Game Sidebar", bundle: .module)
-                } icon: {
-                    Image(systemName: NetworkModules.game.icon)
+            if role == .solo {
+                ForEach(GameSidebarPrimaryView.views(isMaster: false, isSolo: true)) { view in
+                    Toggle(isOn: soloViewBinding(for: view)) {
+                        Label {
+                            Text(view.title)
+                        } icon: {
+                            Image(systemName: view.systemImage)
+                        }
+                    }
+                }
+            } else {
+                Toggle(isOn: gameSidebarBinding) {
+                    Label {
+                        Text("Game Sidebar", bundle: .module)
+                    } icon: {
+                        Image(systemName: NetworkModules.game.icon)
+                    }
                 }
             }
 
@@ -77,7 +89,31 @@ struct GameSidebarToolbarMenu: View {
     }
 
     private var isSidebarVisible: Bool {
-        gameScreenModel.showMainTab == inlineModule
+        role == .solo ? gameScreenModel.showMainTab != .none : gameScreenModel.showMainTab == inlineModule
+    }
+
+    /// A Solo Game's sidebar shows the Character View or the Story View, one at a time.
+    private func soloViewBinding(for view: GameSidebarPrimaryView) -> Binding<Bool> {
+        Binding(
+            get: { gameScreenModel.showMainTab == view.module },
+            set: { isVisible in
+                if isVisible {
+                    // The Character's own window gives way to the inline view, as for a player.
+                    let characterWindow = SceneId.viewerId(for: .value)
+                    if view.module == .value, scenesManager.getSceneState(for: characterWindow).isPresentedInGameMenu {
+                        scenesManager.dismissWindow(characterWindow)
+                    }
+                }
+                withAnimation(accessibilityReduceMotion ? nil : .default) {
+                    gameScreenModel.setGameSidebarDisplayMode(
+                        isVisible ? .inline : .hidden,
+                        inlineModule: view.module,
+                        role: role,
+                        settings: appSettingsModel
+                    )
+                }
+            }
+        )
     }
 
     private var gameSidebarBinding: Binding<Bool> {

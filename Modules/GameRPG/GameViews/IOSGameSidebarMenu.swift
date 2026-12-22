@@ -7,6 +7,8 @@ import SwiftUI
 struct IOSGameSidebarMenu: View {
     let isMaster: Bool
     let allowsPrimaryView: Bool
+    /// A Solo Game: the Story View next to the Character View, and the Battle Round.
+    var isSolo = false
     /// Whether the menu also holds the view switches. The regular width shows them as buttons
     /// below the menu button instead (`IOSGameSidebarViewButtons`).
     var showsViewToggles: Bool = true
@@ -38,11 +40,13 @@ struct IOSGameSidebarMenu: View {
             if showsViewToggles {
                 // An observer has no character: only the Other View is left.
                 if allowsPrimaryView {
-                    Toggle(isOn: primaryViewBinding) {
-                        Label {
-                            Text(primaryViewTitle)
-                        } icon: {
-                            Image(systemName: primaryModule.icon)
+                    ForEach(primaryViews) { view in
+                        Toggle(isOn: primaryViewBinding(for: view)) {
+                            Label {
+                                Text(view.title)
+                            } icon: {
+                                Image(systemName: view.systemImage)
+                            }
                         }
                     }
                 }
@@ -55,7 +59,7 @@ struct IOSGameSidebarMenu: View {
                     }
                 }
 
-                if isMaster {
+                if isMaster || isSolo {
                     Toggle(isOn: battleRoundBinding) {
                         Label {
                             Text("Battle Round", bundle: .module)
@@ -174,20 +178,23 @@ struct IOSGameSidebarMenu: View {
             return gameScreenModel.sidebarLayout.systemImage
         }
         guard showsSelectedViewIcon else { return "sidebar.right" }
-        if isMaster, gameScreenModel.showsBattleRoundSidebar { return Self.battleRoundSystemImage }
+        if isMaster || isSolo, gameScreenModel.showsBattleRoundSidebar { return Self.battleRoundSystemImage }
         if gameScreenModel.showSettingTab != .none { return GameScreenModel.otherViewSystemImage }
-        if allowsPrimaryView { return primaryModule.icon }
+        if allowsPrimaryView {
+            let shown = primaryViews.first { $0.module == gameScreenModel.showMainTab }
+            return (shown ?? primaryViews.first(where: { $0.module == primaryModule }) ?? primaryViews[0]).systemImage
+        }
         return GameScreenModel.otherViewSystemImage
     }
 
-    private var primaryModule: NetworkModules {
-        isMaster ? .game : .value
+    private var primaryViews: [GameSidebarPrimaryView] {
+        GameSidebarPrimaryView.views(isMaster: isMaster, isSolo: isSolo)
     }
 
-    private var primaryViewTitle: LocalizedStringResource {
-        isMaster
-            ? LocalizedStringResource("Game View", bundle: .module)
-            : LocalizedStringResource("Character View", bundle: .module)
+    /// The module the sidebar brings back when it is shown again: the one the Solo Game showed last.
+    private var primaryModule: NetworkModules {
+        if isSolo { return gameScreenModel.soloPrimaryModule }
+        return isMaster ? .game : .value
     }
 
     private var isSidebarVisible: Bool {
@@ -225,11 +232,11 @@ struct IOSGameSidebarMenu: View {
         )
     }
 
-    private var primaryViewBinding: Binding<Bool> {
+    private func primaryViewBinding(for view: GameSidebarPrimaryView) -> Binding<Bool> {
         Binding(
-            get: { gameScreenModel.showMainTab == primaryModule },
+            get: { gameScreenModel.showMainTab == view.module },
             set: { isOn in
-                setPrimaryView(isOn)
+                setPrimaryView(isOn, module: view.module)
             }
         )
     }
@@ -277,11 +284,11 @@ struct IOSGameSidebarMenu: View {
         }
     }
 
-    private func setPrimaryView(_ isOn: Bool) {
+    private func setPrimaryView(_ isOn: Bool, module: NetworkModules) {
         withAnimation(accessibilityReduceMotion ? nil : .default) {
             gameScreenModel.setSidebarPrimaryView(
                 isOn,
-                primaryModule: primaryModule,
+                primaryModule: module,
                 allowsPrimaryView: allowsPrimaryView
             )
         }

@@ -9,6 +9,11 @@ import SwiftUI
 enum GameToolbarRole: Equatable {
     case master
     case player
+    /// The host of a Solo Game: plays on the player screen, with the host's join code and hosting status.
+    case solo
+
+    /// Hosts the game: the master and the Solo Game's host.
+    var isHost: Bool { self != .player }
 }
 
 struct GameToolbarContent: ToolbarContent {
@@ -17,7 +22,7 @@ struct GameToolbarContent: ToolbarContent {
     let playerController: PlayerController?
 
     var body: some ToolbarContent {
-        if role == .master || root.gameModel.gameType != .observer {
+        if role.isHost || root.gameModel.gameType != .observer {
             ToolbarSpacer(.fixed, placement: .navigation)
 
             ToolbarItem(placement: .navigation) {
@@ -27,7 +32,7 @@ struct GameToolbarContent: ToolbarContent {
             ToolbarSpacer(.fixed, placement: .navigation)
         }
 
-        if role == .master {
+        if role.isHost {
             ToolbarItem(placement: .navigation) {
                 GameElapsedTimerText(startDate: root.gameModel.startGameTime)
             }
@@ -41,7 +46,7 @@ struct GameToolbarContent: ToolbarContent {
         ToolbarItemGroup(placement: .principal) {
             root.audioRoot.viewController.toolbarVolumeButton(root: root.audioRoot, showsPlayer: role == .master)
 
-            if role == .master,
+            if role.isHost,
                root.mapRoot.mapGameControllable.battleRoundModel.isRunning {
                 BattleRoundCounterView(
                     model: root.mapRoot.mapGameControllable.battleRoundModel
@@ -49,7 +54,11 @@ struct GameToolbarContent: ToolbarContent {
                 .allowsHitTesting(false)
             }
 
-            if root.offersTablePlayers(isMaster: role == .master) {
+            if role == .solo {
+                SoloBattleRoundToolbarButton()
+            }
+
+            if root.offersTablePlayers(isMaster: role.isHost) {
                 TablePlayersButton(root: root)
             }
 
@@ -61,8 +70,8 @@ struct GameToolbarContent: ToolbarContent {
 
             GameJoinCodeRevealButton(
                 root: root,
-                isMaster: role == .master,
-                connectionStatus: root.hostingStatus(isMaster: role == .master) ?? playerController.map {
+                isMaster: role.isHost,
+                connectionStatus: root.hostingStatus(isMaster: role.isHost) ?? playerController.map {
                     GameConnectionStatusPresentation(
                         lostMaster: $0.gameModel.lostMaster,
                         sharePlayState: root.networkStore.sharePlayStore.connectionState,
@@ -75,11 +84,36 @@ struct GameToolbarContent: ToolbarContent {
                 .padding(.trailing, 8)
         }
 
-        if role == .master || root.gameModel.gameType != .observer {
+        if role.isHost || root.gameModel.gameType != .observer {
             ToolbarItem(placement: .automatic) {
                 GameSidebarToolbarMenu(role: role)
             }
         }
+    }
+}
+
+/// Opens and closes the Battle Round window, where the host of a Solo Game enters the damage (the master finds this button in
+/// the map's game toolbar, which a player does not get).
+private struct SoloBattleRoundToolbarButton: View {
+    @Environment(ScenesManager.self) private var scenesManager
+
+    var body: some View {
+        let isPresented = scenesManager.getSceneState(for: .battleRound).isPresentedInGameMenu
+        Button {
+            if isPresented {
+                scenesManager.dismissWindow(.battleRound)
+            } else {
+                scenesManager.openWindow(.battleRound)
+            }
+        } label: {
+            Label {
+                Text("Battle Round", bundle: .module)
+            } icon: {
+                Image(systemName: "shield.lefthalf.filled")
+                    .symbolVariant(isPresented ? .fill : .none)
+            }
+        }
+        .help(Text("Battle Round", bundle: .module))
     }
 }
 

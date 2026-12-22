@@ -6,6 +6,9 @@ import SwiftUI
 struct PlayerOverlayMenu: View {
     let root: GameRoot
     let playerController: PlayerController
+    /// A Solo Game: the host plays on this screen and keeps the host's join code and hosting status, gets the Story View
+    /// next to the Character View, and the Battle Round.
+    var isSolo = false
 
     @Environment(GameScreenModel.self) private var gameScreenModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,10 +23,10 @@ struct PlayerOverlayMenu: View {
 #if os(visionOS) || os(macOS)
             EmptyView()
 #else
-            OverlayGameMenu(root: root, playerController: playerController, isMaster: false)
+            OverlayGameMenu(root: root, playerController: isSolo ? nil : playerController, isMaster: isSolo, isSolo: isSolo)
 #endif
         } sideOverlay: {
-            OverlayPlayerTabBar(root: root)
+            OverlayPlayerTabBar(root: root, isSolo: isSolo)
         } moduleMenuOverlay: {
 #if os(macOS)
             if gameScreenModel.isSideMenuVisible {
@@ -40,7 +43,7 @@ struct PlayerOverlayMenu: View {
         }
 #if os(macOS)
         .toolbar {
-            GameToolbarContent(root: root, role: .player, playerController: playerController)
+            GameToolbarContent(root: root, role: isSolo ? .solo : .player, playerController: isSolo ? nil : playerController)
         }
 #endif
         .padding(.leading, valueFor(iOS: 0, macOS: 12, tvOS: 0, visionOS: 0))

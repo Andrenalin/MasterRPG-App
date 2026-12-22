@@ -111,8 +111,15 @@ final class GameScreenModel {
     /// being removed from the tree.
     @ObservationIgnored let searchBarVisibleModel = SearchBarVisibleModel()
 
+    /// The view of the first sidebar slot a Solo Game showed last (the Character View or the Story View): the one the sidebar
+    /// brings back when it is shown again.
+    var soloPrimaryModule: NetworkModules = .game
+
     var showMainTab: NetworkModules = .none {
         didSet {
+            if showMainTab == .game || showMainTab == .value {
+                soloPrimaryModule = showMainTab
+            }
             if showMainTab == .none, isSplitSidebar {
                 hideSplitSecondary()
             }

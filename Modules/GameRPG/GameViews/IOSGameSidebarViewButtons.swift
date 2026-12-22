@@ -10,6 +10,8 @@ import SwiftUI
 struct IOSGameSidebarViewButtons: View {
     let isMaster: Bool
     let allowsPrimaryView: Bool
+    /// A Solo Game: the Story View next to the Character View, and the Battle Round.
+    var isSolo = false
 
     @Environment(GameScreenModel.self) private var gameScreenModel
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
@@ -17,13 +19,15 @@ struct IOSGameSidebarViewButtons: View {
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
         VStack(spacing: GameScreenModel.mapOverlaySpacing) {
-            IOSGameSidebarViewButton(
-                title: primaryViewTitle,
-                systemImage: primaryModule.icon,
-                tintModule: primaryModule,
-                isOn: primaryViewBinding
-            )
-            .disabled(!allowsPrimaryView)
+            ForEach(GameSidebarPrimaryView.views(isMaster: isMaster, isSolo: isSolo)) { view in
+                IOSGameSidebarViewButton(
+                    title: view.title,
+                    systemImage: view.systemImage,
+                    tintModule: view.tintModule,
+                    isOn: primaryViewBinding(for: view)
+                )
+                .disabled(!allowsPrimaryView)
+            }
 
             IOSGameSidebarViewButton(
                 title: LocalizedStringResource("Other View", bundle: .module),
@@ -32,7 +36,7 @@ struct IOSGameSidebarViewButtons: View {
                 isOn: otherViewBinding
             )
 
-            if isMaster {
+            if isMaster || isSolo {
                 IOSGameSidebarViewButton(
                     title: LocalizedStringResource("Battle Round", bundle: .module),
                     systemImage: "shield.lefthalf.filled",
@@ -43,24 +47,14 @@ struct IOSGameSidebarViewButtons: View {
         }
     }
 
-    private var primaryModule: NetworkModules {
-        isMaster ? .game : .value
-    }
-
-    private var primaryViewTitle: LocalizedStringResource {
-        isMaster
-            ? LocalizedStringResource("Game View", bundle: .module)
-            : LocalizedStringResource("Character View", bundle: .module)
-    }
-
-    private var primaryViewBinding: Binding<Bool> {
+    private func primaryViewBinding(for view: GameSidebarPrimaryView) -> Binding<Bool> {
         Binding(
-            get: { gameScreenModel.showMainTab == primaryModule },
+            get: { gameScreenModel.showMainTab == view.module },
             set: { isOn in
                 withAnimation(accessibilityReduceMotion ? nil : .default) {
                     gameScreenModel.setSidebarPrimaryView(
                         isOn,
-                        primaryModule: primaryModule,
+                        primaryModule: view.module,
                         allowsPrimaryView: allowsPrimaryView
                     )
                 }
@@ -130,6 +124,11 @@ private struct IOSGameSidebarViewButton: View {
 
 #Preview {
     IOSGameSidebarViewButtons(isMaster: true, allowsPrimaryView: true)
+        .environment(GameScreenModel())
+}
+
+#Preview("Solo") {
+    IOSGameSidebarViewButtons(isMaster: false, allowsPrimaryView: true, isSolo: true)
         .environment(GameScreenModel())
 }
 #endif

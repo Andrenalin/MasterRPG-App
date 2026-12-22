@@ -8,7 +8,10 @@ import SwiftUI
 struct IOSGameOverlayMenu: View {
     let root: GameRoot
     let playerController: PlayerController?
+    /// The host's features of the chrome: the join code and the hosting status, the table players.
     let isMaster: Bool
+    /// A Solo Game: the host plays, so the sidebar is the player's (no layouts) with the Story View and the Battle Round added.
+    var isSolo = false
 
     @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     @Environment(GameScreenModel.self) private var gameScreenModel
@@ -30,7 +33,7 @@ struct IOSGameOverlayMenu: View {
                             IOSGameDiceToggleButtonField()
                         }
                         Spacer()
-                        if isMaster {
+                        if isMaster && !isSolo {
                             IOSGameSidebarMenu(
                                 isMaster: isMaster,
                                 allowsPrimaryView: allowsPrimaryView,
@@ -55,15 +58,17 @@ struct IOSGameOverlayMenu: View {
                             // where the menu button would be. The hidden menu button keeps its
                             // place, so the measured menu height and the column stay as they were.
                             IOSGameSidebarMenu(
-                                isMaster: isMaster,
+                                isMaster: false,
                                 allowsPrimaryView: allowsPrimaryView,
+                                isSolo: isSolo,
                                 showsViewToggles: false
                             )
                             .hidden()
                             .overlay(alignment: .top) {
                                 IOSGameSidebarViewButtons(
-                                    isMaster: isMaster,
-                                    allowsPrimaryView: allowsPrimaryView
+                                    isMaster: false,
+                                    allowsPrimaryView: allowsPrimaryView,
+                                    isSolo: isSolo
                                 )
                             }
                         }
@@ -73,6 +78,7 @@ struct IOSGameOverlayMenu: View {
                         root: root,
                         playerController: playerController,
                         isMaster: isMaster,
+                        isSolo: isSolo,
                         spacing: itemSpacing
                     )
                 }
@@ -89,8 +95,9 @@ struct IOSGameOverlayMenu: View {
                         }
                         Spacer(minLength: 0)
                         IOSGameSidebarMenu(
-                            isMaster: isMaster,
+                            isMaster: isMaster && !isSolo,
                             allowsPrimaryView: allowsPrimaryView,
+                            isSolo: isSolo,
                             showsSidebarControls: false,
                             showsSelectedViewIcon: true,
                             showsPlacementOptions: true
@@ -102,6 +109,7 @@ struct IOSGameOverlayMenu: View {
                         root: root,
                         playerController: playerController,
                         isMaster: isMaster,
+                        isSolo: isSolo,
                         spacing: itemSpacing
                     )
                 }

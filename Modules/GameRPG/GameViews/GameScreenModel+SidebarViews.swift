@@ -1,10 +1,49 @@
 // @copyright André Trettin
 
 import CoreRPG
+import Foundation
+
+/// A view the first sidebar slot can show, with the button or menu item that switches to it.
+struct GameSidebarPrimaryView: Identifiable {
+    let module: NetworkModules
+    let title: LocalizedStringResource
+    let systemImage: String
+    /// The module whose tint the switch takes when it is on.
+    let tintModule: NetworkModules
+
+    var id: NetworkModules { module }
+
+    static let adventure = GameSidebarPrimaryView(
+        module: .game, title: LocalizedStringResource("Game View", bundle: .module), systemImage: NetworkModules.game.icon, tintModule: .game
+    )
+    static let character = GameSidebarPrimaryView(
+        module: .value, title: LocalizedStringResource("Character View", bundle: .module), systemImage: NetworkModules.value.icon, tintModule: .value
+    )
+    /// The step of a Solo Game's story. It is shown with the `.game` module of the slot, as the master's Adventure is.
+    static let story = GameSidebarPrimaryView(
+        module: .game, title: LocalizedStringResource("Story View", bundle: .module), systemImage: "book.closed", tintModule: .game
+    )
+
+    /// What the slot offers: the Adventure for the game master, the Character for a player, the Character and the Story in a Solo Game.
+    static func views(isMaster: Bool, isSolo: Bool) -> [GameSidebarPrimaryView] {
+        if isSolo { return [.character, .story] }
+        return [isMaster ? .adventure : .character]
+    }
+}
 
 /// The iOS sidebar content switches (primary view, other view, battle round), shared by the
 /// compact sidebar menu and the regular-width button column. Callers wrap them in `withAnimation`.
 extension GameScreenModel {
+    /// Opens the sidebar on the Story View of a Solo Game.
+    func showStoryView() {
+        iOSSidebarShowsPrimaryView = true
+        showMainTabIOS = true
+#if os(macOS)
+        gameMainTabDisplayMode = .inline
+#endif
+        showMainTab = .game
+    }
+
     func setSidebarPrimaryView(_ isOn: Bool, primaryModule: NetworkModules, allowsPrimaryView: Bool) {
         guard allowsPrimaryView else { return }
         if isSplitSidebar {
@@ -81,6 +120,9 @@ extension GameScreenModel {
             settings.masterMainTabDisplayMode = mode.rawValue
         case .player:
             settings.playerMainTabDisplayMode = mode.rawValue
+        case .solo:
+            // Every Solo Game opens on the Story View: nothing to remember.
+            break
         }
     }
 #endif

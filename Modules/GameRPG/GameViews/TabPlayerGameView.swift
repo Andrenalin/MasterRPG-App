@@ -6,6 +6,8 @@ import SwiftUI
 
 struct TabPlayerGameView: View {
     let root: GameRoot
+    /// A Solo Game: the slot also shows the Story View.
+    var isSolo = false
 
     @Environment(GameScreenModel.self) private var gameScreenModel
 
@@ -13,13 +15,8 @@ struct TabPlayerGameView: View {
         let _ = Self.printViewChangesOnlyInDebug()
         if root.gameModel.gameType != .observer {
             NavigationStack {
-                if let characterId = root.gameModel.selectedCharacter {
-                    root.characterRoot.viewController.gameView(
-                        root: root.characterRoot,
-                        select: characterId
-                    )
+                PlayerPrimarySidebarContent(root: root, isSolo: isSolo)
                     .gameSidePanelContent()
-                }
             }
             .gameSidePanelIgnoringTrailingSafeArea()
             .gameSidePanel(

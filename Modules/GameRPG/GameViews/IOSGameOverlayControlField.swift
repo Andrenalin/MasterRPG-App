@@ -10,6 +10,8 @@ struct IOSGameOverlayControlField: View {
     let root: GameRoot
     let playerController: PlayerController?
     let isMaster: Bool
+    /// A Solo Game: the host plays, so the audio player is not theirs to run.
+    var isSolo = false
     let spacing: CGFloat
 
     var body: some View {
@@ -29,7 +31,7 @@ struct IOSGameOverlayControlField: View {
         )
 
         HStack(spacing: spacing) {
-            root.audioRoot.viewController.toolbarVolumeButton(root: root.audioRoot, showsPlayer: isMaster)
+            root.audioRoot.viewController.toolbarVolumeButton(root: root.audioRoot, showsPlayer: isMaster && !isSolo)
 
             GameBattleRoundIndicatorView(
                 indicator: presentation.battleRoundIndicator

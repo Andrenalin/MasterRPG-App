@@ -37,7 +37,12 @@ private struct GameView: View {
             if let playerController = root.gameModel.playerController {
                 if root.gameModel.gameConfig.isMaster {
                     if let adventureId = root.gameModel.gameConfig.master.adventureId {
-                        MasterGameScreen(root: root, playerController: playerController, adventureId: adventureId)
+                        if root.gameModel.coMaster != nil {
+                            // A Solo Game: the host plays, on the player's screen with the Story View added.
+                            PlayerGameScreen(root: root, playerController: playerController, isSolo: true)
+                        } else {
+                            MasterGameScreen(root: root, playerController: playerController, adventureId: adventureId)
+                        }
                     }
                 } else {
                     PlayerGameScreen(root: root, playerController: playerController)

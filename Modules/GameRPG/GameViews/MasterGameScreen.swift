@@ -45,52 +45,8 @@ struct MasterGameScreen: View {
             BattleRoundGameChrome(root: root)
                 .environment(gameScreenModel)
         }
-        .overlay(alignment: .bottomLeading) {
-            if let coMaster = root.gameModel.coMaster {
-                CoMasterPanel(root: root, model: coMaster)
-            }
-        }
         .focusSectionAll()
-        .sheet(isPresented: $gameScreenModel.showExport) {
-            if gameScreenModel.showExport {
-                ExportProgressPanelView(
-                    exportController: root.adventureRoot.exportControllable,
-                    isSaveGame: true,
-                    saveGameName: root.adventureRoot.networkTitle(for: adventureId)
-                ) {
-                    root.saveGame()
-                } finishedAction: {
-                    gameScreenModel.showExport = false
-                } onResult: { result in
-                    // "Save and Quit" quits once the game is saved. A cancelled or failed save
-                    // keeps the game running, so a wrong destination does not cost the game.
-                    // See CODE_AUDIT_26 §5.21.
-                    if result.endsSaveAndQuit {
-                        endGame()
-                    }
-                }
-            }
-        }
-        .alert(Text("Save Game?", bundle: .module), isPresented: $gameScreenModel.showQuitGameAlert) {
-            Button {
-                withAnimation(accessibilityReduceMotion ? nil : .default) {
-                    gameScreenModel.showExport = true
-                }
-            } label: {
-                Text("Save and Quit", bundle: .module)
-            }
-            Button {
-                endGame()
-            } label: {
-                Text("Quit", bundle: .module)
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-        } message: {
-            Text("Do you really want to quit the game?", bundle: .module)
-        }
+        .modifier(GameQuitAlertsModifier(root: root, saveAdventureId: adventureId, gameScreenModel: gameScreenModel, endGame: endGame))
         .task {
             await prepareWindows()
         }
@@ -122,7 +78,7 @@ private extension MasterGameScreen {
         guard appGameStateModel.isGameRunning, !root.isStopping, root.gameModel.gameConfig.state != .stopped else { return }
 
 #if os(macOS)
-        if root.gameModel.coMaster == nil, gameScreenModel.restoreMainTab(
+        if gameScreenModel.restoreMainTab(
             savedMode: appSettingsModel.masterMainTabDisplayMode,
             tab: .game,
             animation: accessibilityReduceMotion ? nil : .default
@@ -133,8 +89,7 @@ private extension MasterGameScreen {
             )
         }
 #else
-        // A Co-Master game's host plays: the Adventure would cover the map with what the players must not read.
-        let isShown = appSettingsModel.autoShowMasterMainTab && root.gameModel.coMaster == nil
+        let isShown = appSettingsModel.autoShowMasterMainTab
         gameScreenModel.showMainTabIOS = isShown
 
         if isShown {

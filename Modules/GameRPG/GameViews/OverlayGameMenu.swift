@@ -10,6 +10,8 @@ struct OverlayGameMenu: View {
     let root: GameRoot
     let playerController: PlayerController?
     let isMaster: Bool
+    /// A Solo Game: the host's chrome with the player's sidebar, the Story View and the Battle Round.
+    var isSolo = false
 
     @Environment(GameScreenModel.self) private var gameScreenModel
     @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
@@ -32,7 +34,8 @@ struct OverlayGameMenu: View {
         IOSGameOverlayMenu(
             root: root,
             playerController: playerController,
-            isMaster: isMaster
+            isMaster: isMaster,
+            isSolo: isSolo
         )
 #endif
     }
