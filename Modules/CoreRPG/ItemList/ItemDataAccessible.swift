@@ -113,6 +113,9 @@ public protocol ItemDataAccessible: Sendable, Equatable {
 }
 
 public extension ItemDataAccessible {
+    /// The entries lists show and search finds (`EntryDataAccessible.isListed`).
+    var listedEntries: [Entry] { entries.filter(\.isListed) }
+
     /// Type-erased content equality for `any ItemDataAccessible` existentials.
     ///
     /// `isEqual(other:)` requires `Self`, so two existential boxes can't be compared with it

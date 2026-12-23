@@ -54,7 +54,7 @@ public extension SearchControllable {
                     guard let item = itemControllable.itemSync(for: itemId),
                           item.displayState == DisplayStateMask.fullVisible.rawValue, !item.specialCategory else { continue }
                     var result = makeResult(item: item, searchText: "", displayMode: displayMode)
-                    result.canOpen = !item.entries.isEmpty
+                    result.canOpen = !item.listedEntries.isEmpty
                     results.append(result)
                 }
                 return results.sorted { $0.itemName.localizedCompare($1.itemName) == .orderedAscending }
@@ -89,7 +89,7 @@ public extension SearchControllable {
                 // Wide: entry name + content
                 for (itemId, item) in allItems {
                     var children: [SearchResult] = []
-                    for entry in item.entries {
+                    for entry in item.listedEntries {
                         if entry.name.localizedStandardContains(searchText)
                             || entry.content.localizedStandardContains(searchText) {
                             children.append(entryHit(itemId: item.id, itemName: item.name, category: item.category, entryId: entry.id, entryName: entry.name, content: entry.content, searchText: searchText))
@@ -103,7 +103,7 @@ public extension SearchControllable {
                 var totalNameHits = 0
                 for (itemId, item) in allItems {
                     var nameChildren: [SearchResult] = []
-                    for entry in item.entries where entry.name.localizedStandardContains(searchText) {
+                    for entry in item.listedEntries where entry.name.localizedStandardContains(searchText) {
                         nameChildren.append(entryHit(itemId: item.id, itemName: item.name, category: item.category, entryId: entry.id, entryName: entry.name, content: entry.content, searchText: searchText))
                     }
                     if !nameChildren.isEmpty {
@@ -116,7 +116,7 @@ public extension SearchControllable {
                     var children = nameOnlyMap[itemId] ?? []
                     if expandToContent {
                         let seenIds = Set(children.compactMap(\.entryId))
-                        for entry in item.entries where !seenIds.contains(entry.id) {
+                        for entry in item.listedEntries where !seenIds.contains(entry.id) {
                             if entry.content.localizedStandardContains(searchText) {
                                 children.append(entryHit(itemId: item.id, itemName: item.name, category: item.category, entryId: entry.id, entryName: entry.name, content: entry.content, searchText: searchText))
                             }
@@ -134,7 +134,7 @@ public extension SearchControllable {
                 guard itemMatches || !entryChildren.isEmpty else { continue }
                 var result = makeResult(item: item, searchText: searchText, displayMode: displayMode)
                 result.children = entryChildren.sortedByRelevance()
-                result.canOpen = !item.entries.isEmpty
+                result.canOpen = !item.listedEntries.isEmpty
                 results.append(result)
             }
             return results.sortedByRelevance()
@@ -164,7 +164,7 @@ public extension SearchControllable {
                     guard let child = itemControllable.itemSync(for: entry.childId),
                           child.displayState == DisplayStateMask.fullVisible.rawValue else { continue }
                     var result = makeResult(item: child, searchText: "", displayMode: displayMode, parentEntryId: rowId)
-                    result.canOpen = !child.entries.isEmpty
+                    result.canOpen = !child.listedEntries.isEmpty
                     results.append(result)
                 }
                 // A collection is ordered by its members, a folder by name. See CODE_AUDIT_31 §5.44.
@@ -172,7 +172,7 @@ public extension SearchControllable {
                 return results.sorted { $0.itemName.localizedCompare($1.itemName) == .orderedAscending }
             } else {
                 var result = makeResult(item: focusedItem, searchText: "", displayMode: displayMode)
-                result.canOpen = !focusedItem.entries.isEmpty
+                result.canOpen = !focusedItem.listedEntries.isEmpty
                 return [result]
             }
         }
@@ -196,7 +196,7 @@ public extension SearchControllable {
         for entry in item.entries {
             guard !Task.isCancelled else { break }
 
-            if entry.name.localizedStandardContains(searchText)
+            if entry.isListed, entry.name.localizedStandardContains(searchText)
                 || entry.content.localizedStandardContains(searchText) {
                 entryChildren.append(entryHit(itemId: item.id, itemName: item.name, category: item.category, entryId: entry.id, entryName: entry.name, content: entry.content, searchText: searchText))
             }
@@ -215,7 +215,7 @@ public extension SearchControllable {
 
         var result = makeResult(item: item, searchText: searchText, displayMode: displayMode)
         result.children = entryChildren.sortedByRelevance()
-        result.canOpen = !item.entries.isEmpty
+        result.canOpen = !item.listedEntries.isEmpty
         foundResults.append(result)
     }
 

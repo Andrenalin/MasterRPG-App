@@ -12,6 +12,9 @@ public protocol EntryDataAccessible {
     var name: String { get set }
     var content: String { get set }
     var displayState: Int { get }
+    /// Whether lists show the entry as a row under its item and search finds it. `false` for an entry that only draws
+    /// something, such as a hex cell of a map.
+    var isListed: Bool { get }
 
     func duplicate() -> Self
     func filter(with search: String) -> Bool
@@ -28,6 +31,8 @@ public protocol EntryDataAccessible {
 }
 
 public extension EntryDataAccessible {
+    var isListed: Bool { true }
+
     func filter(with search: String) -> Bool {
         name.localizedStandardContains(search)
     }

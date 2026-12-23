@@ -101,7 +101,7 @@ extension SearchLinkController: SearchRootControllable {
         // Regular item: flat entry list (inspector entry expansion).
         // No search active here (empty-search rebuild) — preserve the item's own
         // entry order (e.g. table rows), same as a collection's children.
-        return item.entries.map { entry in
+        return item.listedEntries.map { entry in
             SearchResult(
                 itemId: item.id, itemName: item.name,
                 module: searchController.itemControllable.config.module,

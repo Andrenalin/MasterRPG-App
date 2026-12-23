@@ -189,7 +189,7 @@ public extension SearchControllable {
             // Empty search: never return entry children — set canOpen so user can expand.
             var entryChildren: [SearchResult] = []
             if !searchText.isEmpty {
-                for entry in item.entries {
+                for entry in item.listedEntries {
                     if entry.name.localizedStandardContains(searchText)
                         || entry.content.localizedStandardContains(searchText) {
                         entryChildren.append(entryHit(itemId: item.id, itemName: item.name, category: item.category, entryId: entry.id, entryName: entry.name, content: entry.content, searchText: searchText))
@@ -199,7 +199,7 @@ public extension SearchControllable {
             guard itemMatches || !entryChildren.isEmpty else { return nil }
             var result = makeResult(item: item, searchText: searchText, displayMode: displayMode, parentEntryId: parentEntryId)
             result.children = entryChildren.sortedByRelevance()
-            result.canOpen = !item.entries.isEmpty
+            result.canOpen = !item.listedEntries.isEmpty
             return result
         } else {
             guard itemMatches else { return nil }

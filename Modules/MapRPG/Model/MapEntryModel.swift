@@ -245,6 +245,8 @@ extension MapEntryModel {
 
 extension MapEntryModel: EntryDataAccessible {
     public var childId: UUID { id }
+    /// Only rooms are rows of a map's lists: hex cells, walls, doors, windows, furniture and fill are only drawn.
+    public var isListed: Bool { isRoom }
     public static func newChild(id: UUID) -> Self {
         empty(id)
     }
