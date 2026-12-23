@@ -1,0 +1,191 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import Foundation
+
+/// What one hex of a landscape stands for. It decides what grows and stands on the ground, and how large it is drawn.
+enum MapLandscapeScale: String, CaseIterable, Identifiable, Sendable {
+    /// Overland travel: a hex is kilometres. Forests, rivers, settlements.
+    case region
+    /// An encounter: a hex is a step of 1.5 m. Single trees, boulders, streams.
+    case battlefield
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .region: LocalizedStringResource("Region", bundle: .module)
+        case .battlefield: LocalizedStringResource("Battlefield", bundle: .module)
+        }
+    }
+
+    /// The meters a hex of a battlefield is wide.
+    static let battlefieldHexMeters = 1.5
+}
+
+enum MapLandscapeKind: String, CaseIterable, Identifiable, Sendable {
+    case hills
+    case mountains
+    case coast
+    case desert
+    case swamp
+    case arctic
+    case volcanic
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .hills: LocalizedStringResource("Temperate Hills", bundle: .module)
+        case .mountains: LocalizedStringResource("Alpine Mountains", bundle: .module)
+        case .coast: LocalizedStringResource("Coast and Islands", bundle: .module)
+        case .desert: LocalizedStringResource("Desert and Canyons", bundle: .module)
+        case .swamp: LocalizedStringResource("Swamp", bundle: .module)
+        case .arctic: LocalizedStringResource("Arctic", bundle: .module)
+        case .volcanic: LocalizedStringResource("Volcanic Island", bundle: .module)
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .hills: "tree"
+        case .mountains: "mountain.2"
+        case .coast: "water.waves"
+        case .desert: "sun.max"
+        case .swamp: "drop"
+        case .arctic: "snowflake"
+        case .volcanic: "flame"
+        }
+    }
+
+    /// The share of the ground that lies under water.
+    var waterShare: Double {
+        switch self {
+        case .hills: 0.06
+        case .mountains: 0.04
+        case .coast: 0.45
+        case .desert: 0
+        case .swamp: 0.3
+        case .arctic: 0.2
+        case .volcanic: 0.38
+        }
+    }
+
+    /// How high this kind of land rises, compared with the others.
+    var reliefFactor: Double {
+        switch self {
+        case .hills: 0.8
+        case .mountains: 1.3
+        case .coast: 0.8
+        case .desert: 0.8
+        case .swamp: 0.3
+        case .arctic: 1
+        case .volcanic: 1.25
+        }
+    }
+}
+
+/// How the map picture is drawn.
+enum MapLandscapeLook: String, CaseIterable, Identifiable, Sendable {
+    case painted
+    case parchment
+    case topographic
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .painted: LocalizedStringResource("Painted", bundle: .module)
+        case .parchment: LocalizedStringResource("Parchment Map", bundle: .module)
+        case .topographic: LocalizedStringResource("Topographic", bundle: .module)
+        }
+    }
+}
+
+enum MapLandscapeSize: String, CaseIterable, Identifiable, Sendable {
+    case small
+    case medium
+    case large
+    case huge
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .small: LocalizedStringResource("Small", bundle: .module)
+        case .medium: LocalizedStringResource("Medium", bundle: .module)
+        case .large: LocalizedStringResource("Large", bundle: .module)
+        case .huge: LocalizedStringResource("Huge", bundle: .module)
+        }
+    }
+
+    /// Hexes across and down.
+    var hexes: (columns: Int, rows: Int) {
+        switch self {
+        case .small: (16, 12)
+        case .medium: (22, 16)
+        case .large: (30, 22)
+        case .huge: (40, 30)
+        }
+    }
+}
+
+enum MapLandscapeRelief: String, CaseIterable, Identifiable, Sendable {
+    case gentle
+    case normal
+    case dramatic
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .gentle: LocalizedStringResource("Gentle", bundle: .module)
+        case .normal: LocalizedStringResource("Normal", bundle: .module)
+        case .dramatic: LocalizedStringResource("Dramatic", bundle: .module)
+        }
+    }
+
+    /// The highest ground as a share of the longer side of the map, before the kind of land's factor.
+    var share: Double {
+        switch self {
+        case .gentle: 0.065
+        case .normal: 0.11
+        case .dramatic: 0.16
+        }
+    }
+}
+
+struct MapLandscapeSettings: Equatable, Sendable {
+    var scale = MapLandscapeScale.region
+    var kind = MapLandscapeKind.hills
+    var look = MapLandscapeLook.painted
+    var size = MapLandscapeSize.medium
+    var relief = MapLandscapeRelief.normal
+    var hasRivers = true
+    /// Settlements with their roads on a region, a path across a battlefield.
+    var hasRoads = true
+    var seed: UInt64 = 1
+    var name = ""
+
+    /// The corner radius of a hex in canvas points, which is also the map's hex scale.
+    static let hexRadius = 48.0
+    static let hexWidth = 3.0.squareRoot() * hexRadius
+
+    /// The canvas the picture, the hex grid and the terrain cover.
+    var canvasSize: CGSize {
+        let hexes = size.hexes
+        return CGSize(
+            width: (Double(hexes.columns) * Self.hexWidth).rounded(),
+            height: (Double(hexes.rows) * 1.5 * Self.hexRadius).rounded()
+        )
+    }
+
+    var reliefShare: Double {
+        relief.share * kind.reliefFactor * (scale == .battlefield ? 0.8 : 1)
+    }
+
+    /// How many map points are a meter; 0 for a region, whose distances the game master decides.
+    var pixelsPerMeter: Double {
+        scale == .battlefield ? Self.hexWidth / MapLandscapeScale.battlefieldHexMeters : 0
+    }
+}

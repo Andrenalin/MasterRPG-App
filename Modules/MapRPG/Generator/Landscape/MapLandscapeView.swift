@@ -1,0 +1,196 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import SwiftUI
+
+/// The questions of "Generate Landscape", with the land they describe drawn above.
+struct MapLandscapeView: View {
+    @Bindable var model: MapLandscapeModel
+
+    var body: some View {
+        ManagedNavigationStack(name: "MapLandscape") {
+            Form {
+                MapLandscapePreviewSection(model: model)
+                MapLandscapeQuestionsView(model: model)
+            }
+            .formStyle(.grouped)
+            .disabled(model.phase == .saving)
+            .overlay {
+                if model.phase == .saving {
+                    ProgressView {
+                        Text("Creating the map…", bundle: .module)
+                    }
+                    .padding()
+                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                }
+            }
+            .navigationTitle(Text("Generate Landscape", bundle: .module))
+            .navigationBarTitleDisplayModeAll(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) {
+                        model.cancelAsking()
+                    } label: {
+                        Image(systemName: "xmark.circle")
+                    }
+                    .accessibilityLabel(Text("Cancel", bundle: .module))
+                    .disabled(model.phase == .saving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        model.create()
+                    } label: {
+                        Text("Create", bundle: .module)
+                    }
+                    .disabled(model.phase == .saving || model.result == nil)
+                }
+            }
+        }
+        .onChange(of: model.settings) {
+            model.settingsChanged()
+        }
+        .interactiveDismissDisabled(model.phase == .saving)
+    }
+}
+
+private struct MapLandscapePreviewSection: View {
+    let model: MapLandscapeModel
+
+    var body: some View {
+        Section {
+            if let preview = model.preview {
+                Image(preview, scale: 1, label: Text("Preview of the landscape", bundle: .module))
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                ProgressView()
+            }
+            Button {
+                model.shuffle()
+            } label: {
+                Label {
+                    Text("Another Landscape", bundle: .module)
+                } icon: {
+                    Image(systemName: "dice")
+                }
+            }
+        }
+    }
+}
+
+private struct MapLandscapeQuestionsView: View {
+    @Bindable var model: MapLandscapeModel
+
+    var body: some View {
+        Section {
+            Picker(selection: $model.settings.kind) {
+                ForEach(MapLandscapeKind.allCases) { kind in
+                    Label {
+                        Text(kind.title)
+                    } icon: {
+                        Image(systemName: kind.systemImage)
+                    }
+                    .tag(kind)
+                }
+            } label: {
+                Text("Landscape", bundle: .module)
+            }
+            Picker(selection: $model.settings.look) {
+                ForEach(MapLandscapeLook.allCases) { look in
+                    Text(look.title).tag(look)
+                }
+            } label: {
+                Text("Look", bundle: .module)
+            }
+            Picker(selection: $model.settings.scale) {
+                ForEach(MapLandscapeScale.allCases) { scale in
+                    Text(scale.title).tag(scale)
+                }
+            } label: {
+                Text("Scale", bundle: .module)
+            }
+            Picker(selection: $model.settings.size) {
+                ForEach(MapLandscapeSize.allCases) { size in
+                    Text("\(Text(size.title)) (\(size.hexes.columns) × \(size.hexes.rows))", bundle: .module).tag(size)
+                }
+            } label: {
+                Text("Size", bundle: .module)
+            }
+            Picker(selection: $model.settings.relief) {
+                ForEach(MapLandscapeRelief.allCases) { relief in
+                    Text(relief.title).tag(relief)
+                }
+            } label: {
+                Text("Heights", bundle: .module)
+            }
+        } footer: {
+            if model.settings.scale == .region {
+                Text("Each hex is a stretch of land: forests, rivers and settlements.", bundle: .module)
+            } else {
+                Text("Each hex is a step of 1.5 m: single trees, boulders and streams.", bundle: .module)
+            }
+        }
+        Section {
+            Toggle(isOn: $model.settings.hasRivers) {
+                if model.settings.kind == .desert {
+                    Text("Dry River Beds", bundle: .module)
+                } else {
+                    Text("Rivers", bundle: .module)
+                }
+            }
+            Toggle(isOn: $model.settings.hasRoads) {
+                if model.settings.scale == .region {
+                    Text("Settlements and Roads", bundle: .module)
+                } else {
+                    Text("Path", bundle: .module)
+                }
+            }
+            TextField(text: $model.settings.name) {
+                Text("Name", bundle: .module)
+            }
+        }
+    }
+}
+
+/// Presents "New Landscape from Generator…": the questions with their preview, then the new map opens, or an alert tells
+/// that it could not be saved.
+struct MapLandscapePresentationModifier: ViewModifier {
+    let model: MapLandscapeModel
+
+    @Environment(\.routeActions) private var routeActions
+
+    func body(content: Content) -> some View {
+        content
+            .sizedSheet(isPresented: isAsking, idealSize: .pickerSheet) {
+                MapLandscapeView(model: model)
+            }
+            .onChange(of: model.mapIdToOpen) { _, mapId in
+                guard let mapId else { return }
+                routeActions.routePage(.map, mapId, nil)
+                model.dismissResult()
+            }
+            .alert(
+                Text("The map could not be created", bundle: .module),
+                isPresented: isFailed
+            ) {
+                Button {} label: {
+                    Text("OK", bundle: .module)
+                }
+            } message: {
+                Text("The generated map could not be saved. Nothing was added to your library.", bundle: .module)
+            }
+    }
+
+    private var isAsking: Binding<Bool> {
+        // The sheet stays up until the new map is opened behind it, so the navigation does not race its dismissal.
+        Binding(get: { model.isAsking || model.mapIdToOpen != nil }, set: { if !$0 { model.cancelAsking() } })
+    }
+
+    private var isFailed: Binding<Bool> {
+        Binding(get: { model.phase == .failed }, set: { if !$0 { model.dismissResult() } })
+    }
+}
+
+#endif

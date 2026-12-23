@@ -25,6 +25,8 @@ struct MapFromPdfPresentationModifier: ViewModifier {
     @State private var scan: MapRoomScanModel
     /// "New Map from Generator…" is a third choice of the same menu.
     @State private var generator: MapGeneratorModel
+    /// "New Landscape from Generator…" makes a map with heights.
+    @State private var landscape: MapLandscapeModel
 
     init(root: MapRootModel) {
         self.root = root
@@ -35,12 +37,16 @@ struct MapFromPdfPresentationModifier: ViewModifier {
         _generator = State(initialValue: MapGeneratorModel { [weak root] result in
             await root?.saveGeneratedMap(result)
         })
+        _landscape = State(initialValue: MapLandscapeModel { [weak root] result, name, description in
+            await root?.saveLandscapeMap(result, name: name, description: description)
+        })
     }
 
     func body(content: Content) -> some View {
         content
             .modifier(MapRoomScanPresentationModifier(model: scan))
             .modifier(MapGeneratorPresentationModifier(model: generator))
+            .modifier(MapLandscapePresentationModifier(model: landscape))
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -127,11 +133,18 @@ struct MapFromPdfPresentationModifier: ViewModifier {
             title: LocalizedStringResource("New Map from Generator…", bundle: .module),
             systemImage: "wand.and.stars"
         ))
-        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan, weak generator] choiceId in
+        choices.append(NewItemSourceAction.Choice(
+            id: MapLandscapeModel.choiceId,
+            title: LocalizedStringResource("New Landscape from Generator…", bundle: .module),
+            systemImage: "mountain.2"
+        ))
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan, weak generator, weak landscape] choiceId in
             if choiceId == MapRoomScanModel.choiceId {
                 scan?.begin()
             } else if choiceId == MapGeneratorModel.choiceId {
                 generator?.begin()
+            } else if choiceId == MapLandscapeModel.choiceId {
+                landscape?.begin()
             } else {
                 model?.begin()
             }

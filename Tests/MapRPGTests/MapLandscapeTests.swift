@@ -1,0 +1,212 @@
+// @copyright André Trettin
+
+#if canImport(Testing)
+import CoreGraphics
+import CoreRPG
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+
+@testable import MapRPG
+
+@Suite("Landscape generator")
+struct MapLandscapeTests {
+    private static func settings(
+        _ kind: MapLandscapeKind, scale: MapLandscapeScale = .region, size: MapLandscapeSize = .small, seed: UInt64 = 3
+    ) -> MapLandscapeSettings {
+        var settings = MapLandscapeSettings()
+        settings.kind = kind
+        settings.scale = scale
+        settings.size = size
+        settings.seed = seed
+        return settings
+    }
+
+    @Test("The same answers give the same land, another seed gives other land")
+    func isSeeded() {
+        let first = MapLandscapeBuilder.build(Self.settings(.hills))
+        #expect(first == MapLandscapeBuilder.build(Self.settings(.hills)))
+        #expect(first.heights != MapLandscapeBuilder.build(Self.settings(.hills, seed: 4)).heights)
+    }
+
+    @Test("Every kind of land has a readable terrain at both scales", arguments: MapLandscapeKind.allCases, MapLandscapeScale.allCases)
+    func buildsEveryKind(kind: MapLandscapeKind, scale: MapLandscapeScale) throws {
+        let landscape = MapLandscapeBuilder.build(Self.settings(kind, scale: scale))
+        let terrain = landscape.terrain
+
+        #expect(terrain.isValid)
+        #expect(landscape.heights.allSatisfy { $0 >= 0 && $0 <= 1 })
+        // Something rises: a flat board would be no landscape.
+        #expect((landscape.heights.max() ?? 0) > 0.3)
+        #expect(terrain.scenery.count <= MapTerrain.maximumScenery)
+        #expect(terrain.scenery.allSatisfy { $0.x >= 0 && $0.x <= 1 && $0.y >= 0 && $0.y <= 1 && $0.radius > 0 })
+
+        let water = landscape.shore.count { $0 < 0 }
+        if kind.waterShare == 0 {
+            #expect(water == 0)
+        } else {
+            #expect(water > 0)
+        }
+        let canvas = CGRect(origin: .zero, size: landscape.raster.canvas).insetBy(dx: -1, dy: -1)
+        #expect(landscape.courses.allSatisfy { $0.points.count == $0.widths.count && $0.points.allSatisfy(canvas.contains) })
+        #expect(landscape.roads.allSatisfy { $0.allSatisfy(canvas.contains) })
+    }
+
+    @Test("Without rivers and roads there are none")
+    func optionsAreKept() {
+        var settings = Self.settings(.hills, size: .medium)
+        settings.hasRivers = false
+        settings.hasRoads = false
+        let landscape = MapLandscapeBuilder.build(settings)
+
+        #expect(landscape.courses.isEmpty)
+        #expect(landscape.roads.isEmpty)
+        #expect(!landscape.scenery.contains { $0.kind == MapTerrainScenery.Kind.house.rawValue })
+    }
+
+    @Test("The hex cells cover the whole map", arguments: MapLandscapeSize.allCases)
+    func hexesCoverTheMap(size: MapLandscapeSize) {
+        var settings = MapLandscapeSettings()
+        settings.size = size
+        let canvas = settings.canvasSize
+        let cells = MapHexGridGeometry.grid(for: MapLandscapeSettings.hexRadius, in: CGRect(origin: .zero, size: canvas))
+            .filter { MapHexGridGeometry.hasArea($0.coordinates) }
+        let covered = cells.reduce(0.0) { total, cell in
+            var doubled = 0.0
+            for index in cell.coordinates.indices {
+                let next = cell.coordinates[(index + 1) % cell.coordinates.count]
+                doubled += cell.coordinates[index].x * next.y - next.x * cell.coordinates[index].y
+            }
+            return total + abs(doubled) / 2
+        }
+
+        #expect(abs(covered - canvas.width * canvas.height) < canvas.width * canvas.height * 0.005)
+        #expect(cells.allSatisfy { $0.isHexGrid && !$0.isShown })
+    }
+
+    // MARK: - Terrain
+
+    /// A slope that rises from the west to the east.
+    private let slope = MapTerrain(columns: 3, rows: 2, heights: Data([0, 100, 200, 0, 100, 200]), relief: 0.1)
+
+    @Test("Heights are read between the samples")
+    func readsBetweenSamples() {
+        #expect(abs(slope.level(x: 0.25, y: 0.5) - 50.0 / 255) < 0.000_1)
+        #expect(slope.level(x: -1, y: 0) == 0)
+        #expect(abs(slope.level(x: 2, y: 9) - 200.0 / 255) < 0.000_1)
+        let canvas = CGSize(width: 400, height: 200)
+        #expect(abs(slope.height(at: CGPoint(x: 400, y: 0), canvas: canvas) - 200.0 / 255 * 40) < 0.000_1)
+    }
+
+    @Test("A grid that does not fit its size is not read")
+    func rejectsBrokenData() throws {
+        var broken = slope
+        broken.rows = 40
+        #expect(!broken.isValid)
+        #expect(broken.level(x: 0.5, y: 0.5) == 0)
+        #expect(MapTerrain(storedData: broken.storedData) == nil)
+        #expect(MapTerrain(storedData: Data("nonsense".utf8)) == nil)
+        #expect(MapTerrain(storedData: slope.storedData) == slope)
+    }
+
+    @Test("A quarter turn of the canvas turns the ground and what stands on it")
+    func turnsWithTheCanvas() {
+        var terrain = slope
+        terrain.scenery = [MapTerrainScenery(kind: .rock, x: 1, y: 0, radius: 0.01)]
+        let old = CGSize(width: 400, height: 200)
+        let turned = terrain.transformed(from: old, to: CGSize(width: 200, height: 400)) {
+            CGPoint(x: old.height - $0.y, y: $0.x)
+        }
+
+        #expect(turned.columns == 2)
+        #expect(turned.rows == 3)
+        // The east, which was high, is now the south.
+        #expect(abs(turned.level(x: 0.5, y: 1) - 200.0 / 255) < 0.01)
+        #expect(abs(turned.level(x: 0.5, y: 0)) < 0.01)
+        #expect(abs(turned.scenery[0].x - 1) < 0.000_1)
+        #expect(abs(turned.scenery[0].y - 1) < 0.000_1)
+    }
+
+    // MARK: - The map
+
+    @MainActor
+    @Test("The relief is kept by the coded map, the database and a copy")
+    func keepsTheTerrain() async throws {
+        let store = try PersistentTestStore(bundles: [CoreRPG.Resources.bundle, MapRPG.Resources.bundle])
+        let sut = DataController(context: store.context, token: NetworkModules.map.token)
+        var terrain = slope
+        terrain.sceneryWash = 0.5
+        terrain.scenery = [MapTerrainScenery(kind: .conifer, x: 0.25, y: 0.75, radius: 0.01)]
+        let model = MapModel(id: UUID(), name: "Land", category: .landscape, terrain: terrain)
+
+        let decoded = try JSONDecoder().decode(MapModel.self, from: JSONEncoder().encode(model))
+        #expect(decoded.terrain == terrain)
+        #expect(model.copy().terrain == terrain)
+        #expect(model.duplicate().terrain == terrain)
+
+        try sut.replaceSync(id: model.id, with: model)
+        try await sut.save()
+        let fetched = try #require(try await sut.fetch(id: model.id) as? MapModel)
+        #expect(fetched.terrain == terrain)
+        #expect(fetched.category == .landscape)
+    }
+
+    @MainActor
+    @Test("Saving a landscape makes a hex map with hidden cells and the relief")
+    func savesAMap() async throws {
+        let root = try await MockRoot.importTestData()
+        let landscape = MapLandscapeBuilder.build(Self.settings(.coast, scale: .battlefield))
+        let photoId = UUID()
+
+        let saved = await root.saveLandscapeMap(
+            landscape, name: "Shore", description: "A shore",
+            pictureStore: MapRootModel.GeneratedPictureStore(add: { _, _ in photoId }, remove: { _ in })
+        )
+
+        let mapId = try #require(saved)
+        let model = try #require(root.itemController.itemSync(for: mapId))
+        #expect(model.name == "Shore")
+        #expect(model.category == .landscape)
+        #expect(model.terrain == landscape.terrain)
+        #expect(model.width == landscape.raster.canvas.width)
+        #expect(!model.entries.isEmpty)
+        #expect(model.entries.allSatisfy { $0.isHexGrid && !$0.isShown })
+        #expect(model.pixelsPerMeter > 0)
+        #expect(model.hexMapScale == MapLandscapeSettings.hexRadius)
+        try await MockRoot.resetTestData(for: root)
+    }
+
+    // MARK: - Pictures
+
+    /// Draws samples into the folder named by `TEST_RUNNER_MAP_LANDSCAPE_PICTURES`, to look at them. Off by default.
+    @Test("Pictures of samples", .enabled(if: ProcessInfo.processInfo.environment["MAP_LANDSCAPE_PICTURES"] != nil))
+    func drawsSamples() throws {
+        let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["MAP_LANDSCAPE_PICTURES"]))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var samples: [(String, MapLandscapeSettings)] = []
+        for (index, kind) in MapLandscapeKind.allCases.enumerated() {
+            var settings = Self.settings(kind, size: .medium, seed: 11 + UInt64(index))
+            samples.append(("\(kind.rawValue)-painted", settings))
+            settings.scale = .battlefield
+            settings.size = .small
+            samples.append(("\(kind.rawValue)-battlefield", settings))
+        }
+        for look in [MapLandscapeLook.parchment, .topographic] {
+            var settings = Self.settings(.mountains, size: .medium, seed: 12)
+            settings.look = look
+            samples.append(("mountains-\(look.rawValue)", settings))
+        }
+        for (name, settings) in samples {
+            let start = Date()
+            let landscape = MapLandscapeBuilder.build(settings)
+            let image = try #require(MapLandscapeRenderer.image(of: landscape, scale: 0.6))
+            print("LANDSCAPE \(name): \(Date().timeIntervalSince(start)) s, \(landscape.scenery.count) solids, terrain \(landscape.terrain.storedData?.count ?? 0) bytes")
+            let url = folder.appendingPathComponent("\(name).png")
+            let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, image, nil)
+            #expect(CGImageDestinationFinalize(destination))
+        }
+    }
+}
+#endif

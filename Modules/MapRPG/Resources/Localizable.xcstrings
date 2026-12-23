@@ -19,6 +19,28 @@
         }
       }
     },
+    "%@ (%lld × %lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld × %3$lld)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld × %3$lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ (%2$lld × %3$lld)"
+          }
+        }
+      }
+    },
     "%@ (archway)" : {
       "localizations" : {
         "de" : {
@@ -117,6 +139,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %lld × %lld hexes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$lld × %4$lld hexes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld × %4$lld Hexfelder"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@, %2$@, %3$lld × %4$lld ช่องหกเหลี่ยม"
           }
         }
       }
@@ -2733,6 +2777,22 @@
         }
       }
     },
+    "Alpine Mountains" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochgebirge"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูเขาสูง"
+          }
+        }
+      }
+    },
     "Already in Your Library" : {
       "comment" : "Title of the alert after a PDF import that made nothing because everything was in the library already",
       "localizations" : {
@@ -2878,6 +2938,22 @@
         }
       }
     },
+    "Another Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Landschaft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูมิประเทศอื่น"
+          }
+        }
+      }
+    },
     "Another Layout" : {
       "localizations" : {
         "de" : {
@@ -2922,6 +2998,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องเก็บเอกสาร"
+          }
+        }
+      }
+    },
+    "Arctic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arktis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เขตอาร์กติก"
           }
         }
       }
@@ -3101,6 +3193,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยกการต่อสู้"
+          }
+        }
+      }
+    },
+    "Battlefield" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlachtfeld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สนามรบ"
           }
         }
       }
@@ -4023,6 +4131,22 @@
         }
       }
     },
+    "Coast and Islands" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küste und Inseln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชายฝั่งและหมู่เกาะ"
+          }
+        }
+      }
+    },
     "Cobblestones" : {
       "localizations" : {
         "de" : {
@@ -4787,6 +4911,22 @@
         }
       }
     },
+    "Desert and Canyons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wüste und Schluchten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทะเลทรายและหุบผา"
+          }
+        }
+      }
+    },
     "Detect Rooms Automatically?" : {
       "localizations" : {
         "de" : {
@@ -4959,6 +5099,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ลง"
+          }
+        }
+      }
+    },
+    "Dramatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dramatisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สูงชันมาก"
           }
         }
       }
@@ -5155,6 +5311,22 @@
         }
       }
     },
+    "Dry River Beds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trockene Flussbetten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ร่องน้ำแห้ง"
+          }
+        }
+      }
+    },
     "dungeon" : {
       "localizations" : {
         "de" : {
@@ -5215,6 +5387,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สมุดบัญชีฝุ่นจับ"
+          }
+        }
+      }
+    },
+    "Each hex is a step of 1.5 m: single trees, boulders and streams." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Hexfeld ist ein Schritt von 1,5 m: einzelne Bäume, Felsen und Bäche."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แต่ละช่องคือหนึ่งก้าว 1.5 ม.: ต้นไม้ ก้อนหิน และลำธาร"
+          }
+        }
+      }
+    },
+    "Each hex is a stretch of land: forests, rivers and settlements." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Hexfeld ist ein Stück Land: Wälder, Flüsse und Siedlungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แต่ละช่องคือพื้นที่กว้าง: ป่า แม่น้ำ และชุมชน"
           }
         }
       }
@@ -5864,6 +6068,22 @@
         }
       }
     },
+    "Generate Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landschaft erzeugen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างภูมิประเทศ"
+          }
+        }
+      }
+    },
     "Generate Map" : {
       "localizations" : {
         "de" : {
@@ -5927,6 +6147,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้างห้อง…"
+          }
+        }
+      }
+    },
+    "Gentle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลาดเอียงน้อย"
           }
         }
       }
@@ -6199,6 +6435,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สุขภาพ: %lld เปอร์เซ็นต์"
+          }
+        }
+      }
+    },
+    "Heights" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความสูง"
           }
         }
       }
@@ -6882,6 +7134,22 @@
         }
       }
     },
+    "Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landschaft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูมิประเทศ"
+          }
+        }
+      }
+    },
     "Large" : {
       "comment" : "Size of a texture on the faces of walls and furniture on the 3D table: the pattern repeats every two meters.",
       "localizations" : {
@@ -7120,6 +7388,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ด้านที่ยาวที่สุดของห้อง (ม.)"
+          }
+        }
+      }
+    },
+    "Look" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลักษณะภาพ"
           }
         }
       }
@@ -7463,6 +7747,22 @@
         }
       }
     },
+    "Medium" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กลาง"
+          }
+        }
+      }
+    },
     "Merging the rooms took too long." : {
       "localizations" : {
         "de" : {
@@ -7734,6 +8034,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ใหม่"
+          }
+        }
+      }
+    },
+    "New Landscape from Generator…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Landschaft aus Generator …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูมิประเทศใหม่จากตัวสร้าง…"
           }
         }
       }
@@ -8012,6 +8328,22 @@
         }
       }
     },
+    "Normal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปกติ"
+          }
+        }
+      }
+    },
     "North" : {
       "localizations" : {
         "de" : {
@@ -8272,6 +8604,22 @@
         }
       }
     },
+    "Painted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemalt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภาพวาดระบายสี"
+          }
+        }
+      }
+    },
     "Pantry" : {
       "localizations" : {
         "de" : {
@@ -8284,6 +8632,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องเก็บอาหาร"
+          }
+        }
+      }
+    },
+    "Parchment Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pergamentkarte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่กระดาษหนัง"
           }
         }
       }
@@ -8316,6 +8680,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพดานบางส่วนถล่มลงมา"
+          }
+        }
+      }
+    },
+    "Path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทางเดิน"
           }
         }
       }
@@ -8492,6 +8872,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โหมดชี้"
+          }
+        }
+      }
+    },
+    "Preview of the landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau der Landschaft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวอย่างภูมิประเทศ"
           }
         }
       }
@@ -8716,6 +9112,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รีเฟรชแผนที่ที่แชร์"
+          }
+        }
+      }
+    },
+    "Region" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูมิภาค"
           }
         }
       }
@@ -9058,6 +9470,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ฟื้นคืนหมุด"
+          }
+        }
+      }
+    },
+    "Rivers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüsse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แม่น้ำ"
           }
         }
       }
@@ -9530,6 +9958,22 @@
         }
       }
     },
+    "Scale" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maßstab"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มาตราส่วน"
+          }
+        }
+      }
+    },
     "Scan Another Room" : {
       "localizations" : {
         "de" : {
@@ -9902,6 +10346,22 @@
         }
       }
     },
+    "Settlements and Roads" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siedlungen und Straßen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชุมชนและถนน"
+          }
+        }
+      }
+    },
     "Several tunnels meet around a channel." : {
       "localizations" : {
         "de" : {
@@ -10270,6 +10730,22 @@
         }
       }
     },
+    "Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ขนาด"
+          }
+        }
+      }
+    },
     "Slanted desks, ink pots and quills." : {
       "localizations" : {
         "de" : {
@@ -10282,6 +10758,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โต๊ะลาดเอียง ขวดหมึก และปากกาขนนก"
+          }
+        }
+      }
+    },
+    "Small" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เล็ก"
           }
         }
       }
@@ -10735,6 +11227,22 @@
         }
       }
     },
+    "Swamp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumpf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หนองน้ำ"
+          }
+        }
+      }
+    },
     "Switch to Doors" : {
       "localizations" : {
         "de" : {
@@ -10939,6 +11447,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โรงเตี๊ยม"
+          }
+        }
+      }
+    },
+    "Temperate Hills" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hügelland"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เนินเขาเขตอบอุ่น"
           }
         }
       }
@@ -11700,6 +12224,22 @@
         }
       }
     },
+    "Topographic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topografisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่ภูมิประเทศแบบเส้นชั้นความสูง"
+          }
+        }
+      }
+    },
     "Towers" : {
       "localizations" : {
         "de" : {
@@ -12081,6 +12621,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "มองเห็นสำหรับผู้เล่น, ตาย, ไม่ถูกเน้น"
+          }
+        }
+      }
+    },
+    "Volcanic Island" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vulkaninsel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เกาะภูเขาไฟ"
           }
         }
       }

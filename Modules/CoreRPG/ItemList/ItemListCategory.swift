@@ -49,6 +49,7 @@ public enum ItemListCategory: Int, Equatable, Codable, CaseIterable, CategoryTex
     // Map
     case dungeon = 4000
     case building = 4001
+    case landscape = 4002
 
     // Tables
     case generator = 5001
@@ -99,6 +100,7 @@ public enum ItemListCategory: Int, Equatable, Codable, CaseIterable, CategoryTex
             case .gameMaster: LocalizedStringResource("Game Master", bundle: .module)
             case .generator: LocalizedStringResource("Generator", bundle: .module)
             case .item: LocalizedStringResource("Item", bundle: .module)
+            case .landscape: LocalizedStringResource("Landscape", bundle: .module)
             case .loot: LocalizedStringResource("Loot", bundle: .module)
             case .map: LocalizedStringResource("Map", bundle: .module)
             case .monster: LocalizedStringResource("Monster", bundle: .module)
@@ -139,6 +141,7 @@ public enum ItemListCategory: Int, Equatable, Codable, CaseIterable, CategoryTex
             case .value: "list.bullet.rectangle"
             case .adventure: "wand.and.stars"
             case .map: "map"
+            case .landscape: "mountain.2"
             case .table: "tablecells.fill"
             case .weather: "cloud.bolt.rain"
             case .dice: "dice"

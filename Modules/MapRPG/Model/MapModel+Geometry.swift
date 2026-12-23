@@ -239,6 +239,7 @@ extension MapModel {
         var updatedDisplayConfig = displayConfig
         updatedDisplayConfig.tileCoordinates = updatedDisplayConfig.tileCoordinates.map(transform)
         displayConfig = updatedDisplayConfig
+        terrain = terrain?.transformed(from: oldCanvasSize, to: CGSize(width: width, height: height), by: transform)
     }
 
     /// A new regular hex grid over the new canvas instead of the old cells transformed, which

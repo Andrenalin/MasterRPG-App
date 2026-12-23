@@ -381,6 +381,7 @@ extension GameTableModel {
         hasher.combine(degrees)
         hasher.combine(isGameMaster)
         hasher.combine(mapModel.displayConfig)
+        hasher.combine(mapModel.terrain)
         for entry in mapModel.entries {
             hasher.combine(entry.id)
             hasher.combine(entry.coordinates)

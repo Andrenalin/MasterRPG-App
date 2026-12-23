@@ -28,14 +28,16 @@ final class RoomHitArea {
     /// The room's outline ribbon: practically invisible until the room is looked at, then the
     /// hover effect draws it red on top of the board texture's green room border.
     private let outlineEntity: ModelEntity
-    /// The outline and projection the current collision shape was built from.
-    private var appliedGeometry: (coordinates: [CGPoint], projection: MapTableProjection)
+    /// The outline, projection and ground heights the current collision shape was built from.
+    private var appliedGeometry: (coordinates: [CGPoint], projection: MapTableProjection, heights: [Float])
     /// The name the entity names and accessibility label were made from.
     private var appliedName: String
 
-    init(entry: MapEntryModel, projection: MapTableProjection) {
+    /// - Parameter ground: the relief of a landscape map, which the area follows; `nil` for a flat map.
+    init(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil) {
         roomId = entry.id
-        appliedGeometry = (entry.coordinates, projection)
+        let lift = Self.lift(ground, projection: projection)
+        appliedGeometry = (entry.coordinates, projection, Self.heights(of: entry.coordinates, lift: lift))
         appliedName = entry.name
         let hitEntity = Entity()
         hitEntity.name = "RoomHitArea-\(entry.name)"
@@ -51,10 +53,10 @@ final class RoomHitArea {
                 opacityFunction: .full
             )
         )))
-        hitEntity.components.set(Self.collision(for: entry.coordinates, projection: projection))
+        hitEntity.components.set(Self.collision(for: entry.coordinates, projection: projection, lift: lift))
         outlineEntity = ModelEntity()
         outlineEntity.name = "RoomOutline-\(entry.name)"
-        outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection)
+        outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection, lift: ground == nil ? nil : lift)
         hitEntity.addChild(outlineEntity)
         var accessibility = AccessibilityComponent()
         accessibility.isAccessibilityElement = true
@@ -74,9 +76,26 @@ final class RoomHitArea {
             : LocalizedStringResource("Unnamed room", bundle: .module)
     }
 
-    /// Rebuilds the convex hull only when the room's outline or the map projection changed;
+    /// How high the ground stands above the board under a point of the map, in meters.
+    private static func lift(_ ground: TableTerrain?, projection: MapTableProjection) -> (CGPoint) -> Float {
+        guard let ground else { return { _ in 0 } }
+        let metersPerPoint = projection.metersPerPoint
+        return { Float(ground.height(at: $0)) * metersPerPoint }
+    }
+
+    private static func middle(of coordinates: [CGPoint]) -> CGPoint {
+        let count = Double(max(coordinates.count, 1))
+        return CGPoint(x: coordinates.reduce(0) { $0 + $1.x } / count, y: coordinates.reduce(0) { $0 + $1.y } / count)
+    }
+
+    /// The ground under the corners and the middle: what the shapes depend on besides the outline.
+    private static func heights(of coordinates: [CGPoint], lift: (CGPoint) -> Float) -> [Float] {
+        (coordinates + [middle(of: coordinates)]).map(lift)
+    }
+
+    /// Rebuilds the convex hull only when the room's outline, the map projection or the ground under it changed;
     /// this runs on every pawn sync, and building a hull is comparatively expensive.
-    func update(entry: MapEntryModel, projection: MapTableProjection) {
+    func update(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil) {
         // A renamed room gets its new label; skipped when unchanged, like the geometry.
         // See CODE_AUDIT_29 §8.4.
         if entry.name != appliedName {
@@ -88,12 +107,15 @@ final class RoomHitArea {
                 entity.components.set(accessibility)
             }
         }
-        guard entry.coordinates != appliedGeometry.coordinates || projection != appliedGeometry.projection else {
+        let lift = Self.lift(ground, projection: projection)
+        let heights = Self.heights(of: entry.coordinates, lift: lift)
+        guard entry.coordinates != appliedGeometry.coordinates || projection != appliedGeometry.projection
+                || heights != appliedGeometry.heights else {
             return
         }
-        appliedGeometry = (entry.coordinates, projection)
-        entity.components.set(Self.collision(for: entry.coordinates, projection: projection))
-        outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection)
+        appliedGeometry = (entry.coordinates, projection, heights)
+        entity.components.set(Self.collision(for: entry.coordinates, projection: projection, lift: lift))
+        outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection, lift: ground == nil ? nil : lift)
     }
 
     /// Width of the outline ribbon: the board texture's room border (8 map points) in table meters,
@@ -109,17 +131,31 @@ final class RoomHitArea {
     /// The room polygon as a flat ribbon on the board, drawn with an almost transparent red
     /// material. Its alpha is not zero so the renderer does not drop the mesh; the `.full` hover
     /// effect ignores it. Nil model for an outline that cannot form a ribbon.
-    private static func outlineModel(for coordinates: [CGPoint], projection: MapTableProjection) -> ModelComponent? {
+    private static func outlineModel(
+        for coordinates: [CGPoint], projection: MapTableProjection, lift: ((CGPoint) -> Float)?
+    ) -> ModelComponent? {
         guard coordinates.count >= 3 else { return nil }
         let half = max(projection.metersPerPoint * outlinePointWidth, outlineMinimumWidth) / 2
-        let points = coordinates.map { projection.tablePosition(for: $0) }
+        // Over raised ground every side is cut into pieces, so that the ribbon follows it.
+        let pieces = lift == nil ? 1 : 4
+        let points = coordinates.indices.flatMap { index -> [SIMD3<Float>] in
+            let start = coordinates[index]
+            let end = coordinates[(index + 1) % coordinates.count]
+            return (0..<pieces).map { piece in
+                let share = Double(piece) / Double(pieces)
+                let point = CGPoint(x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share)
+                var position = projection.tablePosition(for: point)
+                position.y += lift?(point) ?? 0
+                return position
+            }
+        }
         var positions: [SIMD3<Float>] = []
         var indices: [UInt32] = []
         for index in points.indices {
             let start = points[index]
             let end = points[(index + 1) % points.count]
-            let delta = SIMD3<Float>(end.x - start.x, 0, end.z - start.z)
-            let length = simd_length(delta)
+            let delta = end - start
+            let length = simd_length(SIMD2<Float>(delta.x, delta.z))
             guard length > 1e-6 else { continue }
             let direction = delta / length
             let normal = SIMD3<Float>(-direction.z, 0, direction.x) * half
@@ -146,24 +182,30 @@ final class RoomHitArea {
     /// room's neighbour does not hit it (its convex hull reached over them and could reveal fog
     /// the game master meant to keep hidden). An outline that crosses itself falls back to the
     /// hull. See CODE_AUDIT_29 §5.25.
-    private static func collision(for coordinates: [CGPoint], projection: MapTableProjection) -> CollisionComponent {
+    private static func collision(
+        for coordinates: [CGPoint], projection: MapTableProjection, lift: (CGPoint) -> Float
+    ) -> CollisionComponent {
         guard coordinates.count >= 3 else {
             return CollisionComponent(shapes: [])
         }
         let halfThickness = GameMetrics.roomHitHalfThickness
+        // The volume reaches from the board to the ground, so that it is hit where the ground is seen.
         func prism(_ outline: [CGPoint]) -> ShapeResource {
             let points = outline.flatMap { point -> [SIMD3<Float>] in
                 let base = projection.tablePosition(for: point)
                 return [
                     SIMD3<Float>(base.x, base.y - halfThickness, base.z),
-                    SIMD3<Float>(base.x, base.y + halfThickness, base.z)
+                    SIMD3<Float>(base.x, base.y + lift(point) + halfThickness, base.z)
                 ]
             }
             return .generateConvex(from: points)
         }
         guard !PolygonTriangulation.isConvex(coordinates),
               let triangulation = PolygonTriangulation.triangles(of: coordinates) else {
-            return CollisionComponent(shapes: [prism(coordinates)])
+            // A peak in the middle of a cell is above all its corners.
+            let top = middle(of: coordinates)
+            let raised = lift(top) > 0 ? coordinates + [top] : coordinates
+            return CollisionComponent(shapes: [prism(raised)])
         }
         let shapes = triangulation.triangles.map { triangle in
             prism(triangle.map { triangulation.points[$0] })

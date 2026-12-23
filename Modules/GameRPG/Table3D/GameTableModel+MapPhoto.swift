@@ -42,7 +42,9 @@ extension GameTableModel {
                   degrees: currentMapDegrees
               )
         else { return nil }
-        return projection.tablePosition(for: photo.anchor)
+        var position = projection.tablePosition(for: photo.anchor)
+        position.y += groundLift(at: position)
+        return position
     }
 }
 

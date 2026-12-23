@@ -85,6 +85,8 @@ private struct CanonicalMapContent: Codable, Sendable {
     /// fingerprint of a map without a scene is the same as before these fields existed.
     let sceneObjectId: UUID?
     let isSceneOnTable: Bool?
+    /// The relief of a landscape map; `nil` leaves the fingerprint of a flat map as it was.
+    let terrain: MapTerrain?
 
     init(schemaVersion: Int, snapshot: MapSnapshot) {
         self.schemaVersion = schemaVersion
@@ -131,6 +133,7 @@ private struct CanonicalMapContent: Codable, Sendable {
         parentId = snapshot.parentId
         sceneObjectId = snapshot.sceneObjectId
         isSceneOnTable = snapshot.isSceneOnTable ? true : nil
+        terrain = snapshot.terrain
     }
 }
 

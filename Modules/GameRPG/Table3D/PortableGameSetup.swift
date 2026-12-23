@@ -17,6 +17,8 @@ final class PortableGameSetup {
     let roomHitContainer: Entity
     var pinPawns: [PinPawn] = []
     var roomHitAreas: [RoomHitArea] = []
+    /// The relief of the landscape map the pins were last placed on, as this viewer sees it.
+    var ground: TableTerrain?
 
     init(root: Entity) {
         self.root = root

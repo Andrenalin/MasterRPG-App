@@ -34,6 +34,8 @@ final class Board {
     /// The walls, doors and windows standing on the board, a child of `imagePlane` so they turn and scale with it.
     private let structureRoot: Entity
     private var structureLayout: StructureLayout?
+    /// The trees, rocks and houses of a landscape map, a child of `imagePlane` like the structures.
+    private let sceneryRoot: Entity
     /// The walls, doors and windows that the cutaway can lower, with what the decision needs of each.
     private var cutawayEntries: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
     /// The camera of the last cutaway, in the space of the structures; a new set of structures is cut for it at once.
@@ -88,6 +90,10 @@ final class Board {
         structures.name = "MapStructures"
         plane.addChild(structures)
         structureRoot = structures
+        let scenery = Entity()
+        scenery.name = "MapScenery"
+        plane.addChild(scenery)
+        sceneryRoot = scenery
         entity = boardEntity
     }
 
@@ -139,6 +145,11 @@ final class Board {
 
         Logger.gameTable.debug("Board texture input: photo \(input.image.width, privacy: .public)x\(input.image.height, privacy: .public) px, size \(input.sourceSize.width, privacy: .public)x\(input.sourceSize.height, privacy: .public), degrees \(input.degrees, privacy: .public), canvas \(input.coordinateSize.width, privacy: .public)x\(input.coordinateSize.height, privacy: .public)")
         input.omitsPhoto = video != nil
+        // A landscape map raises its picture to its relief. Read with the texture's input, so that the fog painted on a
+        // hidden cell and the flat ground under it belong together. A video has no relief.
+        let ground = video == nil
+            ? TableTerrain(mapModel: mapModel, canvas: input.coordinateSize, isGameMaster: isGameMaster)
+            : nil
         let compositeImage = await BoardTextureRenderer.render(input)
         guard !Task.isCancelled, shouldApply() else { return false }
         guard let compositeImage else {
@@ -164,9 +175,21 @@ final class Board {
             imageSize: input.coordinateSize,
             planeAspectRatio: input.displaySize.width / input.displaySize.height
         )
+        let relief: Relief? = if let ground {
+            await Self.relief(of: ground, plane: plane, material: material)
+        } else {
+            nil
+        }
+        guard !Task.isCancelled, shouldApply() else { return false }
+        for child in sceneryRoot.children.map({ $0 }) {
+            child.removeFromParent()
+        }
+        if let scenery = relief?.scenery {
+            sceneryRoot.addChild(scenery)
+        }
         // The plane is built in the map image's own shape and turned with the map; its hit-test
         // box is a child component, so it turns along.
-        imagePlane.model?.mesh = .generatePlane(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth)
+        imagePlane.model?.mesh = relief?.mesh ?? .generatePlane(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth)
         imagePlane.components.set(Self.hitTestCollision(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth))
         imagePlane.orientation = plane.isQuarterTurned
             ? simd_quatf(angle: -.pi / 2, axis: SIMD3<Float>(0, 1, 0))
@@ -177,7 +200,7 @@ final class Board {
             videoPlane.isEnabled = false
             overlayPlane.isEnabled = false
             videoPlayer?.pause()
-            imagePlane.model?.materials = [material]
+            imagePlane.model?.materials = relief?.materials ?? [material]
         }
         imagePlane.isEnabled = true
 
@@ -187,11 +210,69 @@ final class Board {
             topMaterial = UnlitMaterial()
             topMaterial.color = .init(tint: .init(white: 0.1, alpha: 1))
         }
-        structureLayout = StructureLayout(plane: plane, canvas: input.coordinateSize, topMaterial: topMaterial)
+        structureLayout = StructureLayout(plane: plane, canvas: input.coordinateSize, topMaterial: topMaterial, ground: ground)
         // The board shows this render already; a cancelled structure pass leaves the old structures for the render that
         // replaced this one to change.
         await applyStructures(structures, shouldApply: shouldApply)
         return true
+    }
+
+    // MARK: - Relief
+
+    /// The raised picture of a landscape map and what stands on it, ready to be put on the board.
+    private struct Relief {
+        let mesh: MeshResource
+        let materials: [any RealityKit.Material]
+        let scenery: ModelEntity?
+    }
+
+    @concurrent
+    nonisolated private static func geometry(
+        of ground: TableTerrain, board: TableStructureMesh.BoardCoordinates, metersPerPoint: Float
+    ) async -> (ground: TableTerrainMesh, scenery: TableTerrainSceneryMesh) {
+        (
+            TableTerrainMesh.make(terrain: ground, board: board, metersPerPoint: metersPerPoint),
+            TableTerrainSceneryMesh.make(terrain: ground, size: SIMD2(board.width, board.depth), metersPerPoint: metersPerPoint)
+        )
+    }
+
+    /// `nil` when no mesh could be made; the board then stays flat.
+    private static func relief(of ground: TableTerrain, plane: MapTableProjection, material: UnlitMaterial) async -> Relief? {
+        let board = TableStructureMesh.BoardCoordinates(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: planeTopV)
+        let geometry = await geometry(of: ground, board: board, metersPerPoint: plane.metersPerPoint)
+        guard !geometry.ground.ground.isEmpty else { return nil }
+        var top = material
+        top.faceCulling = .none
+        var descriptors = [descriptor(of: geometry.ground.ground, name: "Terrain", materialIndex: 0)]
+        var materials: [any RealityKit.Material] = [top]
+        if !geometry.ground.cliffs.isEmpty {
+            // The sides show the picture's own colours along the edge, in shadow.
+            var side = top
+            side.color = .init(tint: .init(white: 0.55, alpha: 1), texture: material.color.texture)
+            descriptors.append(descriptor(of: geometry.ground.cliffs, name: "TerrainCliffs", materialIndex: 1))
+            materials.append(side)
+        }
+        guard let mesh = try? MeshResource.generate(from: descriptors) else { return nil }
+        return Relief(mesh: mesh, materials: materials, scenery: sceneryEntity(geometry.scenery, wash: ground.terrain.sceneryWash))
+    }
+
+    private static func sceneryEntity(_ scenery: TableTerrainSceneryMesh, wash: Double) -> ModelEntity? {
+        let paper = SIMD3<Float>(0.9, 0.84, 0.68)
+        let amount = Float(min(max(wash, 0), 1))
+        var descriptors: [MeshDescriptor] = []
+        var materials: [any RealityKit.Material] = []
+        for (color, part) in scenery.parts.sorted(by: { $0.key < $1.key }) where !part.isEmpty {
+            let value = color.components + (paper - color.components) * amount
+            var material = UnlitMaterial()
+            material.color = .init(tint: .init(red: CGFloat(value.x), green: CGFloat(value.y), blue: CGFloat(value.z), alpha: 1))
+            material.faceCulling = .none
+            descriptors.append(descriptor(of: part, name: "Scenery-\(color.rgb)", materialIndex: UInt32(materials.count)))
+            materials.append(material)
+        }
+        guard !descriptors.isEmpty, let mesh = try? MeshResource.generate(from: descriptors) else { return nil }
+        let entity = ModelEntity(mesh: mesh, materials: materials)
+        entity.name = "Scenery"
+        return entity
     }
 
     // MARK: - Walls, doors and windows
@@ -202,6 +283,8 @@ final class Board {
         let plane: MapTableProjection
         let canvas: CGSize
         let topMaterial: UnlitMaterial
+        /// The relief of a landscape map, which a structure stands on.
+        let ground: TableTerrain?
     }
 
     /// Whether a plane's texture has the picture's top row at vertical coordinate 0 (otherwise at 1) on the far edge. Read from
@@ -314,6 +397,15 @@ final class Board {
         guard let resource = try? MeshResource.generate(from: descriptors) else { return nil }
         let entity = ModelEntity(mesh: resource, materials: materials)
         entity.name = "Structure"
+        // On a landscape a wall or piece of furniture stands on the ground under its middle.
+        if let ground = layout.ground, !structure.coordinates.isEmpty {
+            let count = Double(structure.coordinates.count)
+            let middle = CGPoint(
+                x: structure.coordinates.reduce(0) { $0 + $1.x } / count,
+                y: structure.coordinates.reduce(0) { $0 + $1.y } / count
+            )
+            entity.position.y = Float(ground.height(at: middle)) * plane.metersPerPoint
+        }
         if let doorId = structure.doorId {
             // The leaf can be tapped: the game master opens and closes the door with it.
             entity.components.set(DoorComponent(doorId: doorId))
@@ -438,7 +530,7 @@ final class Board {
         structureLayout = nil
         cutawayEntries = []
         loweredIds = []
-        for child in structureRoot.children.map({ $0 }) {
+        for child in structureRoot.children.map({ $0 }) + sceneryRoot.children.map({ $0 }) {
             child.removeFromParent()
         }
         imagePlane.isEnabled = false
@@ -569,9 +661,11 @@ struct BoardTextureInput: Sendable {
             borderThickness: displayConfig.borderThickness,
             tile: displayConfig.fogTileRectangle
         )
-        self.gameMasterShownFill = Self.cgColor(Color.green.opacity(0.1))
-        self.gameMasterHiddenFill = Self.cgColor(Color.green.opacity(0.5))
-        self.gameMasterStroke = Self.cgColor(Color.green.opacity(0.8))
+        // A landscape is covered by hex cells, all hidden at first: a strong tint would hide the picture from the game master.
+        let isLandscape = mapModel.terrain != nil
+        self.gameMasterShownFill = Self.cgColor(Color.green.opacity(isLandscape ? 0 : 0.1))
+        self.gameMasterHiddenFill = Self.cgColor(isLandscape ? Color.black.opacity(0.18) : Color.green.opacity(0.5))
+        self.gameMasterStroke = Self.cgColor(isLandscape ? Color.black.opacity(0.12) : Color.green.opacity(0.8))
         self.focusStroke = Self.cgColor(.red)
     }
 

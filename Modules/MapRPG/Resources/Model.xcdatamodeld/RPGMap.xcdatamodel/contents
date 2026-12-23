@@ -27,6 +27,7 @@
         <attribute name="pinScale" attributeType="Double" defaultValueString="1" usesScalarValueType="YES"/>
         <attribute name="pixelsPerMeter" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="tags" attributeType="String" defaultValueString=""/>
+        <attribute name="terrainData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
         <attribute name="uuid" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="wallsData" attributeType="String" defaultValueString=""/>
         <attribute name="width" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>

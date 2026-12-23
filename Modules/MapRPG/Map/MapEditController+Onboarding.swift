@@ -13,7 +13,8 @@ extension MapEditController {
     func canOfferRoomOnboarding(editorModel: MapEditorSession) -> Bool {
         guard editorModel.mapMode == .edit, editorModel.displayMode != .player, !editorModel.configuration.isTileEditor,
               let copy = editorModel.workingCopy else { return false }
-        guard !copy.entries.contains(where: { $0.roomType == .room }) else { return false }
+        // A landscape has no walls or rooms to find.
+        guard copy.terrain == nil, !copy.entries.contains(where: { $0.roomType == .room }) else { return false }
         return editorModel.image.wallSearchCGImage != nil
     }
 

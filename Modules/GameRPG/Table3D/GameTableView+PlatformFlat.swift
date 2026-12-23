@@ -302,14 +302,14 @@ private struct GameTableRealityContent: View {
             .targetedToEntity(where: .has(PinComponent.self))
             .onChanged { value in
                 withPinDragTarget(value) { parent in
-                    value.tablePosition(relativeTo: parent)
+                    value.tablePosition(relativeTo: parent, on: game)
                 } perform: { pinId, position in
                     game.pinDragChanged(pinId: pinId, position: position)
                 }
             }
             .onEnded { value in
                 withPinDragTarget(value) { parent in
-                    value.tablePosition(relativeTo: parent)
+                    value.tablePosition(relativeTo: parent, on: game)
                 } perform: { pinId, position in
                     game.pinDragEnded(pinId: pinId, position: position)
                 }
@@ -477,10 +477,8 @@ private struct GameTableRealityContent: View {
         guard !items.isEmpty,
               let content = projector.content,
               let ray = content.ray(through: point, in: .local, to: game.setup.pinContainer),
-              abs(ray.direction.y) > 0.000_001 else { return false }
-        let distance = (MapTableProjection.pinHeight - ray.origin.y) / ray.direction.y
-        guard distance.isFinite, distance >= 0 else { return false }
-        return game.dropPins(items, at: ray.origin + ray.direction * distance)
+              let position = game.boardPoint(origin: ray.origin, direction: ray.direction) else { return false }
+        return game.dropPins(items, at: position)
     }
 
     private func installPinMenuTracking(in content: RealityViewCameraContent) {
@@ -545,16 +543,13 @@ private final class GameTableProjector {
 
 private extension EntityTargetValue where Value == DragGesture.Value {
     @MainActor
-    func tablePosition(relativeTo parent: Entity) -> SIMD3<Float>? {
+    func tablePosition(relativeTo parent: Entity, on game: GameTableModel) -> SIMD3<Float>? {
         guard let ray = ray(
             through: self.location,
             in: .local,
             to: parent
-        ), abs(ray.direction.y) > 0.000_001 else { return nil }
-
-        let distance = (MapTableProjection.pinHeight - ray.origin.y) / ray.direction.y
-        guard distance.isFinite, distance >= 0 else { return nil }
-        return ray.origin + ray.direction * distance
+        ) else { return nil }
+        return game.boardPoint(origin: ray.origin, direction: ray.direction)
     }
 }
 

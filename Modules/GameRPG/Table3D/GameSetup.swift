@@ -17,6 +17,8 @@ final class GameSetup {
     let board: Board
     var pinPawns: [PinPawn] = []
     var roomHitAreas: [RoomHitArea] = []
+    /// The relief of the landscape map the pins were last placed on, as this viewer sees it.
+    var ground: TableTerrain?
     var seats: [PlayerSeat] = []
     /// Max pool size, per seat, for each die type — see `playerD20Ids`/`playerD3Ids`/`playerD4Ids`/`playerD12Ids`/`playerD10Ids`/`playerD8Ids`/`playerD6Ids`.
     static let maxDicePerType = 6

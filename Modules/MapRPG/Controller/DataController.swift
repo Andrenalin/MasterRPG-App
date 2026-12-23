@@ -58,7 +58,8 @@ extension DataController: CoreDataSnapshotPersistable {
             hasRecordedDegrees: model.degrees != nil,
             sceneObjectId: model.sceneObjectUUID,
             isSceneOnTable: model.isSceneOnTable,
-            pixelsPerMeter: model.pixelsPerMeter
+            pixelsPerMeter: model.pixelsPerMeter,
+            terrain: MapTerrain(storedData: model.terrainData)
         )
     }
 
@@ -113,6 +114,8 @@ extension DataController: CoreDataSnapshotPersistable {
         model.sceneObjectUUID <=> snapshot.sceneObjectId
         model.isSceneOnTable <=> snapshot.isSceneOnTable
         model.pixelsPerMeter <=> snapshot.pixelsPerMeter
+        let terrainData = snapshot.terrain?.storedData
+        if model.terrainData != terrainData { model.terrainData = terrainData }
     }
 
 

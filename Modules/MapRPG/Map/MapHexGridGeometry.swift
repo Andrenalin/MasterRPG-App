@@ -111,6 +111,16 @@ enum MapHexGridGeometry {
         return hexes
     }
 
+    /// Whether a cell still covers ground: the outer cells of a grid are clamped to the canvas, some to a line.
+    static func hasArea(_ corners: [CGPoint]) -> Bool {
+        var doubled: CGFloat = 0
+        for index in corners.indices {
+            let next = corners[(index + 1) % corners.count]
+            doubled += corners[index].x * next.y - next.x * corners[index].y
+        }
+        return abs(doubled) > 2
+    }
+
     @MainActor
     static func replaceGrid(_ entries: [MapEntryModel], in model: MapModel) {
         model.entries.removeAll { $0.isHexGrid }

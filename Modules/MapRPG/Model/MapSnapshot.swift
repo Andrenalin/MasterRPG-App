@@ -30,6 +30,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     var sceneObjectId: UUID?
     var isSceneOnTable: Bool = false
     var pixelsPerMeter: Double = 0
+    var terrain: MapTerrain?
 }
 
 extension MapSnapshot {
@@ -57,6 +58,7 @@ extension MapSnapshot {
         sceneObjectId = model.sceneObjectId
         isSceneOnTable = model.isSceneOnTable
         pixelsPerMeter = model.pixelsPerMeter
+        terrain = model.terrain
     }
 
     @MainActor
@@ -83,7 +85,8 @@ extension MapSnapshot {
             hasRecordedDegrees: hasRecordedDegrees,
             sceneObjectId: sceneObjectId,
             isSceneOnTable: isSceneOnTable,
-            pixelsPerMeter: pixelsPerMeter
+            pixelsPerMeter: pixelsPerMeter,
+            terrain: terrain
         )
     }
 
@@ -161,6 +164,7 @@ extension MapSnapshot {
         model.sceneObjectId = sceneObjectId
         model.isSceneOnTable = isSceneOnTable
         model.pixelsPerMeter = pixelsPerMeter
+        model.terrain = terrain
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -219,7 +223,9 @@ extension MapSnapshot {
             hasRecordedDegrees: hasRecordedDegrees,
             sceneObjectId: sceneObjectId,
             isSceneOnTable: isSceneOnTable,
-            pixelsPerMeter: pixelsPerMeter
+            pixelsPerMeter: pixelsPerMeter,
+            // The relief of hidden ground goes along, like the picture does: the players' table keeps it flat.
+            terrain: terrain
         )
     }
 }
@@ -250,6 +256,7 @@ extension MapSnapshot {
         case sceneObjectId
         case isSceneOnTable
         case pixelsPerMeter
+        case terrain
     }
 
     init(from decoder: Decoder) throws {
@@ -277,6 +284,8 @@ extension MapSnapshot {
         sceneObjectId = try container.decodeIfPresent(UUID.self, forKey: .sceneObjectId)
         isSceneOnTable = try container.decodeIfPresent(Bool.self, forKey: .isSceneOnTable) ?? false
         pixelsPerMeter = try container.decodeIfPresent(Double.self, forKey: .pixelsPerMeter) ?? 0
+        let terrain = try container.decodeIfPresent(MapTerrain.self, forKey: .terrain)
+        self.terrain = terrain?.isValid == true ? terrain : nil
     }
 
     func encode(to encoder: Encoder) throws {
@@ -308,5 +317,6 @@ extension MapSnapshot {
         if pixelsPerMeter > 0 {
             try container.encode(pixelsPerMeter, forKey: .pixelsPerMeter)
         }
+        try container.encodeIfPresent(terrain, forKey: .terrain)
     }
 }

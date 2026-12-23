@@ -21,6 +21,7 @@ extension MapModel {
         if base.sceneObjectId != edited.sceneObjectId { sceneObjectId = edited.sceneObjectId }
         if base.isSceneOnTable != edited.isSceneOnTable { isSceneOnTable = edited.isSceneOnTable }
         if base.pixelsPerMeter != edited.pixelsPerMeter { pixelsPerMeter = edited.pixelsPerMeter }
+        if base.terrain != edited.terrain { terrain = edited.terrain }
     }
 }
 

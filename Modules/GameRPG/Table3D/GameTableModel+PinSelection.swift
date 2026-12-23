@@ -61,7 +61,7 @@ extension GameTableModel {
             pawn = found
             cachedDragPawn = (pinId, found)
         }
-        pawn.entity.position = SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
+        pawn.entity.position = SIMD3<Float>(position.x, MapTableProjection.pinHeight + groundLift(at: position), position.z)
         if selectedPinId == pinId {
             updateAttachmentPosition(for: .pinMenu, cachedPawn: pawn)
         }

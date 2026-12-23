@@ -54,6 +54,9 @@ extension TableGameSetup {
             MapTableProjection.fallbackPointsToMeters
         }
 
+        // On a landscape map a token stands on the ground, which is flat where this viewer cannot see it.
+        ground = projection.flatMap { TableTerrain(mapModel: mapModel, canvas: $0.imageSize, isGameMaster: isGameMaster) }
+
         var photoLoads: [UUID: UUID] = [:]
         var lineupIndex = 0
         var keptIds: Set<UUID> = []
@@ -64,9 +67,12 @@ extension TableGameSetup {
 
         for pin in targetPins {
             keptIds.insert(pin.id)
-            let position: SIMD3<Float>
+            var position: SIMD3<Float>
             if let projection {
                 position = projection.tablePosition(for: pin.location)
+                if let ground {
+                    position.y += Float(ground.height(at: pin.location)) * projection.metersPerPoint
+                }
             } else {
                 // No map on the table: line the tokens up outside the map area
                 // on the near edge so joining players are visible immediately.
@@ -136,9 +142,9 @@ extension TableGameSetup {
         for entry in mapModel.entries where !entry.isStructure && !entry.isFill {
             keptIds.insert(entry.id)
             if let area = existingAreas[entry.id] {
-                area.update(entry: entry, projection: projection)
+                area.update(entry: entry, projection: projection, ground: ground)
             } else {
-                let area = RoomHitArea(entry: entry, projection: projection)
+                let area = RoomHitArea(entry: entry, projection: projection, ground: ground)
                 roomHitAreas.append(area)
                 roomHitContainer.addChild(area.entity)
             }
