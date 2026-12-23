@@ -22,6 +22,8 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
 
     @State private var model: CharacterPdfImportModel
     @State private var creatureModel: CreaturePdfImportModel
+    /// "New Character from Rule" shares the "+" menu: a view has one new-item action. `nil` without the Rules.
+    @State private var generator: CharacterGeneratorModel?
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
     @State private var referenceSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
@@ -29,11 +31,15 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
         self.root = root
         _model = State(initialValue: CharacterPdfImportModel(steps: root.pdfImportSteps))
         _creatureModel = State(initialValue: CreaturePdfImportModel(steps: root.creaturePdfImportSteps))
+        _generator = State(initialValue: root.generatorSteps.map { CharacterGeneratorModel(steps: $0) })
     }
+
+    static let generatorChoiceId = "rule"
 
     func body(content: Content) -> some View {
         content
             .creaturesFromPdfPresentation(root: root, model: creatureModel)
+            .characterGeneratorPresentation(model: generator)
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -100,27 +106,32 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     // MARK: - Action
 
     private var action: NewItemSourceAction {
-        NewItemSourceAction(
-            id: .object(ObjectIdentifier(root)),
-            choices: [
-                NewItemSourceAction.Choice(
-                    id: Self.choiceId,
-                    title: LocalizedStringResource("New Character from PDF…", bundle: .module),
-                    systemImage: "doc.text.magnifyingglass"
-                ),
-                NewItemSourceAction.Choice(
-                    id: CreaturesFromPdfPresentationModifier.choiceId,
-                    title: LocalizedStringResource("New Monsters & NPCs from PDF…", bundle: .module),
-                    systemImage: "person.3.sequence"
-                ),
-            ]
-        ) { [weak model, weak creatureModel] choiceId in
+        var choices = [
+            NewItemSourceAction.Choice(
+                id: Self.choiceId,
+                title: LocalizedStringResource("New Character from PDF…", bundle: .module),
+                systemImage: "doc.text.magnifyingglass"
+            ),
+            NewItemSourceAction.Choice(
+                id: CreaturesFromPdfPresentationModifier.choiceId,
+                title: LocalizedStringResource("New Monsters & NPCs from PDF…", bundle: .module),
+                systemImage: "person.3.sequence"
+            ),
+        ]
+        if generator != nil {
+            choices.append(NewItemSourceAction.Choice(
+                id: Self.generatorChoiceId,
+                title: LocalizedStringResource("New Character from Rule…", bundle: .module),
+                systemImage: "wand.and.stars"
+            ))
+        }
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak creatureModel, weak generator] choiceId in
             // One import at a time: the other one's sheets would cover this one's.
             guard model?.isRunning != true, creatureModel?.isRunning != true else { return }
-            if choiceId == CreaturesFromPdfPresentationModifier.choiceId {
-                creatureModel?.begin()
-            } else {
-                model?.begin()
+            switch choiceId {
+            case CreaturesFromPdfPresentationModifier.choiceId: creatureModel?.begin()
+            case Self.generatorChoiceId: generator?.begin()
+            default: model?.begin()
             }
         }
     }

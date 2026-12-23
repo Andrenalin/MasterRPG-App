@@ -99,6 +99,10 @@ public final class CharacterRootModel {
     let pdfRoot: PdfRootModel
     let photoRoot: PhotoRootModel
     let tableRoot: TableRootModel
+#if !os(tvOS)
+    /// The Rules "New Character from Rule" follows, handed in by the Rule module; `nil` offers no generator.
+    @ObservationIgnored public var ruleProvider: (any CharacterCreationRuleProviding)?
+#endif
 
     public let config: ModuleConfiguration
     @MainActor public var navigationModel: ModuleNavigationModel

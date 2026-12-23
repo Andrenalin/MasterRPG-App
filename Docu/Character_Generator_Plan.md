@@ -1,6 +1,37 @@
 # Character Generator
 
-Status: design notes, 2026-12-23. Nothing is built yet.
+Status: 2026-12-23. A first version for player characters at level 1 is built ("New Character from Rule…", not committed). The sections after "As built" are the earlier design notes; where they differ, "As built" counts.
+
+## As built
+
+"New Character from Rule…" is in the "+…" choices of the Character list. It runs on a Rule tagged `character-creation`, the one "New Rule from PDF" makes.
+
+Decided: player characters at level 1; generate the whole Character, then adjust; the model reads the Rule once and you check; the blueprint is built from the book.
+
+1. **Read the Rule** (once, Private Cloud Compute or on device): the model turns the steps into action lines that start with ⚙ and are stored in the Rule. Reading again replaces them, except the blueprint line.
+2. **Generate:** code only. Each choice can be rolled again, changed or locked.
+3. **Create:** a blueprint Character is made once from the value names and formulas; every Character is a duplicate of it, so its formulas point to its own entries. Edit the blueprint to change what new Characters look like.
+
+Action lines: `pick X from [Table]`, `choose [n] X from a; b`, `spread N on A, B (min-max)`, `add N to A, B`, `set X = v`, `formula X = expression`, `blueprint [link]`, each optionally with `if Name = Value`.
+
+What code puts right in the model's lines (`CharacterRuleCleanup`, `CharacterRuleSheet`):
+- Bonuses per race and class are written from the rows of their Tables.
+- A choice that only repeats such a bonus is dropped.
+- A spread loses the names that belong to a smaller spread.
+- The short forms in formulas (KÖR, HÄ, GEI) stand for the full names.
+
+### DS4: what to check after reading
+
+Seen in real runs; the model's lines differ from run to run.
+- The attribute minimum of 4 is missing (it is outside the chapter): change `(0-8)` to `(4-8)`.
+- No spell and no equipment lines: the Rule's steps do not name them in a form the model uses.
+- The classes may come as Krieger, Späher, Heiler, Zauberer, Schwarzmagier instead of three classes.
+- Talents may be one long list without class conditions.
+- Item and talent effects (robe: Aura +1) are not applied.
+
+### Not built
+
+Level-up, AI name, backstory and tags, starter packs, spells with their values, statistics from example Characters, class and race modules.
 
 ## Goal
 
@@ -202,5 +233,5 @@ Limits any pack must keep:
 
 ## Open decisions
 
-- Player characters, creatures and NPCs, or both?
-- Rules from a blueprint with table links, from an examples folder, or both (examples optional)?
+- Creatures and NPCs as well, later? The first version makes player characters only.
+- An examples folder for statistics, in addition to the blueprint?

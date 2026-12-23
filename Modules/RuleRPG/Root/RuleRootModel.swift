@@ -144,6 +144,13 @@ public final class RuleRootModel {
             sheetControllable: sheetController,
             viewControllable: viewController
         )
+#if !os(tvOS)
+        if let characterRoot {
+            let provider = RuleCharacterRuleProvider(root: self)
+            characterRuleProvider = provider
+            characterRoot.ruleProvider = provider
+        }
+#endif
     }
 
     public func setUp(
@@ -193,6 +200,8 @@ public final class RuleRootModel {
     @ObservationIgnored let characterRoot: CharacterRootModel?
     @ObservationIgnored let photoRoot: PhotoRootModel?
 #if !os(tvOS)
+    /// What the Character generator gets its Rules from.
+    @ObservationIgnored private var characterRuleProvider: RuleCharacterRuleProvider?
     /// The run of "New Rule from PDF"; `nil` without the modules it saves to.
     @ObservationIgnored lazy var pdfImport: RulePdfImportModel? = pdfImportSteps.map { RulePdfImportModel(steps: $0) }
 #endif
