@@ -12,6 +12,10 @@ struct CharacterRuleRun: Equatable {
         var value: String
         /// How many faces of the die lead to it; 1 for a list.
         var weight: Int = 1
+        /// The row's own name: what a point pool calls the value.
+        var name = ""
+        /// The limits of the value in a point pool ("4-8"); `nil` for a row without them.
+        var limits: ClosedRange<Int>?
     }
 
     /// A line of the preview: one action, or the `choose` lines of one name together.
@@ -56,19 +60,50 @@ struct CharacterRuleRun: Equatable {
         for (index, action) in actions.enumerated() {
             switch action.kind {
             case let .choose(name, _, _):
-                if let slot = choices[name.lowercased()] {
+                // Every level has its own choice of a name.
+                let key = "\(action.level)#\(name.lowercased())"
+                if let slot = choices[key] {
                     slots[slot].actions.append(index)
                 } else {
-                    choices[name.lowercased()] = slots.count
+                    choices[key] = slots.count
                     slots.append(Slot(id: index, actions: [index]))
                 }
-            case .pick, .spread, .add:
+            case .pick, .spread, .pool, .add:
                 slots.append(Slot(id: index, actions: [index]))
-            case .set, .formula, .blueprint:
+            case .take, .set, .formula, .blueprint:
                 break
             }
         }
         return slots
+    }
+
+    /// The level the run makes: that of its last level-up lines, 1 for creation alone.
+    var level: Int {
+        actions.map(\.level).max() ?? 1
+    }
+
+    /// The actions of a Character of `level`: those of creation, then those of the level-up Rule once for each level above 1.
+    static func actions(
+        creation: [CharacterRuleAction], levelUp: [CharacterRuleAction], level: Int
+    ) -> [CharacterRuleAction] {
+        guard level > 1 else { return creation }
+        return creation + (2...min(level, CharacterRuleAction.largestLevel)).flatMap { level in
+            levelUp.compactMap { action -> CharacterRuleAction? in
+                if case .blueprint = action.kind { return nil }
+                var action = action
+                action.level = level
+                return action
+            }
+        }
+    }
+
+    /// The names of a point pool with their limits: the rows of its Table that have them.
+    func poolEntries(ofTable link: String) -> [(name: String, limits: ClosedRange<Int>)] {
+        var seen = Set<String>()
+        return rows(ofTable: link).compactMap { row in
+            guard let limits = row.limits, !row.name.isEmpty, seen.insert(row.name.lowercased()).inserted else { return nil }
+            return (row.name, limits)
+        }
     }
 
     /// The slots whose condition holds: the ones the preview shows.
@@ -86,7 +121,7 @@ struct CharacterRuleRun: Equatable {
             case let .choose(_, _, more): options += more
             case let .pick(_, table): options += rows(ofTable: table).map(\.value)
             case let .add(_, names): options += names
-            case .spread, .set, .formula, .blueprint: break
+            case .spread, .pool, .take, .set, .formula, .blueprint: break
             }
         }
         var seen = Set<String>()
@@ -125,6 +160,33 @@ struct CharacterRuleRun: Equatable {
         settle(using: &generator)
     }
 
+    /// A result given by advice: unlocked, so "Roll All" rolls it again like any other.
+    mutating func set(_ result: Result, for slotId: Int, using generator: inout some RandomNumberGenerator) {
+        results[slotId] = result
+        settle(using: &generator)
+    }
+
+    /// The points a slot of a spread or pool hands out now, and where each value starts and ends; empty for other slots.
+    /// Creation starts every value of a pool at its minimum; a level adds to what is there, up to the maximum.
+    func pointLimits(of slot: Slot) -> (total: Int, names: [(name: String, start: Int, maximum: Int)]) {
+        guard let first = activeActions(of: slot, values: values).first else { return (0, []) }
+        switch actions[first].kind {
+        case let .spread(total, names, minimum, maximum):
+            return (total, names.map { ($0, minimum, maximum) })
+        case let .pool(total, table):
+            guard actions[first].level > 1 else {
+                return (total, poolEntries(ofTable: table).map { ($0.name, $0.limits.lowerBound, $0.limits.upperBound) })
+            }
+            let held = evaluated(knowing: [:], upTo: first)
+            return (total, poolEntries(ofTable: table).map { entry in
+                let has = held[entry.name.lowercased()].flatMap { Int($0) } ?? 0
+                return (entry.name, 0, max(0, entry.limits.upperBound - has))
+            })
+        case .pick, .choose, .add, .take, .set, .formula, .blueprint:
+            return (0, [])
+        }
+    }
+
     mutating func setLocked(_ isLocked: Bool, slot slotId: Int) {
         if isLocked {
             locked.insert(slotId)
@@ -159,6 +221,8 @@ struct CharacterRuleRun: Equatable {
             return !chosen.isEmpty && chosen.count == min(count(active: active), offered.count) && chosen.allSatisfy(offered.contains)
         case let (.spread(values), .spread(_, names, _, _)):
             return Set(values.keys) == Set(names)
+        case let (.spread(values), .pool(_, table)):
+            return Set(values.keys) == Set(poolEntries(ofTable: table).map(\.name))
         case let (.add(name), .add(_, names)):
             return names.contains(name)
         default:
@@ -176,14 +240,31 @@ struct CharacterRuleRun: Equatable {
         }
     }
 
+    /// The options the value `name` does not hold yet: a level-up takes something new. All of them when none is new.
+    private func new<Item>(_ items: [Item], for name: String, before index: Int, value: (Item) -> String) -> [Item] {
+        guard actions[index].level > 1, let held = evaluated(knowing: [:], upTo: index)[name.lowercased()] else { return items }
+        let parts = Set(held.lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+        let fresh = items.filter { !parts.contains(value($0).lowercased()) }
+        return fresh.isEmpty ? items : fresh
+    }
+
     private func rolled(slot: Slot, active: [Int], first: Int, using generator: inout some RandomNumberGenerator) -> Result? {
         switch actions[first].kind {
-        case .choose:
+        case let .choose(name, _, _):
             var seen = Set<String>()
-            let options = offered(by: active).filter { seen.insert($0).inserted }
+            let options = new(offered(by: active).filter { seen.insert($0).inserted }, for: name, before: first) { $0 }
             return .choice(Array(options.shuffled(using: &generator).prefix(count(active: active))))
-        case let .pick(_, table):
-            let rows = self.rows(ofTable: table)
+        case .pool:
+            let limits = pointLimits(of: slot)
+            var values = Dictionary(limits.names.map { ($0.name, $0.start) }, uniquingKeysWith: { first, _ in first })
+            var left = limits.total - values.values.reduce(0, +)
+            while left > 0, let name = limits.names.filter({ values[$0.name, default: 0] < $0.maximum }).randomElement(using: &generator)?.name {
+                values[name, default: 0] += 1
+                left -= 1
+            }
+            return .spread(values)
+        case let .pick(name, table):
+            let rows = new(self.rows(ofTable: table), for: name, before: first) { $0.value }
             let faces = rows.reduce(0) { $0 + max(1, $1.weight) }
             guard faces > 0 else { return nil }
             var face = Int.random(in: 0..<faces, using: &generator)
@@ -203,7 +284,7 @@ struct CharacterRuleRun: Equatable {
             return .spread(values)
         case let .add(_, names):
             return names.randomElement(using: &generator).map(Result.add)
-        case .set, .formula, .blueprint:
+        case .take, .set, .formula, .blueprint:
             return nil
         }
     }
@@ -222,11 +303,18 @@ struct CharacterRuleRun: Equatable {
         return values
     }
 
-    private func evaluated(knowing known: [String: String]) -> [String: String] {
+    /// Words added to a value: a level-up adds to the list, without repeating.
+    private static func appending(_ words: [String], to current: String?) -> String {
+        var parts = current?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
+        for word in words where !parts.contains(where: { $0.lowercased() == word.lowercased() }) { parts.append(word) }
+        return parts.joined(separator: ", ")
+    }
+
+    private func evaluated(knowing known: [String: String], upTo end: Int? = nil) -> [String: String] {
         var values: [String: String] = [:]
         var choiceSlots: [Int: Slot] = [:]
         for slot in slots { choiceSlots[slot.id] = slot }
-        for index in actions.indices {
+        for index in actions.indices.prefix(end ?? actions.count) {
             let action = actions[index]
             let seen = values.merging(known) { current, _ in current }
             let holds = isMet(action.condition, values: seen)
@@ -236,7 +324,19 @@ struct CharacterRuleRun: Equatable {
                 // holds gives nothing.
                 if let slot = choiceSlots[index], !activeActions(of: slot, values: seen).isEmpty,
                    case let .choice(chosen) = results[slot.id] {
-                    values[name.lowercased()] = chosen.joined(separator: ", ")
+                    values[name.lowercased()] = action.level > 1
+                        ? Self.appending(chosen, to: values[name.lowercased()])
+                        : chosen.joined(separator: ", ")
+                }
+            case let .take(name, table):
+                guard holds else { continue }
+                values[name.lowercased()] = Self.appending(rows(ofTable: table).map(\.value), to: values[name.lowercased()])
+            case let .pool(_, table):
+                guard holds, case let .spread(spread) = results[index] else { continue }
+                for entry in poolEntries(ofTable: table) {
+                    let key = entry.name.lowercased()
+                    let sum = (values[key].flatMap { Int($0) } ?? 0) + (spread[entry.name] ?? 0)
+                    values[key] = String(min(sum, entry.limits.upperBound))
                 }
             case let .spread(_, names, _, _):
                 guard holds, case let .spread(spread) = results[index] else { continue }
@@ -254,6 +354,10 @@ struct CharacterRuleRun: Equatable {
             case .formula, .blueprint:
                 break
             }
+        }
+        // The level of the run, where the Character has a value for it.
+        if level > 1, end == nil {
+            for name in ["level", "stufe"] where values[name] != nil { values[name] = String(level) }
         }
         return values
     }

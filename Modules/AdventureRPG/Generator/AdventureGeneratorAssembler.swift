@@ -30,6 +30,8 @@ struct AdventureGeneratedLocation: Sendable {
     var saved: MapPlaceSaved
     /// By room number.
     var plans: [Int: AdventureResolvedRoom]
+    /// The entries of the rooms, of a Solo Game only.
+    var roomEntries: [AdventureEntryModel] = []
 }
 
 /// The texts of a generated adventure: what is added to the entry of each room on its Map, and the entries of the Adventure.

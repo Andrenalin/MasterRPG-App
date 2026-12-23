@@ -1064,6 +1064,40 @@
         }
       }
     },
+    "Make Monsters & NPCs" : {
+      "comment" : "import switch",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSCs anlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างมอนสเตอร์และ NPC"
+          }
+        }
+      }
+    },
+    "Make Tables" : {
+      "comment" : "import switch",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen anlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างตาราง"
+          }
+        }
+      }
+    },
     "Model" : {
       "localizations" : {
         "de" : {
@@ -2355,6 +2389,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่สามารถบันทึกกฎได้"
+          }
+        }
+      }
+    },
+    "The Tables that the rules for new characters and level-up link to are made in any case." : {
+      "comment" : "import footnote",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabellen, auf die die Regeln für neue Charaktere und den Stufenaufstieg verlinken, werden in jedem Fall angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตารางที่กฎสร้างตัวละครและกฎเลื่อนระดับลิงก์ถึงจะถูกสร้างเสมอ"
           }
         }
       }

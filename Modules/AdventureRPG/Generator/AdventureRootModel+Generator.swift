@@ -45,6 +45,9 @@ struct AdventureGeneratorWriters: Sendable {
     var mapRooms: @Sendable (MapRoomWriterRequest, AdventureWriterModel) async throws -> MapRoomWriterResult = { _, _ in
         MapRoomWriterResult()
     }
+    /// Makes a new person from the character Rules and returns its id; tests leave it empty, the person then is a simple
+    /// Character like any creature.
+    var person: @MainActor @Sendable (CharacterRootModel, AdventurePersonRequest) async throws -> UUID? = { _, _ in nil }
     /// Writes the description and the tags of everything the run made, in the output language ("Extract Information" of every
     /// item, with the progress as done and total); tests leave it empty, the items then keep the texts of the generator.
     var describe: @MainActor @Sendable (
@@ -57,10 +60,28 @@ struct AdventureGeneratorWriters: Sendable {
         choices: { try await AdventureChoiceWriter().write($0) },
         roomStories: { try await AdventureRoomStoryWriter().write($0) },
         mapRooms: { try await MapRoomWriter(only: $1).write($0) },
+        person: { characters, request in
+            try await characters.generateCharacter(
+                ruleId: request.ruleId, levelUpRuleId: request.levelUpRuleId, level: request.level, name: request.name,
+                concept: request.concept, description: request.description, model: request.model
+            )
+        },
         describe: { groups, language, progress in
             await ImportedSummaryExtractor.run(groups, pdfName: nil, language: language, progress: { progress($0, $1) })
         }
     )
+}
+
+/// A new person of a story to be made from the character Rules.
+struct AdventurePersonRequest: Sendable, Equatable {
+    var ruleId: UUID
+    var levelUpRuleId: UUID?
+    var level: Int
+    var name: String
+    /// What the story says about the person, for the model that fits the Character.
+    var concept: String
+    var description: String
+    var model: AdventureWriterModel
 }
 
 enum AdventureGeneratorError: Error, Equatable {
@@ -109,7 +130,8 @@ extension AdventureRootModel {
             },
             build: { [weak self] outline, settings, progress in
                 try await self?.generateAdventure(outline: outline, settings: settings, progress: progress)
-            }
+            },
+            characterRules: { [characterRoot] in characterRoot.characterRuleChoices() }
         )
     }
 
@@ -253,9 +275,36 @@ extension AdventureRootModel {
         var saved = AdventureGeneratorSaved()
         var lootTable: AdventureGeneratorAssembler.LootTable?
         var generated: [AdventureGeneratedLocation] = []
+        var madeFromRules: [UUID] = []
         do {
-            let added = characterRoot.addGeneratedCreatures(newDescriptions, folderName: folderName)
-            saved.characterIds = Array(added.values)
+            // People are made from the character Rules, when one is chosen; monsters and animals stay simple Characters.
+            if let ruleId = settings.creationRuleId {
+                let people = placed.reduce(into: [String: AdventurePerson]()) { people, item in
+                    for (name, person) in item.encounters.people where people[name.lowercased()] == nil {
+                        people[name.lowercased()] = person
+                    }
+                }
+                var random = SystemRandomNumberGenerator()
+                for name in newDescriptions.keys.sorted() {
+                    guard let person = people[name.lowercased()], let description = newDescriptions[name] else { continue }
+                    try Task.checkCancellation()
+                    let level = person.level(partyLevel: settings.effectivePartyLevel, using: &random)
+                    let role = person.isFoe ? "a foe of the party" : "\(person.importance.rawValue) person of the story"
+                    let request = AdventurePersonRequest(
+                        ruleId: ruleId, levelUpRuleId: settings.levelUpRuleId, level: level, name: name,
+                        concept: "\(name), \(role). \(description) Story: \(outline.title). \(outline.hook)",
+                        description: description, model: settings.model
+                    )
+                    guard let id = try await writers.person(characterRoot, request) else { continue }
+                    saved.characterIds.append(id)
+                    madeFromRules.append(id)
+                    names[id] = name
+                    created[name] = id
+                    newDescriptions[name] = nil
+                }
+            }
+            let added = characterRoot.addGeneratedCreatures(newDescriptions, folderName: folderName, filing: madeFromRules)
+            saved.characterIds += Array(added.values)
             for (name, id) in added {
                 names[id] = name
                 created[name] = id
@@ -290,6 +339,9 @@ extension AdventureRootModel {
                     plans[number] = AdventureResolvedRoom(creatures: creatures, loot: room.loot, plot: room.plot)
                 }
                 var fill = MapPlaceFill()
+                // A Solo Game's rooms get an entry of the Adventure each: its id and what the party may do there.
+                var roomEntryIds: [UUID: UUID] = [:]
+                var roomActions: [UUID: [String]] = [:]
                 for room in item.draft.rooms {
                     let plan = plans[room.number] ?? AdventureResolvedRoom()
                     var lines: [String] = []
@@ -298,17 +350,26 @@ extension AdventureRootModel {
                         fill.pins[room.id] = AdventureGeneratorAssembler.pins(of: plan)
                     }
                     if settings.coMaster != nil, !room.isPassage {
-                        // What the party finds and may do here: written into the entry, where the Solo Game reads it.
-                        lines.append(contentsOf: AdventureRoomStoryAssembler.actions(
+                        // What the party finds and may do here stands in the room's entry of the Adventure, which the Map links.
+                        let entryId = UUID()
+                        roomEntryIds[room.id] = entryId
+                        roomActions[room.id] = AdventureRoomStoryAssembler.actions(
                             for: plan, written: item.roomStories.rooms[room.number], languageCode: settings.language.id
-                        ).lines)
+                        ).lines
+                        lines.append(LinkBuilder.markdown(name: outline.title, module: .adventure, itemId: outcome.adventureId, entryId: entryId))
                     }
                     if !lines.isEmpty { fill.roomText[room.id] = lines.joined(separator: "\n") }
                 }
                 guard let place = await mapRoot.savePlace(item.draft, fill: fill) else { throw AdventureGeneratorError.saveFailed }
                 saved.mapIds += place.mapIds
                 saved.photoIds += place.photoIds
-                generated.append(AdventureGeneratedLocation(location: item.location, rooms: item.draft.rooms, saved: place, plans: plans))
+                let roomEntries = roomEntries(
+                    for: item.draft.rooms, of: item.location.name, saved: place, entryIds: roomEntryIds, actions: roomActions,
+                    adventureId: outcome.adventureId
+                )
+                generated.append(AdventureGeneratedLocation(
+                    location: item.location, rooms: item.draft.rooms, saved: place, plans: plans, roomEntries: roomEntries
+                ))
             }
             try Task.checkCancellation()
         } catch {
@@ -342,7 +403,8 @@ extension AdventureRootModel {
         ))
         groups.append(ImportedSummaryExtractor.Group(
             extractor: characterRoot.generatedSummaryExtractor(story: "\(outline.title). \(outline.hook)"),
-            items: created.values.map { ImportedSummaryExtractor.Item(id: $0) }
+            // A person made from the Rules keeps what the model wrote for it, else what the story says.
+            items: created.values.filter { !madeFromRules.contains($0) }.map { ImportedSummaryExtractor.Item(id: $0) }
         ))
         groups.append(ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: [ImportedSummaryExtractor.Item(id: model.id)]))
         progress(AdventureGeneratorProgress(step: .describing, completed: 0, total: groups.reduce(0) { $0 + $1.items.count }))
@@ -351,6 +413,28 @@ extension AdventureRootModel {
         }
         mapRoot.copyDescriptions(ofMaps: mapIds)
         return outcome
+    }
+
+    /// The entries of the rooms of a Solo Game's place: a link to the room on its Map, what the Map says there and what the
+    /// party may do there.
+    @MainActor
+    private func roomEntries(
+        for rooms: [MapPlaceRoom], of placeName: String, saved: MapPlaceSaved, entryIds: [UUID: UUID],
+        actions: [UUID: [String]], adventureId: UUID
+    ) -> [AdventureEntryModel] {
+        rooms.compactMap { room in
+            guard let entryId = entryIds[room.id], let mapId = saved.mapOfRoom[room.id],
+                  let map = mapRoot.itemControllable.itemSync(for: mapId) as? MapModel,
+                  let onMap = map.entries.first(where: { $0.id == room.id }) else { return nil }
+            // The link back to this entry is no part of it.
+            let text = onMap.content.components(separatedBy: "\n").filter { !$0.contains(entryId.uuidString) }
+                .joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            let link = LinkBuilder.markdown(name: onMap.name, module: .map, itemId: mapId, entryId: room.id)
+            let content = [
+                "\(CoMasterTree.roomMarker) \(link)", text, (actions[room.id] ?? []).joined(separator: "\n")
+            ].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            return AdventureEntryModel(id: entryId, name: "\(placeName) – \(onMap.name)", content: content, adventureId: adventureId)
+        }
     }
 
     /// Takes out what a build that does not finish has saved, the folders it made for it included.

@@ -19,7 +19,9 @@ struct CharacterRuleSheet: Equatable {
 
     var fields: [Field]
 
-    init(actions: [CharacterRuleAction]) {
+    /// - Parameter tables: the rows of the Tables by a link to them; a point pool's values are named by its rows.
+    init(actions: [CharacterRuleAction], tables: [String: [CharacterRuleRun.Row]] = [:]) {
+        let pools = CharacterRuleRun(actions: [], tables: tables)
         var fields: [Field] = []
         var places: [String: Int] = [:]
         var formulas: [(name: String, expression: String)] = []
@@ -36,8 +38,9 @@ struct CharacterRuleSheet: Equatable {
 
         for action in actions {
             switch action.kind {
-            case let .pick(name, _), let .choose(name, _, _): add(name, .text)
+            case let .pick(name, _), let .choose(name, _, _), let .take(name, _): add(name, .text)
             case let .spread(_, names, _, _), let .add(_, names): names.forEach { add($0, .number) }
+            case let .pool(_, table): pools.poolEntries(ofTable: table).forEach { add($0.name, .number) }
             case let .set(name, value): add(name, Int(value) == nil ? .text : .number)
             case let .formula(name, expression):
                 if !formulas.contains(where: { $0.name.lowercased() == name.lowercased() }) { formulas.append((name, expression)) }

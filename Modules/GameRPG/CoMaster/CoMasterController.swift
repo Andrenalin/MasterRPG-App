@@ -30,7 +30,7 @@ struct CoMasterController: Sendable {
         situation.hasStairs = MapStairLink.destination(of: room, leaving: mapId).map { model.node.mapIds.contains($0.mapId) } ?? false
         // What the room offers: search, the bodies of the creatures that are down, a risk. Not while creatures hold the room.
         let isFree = situation.foesInPartyRoom.isEmpty
-        let actions = CoMasterRoomActions(content: room.content)
+        let actions = CoMasterRoomActions(content: content(of: room, in: model))
         func offer(_ action: CoMasterRoomAction, if isOffered: Bool) {
             if isFree, isOffered, !model.isDone(action, in: roomId) { situation.roomActions.append(action) }
         }
@@ -46,7 +46,7 @@ struct CoMasterController: Sendable {
             guard let destination = others.first(where: { !$0.isShown }) ?? others.first, seen.insert(destination.id).inserted else { continue }
             situation.exits.append(CoMasterRoomExit(doorId: door.id, roomName: destination.name))
             // A room not opened yet may be listened to first.
-            if !destination.isShown, CoMasterRoomActions(content: destination.content).listen != nil {
+            if !destination.isShown, CoMasterRoomActions(content: content(of: destination, in: model)).listen != nil {
                 offer(.listen(doorId: door.id, roomName: destination.name), if: true)
             }
         }
@@ -57,6 +57,11 @@ struct CoMasterController: Sendable {
     func partyRoom(of model: CoMasterGameModel) -> MapEntryModel? {
         guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return nil }
         return maps.liveMap(for: mapId).entries.first { $0.id == roomId }
+    }
+
+    /// What a room says: the Adventure's entry of it where there is one, else its entry on the Map.
+    func content(of room: MapEntryModel, in model: CoMasterGameModel) -> String {
+        model.tree.rooms[room.id] ?? room.content
     }
 
     func phase(of model: CoMasterGameModel) -> CoMasterPhase {
@@ -142,7 +147,7 @@ struct CoMasterController: Sendable {
               !model.isDone(action, in: roomId) else { return }
         let entries = maps.liveMap(for: mapId).entries
         guard let room = entries.first(where: { $0.id == roomId }) else { return }
-        let actions = CoMasterRoomActions(content: room.content)
+        let actions = CoMasterRoomActions(content: content(of: room, in: model))
         let locale = model.locale
         let discovery: CoMasterDiscovery
         switch action {
@@ -155,7 +160,7 @@ struct CoMasterController: Sendable {
         case .listen(let doorId, let roomName):
             guard let door = entries.first(where: { $0.id == doorId && $0.roomType == .door }),
                   let behind = MapDoorRules.rooms(touching: door, in: entries).first(where: { $0.id != roomId }),
-                  let text = CoMasterRoomActions(content: behind.content).listen else { return }
+                  let text = CoMasterRoomActions(content: content(of: behind, in: model)).listen else { return }
             discovery = CoMasterDiscovery(heading: CoMasterPanelText.listeningTitle(roomName: roomName, locale: locale), text: text)
         case .gamble:
             guard let gamble = actions.gamble, let outcome = actions.outcome(ofRoll: roll) else { return }

@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
 /// One action of creating a Character, written as a line of a creation Rule so the game master can read and change it.
@@ -10,6 +11,8 @@ import Foundation
 ///     ⚙ choose Klasse from Krieger; Späher; Zauberwirker
 ///     ⚙ choose 2 Sprache from Elfisch; Zwergisch
 ///     ⚙ spread 20 on KÖR, AGI, GEI (4-8)
+///     ⚙ spread 20 on [Attributes](RPG://…)          a Table: each row a value and its limits "4-8"
+///     ⚙ take Equipment from [Basic Kit](RPG://…)
 ///     ⚙ add 1 to BE, GE, AU if Volk = Elf
 ///     ⚙ set Stufe = 1
 ///     ⚙ formula Abwehr = KÖR + HÄ + PA
@@ -28,6 +31,10 @@ struct CharacterRuleAction: Equatable, Sendable {
         case set(name: String, value: String)
         /// A value the Character calculates from others.
         case formula(name: String, expression: String)
+        /// `total` points spread over the rows of a Table (a link): each row names a value and its limits ("4-8").
+        case pool(total: Int, table: String)
+        /// Every entry of a Table (a link) is added to the value `name`.
+        case take(name: String, table: String)
         /// The Character every new Character of this Rule is a copy of (a link).
         case blueprint(link: String)
     }
@@ -40,6 +47,8 @@ struct CharacterRuleAction: Equatable, Sendable {
 
     var kind: Kind
     var condition: Condition?
+    /// The level the action is applied at: 1 for creation, higher for the lines of a level-up Rule. Not part of the line.
+    var level = 1
 
     init(_ kind: Kind, if condition: Condition? = nil) {
         self.kind = kind
@@ -49,8 +58,9 @@ struct CharacterRuleAction: Equatable, Sendable {
     /// The values a line with a choice is about, to name it to VoiceOver.
     var slotName: String {
         switch kind {
-        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _): name
+        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _), let .take(name, _): name
         case let .spread(_, names, _, _), let .add(_, names): names.formatted(.list(type: .and))
+        case let .pool(_, table): LinkBuilder.labels(in: table)
         case .blueprint: ""
         }
     }
@@ -94,6 +104,8 @@ struct CharacterRuleAction: Equatable, Sendable {
     /// The largest number a line can ask for. A Rule can be shared and imported: a line must not make the generator count
     /// for minutes or overflow.
     static let largestNumber = 1_000
+    /// The highest level a Character is made with.
+    static let largestLevel = 30
 
     private static func clamped(_ number: Int) -> Int {
         min(max(number, -largestNumber), largestNumber)
@@ -110,6 +122,10 @@ struct CharacterRuleAction: Equatable, Sendable {
             guard !options.isEmpty else { return nil }
             return .choose(name: String(match.2), count: match.1.flatMap { Int($0) }.map(clamped) ?? 1, options: options)
         case "spread":
+            // A point pool: the values and their limits are the rows of a Table.
+            if let pool = rest.wholeMatch(of: #/(\d+)\s+on\s+(\[.+\]\(.+\))/#), let total = Int(pool.1) {
+                return .pool(total: clamped(total), table: String(pool.2))
+            }
             guard let match = rest.wholeMatch(of: #/(\d+)\s+on\s+(.+?)\s*\(\s*(\d+)\s*[-–]\s*(\d+)\s*\)/#),
                   let total = Int(match.1), let minimum = Int(match.3), let maximum = Int(match.4), minimum <= maximum else { return nil }
             let names = list(String(match.2))
@@ -123,6 +139,9 @@ struct CharacterRuleAction: Equatable, Sendable {
             let name = String(match.1)
             let value = String(match.2).trimmingCharacters(in: .whitespaces)
             return verb == "set" ? .set(name: name, value: value) : .formula(name: name, expression: value)
+        case "take":
+            guard let match = rest.wholeMatch(of: #/(.+?)\s+from\s+(\[.+\]\(.+\))/#) else { return nil }
+            return .take(name: String(match.1), table: String(match.2))
         case "blueprint":
             return .blueprint(link: rest)
         default:
@@ -148,6 +167,8 @@ struct CharacterRuleAction: Equatable, Sendable {
         case let .add(amount, names): "add \(amount) to \(names.joined(separator: ", "))"
         case let .set(name, value): "set \(name) = \(value)"
         case let .formula(name, expression): "formula \(name) = \(expression)"
+        case let .pool(total, table): "spread \(total) on \(table)"
+        case let .take(name, table): "take \(name) from \(table)"
         case let .blueprint(link): "blueprint \(link)"
         }
         let condition = condition.map { " if \($0.name) = \($0.value)" } ?? ""

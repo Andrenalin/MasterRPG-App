@@ -994,6 +994,23 @@
         }
       }
     },
+    "Creation Rule" : {
+      "comment" : "picker",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erschaffungsregel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎการสร้างตัวละคร"
+          }
+        }
+      }
+    },
     "Creatures" : {
       "localizations" : {
         "de" : {
@@ -1949,6 +1966,23 @@
         }
       }
     },
+    "Level-Up Rule" : {
+      "comment" : "picker",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufenaufstiegsregel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎการเลื่อนระดับ"
+          }
+        }
+      }
+    },
     "Lighthearted" : {
       "localizations" : {
         "de" : {
@@ -2073,6 +2107,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สมบัติ: %@"
+          }
+        }
+      }
+    },
+    "Make Maps" : {
+      "comment" : "import switch",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten anlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่"
+          }
+        }
+      }
+    },
+    "Make Monsters & NPCs" : {
+      "comment" : "import switch",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSCs anlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างมอนสเตอร์และ NPC"
+          }
+        }
+      }
+    },
+    "Make Tables" : {
+      "comment" : "import switch",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen anlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างตาราง"
           }
         }
       }
@@ -2480,6 +2565,23 @@
         }
       }
     },
+    "New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders." : {
+      "comment" : "footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Personen der Geschichte werden mit diesen Regeln vom gewählten Modell erschaffen. Gegner sind etwa so stark wie die Gruppe, andere so stark, wie sie wichtig sind, außer die Geschichte verlangt mehr. Monster und Tiere kommen aus den Ordnern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลที่เลือกจะสร้างผู้คนใหม่ของเรื่องจากกฎเหล่านี้ ศัตรูแข็งแกร่งใกล้เคียงกับปาร์ตี้ คนอื่นแข็งแกร่งตามความสำคัญ เว้นแต่เรื่องจะกำหนดไว้สูงกว่า มอนสเตอร์และสัตว์มาจากโฟลเดอร์"
+          }
+        }
+      }
+    },
     "New Solo Game" : {
       "localizations" : {
         "de" : {
@@ -2572,6 +2674,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่พบข้อความใน PDF"
+          }
+        }
+      }
+    },
+    "None" : {
+      "comment" : "no rule chosen",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มี"
           }
         }
       }
@@ -2897,6 +3016,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ระดับของปาร์ตี้: %lld"
+          }
+        }
+      }
+    },
+    "People" : {
+      "comment" : "section",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้คน"
           }
         }
       }
@@ -4660,6 +4796,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สิ่งที่เกิดขึ้นในตอนนี้และสิ่งที่ผู้คุมเกมต้องใช้ดำเนินเรื่อง เขียนสั้นๆ ไม่กี่ประโยคเป็นข้อความธรรมดา"
+          }
+        }
+      }
+    },
+    "What is switched off stays in the Adventure as text and pictures." : {
+      "comment" : "import footnote",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ausgeschaltet ist, bleibt als Text und Bilder im Abenteuer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ปิดไว้จะยังอยู่ในการผจญภัยเป็นข้อความและรูปภาพ"
           }
         }
       }

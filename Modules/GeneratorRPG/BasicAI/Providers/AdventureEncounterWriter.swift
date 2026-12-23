@@ -106,12 +106,62 @@ public struct AdventureEncounterResult: Sendable, Equatable {
     public var newCreatures: [String: String] = [:]
     /// The numbers of the rooms no request wrote, because it failed.
     public var failedRooms: [Int] = []
+    /// Which of the new creatures are people, by name: they are made from the character Rules.
+    public var people: [String: AdventurePerson] = [:]
 
-    public init(rooms: [Int: Room] = [:], newCreatures: [String: String] = [:], failedRooms: [Int] = []) {
+    public init(
+        rooms: [Int: Room] = [:], newCreatures: [String: String] = [:], failedRooms: [Int] = [],
+        people: [String: AdventurePerson] = [:]
+    ) {
         self.rooms = rooms
         self.newCreatures = newCreatures
         self.failedRooms = failedRooms
+        self.people = people
     }
+}
+
+/// What a story says about a new person: a foe or not, how much it matters, and the level the story needs.
+public struct AdventurePerson: Sendable, Equatable {
+    public enum Importance: String, Sendable, Equatable, CaseIterable {
+        case minor, notable, key
+    }
+
+    public var isFoe: Bool
+    public var importance: Importance
+    /// `nil` when the story demands none: the rule of `level` decides.
+    public var level: Int?
+
+    public init(isFoe: Bool, importance: Importance = .minor, level: Int? = nil) {
+        self.isFoe = isFoe
+        self.importance = importance
+        self.level = level
+    }
+
+    /// The fields behind the description of a "New:" line: kind, foe or importance, level. `nil` for a monster or an
+    /// animal, and for a line that does not say "person".
+    init?(fields: some Sequence<String>) {
+        let fields = fields.map { $0.lowercased() }
+        guard fields.first?.contains("person") == true else { return nil }
+        let role = fields.dropFirst().first ?? ""
+        isFoe = role.contains("foe") || role.contains("enemy")
+        importance = Importance.allCases.last { role.contains($0.rawValue) } ?? .minor
+        level = fields.dropFirst(2).first.flatMap { $0.firstMatch(of: #/\d+/#).flatMap { Int($0.output) } }
+    }
+
+    /// The level of this person in a story for a party of `partyLevel`: what the story demands, else a foe about as strong
+    /// as the party or a little stronger, and others by how much they matter.
+    public func level(partyLevel: Int, using generator: inout some RandomNumberGenerator) -> Int {
+        let party = max(1, partyLevel)
+        if let level { return min(max(level, 1), Self.highestLevel) }
+        if isFoe { return min(party + Int.random(in: 0...2, using: &generator), Self.highestLevel) }
+        return switch importance {
+        case .minor: 1
+        case .notable: party
+        case .key: min(party + 2, Self.highestLevel)
+        }
+    }
+
+    public static let highestLevel = 30
 }
 
 /// Decides who and what is in the rooms of a location. The library's Characters come first; a creature the library does not
@@ -189,7 +239,8 @@ public struct AdventureEncounterWriter: Sendable {
         lines.append("Loot: <a few words, or none>")
         lines.append("Needed: <an item or clue the party needs, in a few words, or none>")
         lines.append("A library creature is written as #<number> x<count>, for example #3 x2. A creature the list does not have is written as +<name> x<count>, for example +Cult acolyte x3. Separate several kinds with a semicolon.")
-        lines.append("After the rooms, one line for every new creature: New: <name> | <one sentence describing it>")
+        lines.append("After the rooms, one line for every new creature: New: <name> | <one sentence describing it> | <monster, animal or person> | <foe, or for others how important: minor, notable or key> | <the level the story needs, or none>")
+        lines.append("Keep the words monster, animal, person, foe, minor, notable and key in English.")
         return lines.joined(separator: "\n")
     }
 
@@ -201,16 +252,18 @@ public struct AdventureEncounterWriter: Sendable {
     static func parse(_ answer: String, wanted: Set<Int>, candidates: [CreatureCandidate]) -> AdventureEncounterResult {
         var result = AdventureEncounterResult()
         var described: [String: String] = [:]
+        var people: [String: AdventurePerson] = [:]
         var usedNew: Set<String> = []
         var current: Int?
         for rawLine in answer.split(whereSeparator: \.isNewline) {
             var line = AdventureAnswerText.cleanedLine(rawLine)
             if let value = AdventureAnswerText.value(of: line, label: "new") {
-                let parts = value.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map {
+                let parts = value.split(separator: "|", omittingEmptySubsequences: false).map {
                     AdventureAnswerText.field(String($0))
                 }
-                if let name = parts.first, isCreatureName(name), parts.count == 2, !parts[1].isEmpty, parts[1].count <= 300 {
+                if let name = parts.first, isCreatureName(name), parts.count >= 2, !parts[1].isEmpty, parts[1].count <= 300 {
                     described[name.lowercased()] = parts[1]
+                    if let person = AdventurePerson(fields: parts.dropFirst(2)) { people[name.lowercased()] = person }
                 }
                 continue
             }
@@ -239,6 +292,7 @@ public struct AdventureEncounterWriter: Sendable {
                 return nil
             }.first ?? key
             result.newCreatures[name] = described[key] ?? ""
+            result.people[name] = people[key]
         }
         return result
     }
@@ -301,6 +355,7 @@ public struct AdventureEncounterWriter: Sendable {
     private static func merge(_ part: AdventureEncounterResult, into result: inout AdventureEncounterResult) {
         for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
         for (name, text) in part.newCreatures where result.newCreatures[name] == nil { result.newCreatures[name] = text }
+        for (name, person) in part.people where result.people[name] == nil { result.people[name] = person }
     }
 
     /// Halls and stairs are passed through: no creature waits there, whatever the model wrote.

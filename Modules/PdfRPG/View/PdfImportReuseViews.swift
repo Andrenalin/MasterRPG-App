@@ -37,6 +37,36 @@ public struct PdfImportReuseToggle: View {
     }
 }
 
+/// What the imports from a PDF make, as chosen on their start screens. Everything is made until a switch is turned off.
+public enum PdfImportSelection: String, CaseIterable, Sendable {
+    case adventureMaps = "adventurePdfImportMakesMaps"
+    case adventureCharacters = "adventurePdfImportMakesCharacters"
+    case adventureTables = "adventurePdfImportMakesTables"
+    case ruleCharacters = "rulePdfImportMakesCharacters"
+    case ruleTables = "rulePdfImportMakesTables"
+
+    public var isOn: Bool {
+        UserDefaults.standard.object(forKey: rawValue) as? Bool ?? true
+    }
+}
+
+/// The switch for one `PdfImportSelection`. The title comes from the module of the import.
+public struct PdfImportSelectionToggle: View {
+    public init(_ selection: PdfImportSelection, title: Text) {
+        _isOn = AppStorage(wrappedValue: true, selection.rawValue)
+        self.title = title
+    }
+
+    @AppStorage private var isOn: Bool
+    private let title: Text
+
+    public var body: some View {
+        Toggle(isOn: $isOn) {
+            title
+        }
+    }
+}
+
 /// How an item an import used instead of making one is called, for the lists and alerts of the imports.
 public enum PdfImportReuseText {
     /// "Already in your library" or "Added to an existing item"; `nil` for an item the import made.

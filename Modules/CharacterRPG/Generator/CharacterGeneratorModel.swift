@@ -22,6 +22,14 @@ struct CharacterGeneratorSteps {
     var blueprint: @MainActor (String) -> CharacterRuleSheet?
     /// Saves the Character and returns its id.
     var create: @MainActor (CharacterGeneratorResult) async -> UUID?
+    /// The Rules on raising a level.
+    var levelUpRules: @MainActor () -> [CharacterCreationRuleChoice] = { [] }
+    /// The Tables of the library, for the lines the step editor makes.
+    var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
+    /// What a model prefers for a Character of a concept.
+    var advise: @MainActor (CharacterAdvisor.Request, AdventureWriterModel) async throws -> CharacterAdvice = {
+        try await CharacterAdvisor.advise($0, model: $1)
+    }
 }
 
 /// What "Create" saves: the Character's name and values, and what it needs to make the blueprint of the Rule.
@@ -34,6 +42,9 @@ struct CharacterGeneratorResult: Equatable {
     var values: [String: String]
     /// The link of the blueprint the Rule names, if any.
     var blueprintLink: String?
+    /// What a model wrote about the Character; empty without one.
+    var description = ""
+    var tags: [String] = []
 }
 
 /// The screen of "New Character from Rule": the Rule, its action lines, and the run that is shown until it is saved.
@@ -59,6 +70,17 @@ final class CharacterGeneratorModel {
     /// The Character that was made, for the screen to go to.
     private(set) var createdId: UUID?
 
+    private(set) var levelUpRules: [CharacterCreationRuleChoice] = []
+    private(set) var levelUpRuleId: UUID?
+    private(set) var level = 1
+    /// What kind of Character the model is to make.
+    var concept = ""
+    /// What the model said last about the Character.
+    private(set) var advice: CharacterAdvice?
+    private(set) var isAdvising = false
+    private var levelFieldId: String?
+    private var adviceTask: Task<Void, Never>?
+
     private let steps: CharacterGeneratorSteps
     private var task: Task<Void, Never>?
     /// The read that runs: a cancelled one that still returns must not touch the state of the next.
@@ -80,16 +102,26 @@ final class CharacterGeneratorModel {
 
     /// The values of the Character as it would be saved, the calculated ones included.
     var values: [String: String] {
-        sheet.values(from: run?.values ?? [:])
+        sheet.values(from: runValues)
+    }
+
+    /// The values of the run, with the level where the Rules have no value of their own for it.
+    private var runValues: [String: String] {
+        var values = run?.values ?? [:]
+        if let levelFieldId { values[levelFieldId] = String(level) }
+        return values
     }
 
     func begin() {
         guard !isPresented else { return }
         rules = steps.rules()
+        levelUpRules = steps.levelUpRules()
+        if !levelUpRules.contains(where: { $0.id == levelUpRuleId }) { levelUpRuleId = levelUpRules.first?.id }
         availableModels = steps.availableModels()
         createdId = nil
         failure = nil
         name = ""
+        concept = ""
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
@@ -101,6 +133,63 @@ final class CharacterGeneratorModel {
         load()
     }
 
+    /// The steps of a Rule, while they are edited.
+    var stepEditor: CharacterRuleStepEditorModel?
+
+    func editSteps(of ruleId: UUID) {
+        cancelReading()
+        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveActions)
+    }
+
+    /// The level-up Rule that raises the Character above level 1.
+    func chooseLevelUp(_ id: UUID?) {
+        levelUpRuleId = id
+        load()
+    }
+
+    func setLevel(_ level: Int) {
+        let level = min(max(level, 1), CharacterRuleAction.largestLevel)
+        guard level != self.level else { return }
+        self.level = level
+        load()
+    }
+
+    /// Asks the model what fits the concept and takes it over where the Rules allow it. What is locked stays.
+    func fitToConcept() {
+        guard !isAdvising, hasActions, let run, let ruleId, let rule = rules.first(where: { $0.id == ruleId }) else { return }
+        isAdvising = true
+        failure = nil
+        let request = CharacterAdvisor.request(for: run, ruleName: rule.name, concept: concept)
+        let model = writerModel
+        adviceTask = Task { [weak self] in
+            guard let advise = self?.steps.advise else { return }
+            do {
+                let advice = try await advise(request, model)
+                // A cancel means the run it was asked for is gone.
+                guard let self, !Task.isCancelled else { return }
+                self.run?.apply(advice, using: &random)
+                self.advice = advice
+                isAdvising = false
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                isAdvising = false
+                if !(error is CancellationError) { failure = error.localizedDescription }
+            }
+        }
+    }
+
+    /// The model request under way, for tests to wait for.
+    func waitForAdvice() async {
+        await adviceTask?.value
+    }
+
+    private func cancelAdvice() {
+        adviceTask?.cancel()
+        adviceTask = nil
+        isAdvising = false
+        advice = nil
+    }
+
     private func cancelReading() {
         task?.cancel()
         task = nil
@@ -110,19 +199,22 @@ final class CharacterGeneratorModel {
 
     /// Reads the Rule again from the library and rolls anew.
     func load() {
+        cancelAdvice()
         guard let ruleId, let rule = steps.rule(ruleId) else {
             run = nil
             sheet = CharacterRuleSheet(actions: [])
+            levelFieldId = nil
             return
         }
-        let actions = rule.steps.flatMap { CharacterRuleAction.actions(in: $0.text) }
-        let tables = Dictionary(steps.tables(rule).map { ($0.link, Self.rows(of: $0)) }, uniquingKeysWith: { first, _ in first })
-        var run = CharacterRuleRun(actions: actions, tables: tables)
-        run.rollAll(using: &random)
-        self.run = run
-        let fields = CharacterRuleSheet(actions: actions)
-        sheet = actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
-            .flatMap(steps.blueprint)?.adding(missingFieldsOf: fields) ?? fields
+        let levelUp = level > 1 ? levelUpRuleId.flatMap(steps.rule) : nil
+        let tables = steps.tables(rule) + (levelUp.map(steps.tables) ?? [])
+        var composed = CharacterRuleComposer.compose(
+            creation: rule, levelUp: levelUp, level: level, tables: tables, blueprint: steps.blueprint
+        )
+        composed.run.rollAll(using: &random)
+        run = composed.run
+        sheet = composed.sheet
+        levelFieldId = composed.levelFieldId
     }
 
     /// The model reads the Rule into its action lines, which are written into the Rule.
@@ -209,10 +301,12 @@ final class CharacterGeneratorModel {
         let result = CharacterGeneratorResult(
             ruleId: ruleId,
             ruleName: rule.name,
-            name: typed.isEmpty ? suggestedName : typed,
+            name: !typed.isEmpty ? typed : advice.flatMap { $0.name.isEmpty ? nil : $0.name } ?? suggestedName,
             sheet: sheet,
-            values: sheet.values(from: run.values),
-            blueprintLink: run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
+            values: values,
+            blueprintLink: run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
+            description: advice?.description ?? "",
+            tags: advice?.tags ?? []
         )
         Task { [weak self] in
             guard let create = self?.steps.create else { return }
@@ -248,7 +342,14 @@ final class CharacterGeneratorModel {
         if !rolls.isEmpty, rolls.allSatisfy({ $0 != nil }) {
             return zip(table.rows, rolls).map { CharacterRuleRun.Row(value: $0.content, weight: $1 ?? 1) }
         }
-        return table.rows.map { CharacterRuleRun.Row(value: $0.name) }
+        return table.rows.map { CharacterRuleRun.Row(value: $0.name, name: $0.name, limits: limits(in: $0.content)) }
+    }
+
+    /// The limits a row of a point pool gives its value: "4-8" anywhere in its text.
+    nonisolated static func limits(in text: String) -> ClosedRange<Int>? {
+        guard let match = text.firstMatch(of: #/(\d+)\s*[-–]\s*(\d+)/#),
+              let low = Int(match.1), let high = Int(match.2), low <= high, high <= CharacterRuleAction.largestNumber else { return nil }
+        return low...high
     }
 }
 

@@ -412,6 +412,8 @@ final class RulePdfImportModel {
         content.templateId = templateId
         content.reusesExisting = PdfImportSettings.reusesExisting
         content.describesItems = UserDefaults.standard.object(forKey: Self.describesKey) as? Bool ?? true
+        content.makesTables = PdfImportSelection.ruleTables.isOn
+        content.makesCharacters = PdfImportSelection.ruleCharacters.isOn
         try Task.checkCancellation()
         try Self.requireText(content)
         guard run.isCurrent(id) else { return }

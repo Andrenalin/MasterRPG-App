@@ -166,6 +166,14 @@ private struct RulePdfPrepareView: View {
                     CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
                 }
                 VStack(alignment: .leading) {
+                    PdfImportSelectionToggle(.ruleTables, title: Text("Make Tables", bundle: .module))
+                    PdfImportSelectionToggle(.ruleCharacters, title: Text("Make Monsters & NPCs", bundle: .module))
+                    Text("The Tables that the rules for new characters and level-up link to are made in any case.", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading) {
                     Toggle(isOn: $describesItems) {
                         Text("Describe What Is Made", bundle: .module)
                     }

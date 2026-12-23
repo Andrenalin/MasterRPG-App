@@ -124,6 +124,8 @@ enum RulePdfLinks {
         guard content.contains(old) else { return content }
         let lines = content.components(separatedBy: "\n").compactMap { line -> String? in
             guard line.contains(old) else { return line }
+            // An action line without its Table says nothing: it goes as a whole.
+            guard !line.trimmingCharacters(in: .whitespaces).hasPrefix("⚙") else { return nil }
             var rest = line.replacingOccurrences(of: separator + old, with: "")
             rest = rest.replacingOccurrences(of: old + separator, with: "")
             guard rest.contains(old) else { return rest }

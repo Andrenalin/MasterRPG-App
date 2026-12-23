@@ -17,7 +17,9 @@ extension AdventureRootModel {
     var pdfImportSteps: AdventurePdfImportSteps {
         AdventurePdfImportSteps(
             read: { [pdfRoot] pdfId, language, progress in
-                try await pdfRoot.adventureContent(for: pdfId, language: language, progress: progress)
+                try await pdfRoot.adventureContent(
+                    for: pdfId, language: language, readsTables: PdfImportSelection.adventureTables.isOn, progress: progress
+                )
             },
             language: { [pdfRoot] pdfId in await pdfRoot.documentLanguage(for: pdfId) },
             save: { [weak self] content, reporter in

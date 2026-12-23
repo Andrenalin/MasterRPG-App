@@ -253,9 +253,9 @@ extension CharacterRuleAction {
     /// The value an action gives a name to; `nil` for the others.
     var definedName: String? {
         switch kind {
-        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _): name
+        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _), let .take(name, _): name
         case let .spread(_, names, _, _): names.joined(separator: ", ")
-        case .add, .blueprint: nil
+        case .add, .pool, .blueprint: nil
         }
     }
 }

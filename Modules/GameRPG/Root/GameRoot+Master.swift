@@ -108,6 +108,10 @@ extension GameRoot {
         gameModel.playerController = PlayerController(root: self, asGameMaster: true)
         gameModel.masterController = MasterController(root: self, asProxy: false)
         gameModel.tablePlayers = adventureRoot.adventureGameControllable.tablePlayers(for: id)
+        // The host of a Solo Game plays too: its Character stands with the party.
+        if let coMaster = gameModel.coMaster, let characterId = gameModel.selectedCharacter {
+            (gameModel.tablePlayers, coMaster.hostTablePlayerId) = Self.addingHost(characterId: characterId, to: gameModel.tablePlayers)
+        }
 
         gameModel.gameConfig.state = .started
         adventureRoot.startGame()

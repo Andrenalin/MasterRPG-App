@@ -76,6 +76,8 @@ public struct CoMasterTree: Equatable, Sendable {
     public static let retreatMarker = "↩"
 
     public var title: String
+    /// What the Adventure's entry of a room says, by the id of the room on its Map: its description and actions.
+    public private(set) var rooms: [UUID: String] = [:]
     public let startId: UUID
     private let nodes: [UUID: Node]
     /// The ids in the order of the entries.
@@ -104,6 +106,13 @@ public struct CoMasterTree: Equatable, Sendable {
     /// `nil` when no entry has a choice (the Adventure is no decision tree) or there is no entry at all. Choices to an entry that
     /// does not exist are dropped.
     public init?(title: String, entries: [AdventureEntryModel]) {
+        // The entries of rooms are no steps of the story: they say what is in a room of a Map.
+        var rooms: [UUID: String] = [:]
+        let entries = entries.filter { entry in
+            guard let room = Self.roomEntry(entry.content) else { return true }
+            rooms[room.roomId] = room.text
+            return false
+        }
         guard let first = entries.first else { return nil }
         let ids = Set(entries.map(\.id))
         var nodes: [UUID: Node] = [:]
@@ -119,6 +128,20 @@ public struct CoMasterTree: Equatable, Sendable {
         startId = first.id
         self.nodes = nodes
         order = entries.map(\.id)
+        self.rooms = rooms
+    }
+
+    /// Starts the entry of a room, followed by a link to the room on its Map.
+    public static let roomMarker = "🚪"
+
+    /// The room an entry is about and its text behind the first line; `nil` for every other entry.
+    static func roomEntry(_ content: String) -> (roomId: UUID, text: String)? {
+        var lines = content.components(separatedBy: "\n")
+        guard let first = lines.first?.trimmingCharacters(in: .whitespaces),
+              let link = CoMasterRoomActions.rest(of: first, after: roomMarker),
+              let room = mapLink(in: link), let roomId = room.roomId else { return nil }
+        lines.removeFirst()
+        return (roomId, lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     // MARK: - Reading an entry

@@ -130,14 +130,15 @@ struct AdventureGeneratorTreeTests {
         let tree = try #require(root.coMasterTree(for: id))
         let place = try #require(tree.allNodes.first { $0.hasMap })
         let map = try #require(root.mapRoot.itemController.itemSync(for: place.mapIds[0]))
-        let withActions = map.entries.map { CoMasterRoomActions(content: $0.content) }.filter { !$0.isEmpty }
-        let room = try #require(withActions.first)
+        // The actions stand in the rooms' entries of the Adventure; the Map only links them.
+        #expect(map.entries.allSatisfy { CoMasterRoomActions(content: $0.content).isEmpty })
+        let text = try #require(tree.rooms.values.first { $0.contains("You find a lamp.") })
+        let room = CoMasterRoomActions(content: text)
         #expect(room.search == "You find a lamp.")
         #expect(room.gamble == CoMasterRoomActions.Gamble(label: "Pick the lock", success: "It opens.", failure: "It jams."))
         #expect(room.bodies == "Ihr durchsucht die Leichen und findet nichts Brauchbares.")
         #expect(room.listen?.hasPrefix("Hinter der Tür hört ihr etwas: ") == true)
-        let entry = try #require(map.entries.first { $0.content.contains("🔍") })
-        #expect(entry.content.contains("Creatures:") || entry.content.contains("Loot:"), "the writer's lines come after the stock of the room")
+        #expect(text.contains("Creatures:") || text.contains("Loot:"), "the writer's lines come after the stock of the room")
     }
 
     @Test("An Adventure of the plain generator is no decision tree")

@@ -34,13 +34,13 @@ public struct PdfAdventureContent: Sendable {
     public let pictures: [AdventurePicture]
     /// The dice tables and lists of the whole PDF, the same as "New Table from PDF" finds. The table reader read them from
     /// where the words stand; the Adventure leaves the paragraphs the text reader labelled as table out and links the Table.
-    public let tables: PdfTableContent
+    public var tables: PdfTableContent
     /// The levels whose text is a map key and that have a picture, made by the same reader as "New Map from PDF" (their
     /// pictures are also in `pictures`, as `AdventureMap.pictureIndex` says).
-    public let maps: PdfMapContent
+    public var maps: PdfMapContent
     /// The creatures and persons of the stat blocks, made by the same reader as "New Monsters & NPCs from PDF" (their
     /// portraits are also in `pictures`, as `PdfCreatureContent.portraitIndices` says).
-    public let creatures: PdfCreatureContent
+    public var creatures: PdfCreatureContent
     /// The language the PDF is written in: the items of the import get their name, description and tags in it.
     public var language = OutputLanguage.forCurrentLocale()
     /// What the library has already is used instead of being made again (see `PdfImportSettings`).
@@ -48,6 +48,16 @@ public struct PdfAdventureContent: Sendable {
     /// The reference Character the user chose as the template of the stat blocks (their Characters are read into its structure);
     /// `nil` reads them as they are.
     public var templateId: UUID?
+
+    /// The content without the kinds of item that are not wanted. What would have become one stays in the Adventure: the
+    /// text of a stat block, a map key or a table as text, their pictures as Photos.
+    public func making(maps makesMaps: Bool, characters makesCharacters: Bool, tables makesTables: Bool) -> PdfAdventureContent {
+        var content = self
+        if !makesMaps { content.maps = PdfMapContent(name: maps.name, maps: []) }
+        if !makesCharacters { content.creatures = PdfCreatureContent(name: creatures.name, creatures: []) }
+        if !makesTables { content.tables = PdfTableContent(name: tables.name, tables: []) }
+        return content
+    }
 }
 
 /// The steps that follow the reading of the text and the pictures of a PDF: labelling the paragraphs, naming the pictures,
@@ -103,8 +113,10 @@ public extension PdfRootModel {
     /// iCloud placeholder. Everything that reads the document or works on what was read runs off the main actor (the readers
     /// and `PdfAdventureAssembly`); `progress` tells where the reading is, page by page. `language` is the language the items
     /// are described in; when it is `nil` the language of the PDF is detected.
+    /// - Parameter readsTables: `false` when no Tables are made: the book is not searched for them.
     func adventureContent(
-        for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
+        for itemId: UUID, language chosen: OutputLanguage? = nil, readsTables: Bool = true,
+        progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfAdventureContent {
         let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
@@ -118,7 +130,9 @@ public extension PdfRootModel {
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
         // The on-device model says what each picture shows: a map the text does not know, no map for a drawing of a tower.
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-        let tables = try await documentTables(name: name, document: document, text: text, progress: progress)
+        let tables = readsTables
+            ? try await documentTables(name: name, document: document, text: text, progress: progress)
+            : PdfTableContent(name: name, tables: [])
         let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
         let maps = await PdfAdventureAssembly.maps(name: name, text: text, classification: classification, pictures: named)
         let creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: named)

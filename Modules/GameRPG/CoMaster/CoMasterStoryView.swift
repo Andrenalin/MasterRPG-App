@@ -50,7 +50,7 @@ struct CoMasterStoryView: View {
                     if let room {
                         Text(room.name)
                             .font(.subheadline.bold())
-                        let description = CoMasterPanelText.description(ofRoomContent: room.content)
+                        let description = CoMasterPanelText.description(ofRoomContent: root.coMasterController.content(of: room, in: model))
                         if !description.isEmpty {
                             Text(description)
                                 .font(.callout)

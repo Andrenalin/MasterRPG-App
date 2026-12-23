@@ -107,9 +107,10 @@ extension CharacterRootModel {
     /// `creatures`, saved in the library also during a game.
     /// - Returns: the id of every Character by the creature's name.
     @MainActor
-    public func addGeneratedCreatures(_ creatures: [String: String], folderName: String) -> [String: UUID] {
+    /// - Parameter filing: Characters made already (from the Rules) that go into the same folder.
+    public func addGeneratedCreatures(_ creatures: [String: String], folderName: String, filing: [UUID] = []) -> [String: UUID] {
         let names = creatures.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        guard !names.isEmpty else { return [:] }
+        guard !names.isEmpty || !filing.isEmpty else { return [:] }
         let folder = ValueModel(id: UUID(), name: folderName, category: .folder)
         itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
         var ids: [String: UUID] = [:]
@@ -119,6 +120,7 @@ extension CharacterRootModel {
             editController.addItem(itemId: model.id, parentId: folder.id)
             ids[name] = model.id
         }
+        for id in filing { editController.addItem(itemId: id, parentId: folder.id) }
         return ids
     }
 }

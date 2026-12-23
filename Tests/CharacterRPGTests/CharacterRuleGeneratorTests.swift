@@ -159,7 +159,7 @@ struct CharacterRuleRunTests {
         #expect(CharacterGeneratorModel.rows(of: CharacterRuleTable(link: table, name: "W20", rows: [("1-3", "Gold"), ("4", "Ring")]))
             == [CharacterRuleRun.Row(value: "Gold", weight: 3), CharacterRuleRun.Row(value: "Ring", weight: 1)])
         #expect(CharacterGeneratorModel.rows(of: CharacterRuleTable(link: table, name: "Volk", rows: [("Elf", "…"), ("Zwerg", "…")]))
-            == [CharacterRuleRun.Row(value: "Elf"), CharacterRuleRun.Row(value: "Zwerg")])
+            == [CharacterRuleRun.Row(value: "Elf", name: "Elf"), CharacterRuleRun.Row(value: "Zwerg", name: "Zwerg")])
     }
 
     @Test("The elf wizard of the book gets its combat values from the formulas")

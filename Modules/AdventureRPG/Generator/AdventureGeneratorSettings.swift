@@ -174,6 +174,15 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
     var seed: UInt64 = 1
     /// Set for a Co-Master game: the hours and the party decide the places, their size and how many creatures stand in a room.
     var coMaster: CoMasterSettings?
+    /// The character Rules new people are made with; `nil` makes them simple Characters like the creatures.
+    var creationRuleId: UUID?
+    var levelUpRuleId: UUID?
+    /// The party's level outside a Co-Master game, whose party has its own.
+    var partyLevel = 1
+
+    var effectivePartyLevel: Int {
+        coMaster?.party.level ?? partyLevel
+    }
 
     /// The places of the adventure: those of the hours of a Co-Master game, otherwise the game master's choice.
     var places: Int {

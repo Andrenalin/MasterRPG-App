@@ -19,6 +19,8 @@ struct AdventureGeneratorSteps {
     var rewrite: @MainActor (Int, AdventureOutline, AdventureOutlineRequest) async throws -> AdventureOutline.Location?
     /// Makes everything and gives the new Adventure, with what of it is missing.
     var build: @MainActor (AdventureOutline, AdventureGeneratorSettings, @escaping AdventureGeneratorProgressHandler) async throws -> AdventureGeneratorOutcome?
+    /// The Rules new people can be made with.
+    var characterRules: @MainActor () -> (creation: [CharacterCreationRuleChoice], levelUp: [CharacterCreationRuleChoice]) = { ([], []) }
 }
 
 /// "New Adventure from Generator": the questions, the outline for the game master to correct, and the steps to the saved
@@ -52,6 +54,8 @@ final class AdventureGeneratorModel {
     var outline: AdventureOutline?
     private(set) var availableModels: [AdventureWriterModel] = []
     private(set) var folders: [CharacterFolderChoice] = []
+    private(set) var creationRules: [CharacterCreationRuleChoice] = []
+    private(set) var levelUpRules: [CharacterCreationRuleChoice] = []
     /// The location being written again, by index.
     private(set) var rewritingIndex: Int?
     /// Why the last run failed, when the model said why.
@@ -123,6 +127,10 @@ final class AdventureGeneratorModel {
         settings.coMaster = coMaster
         availableModels = steps.availableModels()
         folders = steps.folders()
+        (creationRules, levelUpRules) = steps.characterRules()
+        // A Rule that is gone since the last adventure is not kept chosen.
+        if !creationRules.contains(where: { $0.id == settings.creationRuleId }) { settings.creationRuleId = nil }
+        if !levelUpRules.contains(where: { $0.id == settings.levelUpRuleId }) { settings.levelUpRuleId = nil }
         if !availableModels.contains(settings.model), let first = availableModels.first { settings.model = first }
         settings.seed = Self.newSeed()
         outline = nil

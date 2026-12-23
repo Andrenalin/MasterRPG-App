@@ -42,6 +42,8 @@ final class CoMasterGameModel {
     var isMapMissing = false
     /// The story ended: the co-master chose "Finish" at an ending.
     var isFinished = false
+    /// The table player made for the host's own Character: of this game only, never saved to the Adventure.
+    var hostTablePlayerId: UUID?
     /// The Map and the room the party stands in.
     var partyMapId: UUID?
     var partyRoomId: UUID?

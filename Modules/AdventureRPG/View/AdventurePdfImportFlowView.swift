@@ -159,6 +159,15 @@ struct AdventurePdfPrepareView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 CharacterTemplateChoiceView(root: root.characterRoot, name: model.templateName) { model.chooseTemplate($0) }
+                VStack(alignment: .leading) {
+                    PdfImportSelectionToggle(.adventureMaps, title: Text("Make Maps", bundle: .module))
+                    PdfImportSelectionToggle(.adventureCharacters, title: Text("Make Monsters & NPCs", bundle: .module))
+                    PdfImportSelectionToggle(.adventureTables, title: Text("Make Tables", bundle: .module))
+                    Text("What is switched off stays in the Adventure as text and pictures.", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 PdfImportReuseToggle()
             }
             .scenePadding()

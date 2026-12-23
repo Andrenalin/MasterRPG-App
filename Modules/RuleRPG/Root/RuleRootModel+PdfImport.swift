@@ -18,7 +18,9 @@ extension RuleRootModel {
         guard let pdfRoot, let tableRoot, let characterRoot, photoRoot != nil else { return nil }
         return RulePdfImportSteps(
             read: { pdfId, language, progress in
-                try await pdfRoot.ruleContent(for: pdfId, language: language, progress: progress)
+                try await pdfRoot.ruleContent(
+                    for: pdfId, language: language, readsPortraits: PdfImportSelection.ruleCharacters.isOn, progress: progress
+                )
             },
             language: { pdfId in await pdfRoot.documentLanguage(for: pdfId) },
             write: { chapter, tables, language, model in
@@ -44,6 +46,45 @@ extension RuleRootModel {
     }
 
     /// "Tables:" in front of the links of a step, in the language of the rules and not of the app.
+    /// The action line code writes for a step that links a Table, so that the Rule makes Characters without any model: a
+    /// point pool when every row has limits ("4-8") and the step says how many points there are, else one entry of the
+    /// Table (rolled, or chosen by the user). "Read the Rule" can put better lines in its place.
+    /// - Parameter rows: the texts of a list's entries; empty for a dice table.
+    static func actionLine(tableName: String, link: String, rows: [String], stepText: String) -> String {
+        let isPool = !rows.isEmpty && rows.allSatisfy { $0.firstMatch(of: #/\d+\s*[-–]\s*\d+/#) != nil }
+        if isPool, let match = stepText.firstMatch(of: #/(\d+)\s*(?i:punkte|punkten|points?|แต้ม)/#) {
+            return "⚙ spread \(match.1) on \(link)"
+        }
+        return "⚙ pick \(tableName) from \(link)"
+    }
+
+    /// What is made with "Make Tables" off: only the Tables a step links to, so that character creation still has its
+    /// races, classes and points. The steps' table numbers (dice tables first, then lists) are rewritten to fit.
+    static func linkedTables(
+        of tables: PdfTableContent, in chapters: [RulePdfWrittenChapter]
+    ) -> (tables: PdfTableContent, chapters: [RulePdfWrittenChapter]) {
+        let linked = Set(chapters.flatMap { $0.steps.flatMap(\.tables) })
+        let kept = (0..<tables.count).filter(linked.contains)
+        let numbers = Dictionary(uniqueKeysWithValues: kept.enumerated().map { ($0.element, $0.offset) })
+        var needed = PdfTableContent(
+            name: tables.name,
+            tables: tables.tables.enumerated().filter { linked.contains($0.offset) }.map(\.element),
+            lists: tables.lists.enumerated().filter { linked.contains($0.offset + tables.tables.count) }.map(\.element)
+        )
+        needed.language = tables.language
+        needed.reusesExisting = tables.reusesExisting
+        let renumbered = chapters.map { chapter in
+            var chapter = chapter
+            chapter.steps = chapter.steps.map { step in
+                var step = step
+                step.tables = step.tables.compactMap { numbers[$0] }
+                return step
+            }
+            return chapter
+        }
+        return (needed, renumbered)
+    }
+
     private static func tablesLabel(in language: OutputLanguage) -> String {
         var label = LocalizedStringResource("Tables:", bundle: .forClass(Resources.self))
         label.locale = Locale(identifier: language.id)
@@ -73,11 +114,15 @@ extension RuleRootModel {
 
         // The Tables first, so the steps can link them.
         var found = content.tables
+        var chapters = chapters
+        if !content.makesTables {
+            (found, chapters) = Self.linkedTables(of: found, in: chapters)
+        }
         found.reusesExisting = content.reusesExisting
         let tables = await tableRoot.importPdfTables(found)
         tables.forEach { reuse.record($0.id, $0.origin) }
-        let probes = content.tables.tables.map { $0.rows.map(\.content) }
-            + content.tables.lists.map { list in list.entries.flatMap { [$0.name, $0.content] } }
+        let probes = found.tables.map { $0.rows.map(\.content) }
+            + found.lists.map { list in list.entries.flatMap { [$0.name, $0.content] } }
         var tableItems: [RuleReviewItem] = []
         for (index, table) in tables.enumerated() {
             let areas = RulePdfAreas.areas(
@@ -94,7 +139,7 @@ extension RuleRootModel {
         // Each stat block is a Character; its portrait is a Photo.
         var characterItems: [RuleReviewItem] = []
         var described: [CharacterPdfImportedCreature] = []
-        if !content.creatures.isEmpty {
+        if content.makesCharacters, !content.creatures.isEmpty {
             var creatures = content.creatures
             creatures.reusesExisting = content.reusesExisting
             let saved = await characterRoot.importPdfCreatures(creatures, templateId: content.templateId)
@@ -127,6 +172,13 @@ extension RuleRootModel {
                 if !links.isEmpty {
                     parts.append("\(Self.tablesLabel(in: content.language)) \(links.joined(separator: RulePdfLinks.separator))")
                 }
+                let lines = step.tables.filter(tableItems.indices.contains).compactMap { index -> String? in
+                    guard let link = tableItems[index].link else { return nil }
+                    let list = index - found.tables.count
+                    let rows = found.lists.indices.contains(list) ? found.lists[list].entries.map(\.content) : []
+                    return Self.actionLine(tableName: tableItems[index].name, link: link, rows: rows, stepText: step.text)
+                }
+                parts.append(lines.joined(separator: "\n"))
                 let title = step.title.isEmpty ? written.chapter.title : step.title
                 let entry = RuleEntryModel(
                     id: UUID(),

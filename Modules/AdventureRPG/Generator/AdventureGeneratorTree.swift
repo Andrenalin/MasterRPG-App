@@ -110,6 +110,8 @@ enum AdventureGeneratorTree {
                 entries.append(entry(placeIds[index], generated.location.name, [
                     generated.location.summary, maps.joined(separator: "\n"), choices.joined(separator: "\n")
                 ]))
+                // The rooms of the place stand after it, where the game master reads and edits them.
+                entries += generated.roomEntries
             }
         }
 

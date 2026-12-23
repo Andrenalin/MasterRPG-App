@@ -39,6 +39,10 @@ public struct PdfRuleContent: Sendable {
     public var reusesExisting = false
     /// Name, description and tags are written for what was made ("Extract Information").
     public var describesItems = true
+    /// Off: only the Tables the character rules link to are made.
+    public var makesTables = true
+    /// Off: the stat blocks of the book make no Characters.
+    public var makesCharacters = true
     /// The reference Character the user chose as the template of the stat blocks; `nil` reads them as they are.
     public var templateId: UUID?
 }
@@ -46,8 +50,10 @@ public struct PdfRuleContent: Sendable {
 public extension PdfRootModel {
     /// The text, the tables, the creatures and the rule chapters of the PDF item `itemId`. Downloads the file when it is only
     /// an iCloud placeholder. All are read off the main actor; `progress` tells where the reading is, page by page.
+    /// - Parameter readsPortraits: `false` when no Characters are made: their pictures are not looked for.
     func ruleContent(
-        for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
+        for itemId: UUID, language chosen: OutputLanguage? = nil, readsPortraits: Bool = true,
+        progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfRuleContent {
         let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
@@ -69,7 +75,9 @@ public extension PdfRootModel {
         // A failure here leaves the creatures without portraits, not the import without creatures.
         let pictures: [AdventurePicture]
         do {
-            pictures = try await portraitPictures(name: name, document: document, text: text, classification: classification, progress: progress)
+            pictures = readsPortraits
+                ? try await portraitPictures(name: name, document: document, text: text, classification: classification, progress: progress)
+                : []
         } catch is CancellationError {
             throw CancellationError()
         } catch {

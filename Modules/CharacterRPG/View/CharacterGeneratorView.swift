@@ -16,6 +16,12 @@ struct CharacterGeneratorView: View {
             Form {
                 CharacterGeneratorRuleSection(model: model)
                 if model.hasActions, let run = model.run {
+                    if !model.levelUpRules.isEmpty {
+                        CharacterGeneratorLevelSection(model: model)
+                    }
+                    if !model.availableModels.isEmpty {
+                        CharacterGeneratorConceptSection(model: model)
+                    }
                     Section {
                         TextField(text: $model.name, prompt: Text(model.suggestedName)) {
                             Text("Name", bundle: .module)
@@ -80,6 +86,11 @@ struct CharacterGeneratorView: View {
             }
         }
         .interactiveDismissDisabled(model.isCreating)
+        // The edited lines are run again when the editor closes.
+        .sheet(item: Binding { model.stepEditor.map(CharacterRuleStepEditorSheet.init) } set: { if $0 == nil { model.stepEditor = nil } },
+               onDismiss: model.load) { sheet in
+            CharacterRuleStepEditorView(model: sheet.model)
+        }
     }
 }
 
@@ -102,6 +113,17 @@ private struct CharacterGeneratorRuleSection: View {
                     }
                 } label: {
                     Text("Rule", bundle: .module)
+                }
+                if let ruleId = model.ruleId {
+                    Button {
+                        model.editSteps(of: ruleId)
+                    } label: {
+                        Label {
+                            Text("Edit Steps…", bundle: .module)
+                        } icon: {
+                            Image(systemName: "list.bullet.clipboard")
+                        }
+                    }
                 }
                 if model.availableModels.isEmpty {
                     if !model.hasActions {
@@ -140,6 +162,84 @@ private struct CharacterGeneratorRuleSection: View {
             } else if !model.rules.isEmpty {
                 Text("The model reads the Rule once and writes its steps as action lines into it. Check them; after that a character is made without a model.", bundle: .module)
             }
+        }
+    }
+}
+
+private struct CharacterRuleStepEditorSheet: Identifiable {
+    let model: CharacterRuleStepEditorModel
+
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
+private struct CharacterGeneratorLevelSection: View {
+    @Bindable var model: CharacterGeneratorModel
+
+    var body: some View {
+        Section {
+            Stepper(value: Binding { model.level } set: { model.setLevel($0) }, in: 1...CharacterRuleAction.largestLevel) {
+                Text("Level \(model.level)", bundle: .module)
+            }
+            if model.level > 1 {
+                Picker(selection: Binding { model.levelUpRuleId } set: { model.chooseLevelUp($0) }) {
+                    ForEach(model.levelUpRules) { rule in
+                        Text(rule.name).tag(Optional(rule.id))
+                    }
+                } label: {
+                    Text("Level-Up Rule", bundle: .module)
+                }
+                if let ruleId = model.levelUpRuleId {
+                    Button {
+                        model.editSteps(of: ruleId)
+                    } label: {
+                        Label {
+                            Text("Edit Level-Up Steps…", bundle: .module)
+                        } icon: {
+                            Image(systemName: "list.bullet.clipboard")
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Level", bundle: .module)
+        }
+    }
+}
+
+/// What kind of Character the model is to make.
+private struct CharacterGeneratorConceptSection: View {
+    @Bindable var model: CharacterGeneratorModel
+
+    var body: some View {
+        Section {
+            TextField(text: $model.concept, axis: .vertical) {
+                Text("A grumpy dwarf who guards a bridge", bundle: .module)
+            }
+            if model.isAdvising {
+                LabeledContent {
+                    ProgressView()
+                } label: {
+                    Text("Fitting the Character", bundle: .module)
+                }
+            } else {
+                Button {
+                    model.fitToConcept()
+                } label: {
+                    Label {
+                        Text("Fit to Concept", bundle: .module)
+                    } icon: {
+                        Image(systemName: "wand.and.stars")
+                    }
+                }
+            }
+            if let description = model.advice?.description, !description.isEmpty {
+                Text(verbatim: description)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Concept", bundle: .module)
+        } footer: {
+            Text("The model chooses among what the Rules offer and spreads the points to fit. Locked choices stay. Private Cloud Compute also writes a name, a story and tags.", bundle: .module)
         }
     }
 }
@@ -188,7 +288,9 @@ private struct CharacterGeneratorSlotTitle: View {
             Text("\(total) points, \(minimum) to \(maximum) each", bundle: .module).font(.headline)
         case let .add(amount, _):
             Text("Bonus \(amount, format: .number.sign(strategy: .always()))", bundle: .module).font(.headline)
-        case .set, .formula, .blueprint:
+        case let .pool(total, _):
+            Text("\(total) points", bundle: .module).font(.headline)
+        case .take, .set, .formula, .blueprint:
             EmptyView()
         }
     }
@@ -215,7 +317,7 @@ private struct CharacterGeneratorSlotValue: View {
                 model.change(slot.id, to: .add($0))
             }
         case let .spread(values):
-            CharacterGeneratorSpreadView(action: run.actions[slot.id], values: values) {
+            CharacterGeneratorSpreadView(limits: run.pointLimits(of: slot), values: values) {
                 model.change(slot.id, to: .spread($0))
             }
         case nil:
@@ -245,28 +347,26 @@ private struct CharacterGeneratorOptionPicker: View {
 
 /// The points of a spread, one stepper for each name. A change may leave the total; the line under it says so.
 private struct CharacterGeneratorSpreadView: View {
-    let action: CharacterRuleAction
+    let limits: (total: Int, names: [(name: String, start: Int, maximum: Int)])
     let values: [String: Int]
     let onChange: ([String: Int]) -> Void
 
     var body: some View {
-        if case let .spread(total, names, minimum, maximum) = action.kind {
-            ForEach(names, id: \.self) { name in
-                Stepper(value: value(of: name), in: minimum...maximum) {
-                    LabeledContent {
-                        Text(values[name, default: minimum], format: .number)
-                            .monospacedDigit()
-                    } label: {
-                        Text(verbatim: name)
-                    }
+        ForEach(limits.names, id: \.name) { entry in
+            Stepper(value: value(of: entry.name), in: entry.start...max(entry.start, entry.maximum)) {
+                LabeledContent {
+                    Text(values[entry.name, default: entry.start], format: .number)
+                        .monospacedDigit()
+                } label: {
+                    Text(verbatim: entry.name)
                 }
             }
-            let spent = values.values.reduce(0, +)
-            if spent != total {
-                Text("\(spent) of \(total) points are used.", bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
+        }
+        let spent = values.values.reduce(0, +)
+        if spent != limits.total {
+            Text("\(spent) of \(limits.total) points are used.", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(.orange)
         }
     }
 

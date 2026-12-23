@@ -179,6 +179,9 @@ private struct AdventureQuestionsView: View {
             }
             AdventureModelSection(model: model)
             AdventureFolderSection(model: model)
+            if !model.creationRules.isEmpty {
+                AdventurePeopleSection(model: model)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle(model.settings.coMaster == nil ? Text("New Adventure", bundle: .module) : Text("New Solo Game", bundle: .module))
@@ -219,6 +222,46 @@ private struct AdventureQuestionsView: View {
 }
 
 /// The questions only a Co-Master game asks: how long it should take and who plays.
+/// The character Rules the new people of the story are made with.
+private struct AdventurePeopleSection: View {
+    @Bindable var model: AdventureGeneratorModel
+
+    var body: some View {
+        Section {
+            Picker(selection: $model.settings.creationRuleId) {
+                Text("None", bundle: .module).tag(UUID?.none)
+                ForEach(model.creationRules) { rule in
+                    Text(rule.name).tag(Optional(rule.id))
+                }
+            } label: {
+                Text("Creation Rule", bundle: .module)
+            }
+            if model.settings.creationRuleId != nil {
+                if !model.levelUpRules.isEmpty {
+                    Picker(selection: $model.settings.levelUpRuleId) {
+                        Text("None", bundle: .module).tag(UUID?.none)
+                        ForEach(model.levelUpRules) { rule in
+                            Text(rule.name).tag(Optional(rule.id))
+                        }
+                    } label: {
+                        Text("Level-Up Rule", bundle: .module)
+                    }
+                }
+                // A Solo Game has its party level above.
+                if model.settings.coMaster == nil {
+                    Stepper(value: $model.settings.partyLevel, in: 1...AdventurePerson.highestLevel) {
+                        Text("Party Level: \(model.settings.partyLevel)", bundle: .module)
+                    }
+                }
+            }
+        } header: {
+            Text("People", bundle: .module)
+        } footer: {
+            Text("New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders.", bundle: .module)
+        }
+    }
+}
+
 private struct AdventureCoMasterSection: View {
     @Binding var settings: CoMasterSettings
 

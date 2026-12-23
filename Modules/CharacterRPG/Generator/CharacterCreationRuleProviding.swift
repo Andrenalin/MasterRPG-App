@@ -47,6 +47,12 @@ public protocol CharacterCreationRuleProviding: AnyObject {
     func creationRule(_ ruleId: UUID) -> CharacterCreationRule?
     /// Writes the action lines of the steps given: they take the place of the ones a step has, under its words.
     func saveActionLines(_ lines: [UUID: [String]], ruleId: UUID)
+    /// The Rules tagged for raising a level, by name.
+    func levelUpRules() -> [CharacterCreationRuleChoice]
+}
+
+public extension CharacterCreationRuleProviding {
+    func levelUpRules() -> [CharacterCreationRuleChoice] { [] }
 }
 
 #endif

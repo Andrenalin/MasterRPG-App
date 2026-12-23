@@ -5,6 +5,7 @@
 import CoreRPG
 import Foundation
 import GeneratorRPG
+import os.log
 import TableRPG
 
 extension CharacterRootModel {
@@ -19,8 +20,90 @@ extension CharacterRootModel {
             write: { rule, tables, model in try await CharacterRuleActionWriter.write(rule, tables: tables, model: model) },
             saveActions: { [weak self] lines, ruleId in self?.ruleProvider?.saveActionLines(lines, ruleId: ruleId) },
             blueprint: { [weak self] link in self?.blueprintSheet(of: link) },
-            create: { [weak self] result in await self?.createCharacter(from: result) }
+            create: { [weak self] result in await self?.createCharacter(from: result) },
+            levelUpRules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
+            allTables: { [weak self] in self?.tableChoices() ?? [] }
         )
+    }
+
+    /// The Tables of the library, by name.
+    @MainActor
+    private func tableChoices() -> [CharacterRuleTableChoice] {
+        tableRoot.itemControllable.itemDataModel.items
+            .compactMap { tableRoot.itemControllable.itemSync(for: $0) as? TableModel }
+            .filter { !$0.isFolder && !$0.isHidden }
+            .map { CharacterRuleTableChoice(id: $0.id, name: $0.name) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// The Rules a Character can be made with, and those that raise its level.
+    @MainActor
+    public func characterRuleChoices() -> (creation: [CharacterCreationRuleChoice], levelUp: [CharacterCreationRuleChoice]) {
+        (ruleProvider?.creationRules() ?? [], ruleProvider?.levelUpRules() ?? [])
+    }
+
+    /// A Character made from the Rules without the screen, for a person of a story: the same run as "New Character from
+    /// Rule", fitted to the concept by `model`. Without a model, and when the model fails, the Rules' dice decide.
+    /// - Returns: its id; `nil` when the Rule is gone, has no action lines or the Character could not be saved.
+    /// - Parameter description: what the Character is described as when the model writes nothing.
+    @MainActor
+    public func generateCharacter(
+        ruleId: UUID, levelUpRuleId: UUID?, level: Int, name: String, concept: String, description: String = "",
+        model: AdventureWriterModel?
+    ) async throws -> UUID? {
+        guard let steps = generatorSteps else { return nil }
+        return try await Self.generateCharacter(
+            steps: steps, ruleId: ruleId, levelUpRuleId: levelUpRuleId, level: level, name: name, concept: concept,
+            description: description, model: model
+        )
+    }
+
+    @MainActor
+    static func generateCharacter(
+        steps: CharacterGeneratorSteps, ruleId: UUID, levelUpRuleId: UUID?, level: Int, name: String, concept: String,
+        description: String = "", model: AdventureWriterModel?
+    ) async throws -> UUID? {
+        guard let rule = steps.rule(ruleId) else { return nil }
+        let level = min(max(level, 1), CharacterRuleAction.largestLevel)
+        let levelUp = level > 1 ? levelUpRuleId.flatMap(steps.rule) : nil
+        let tables = steps.tables(rule) + (levelUp.map(steps.tables) ?? [])
+        var composed = CharacterRuleComposer.compose(
+            creation: rule, levelUp: levelUp, level: level, tables: tables, blueprint: steps.blueprint
+        )
+        let run = composed.run
+        guard run.actions.contains(where: { if case .blueprint = $0.kind { false } else { true } }) else { return nil }
+        var random = SystemRandomNumberGenerator()
+        composed.run.rollAll(using: &random)
+
+        var advice = CharacterAdvice()
+        if let model {
+            try Task.checkCancellation()
+            do {
+                advice = try await steps.advise(
+                    CharacterAdvisor.request(for: composed.run, ruleName: rule.name, concept: concept), model
+                )
+                composed.run.apply(advice, using: &random)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Logger(subsystem: "CharacterRPG", category: "RuleGenerator")
+                    .notice("Character advice failed, the dice decide: \(error.localizedDescription, privacy: .private)")
+            }
+        }
+        try Task.checkCancellation()
+
+        var values = composed.run.values
+        if let field = composed.levelFieldId { values[field] = String(level) }
+        return await steps.create(CharacterGeneratorResult(
+            ruleId: rule.id,
+            ruleName: rule.name,
+            name: name.isEmpty ? advice.name : name,
+            sheet: composed.sheet,
+            values: composed.sheet.values(from: values),
+            blueprintLink: composed.run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
+            description: advice.description.isEmpty ? description : advice.description,
+            tags: advice.tags
+        ))
     }
 
     /// The Tables the steps link to, each once, with their rows.
@@ -84,6 +167,8 @@ extension CharacterRootModel {
         guard copyId != blueprintId, let character = itemController.copy(of: copyId) else { return nil }
         character.name = result.name
         character.parentId = nil
+        if !result.description.isEmpty { character.description = result.description }
+        if !result.tags.isEmpty { character.tags = result.tags }
         var missing = result.sheet.fields
         for index in character.entries.indices {
             let id = character.entries[index].name.lowercased()

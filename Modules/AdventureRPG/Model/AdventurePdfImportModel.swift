@@ -394,6 +394,10 @@ final class AdventurePdfImportModel {
                 receive(progress)
             }
             var content = try await steps.read(pdfId, language, tell)
+            content = content.making(
+                maps: PdfImportSelection.adventureMaps.isOn, characters: PdfImportSelection.adventureCharacters.isOn,
+                tables: PdfImportSelection.adventureTables.isOn
+            )
             content.templateId = templateId
             content.reusesExisting = PdfImportSettings.reusesExisting
             try Task.checkCancellation()

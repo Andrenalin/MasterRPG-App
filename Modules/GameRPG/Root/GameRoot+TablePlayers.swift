@@ -17,11 +17,27 @@ extension GameRoot {
         guard gameModel.gameConfig.isMaster, gameModel.tablePlayers != tablePlayers else { return }
         gameModel.tablePlayers = tablePlayers
         if let adventureId = gameModel.gameConfig.master.adventureId {
-            adventureRoot.adventureGameControllable.saveTablePlayers(tablePlayers, for: adventureId)
+            let kept = tablePlayers.filter { $0.id != gameModel.coMaster?.hostTablePlayerId }
+            adventureRoot.adventureGameControllable.saveTablePlayers(kept, for: adventureId)
         }
         scheduleNetworkAction { [weak self] in
             await self?.gameModel.masterController?.resetPlayers()
         }
+    }
+
+    /// The table players of a Solo Game: those of the Adventure and one for the host's own Character, so that it has a pin
+    /// like every other. A host Character the Adventure has as a table player already is switched on instead.
+    /// - Returns: the table players, and the id of the one that was added for the host.
+    static func addingHost(
+        characterId: UUID, to tablePlayers: [TablePlayerModel]
+    ) -> (tablePlayers: [TablePlayerModel], hostId: UUID?) {
+        if let index = tablePlayers.firstIndex(where: { $0.characterId == characterId }) {
+            var enabled = tablePlayers
+            enabled[index].isEnabled = true
+            return (enabled, nil)
+        }
+        let host = TablePlayerModel(characterId: characterId)
+        return (tablePlayers + [host], host.id)
     }
 
     /// Lets the connected device `deviceId` (a player or an observer) move the player pin
