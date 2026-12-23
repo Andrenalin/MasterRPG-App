@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import GeneratorRPG
 import PdfRPG
@@ -63,6 +64,8 @@ struct RulePdfWrittenChapter: Sendable, Equatable {
 /// What the save of an import hands back.
 struct RulePdfImportResult: Sendable, Equatable {
     var items: [RuleReviewItem] = []
+    /// What the import took from the library instead of making it.
+    var reuse = ImportReuse()
 }
 
 /// What the review needs of a finished import.
@@ -71,6 +74,8 @@ struct RulePdfReviewSession: Sendable, Equatable {
     /// The name of the PDF: the folders of the import are named like it.
     var name: String
     var items: [RuleReviewItem]
+    /// What the import took from the library: the review never deletes it.
+    var reuse = ImportReuse()
 }
 
 /// Where on its pages something of a book was found, for the review to mark.

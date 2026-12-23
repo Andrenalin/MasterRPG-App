@@ -134,6 +134,15 @@ private struct RuleReviewRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .opacity(isRemoved ? 0.5 : 1)
+            if let badge = PdfImportReuseText.badge(for: model.reuse.origin(of: item.itemId)) {
+                Label {
+                    Text(badge)
+                } icon: {
+                    Image(systemName: "books.vertical")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
             Toggle(isOn: Binding(get: { !model.isRemoved(item) }, set: { model.setRemoved(!$0, for: item) })) {
                 Text("Keep", bundle: .module)
             }

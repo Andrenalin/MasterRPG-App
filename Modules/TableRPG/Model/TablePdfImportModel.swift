@@ -17,6 +17,8 @@ public struct TablePdfImportedTable: Sendable, Equatable {
     /// What to check about the table (missing rolls, an entry without text), in the language of the app. Stays under the
     /// generated description.
     public var checks: [String] = []
+    /// Made by the import, or a Table of the library used for it.
+    public var origin = ImportOrigin.made
 }
 
 struct TablePdfImportOutcome: Equatable {
@@ -26,7 +28,7 @@ struct TablePdfImportOutcome: Equatable {
     var tableCount: Int
     /// A table or list was read with something doubtful (missing rolls, an unclear die, an entry without text).
     var hasWarnings: Bool
-    /// Every table that was made, dice tables first, then lists.
+    /// Every table of the import, made or taken from the library, dice tables first, then lists.
     var tables: [TablePdfImportedTable] = []
     /// The name of the PDF and the language it is written in: the tables are described in it.
     var pdfName = ""
@@ -167,7 +169,8 @@ final class TablePdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 self.progress = progress
             }
-            let content = try await steps.read(pdfId, tell)
+            var content = try await steps.read(pdfId, tell)
+            content.reusesExisting = PdfImportSettings.reusesExisting
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noTables }
             let saved = await steps.save(content)
@@ -178,7 +181,7 @@ final class TablePdfImportModel {
             savedOutcome = outcome
             await steps.addBookmarks(pdfId, outcome.tables)
             guard runId == id else { return }
-            describing = (0, outcome.tables.count)
+            describing = (0, outcome.tables.count { $0.origin.isMade })
             await steps.describe(outcome) { [weak self] completed, total in
                 guard let self, runId == id, isRunning else { return }
                 self.describing = (completed, total)

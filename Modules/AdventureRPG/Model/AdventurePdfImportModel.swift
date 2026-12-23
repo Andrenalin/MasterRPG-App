@@ -392,6 +392,7 @@ final class AdventurePdfImportModel {
             }
             var content = try await steps.read(pdfId, language, tell)
             content.templateId = templateId
+            content.reusesExisting = PdfImportSettings.reusesExisting
             try Task.checkCancellation()
             try Self.requireText(content.text)
             guard runId == id else { return }
@@ -411,7 +412,8 @@ final class AdventurePdfImportModel {
             let adventureId = saved.adventureId
             let name = steps.name(adventureId)
             let session = AdventurePdfReviewSession(
-                adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language, templateId: content.templateId
+                adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language, templateId: content.templateId,
+                reuse: saved.reuse
             )
             result = session
             isCompleted = true
@@ -470,8 +472,7 @@ final class AdventurePdfImportModel {
             }
             guard let pages else { break }
             let snapshot = await pages.snapshot(pageNumber: page, longSide: Self.pageSide)
-            // Asked for another page meanwhile: this one is old.
-            if wantedPage != nil { continue }
+            // Shown even when another page is wanted by now: a fast step would never show one otherwise.
             if let snapshot, phase == .running {
                 scanSnapshot = snapshot
                 scanPage = page

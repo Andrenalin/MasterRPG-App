@@ -55,14 +55,10 @@ struct TableFromPdfPresentationModifier: ViewModifier {
                 Button {
                     routeActions.routePage(.table, finished.firstTableId, nil)
                 } label: {
-                    Text(finished.tableCount == 1 ? "Go to Table" : "Go to Tables", bundle: .module)
+                    Text(finished.tables.count == 1 ? "Go to Table" : "Go to Tables", bundle: .module)
                 }
             } message: { finished in
-                if finished.hasWarnings {
-                    Text("\(finished.tableCount) tables from the PDF were created in \(finished.folderName). Some may be incomplete: their description tells what to check. Go to the tables?", bundle: .module)
-                } else {
-                    Text("\(finished.tableCount) tables from the PDF were created in \(finished.folderName). Go to the tables?", bundle: .module)
-                }
+                Text(verbatim: Self.message(for: finished))
             }
             .alert(
                 Text("The PDF could not be read", bundle: .module),
@@ -75,6 +71,20 @@ struct TableFromPdfPresentationModifier: ViewModifier {
             } message: { message in
                 Text(message)
             }
+    }
+
+    /// What the alert of a finished import says: what was made, and what the library had already.
+    private static func message(for finished: TablePdfImportOutcome) -> String {
+        let made: String = if finished.tableCount == 0 {
+            String(localized: "No new tables were created.", bundle: .module)
+        } else if finished.hasWarnings {
+            String(localized: "\(finished.tableCount) tables from the PDF were created in \(finished.folderName). Some may be incomplete: their description tells what to check.", bundle: .module)
+        } else {
+            String(localized: "\(finished.tableCount) tables from the PDF were created in \(finished.folderName).", bundle: .module)
+        }
+        return [made, PdfImportReuseText.summary(of: finished.tables.map(\.origin)), String(localized: "Go to the tables?", bundle: .module)]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     // MARK: - Action
@@ -131,6 +141,11 @@ private struct TablePdfPickerView<List: View>: View {
     var body: some View {
         ManagedNavigationStack(name: "TablePdfPicker") {
             list()
+                .safeAreaInset(edge: .bottom) {
+                    PdfImportReuseToggle()
+                        .padding()
+                        .background(.bar)
+                }
                 .navigationTitle(Text("Choose a PDF", bundle: .module))
                 .navigationBarTitleDisplayModeAll(.inline)
                 .toolbar {

@@ -17,6 +17,8 @@ import TableRPG
 @MainActor
 struct AdventurePdfReviewController {
     let root: AdventureRootModel
+    /// What the import took from the library: nothing here deletes it.
+    var reuse = ImportReuse()
 
     /// The name and the description of an item as they are saved now; `nil` when it is gone. The text of an entry of the
     /// Adventure is its description.
@@ -80,15 +82,15 @@ struct AdventurePdfReviewController {
         }
         for item in items where item.kind != .entry {
             if let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) {
-                noteFolder(of: itemId, in: itemRoot)
-                await itemRoot.editControllable.delete(itemId: itemId)
+                if !reuse.keeps(itemId) { noteFolder(of: itemId, in: itemRoot) }
+                await remove(itemId, from: itemRoot)
             }
             if let photoId = item.photoId {
-                noteFolder(of: photoId, in: root.photoRoot)
-                await root.photoRoot.editControllable.delete(itemId: photoId)
+                if !reuse.keeps(photoId) { noteFolder(of: photoId, in: root.photoRoot) }
+                await remove(photoId, from: root.photoRoot)
             }
         }
-        await root.editControllable.delete(itemId: adventureId)
+        await remove(adventureId, from: root)
         for folder in folders {
             let controllable = folder.root.itemControllable
             guard let folderItem = controllable.itemSync(for: folder.id),
@@ -103,6 +105,15 @@ struct AdventurePdfReviewController {
 
     // MARK: - Delete
 
+    /// Deletes an item the import made. One the library had before stays, and loses only what the import added to it.
+    private func remove(_ itemId: UUID, from itemRoot: any ItemRootControllable) async {
+        if reuse.keeps(itemId) {
+            await itemRoot.itemControllable.removeImportAdditions(reuse.origin(of: itemId).additions)
+        } else {
+            await itemRoot.editControllable.delete(itemId: itemId)
+        }
+    }
+
     /// Deletes the item. A Photo, Map, Character or Table is deleted with the Photo that belongs to it, its link is taken out
     /// of the Adventure, and the text of the PDF that went into it comes back as text of the Adventure (`restoresText`).
     func delete(_ item: AdventureReviewItem, adventureId: UUID, restoresText: Bool = true) async {
@@ -112,10 +123,10 @@ struct AdventurePdfReviewController {
             changeEntries(of: adventureId) { entries in entries.removeAll { $0.id == entryId } }
         default:
             if let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) {
-                await itemRoot.editControllable.delete(itemId: itemId)
+                await remove(itemId, from: itemRoot)
             }
             if let photoId = item.photoId {
-                await root.photoRoot.editControllable.delete(itemId: photoId)
+                await remove(photoId, from: root.photoRoot)
             }
             let restores = restoresText && item.kind != .photo
             takeOut(item, adventureId: adventureId, restoring: restores ? item.sourceText : "")
@@ -259,7 +270,7 @@ struct AdventurePdfReviewController {
         case (.map, .photo):
             guard let mapId = item.itemId, let photoId = item.photoId else { return .failed(Self.missing) }
             // The Photo is the Map's background and stays; the Map and its rooms go.
-            await root.mapRoot.editControllable.delete(itemId: mapId)
+            await remove(mapId, from: root.mapRoot)
             var photo = AdventureReviewItem(kind: .photo, itemId: photoId, name: item.name, page: item.page, areas: item.areas)
             photo.link = LinkBuilder.markdown(name: item.name, module: .photo, itemId: photoId)
             if let old = item.link {
@@ -389,6 +400,8 @@ struct AdventurePdfReviewController {
 
     /// "Extract Information" on the Character or Map, in the language of the PDF.
     func describe(_ kind: AdventureReviewItem.Kind, id: UUID, page: Int, pdfName: String, language: OutputLanguage?) async {
+        // What the library had keeps its description and tags.
+        guard !reuse.keeps(id) else { return }
         let extractor = kind == .character ? root.characterRoot.summaryExtractor : root.mapRoot.summaryExtractor
         await ImportedSummaryExtractor.run(
             [ImportedSummaryExtractor.Group(extractor: extractor, items: [ImportedSummaryExtractor.Item(id: id, page: page)])],

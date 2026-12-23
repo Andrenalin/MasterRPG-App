@@ -428,6 +428,34 @@ struct AdventurePdfReviewTests {
         #expect(model.isEmpty)
     }
 
+    @Test("The same Adventure again is not made again, and Discard leaves the library as it was")
+    func reimport() async throws {
+        let root = try await MockRoot.importTestData()
+        var content = Self.tableContent()
+        content.reusesExisting = true
+        let first = await root.importAdventure(content)
+        let tableId = try #require(first.items.first { $0.kind == .table }?.itemId)
+        let tables = root.tableRoot.itemControllable.itemDataModel.items.count
+        let adventures = root.itemController.itemDataModel.items.count
+
+        let second = await root.importAdventure(content)
+
+        #expect(second.adventureId == first.adventureId)
+        #expect(second.items.map(\.kind) == [.table])
+        #expect(second.items.first?.itemId == tableId)
+        #expect(root.tableRoot.itemControllable.itemDataModel.items.count == tables)
+        #expect(root.itemController.itemDataModel.items.count == adventures)
+
+        let session = AdventurePdfReviewSession(
+            adventureId: second.adventureId, pdfId: UUID(), name: "Der Turm", items: second.items, reuse: second.reuse
+        )
+        let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
+        await model.discardAll()
+
+        #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
+        #expect(root.itemController.itemSync(for: first.adventureId, noGame: true) != nil)
+    }
+
     @Test("Deleting an entry removes it from the Adventure")
     func deleteEntry() async throws {
         let root = try await MockRoot.importTestData()

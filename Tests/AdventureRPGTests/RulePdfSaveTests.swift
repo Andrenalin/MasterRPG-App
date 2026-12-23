@@ -117,6 +117,86 @@ struct RulePdfSaveTests {
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) == nil)
     }
 
+    private func review(of result: RulePdfImportResult, in root: AdventureRootModel, name: String) -> RulePdfReviewModel {
+        RulePdfReviewModel(
+            session: RulePdfReviewSession(pdfId: UUID(), name: name, items: result.items, reuse: result.reuse),
+            controller: RulePdfReviewController(
+                ruleRoot: root.ruleRoot, tableRoot: root.tableRoot, characterRoot: root.characterRoot, photoRoot: root.photoRoot
+            ),
+            loadPage: { _ in nil }
+        )
+    }
+
+    @Test("The same book again makes nothing new, and Discard leaves the library as it was")
+    func reimport() async throws {
+        let root = try await MockRoot.importTestData()
+        var book = try content(with: [("Lebenspunkte", "12")])
+        book.reusesExisting = true
+        let first = await root.ruleRoot.importRules(book, chapters: content().1, reporter: RulePdfSaveReporter())
+        let counts = [
+            root.ruleRoot.itemController.itemDataModel.items.count, root.tableRoot.itemControllable.itemDataModel.items.count,
+            root.characterRoot.itemController.itemDataModel.items.count, root.photoRoot.itemControllable.itemDataModel.items.count,
+        ]
+
+        let second = await root.ruleRoot.importRules(book, chapters: content().1, reporter: RulePdfSaveReporter())
+
+        #expect(second.items.map(\.itemId) == first.items.map(\.itemId))
+        #expect(second.items.allSatisfy { second.reuse.origin(of: $0.itemId) == .reused })
+        #expect([
+            root.ruleRoot.itemController.itemDataModel.items.count, root.tableRoot.itemControllable.itemDataModel.items.count,
+            root.characterRoot.itemController.itemDataModel.items.count, root.photoRoot.itemControllable.itemDataModel.items.count,
+        ] == counts)
+
+        await review(of: second, in: root, name: book.name).discardAll()
+
+        for item in first.items {
+            let controllable: any ItemControllable = switch item.kind {
+            case .rule: root.ruleRoot.itemControllable
+            case .character: root.characterRoot.itemControllable
+            case .table: root.tableRoot.itemControllable
+            }
+            #expect(controllable.itemSync(for: item.itemId) != nil)
+        }
+        let photoId = try #require(first.items.first { $0.kind == .character }?.photoId)
+        #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
+    }
+
+    @Test("A new row and a new step are added to the items of the library, and Discard takes them out again")
+    func merge() async throws {
+        let root = try await MockRoot.importTestData()
+        var (book, written) = content()
+        book.reusesExisting = true
+        let first = await root.ruleRoot.importRules(book, chapters: written, reporter: RulePdfSaveReporter())
+        let tableId = try #require(first.items.first { $0.kind == .table }).itemId
+        let creationId = first.items[0].itemId
+
+        let table = PdfExtractedTable(
+            name: "Völker", die: "W20",
+            rows: [PdfTableRow(key: "1-19", content: "Elf", rolls: 1...19), PdfTableRow(key: "1-20", content: "Mensch", rolls: 1...20)], page: 13
+        )
+        var more = PdfRuleContent(
+            name: book.name, text: book.text, tables: PdfTableContent(name: book.name, tables: [table]), chapters: book.chapters
+        )
+        more.reusesExisting = true
+        written[0].steps.append(RulePdfStep(title: "Name", text: "Wähle einen Namen.", paragraphs: [0]))
+        let second = await root.ruleRoot.importRules(more, chapters: written, reporter: RulePdfSaveReporter())
+
+        func rows() -> [String] {
+            (root.tableRoot.itemControllable.itemSync(for: tableId) as? TableModel)?.entries.map(\.name) ?? []
+        }
+        func steps() -> [String] {
+            root.ruleRoot.itemController.itemSync(for: creationId)?.entries.map(\.name) ?? []
+        }
+        #expect(second.items.map(\.itemId) == first.items.map(\.itemId))
+        #expect(rows() == ["1-20", "1-19"])
+        #expect(steps() == ["1. Volk", "2. Name"])
+
+        await review(of: second, in: root, name: book.name).discardAll()
+
+        #expect(rows() == ["1-20"])
+        #expect(steps() == ["1. Volk"])
+    }
+
     @Test("A removed Table leaves the steps, and Discard deletes everything")
     func review() async throws {
         let root = try await MockRoot.importTestData()

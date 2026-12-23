@@ -88,7 +88,14 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                     Text("Go to Character", bundle: .module)
                 }
             } message: { finished in
-                Text("The character \(finished.name) was created from the PDF. Go to the character?", bundle: .module)
+                switch model.origin(of: finished.characterId) {
+                case .made:
+                    Text("The character \(finished.name) was created from the PDF. Go to the character?", bundle: .module)
+                case .reused:
+                    Text("The character \(finished.name) is already in your library. Go to the character?", bundle: .module)
+                case .merged:
+                    Text("The character \(finished.name) in your library got the entries it lacked. Go to the character?", bundle: .module)
+                }
             }
             .alert(
                 Text("The PDF could not be read", bundle: .module),
@@ -177,6 +184,11 @@ private struct CharacterPdfPickerView<List: View>: View {
     var body: some View {
         ManagedNavigationStack(name: "CharacterPdfPicker") {
             list()
+                .safeAreaInset(edge: .bottom) {
+                    PdfImportReuseToggle()
+                        .padding()
+                        .background(.bar)
+                }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayModeAll(.inline)
                 .toolbar {

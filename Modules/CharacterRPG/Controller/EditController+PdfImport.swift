@@ -30,17 +30,60 @@ extension EditController {
         portraitData: Data?,
         description: String = ""
     ) async -> UUID {
+        await importCharacter(result: result, name: name, portraitData: portraitData, description: description).id
+    }
+
+    /// `saveImportedCharacter` that may use a Character of the library instead: an equal one is taken as it is, one of the
+    /// same name gets the entries and groups it lacks (see `ImportMatcher`). Portraits are used the same way.
+    /// - Parameters:
+    ///   - hasOwnName: `false` for a made-up name ("Creature on page 5"), which is never merged.
+    ///   - excluding: the Characters and Photos this import made or uses already.
+    @MainActor
+    func importCharacter(
+        result: CharacterImportResult,
+        name: String,
+        hasOwnName: Bool = true,
+        portraitData: Data?,
+        description: String = "",
+        reuses: Bool = false,
+        excluding: Set<UUID> = []
+    ) async -> CharacterImportSaved {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let photoId = await portraitData.asyncFlatMap { await addPortraitPhoto(data: $0, name: name) }
+        let (character, groups) = makeImportedCharacter(result: result, name: name, description: description)
+
+        if reuses, let used = await useExisting(
+            for: character, groups: groups, result: result, mayMerge: hasOwnName, excluding: excluding
+        ) {
+            return used
+        }
+
+        var photo: (id: UUID, isReused: Bool)?
+        if let portraitData {
+            photo = await root.photoRoot.importPhoto(data: portraitData, name: name, reuses: reuses, excluding: excluding)
+        }
+        character.photoId = photo?.id
+        character.photos = photo.map { [$0.id] } ?? []
         await createDice(result.pendingDice, usedBy: result)
 
+        for group in groups {
+            itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
+        }
+        itemController.replaceImportedModel(model: character, isInsert: true, forceSave: true)
+        return CharacterImportSaved(
+            id: character.id, name: name, origin: .made, photoId: photo?.id, isPhotoReused: photo?.isReused ?? false
+        )
+    }
+
+    /// The Character and its groups as they would be saved, without a portrait.
+    @MainActor
+    private func makeImportedCharacter(
+        result: CharacterImportResult, name: String, description: String
+    ) -> (character: ValueModel, groups: [ValueModel]) {
         let character = ValueModel(
             id: UUID(),
             name: name,
             description: description,
-            category: .item,
-            photoId: photoId,
-            photos: photoId.map { [$0] } ?? []
+            category: .item
         )
         var groups: [ValueModel] = []
         // The model that holds each entry, to point a formula to it.
@@ -67,12 +110,136 @@ extension EditController {
             character.entries.append(ValueEntryModel(id: UUID(), name: section.title, type: .text, value: "", valueId: group.id))
         }
         applyFormulas(of: result, holder: holder)
+        return (character, groups)
+    }
 
-        for group in groups {
+    // MARK: - A Character of the library
+
+    /// An entry of a Character with the group entry it stands in, `nil` for one of the Character itself.
+    private struct ImportRow {
+        var groupEntry: ValueEntryModel?
+        var entry: ValueEntryModel
+
+        var name: String { groupEntry.map { "\($0.name)/\(entry.name)" } ?? entry.name }
+    }
+
+    @MainActor
+    private func importRows(of model: ValueModel, group: (UUID) -> ValueModel?) -> [ImportRow] {
+        model.entries.flatMap { entry -> [ImportRow] in
+            guard let groupId = entry.valueId, let found = group(groupId) else { return [ImportRow(entry: entry)] }
+            return found.entries.map { ImportRow(groupEntry: entry, entry: $0) }
+        }
+    }
+
+    private func importContent(of rows: [ImportRow]) -> ImportContent {
+        ImportContent(entries: rows.map {
+            ImportContent.Entry(name: $0.name, text: ValueEntryModel.baseText(of: $0.entry.value))
+        })
+    }
+
+    /// The Character of the library that stands for `new`, with what it lacked added to it; `nil` when `new` has to be saved.
+    @MainActor
+    private func useExisting(
+        for new: ValueModel, groups: [ValueModel], result: CharacterImportResult, mayMerge: Bool, excluding: Set<UUID>
+    ) async -> CharacterImportSaved? {
+        let candidates = itemController.importCandidates(named: new.name, excluding: excluding).filter { $0.groupId == nil }
+        guard !candidates.isEmpty else { return nil }
+        let library = { [itemController] (id: UUID) in itemController.itemSync(for: id, noGame: true) }
+        let newRows = importRows(of: new) { id in groups.first { $0.id == id } }
+        let match = ImportMatcher.match(
+            importContent(of: newRows),
+            among: candidates.map { ($0.id, importContent(of: importRows(of: $0, group: library))) },
+            mayMerge: mayMerge
+        )
+        switch match {
+        case .none:
+            return nil
+        case .equal(let id):
+            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
+            return CharacterImportSaved(
+                id: id, name: existing.name, origin: .reused, photoId: existing.photoId, isPhotoReused: true
+            )
+        case .differs(let id, let missing):
+            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
+            if !missing.isEmpty { await createDice(result.pendingDice, usedBy: result) }
+            let added = merge(
+                new, groups: groups, rows: newRows, missing: Set(missing), into: existing.copy(),
+                oldRows: importRows(of: existing, group: library)
+            )
+            return CharacterImportSaved(
+                id: id, name: existing.name, origin: added.isEmpty ? .reused : .merged(added: added),
+                photoId: existing.photoId, isPhotoReused: true
+            )
+        }
+    }
+
+    /// Adds the rows `missing` of the new Character to `target`: into its group of the same name, else with their group.
+    /// Links between the added entries and the ones `target` has are pointed at those.
+    @MainActor
+    private func merge(
+        _ new: ValueModel, groups: [ValueModel], rows: [ImportRow], missing: Set<Int>, into target: ValueModel, oldRows: [ImportRow]
+    ) -> [ImportAddition] {
+        guard !missing.isEmpty else { return [] }
+        // The ids of the new Character that stand for ids of the library.
+        var replacements = [new.id.uuidString: target.id.uuidString]
+        var left = Dictionary(grouping: oldRows) { ImportMatcher.normalizedName($0.name) }
+        for (index, row) in rows.enumerated() where !missing.contains(index) {
+            let key = ImportMatcher.normalizedName(row.name)
+            guard let old = left[key]?.first else { continue }
+            left[key]?.removeFirst()
+            replacements[row.entry.id.uuidString] = old.entry.id.uuidString
+            if let newGroup = row.groupEntry?.valueId, let oldGroup = old.groupEntry?.valueId {
+                replacements[newGroup.uuidString] = oldGroup.uuidString
+            }
+        }
+
+        var added: [ImportAddition] = []
+        var changedGroups: [UUID: ValueModel] = [:]
+        var newGroups: [ValueModel] = []
+        var appended = Set<UUID>()
+        for (index, row) in rows.enumerated() where missing.contains(index) {
+            guard let groupEntry = row.groupEntry else {
+                target.entries.append(row.entry)
+                appended.insert(row.entry.id)
+                added.append(ImportAddition(itemId: target.id, entryId: row.entry.id))
+                continue
+            }
+            let wanted = ImportMatcher.normalizedName(groupEntry.name)
+            let oldGroupId = target.entries.first {
+                $0.valueId != nil && $0.id != groupEntry.id && ImportMatcher.normalizedName($0.name) == wanted
+            }?.valueId
+            if let oldGroupId, let group = changedGroups[oldGroupId] ?? itemController.itemSync(for: oldGroupId, noGame: true)?.copy() {
+                group.entries.append(row.entry)
+                changedGroups[oldGroupId] = group
+                appended.insert(row.entry.id)
+                added.append(ImportAddition(itemId: oldGroupId, entryId: row.entry.id))
+                if let newGroup = groupEntry.valueId { replacements[newGroup.uuidString] = oldGroupId.uuidString }
+            } else if !appended.contains(groupEntry.id), let group = groups.first(where: { $0.id == groupEntry.valueId }) {
+                // The whole group is new: it comes once, with all of its entries.
+                group.groupId = target.id
+                target.entries.append(groupEntry)
+                newGroups.append(group)
+                appended.insert(groupEntry.id)
+                appended.formUnion(group.entries.map(\.id))
+                added.append(ImportAddition(itemId: target.id, entryId: groupEntry.id))
+                added.append(ImportAddition(itemId: group.id, entryId: nil))
+            }
+        }
+
+        for model in [target] + Array(changedGroups.values) + newGroups {
+            for index in model.entries.indices where appended.contains(model.entries[index].id) {
+                let value = replacements.reduce(model.entries[index].value) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+                if value != model.entries[index].value { model.entries[index].value = value }
+            }
+        }
+        for group in newGroups {
             itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
         }
-        itemController.replaceImportedModel(model: character, isInsert: true, forceSave: true)
-        return character.id
+        for group in changedGroups.values {
+            itemController.replaceImportedModel(model: group, isInsert: false, forceSave: true)
+        }
+        itemController.replaceImportedModel(model: target, isInsert: false, forceSave: true)
+        return added
     }
 
     // MARK: - Pieces
@@ -126,20 +293,17 @@ extension EditController {
         }
     }
 
-    /// A photo item with `data` as its file, named like the Character; `nil` when the file could
-    /// not be written. The photo module makes it (`PhotoRootModel.addPhoto`), as it does for the
-    /// pictures of an Adventure from a PDF.
-    @MainActor
-    private func addPortraitPhoto(data: Data, name: String) async -> UUID? {
-        await root.photoRoot.addPhoto(data: data, name: name)
-    }
 }
 
-private extension Optional {
-    func asyncFlatMap<Result>(_ transform: (Wrapped) async -> Result?) async -> Result? {
-        guard let value = self else { return nil }
-        return await transform(value)
-    }
+/// The Character an import saved, or the one of the library it uses.
+struct CharacterImportSaved {
+    var id: UUID
+    var name: String
+    var origin: ImportOrigin
+    /// The portrait of the Character; `nil` without one.
+    var photoId: UUID?
+    /// The portrait was a Photo of the library already.
+    var isPhotoReused = false
 }
 
 #endif

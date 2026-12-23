@@ -51,11 +51,7 @@ struct CreaturesFromPdfPresentationModifier: ViewModifier {
                     Text(finished.count == 1 ? "Go to Character" : "Go to Characters", bundle: .module)
                 }
             } message: { finished in
-                if finished.count == 1 {
-                    Text("The character \(finished.folderName) was created from the PDF. Go to the character?", bundle: .module)
-                } else {
-                    Text("\(finished.count) characters from the PDF were created in \(finished.folderName). Go to the characters?", bundle: .module)
-                }
+                Text(verbatim: Self.message(for: finished))
             }
             .alert(
                 Text("The PDF could not be read", bundle: .module),
@@ -68,6 +64,22 @@ struct CreaturesFromPdfPresentationModifier: ViewModifier {
             } message: { message in
                 Text(message)
             }
+    }
+
+    /// What the alert of a finished import says: what was made, and what the library had already.
+    private static func message(for finished: CreaturePdfImportOutcome) -> String {
+        let made = finished.creatures.filter(\.origin.isMade)
+        let text: String = switch made.count {
+        case 0: String(localized: "No new characters were created.", bundle: .module)
+        case 1: String(localized: "The character \(made[0].name) was created from the PDF.", bundle: .module)
+        default: String(localized: "\(made.count) characters from the PDF were created in \(finished.folderName).", bundle: .module)
+        }
+        let question = finished.count == 1
+            ? String(localized: "Go to the character?", bundle: .module)
+            : String(localized: "Go to the characters?", bundle: .module)
+        return [text, PdfImportReuseText.summary(of: finished.creatures.map(\.origin)), question]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     // MARK: - Bindings
@@ -107,6 +119,11 @@ private struct CreaturePdfPickerView<List: View>: View {
     var body: some View {
         ManagedNavigationStack(name: "CreaturePdfPicker") {
             list()
+                .safeAreaInset(edge: .bottom) {
+                    PdfImportReuseToggle()
+                        .padding()
+                        .background(.bar)
+                }
                 .navigationTitle(Text("Choose a PDF", bundle: .module))
                 .navigationBarTitleDisplayModeAll(.inline)
                 .toolbar {

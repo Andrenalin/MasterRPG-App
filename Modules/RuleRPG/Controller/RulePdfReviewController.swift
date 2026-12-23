@@ -14,6 +14,8 @@ struct RulePdfReviewController {
     let tableRoot: any ItemRootControllable
     let characterRoot: any ItemRootControllable
     let photoRoot: any ItemRootControllable
+    /// What the import took from the library: nothing here deletes it, and only what was added to it is changed.
+    var reuse = ImportReuse()
 
     func root(of kind: RuleReviewItem.Kind) -> any ItemRootControllable {
         switch kind {
@@ -61,8 +63,10 @@ struct RulePdfReviewController {
     private func change(links: [(old: String, new: String?)], in items: [RuleReviewItem]) {
         guard !links.isEmpty else { return }
         for item in items where item.kind == .rule {
-            guard let rule = ruleRoot.itemController.itemSync(for: item.itemId, noGame: true) else { continue }
-            for entry in rule.entries {
+            let origin = reuse.origin(of: item.itemId)
+            guard origin != .reused, let rule = ruleRoot.itemController.itemSync(for: item.itemId, noGame: true) else { continue }
+            let added = Set(origin.additions.compactMap(\.entryId))
+            for entry in rule.entries where origin.isMade || added.contains(entry.id) {
                 let content = links.reduce(entry.content) { RulePdfLinks.replacing($1.old, with: $1.new, in: $0) }
                 guard content != entry.content else { continue }
                 ruleRoot.editController.update(itemId: item.itemId, entryId: entry.id, name: entry.name, content: content, forceSave: true)
@@ -78,6 +82,11 @@ struct RulePdfReviewController {
         let folderName = pdfName.trimmingCharacters(in: .whitespacesAndNewlines)
         var folders: [(root: any ItemRootControllable, id: UUID)] = []
         func delete(_ itemId: UUID, in itemRoot: any ItemRootControllable) async {
+            // One the library had before stays, and loses only what the import added to it.
+            guard !reuse.keeps(itemId) else {
+                await itemRoot.itemControllable.removeImportAdditions(reuse.origin(of: itemId).additions)
+                return
+            }
             if let parentId = itemRoot.itemControllable.itemSync(for: itemId)?.parentId,
                !folders.contains(where: { $0.id == parentId }) {
                 folders.append((itemRoot, parentId))

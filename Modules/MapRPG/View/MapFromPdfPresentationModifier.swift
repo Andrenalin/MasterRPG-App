@@ -67,14 +67,10 @@ struct MapFromPdfPresentationModifier: ViewModifier {
                 Button {
                     routeActions.routePage(.map, finished.firstMapId, nil)
                 } label: {
-                    Text(finished.mapCount == 1 ? "Go to Map" : "Go to Maps", bundle: .module)
+                    Text(finished.maps.count == 1 ? "Go to Map" : "Go to Maps", bundle: .module)
                 }
             } message: { finished in
-                if finished.mapCount == 1 {
-                    Text("The map \(finished.folderName) from the PDF was created. Its rooms are entries without a place on the picture. Go to the map?", bundle: .module)
-                } else {
-                    Text("\(finished.mapCount) maps from the PDF were created in \(finished.folderName). Their rooms are entries without a place on the picture. Go to the maps?", bundle: .module)
-                }
+                Text(verbatim: Self.message(for: finished))
             }
             .alert(
                 Text("The PDF could not be read", bundle: .module),
@@ -87,6 +83,21 @@ struct MapFromPdfPresentationModifier: ViewModifier {
             } message: { message in
                 Text(message)
             }
+    }
+
+    /// What the alert of a finished import says: what was made, and what the library had already.
+    private static func message(for finished: MapPdfImportOutcome) -> String {
+        let text: String = switch finished.mapCount {
+        case 0: String(localized: "No new maps were created.", bundle: .module)
+        case 1: String(localized: "The map \(finished.folderName) from the PDF was created. Its rooms are entries without a place on the picture.", bundle: .module)
+        default: String(localized: "\(finished.mapCount) maps from the PDF were created in \(finished.folderName). Their rooms are entries without a place on the picture.", bundle: .module)
+        }
+        let question = finished.maps.count == 1
+            ? String(localized: "Go to the map?", bundle: .module)
+            : String(localized: "Go to the maps?", bundle: .module)
+        return [text, PdfImportReuseText.summary(of: finished.maps.map(\.origin)), question]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     // MARK: - Action
@@ -159,6 +170,11 @@ private struct MapPdfPickerView<List: View>: View {
     var body: some View {
         ManagedNavigationStack(name: "MapPdfPicker") {
             list()
+                .safeAreaInset(edge: .bottom) {
+                    PdfImportReuseToggle()
+                        .padding()
+                        .background(.bar)
+                }
                 .navigationTitle(Text("Choose a PDF", bundle: .module))
                 .navigationBarTitleDisplayModeAll(.inline)
                 .toolbar {

@@ -6,10 +6,13 @@ import Foundation
 public struct TablePdfProgress: Sendable, Equatable {
     public var completed: Int
     public var total: Int
+    /// The page (1-based) that is read now, for the screen to show; `nil` when it is not told.
+    public var page: Int?
 
-    public init(completed: Int, total: Int) {
+    public init(completed: Int, total: Int, page: Int? = nil) {
         self.completed = completed
         self.total = total
+        self.page = page
     }
 
     /// 0...1 of the run.
@@ -87,7 +90,7 @@ public enum TablePdfImport {
         _ document: PdfPageTextReader.ReadOnlyDocument, numbers: [Int], adventureText: AdventureText?, readsImageText: Bool,
         progress: TablePdfProgressHandler?
     ) async throws -> PdfExtractedTables {
-        await progress?(TablePdfProgress(completed: 0, total: numbers.count))
+        await progress?(TablePdfProgress(completed: 0, total: numbers.count, page: numbers.first))
         var dice: [TablePdfDraft] = []
         var grids: [TablePdfListDraft] = []
         var entryPages: [TablePdfEntryPage] = []
@@ -99,7 +102,9 @@ public enum TablePdfImport {
                 grids += result.grids
                 entryPages.append(result.entryPage)
             }
-            await progress?(TablePdfProgress(completed: done + 1, total: numbers.count))
+            await progress?(TablePdfProgress(
+                completed: done + 1, total: numbers.count, page: numbers.indices.contains(done + 1) ? numbers[done + 1] : number
+            ))
         }
         try Task.checkCancellation()
         var entries = TablePdfEntryFinder.drafts(on: entryPages)

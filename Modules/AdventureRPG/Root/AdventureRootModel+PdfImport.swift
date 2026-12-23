@@ -72,6 +72,8 @@ extension AdventureRootModel {
         var describedTables: [TablePdfImportedTable] = []
         var describedMaps: [MapPdfImportedMap] = []
         var describedCreatures: [CharacterPdfImportedCreature] = []
+        // What the import takes from the library: it is not filed, not described and never deleted with the import.
+        var reuse = ImportReuse()
         let classification = content.classification
         // The stat blocks the text reader found become Characters (monsters, persons), made by the code of "New Monsters &
         // NPCs from PDF"; the picture of one is its portrait, so it is not saved as a Photo of its own.
@@ -82,9 +84,16 @@ extension AdventureRootModel {
         /// goes on. Its name is written like a name, not in the capitals of the heading it was taken from.
         func savePicture(_ picture: AdventurePicture) async {
             let pictureName = AdventureTitleCase.normalized(picture.name)
-            guard let photoId = await photoRoot.addPhoto(data: picture.data, name: pictureName) else { return }
-            photoIds.append(photoId)
-            describedPhotos.append((photoId, picture.page))
+            guard let photo = await photoRoot.importPhoto(
+                data: picture.data, name: pictureName, reuses: content.reusesExisting, excluding: Set(photoIds)
+            ) else { return }
+            let photoId = photo.id
+            if photo.isReused {
+                reuse.record(photoId, .reused)
+            } else {
+                photoIds.append(photoId)
+                describedPhotos.append((photoId, picture.page))
+            }
             var link: String?
             if picture.use == .adventure, let sectionIndex = picture.sectionIndex {
                 let markdown = LinkBuilder.markdown(name: pictureName, module: .photo, itemId: photoId)
@@ -107,8 +116,11 @@ extension AdventureRootModel {
         // The tables the table reader found are made like "New Table from PDF" makes them. The paragraphs of the table
         // segments of their section are left out of the Adventure, which gets an entry with the link instead.
         if !content.tables.isEmpty {
-            let importedTables = await tableRoot.importPdfTables(content.tables)
-            describedTables = importedTables
+            var tables = content.tables
+            tables.reusesExisting = content.reusesExisting
+            let importedTables = await tableRoot.importPdfTables(tables)
+            describedTables = importedTables.filter(\.origin.isMade)
+            importedTables.forEach { reuse.record($0.id, $0.origin) }
             // A table segment is the text of one table: the first table of a section takes the segments of the section, a
             // second table on the same page does not get them again (they would be given back twice, and removed twice).
             var claimedSegments = Set<Int>()
@@ -149,14 +161,21 @@ extension AdventureRootModel {
                 )
             })
             writtenMaps.language = content.maps.language
+            writtenMaps.reusesExisting = content.reusesExisting
             let saved = await mapRoot.importPdfMaps(writtenMaps)
             for map in content.maps.maps {
                 guard let imported = saved[map.mapIndex] else { continue }
                 unusedPictureIndices.remove(map.pictureIndex)
-                describedMaps.append(imported)
+                reuse.record(imported.id, imported.origin)
+                if imported.origin.isMade { describedMaps.append(imported) }
                 if let photoId = imported.photoId {
-                    photoIds.append(photoId)
-                    describedPhotos.append((photoId, imported.page))
+                    if imported.isPhotoReused {
+                        // A Photo this import made itself (the same picture twice in the PDF) is none of the library.
+                        if !photoIds.contains(photoId) { reuse.record(photoId, .reused) }
+                    } else {
+                        photoIds.append(photoId)
+                        describedPhotos.append((photoId, imported.page))
+                    }
                 }
                 // A map without a group of the text (a floor plan the model or its label found) takes no text away from the
                 // Adventure: its entry only links to it.
@@ -198,14 +217,22 @@ extension AdventureRootModel {
         // Each stat block is a Character with the values of the block; its paragraphs are left out of the Adventure, which
         // gets an entry with the link instead.
         if !content.creatures.isEmpty {
-            let saved = await characterRoot.importPdfCreatures(content.creatures, templateId: content.templateId)
+            var creatures = content.creatures
+            creatures.reusesExisting = content.reusesExisting
+            let saved = await characterRoot.importPdfCreatures(creatures, templateId: content.templateId)
             for creature in content.creatures.creatures {
                 guard let imported = saved[creature.segmentIndex] else { continue }
                 if let index = content.creatures.portraitIndices[creature.segmentIndex] { unusedPictureIndices.remove(index) }
-                describedCreatures.append(imported)
+                reuse.record(imported.id, imported.origin)
+                if imported.origin.isMade { describedCreatures.append(imported) }
                 if let photoId = imported.photoId {
-                    photoIds.append(photoId)
-                    describedPhotos.append((photoId, imported.page))
+                    if imported.isPhotoReused {
+                        // A Photo this import made itself (the same picture twice in the PDF) is none of the library.
+                        if !photoIds.contains(photoId) { reuse.record(photoId, .reused) }
+                    } else {
+                        photoIds.append(photoId)
+                        describedPhotos.append((photoId, imported.page))
+                    }
                 }
                 let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
                 pieces.append(AdventurePdfPiece(
@@ -241,7 +268,15 @@ extension AdventureRootModel {
             name: content.name.trimmingCharacters(in: .whitespacesAndNewlines),
             entries: entries
         )
-        itemController.replace(model: model, isInsert: true, forceSave: true)
+        let existing = content.reusesExisting ? useExistingAdventure(for: model) : nil
+        if let existing {
+            reuse.record(existing.id, existing.origin)
+            // Only the entries that were added are reviewed.
+            let added = Set(existing.origin.additions.compactMap(\.entryId))
+            reviewItems.removeAll { item in item.kind == .entry && item.entryId.map { !added.contains($0) } == true }
+        } else {
+            itemController.replace(model: model, isInsert: true, forceSave: true)
+        }
         made?(AdventureReviewItem(kind: .entry, entryId: nil, name: model.name, page: 1))
 
         // "Extract Information" on everything the import made: Photos first (the text of a Map or a Character has the
@@ -257,7 +292,9 @@ extension AdventureRootModel {
                 extractor: characterRoot.summaryExtractor,
                 items: describedCreatures.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
             ),
-            ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: [ImportedSummaryExtractor.Item(id: model.id)])
+            ImportedSummaryExtractor.Group(
+                extractor: summaryExtractor, items: existing == nil ? [ImportedSummaryExtractor.Item(id: model.id)] : []
+            )
         ]
         await ImportedSummaryExtractor.run(
             groups, pdfName: content.name, language: content.language,
@@ -270,7 +307,42 @@ extension AdventureRootModel {
                 progress?(AdventurePdfProgress(step: .describing, completed: done, total: total, page: page))
             }
         )
-        return AdventurePdfImportResult(adventureId: model.id, items: reviewItems)
+        return AdventurePdfImportResult(adventureId: existing?.id ?? model.id, items: reviewItems, reuse: reuse)
+    }
+
+    /// The Adventure of the library that stands for `new`: an equal one, or one of the same name with the entries it lacked
+    /// added to it. `nil` when `new` has to be saved.
+    private func useExistingAdventure(for new: AdventureModel) -> (id: UUID, origin: ImportOrigin)? {
+        let candidates = itemController.importCandidates(named: new.name, excluding: [])
+        guard !candidates.isEmpty else { return nil }
+        func content(of entries: [AdventureEntryModel]) -> ImportContent {
+            ImportContent(entries: entries.map { ImportContent.Entry(name: $0.name, text: $0.content) })
+        }
+        switch ImportMatcher.match(content(of: new.entries), among: candidates.map { ($0.id, content(of: $0.entries)) }, mayMerge: true) {
+        case .none:
+            return nil
+        case .equal(let id):
+            return (id, .reused)
+        case .differs(let id, let missing):
+            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
+            // The links of a gamebook point into the new Adventure: to the entries that stand for theirs they are pointed.
+            var replacements = [new.id.uuidString: id.uuidString]
+            var left = Dictionary(grouping: existing.entries) { ImportMatcher.normalizedName($0.name) }
+            let lacking = Set(missing)
+            for (index, entry) in new.entries.enumerated() where !lacking.contains(index) {
+                let key = ImportMatcher.normalizedName(entry.name)
+                guard let old = left[key]?.first else { continue }
+                left[key]?.removeFirst()
+                replacements[entry.id.uuidString] = old.id.uuidString
+            }
+            let entries = missing.map { index in
+                var entry = new.entries[index]
+                entry.content = replacements.reduce(entry.content) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+                return entry
+            }
+            let added = itemController.addImportedEntries(entries, to: id)
+            return (id, added.isEmpty ? .reused : .merged(added: added))
+        }
     }
 
     /// The review of the import `session`. `pages` renders the pages of the PDF without loading the file again; without it

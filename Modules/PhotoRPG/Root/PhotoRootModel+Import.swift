@@ -22,6 +22,29 @@ public extension PhotoRootModel {
         }
     }
 
+    /// `addPhoto` for an import that may use what the library has: a Photo of the same name with the same file is taken
+    /// as it is.
+    /// - Parameter excluding: the Photos this import made or uses already.
+    /// - Returns: the Photo and whether it was in the library; `nil` when a new one could not be written.
+    @MainActor
+    func importPhoto(data: Data, name: String, reuses: Bool, excluding: Set<UUID> = []) async -> (id: UUID, isReused: Bool)? {
+        if reuses {
+            let hash = FileUrl.contentHash(of: data)
+            for candidate in itemControllable.importCandidates(named: name, excluding: excluding) {
+                if await contentHash(ofPhoto: candidate.id) == hash { return (candidate.id, true) }
+            }
+        }
+        return await addPhoto(data: data, name: name).map { ($0, false) }
+    }
+
+    /// The hash of a Photo's file; `nil` without a file, or when it is not on this device.
+    @MainActor
+    func contentHash(ofPhoto photoId: UUID) async -> String? {
+        guard let fileUrl = itemControllable.itemSync(for: photoId, noGame: true)?.fileUrl else { return nil }
+        if let hash = fileUrl.contentHash { return hash }
+        return try? await itemControllable.fileUrlDataController?.contentHash(for: fileUrl)
+    }
+
     /// Gives a photo a description and tags, saved in the library also during a game. An empty value leaves the field as it is.
     @MainActor
     func setDescription(_ description: String, tags: [String], ofPhoto photoId: UUID) {

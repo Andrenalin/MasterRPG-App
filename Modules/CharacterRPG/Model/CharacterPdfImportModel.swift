@@ -25,6 +25,8 @@ struct CharacterPdfImportSteps {
     /// Runs "Extract Information" on the saved Character and its portrait: name, description and tags in the language of the
     /// PDF. A cancel stops it; what is written stays.
     var describe: @MainActor (UUID, PdfSourceContent) async -> Void = { _, _ in }
+    /// Whether `save` made the Character or used one of the library.
+    var origin: @MainActor (UUID) -> ImportOrigin = { _ in .made }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen before `start`; `cancel`
@@ -155,6 +157,11 @@ final class CharacterPdfImportModel {
         } onCancel: {
             Task { @MainActor [weak self] in self?.answerTable(nil) }
         }
+    }
+
+    /// Whether the Character the import ended with was made or was in the library.
+    func origin(of characterId: UUID) -> ImportOrigin {
+        steps.origin(characterId)
     }
 
     func dismissResult() {

@@ -46,11 +46,12 @@ extension MapRootModel {
     /// picture), in the language of the PDF.
     @MainActor
     func summaryGroups(of maps: [MapPdfImportedMap]) -> [ImportedSummaryExtractor.Group] {
+        // What the library had already keeps its description and tags.
         [
-            photoRoot.summaryGroup(of: maps.compactMap { map in map.photoId.map { ($0, map.page) } }),
+            photoRoot.summaryGroup(of: maps.filter { !$0.isPhotoReused }.compactMap { map in map.photoId.map { ($0, map.page) } }),
             ImportedSummaryExtractor.Group(
                 extractor: summaryExtractor,
-                items: maps.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+                items: maps.filter(\.origin.isMade).map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
             )
         ]
     }
@@ -76,14 +77,23 @@ extension MapRootModel {
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: content.maps.count))
         var models: [MapModel] = []
         var imported: [MapPdfImportedMap] = []
+        // The Maps and Photos of this import: it does not take one of its own for one of the library.
+        var used = Set<UUID>()
         for (done, map) in content.maps.enumerated() {
-            if let (model, roomIds, photoId) = await makeModel(of: map) {
+            if content.reusesExisting, let existing = await useExisting(map, excluding: used) {
+                used.insert(existing.id)
+                imported.append(existing)
+            } else if let (model, roomIds, photo) = await makeModel(of: map, reuses: content.reusesExisting, excluding: used) {
+                used.formUnion([model.id, photo.id])
                 models.append(model)
-                imported.append(MapPdfImportedMap(id: model.id, name: model.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: photoId, page: map.page))
+                imported.append(MapPdfImportedMap(
+                    id: model.id, name: model.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: photo.id, page: map.page,
+                    isPhotoReused: photo.isReused
+                ))
             }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: content.maps.count))
         }
-        guard let first = models.first else { return nil }
+        guard let first = imported.first else { return nil }
 
         var folder: MapModel?
         if models.count > 1 {
@@ -100,7 +110,7 @@ extension MapRootModel {
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
         if filesPhotos {
-            await photoRoot.fileImportedPhotos(imported.compactMap(\.photoId), folderName: pdfName)
+            await photoRoot.fileImportedPhotos(imported.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: pdfName)
         }
         return MapPdfImportOutcome(
             folderId: folder?.id,
@@ -158,15 +168,68 @@ extension MapRootModel {
     /// The Map of one level: its picture is saved as a Photo (a picture that cannot be written leaves no Map), and the map
     /// takes the size of the photo. Gives the ids of the room entries too, in the order of `map.rooms`, and the Photo.
     @MainActor
-    private func makeModel(of map: AdventureMap) async -> (model: MapModel, roomIds: [UUID], photoId: UUID)? {
-        guard let photoId = await photoRoot.addPhoto(data: map.picture.data, name: map.picture.name) else { return nil }
-        // The title of a room is printed in capitals ("ZWEITER STOCK - MAGIERGEMÄCHER"): it is written like a name.
-        let rooms = map.rooms.map { MapEntryModel(id: UUID(), name: AdventureTitleCase.normalized($0.name), content: $0.content, coordinates: []) }
+    private func makeModel(
+        of map: AdventureMap, reuses: Bool, excluding: Set<UUID>
+    ) async -> (model: MapModel, roomIds: [UUID], photo: (id: UUID, isReused: Bool))? {
+        guard let photo = await photoRoot.importPhoto(
+            data: map.picture.data, name: map.picture.name, reuses: reuses, excluding: excluding
+        ) else { return nil }
+        let rooms = Self.rooms(of: map)
         let model = MapModel(id: UUID(), name: map.name, description: map.description, entries: rooms, degrees: 0)
-        await editController.resetImageSize(photoId: photoId, updateModel: model)
-        if model.photoId == nil { model.photoId = photoId }
+        await editController.resetImageSize(photoId: photo.id, updateModel: model)
+        if model.photoId == nil { model.photoId = photo.id }
         editController.createHexMap(model: model, hexMapScale: 0)
-        return (model, rooms.map(\.id), photoId)
+        return (model, rooms.map(\.id), photo)
+    }
+
+    private static func rooms(of map: AdventureMap) -> [MapEntryModel] {
+        // The title of a room is printed in capitals ("ZWEITER STOCK - MAGIERGEMÄCHER"): it is written like a name.
+        map.rooms.map { MapEntryModel(id: UUID(), name: AdventureTitleCase.normalized($0.name), content: $0.content, coordinates: []) }
+    }
+
+    /// The Map of the library that stands for the level `map`: one of the same name on the same picture, equal or with the
+    /// rooms it lacked added to it. `nil` when a new one has to be made.
+    @MainActor
+    private func useExisting(_ map: AdventureMap, excluding: Set<UUID>) async -> MapPdfImportedMap? {
+        let candidates = itemController.importCandidates(named: map.name, excluding: excluding)
+        guard !candidates.isEmpty else { return nil }
+        var contents: [(id: UUID, content: ImportContent)] = []
+        for candidate in candidates {
+            var picture: String?
+            if let photoId = candidate.photoId { picture = await photoRoot.contentHash(ofPhoto: photoId) }
+            contents.append((candidate.id, ImportContent(
+                kind: picture ?? "", entries: candidate.entries.map { ImportContent.Entry(name: $0.name, text: $0.content) }
+            )))
+        }
+        let rooms = Self.rooms(of: map)
+        let new = ImportContent(
+            kind: FileUrl.contentHash(of: map.picture.data),
+            entries: rooms.map { ImportContent.Entry(name: $0.name, text: $0.content) }
+        )
+        let id: UUID
+        var added: [ImportAddition] = []
+        switch ImportMatcher.match(new, among: contents, mayMerge: true) {
+        case .none:
+            return nil
+        case .equal(let found):
+            id = found
+        case .differs(let found, let missing):
+            id = found
+            added = itemController.addImportedEntries(missing.map { rooms[$0] }, to: found)
+        }
+        guard let existing = itemController.itemSync(for: id, noGame: true) else { return nil }
+        // Each room of the level is the Map's room of its name, for the marks of the review.
+        var left = Dictionary(grouping: existing.entries) { ImportMatcher.normalizedName($0.name) }
+        let roomIds = rooms.map { room in
+            let key = ImportMatcher.normalizedName(room.name)
+            let found = left[key]?.first?.id
+            if found != nil { left[key]?.removeFirst() }
+            return found ?? room.id
+        }
+        return MapPdfImportedMap(
+            id: id, name: existing.name, mapIndex: map.mapIndex, roomIds: roomIds, photoId: existing.photoId, page: map.page,
+            origin: added.isEmpty ? .reused : .merged(added: added), isPhotoReused: true
+        )
     }
 }
 

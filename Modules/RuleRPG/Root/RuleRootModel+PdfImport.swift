@@ -68,8 +68,14 @@ extension RuleRootModel {
         guard let tableRoot, let characterRoot, let photoRoot else { return RulePdfImportResult() }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // What the import takes from the library: it is not filed, not described and never deleted with the import.
+        var reuse = ImportReuse()
+
         // The Tables first, so the steps can link them.
-        let tables = await tableRoot.importPdfTables(content.tables)
+        var found = content.tables
+        found.reusesExisting = content.reusesExisting
+        let tables = await tableRoot.importPdfTables(found)
+        tables.forEach { reuse.record($0.id, $0.origin) }
         let probes = content.tables.tables.map { $0.rows.map(\.content) }
             + content.tables.lists.map { list in list.entries.flatMap { [$0.name, $0.content] } }
         var tableItems: [RuleReviewItem] = []
@@ -89,10 +95,14 @@ extension RuleRootModel {
         var characterItems: [RuleReviewItem] = []
         var described: [CharacterPdfImportedCreature] = []
         if !content.creatures.isEmpty {
-            let saved = await characterRoot.importPdfCreatures(content.creatures, templateId: content.templateId)
+            var creatures = content.creatures
+            creatures.reusesExisting = content.reusesExisting
+            let saved = await characterRoot.importPdfCreatures(creatures, templateId: content.templateId)
             for creature in content.creatures.creatures {
                 guard let imported = saved[creature.segmentIndex] else { continue }
                 described.append(imported)
+                reuse.record(imported.id, imported.origin)
+                if imported.isPhotoReused, let photoId = imported.photoId { reuse.record(photoId, .reused) }
                 let item = RuleReviewItem(
                     kind: .character, itemId: imported.id, name: imported.name, page: imported.page ?? creature.page,
                     areas: PdfPageArea.areas(ofSegments: [creature.segmentIndex], in: content.text, classification: content.classification),
@@ -101,7 +111,9 @@ extension RuleRootModel {
                 characterItems.append(item)
                 reporter.made(item)
             }
-            await photoRoot.fileImportedPhotos(described.compactMap(\.photoId), folderName: content.name)
+            await photoRoot.fileImportedPhotos(
+                described.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: content.name
+            )
         }
 
         var ruleItems: [RuleReviewItem] = []
@@ -131,11 +143,20 @@ extension RuleRootModel {
                 description: ImportedSourceNote.text(page: written.chapter.firstPage, pdfName: pdfName, language: content.language),
                 entries: entries
             )
+            let areas = RulePdfAreas.areas(ofParagraphs: Array(written.chapter.paragraphs.indices), in: written.chapter)
+            if content.reusesExisting, let existing = useExistingRule(for: model, kind: written.chapter.kind, excluding: Set(ruleItems.map(\.itemId))) {
+                reuse.record(existing.id, existing.origin)
+                let item = RuleReviewItem(
+                    kind: .rule, itemId: existing.id, name: existing.name, page: written.chapter.firstPage, areas: areas,
+                    entryAreas: entryAreas
+                )
+                ruleItems.append(item)
+                reporter.made(item)
+                continue
+            }
             models.append((model, written))
             ruleItems.append(RuleReviewItem(
-                kind: .rule, itemId: model.id, name: model.name, page: written.chapter.firstPage,
-                areas: RulePdfAreas.areas(ofParagraphs: Array(written.chapter.paragraphs.indices), in: written.chapter),
-                entryAreas: entryAreas
+                kind: .rule, itemId: model.id, name: model.name, page: written.chapter.firstPage, areas: areas, entryAreas: entryAreas
             ))
         }
 
@@ -149,30 +170,35 @@ extension RuleRootModel {
             itemController.replace(model: model, isInsert: true, forceSave: true)
             folder = model
         }
-        for (index, model) in models.map(\.model).enumerated() {
+        for model in models.map(\.model) {
             itemController.replace(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
-            reporter.made(ruleItems[index])
+            if let item = ruleItems.first(where: { $0.itemId == model.id }) { reporter.made(item) }
         }
 
         // Photos first: the text of a Character has the description of its portrait.
-        await ImportedSummaryExtractor.run(
-            [
-                ImportedSummaryExtractor.Group(
-                    extractor: summaryExtractor,
-                    items: models.map { ImportedSummaryExtractor.Item(id: $0.model.id, page: $0.written.chapter.firstPage) }
-                ),
-                photoRoot.summaryGroup(of: described.compactMap { creature in creature.photoId.map { ($0, creature.page) } }),
-                ImportedSummaryExtractor.Group(
-                    extractor: characterRoot.summaryExtractor,
-                    items: described.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
-                ),
-                tableRoot.summaryGroup(of: tables),
-            ],
-            pdfName: pdfName,
-            language: content.language,
-            progress: reporter.describing
-        )
+        if content.describesItems {
+            await ImportedSummaryExtractor.run(
+                [
+                    ImportedSummaryExtractor.Group(
+                        extractor: summaryExtractor,
+                        items: models.map { ImportedSummaryExtractor.Item(id: $0.model.id, page: $0.written.chapter.firstPage) }
+                    ),
+                    photoRoot.summaryGroup(
+                        of: described.filter { !$0.isPhotoReused }.compactMap { creature in creature.photoId.map { ($0, creature.page) } }
+                    ),
+                    ImportedSummaryExtractor.Group(
+                        extractor: characterRoot.summaryExtractor,
+                        items: described.filter(\.origin.isMade).map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+                    ),
+                    tableRoot.summaryGroup(of: tables.filter(\.origin.isMade)),
+                ],
+                pdfName: pdfName,
+                language: content.language,
+                progress: reporter.describing,
+                starting: { item, _, _ in reporter.describingItem(item.id, item.page) }
+            )
+        }
 
         // After the description: it replaces the tags, and the tag is how the rules are found.
         for (model, written) in models {
@@ -180,8 +206,46 @@ extension RuleRootModel {
             guard !tags.contains(written.chapter.kind.tag) else { continue }
             editController.reset(name: nil, description: nil, tags: tags + [written.chapter.kind.tag], itemId: model.id, forceSave: true)
         }
+        // Edits wait in a queue for the next save: the tags and what was merged must not be lost when the app is closed.
+        await itemController.save()
 
-        return RulePdfImportResult(items: ruleItems + characterItems + tableItems)
+        return RulePdfImportResult(items: ruleItems + characterItems + tableItems, reuse: reuse)
+    }
+
+    /// The Rule of the library that stands for `new`: one of the same name and chapter kind, equal or with the steps it
+    /// lacked added to it. `nil` when a new one has to be saved. Action lines of the Character generator are not compared.
+    private func useExistingRule(
+        for new: RuleModel, kind: RulePdfChapterKind, excluding: Set<UUID>
+    ) -> (id: UUID, name: String, origin: ImportOrigin)? {
+        let candidates = itemController.importCandidates(named: new.name, excluding: excluding)
+        guard !candidates.isEmpty else { return nil }
+        func content(of rule: RuleModel, kind: String) -> ImportContent {
+            ImportContent(kind: kind, entries: rule.entries.map { entry in
+                let words = entry.content.split(separator: "\n", omittingEmptySubsequences: false)
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).unicodeScalars.starts(with: "⚙".unicodeScalars) }
+                    .joined(separator: "\n")
+                return ImportContent.Entry(name: entry.name, text: words)
+            })
+        }
+        let match = ImportMatcher.match(
+            content(of: new, kind: kind.tag),
+            among: candidates.map { rule in
+                let tag = RulePdfChapterKind.allCases.map(\.tag).first { rule.tags.contains($0) }
+                return (rule.id, content(of: rule, kind: tag ?? ""))
+            },
+            mayMerge: true
+        )
+        switch match {
+        case .none:
+            return nil
+        case .equal(let id):
+            return candidates.first { $0.id == id }.map { ($0.id, $0.name, .reused) }
+        case .differs(let id, let missing):
+            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
+            let added = itemController.addImportedEntries(missing.map { new.entries[$0] }, to: id)
+            if !added.isEmpty { linkControllable.validateLinks(on: id) }
+            return (id, existing.name, added.isEmpty ? .reused : .merged(added: added))
+        }
     }
 }
 

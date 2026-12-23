@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import GeneratorRPG
 import PdfRPG
@@ -58,6 +59,8 @@ struct AdventureReviewItem: Identifiable, Sendable, Equatable {
 struct AdventurePdfImportResult: Sendable, Equatable {
     var adventureId: UUID
     var items: [AdventureReviewItem] = []
+    /// What the import took from the library instead of making it.
+    var reuse = ImportReuse()
 }
 
 /// What the review needs of a finished import: the Adventure, the PDF it was read from and the items to check.
@@ -70,6 +73,8 @@ struct AdventurePdfReviewSession: Sendable, Equatable {
     var language: OutputLanguage?
     /// The reference Character the stat blocks were read into; `nil` when the user chose none.
     var templateId: UUID?
+    /// What the import took from the library: the review never deletes it.
+    var reuse = ImportReuse()
 }
 
 #endif

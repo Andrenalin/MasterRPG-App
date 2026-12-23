@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import GeneratorRPG
 import Observation
@@ -16,6 +17,9 @@ final class RulePdfReviewModel {
     ) {
         pdfId = session.pdfId
         name = session.name
+        reuse = session.reuse
+        var controller = controller
+        controller.reuse = session.reuse
         self.controller = controller
         self.loadPage = loadPage
         // Stable: the items of a kind stay in the order they were made.
@@ -24,6 +28,8 @@ final class RulePdfReviewModel {
 
     let pdfId: UUID
     let name: String
+    /// What the import took from the library instead of making it; the rows say so.
+    let reuse: ImportReuse
     private(set) var items: [RuleReviewItem]
     /// Index of the shown item in `items`.
     private(set) var position = 0

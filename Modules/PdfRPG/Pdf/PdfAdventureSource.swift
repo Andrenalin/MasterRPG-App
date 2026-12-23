@@ -43,6 +43,8 @@ public struct PdfAdventureContent: Sendable {
     public let creatures: PdfCreatureContent
     /// The language the PDF is written in: the items of the import get their name, description and tags in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// What the library has already is used instead of being made again (see `PdfImportSettings`).
+    public var reusesExisting = false
     /// The reference Character the user chose as the template of the stat blocks (their Characters are read into its structure);
     /// `nil` reads them as they are.
     public var templateId: UUID?
@@ -134,7 +136,7 @@ public extension PdfRootModel {
         let pages = Set(1...max(1, document.pageCount))
         do {
             let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
-                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total))
+                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total, page: reading.page))
             }
             return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
         } catch is CancellationError {

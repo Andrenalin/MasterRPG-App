@@ -59,6 +59,15 @@ Big-fixture tests belong in the `PdfExtractionTests` target (not on CI). `pdftop
 - PCC does not work in a test runner (no entitlement, fatal error): try the writer in the app.
 - Checked in the iPhone simulator with the test book: 102 Tables, both chapters written by PCC, step selection marks the page, Discard removes all. Not tried: Done, iPad, the Mac and Vision Pro windows.
 
+### Reusing what the library has (all PDF imports)
+
+- A switch on the screen an import starts from (on by default, one setting for all imports): a Table, Character, Map, Photo, Rule or Adventure with the same name and content is not made again. Code: `CoreRPG/Import/ImportReuse.swift` (`ImportMatcher`), `PdfRPG/View/PdfImportReuseViews.swift`.
+- Same name, other content: the entries it lacks (by name) are added; entries of the same name keep the library's text. Only when both share at least one entry name and are of one kind (die of a table, picture of a map), and never for a made-up name ("Table on page 5").
+- What the library had is not filed into the import's folder, not described again and never deleted by the review; Discard takes out only what was added.
+- A Rule's steps are written anew by the model on each import, so a second import adds the steps whose titles are worded differently. Measured with two imports of the test book (names compared by hand): 5 of 9 level-up steps and 1 of 10 creation steps had another title and would be appended as near duplicates. Open: whether a Rule should be reused as it is instead of merged.
+
+The Rule import also has a switch "Describe What Is Made".
+
 ### Open
 
 - The attribute minimum of 4 (page 11) is outside the creation chapter and missing from the steps.

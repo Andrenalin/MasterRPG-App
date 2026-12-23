@@ -15,6 +15,8 @@ struct RulePdfSaveReporter {
     var made: @MainActor (RuleReviewItem) -> Void = { _ in }
     /// How many items have their description and tags, and how many there are.
     var describing: @MainActor (Int, Int) -> Void = { _, _ in }
+    /// The item that is described now and its page.
+    var describingItem: @MainActor (UUID, Int?) -> Void = { _, _ in }
 }
 
 /// The steps of "New Rule from PDF". The default steps use the real modules (see `RuleRootModel.pdfImportSteps`); tests
@@ -141,6 +143,11 @@ final class RulePdfImportModel {
     private(set) var findings = RulePdfFindings()
     /// What was saved so far, the newest last.
     private(set) var madeItems: [RuleReviewItem] = []
+    /// The one of `madeItems` whose description is written now.
+    private(set) var describingItemId: UUID?
+
+    /// The setting of the switch "Describe What Is Made"; on until the user turns it off.
+    static let describesKey = "rulePdfImportDescribes"
 
     var isCompleted: Bool { stage == .completed }
 
@@ -371,6 +378,7 @@ final class RulePdfImportModel {
         scanAreas = []
         findings = RulePdfFindings()
         madeItems = []
+        describingItemId = nil
         hasStartedSaving = false
         wantedPage = nil
         wantedAreas = []
@@ -388,6 +396,8 @@ final class RulePdfImportModel {
             }
             var content = try await steps.read(pdfId, language, tell)
             content.templateId = templateId
+            content.reusesExisting = PdfImportSettings.reusesExisting
+            content.describesItems = UserDefaults.standard.object(forKey: Self.describesKey) as? Bool ?? true
             try Task.checkCancellation()
             try Self.requireText(content)
             guard runId == id else { return }
@@ -410,17 +420,24 @@ final class RulePdfImportModel {
                 describing: { [weak self] completed, total in
                     guard let self, runId == id, isRunning else { return }
                     stage = .describing(completed: completed, total: total)
+                },
+                describingItem: { [weak self] itemId, page in
+                    guard let self, runId == id, isRunning else { return }
+                    showDescribed(itemId, page: page)
                 }
             )
             let saved = await steps.save(content, written, reporter)
             guard runId == id else { return }
             guard !saved.items.isEmpty else { throw ImportError.notSaved }
             notes = Self.notes(content: content, written: written)
+            describingItemId = nil
             stage = .completed
             // A moment to see that it is done; a cancel ends it.
             try? await Task.sleep(for: steps.completionPause)
             guard runId == id else { return }
-            review = steps.review(RulePdfReviewSession(pdfId: pdfId, name: content.name, items: saved.items), pages)
+            review = steps.review(
+                RulePdfReviewSession(pdfId: pdfId, name: content.name, items: saved.items, reuse: saved.reuse), pages
+            )
             phase = .reviewing
         } catch is CancellationError {
             if runId == id, isRunning { close() }
@@ -487,6 +504,14 @@ final class RulePdfImportModel {
 
     // MARK: - Pages
 
+    /// Shows what is described now: its row, and its page with its places. A portrait is described for its Character.
+    private func showDescribed(_ itemId: UUID, page: Int?) {
+        let item = madeItems.first { $0.itemId == itemId || $0.photoId == itemId }
+        describingItemId = item?.id
+        guard let page = page ?? item?.page else { return }
+        show(page: page, areas: item?.areas.filter { $0.page == page } ?? [])
+    }
+
     /// Shows `page`. While a page is rendered only the newest wish is kept.
     private func show(page: Int, areas: [PdfPageArea] = []) {
         wantedPage = page
@@ -507,8 +532,7 @@ final class RulePdfImportModel {
             }
             guard let pages else { break }
             let snapshot = await pages.snapshot(pageNumber: page, longSide: PdfPageSnapshot.runLongSide)
-            // Asked for another page meanwhile: this one is old.
-            if wantedPage != nil { continue }
+            // Shown even when another page is wanted by now: a fast step would never show one otherwise.
             if let snapshot, phase == .running {
                 scanSnapshot = snapshot
                 scanPage = page

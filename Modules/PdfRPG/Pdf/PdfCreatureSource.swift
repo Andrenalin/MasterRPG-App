@@ -41,6 +41,8 @@ public struct PdfCreatureContent: Sendable {
     public let portraitIndices: [Int: Int]
     /// The language the PDF is written in: the item's name, description and tags are generated in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// An equal Character or portrait of the library is used instead of making a new one (see `PdfImportSettings`).
+    public var reusesExisting = false
 
     /// Nothing was found.
     public var isEmpty: Bool { creatures.isEmpty }

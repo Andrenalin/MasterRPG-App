@@ -20,6 +20,8 @@ public struct PdfTableContent: Sendable {
     public let lists: [PdfExtractedList]
     /// The language the PDF is written in: the item's name, description and tags are generated in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// An equal Table of the library is used instead of making a new one (see `PdfImportSettings`).
+    public var reusesExisting = false
 
     /// Nothing was found.
     public var isEmpty: Bool { tables.isEmpty && lists.isEmpty }

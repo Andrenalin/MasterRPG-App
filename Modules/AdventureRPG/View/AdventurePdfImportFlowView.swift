@@ -128,33 +128,39 @@ struct AdventurePdfPrepareView: View {
     let root: AdventureRootModel
 
     var body: some View {
-        VStack {
-            PdfImportHeaderView(
-                systemImage: "doc.text.magnifyingglass",
-                tint: .accentColor,
-                title: Text(verbatim: model.pdfTitle),
-                subtitle: Text("New Adventure from PDF", bundle: .module)
-            )
-            if model.isDetectingLanguage {
-                LabeledContent {
-                    ProgressView()
-                } label: {
-                    Text("Output Language", bundle: .module)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        // More than fits a small screen: it scrolls, and Start stays at the bottom.
+        ScrollView {
+            VStack {
+                PdfImportHeaderView(
+                    systemImage: "doc.text.magnifyingglass",
+                    tint: .accentColor,
+                    title: Text(verbatim: model.pdfTitle),
+                    subtitle: Text("New Adventure from PDF", bundle: .module)
+                )
+                if model.isDetectingLanguage {
+                    LabeledContent {
+                        ProgressView()
+                    } label: {
+                        Text("Output Language", bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    OutputLanguagePickerView(selectedLanguage: $model.language)
                 }
-            } else {
-                OutputLanguagePickerView(selectedLanguage: $model.language)
+                Text(
+                    "Names, descriptions and tags of what is found are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
+                    bundle: .module
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                CharacterTemplateChoiceView(root: root.characterRoot, name: model.templateName) { model.chooseTemplate($0) }
+                PdfImportReuseToggle()
             }
-            Text(
-                "Names, descriptions and tags of what is found are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
-                bundle: .module
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            CharacterTemplateChoiceView(root: root.characterRoot, name: model.templateName) { model.chooseTemplate($0) }
-            Spacer()
+            .scenePadding()
+        }
+        .safeAreaInset(edge: .bottom) {
             Button {
                 model.start()
             } label: {
@@ -165,8 +171,8 @@ struct AdventurePdfPrepareView: View {
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .disabled(model.isDetectingLanguage)
+            .scenePadding()
         }
-        .scenePadding()
     }
 }
 

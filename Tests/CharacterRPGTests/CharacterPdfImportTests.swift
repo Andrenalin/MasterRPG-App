@@ -414,6 +414,55 @@ struct CharacterPdfImportSaveTests {
         #expect(root.linkController.calculate(entry: life) == "15")
     }
 
+    @Test("A Character of the name gets the entries it lacks, into its groups, with their formulas pointing at its own")
+    func mergesIntoExisting() async throws {
+        let root = try await MockRoot.importTestData()
+        func result(extra: Bool) -> CharacterImportResult {
+            let body = CharacterImportResult.Entry(name: "Körper", kind: .number, value: "5", diceId: nil)
+            var profile = [body]
+            var talents = [CharacterImportResult.Entry(name: "Climbing", kind: .text, value: "I", diceId: nil)]
+            if extra {
+                profile.append(CharacterImportResult.Entry(
+                    name: "Lebenskraft", kind: .number, value: "15", diceId: nil,
+                    formula: CharacterImportResult.Formula(text: "{0}+10", references: [body.id])
+                ))
+                talents.append(CharacterImportResult.Entry(name: "Swimming", kind: .text, value: "II", diceId: nil))
+            }
+            return CharacterImportResult(sections: [
+                CharacterImportResult.Section(id: UUID(), title: "", entries: profile),
+                CharacterImportResult.Section(id: UUID(), title: "Talents", entries: talents),
+            ], pendingDice: [])
+        }
+        let first = await root.editController.importCharacter(
+            result: result(extra: false), name: "Rurik the Merged", portraitData: nil, reuses: true
+        )
+        let again = await root.editController.importCharacter(
+            result: result(extra: false), name: "Rurik the Merged", portraitData: nil, reuses: true
+        )
+        #expect(again.id == first.id)
+        #expect(again.origin == .reused)
+
+        let merged = await root.editController.importCharacter(
+            result: result(extra: true), name: "Rurik the Merged", portraitData: nil, reuses: true
+        )
+
+        #expect(merged.id == first.id)
+        #expect(!merged.origin.additions.isEmpty)
+        let character = try #require(root.itemController.itemSync(for: first.id))
+        #expect(character.entries.map(\.name) == ["Körper", "Talents", "Lebenskraft"])
+        let body = try #require(character.entries.first)
+        let life = try #require(character.entries.last)
+        #expect(life.value == "[Körper](\(LinkBuilder.address(module: .value, itemId: first.id, entryId: body.id)))+10")
+        #expect(root.linkController.calculate(entry: life) == "15")
+        let groupId = try #require(character.entries[1].valueId)
+        #expect(root.itemController.itemSync(for: groupId)?.entries.map(\.name) == ["Climbing", "Swimming"])
+
+        await root.itemController.removeImportAdditions(merged.origin.additions)
+
+        #expect(root.itemController.itemSync(for: first.id)?.entries.map(\.name) == ["Körper", "Talents"])
+        #expect(root.itemController.itemSync(for: groupId)?.entries.map(\.name) == ["Climbing"])
+    }
+
     @Test("The portrait becomes a photo item with a file, and the Character's photo")
     func savesPortrait() async throws {
         let root = try await MockRoot.importTestData()

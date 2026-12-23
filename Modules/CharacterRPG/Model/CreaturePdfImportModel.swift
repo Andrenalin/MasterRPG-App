@@ -11,7 +11,12 @@ import PdfRPG
 /// A Character that "New Monsters & NPCs from PDF" made, with the stat block it was read from
 /// (`AdventureCharacter.segmentIndex`).
 public struct CharacterPdfImportedCreature: Sendable, Equatable {
-    public init(id: UUID, name: String, segmentIndex: Int, photoId: UUID? = nil, page: Int? = nil) {
+    public init(
+        id: UUID, name: String, segmentIndex: Int, photoId: UUID? = nil, page: Int? = nil, origin: ImportOrigin = .made,
+        isPhotoReused: Bool = false
+    ) {
+        self.origin = origin
+        self.isPhotoReused = isPhotoReused
         self.id = id
         self.name = name
         self.segmentIndex = segmentIndex
@@ -21,6 +26,11 @@ public struct CharacterPdfImportedCreature: Sendable, Equatable {
 
     /// The page of the PDF the stat block is on (1-based).
     public var page: Int?
+
+    /// Made by the import, or a Character of the library used for the creature.
+    public var origin: ImportOrigin
+    /// The portrait was a Photo of the library already.
+    public var isPhotoReused: Bool
 
     public var id: UUID
     public var name: String
@@ -173,7 +183,8 @@ final class CreaturePdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 self.progress = progress
             }
-            let content = try await steps.read(pdfId, tell)
+            var content = try await steps.read(pdfId, tell)
+            content.reusesExisting = PdfImportSettings.reusesExisting
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noStatBlocks }
             let outcome = await steps.save(content, tell)

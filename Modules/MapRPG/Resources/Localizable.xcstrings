@@ -345,18 +345,18 @@
         }
       }
     },
-    "%lld maps from the PDF were created in %@. Their rooms are entries without a place on the picture. Go to the maps?" : {
+    "%lld maps from the PDF were created in %@. Their rooms are entries without a place on the picture." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld Karten aus dem PDF wurden in %2$@ erstellt. Ihre Räume sind Einträge ohne Platz auf dem Bild. Zu den Karten gehen?"
+            "value" : "%1$lld Karten aus dem PDF wurden in %2$@ angelegt. Ihre Räume sind Einträge ohne Ort auf dem Bild."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "สร้างแผนที่ %1$lld รายการจาก PDF ใน %2$@ แล้ว ห้องต่างๆ เป็นรายการที่ยังไม่มีตำแหน่งบนภาพ ไปที่แผนที่หรือไม่?"
+            "value" : "สร้างแผนที่ %1$lld แผ่นจาก PDF ใน %2$@ แล้ว ห้องต่าง ๆ เป็นหัวข้อที่ยังไม่มีตำแหน่งบนภาพ"
           }
         }
       }
@@ -4536,6 +4536,38 @@
         }
       }
     },
+    "Go to the map?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Karte gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่แผนที่หรือไม่?"
+          }
+        }
+      }
+    },
+    "Go to the maps?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Karten gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่แผนที่หรือไม่?"
+          }
+        }
+      }
+    },
     "Great Cavern" : {
       "localizations" : {
         "de" : {
@@ -6007,6 +6039,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่พบกำแพง ประตู หรือหน้าต่างเพิ่มเติมที่เหมือนอันล่าสุดในภาพแผนที่"
+          }
+        }
+      }
+    },
+    "No new maps were created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine neuen Karten angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีการสร้างแผนที่ใหม่"
           }
         }
       }
@@ -8493,18 +8541,18 @@
         }
       }
     },
-    "The map %@ from the PDF was created. Its rooms are entries without a place on the picture. Go to the map?" : {
+    "The map %@ from the PDF was created. Its rooms are entries without a place on the picture." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Karte %@ wurde aus dem PDF erstellt. Ihre Räume sind Einträge ohne Platz auf dem Bild. Zur Karte gehen?"
+            "value" : "Die Karte %@ aus dem PDF wurde angelegt. Ihre Räume sind Einträge ohne Ort auf dem Bild."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "สร้างแผนที่ %@ จาก PDF แล้ว ห้องต่างๆ เป็นรายการที่ยังไม่มีตำแหน่งบนภาพ ไปที่แผนที่หรือไม่?"
+            "value" : "สร้างแผนที่ %@ จาก PDF แล้ว ห้องต่าง ๆ เป็นหัวข้อที่ยังไม่มีตำแหน่งบนภาพ"
           }
         }
       }

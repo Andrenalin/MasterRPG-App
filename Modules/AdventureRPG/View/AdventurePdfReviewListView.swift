@@ -5,6 +5,7 @@
 import CharacterRPG
 import CoreRPG
 import MapRPG
+import PdfRPG
 import PhotoRPG
 import SwiftUI
 import TableRPG
@@ -158,6 +159,15 @@ struct AdventureReviewRow: View {
                 AdventureReviewItemSummary(model: model, root: root, listDisplayModel: listDisplayModel, item: item)
             }
             .opacity(isRemoved ? 0.5 : 1)
+            if let itemId = item.itemId, let badge = PdfImportReuseText.badge(for: model.reuse.origin(of: itemId)) {
+                Label {
+                    Text(badge)
+                } icon: {
+                    Image(systemName: "books.vertical")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
             Divider()
                 .padding(4)
             AdventureReviewKeepSwitch(model: model, item: item)

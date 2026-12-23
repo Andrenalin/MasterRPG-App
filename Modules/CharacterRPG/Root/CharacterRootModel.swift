@@ -337,7 +337,9 @@ extension CharacterRootModel {
     /// Table and Dice modules for the model's tools, and this module's save.
     @MainActor
     var pdfImportSteps: CharacterPdfImportSteps {
-        CharacterPdfImportSteps(
+        // What the last saves did, for the steps after them.
+        let saved = CharacterImportSavedLog()
+        return CharacterPdfImportSteps(
             source: { [weak self, pdfRoot] pdfId, referenceId in
                 // The reference's entry names are also words the reader knows as labels.
                 let names = self?.importTemplate(referenceId: referenceId)?.sections.flatMap { $0.entries.map(\.name) } ?? []
@@ -356,27 +358,40 @@ extension CharacterRootModel {
             },
             save: { [weak self] result, name, portrait in
                 guard let self else { return UUID() }
-                return await editController.saveImportedCharacter(result: result, name: name, portraitData: portrait)
+                let character = await editController.importCharacter(
+                    result: result, name: name, portraitData: portrait, reuses: PdfImportSettings.reusesExisting
+                )
+                saved.origins[character.id] = character.origin
+                return character.id
             },
             name: { [weak self] id in self?.itemController.itemSync(for: id)?.name ?? "" },
             describe: { [weak self] id, content in
-                guard let self else { return }
+                // What the library had already keeps its description and tags.
+                guard let self, saved.origins[id]?.isMade != false else { return }
                 // A sheet is not on one page: the note says where the Character comes from, not a page.
                 let photos = itemController.itemSync(for: id)?.photoId.map { [($0, nil as Int?)] } ?? []
                 await ImportedSummaryExtractor.run(
                     summaryGroups(photos: photos, characters: [ImportedSummaryExtractor.Item(id: id)]),
                     pdfName: content.name, language: content.language
                 )
-            }
+            },
+            origin: { id in saved.origins[id] ?? .made }
         )
     }
+}
+
+/// What "New Character from PDF" saved, by the id it gave back.
+@MainActor
+private final class CharacterImportSavedLog {
+    var origins: [UUID: ImportOrigin] = [:]
 }
 
 // MARK: - Stat blocks of an adventure
 
 /// A creature or person of an adventure, read from its stat block, to be saved as a Character.
 public struct CharacterFromStatBlock: Sendable {
-    public init(key: Int, name: String, description: String, result: CharacterImportResult, portraitData: Data?) {
+    public init(key: Int, name: String, description: String, result: CharacterImportResult, portraitData: Data?, hasOwnName: Bool = true) {
+        self.hasOwnName = hasOwnName
         self.key = key
         self.name = name
         self.description = description
@@ -390,6 +405,8 @@ public struct CharacterFromStatBlock: Sendable {
     public let description: String
     public let result: CharacterImportResult
     public let portraitData: Data?
+    /// `false` for a made-up name ("Creature on page 5"), which says nothing about who it is.
+    public let hasOwnName: Bool
 }
 
 extension CharacterRootModel {
@@ -406,25 +423,37 @@ extension CharacterRootModel {
     /// progress, Character by Character.
     @MainActor
     func saveStatBlocks(
-        _ blocks: [CharacterFromStatBlock], folderName: String, progress: AdventurePdfProgressHandler? = nil
-    ) async -> (folder: ValueModel?, ids: [Int: UUID]) {
-        guard !blocks.isEmpty else { return (nil, [:]) }
+        _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, progress: AdventurePdfProgressHandler? = nil
+    ) async -> (folder: ValueModel?, ids: [Int: UUID], saved: [Int: CharacterImportSaved]) {
+        guard !blocks.isEmpty else { return (nil, [:], [:]) }
+        var saved: [Int: CharacterImportSaved] = [:]
+        var made: [UUID] = []
+        // The Characters and Photos of this import: it does not take one of its own for one of the library.
+        var used = Set<UUID>()
+        progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
+        for (done, block) in blocks.enumerated() {
+            let character = await editController.importCharacter(
+                result: block.result, name: block.name, hasOwnName: block.hasOwnName, portraitData: block.portraitData,
+                description: block.description, reuses: reuses, excluding: used
+            )
+            used.insert(character.id)
+            if let photoId = character.photoId { used.insert(photoId) }
+            saved[block.key] = character
+            if character.origin.isMade { made.append(character.id) }
+            progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
+        }
+        // Only what was made goes into the folder of the import.
         var folder: ValueModel?
-        if blocks.count > 1 {
+        if made.count > 1 {
             let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
             let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             folder = model
+            for id in made {
+                editController.addItem(itemId: id, parentId: model.id)
+            }
         }
-        var ids: [Int: UUID] = [:]
-        progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
-        for (done, block) in blocks.enumerated() {
-            let id = await editController.saveImportedCharacter(result: block.result, name: block.name, portraitData: block.portraitData, description: block.description)
-            if let folder { editController.addItem(itemId: id, parentId: folder.id) }
-            ids[block.key] = id
-            progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
-        }
-        return (folder, ids)
+        return (folder, saved.mapValues(\.id), saved)
     }
 }
 #endif

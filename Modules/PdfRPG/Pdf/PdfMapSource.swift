@@ -18,6 +18,8 @@ public struct PdfMapContent: Sendable {
     public let maps: [AdventureMap]
     /// The language the PDF is written in: the item's name, description and tags are generated in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// An equal Map of the library is used instead of making a new one (see `PdfImportSettings`).
+    public var reusesExisting = false
 
     /// Nothing was found.
     public var isEmpty: Bool { maps.isEmpty }

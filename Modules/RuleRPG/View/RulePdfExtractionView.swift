@@ -64,7 +64,7 @@ private struct RulePdfExtractionInfoView: View {
             .animation(.smooth, value: model.fractionCompleted)
             .animation(.smooth, value: model.stepTitle)
             RulePdfFindingsView(findings: model.findings)
-            RulePdfMadeItemsView(items: model.madeItems)
+            RulePdfMadeItemsView(items: model.madeItems, describingId: model.describingItemId)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
@@ -134,13 +134,14 @@ private struct RulePdfFindingView: View {
 /// What was saved, the newest at the bottom, with the icon of its type.
 private struct RulePdfMadeItemsView: View {
     let items: [RuleReviewItem]
+    let describingId: UUID?
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading) {
                     ForEach(items) { item in
-                        RulePdfMadeItemRow(item: item)
+                        RulePdfMadeItemRow(item: item, isDescribing: item.id == describingId)
                             .id(item.id)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -152,12 +153,17 @@ private struct RulePdfMadeItemsView: View {
                 guard let id else { return }
                 withAnimation(.smooth) { proxy.scrollTo(id, anchor: .bottom) }
             }
+            .onChange(of: describingId) { _, id in
+                guard let id else { return }
+                withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
+            }
         }
     }
 }
 
 private struct RulePdfMadeItemRow: View {
     let item: RuleReviewItem
+    let isDescribing: Bool
 
     var body: some View {
         HStack {
@@ -172,12 +178,16 @@ private struct RulePdfMadeItemRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if isDescribing {
+                ProgressView()
+                    .accessibilityLabel(Text("Describing", bundle: .module))
+            }
             Text("Page \(item.page)", bundle: .module)
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
         .padding()
-        .background(item.kind.color.opacity(0.12), in: .rect(cornerRadius: 12))
+        .background(item.kind.color.opacity(isDescribing ? 0.35 : 0.12), in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }

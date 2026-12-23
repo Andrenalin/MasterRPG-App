@@ -34,6 +34,10 @@ public struct PdfRuleContent: Sendable {
     public let chapters: [RulePdfChapter]
     /// The language the PDF is written in, or the one the user chose: the items are written in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// What the library has already is used instead of being made again (see `PdfImportSettings`).
+    public var reusesExisting = false
+    /// Name, description and tags are written for what was made ("Extract Information").
+    public var describesItems = true
     /// The reference Character the user chose as the template of the stat blocks; `nil` reads them as they are.
     public var templateId: UUID?
 }
@@ -104,7 +108,7 @@ public extension PdfRootModel {
         let pages = Set(1...max(1, document.pageCount))
         do {
             let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
-                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total))
+                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total, page: reading.page))
             }
             return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
         } catch is CancellationError {

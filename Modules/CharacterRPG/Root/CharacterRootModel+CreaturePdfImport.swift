@@ -18,8 +18,10 @@ extension CharacterRootModel {
             },
             save: { [weak self] content, progress in
                 guard let self, let outcome = await saveImportedCreatures(content, progress: progress) else { return nil }
-                let characters = outcome.creatures.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
-                let photos = outcome.creatures.compactMap { creature in creature.photoId.map { ($0, creature.page) } }
+                // What the library had already keeps its description and tags.
+                let characters = outcome.creatures.filter(\.origin.isMade).map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
+                let photos = outcome.creatures.filter { !$0.isPhotoReused }
+                    .compactMap { creature in creature.photoId.map { ($0, creature.page) } }
                 await ImportedSummaryExtractor.run(
                     summaryGroups(photos: photos, characters: characters), pdfName: outcome.pdfName, language: outcome.language
                 ) {
@@ -70,18 +72,20 @@ extension CharacterRootModel {
     ) async -> CreaturePdfImportOutcome? {
         let content = await templated(content, with: templateId)
         let blocks = Self.statBlocks(of: content)
-        let saved = await saveStatBlocks(blocks, folderName: content.name, progress: progress)
+        let saved = await saveStatBlocks(blocks, folderName: content.name, reuses: content.reusesExisting, progress: progress)
         let creatures = zip(content.creatures, blocks).compactMap { creature, block in
-            saved.ids[block.key].map {
+            saved.saved[block.key].map {
                 CharacterPdfImportedCreature(
-                    id: $0, name: block.name, segmentIndex: creature.segmentIndex,
-                    photoId: itemController.itemSync(for: $0)?.photoId, page: creature.page
+                    id: $0.id, name: $0.name, segmentIndex: creature.segmentIndex,
+                    photoId: $0.photoId, page: creature.page, origin: $0.origin, isPhotoReused: $0.isPhotoReused
                 )
             }
         }
         guard let first = creatures.first else { return nil }
         if filesPhotos {
-            await photoRoot.fileImportedPhotos(creatures.compactMap(\.photoId), folderName: content.name)
+            await photoRoot.fileImportedPhotos(
+                creatures.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: content.name
+            )
         }
         return CreaturePdfImportOutcome(
             folderId: saved.folder?.id,
@@ -152,7 +156,8 @@ extension CharacterRootModel {
                 name: creature.name ?? String(localized: "Creature on page \(creature.page)", bundle: .module),
                 description: creature.description,
                 result: creature.result,
-                portraitData: content.portraits[creature.segmentIndex]?.data
+                portraitData: content.portraits[creature.segmentIndex]?.data,
+                hasOwnName: creature.name != nil
             )
         }
     }

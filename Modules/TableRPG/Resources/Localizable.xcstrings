@@ -35,6 +35,38 @@
         }
       }
     },
+    "%lld tables from the PDF were created in %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว"
+          }
+        }
+      }
+    },
+    "%lld tables from the PDF were created in %@. Some may be incomplete: their description tells what to check." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt. Einige sind womöglich unvollständig: Ihre Beschreibung sagt, was zu prüfen ist."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว บางตารางอาจไม่สมบูรณ์ คำอธิบายของตารางบอกสิ่งที่ต้องตรวจสอบ"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -881,6 +913,22 @@
         }
       }
     },
+    "Go to the tables?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Tabellen gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตารางหรือไม่?"
+          }
+        }
+      }
+    },
     "Hide" : {
       "localizations" : {
         "de" : {
@@ -911,38 +959,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลิงก์"
-          }
-        }
-      }
-    },
-    "%lld tables from the PDF were created in %@. Go to the tables?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt. Zu den Tabellen gehen?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว ไปที่ตารางหรือไม่?"
-          }
-        }
-      }
-    },
-    "%lld tables from the PDF were created in %@. Some may be incomplete: their description tells what to check. Go to the tables?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Tabellen aus dem PDF wurden in %2$@ angelegt. Einige sind womöglich unvollständig: Ihre Beschreibung sagt, was zu prüfen ist. Zu den Tabellen gehen?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตาราง %1$lld ตารางจาก PDF ใน %2$@ แล้ว บางตารางอาจไม่สมบูรณ์ คำอธิบายของตารางบอกสิ่งที่ต้องตรวจสอบ ไปที่ตารางหรือไม่?"
           }
         }
       }
@@ -1045,6 +1061,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีรายการ"
+          }
+        }
+      }
+    },
+    "No new tables were created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine neuen Tabellen angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีการสร้างตารางใหม่"
           }
         }
       }

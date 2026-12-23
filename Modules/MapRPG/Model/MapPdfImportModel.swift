@@ -10,7 +10,12 @@ import PdfRPG
 
 /// A Map that "New Map from PDF" made, with the level of the PDF it was read from (`AdventureMap.mapIndex`).
 public struct MapPdfImportedMap: Sendable, Equatable {
-    public init(id: UUID, name: String, mapIndex: Int, roomIds: [UUID] = [], photoId: UUID? = nil, page: Int? = nil) {
+    public init(
+        id: UUID, name: String, mapIndex: Int, roomIds: [UUID] = [], photoId: UUID? = nil, page: Int? = nil,
+        origin: ImportOrigin = .made, isPhotoReused: Bool = false
+    ) {
+        self.origin = origin
+        self.isPhotoReused = isPhotoReused
         self.id = id
         self.name = name
         self.mapIndex = mapIndex
@@ -21,6 +26,11 @@ public struct MapPdfImportedMap: Sendable, Equatable {
 
     /// The page of the PDF the map's level starts on (1-based).
     public var page: Int?
+
+    /// Made by the import, or a Map of the library used for the level.
+    public var origin: ImportOrigin
+    /// The picture was a Photo of the library already.
+    public var isPhotoReused: Bool
 
     public var id: UUID
     public var name: String
@@ -37,7 +47,7 @@ struct MapPdfImportOutcome: Equatable {
     var firstMapId: UUID
     var folderName: String
     var mapCount: Int
-    /// Every map that was made, in the order of the PDF.
+    /// Every map of the import, made or taken from the library, in the order of the PDF.
     var maps: [MapPdfImportedMap] = []
     /// The name of the PDF and the language it is written in: the maps and their Photos are described in it.
     var pdfName = ""
@@ -174,7 +184,8 @@ final class MapPdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 self.progress = progress
             }
-            let content = try await steps.read(pdfId, tell)
+            var content = try await steps.read(pdfId, tell)
+            content.reusesExisting = PdfImportSettings.reusesExisting
             try Task.checkCancellation()
             guard !content.isEmpty else { throw ImportError.noMaps }
             let outcome = await steps.save(content, tell)

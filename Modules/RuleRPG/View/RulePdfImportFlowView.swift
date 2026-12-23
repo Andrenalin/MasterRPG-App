@@ -126,37 +126,54 @@ private struct RulePdfPrepareView: View {
     @Bindable var model: RulePdfImportModel
     let root: RuleRootModel
 
+    @AppStorage(RulePdfImportModel.describesKey) private var describesItems = true
+
     var body: some View {
-        VStack {
-            PdfImportHeaderView(
-                systemImage: "doc.text.magnifyingglass",
-                tint: .accentColor,
-                title: Text(verbatim: model.pdfTitle),
-                subtitle: Text("New Rule from PDF", bundle: .module)
-            )
-            if model.isDetectingLanguage {
-                LabeledContent {
-                    ProgressView()
-                } label: {
-                    Text("Output Language", bundle: .module)
-                        .font(.subheadline)
+        // More than fits a small screen: it scrolls, and Start stays at the bottom.
+        ScrollView {
+            VStack {
+                PdfImportHeaderView(
+                    systemImage: "doc.text.magnifyingglass",
+                    tint: .accentColor,
+                    title: Text(verbatim: model.pdfTitle),
+                    subtitle: Text("New Rule from PDF", bundle: .module)
+                )
+                if model.isDetectingLanguage {
+                    LabeledContent {
+                        ProgressView()
+                    } label: {
+                        Text("Output Language", bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    OutputLanguagePickerView(selectedLanguage: $model.language)
+                }
+                Text(
+                    "Rules, descriptions and tags are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
+                    bundle: .module
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RulePdfModelChoiceView(model: model)
+                if let characterRoot = root.characterRoot {
+                    CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
+                }
+                VStack(alignment: .leading) {
+                    Toggle(isOn: $describesItems) {
+                        Text("Describe What Is Made", bundle: .module)
+                    }
+                    Text("A model writes a description and tags for each new item. It takes long for a big book.", bundle: .module)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-            } else {
-                OutputLanguagePickerView(selectedLanguage: $model.language)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                PdfImportReuseToggle()
             }
-            Text(
-                "Rules, descriptions and tags are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
-                bundle: .module
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            RulePdfModelChoiceView(model: model)
-            if let characterRoot = root.characterRoot {
-                CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
-            }
-            Spacer()
+            .scenePadding()
+        }
+        .safeAreaInset(edge: .bottom) {
             Button {
                 model.start()
             } label: {
@@ -167,8 +184,8 @@ private struct RulePdfPrepareView: View {
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .disabled(model.isDetectingLanguage)
+            .scenePadding()
         }
-        .scenePadding()
     }
 }
 
@@ -192,6 +209,8 @@ private struct RulePdfModelChoiceView: View {
                     Text("Model", bundle: .module)
                 }
                 .labelsHidden()
+                // In one line: in a scroll view a wrapped menu is drawn over the text below it.
+                .fixedSize()
             } label: {
                 Text("Model", bundle: .module)
                     .font(.subheadline)

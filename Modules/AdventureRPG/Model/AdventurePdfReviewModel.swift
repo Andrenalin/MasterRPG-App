@@ -21,6 +21,9 @@ final class AdventurePdfReviewModel {
         name = session.name
         language = session.language
         templateId = session.templateId
+        reuse = session.reuse
+        var controller = controller
+        controller.reuse = session.reuse
         self.controller = controller
         self.loadPage = loadPage
         // Stable: the items of a step stay in the order of the text.
@@ -36,6 +39,8 @@ final class AdventurePdfReviewModel {
     let language: OutputLanguage?
     /// The reference Character the import read the stat blocks into, also used for a stat block the review makes.
     let templateId: UUID?
+    /// What the import took from the library instead of making it; the rows say so.
+    let reuse: ImportReuse
     private(set) var items: [AdventureReviewItem]
     /// Index of the shown item in `items`.
     private(set) var position: Int

@@ -151,6 +151,22 @@
         }
       }
     },
+    "%lld characters from the PDF were created in %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Charaktere aus dem PDF wurden in %2$@ angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร %1$lld ตัวจาก PDF ใน %2$@ แล้ว"
+          }
+        }
+      }
+    },
     "%lld of %lld points are used." : {
       "localizations" : {
         "de" : {
@@ -831,6 +847,38 @@
         }
       }
     },
+    "Go to the character?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Charakter gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
+    "Go to the characters?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Charakteren gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
     "innkeeper" : {
       "localizations" : {
         "de" : {
@@ -917,6 +965,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีโมเดลภาษาสำหรับอ่านกฎ คุณเขียนบรรทัดคำสั่งลงในกฎเองได้"
+          }
+        }
+      }
+    },
+    "No new characters were created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine neuen Charaktere angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีการสร้างตัวละครใหม่"
           }
         }
       }
@@ -1191,6 +1255,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das sind zu viele Einträge. Welche %lld Einträge sind am wichtigsten?"
+          }
+        }
+      }
+    },
+    "The character %@ in your library got the entries it lacked. Go to the character?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter %@ in deiner Bibliothek hat die fehlenden Einträge bekommen. Zum Charakter gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละคร %@ ในคลังของคุณได้รับหัวข้อที่ขาดไปแล้ว ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
+    "The character %@ is already in your library. Go to the character?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter %@ ist schon in deiner Bibliothek. Zum Charakter gehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละคร %@ มีอยู่ในคลังของคุณแล้ว ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
+    "The character %@ was created from the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter %@ wurde aus dem PDF angelegt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร %@ จาก PDF แล้ว"
           }
         }
       }
@@ -2640,22 +2752,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไปที่ตัวละครทั้งหมด"
-          }
-        }
-      }
-    },
-    "%lld characters from the PDF were created in %@. Go to the characters?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Charaktere aus dem PDF wurden in %2$@ erstellt. Zu den Charakteren gehen?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละคร %1$lld ตัวจาก PDF ใน %2$@ แล้ว ไปที่ตัวละครหรือไม่?"
           }
         }
       }

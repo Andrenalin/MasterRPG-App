@@ -183,6 +183,22 @@
         }
       }
     },
+    "A model writes a description and tags for each new item. It takes long for a big book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Modell schreibt zu jedem neuen Eintrag eine Beschreibung und Tags. Bei einem dicken Buch dauert das lange."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โมเดลจะเขียนคำอธิบายและแท็กให้รายการใหม่แต่ละรายการ หนังสือเล่มใหญ่จะใช้เวลานาน"
+          }
+        }
+      }
+    },
     "A summary of the rule. Formatting is kept." : {
       "localizations" : {
         "de" : {
@@ -660,6 +676,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Describe What Is Made" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues beschreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เขียนคำอธิบายสิ่งที่สร้าง"
+          }
+        }
+      }
+    },
+    "Describing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird beschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังเขียนคำอธิบาย"
           }
         }
       }

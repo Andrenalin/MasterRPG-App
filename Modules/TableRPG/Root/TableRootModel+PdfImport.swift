@@ -29,7 +29,8 @@ extension TableRootModel {
             describe: { [weak self] outcome, progress in
                 guard let self else { return }
                 await ImportedSummaryExtractor.run(
-                    [summaryGroup(of: outcome.tables)], pdfName: outcome.pdfName, language: outcome.language, progress: progress
+                    [summaryGroup(of: outcome.tables.filter(\.origin.isMade))], pdfName: outcome.pdfName, language: outcome.language,
+                    progress: progress
                 )
             }
         )
@@ -61,35 +62,61 @@ extension TableRootModel {
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         var diceIds: [String: UUID] = [:]
+        // The Tables to make; `imported` has these and the ones of the library that stand for one of the PDF.
         var models: [TableModel] = []
         var imported: [TablePdfImportedTable] = []
         var names = Set<String>()
+        var used = Set<UUID>()
+
+        /// Takes a Table of the library for the one of the PDF when it may, else keeps it to be made.
+        func add(
+            name: String, hasOwnName: Bool, die: String?, rows: [(name: String, content: String)], page: Int, checks: [String],
+            make: ([TableEntryModel]) async -> TableModel
+        ) async {
+            let entries = rows.map { TableEntryModel(id: UUID(), name: $0.name, content: $0.content) }
+            if content.reusesExisting,
+               let found = useExisting(name: name, mayMerge: hasOwnName, die: die, entries: entries, excluding: used) {
+                used.insert(found.id)
+                imported.append(TablePdfImportedTable(id: found.id, name: found.name, page: page, checks: checks, origin: found.origin))
+                return
+            }
+            let model = await make(entries)
+            used.insert(model.id)
+            models.append(model)
+            imported.append(TablePdfImportedTable(id: model.id, name: name, page: page, checks: checks))
+        }
+
         for table in content.tables {
             let name = Self.uniqueName(table.name.isEmpty ? Self.fallbackName(page: table.page) : table.name, in: &names)
-            let diceId = await diceId(for: table.die, cache: &diceIds)
-            let entries = table.rows.map { TableEntryModel(id: UUID(), name: $0.key, content: $0.content) }
-            models.append(TableModel(
-                id: UUID(),
-                name: name,
-                description: Self.description(of: table, pdfName: pdfName),
-                tableType: .dice,
-                diceId: diceId,
-                entries: entries
-            ))
-            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: table.page, checks: Self.checks(of: table)))
+            await add(
+                name: name, hasOwnName: !table.name.isEmpty, die: table.die.flatMap { DiceExpression($0)?.text },
+                rows: table.rows.map { ($0.key, $0.content) }, page: table.page, checks: Self.checks(of: table)
+            ) { entries in
+                TableModel(
+                    id: UUID(),
+                    name: name,
+                    description: Self.description(of: table, pdfName: pdfName),
+                    tableType: .dice,
+                    diceId: await diceId(for: table.die, cache: &diceIds),
+                    entries: entries
+                )
+            }
         }
 
         for list in content.lists {
             let name = Self.uniqueName(list.name.isEmpty ? Self.fallbackName(listOnPage: list.page) : list.name, in: &names)
-            let entries = list.entries.map { TableEntryModel(id: UUID(), name: $0.name, content: $0.content) }
-            models.append(TableModel(
-                id: UUID(),
-                name: name,
-                description: Self.description(of: list, pdfName: pdfName),
-                tableType: .list,
-                entries: entries
-            ))
-            imported.append(TablePdfImportedTable(id: models[models.count - 1].id, name: name, page: list.page, checks: Self.checks(of: list)))
+            await add(
+                name: name, hasOwnName: !list.name.isEmpty, die: nil,
+                rows: list.entries.map { ($0.name, $0.content) }, page: list.page, checks: Self.checks(of: list)
+            ) { entries in
+                TableModel(
+                    id: UUID(),
+                    name: name,
+                    description: Self.description(of: list, pdfName: pdfName),
+                    tableType: .list,
+                    entries: entries
+                )
+            }
         }
 
         var folder: TableModel?
@@ -107,7 +134,7 @@ extension TableRootModel {
             itemController.replace(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
-        guard let first = models.first else { return nil }
+        guard let first = imported.first else { return nil }
         return TablePdfImportOutcome(
             folderId: folder?.id,
             firstTableId: first.id,
@@ -126,6 +153,43 @@ extension TableRootModel {
     @MainActor
     public func importPdfTables(_ content: PdfTableContent) async -> [TablePdfImportedTable] {
         await saveImportedTables(content)?.tables ?? []
+    }
+
+    /// The Table of the library that stands for one of the PDF: an equal one, or one of the same name and die, which gets
+    /// the entries it lacks. `nil` when a new one has to be made.
+    /// - Parameter die: the notation of a dice table's die; `nil` for a list.
+    @MainActor
+    private func useExisting(
+        name: String, mayMerge: Bool, die: String?, entries: [TableEntryModel], excluding: Set<UUID>
+    ) -> (id: UUID, name: String, origin: ImportOrigin)? {
+        let candidates = itemController.importCandidates(named: name, excluding: excluding)
+        guard !candidates.isEmpty else { return nil }
+        let new = ImportContent(
+            kind: die.map { "dice \($0)" } ?? "list", entries: entries.map { ImportContent.Entry(name: $0.name, text: $0.content) }
+        )
+        let match = ImportMatcher.match(
+            new, among: candidates.map { ($0.id, importContent(of: $0)) }, mayMerge: mayMerge
+        )
+        switch match {
+        case .none:
+            return nil
+        case .equal(let id):
+            return candidates.first { $0.id == id }.map { ($0.id, $0.name, .reused) }
+        case .differs(let id, let missing):
+            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
+            let added = itemController.addImportedEntries(missing.map { entries[$0] }, to: id)
+            return (id, existing.name, added.isEmpty ? .reused : .merged(added: added))
+        }
+    }
+
+    @MainActor
+    private func importContent(of model: TableModel) -> ImportContent {
+        var kind = "list"
+        if model.tableType == .dice {
+            let dice = model.diceId.flatMap { diceRoot.itemControllable.itemSync(for: $0) as? DiceModel }
+            kind = "dice \(dice?.inlineText ?? "")"
+        }
+        return ImportContent(kind: kind, entries: model.entries.map { ImportContent.Entry(name: $0.name, text: $0.content) })
     }
 
     /// A new list Table named `name` without entries (the review of an Adventure from PDF makes one from the text of an entry
