@@ -24,7 +24,7 @@ Generated 2026-12-23, `develop` at `62bd13824`. No code was changed.
 
 ## 0. Fix status (2026-12-24)
 
-The findings below describe the code **before** the fixes. Line numbers are those of `62bd13824`. The fixes are commit `9f92469e5`; the tests and reference images added on 2026-12-24 are not committed yet.
+The findings below describe the code **before** the fixes. Line numbers are those of `62bd13824`. The fixes are commit `9f92469e5`; the tests and reference images added on 2026-12-24 are commit `f393d78c2`.
 
 **Fixed:** all of §1, §3, §4, §5 (except §5.28), §6, §7 (except part of §7.6), §8 and §9, apart from what is listed here.
 
