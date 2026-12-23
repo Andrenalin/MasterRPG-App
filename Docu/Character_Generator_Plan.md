@@ -1,6 +1,6 @@
 # Character Generator
 
-Status: 2026-12-23. A first version for player characters at level 1 is built ("New Character from Rule…", not committed). The sections after "As built" are the earlier design notes; where they differ, "As built" counts.
+Status: 2026-12-23. A first version for player characters at level 1 is built ("New Character from Rule…"). The sections after "As built" are the earlier design notes; where they differ, "As built" counts.
 
 ## As built
 
