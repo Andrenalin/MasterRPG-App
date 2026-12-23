@@ -43,6 +43,22 @@ struct MapGeneratorLanguageTests {
         #expect(!content.contains("Exits"))
     }
 
+    @Test("The furniture of a saved place is named in the story's language")
+    func furnitureNamesFollowTheLanguage() {
+        let result = MapGeneratorBuilder.generate(Self.house())
+        let layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
+        let names = { (code: String) in
+            MapGeneratorLanguage.with(code: code) { layout.furnitureEntries().map(\.name) }
+        }
+
+        let german = names("de")
+        let english = names("en")
+
+        #expect(!english.isEmpty)
+        #expect(german.count == english.count)
+        #expect(german != english)
+    }
+
     @Test("Without a language the words stay as they were")
     func defaultIsUnchanged() {
         let plain = MapGeneratorBuilder.generate(Self.house())

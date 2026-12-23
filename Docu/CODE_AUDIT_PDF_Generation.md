@@ -22,18 +22,20 @@ Generated 2026-12-23, `develop` at `62bd13824`. No code was changed.
 
 ---
 
-## 0. Fix status (2026-12-23, not committed)
+## 0. Fix status (2026-12-24)
 
-The findings below describe the code **before** the fixes. Line numbers are those of `62bd13824`.
+The findings below describe the code **before** the fixes. Line numbers are those of `62bd13824`. The fixes are commit `9f92469e5`; the tests and reference images added on 2026-12-24 are not committed yet.
 
 **Fixed:** all of §1, §3, §4, §5 (except §5.28), §6, §7 (except part of §7.6), §8 and §9, apart from what is listed here.
 
 **Your decisions:**
 - §5.16: a re-imported Rule with the same name and tag is kept as it is.
-- §5.28 (Party Level): left until monsters have a level or difficulty.
+- §5.28 (Party Level): left until monsters have a level or difficulty. Since `ee643a262` it is used for people built from a creation Rule; monsters and animals still ignore it.
 - §6.4: not a real bug, so no cloud switch was built (see §6.4).
 
 **Partly or not done:**
+- §4.3: the Rule import now asks for labelled lines, so the permissive mode works there. The rule reader (`CharacterRuleActionWriter`) uses the default guardrails, so a fight step it refuses is still not read.
+- §5.24: the prompts now ask for English labels; there is no non-English eval.
 - §7.6: E§7.2 (pages read by several readers) is not done, and Table and Character imports still open the file twice.
 - §8.10: `PhotoSummaryAnalysisView` keeps its preview frame and corner radius; the PDF side panel keeps its radius and shadow.
 - §9.1: five of six import models share `PdfImportRun`. The Adventure model keeps its own run, which already follows the same rules.
@@ -44,12 +46,17 @@ The findings below describe the code **before** the fixes. Line numbers are thos
 
 **Found while fixing, and fixed:** deleting a Map while its links were being validated could bring it back as an empty item (`MapRPG/Controller/EditController.swift`, `resetImageSize`). This was in the app before these changes.
 
-**Verified:**
-- Builds: iOS, macOS, visionOS and tvOS simulators (Debug). No Release build.
-- Unit tests (`MasterRPG` plan): all pass except two that are timing problems. `MapEntryViewerRiskTests.resetWithThousandsOfCells` exceeds its one-minute limit (known before). `AudioPlaylistGameFlowTests.aSkipWaitsForTheTrack` failed once and passed alone.
-- Because that Map test's time limit restarts the test process and hides most Map results, the Map target was also run with it disabled: 865 tests, one failure in a new test, which was then fixed and passed alone.
-- PDF fixtures (`MasterPdfExtraction`): the same four failures as an unchanged copy of `62bd13824`, with identical numbers; one extra issue of the old code ("Schrecken des Sternenmeers") no longer occurs.
-- Not verified: nothing was tried in the running app, on a device or with a real model request. Snapshot tests were not run.
+**Tests:** the Critical and all High findings have tests. Added on 2026-12-24: password-protected and text-less PDFs and short text blocks (§5.31), a sheet with a scanned back (§5.20), English labels in the outline and encounter prompts (§5.24), double "Restart", the creature limit per room, folders in a cycle and furniture names in the story's language (§5.32).
+
+**Fixed without a test:** most of §8 (views), the speed findings of §7, §6.3 (log privacy), and the parts of §5.31 and §5.32 that need a screen or a model.
+
+**Verified on 2026-12-24** (iOS Simulator, after `ee643a262`):
+- `MasterRPG` plan without the Map target: all pass.
+- Map target, run on its own with `MapEntryViewerRiskTests.resetWithThousandsOfCells` disabled for the run (it exceeds its one-minute limit, known before, and the restart hides most Map results): 866 tests, one timeout in `MapContentSendOrderTests`, which passed alone.
+- Snapshots (`MasterSnapshot`): 557 of 557 pass. Eight references were replaced, all from this audit's intended changes: standard spacing instead of fixed values, and one hint that is now a whole sentence.
+- PDF fixtures (`MasterPdfExtraction`): the same four failures as an unchanged copy of `62bd13824`; one extra issue of the old code ("Schrecken des Sternenmeers") no longer occurs.
+- Builds on 2026-12-23: iOS, macOS, visionOS and tvOS simulators (Debug). No Release build.
+- Not verified: nothing was tried in the running app, on a device or with a real model request.
 
 **Check by hand:** import a PDF twice and remove items in the review; open an old generated map and edit a room; Generate Room's Cancel; the adventure and character generators; the import screens on iPhone, iPad and Mac.
 
