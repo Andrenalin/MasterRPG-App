@@ -108,7 +108,7 @@ struct AdventurePdfChooseView: View {
 
     var body: some View {
         VStack {
-            AdventurePdfHeaderView(
+            PdfImportHeaderView(
                 systemImage: "doc.text.magnifyingglass",
                 tint: .accentColor,
                 title: Text("New Adventure from PDF", bundle: .module),
@@ -128,7 +128,7 @@ struct AdventurePdfPrepareView: View {
 
     var body: some View {
         VStack {
-            AdventurePdfHeaderView(
+            PdfImportHeaderView(
                 systemImage: "doc.text.magnifyingglass",
                 tint: .accentColor,
                 title: Text(verbatim: model.pdfTitle),

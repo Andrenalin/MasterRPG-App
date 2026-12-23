@@ -1,12 +1,14 @@
 // @copyright André Trettin
 
 import CoreRPG
+import PdfRPG
 import SwiftUI
+import TableRPG
 
 public enum RuleFactory {
     @MainActor
-    public static func root(tagController: TagController) -> RuleRootModel {
-        RuleRootModel(tagController: tagController)
+    public static func root(tagController: TagController, pdfRoot: PdfRootModel? = nil, tableRoot: TableRootModel? = nil) -> RuleRootModel {
+        RuleRootModel(tagController: tagController, pdfRoot: pdfRoot, tableRoot: tableRoot)
     }
 
     @MainActor

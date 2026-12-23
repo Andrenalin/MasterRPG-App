@@ -1,0 +1,508 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreRPG
+import Foundation
+import GeneratorRPG
+import Observation
+import PdfRPG
+
+/// What the save step tells the screen: each item it has made and how far the descriptions are.
+@MainActor
+struct RulePdfSaveReporter {
+    /// A Rule or Table was saved.
+    var made: @MainActor (RuleReviewItem) -> Void = { _ in }
+    /// How many items have their description and tags, and how many there are.
+    var describing: @MainActor (Int, Int) -> Void = { _, _ in }
+}
+
+/// The steps of "New Rule from PDF". The default steps use the real modules (see `RuleRootModel.pdfImportSteps`); tests
+/// replace them.
+struct RulePdfImportSteps {
+    /// The name, text, tables and rule chapters of the PDF item. Tells the progress page by page.
+    var read: @MainActor (UUID, OutputLanguage, @escaping AdventurePdfProgressHandler) async throws -> PdfRuleContent
+    /// The language the PDF is written in, offered as the language of the items.
+    var language: @MainActor (UUID) async -> OutputLanguage = { _ in .forCurrentLocale() }
+    /// The steps of a chapter. Throws a `RulePdfStepError` when the model cannot write them.
+    var write: @MainActor (RulePdfChapter, [RulePdfTableName], OutputLanguage) async throws -> [RulePdfStep]
+    /// Saves the Tables and the Rules. Nothing is saved before this step.
+    var save: @MainActor (PdfRuleContent, [RulePdfWrittenChapter], RulePdfSaveReporter) async -> RulePdfImportResult
+    /// The name of a PDF item, for the header of the screen.
+    var title: @MainActor (UUID) -> String = { _ in "" }
+    /// A renderer for the pages of the PDF. `nil` when the file is not available.
+    var pages: @MainActor (UUID) async -> PdfPageSnapshotter? = { _ in nil }
+    /// The review of a saved import.
+    var review: @MainActor (RulePdfReviewSession, PdfPageSnapshotter?) -> RulePdfReviewModel? = { _, _ in nil }
+    /// How long the screen shows that everything is saved before the review comes.
+    var completionPause: Duration = .seconds(1)
+}
+
+/// What the PDF showed so far, for the numbers on the screen of the run.
+struct RulePdfFindings: Equatable {
+    var pages = 0
+    var words = 0
+    var tables = 0
+    var chapters = 0
+}
+
+/// Something the user should know about a finished import.
+enum RulePdfImportNote: Hashable, Sendable {
+    case missingChapter(RulePdfChapterKind)
+    case plainText(RulePdfPlainReason)
+    case cutChapter(RulePdfChapterKind)
+    /// The text checks found something that may make the text incomplete or out of order.
+    case textWarnings
+}
+
+/// Runs one import and tells the screen where it is. The screen has three parts that follow one another: the PDF is chosen,
+/// the PDF is read and saved, the result is reviewed. `cancel` ends the run without saving anything, as long as nothing is
+/// saved; after that the review comes.
+@MainActor @Observable
+final class RulePdfImportModel {
+    enum Phase: Equatable {
+        case idle
+        /// The PDF is asked for.
+        case choosing
+        /// The PDF is chosen; the language of the items is asked for before it is read.
+        case preparing
+        case running
+        /// The items were saved and are checked.
+        case reviewing
+        case failed(String)
+    }
+
+    /// What the run is doing.
+    enum Stage: Equatable {
+        case reading(AdventurePdfProgress?)
+        case writing(completed: Int, total: Int)
+        case saving
+        case describing(completed: Int, total: Int)
+        case completed
+    }
+
+    init(steps: RulePdfImportSteps) {
+        self.steps = steps
+    }
+
+    private(set) var phase: Phase = .idle
+    private(set) var stage: Stage = .reading(nil)
+    /// Names the screen of the current flow: a window opens for it.
+    private(set) var flowId = UUID()
+    /// The review of what the run made, in the phase `reviewing`.
+    private(set) var review: RulePdfReviewModel?
+    private(set) var notes: [RulePdfImportNote] = []
+    /// The PDF that is read, and its name for the header.
+    private(set) var pdfId: UUID?
+    private(set) var pdfTitle = ""
+    /// The language the items are written in: the language of the PDF until the user picks another one.
+    var language = OutputLanguage.forCurrentLocale()
+    /// The language of the PDF is being detected; the choice waits for it.
+    private(set) var isDetectingLanguage = false
+    /// Shows a Rule in the app: set by the list that started the flow, since a window has no way to route.
+    var openRule: (@MainActor (UUID) -> Void)?
+    private var pendingRuleId: UUID?
+
+    // MARK: - What the run shows
+
+    private(set) var scanSnapshot: PdfPageSnapshot?
+    private(set) var scanPage: Int?
+    private(set) var scanAreas: [PdfPageArea] = []
+    private(set) var findings = RulePdfFindings()
+    /// What was saved so far, the newest last.
+    private(set) var madeItems: [RuleReviewItem] = []
+
+    var isCompleted: Bool { stage == .completed }
+
+    var stepTitle: String {
+        switch stage {
+        case .completed: return String(localized: "Ready to review", bundle: .module)
+        case .writing: return String(localized: "Writing the rules", bundle: .module)
+        case .saving: return String(localized: "Saving what was found", bundle: .module)
+        case .describing: return String(localized: "Describing what was made", bundle: .module)
+        case .reading(let progress):
+            switch progress?.step {
+            case .readingImageText: return String(localized: "Recognizing text in pictures", bundle: .module)
+            case .readingTables: return String(localized: "Reading the tables", bundle: .module)
+            case .readingText: return String(localized: "Reading the text", bundle: .module)
+            default: return String(localized: "Reading the PDF", bundle: .module)
+            }
+        }
+    }
+
+    /// 0...1 of the whole run, for the progress bar. Reading is the long part.
+    var fractionCompleted: Double {
+        func share(_ completed: Int, _ total: Int) -> Double {
+            total > 0 ? min(1, Double(completed) / Double(total)) : 0
+        }
+        switch stage {
+        case .reading(let progress):
+            guard let progress else { return 0 }
+            let part = share(progress.completed, progress.total)
+            return switch progress.step {
+            case .readingText: 0.1 * part
+            // Only for a book whose headings are pictures.
+            case .readingImageText: 0.1 + 0.35 * part
+            case .readingTables: 0.45 + 0.2 * part
+            default: 0.65
+            }
+        case .writing(let completed, let total): return 0.65 + 0.15 * share(completed, total)
+        case .saving: return 0.82
+        case .describing(let completed, let total): return 0.84 + 0.16 * share(completed, total)
+        case .completed: return 1
+        }
+    }
+
+    /// "3 of 12 pages" or "1 of 2 chapters"; `nil` when the step has nothing to count.
+    var detail: String? {
+        switch stage {
+        case .reading(let progress):
+            guard let progress, progress.total > 0 else { return nil }
+            return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
+        case .writing(let completed, let total) where total > 0:
+            return String(localized: "\(completed) of \(total) chapters", bundle: .module)
+        case .describing(let completed, let total) where total > 0:
+            return String(localized: "\(completed) of \(total) items", bundle: .module)
+        default:
+            return nil
+        }
+    }
+
+    private let steps: RulePdfImportSteps
+    private var task: Task<Void, Never>?
+    /// Tells a run from the one before it: a late report of a cancelled run must not change the next one.
+    private var runId = UUID()
+    private var pages: PdfPageSnapshotter?
+    private var pageLoader: Task<Void, Never>?
+    private var wantedPage: Int?
+    private var wantedAreas: [PdfPageArea] = []
+    /// Nothing is saved before this; a cancel from then on goes on to the review.
+    private var hasStartedSaving = false
+
+    var isRunning: Bool { phase == .running }
+    var isChoosing: Bool { phase == .choosing }
+    var isPreparing: Bool { phase == .preparing }
+    var isReviewing: Bool { phase == .reviewing }
+    /// The screen of the flow is up.
+    var isActive: Bool { phase != .idle }
+
+    // MARK: - Flow
+
+    /// "New Rule from PDF": asks for the PDF. Ignored while a flow is up.
+    func begin() {
+        guard phase == .idle else { return }
+        flowId = UUID()
+        resetRun()
+        phase = .choosing
+    }
+
+    /// The PDF is chosen: the language of the items is asked for, with the language of the PDF offered.
+    func choosePdf(_ pdfId: UUID) {
+        guard isChoosing else { return }
+        resetRun()
+        self.pdfId = pdfId
+        pdfTitle = steps.title(pdfId)
+        language = .forCurrentLocale()
+        isDetectingLanguage = true
+        phase = .preparing
+        let id = UUID()
+        runId = id
+        // Taken out first: the weak `self` must not be held across the wait.
+        let detectLanguage = steps.language
+        task = Task { [weak self] in
+            let detected = await detectLanguage(pdfId)
+            guard let self, runId == id, isPreparing else { return }
+            language = detected
+            isDetectingLanguage = false
+            task = nil
+        }
+    }
+
+    /// Reads the PDF the user chose.
+    func start() {
+        guard isPreparing, !isDetectingLanguage, let pdfId else { return }
+        start(pdfId: pdfId)
+    }
+
+    func start(pdfId: UUID) {
+        guard !isRunning else { return }
+        task?.cancel()
+        resetRun()
+        self.pdfId = pdfId
+        pdfTitle = steps.title(pdfId)
+        phase = .running
+        let id = UUID()
+        runId = id
+        task = Task { [weak self] in
+            await self?.run(pdfId: pdfId, runId: id)
+        }
+    }
+
+    /// Ends the choice or stops a running import. Nothing was saved yet, so nothing is left behind. Once the import is
+    /// saving, the items exist: the run stops describing them and the review comes.
+    func cancel() {
+        switch phase {
+        case .choosing, .preparing, .failed:
+            close()
+        case .running where hasStartedSaving:
+            task?.cancel()
+        case .running:
+            close()
+        case .reviewing:
+            // Deleting what the import made is asked for first (`discardImport`).
+            isConfirmingDiscard = true
+        case .idle:
+            break
+        }
+    }
+
+    /// The user asked to cancel the review: the screen asks before it deletes what the import made.
+    var isConfirmingDiscard = false
+
+    /// Done in the review: the items marked to be removed are deleted, the links of the Rules follow, the screen closes and
+    /// the first Rule is shown.
+    func completeReview() async {
+        guard review?.isWorking != true else { return }
+        await review?.removeMarked()
+        review?.cleanLinks()
+        finishReview()
+    }
+
+    /// Cancel in the review, confirmed: everything the import made is deleted and the screen closes.
+    func discardImport() async {
+        isConfirmingDiscard = false
+        // The review is busy with a change: the screen stays up, and the user asks again.
+        guard review?.isWorking != true else { return }
+        await review?.discardAll()
+        close()
+    }
+
+    func finishReview(opening: Bool = true) {
+        if opening { pendingRuleId = review?.items.first { $0.kind == .rule }?.itemId }
+        close()
+    }
+
+    /// The screen (the full screen cover, the window) has closed: shows the Rule when the review asked for it.
+    func screenDidClose() {
+        guard let ruleId = pendingRuleId else { return }
+        pendingRuleId = nil
+        openRule?(ruleId)
+    }
+
+    /// The window was closed by the user, not by the flow: what was saved stays, anything else ends.
+    func windowDidClose() {
+        switch phase {
+        case .idle: break
+        case .reviewing:
+            // Items marked to be removed stay (only Done deletes them); the links follow what was renamed.
+            review?.cleanLinks()
+            finishReview(opening: false)
+        case .choosing, .preparing, .running, .failed: close()
+        }
+        screenDidClose()
+    }
+
+    /// The screen closes: whatever is left of the flow is dropped.
+    func close() {
+        task?.cancel()
+        task = nil
+        pageLoader?.cancel()
+        pageLoader = nil
+        runId = UUID()
+        review = nil
+        pages = nil
+        phase = .idle
+        isConfirmingDiscard = false
+        resetRun()
+    }
+
+    private func resetRun() {
+        isDetectingLanguage = false
+        pdfId = nil
+        pdfTitle = ""
+        stage = .reading(nil)
+        notes = []
+        scanSnapshot = nil
+        scanPage = nil
+        scanAreas = []
+        findings = RulePdfFindings()
+        madeItems = []
+        hasStartedSaving = false
+        wantedPage = nil
+        wantedAreas = []
+    }
+
+    // MARK: - Run
+
+    private func run(pdfId: UUID, runId id: UUID) async {
+        do {
+            pages = await steps.pages(pdfId)
+            let tell: AdventurePdfProgressHandler = { [weak self] progress in
+                // A late report of a cancelled run must not show up in the next one.
+                guard let self, runId == id, isRunning else { return }
+                receive(progress)
+            }
+            let content = try await steps.read(pdfId, language, tell)
+            try Task.checkCancellation()
+            try Self.requireText(content)
+            guard runId == id else { return }
+            findings.tables = content.tables.count
+            findings.chapters = content.chapters.count
+
+            let written = try await write(content, runId: id)
+            try Task.checkCancellation()
+            guard runId == id else { return }
+
+            hasStartedSaving = true
+            stage = .saving
+            let reporter = RulePdfSaveReporter(
+                made: { [weak self] item in
+                    guard let self, runId == id, isRunning else { return }
+                    madeItems.append(item)
+                    show(page: item.page, areas: item.areas.filter { $0.page == item.page })
+                },
+                describing: { [weak self] completed, total in
+                    guard let self, runId == id, isRunning else { return }
+                    stage = .describing(completed: completed, total: total)
+                }
+            )
+            let saved = await steps.save(content, written, reporter)
+            guard runId == id else { return }
+            guard !saved.items.isEmpty else { throw ImportError.notSaved }
+            notes = Self.notes(content: content, written: written)
+            stage = .completed
+            // A moment to see that it is done; a cancel ends it.
+            try? await Task.sleep(for: steps.completionPause)
+            guard runId == id else { return }
+            review = steps.review(RulePdfReviewSession(pdfId: pdfId, name: content.name, items: saved.items), pages)
+            phase = .reviewing
+        } catch is CancellationError {
+            if runId == id, isRunning { close() }
+        } catch {
+            if runId == id { phase = .failed(error.localizedDescription) }
+        }
+        if runId == id { task = nil }
+    }
+
+    /// The steps of every chapter. A chapter the model cannot write is kept as it is written in the book.
+    private func write(_ content: PdfRuleContent, runId id: UUID) async throws -> [RulePdfWrittenChapter] {
+        let tables = Self.tableNames(of: content.tables)
+        var written: [RulePdfWrittenChapter] = []
+        for (done, chapter) in content.chapters.enumerated() {
+            guard runId == id else { break }
+            stage = .writing(completed: done, total: content.chapters.count)
+            show(page: chapter.firstPage, areas: RulePdfAreas.areas(ofParagraphs: Array(chapter.paragraphs.indices), in: chapter)
+                .filter { $0.page == chapter.firstPage })
+            do {
+                let steps = try await steps.write(chapter, tables, content.language)
+                written.append(RulePdfWrittenChapter(chapter: chapter, steps: steps))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                try Task.checkCancellation()
+                let reason: RulePdfPlainReason = switch error as? RulePdfStepError {
+                case .unavailable: .unavailable
+                case .quotaReached: .quotaReached
+                default: .failed
+                }
+                written.append(RulePdfWrittenChapter(
+                    chapter: chapter, steps: RulePdfStepWriter.plainSteps(chapter, tables: tables), plainReason: reason
+                ))
+            }
+        }
+        return written
+    }
+
+    /// The tables of the book in the order they are saved: dice tables first, then lists.
+    static func tableNames(of content: PdfTableContent) -> [RulePdfTableName] {
+        content.tables.map { RulePdfTableName(name: $0.name, page: $0.page) }
+            + content.lists.map { RulePdfTableName(name: $0.name, page: $0.page) }
+    }
+
+    private static func notes(content: PdfRuleContent, written: [RulePdfWrittenChapter]) -> [RulePdfImportNote] {
+        var notes: [RulePdfImportNote] = []
+        for kind in RulePdfChapterKind.allCases where !content.chapters.contains(where: { $0.kind == kind }) {
+            notes.append(.missingChapter(kind))
+        }
+        for reason in written.compactMap(\.plainReason) where !notes.contains(.plainText(reason)) {
+            notes.append(.plainText(reason))
+        }
+        notes += content.chapters.filter(\.isCut).map { .cutChapter($0.kind) }
+        if !content.text.report.blockingIssues.isEmpty { notes.append(.textWarnings) }
+        return notes
+    }
+
+    private func receive(_ progress: AdventurePdfProgress) {
+        stage = .reading(progress)
+        if progress.step == .readingText { findings.pages = max(findings.pages, progress.total) }
+        if let page = progress.page { show(page: page) }
+        if case .words(let count) = progress.highlight { findings.words += count }
+    }
+
+    // MARK: - Pages
+
+    /// Shows `page`. While a page is rendered only the newest wish is kept.
+    private func show(page: Int, areas: [PdfPageArea] = []) {
+        wantedPage = page
+        wantedAreas = areas
+        guard pageLoader == nil else { return }
+        pageLoader = Task { [weak self] in
+            await self?.loadWantedPages()
+        }
+    }
+
+    private func loadWantedPages() async {
+        while let page = wantedPage, !Task.isCancelled {
+            let areas = wantedAreas
+            wantedPage = nil
+            if page == scanPage, scanSnapshot != nil {
+                scanAreas = areas
+                continue
+            }
+            guard let pages else { break }
+            let snapshot = await pages.snapshot(pageNumber: page, longSide: PdfPageSnapshot.runLongSide)
+            // Asked for another page meanwhile: this one is old.
+            if wantedPage != nil { continue }
+            if let snapshot, phase == .running {
+                scanSnapshot = snapshot
+                scanPage = page
+                scanAreas = areas
+            }
+        }
+        pageLoader = nil
+    }
+
+    /// The book must have text, and something to make of it.
+    private static func requireText(_ content: PdfRuleContent) throws {
+        guard !content.text.sections.isEmpty else { throw ImportError.nothingRead }
+        let issues = content.text.report.blockingIssues
+        if issues.contains(.noTextLayer) { throw ImportError.scan }
+        if issues.contains(.garbledEncoding) { throw ImportError.garbled }
+        if content.chapters.isEmpty, content.tables.isEmpty { throw ImportError.noRules }
+    }
+
+    enum ImportError: LocalizedError {
+        case nothingRead
+        case scan
+        case garbled
+        case noRules
+        case notSaved
+
+        var errorDescription: String? {
+            switch self {
+            case .nothingRead:
+                String(localized: "No text was found in the PDF.", bundle: .module)
+            case .scan:
+                String(localized: "The PDF has no text, it is probably a scan. Reading scans is not supported yet.", bundle: .module)
+            case .garbled:
+                String(localized: "The text of the PDF cannot be read: its characters are not stored as text.", bundle: .module)
+            case .noRules:
+                String(localized: "No rules for characters and no tables were found in the PDF.", bundle: .module)
+            case .notSaved:
+                String(localized: "The rules could not be saved.", bundle: .module)
+            }
+        }
+    }
+}
+
+#endif

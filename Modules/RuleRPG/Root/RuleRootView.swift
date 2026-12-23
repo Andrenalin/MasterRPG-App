@@ -13,6 +13,9 @@ struct RuleRootView: View {
 
     var body: some View {
         ItemRootView(root: root.rootController)
+#if !os(tvOS)
+            .ruleFromPdfPresentation(root: root)
+#endif
             .overlay {
                 if restoresState {
                     ItemStateRestorationView<RuleRoute, RuleRootModel>(

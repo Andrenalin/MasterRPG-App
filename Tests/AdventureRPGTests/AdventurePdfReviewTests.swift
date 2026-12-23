@@ -34,9 +34,9 @@ struct AdventurePdfReviewTests {
     @Test("A place on the page is drawn upside down: the PDF origin is at the bottom")
     func areaFrame() {
         let page = CGSize(width: 100, height: 200)
-        let frame = AdventureReviewAreasOverlay.frame(of: CGRect(x: 10, y: 20, width: 30, height: 40), pageSize: page, in: CGSize(width: 50, height: 100))
+        let frame = PdfAreasOverlay.frame(of: CGRect(x: 10, y: 20, width: 30, height: 40), pageSize: page, in: CGSize(width: 50, height: 100))
         #expect(frame == CGRect(x: 5, y: 70, width: 15, height: 20))
-        #expect(AdventureReviewAreasOverlay.frame(of: .init(x: 0, y: 0, width: 1, height: 1), pageSize: .zero, in: .init(width: 10, height: 10)) == .zero)
+        #expect(PdfAreasOverlay.frame(of: .init(x: 0, y: 0, width: 1, height: 1), pageSize: .zero, in: .init(width: 10, height: 10)) == .zero)
     }
 
     // MARK: - Import and review

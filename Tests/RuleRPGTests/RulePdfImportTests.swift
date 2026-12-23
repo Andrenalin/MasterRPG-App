@@ -1,0 +1,126 @@
+// @copyright André Trettin
+
+#if canImport(Testing) && !os(tvOS)
+import CoreGraphics
+import CoreRPG
+import Foundation
+import Testing
+
+@testable import GeneratorRPG
+@testable import PdfRPG
+@testable import RuleRPG
+
+private func germanText(_ sections: [AdventureTextSection]) -> AdventureText {
+    let report = AdventureTextReport(
+        pages: [], issues: [], language: "de", languageConfidence: 1, removedRunningLines: [], continuedParagraphs: 0, pictureTitleCount: 0
+    )
+    return AdventureText(sections: sections, report: report)
+}
+
+private func content(chapters: [RulePdfChapter]) -> PdfRuleContent {
+    let section = AdventureTextSection(title: "Regeln", content: "Text", firstPage: 1, lastPage: 1)
+    let text = germanText([section])
+    let table = PdfExtractedTable(name: "Völker", die: "W20", rows: [], page: 1)
+    return PdfRuleContent(name: "Regelwerk", text: text, tables: PdfTableContent(name: "Regelwerk", tables: [table]), chapters: chapters)
+}
+
+private let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaffung", paragraphs: [
+    RulePdfParagraph(text: "Volk", isTitle: true, places: [RulePdfPlace(page: 1, bounds: .zero)]),
+    RulePdfParagraph(text: "Wähle ein Volk.", places: [RulePdfPlace(page: 1, bounds: .zero)]),
+])
+
+/// What the fake steps of an import were told.
+@MainActor
+private final class Recorder {
+    var saved: [RulePdfWrittenChapter]?
+}
+
+@MainActor
+private func model(
+    chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil,
+    read: (@MainActor () async throws -> Void)? = nil
+) -> RulePdfImportModel {
+    RulePdfImportModel(steps: RulePdfImportSteps(
+        read: { _, _, _ in
+            try await read?()
+            return content(chapters: chapters)
+        },
+        write: { _, _, _ in
+            if let writeError { throw writeError }
+            return [RulePdfStep(title: "Volk", text: "Wähle ein Volk.", paragraphs: [1], tables: [0])]
+        },
+        save: { _, written, _ in
+            recorder.saved = written
+            return RulePdfImportResult(items: [RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)])
+        },
+        completionPause: .zero
+    ))
+}
+
+@Suite("Rule PDF import")
+@MainActor
+struct RulePdfImportTests {
+    @Test("The steps of the model are saved, and a missing chapter is told")
+    func run() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder)
+        model.begin()
+        model.choosePdf(UUID())
+        #expect(await awaitCondition { !model.isDetectingLanguage })
+        model.start()
+        #expect(await awaitCondition { model.phase != .running })
+        #expect(recorder.saved?.first?.plainReason == nil)
+        #expect(recorder.saved?.first?.steps.map(\.title) == ["Volk"])
+        #expect(model.notes == [.missingChapter(.levelUp)])
+    }
+
+    @Test("A chapter the model cannot write is saved as it is written", arguments: [
+        (RulePdfStepError.unavailable, RulePdfPlainReason.unavailable),
+        (.quotaReached, .quotaReached),
+        (.nothingUsable, .failed),
+    ])
+    func plainText(error: RulePdfStepError, reason: RulePdfPlainReason) async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, writeError: error)
+        model.start(pdfId: UUID())
+        #expect(await awaitCondition { model.phase != .running })
+        #expect(recorder.saved?.first?.plainReason == reason)
+        #expect(recorder.saved?.first?.steps.map(\.text) == ["Wähle ein Volk."])
+        #expect(model.notes.contains(.plainText(reason)))
+    }
+
+    @Test("Cancel while the PDF is read saves nothing")
+    func cancel() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, read: { try await Task.sleep(for: .seconds(600)) })
+        model.start(pdfId: UUID())
+        model.cancel()
+        #expect(model.phase == .idle)
+        #expect(recorder.saved == nil)
+    }
+
+    @Test("A link leaves a line of links with its separator, and a line without links goes")
+    func links() {
+        let a = "[A](x://a)"
+        let b = "[B](x://b)"
+        #expect(RulePdfLinks.replacing(a, with: nil, in: "Do it.\n\nTables: \(a) · \(b)") == "Do it.\n\nTables: \(b)")
+        #expect(RulePdfLinks.replacing(b, with: nil, in: "Do it.\n\nTables: \(a) · \(b)") == "Do it.\n\nTables: \(a)")
+        #expect(RulePdfLinks.replacing(a, with: nil, in: "Do it.\n\nTables: \(a)") == "Do it.")
+        #expect(RulePdfLinks.replacing(a, with: "[C](x://a)", in: "Tables: \(a)") == "Tables: [C](x://a)")
+    }
+
+    @Test("A table is marked where its title and entries stand")
+    func tableAreas() {
+        var section = AdventureTextSection(title: "", content: "", firstPage: 4, lastPage: 4)
+        section.regions = [
+            AdventureTextRegion(page: 4, bounds: CGRect(x: 0, y: 30, width: 10, height: 10), text: "Völker", isTitle: true),
+            AdventureTextRegion(page: 4, bounds: CGRect(x: 0, y: 20, width: 10, height: 10), text: "1-8 Ein Mensch aus der Stadt", isTitle: false),
+            AdventureTextRegion(page: 4, bounds: CGRect(x: 0, y: 10, width: 10, height: 10), text: "Etwas anderes", isTitle: false),
+            AdventureTextRegion(page: 9, bounds: CGRect(x: 0, y: 0, width: 10, height: 10), text: "Ein Mensch aus der Stadt", isTitle: false),
+        ]
+        let text = germanText([section])
+        let areas = RulePdfAreas.areas(ofTableOnPage: 4, title: "Völker", probes: ["Ein Mensch aus der Stadt", "Ja"], in: text)
+        #expect(areas.map(\.rect.minY) == [30, 20])
+    }
+}
+#endif

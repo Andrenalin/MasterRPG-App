@@ -5,12 +5,7 @@
 import CoreGraphics
 import Foundation
 import GeneratorRPG
-
-/// A place on a page of the PDF, in PDF coordinates (the origin is at the bottom left).
-struct PdfPageArea: Sendable, Hashable {
-    var page: Int
-    var rect: CGRect
-}
+import PdfRPG
 
 /// What "New Adventure from PDF" made that the user can check afterwards: one Photo, Map, Character or Table, or one entry
 /// of the Adventure that holds text.

@@ -4,6 +4,7 @@
 
 import CoreRPG
 import GeneratorRPG
+import PdfRPG
 import SwiftUI
 
 /// The part of the import flow that runs while the PDF is read and saved: the page that is being read with a scanner over it,
@@ -18,7 +19,7 @@ struct AdventurePdfExtractionView: View {
     var body: some View {
         GeometryReader { proxy in
             layout {
-                AdventurePdfScanPageView(
+                PdfScanPageView(
                     snapshot: model.scanSnapshot, page: model.scanPage, areas: model.scanAreas, isScanning: !model.isCompleted
                 )
                 // Above the data the page takes a third of the height, so the list of what is saved has room.
@@ -49,7 +50,7 @@ struct AdventurePdfExtractionInfoView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            AdventurePdfHeaderView(
+            PdfImportHeaderView(
                 systemImage: model.isCompleted ? "checkmark.seal.fill" : "doc.richtext",
                 tint: model.isCompleted ? .green : .accentColor,
                 title: Text(verbatim: model.pdfTitle),
@@ -70,112 +71,6 @@ struct AdventurePdfExtractionInfoView: View {
             AdventurePdfLiveView(model: model)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-}
-
-/// A big icon, a title and a line under it. The start of the flow, the run and the failure use it.
-struct AdventurePdfHeaderView: View {
-    let systemImage: String
-    let tint: Color
-    let title: Text
-    let subtitle: Text
-
-    var body: some View {
-        HStack {
-            Image(systemName: systemImage)
-                .font(.largeTitle)
-                .foregroundStyle(tint)
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: systemImage)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                title
-                    .font(.title2.bold())
-                    .lineLimit(2)
-                subtitle
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
-// MARK: - Page
-
-/// The page that is read, with a light that sweeps over it. A new page pushes the old one out; the page of a saved item has the
-/// place of the item marked.
-struct AdventurePdfScanPageView: View {
-    let snapshot: PdfPageSnapshot?
-    let page: Int?
-    let areas: [PdfPageArea]
-    let isScanning: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack {
-            ZStack {
-                if let snapshot, let page {
-                    Image(decorative: snapshot.image, scale: 1)
-                        .resizable()
-                        .scaledToFit()
-                        .overlay {
-                            AdventureReviewAreasOverlay(areas: areas, pageSize: snapshot.size)
-                        }
-                        .overlay {
-                            if isScanning, !reduceMotion {
-                                AdventurePdfScanLightView()
-                            }
-                        }
-                        .clipShape(.rect(cornerRadius: 8))
-                        .shadow(radius: 12)
-                        .id(page)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .trailing).combined(with: .opacity),
-                            removal: .move(edge: .leading).combined(with: .opacity)
-                        ))
-                        .accessibilityLabel(Text("PDF page", bundle: .module))
-                } else {
-                    Image(systemName: "doc.text.magnifyingglass")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
-                        .symbolEffect(.pulse)
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .animation(.smooth, value: page)
-            if let page {
-                Text("Page \(page)", bundle: .module)
-                    .font(.headline.monospacedDigit())
-                    .contentTransition(.numericText(value: Double(page)))
-                    .animation(.smooth, value: page)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// A soft band that moves from the top of the page to its bottom and back.
-struct AdventurePdfScanLightView: View {
-    var body: some View {
-        GeometryReader { proxy in
-            PhaseAnimator([false, true]) { atBottom in
-                LinearGradient(
-                    colors: [.clear, Color.accentColor.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: proxy.size.height * 0.2)
-                .offset(y: atBottom ? proxy.size.height * 0.8 : 0)
-            } animation: { _ in
-                .easeInOut(duration: 1.5)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

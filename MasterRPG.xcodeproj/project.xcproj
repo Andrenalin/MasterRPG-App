@@ -310,6 +310,7 @@
             "CharacterRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "RuleRPG/frameworks",
             "TableRPG/frameworks",
           ],
         }, {
@@ -331,6 +332,7 @@
             "CharacterRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "RuleRPG/frameworks",
             "TableRPG/frameworks",
           ],
         }, {
@@ -369,6 +371,7 @@
             "CharacterRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "RuleRPG/frameworks",
           ],
         }, {
           "path": "<PRODUCTS>/CharacterRPG.framework",
@@ -453,6 +456,7 @@
             { "build-phase": "GameRPG/frameworks", "platforms": [ "ios", "macos", "xros" ] },
             { "build-phase": "PdfRPG/frameworks", "platforms": [ "ios", "macos", "xros" ] },
             { "build-phase": "PhotoRPG/frameworks", "platforms": [ "ios", "macos", "xros" ] },
+            { "build-phase": "RuleRPG/frameworks", "platforms": [ "ios", "macos", "xros" ] },
             "GeneratorRPGTests/frameworks",
           ],
         },
@@ -2474,7 +2478,11 @@
       "product": "Products/RuleRPG.framework",
       "product-type": "framework",
       "dependencies": [
+        "DiceRPG",
+        "PdfRPG",
+        "TableRPG",
         "CoreRPG",
+        { "target": "GeneratorRPG", "platforms": [ "ios", "macos", "xros" ] },
       ],
       "build-phases": [
         "headers",

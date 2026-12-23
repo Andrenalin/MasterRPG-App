@@ -3,11 +3,18 @@
 import CoreData
 import CoreRPG
 import Observation
+import PdfRPG
+import TableRPG
 
 @MainActor @Observable
 public final class RuleRootModel {
+    /// - Parameters:
+    ///   - pdfRoot: reads the PDF of "New Rule from PDF".
+    ///   - tableRoot: saves its Tables. Without both, the menu entry is not offered (previews, tests).
     @MainActor
-    init(tagController: TagController) {
+    init(tagController: TagController, pdfRoot: PdfRootModel? = nil, tableRoot: TableRootModel? = nil) {
+        self.pdfRoot = pdfRoot
+        self.tableRoot = tableRoot
         let config = ModuleConfiguration()
         self.config = config
 
@@ -171,6 +178,13 @@ public final class RuleRootModel {
             syncTask = controller.start()
         }
     }
+
+    @ObservationIgnored let pdfRoot: PdfRootModel?
+    @ObservationIgnored let tableRoot: TableRootModel?
+#if !os(tvOS)
+    /// The run of "New Rule from PDF"; `nil` without the PDF and Table modules.
+    @ObservationIgnored lazy var pdfImport: RulePdfImportModel? = pdfImportSteps.map { RulePdfImportModel(steps: $0) }
+#endif
 
     public let config: ModuleConfiguration
     public var navigationModel: ModuleNavigationModel

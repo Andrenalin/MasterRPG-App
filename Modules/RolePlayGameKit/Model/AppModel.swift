@@ -159,14 +159,14 @@ public final class AppModel: Sendable {
         let photoRoot = PhotoFactory.root(tagController: tagController)
         let audioRoot = AudioFactory.root(tagController: tagController)
         let pdfRoot = PdfFactory.root(tagController: tagController)
-        let ruleRoot = RuleFactory.root(tagController: tagController)
         let spaceRoot = SpaceFactory.root(tagController: tagController)
-        
+
 #if os(tvOS)
         let tableRoot = TableFactory.root(tagController: tagController, diceRoot: diceRoot, pdfRoot: pdfRoot)
 #else
         let tableRoot = TableFactory.root(tagController: tagController, diceRoot: diceRoot, generatorRoot: generatorRoot, pdfRoot: pdfRoot)
 #endif
+        let ruleRoot = RuleFactory.root(tagController: tagController, pdfRoot: pdfRoot, tableRoot: tableRoot)
         let weatherRoot = WeatherFactory.root(tagController: tagController, photoRoot: photoRoot, audioRoot: audioRoot)
 
 #if os(tvOS)

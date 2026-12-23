@@ -9,6 +9,7 @@ import AdventureRPG
 import CharacterRPG
 import MapRPG
 import GameRPG
+import RuleRPG
 import TableRPG
 
 struct WindowUtilityList: Scene {
@@ -57,6 +58,29 @@ struct WindowUtilityList: Scene {
                             WindowViewerSetUpViewModifier(
                                 model: appModel,
                                 module: .adventure,
+                                showsWindowToolbarBackground: true
+                            )
+                        )
+                }
+                .environment(appModel.scenesManager)
+                .environment(appModel)
+            }
+            .restorationBehaviorAll(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .defaultSize(CGSize(width: 1100, height: 800))
+
+            WindowGroup(
+                "New Rule from PDF",
+                id: SceneId.rulePdfImport.rawValue,
+                for: WindowItemSelection.self
+            ) { $selection in
+                DataBaseAppStoreAvailable(appModel: appModel) { appModel in
+                    RulePdfImportWindowContent(root: appModel.ruleRoot)
+                        .sceneTracker(for: SceneId.rulePdfImport)
+                        .modifier(
+                            WindowViewerSetUpViewModifier(
+                                model: appModel,
+                                module: .rule,
                                 showsWindowToolbarBackground: true
                             )
                         )

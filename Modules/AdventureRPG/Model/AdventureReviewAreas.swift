@@ -5,6 +5,7 @@
 import CoreGraphics
 import Foundation
 import GeneratorRPG
+import PdfRPG
 
 /// Where on its pages the text of an import was found, for the review to mark. Pure: it works on the regions the text reader
 /// kept for every block.

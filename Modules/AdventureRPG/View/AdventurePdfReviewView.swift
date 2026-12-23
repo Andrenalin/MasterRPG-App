@@ -6,6 +6,7 @@ import CharacterRPG
 import CoreRPG
 import GeneratorRPG
 import MapRPG
+import PdfRPG
 import PhotoRPG
 import SwiftUI
 import TableRPG
@@ -59,7 +60,7 @@ extension AdventureReviewItem.Kind {
 
 /// One item of the review, pushed from the list: the page of the PDF with the place of the item marked, and the editor of the
 /// item's module. On iOS the editor fills the screen and the page is a panel at the bottom or the trailing edge, like the
-/// panels of the game screen (`AdventureReviewPanelLayout.edge`). Elsewhere the page is left, the editor right. The primary
+/// panels of the game screen (`PdfSidePanelLayout.edge`). Elsewhere the page is left, the editor right. The primary
 /// action of the toolbar shows or hides the page. On a compact width (`AppWindowSizeModel`) editing a header or an entry hides
 /// it until editing ends.
 struct AdventureReviewDetailView: View {
@@ -80,7 +81,9 @@ struct AdventureReviewDetailView: View {
         Group {
             if let panelEdge {
                 AdventureReviewItemPanel(model: model, root: root)
-                    .modifier(AdventureReviewPanelModifier(model: model, root: root, edge: panelEdge))
+                    .modifier(PdfSidePanelModifier(isShown: model.isPageShown || model.isInspectorShown, edge: panelEdge) {
+                        AdventureReviewSideView(model: model, root: root)
+                    })
             } else {
                 HStack {
                     if model.isPageShown || model.isInspectorShown {
@@ -193,7 +196,7 @@ struct AdventureReviewDetailView: View {
     /// The edge the page slides in from on iOS; `nil` where the page is beside the editor.
     private var panelEdge: Edge? {
 #if os(iOS)
-        AdventureReviewPanelLayout.edge(isCompactWidth: isCompact, isCompactHeight: verticalSizeClass == .compact, size: viewSize)
+        PdfSidePanelLayout.edge(isCompactWidth: isCompact, isCompactHeight: verticalSizeClass == .compact, size: viewSize)
 #else
         nil
 #endif
@@ -207,180 +210,6 @@ struct AdventureReviewDetailView: View {
         }
     }
 }
-
-/// Where the page of the PDF is placed on iOS.
-enum AdventureReviewPanelLayout {
-    /// A compact width: the bottom. A regular width with a compact height (a big iPhone turned): the trailing edge. A regular
-    /// width and height (an iPad): the bottom while the screen is narrower than high, else the trailing edge.
-    static func edge(isCompactWidth: Bool, isCompactHeight: Bool, size: CGSize) -> Edge {
-        if isCompactWidth { return .bottom }
-        if isCompactHeight { return .trailing }
-        return size.width < size.height ? .bottom : .trailing
-    }
-}
-
-#if os(iOS)
-/// The page of the PDF as a panel at the bottom or the trailing edge (`edge`), drawn like the panels of the game screen: a thin
-/// material with rounded corners on the side of the editor and a shadow, a grabber on that side that resizes it (a double tap
-/// sets the size back), and a safe-area inset of its size, so the editor beside it scrolls clear of it. Both insets are always
-/// on the view, only one has content, so the editor keeps its identity when the device turns.
-struct AdventureReviewPanelModifier: ViewModifier {
-    let model: AdventurePdfReviewModel
-    let root: AdventureRootModel
-    /// `.bottom` or `.trailing`.
-    let edge: Edge
-
-    /// The size of the panel along its axis as a part of the size of the screen, for each edge.
-    @State private var bottomFraction = AdventureReviewPanelSizes.defaultFraction(for: .bottom)
-    @State private var trailingFraction = AdventureReviewPanelSizes.defaultFraction(for: .trailing)
-    @State private var containerSize = CGSize.zero
-
-    func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if model.isPageShown || model.isInspectorShown, edge == .bottom {
-                    panel(at: .bottom)
-                        .transition(.move(edge: .bottom))
-                }
-            }
-            .safeAreaInset(edge: .trailing, spacing: 0) {
-                if model.isPageShown || model.isInspectorShown, edge == .trailing {
-                    panel(at: .trailing)
-                        .transition(.move(edge: .trailing))
-                }
-            }
-            .onGeometryChange(for: CGSize.self) { proxy in
-                proxy.size
-            } action: { size in
-                containerSize = size
-            }
-    }
-
-    private func panel(at edge: Edge) -> some View {
-        let extent = Self.extent(of: containerSize, at: edge)
-        return AdventureReviewPanel(
-            model: model,
-            root: root,
-            edge: edge,
-            length: extent * fraction(at: edge),
-            onResize: { length in
-                guard extent > 0 else { return }
-                setFraction(AdventureReviewPanelSizes.clamped(length / extent, at: edge), at: edge)
-            },
-            onReset: { setFraction(AdventureReviewPanelSizes.defaultFraction(for: edge), at: edge) }
-        )
-    }
-
-    /// The size of the screen the panel takes its part of: the height for the bottom edge, the width for the trailing one.
-    private static func extent(of size: CGSize, at edge: Edge) -> CGFloat {
-        edge == .bottom ? size.height : size.width
-    }
-
-    private func fraction(at edge: Edge) -> CGFloat {
-        edge == .bottom ? bottomFraction : trailingFraction
-    }
-
-    private func setFraction(_ fraction: CGFloat, at edge: Edge) {
-        if edge == .bottom {
-            bottomFraction = fraction
-        } else {
-            trailingFraction = fraction
-        }
-    }
-}
-
-enum AdventureReviewPanelSizes {
-    static let maximumFraction: CGFloat = 0.75
-
-    static func defaultFraction(for edge: Edge) -> CGFloat {
-        edge == .bottom ? 0.4 : 0.5
-    }
-
-    static func minimumFraction(for edge: Edge) -> CGFloat {
-        edge == .bottom ? 0.15 : 0.25
-    }
-
-    static func clamped(_ fraction: CGFloat, at edge: Edge) -> CGFloat {
-        min(max(fraction, minimumFraction(for: edge)), maximumFraction)
-    }
-}
-
-struct AdventureReviewPanel: View {
-    let model: AdventurePdfReviewModel
-    let root: AdventureRootModel
-    /// `.bottom` or `.trailing`.
-    let edge: Edge
-    /// The height of a bottom panel, the width of a trailing one.
-    let length: CGFloat
-    let onResize: (CGFloat) -> Void
-    let onReset: () -> Void
-
-    private var isBottom: Bool { edge == .bottom }
-
-    /// Rounded on the side of the editor only.
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 14,
-            bottomLeadingRadius: isBottom ? 0 : 14,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: isBottom ? 14 : 0
-        )
-    }
-
-    var body: some View {
-        AdventureReviewSideView(model: model, root: root)
-            // Clear of the grabber on the editor side.
-            .padding(isBottom ? .top : .leading, PanelResizeHandle.edgeReservation)
-            .frame(width: isBottom ? nil : length, height: isBottom ? length : nil)
-            .clipShape(shape)
-            // The material goes on under the home indicator and the trailing safe area.
-            .background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .ignoresSafeArea(edges: isBottom ? [.bottom] : [.bottom, .trailing])
-                    .shadow(radius: 8)
-            }
-            .overlay(alignment: isBottom ? .top : .leading) {
-                AdventureReviewPanelHandle(edge: edge, length: length, onChange: onResize, onReset: onReset)
-            }
-    }
-}
-
-/// The grabber of the panel: a short, slim capsule just inside the edge toward the editor, in the quiet tint of the grabbers of
-/// the game screen, firmer while it is dragged. Dragging it toward the editor makes the panel larger.
-struct AdventureReviewPanelHandle: View {
-    /// `.bottom` or `.trailing`.
-    let edge: Edge
-    let length: CGFloat
-    let onChange: (CGFloat) -> Void
-    let onReset: () -> Void
-
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    var body: some View {
-        // The handle of the game screen's panels, so the grabber, its pointer and its accessibility are the same. Dragging toward
-        // the editor makes the panel larger: up for the bottom edge, toward the leading edge (left, or right when the layout is
-        // right to left) for the trailing one.
-        PanelResizeHandle(
-            axis: edge == .bottom ? .vertical : .horizontal,
-            value: length,
-            direction: edge == .trailing && layoutDirection == .rightToLeft ? 1 : -1,
-            onChange: onChange,
-            onReset: onReset
-        )
-    }
-}
-#else
-struct AdventureReviewPanelModifier: ViewModifier {
-    let model: AdventurePdfReviewModel
-    let root: AdventureRootModel
-    let edge: Edge
-
-    func body(content: Content) -> some View {
-        content
-    }
-}
-#endif
 
 /// What is beside the editor: the inspector of the shown item while the inspector is on, else the page of the PDF. The inspector
 /// button and the page button switch between them.
@@ -436,39 +265,11 @@ struct AdventureReviewSourceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AdventureReviewZoomView {
-                AdventureReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage, highlighted: model.highlightedAreas)
+            PdfZoomView {
+                PdfReviewPageView(snapshot: model.snapshot, areas: model.areasOnPage, highlighted: model.highlightedAreas)
             }
             .id("\(model.current?.id.uuidString ?? "")-\(model.shownPage ?? 0)")
-            AdventureReviewPagePicker(model: model)
-        }
-    }
-}
-
-/// The pages of an item that is on more than one: the user chooses which one is shown, each with the places of the item on it.
-struct AdventureReviewPagePicker: View {
-    @Bindable var model: AdventurePdfReviewModel
-
-    private var selection: Binding<Int> {
-        Binding {
-            model.shownPage ?? model.pages.first ?? 1
-        } set: { page in
-            Task { await model.showPage(page) }
-        }
-    }
-
-    var body: some View {
-        if model.pages.count > 1 {
-            Picker(selection: selection) {
-                ForEach(model.pages, id: \.self) { page in
-                    Text("Page \(page)", bundle: .module).tag(page)
-                }
-            } label: {
-                Text("PDF page", bundle: .module)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding()
+            PdfPagePicker(pages: model.pages, shownPage: model.shownPage) { await model.showPage($0) }
         }
     }
 }
@@ -498,150 +299,6 @@ struct AdventureReviewItemEditor: View {
             root.viewController.detailEditorView(root: root, itemId: itemId)
                 .environment(root)
         }
-    }
-}
-
-/// Shows `content` so it can be zoomed with a pinch (a trackpad pinch on the Mac), moved with a drag while it is zoomed, and
-/// zoomed in and out with a double tap. The content keeps what it draws over itself (the marked places of a page) in place.
-struct AdventureReviewZoomView<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    @State private var zoom = 1.0
-    @State private var offset = CGSize.zero
-    @GestureState private var pinch = 1.0
-    @GestureState private var drag = CGSize.zero
-
-    private static var maximumZoom: Double { 6 }
-    private static var doubleTapZoom: Double { 2.5 }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let currentZoom = Self.clamped(zoom * pinch)
-            let currentOffset = Self.clamped(
-                CGSize(width: offset.width + drag.width, height: offset.height + drag.height), zoom: currentZoom, in: size
-            )
-            content
-                .frame(width: size.width, height: size.height)
-                .scaleEffect(currentZoom)
-                .offset(currentOffset)
-                .frame(width: size.width, height: size.height)
-                .clipped()
-                .contentShape(.rect)
-                .gesture(
-                    MagnifyGesture()
-                        .updating($pinch) { value, state, _ in state = value.magnification }
-                        .onEnded { value in
-                            zoom = Self.clamped(zoom * value.magnification)
-                            offset = Self.clamped(offset, zoom: zoom, in: size)
-                        }
-                        .simultaneously(
-                            with: DragGesture()
-                                .updating($drag) { value, state, _ in state = zoom > 1 ? value.translation : .zero }
-                                .onEnded { value in
-                                    guard zoom > 1 else { return }
-                                    offset = Self.clamped(
-                                        CGSize(width: offset.width + value.translation.width, height: offset.height + value.translation.height),
-                                        zoom: zoom, in: size
-                                    )
-                                }
-                        )
-                )
-                .onTapGesture(count: 2) {
-                    withAnimation(.smooth) {
-                        zoom = zoom > 1 ? 1 : Self.doubleTapZoom
-                        offset = .zero
-                    }
-                }
-                .accessibilityAction(named: Text("Zoom in", bundle: .module)) {
-                    zoom = Self.clamped(zoom * 1.5)
-                }
-                .accessibilityAction(named: Text("Zoom out", bundle: .module)) {
-                    zoom = Self.clamped(zoom / 1.5)
-                    offset = Self.clamped(offset, zoom: zoom, in: size)
-                }
-        }
-    }
-
-    /// 1...maximum: the content is never smaller than the view.
-    static func clamped(_ zoom: Double) -> Double {
-        min(max(zoom, 1), maximumZoom)
-    }
-
-    /// The offset that keeps the zoomed content over the whole view.
-    static func clamped(_ offset: CGSize, zoom: Double, in size: CGSize) -> CGSize {
-        let limitX = size.width * (zoom - 1) / 2
-        let limitY = size.height * (zoom - 1) / 2
-        return CGSize(width: min(max(offset.width, -limitX), limitX), height: min(max(offset.height, -limitY), limitY))
-    }
-}
-
-/// A page as a picture, with the places that were found on it.
-struct AdventureReviewPageView: View {
-    let snapshot: PdfPageSnapshot?
-    let areas: [PdfPageArea]
-    /// The place of the entry selected in the editor: marked on top of the places of the item.
-    var highlighted: [PdfPageArea] = []
-
-    var body: some View {
-        if let snapshot {
-            Image(decorative: snapshot.image, scale: 1)
-                .resizable()
-                .scaledToFit()
-                .overlay {
-                    AdventureReviewAreasOverlay(areas: areas, pageSize: snapshot.size)
-                }
-                .overlay {
-                    AdventureReviewAreasOverlay(areas: highlighted, pageSize: snapshot.size, isHighlight: true)
-                }
-                .accessibilityLabel(Text("PDF page", bundle: .module))
-        } else {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
-/// Marks places of a page. The rectangles are in PDF points, the origin at the bottom left.
-struct AdventureReviewAreasOverlay: View {
-    let areas: [PdfPageArea]
-    let pageSize: CGSize
-    /// The place of the selected entry: a firmer mark in another color than the places of the item.
-    var isHighlight = false
-
-    var body: some View {
-        GeometryReader { proxy in
-            // Two equal places draw one mark: the area is its own identity.
-            ForEach(Self.unique(areas), id: \.self) { area in
-                let frame = Self.frame(of: area.rect, pageSize: pageSize, in: proxy.size)
-                Rectangle()
-                    .fill(isHighlight ? AnyShapeStyle(Color.orange.opacity(0.4)) : AnyShapeStyle(.tint.opacity(0.25)))
-                    .overlay { Rectangle().stroke(isHighlight ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.tint), lineWidth: isHighlight ? 3 : 1) }
-                    .frame(width: frame.width, height: frame.height)
-                    .position(x: frame.midX, y: frame.midY)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// `areas` without a place that comes twice, in their order.
-    static func unique(_ areas: [PdfPageArea]) -> [PdfPageArea] {
-        var seen = Set<PdfPageArea>()
-        return areas.filter { seen.insert($0).inserted }
-    }
-
-    /// `rect` of a page of `pageSize` points, as drawn in a view of `size`.
-    static func frame(of rect: CGRect, pageSize: CGSize, in size: CGSize) -> CGRect {
-        guard pageSize.width > 0, pageSize.height > 0 else { return .zero }
-        let scaleX = size.width / pageSize.width
-        let scaleY = size.height / pageSize.height
-        return CGRect(
-            x: rect.minX * scaleX,
-            y: (pageSize.height - rect.maxY) * scaleY,
-            width: rect.width * scaleX,
-            height: rect.height * scaleY
-        )
     }
 }
 

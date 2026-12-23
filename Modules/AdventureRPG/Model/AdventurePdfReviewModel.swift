@@ -6,6 +6,7 @@ import CoreRPG
 import Foundation
 import GeneratorRPG
 import Observation
+import PdfRPG
 
 /// The review of one import: the items in the order of the steps (Photos, Maps, Characters, Tables, entries of the Adventure),
 /// the one that is shown, and what the user typed for it.
@@ -45,14 +46,10 @@ final class AdventurePdfReviewModel {
     private(set) var snapshot: PdfPageSnapshot?
     /// The page of the item that `snapshot` is (1-based): the first one when the item is shown, another when the user chooses it.
     private(set) var shownPage: Int?
-    /// Whether the page of the PDF is shown next to (or below) the editor. The toolbar button toggles it.
-    private(set) var isPageShown = true
-    /// Whether the inspector of the shown item (its links) is shown in the place of the page. Never together with the page.
-    private(set) var isInspectorShown = false
-    /// Whether the page was shown when the inspector took its place.
-    private var isPageWasShownBeforeInspector = true
-    /// The page was hidden by editing a header or an entry (not by the toolbar button), so it comes back when editing ends.
-    private var isPageHiddenByEditing = false
+    /// Whether the page or the inspector is shown next to the editor.
+    private var panel = PdfReviewPanelState()
+    var isPageShown: Bool { panel.isPageShown }
+    var isInspectorShown: Bool { panel.isInspectorShown }
     /// What went wrong with the last change, for an alert.
     var failure: String?
     /// The type a Photo is to be made (Character or Map) while the user chooses who gets it; `nil` when no choice is open.
@@ -63,61 +60,19 @@ final class AdventurePdfReviewModel {
 
     private let controller: AdventurePdfReviewController
     private let loadPage: @MainActor (Int) async -> PdfPageSnapshot?
-    /// The pages rendered last, by page. A page is a picture of several MB, so only the last few are kept (the review of a
-    /// book walks over hundreds of pages); `snapshotOrder` lists them, the one used last at the end.
-    private var snapshots: [Int: PdfPageSnapshot] = [:]
-    private var snapshotOrder: [Int] = []
-    static let maximumCachedPages = 6
+    /// The pages rendered last.
+    private var snapshots = PdfPageCache()
+    static var maximumCachedPages: Int { PdfPageCache.maximumPages }
     /// The name and description the draft started with: only a changed draft is saved.
     private var savedName = ""
     private var savedDescription = ""
 
     // MARK: - Page visibility
 
-    /// The toolbar button: shows or hides the page. A choice of the user stays until the user changes it.
-    func togglePage() {
-        isPageHiddenByEditing = false
-        if isInspectorShown {
-            // The inspector is in the place of the page: the button brings the page back.
-            isInspectorShown = false
-            isPageShown = true
-        } else {
-            isPageShown.toggle()
-        }
-    }
-
-    /// The inspector toolbar button: the inspector of the shown item takes the place of the page, and the page comes back when
-    /// the inspector is hidden again, unless the user hid it before.
-    func toggleInspector() {
-        isPageHiddenByEditing = false
-        if isInspectorShown {
-            hideInspector()
-        } else {
-            isPageWasShownBeforeInspector = isPageShown
-            isPageShown = false
-            isInspectorShown = true
-        }
-    }
-
-    /// Hides the inspector and puts the page back as it was before the inspector.
-    func hideInspector() {
-        guard isInspectorShown else { return }
-        isInspectorShown = false
-        isPageShown = isPageWasShownBeforeInspector
-    }
-
-    /// A header or an entry of the item is edited (or no longer): on a compact screen the page makes room for the keyboard and
-    /// the editor, and comes back when editing ends, unless the user hid it before.
-    func editingChanged(isEditing: Bool) {
-        if isEditing {
-            guard isPageShown else { return }
-            isPageShown = false
-            isPageHiddenByEditing = true
-        } else if isPageHiddenByEditing {
-            isPageShown = true
-            isPageHiddenByEditing = false
-        }
-    }
+    func togglePage() { panel.togglePage() }
+    func toggleInspector() { panel.toggleInspector() }
+    func hideInspector() { panel.hideInspector() }
+    func editingChanged(isEditing: Bool) { panel.editingChanged(isEditing: isEditing) }
 
     // MARK: - Position
 
@@ -234,8 +189,8 @@ final class AdventurePdfReviewModel {
             snapshot = nil
             return
         }
-        if let cached = snapshots[page] {
-            remember(cached, ofPage: page)
+        if let cached = snapshots.snapshot(ofPage: page) {
+            snapshots.remember(cached, ofPage: page)
             snapshot = cached
             return
         }
@@ -243,18 +198,8 @@ final class AdventurePdfReviewModel {
         let loaded = await loadPage(page)
         // The user may have gone on while the page rendered.
         guard shownPage == page else { return }
-        if let loaded { remember(loaded, ofPage: page) }
+        if let loaded { snapshots.remember(loaded, ofPage: page) }
         snapshot = loaded
-    }
-
-    /// Keeps `snapshot` as the one used last, and lets go of the oldest ones beyond `maximumCachedPages`.
-    private func remember(_ snapshot: PdfPageSnapshot, ofPage page: Int) {
-        snapshots[page] = snapshot
-        snapshotOrder.removeAll { $0 == page }
-        snapshotOrder.append(page)
-        while snapshotOrder.count > Self.maximumCachedPages {
-            snapshots[snapshotOrder.removeFirst()] = nil
-        }
     }
 
     /// How many pages are kept; for the tests.

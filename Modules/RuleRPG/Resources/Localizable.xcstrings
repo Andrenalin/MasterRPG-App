@@ -17,6 +17,54 @@
         }
       }
     },
+    "%lld of %lld chapters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Kapiteln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld บท"
+          }
+        }
+      }
+    },
+    "%lld of %lld items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Elementen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รายการ"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld หน้า"
+          }
+        }
+      }
+    },
     "%lld rules" : {
       "localizations" : {
         "de" : {
@@ -83,6 +131,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "(%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "(%lld)"
+          }
+        }
+      }
+    },
+    "A chapter is very long: only its beginning was read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Kapitel ist sehr lang: Nur sein Anfang wurde gelesen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บทหนึ่งยาวมาก จึงอ่านเฉพาะช่วงต้น"
           }
         }
       }
@@ -289,6 +369,54 @@
         }
       }
     },
+    "Chapters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapitel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บท"
+          }
+        }
+      }
+    },
+    "Choose a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือก PDF"
+          }
+        }
+      }
+    },
+    "Choose a rulebook. Its tables become Tables, and its rules for new characters and level-up become Rules." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Regelbuch. Seine Tabellen werden zu Tabellen, seine Regeln für neue Charaktere und den Stufenaufstieg zu Regeln."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือกหนังสือกฎ ตารางในเล่มจะกลายเป็นตาราง ส่วนกฎการสร้างตัวละครและการเลื่อนระดับจะกลายเป็นกฎ"
+          }
+        }
+      }
+    },
     "compendium" : {
       "localizations" : {
         "de" : {
@@ -488,6 +616,22 @@
         }
       }
     },
+    "Describing what was made" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Angelegte wird beschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังเขียนคำอธิบายของสิ่งที่สร้าง"
+          }
+        }
+      }
+    },
     "Description" : {
       "localizations" : {
         "de" : {
@@ -500,6 +644,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คำอธิบาย"
+          }
+        }
+      }
+    },
+    "Discard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ละทิ้ง"
+          }
+        }
+      }
+    },
+    "Discard the Import?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import verwerfen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ละทิ้งการนำเข้าหรือไม่"
           }
         }
       }
@@ -532,6 +708,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ประเภทเอกสาร"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เสร็จสิ้น"
           }
         }
       }
@@ -648,6 +840,22 @@
         }
       }
     },
+    "Hide PDF Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite ausblenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อนหน้า PDF"
+          }
+        }
+      }
+    },
     "Image Path" : {
       "localizations" : {
         "de" : {
@@ -660,6 +868,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "พาธรูปภาพ"
+          }
+        }
+      }
+    },
+    "Inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspektor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวตรวจสอบ"
+          }
+        }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behalten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เก็บไว้"
           }
         }
       }
@@ -728,6 +968,102 @@
         }
       }
     },
+    "New Rule from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Regel aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎใหม่จาก PDF"
+          }
+        }
+      }
+    },
+    "New Rule from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Regel aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎใหม่จาก PDF…"
+          }
+        }
+      }
+    },
+    "No chapter on creating a character was found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Kapitel zur Charaktererschaffung gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบบทเกี่ยวกับการสร้างตัวละคร"
+          }
+        }
+      }
+    },
+    "No chapter on level-up was found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Kapitel zum Stufenaufstieg gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบบทเกี่ยวกับการเลื่อนระดับ"
+          }
+        }
+      }
+    },
+    "No rules for characters and no tables were found in the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden weder Charakterregeln noch Tabellen gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบกฎตัวละครหรือตารางใน PDF"
+          }
+        }
+      }
+    },
+    "No text was found in the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurde kein Text gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบข้อความใน PDF"
+          }
+        }
+      }
+    },
     "Normalized Source" : {
       "localizations" : {
         "de" : {
@@ -772,6 +1108,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีการเปลี่ยนแปลงใน \"%@\""
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตกลง"
           }
         }
       }
@@ -824,6 +1176,22 @@
         }
       }
     },
+    "Output Language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabesprache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภาษาของผลลัพธ์"
+          }
+        }
+      }
+    },
     "Package" : {
       "localizations" : {
         "de" : {
@@ -856,6 +1224,38 @@
         }
       }
     },
+    "Page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน้า %lld"
+          }
+        }
+      }
+    },
+    "Pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน้า"
+          }
+        }
+      }
+    },
     "Parent Group" : {
       "localizations" : {
         "de" : {
@@ -868,6 +1268,150 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กลุ่มหลัก"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute could not write the steps: the chapter is saved as it is written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute konnte die Schritte nicht schreiben: Das Kapitel ist so gesichert, wie es im Buch steht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Private Cloud Compute เขียนขั้นตอนไม่ได้ จึงบันทึกบทนี้ตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute is not available. The chapters are saved as they are written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute ist nicht verfügbar. Die Kapitel werden so gesichert, wie sie im Buch stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Private Cloud Compute ใช้งานไม่ได้ บทต่าง ๆ จะถูกบันทึกตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute was not available: the chapters are saved as they are written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute war nicht verfügbar: Die Kapitel sind so gesichert, wie sie im Buch stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Private Cloud Compute ใช้งานไม่ได้ จึงบันทึกบทต่าง ๆ ตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute writes the steps. The text of the chapters on characters and level-up is sent to it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute schreibt die Schritte. Der Text der Kapitel zu Charakteren und Stufenaufstieg wird dorthin gesendet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Private Cloud Compute เป็นผู้เขียนขั้นตอน ข้อความของบทเกี่ยวกับตัวละครและการเลื่อนระดับจะถูกส่งไปที่นั่น"
+          }
+        }
+      }
+    },
+    "Reading the PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่าน PDF"
+          }
+        }
+      }
+    },
+    "Reading the tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen werden gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านตาราง"
+          }
+        }
+      }
+    },
+    "Reading the text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านข้อความ"
+          }
+        }
+      }
+    },
+    "Ready to review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zur Prüfung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พร้อมให้ตรวจสอบ"
+          }
+        }
+      }
+    },
+    "Recognizing text in pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in Bildern wird erkannt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังรู้จำข้อความในรูปภาพ"
           }
         }
       }
@@ -1145,6 +1689,38 @@
         }
       }
     },
+    "Rules from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎจาก PDF"
+          }
+        }
+      }
+    },
+    "Rules, descriptions and tags are written in this language. It was recognized from the text of the PDF; change it if it is wrong." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln, Beschreibungen und Tags werden in dieser Sprache geschrieben. Sie wurde aus dem Text des PDF erkannt; ändere sie, wenn sie falsch ist."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎ คำอธิบาย และแท็กจะเขียนเป็นภาษานี้ ซึ่งรู้จำได้จากข้อความใน PDF หากไม่ถูกต้องให้เปลี่ยน"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "de" : {
@@ -1157,6 +1733,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "บันทึก"
+          }
+        }
+      }
+    },
+    "Saving what was found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundenes wird gesichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังบันทึกสิ่งที่พบ"
           }
         }
       }
@@ -1241,6 +1833,22 @@
         }
       }
     },
+    "Show PDF Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite einblenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดงหน้า PDF"
+          }
+        }
+      }
+    },
     "Shows the new rule in the app after it is created." : {
       "localizations" : {
         "de" : {
@@ -1299,6 +1907,22 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เริ่ม"
+          }
+        }
+      }
+    },
     "Subtype" : {
       "localizations" : {
         "de" : {
@@ -1347,6 +1971,54 @@
         }
       }
     },
+    "Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "Tables:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen:"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตาราง:"
+          }
+        }
+      }
+    },
     "tag" : {
       "localizations" : {
         "de" : {
@@ -1363,6 +2035,22 @@
         }
       }
     },
+    "The daily limit of Private Cloud Compute is reached: the chapters are saved as they are written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Tageslimit von Private Cloud Compute ist erreicht: Die Kapitel sind so gesichert, wie sie im Buch stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถึงขีดจำกัดรายวันของ Private Cloud Compute แล้ว จึงบันทึกบทต่าง ๆ ตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
     "The name of the new rule." : {
       "localizations" : {
         "de" : {
@@ -1373,12 +2061,108 @@
         }
       }
     },
+    "The PDF could not be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht gelesen werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่าน PDF ได้"
+          }
+        }
+      }
+    },
+    "The PDF has no text, it is probably a scan. Reading scans is not supported yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF hat keinen Text, wahrscheinlich ist es ein Scan. Scans werden noch nicht unterstützt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "PDF ไม่มีข้อความ น่าจะเป็นภาพสแกน ยังไม่รองรับการอ่านภาพสแกน"
+          }
+        }
+      }
+    },
     "The rule to add the section to." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Regel, der der Abschnitt hinzugefügt wird."
+          }
+        }
+      }
+    },
+    "The Rules and Tables made from the PDF are deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die aus dem PDF erstellten Regeln und Tabellen werden gelöscht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎและตารางที่สร้างจาก PDF จะถูกลบ"
+          }
+        }
+      }
+    },
+    "The rules could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Regeln konnten nicht gesichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถบันทึกกฎได้"
+          }
+        }
+      }
+    },
+    "The text may be incomplete or in the wrong order. Check the rules." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text ist möglicherweise unvollständig oder in falscher Reihenfolge. Prüfe die Regeln."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ข้อความอาจไม่ครบหรือเรียงลำดับผิด โปรดตรวจสอบกฎ"
+          }
+        }
+      }
+    },
+    "The text of the PDF cannot be read: its characters are not stored as text." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text des PDF kann nicht gelesen werden: Seine Zeichen sind nicht als Text gespeichert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อ่านข้อความใน PDF ไม่ได้ เพราะตัวอักษรไม่ได้เก็บเป็นข้อความ"
           }
         }
       }
@@ -1607,6 +2391,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กฎใด?"
+          }
+        }
+      }
+    },
+    "Words" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำ"
+          }
+        }
+      }
+    },
+    "Writing the rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln werden geschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังเขียนกฎ"
           }
         }
       }

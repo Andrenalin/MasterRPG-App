@@ -912,6 +912,22 @@
         }
       }
     },
+    "PDF page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Seite"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน้า PDF"
+          }
+        }
+      }
+    },
     "PDF unavailable" : {
       "localizations" : {
         "de" : {
@@ -1689,6 +1705,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้ดำเนินเกมแสดงไฟล์ PDF เปิดดูได้บน iPhone, iPad, Mac หรือ Apple Vision Pro"
+          }
+        }
+      }
+    },
+    "Zoom in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซูมเข้า"
+          }
+        }
+      }
+    },
+    "Zoom out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkleinern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซูมออก"
           }
         }
       }

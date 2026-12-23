@@ -1,0 +1,47 @@
+// @copyright André Trettin
+
+#if canImport(Testing) && !os(tvOS)
+import Foundation
+import PDFKit
+import RPGResourcesDebug
+import Testing
+
+@testable import GeneratorRPG
+@testable import PdfRPG
+@testable import RuleRPG
+
+/// "New Rule from PDF" on the rule book "Dungeonslayers 4": the chapters are found by its outline and headings.
+@Suite("Rule PDF: Dungeonslayers", .serialized)
+struct RulePdfBookTests {
+    @Test("The chapters on creation and experience are found, and the tables have their places")
+    func chapters() async throws {
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
+        let outline = PdfOutlineEntries.entries(of: document)
+        let text = try await AdventurePdfText.read(document, readsImageText: false)
+
+        let chapters = RulePdfChapterFinder.chapters(outline: outline, text: text)
+        for chapter in chapters {
+            let steps = RulePdfStepWriter.plainSteps(chapter, tables: [])
+            print("RULEPDF \(chapter.kind) '\(chapter.title)' pages \(chapter.firstPage)-\(chapter.lastPage) cut \(chapter.isCut) "
+                + "letters \(chapter.paragraphs.reduce(0) { $0 + $1.text.count }) steps \(steps.map(\.title))")
+        }
+
+        let creation = try #require(chapters.first { $0.kind == .creation })
+        #expect(creation.firstPage == 13)
+        #expect((16...18).contains(creation.lastPage))
+        let levelUp = try #require(chapters.first { $0.kind == .levelUp })
+        #expect(levelUp.firstPage == 18)
+        #expect((19...20).contains(levelUp.lastPage))
+
+        let found = try await TablePdfImport.readAll(document, pageNumbers: Set(1...document.pageCount), adventureText: text)
+        let probes = found.dice.map { ($0.page, $0.name, $0.rows.map(\.content)) }
+            + found.lists.map { list in (list.page, list.name, list.entries.flatMap { [$0.name, $0.content] }) }
+        let marked = probes.filter { !RulePdfAreas.areas(ofTableOnPage: $0.0, title: $0.1, probes: $0.2, in: text).isEmpty }
+        print("RULEPDF tables \(probes.count), with places \(marked.count)")
+        print("RULEPDF tables of pages 11-20 \(probes.filter { (11...20).contains($0.0) }.map { "\($0.1) p\($0.0)" })")
+        #expect(!probes.isEmpty)
+        #expect(marked.count * 4 >= probes.count * 3)
+    }
+}
+#endif

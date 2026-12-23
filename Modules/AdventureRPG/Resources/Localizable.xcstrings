@@ -2300,16 +2300,6 @@
         }
       }
     },
-    "PDF page" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF-Seite"
-          }
-        }
-      }
-    },
     "People and foes" : {
       "localizations" : {
         "de" : {
@@ -3899,38 +3889,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Idee"
-          }
-        }
-      }
-    },
-    "Zoom in" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vergrößern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซูมเข้า"
-          }
-        }
-      }
-    },
-    "Zoom out" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verkleinern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซูมออก"
           }
         }
       }

@@ -28,6 +28,8 @@ extension SceneId {
     public static var tableGenerator: Self { .init(rawValue: "tableGenerator") }
     /// macOS, visionOS: "New Adventure from PDF": choosing the PDF, reading it and the review of the result.
     public static var adventurePdfImport: Self { .init(rawValue: "adventurePdfImport") }
+    /// macOS, visionOS: "New Rule from PDF": choosing the PDF, reading it and the review of the result.
+    public static var rulePdfImport: Self { .init(rawValue: "rulePdfImport") }
     public static var valueViewer: Self { .init(rawValue: "valueViewer") }
     public static var weatherViewer: Self { .init(rawValue: "weatherViewer") }
     /// visionOS: a weather's photo in spatial 3D with the weather in front of it.
