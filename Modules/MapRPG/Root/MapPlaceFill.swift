@@ -34,4 +34,6 @@ public struct MapPlaceSaved: Sendable, Equatable {
     public var mainMapId: UUID
     /// The names of the maps, by id.
     public var mapNames: [UUID: String] = [:]
+    /// The Photos of the maps' pictures, one per floor.
+    public var photoIds: [UUID] = []
 }

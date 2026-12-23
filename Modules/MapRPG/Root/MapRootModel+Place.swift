@@ -5,6 +5,7 @@
 import CoreRPG
 import Foundation
 import GeneratorRPG
+import PhotoRPG
 
 /// How worn a generated place is.
 public enum MapPlaceCondition: Int, Sendable, CaseIterable {
@@ -138,6 +139,27 @@ extension MapRootModel {
     public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill) async -> MapPlaceSaved? {
         await MapGeneratorLanguage.withAsync(code: draft.languageCode) {
             await saveGeneratedPlace(draft.result, fill: fill)
+        }
+    }
+
+    /// Files the Maps of a generated Adventure in a new Map folder named `folderName`, and the Photos of their pictures in a
+    /// Photo folder of the same name, so that nothing the generator made lies loose in the lists.
+    @MainActor
+    public func fileGeneratedMaps(_ mapIds: [UUID], photoIds: [UUID], folderName: String) async {
+        guard !mapIds.isEmpty else { return }
+        let folder = MapModel(id: UUID(), name: folderName, category: .folder)
+        itemController.replace(model: folder, isInsert: true, forceSave: true)
+        for id in mapIds { editController.addItem(itemId: id, parentId: folder.id) }
+        await photoRoot.fileImportedPhotos(photoIds, folderName: folderName, minimumCount: 1)
+    }
+
+    /// Gives each Photo of a generated map's picture the description and tags of its map (written by the model in the
+    /// language of the Adventure): the picture is the map, a second description of the drawing would only repeat it.
+    @MainActor
+    public func copyDescriptions(ofMaps mapIds: [UUID]) {
+        for id in mapIds {
+            guard let map = itemController.itemSync(for: id) as? MapModel, let photoId = map.photoId else { continue }
+            photoRoot.setDescription(map.description, tags: map.tags, ofPhoto: photoId)
         }
     }
 }

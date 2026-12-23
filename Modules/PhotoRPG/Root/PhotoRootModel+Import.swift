@@ -22,15 +22,25 @@ public extension PhotoRootModel {
         }
     }
 
+    /// Gives a photo a description and tags, saved in the library also during a game. An empty value leaves the field as it is.
+    @MainActor
+    func setDescription(_ description: String, tags: [String], ofPhoto photoId: UUID) {
+        editControllable.reset(
+            name: nil, description: description.isEmpty ? nil : description, tags: tags.isEmpty ? nil : tags,
+            itemId: photoId, forceSave: true
+        )
+    }
+
     /// Puts the photos one import made into a new folder named `folderName` (the PDF), like the Characters, Maps and
-    /// Tables of the same import. A lone photo is not put in a folder; nothing to file makes no folder.
+    /// Tables of the same import. A lone photo is not put in a folder (`minimumCount` says how many make one; a generated
+    /// Adventure files even one); nothing to file makes no folder.
     /// - Returns: the folder's id; `nil` when no folder was made.
     @MainActor
     @discardableResult
-    func fileImportedPhotos(_ photoIds: [UUID], folderName: String) async -> UUID? {
+    func fileImportedPhotos(_ photoIds: [UUID], folderName: String, minimumCount: Int = 2) async -> UUID? {
         var seen = Set<UUID>()
         let unique = photoIds.filter { seen.insert($0).inserted }
-        guard unique.count > 1 else { return nil }
+        guard unique.count >= max(minimumCount, 1) else { return nil }
         let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
         let folderId = await itemControllable.addNew(type: .folder)
         editControllable.reset(

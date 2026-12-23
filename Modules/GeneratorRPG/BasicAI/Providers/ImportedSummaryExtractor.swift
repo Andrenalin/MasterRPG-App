@@ -93,7 +93,8 @@ public struct ImportedSummaryExtractor {
     /// Describes the items of every group, in the order of the groups (Photos first, so a Character's portrait text is
     /// there when the Character is described).
     /// - Parameters:
-    ///   - pdfName: the name of the PDF item, for the source note.
+    ///   - pdfName: the name of the PDF item, for the source note; `nil` for items that come from no PDF (a generated
+    ///     Adventure), which get no source note.
     ///   - language: the language of the document.
     ///   - progress: called with the number of items done and the total, before the first and after each item.
     ///   - starting: called with the item, the number of items done and the total, before each item is described, so a screen
@@ -101,7 +102,7 @@ public struct ImportedSummaryExtractor {
     @discardableResult
     public static func run(
         _ groups: [Group],
-        pdfName: String,
+        pdfName: String?,
         language: OutputLanguage,
         progress: (Int, Int) -> Void = { _, _ in },
         starting: (Item, Int, Int) -> Void = { _, _, _ in }
@@ -140,7 +141,7 @@ public struct ImportedSummaryExtractor {
         case cancelled
     }
 
-    private func describe(_ item: Item, pdfName: String, language: OutputLanguage) async -> Outcome {
+    private func describe(_ item: Item, pdfName: String?, language: OutputLanguage) async -> Outcome {
         do {
             guard let analysis = try await analyze(item.id, language: language) else { return .skipped }
             try Task.checkCancellation()
@@ -176,14 +177,14 @@ public struct ImportedSummaryExtractor {
     }
 
     /// Writes the analysis; `true` when the item changed.
-    private func apply(_ analysis: TableSummaryAnalysis, to item: Item, pdfName: String, language: OutputLanguage) -> Bool {
+    private func apply(_ analysis: TableSummaryAnalysis, to item: Item, pdfName: String?, language: OutputLanguage) -> Bool {
         guard let model = itemController.itemSync(for: item.id) else { return false }
         let change = Self.change(
             for: analysis,
             existingName: model.name,
             existingDescription: model.description,
             existingTags: model.tags,
-            note: ImportedSourceNote.text(page: item.page, pdfName: pdfName, language: language),
+            note: pdfName.map { ImportedSourceNote.text(page: item.page, pdfName: $0, language: language) } ?? "",
             checks: item.checks
         )
         guard !change.isEmpty else { return false }

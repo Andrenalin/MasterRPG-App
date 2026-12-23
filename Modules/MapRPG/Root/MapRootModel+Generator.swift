@@ -114,7 +114,8 @@ extension MapRootModel {
         guard let first = models.first else { return nil }
         return MapPlaceSaved(
             mapIds: models.map(\.id), mapOfRoom: mapOfRoom.mapValues(\.id), mainMapId: first.id,
-            mapNames: Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0.name) })
+            mapNames: Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0.name) }),
+            photoIds: models.compactMap(\.photoId)
         )
     }
 

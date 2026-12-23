@@ -1021,6 +1021,16 @@
         }
       }
     },
+    "Describing what was made (%lld of %lld)…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Erstellte wird beschrieben (%lld von %lld) …"
+          }
+        }
+      }
+    },
     "Description" : {
       "extractionState" : "stale",
       "localizations" : {

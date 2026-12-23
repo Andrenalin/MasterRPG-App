@@ -362,6 +362,8 @@ private struct AdventureGeneratorProgressText: View {
             Text("Writing the first decision…", bundle: .module)
         case .saving:
             Text("Saving the adventure…", bundle: .module)
+        case .describing:
+            Text("Describing what was made (\(progress.completed) of \(progress.total))…", bundle: .module)
         }
     }
 }

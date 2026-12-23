@@ -19,6 +19,8 @@ struct AdventureGeneratorProgress: Equatable, Sendable {
         /// The first decision of a Co-Master story.
         case story
         case saving
+        /// The model writes the descriptions and tags of what was made.
+        case describing
     }
 
     var step: Step
@@ -37,12 +39,20 @@ struct AdventureGeneratorWriters: Sendable {
     /// What the party finds and may do in the rooms of a place of a Co-Master story; tests leave it empty, the rooms then have plain
     /// sentences.
     var roomStories: @Sendable (AdventureRoomStoryRequest) async throws -> AdventureRoomStoryResult = { _ in AdventureRoomStoryResult() }
+    /// Writes the description and the tags of everything the run made, in the output language ("Extract Information" of every
+    /// item, with the progress as done and total); tests leave it empty, the items then keep the texts of the generator.
+    var describe: @MainActor @Sendable (
+        _ groups: [ImportedSummaryExtractor.Group], _ language: OutputLanguage, _ progress: @MainActor (Int, Int) -> Void
+    ) async -> Void = { _, _, _ in }
 
     static let live = AdventureGeneratorWriters(
         encounters: { try await AdventureEncounterWriter().write($0) },
         loot: { try await AdventureLootWriter().write($0) },
         choices: { try await AdventureChoiceWriter().write($0) },
-        roomStories: { try await AdventureRoomStoryWriter().write($0) }
+        roomStories: { try await AdventureRoomStoryWriter().write($0) },
+        describe: { groups, language, progress in
+            await ImportedSummaryExtractor.run(groups, pdfName: nil, language: language, progress: { progress($0, $1) })
+        }
     )
 }
 
@@ -152,9 +162,9 @@ extension AdventureRootModel {
                 }
             }
         }
-        let created = characterRoot.addGeneratedCreatures(
-            newDescriptions, folderName: String(localized: "Generated: \(outline.title)", bundle: .module)
-        )
+        // Everything the run makes stands in a folder named like the Adventure: Characters, Tables, Maps and their Photos.
+        let folderName = outline.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let created = characterRoot.addGeneratedCreatures(newDescriptions, folderName: folderName)
         for (name, id) in created { names[id] = name }
 
         progress(AdventureGeneratorProgress(step: .loot, completed: 0, total: 0))
@@ -165,7 +175,7 @@ extension AdventureRootModel {
         var lootTable: AdventureGeneratorAssembler.LootTable?
         if !loot.isEmpty {
             let name = String(localized: "Loot: \(outline.title)", bundle: .module)
-            if let id = tableRoot.addLootTable(named: name, description: outline.hook, entries: loot) {
+            if let id = tableRoot.addLootTable(named: name, description: outline.hook, entries: loot, folderName: folderName) {
                 lootTable = AdventureGeneratorAssembler.LootTable(id: id, name: name)
             }
         }
@@ -218,6 +228,10 @@ extension AdventureRootModel {
             generated.append(AdventureGeneratedLocation(location: item.location, rooms: item.draft.rooms, saved: saved, plans: plans))
         }
 
+        let mapIds = generated.flatMap(\.saved.mapIds)
+        let photoIds = generated.flatMap(\.saved.photoIds)
+        await mapRoot.fileGeneratedMaps(mapIds, photoIds: photoIds, folderName: folderName)
+
         let adventureId = UUID()
         let entries = settings.coMaster == nil
             ? AdventureGeneratorAssembler.entries(outline: outline, locations: generated, lootTable: lootTable)
@@ -228,6 +242,24 @@ extension AdventureRootModel {
         let model = AdventureModel(id: adventureId, name: outline.title, description: outline.hook, entries: entries)
         itemController.replace(model: model, isInsert: true, forceSave: true)
         progress(AdventureGeneratorProgress(step: .saving, completed: total, total: total))
+
+        // The model describes what was made and gives it tags, in the output language. A best effort: an item the model fails on
+        // keeps the text the generator wrote.
+        var groups: [ImportedSummaryExtractor.Group] = []
+        if let lootTable { groups.append(tableRoot.summaryGroup(ofTables: [(lootTable.id, nil)])) }
+        groups.append(ImportedSummaryExtractor.Group(
+            extractor: mapRoot.summaryExtractor, items: mapIds.map { ImportedSummaryExtractor.Item(id: $0) }
+        ))
+        groups.append(ImportedSummaryExtractor.Group(
+            extractor: characterRoot.generatedSummaryExtractor(story: "\(outline.title). \(outline.hook)"),
+            items: created.values.map { ImportedSummaryExtractor.Item(id: $0) }
+        ))
+        groups.append(ImportedSummaryExtractor.Group(extractor: summaryExtractor, items: [ImportedSummaryExtractor.Item(id: model.id)]))
+        progress(AdventureGeneratorProgress(step: .describing, completed: 0, total: groups.reduce(0) { $0 + $1.items.count }))
+        await writers.describe(groups, settings.language) { done, count in
+            progress(AdventureGeneratorProgress(step: .describing, completed: done, total: count))
+        }
+        mapRoot.copyDescriptions(ofMaps: mapIds)
         return model.id
     }
 }

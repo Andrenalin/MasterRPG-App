@@ -9,7 +9,20 @@ import Testing
 import CoreRPG
 @testable import GeneratorRPG
 @testable import MapRPG
+@testable import PhotoRPG
 @testable import TableRPG
+
+/// What a stub of the describing step was asked: the items of each group, and the language.
+@MainActor
+private final class DescribedGroups {
+    var counts: [Int] = []
+    var language = ""
+
+    func record(counts: [Int], language: String) {
+        self.counts = counts
+        self.language = language
+    }
+}
 
 /// "New Adventure from Generator": the questions, the outline, and the Adventure that is saved.
 @MainActor
@@ -260,6 +273,64 @@ struct AdventureGeneratorTests {
         #expect(tables.count == 1)
         #expect(tables.first?.entries.count == 6)
         #expect(adventure.entries.last?.content.contains(LinkBuilder.address(module: .table, itemId: try #require(tables.first).id)) == true)
+    }
+
+    @Test("The Characters, Maps, Photos and the loot Table stand in folders named like the Adventure, and the model describes them in the output language")
+    func filesAndDescribesEverything() async throws {
+        let root = try await MockRoot.importTestData()
+        var settings = AdventureGeneratorSettings()
+        settings.size = .small
+        settings.language = try #require(OutputLanguage.supported.first { $0.id == "de" })
+        var writers = Self.writers()
+        let described = DescribedGroups()
+        writers.describe = { groups, language, _ in described.record(counts: groups.map(\.items.count), language: language.id) }
+
+        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: writers) { _ in }
+
+        let title = "The Silent Bells"
+        let adventure = try #require(root.itemController.itemSync(for: id))
+        #expect(adventure.parentId == nil, "the Adventure itself is not filed")
+
+        func folder<Controller: ItemControllable>(of controller: Controller) throws -> Controller.Model {
+            let folders = controller.itemDataModel.items.compactMap { controller.itemSync(for: $0) }.filter { $0.category == .folder && $0.name == title }
+            #expect(folders.count == 1)
+            return try #require(folders.first)
+        }
+
+        let characters = root.characterRoot.itemController
+        let characterFolder = try folder(of: characters)
+        let acolyte = try #require(characters.itemDataModel.items.compactMap { characters.itemSync(for: $0) }.first { $0.name == "Cult acolyte" })
+        #expect(acolyte.parentId == characterFolder.id)
+
+        let tables = root.tableRoot.itemController
+        let tableFolder = try folder(of: tables)
+        let lootTable = try #require(tables.itemDataModel.items.compactMap { tables.itemSync(for: $0) }.first { $0.category == .loot })
+        #expect(lootTable.parentId == tableFolder.id)
+
+        let maps = root.mapRoot.itemController
+        let mapFolder = try folder(of: maps)
+        let content = adventure.entries.map(\.content).joined(separator: "\n")
+        let placeMaps = maps.itemDataModel.items.compactMap { maps.itemSync(for: $0) }
+            .filter { content.contains(LinkBuilder.address(module: .map, itemId: $0.id)) }
+        #expect(placeMaps.count >= 2)
+        #expect(placeMaps.allSatisfy { $0.parentId == mapFolder.id })
+
+        // The picture of a Map is a Photo in a folder of the same name, with the description and the tags of its Map.
+        let photos = root.photoRoot.itemControllable
+        let photoFolder = try folder(of: photos)
+        for map in placeMaps {
+            let photo = try #require(map.photoId.flatMap { photos.itemSync(for: $0) })
+            #expect(photo.parentId == photoFolder.id)
+            #expect(photo.description == map.description)
+            #expect(photo.tags == map.tags)
+        }
+
+        // The model is asked for the Table, the Maps, the Characters and the Adventure, in the language the game master picked.
+        #expect(described.language == "de")
+        #expect(described.counts.count == 4)
+        #expect(described.counts.first == 1)
+        #expect(described.counts[1] == placeMaps.count)
+        #expect(described.counts.last == 1)
     }
 
     @Test("Without loot lines there is no Table, and a creature the library lacks is made once for all places")

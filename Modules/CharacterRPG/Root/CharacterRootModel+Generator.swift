@@ -6,6 +6,25 @@ import CoreRPG
 import Foundation
 import GeneratorRPG
 
+extension CharacterRootModel {
+    /// The extractor for the simple Characters a generator made: they have no values, so the model reads their name, the
+    /// description the generator gave them and the story (`story`, the title and hook of the Adventure) they belong to.
+    @MainActor
+    public func generatedSummaryExtractor(story: String) -> ImportedSummaryExtractor {
+        let controller = itemController
+        return ImportedSummaryExtractor(
+            module: .value,
+            itemController: controller,
+            editController: editController,
+            entriesText: { itemId in
+                guard let model = controller.itemSync(for: itemId), !model.name.isEmpty else { return "" }
+                return ["\(String(localized: "Character", bundle: .module)): \(model.name)", model.description, story]
+                    .filter { !$0.isEmpty }.joined(separator: "\n")
+            }
+        )
+    }
+}
+
 /// A folder of Characters the game master can take the creatures of a generated adventure from.
 public struct CharacterFolderChoice: Identifiable, Sendable, Equatable {
     public var id: UUID
