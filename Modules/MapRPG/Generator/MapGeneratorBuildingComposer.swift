@@ -199,8 +199,7 @@ enum MapGeneratorBuildingComposer {
                 var stairAtLowEnd = true
                 if let anchor, let facing {
                     let low = facing.isHorizontal ? rect.x < anchor.x : rect.y < anchor.y
-                    let high = facing.isHorizontal ? rect.maxX > anchor.maxX : rect.maxY > anchor.maxY
-                    stairAtLowEnd = low ? false : (high ? true : true)
+                    stairAtLowEnd = !low
                 }
                 let tower = MapGeneratorTowerLayout.layout(
                     rooms: part.rooms, rect: rect, facing: facing, stairAtLowEnd: stairAtLowEnd, settings: settings, random: &random

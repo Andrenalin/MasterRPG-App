@@ -39,11 +39,14 @@ extension CharacterRootModel {
     public func folderChoices() -> [CharacterFolderChoice] {
         let items = itemController.itemDataModel.items.compactMap { itemController.itemSync(for: $0) }
         let children = Dictionary(grouping: items, by: \.parentId)
-        func count(in folderId: UUID) -> Int {
-            (children[folderId] ?? []).reduce(0) { $0 + ($1.isFolder ? count(in: $1.id) : 1) }
+        // `seen`: a merge of two devices can leave folders that contain each other.
+        func count(in folderId: UUID, seen: inout Set<UUID>) -> Int {
+            guard seen.insert(folderId).inserted else { return 0 }
+            return (children[folderId] ?? []).reduce(0) { $0 + ($1.isFolder ? count(in: $1.id, seen: &seen) : 1) }
         }
         return items.filter { $0.isFolder && !$0.isHidden }.compactMap { folder in
-            let total = count(in: folder.id)
+            var seen: Set<UUID> = []
+            let total = count(in: folder.id, seen: &seen)
             return total > 0 ? CharacterFolderChoice(id: folder.id, name: folder.name, count: total) : nil
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -55,7 +58,9 @@ extension CharacterRootModel {
         let children = Dictionary(grouping: items, by: \.parentId)
         var result: [CreatureCandidate] = []
         var seen: Set<UUID> = []
+        var seenFolders: Set<UUID> = []
         func collect(_ folderId: UUID) {
+            guard seenFolders.insert(folderId).inserted else { return }
             for item in children[folderId] ?? [] {
                 if item.isFolder {
                     collect(item.id)
@@ -69,6 +74,19 @@ extension CharacterRootModel {
         }
         for id in folderIds { collect(id) }
         return result
+    }
+
+    /// The monsters and game master Characters of the library that have one of `names`, by the name asked for.
+    @MainActor
+    public func monsterIds(named names: [String]) -> [String: UUID] {
+        guard !names.isEmpty else { return [:] }
+        let items = itemController.itemDataModel.items.compactMap { itemController.itemSync(for: $0) }
+            .filter { !$0.isFolder && !$0.isHidden && ($0.category == .monster || $0.category == .gameMaster) }
+        var ids: [String: UUID] = [:]
+        for name in names {
+            ids[name] = items.first { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }?.id
+        }
+        return ids
     }
 
     private static func kindName(of category: ItemListCategory) -> String {

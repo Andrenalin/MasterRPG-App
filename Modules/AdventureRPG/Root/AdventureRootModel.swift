@@ -166,6 +166,14 @@ public final class AdventureRootModel {
     /// "New Adventure from PDF": choosing the PDF, reading it and reviewing the result. The list's menu starts it; the screen
     /// (a full screen cover on iOS, a window on macOS and visionOS) shows it.
     @ObservationIgnored lazy var pdfImport = AdventurePdfImportModel(steps: pdfImportSteps)
+
+    /// "Extract Information" on what a PDF import made. Tests replace it: the real one asks the on-device model.
+    @ObservationIgnored var describeImport: @MainActor (
+        _ groups: [ImportedSummaryExtractor.Group], _ pdfName: String, _ language: OutputLanguage,
+        _ progress: (Int, Int) -> Void, _ starting: (ImportedSummaryExtractor.Item, Int, Int) -> Void
+    ) async -> Void = { groups, pdfName, language, progress, starting in
+        await ImportedSummaryExtractor.run(groups, pdfName: pdfName, language: language, progress: progress, starting: starting)
+    }
 #endif
 
     public let config: ModuleConfiguration

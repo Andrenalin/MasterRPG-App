@@ -7,13 +7,17 @@ import SwiftUI
 
 struct TextSummaryUpdateView: View {
     let content: TableSummaryAnalysis
-    let module: NetworkModules
     @Binding var selectedProperties: TextSummaryPropertySelection
+    /// The room around a tag in its capsule; grows with the text size.
+    @ScaledMetric private var tagSpacing: CGFloat = 8
+    @ScaledMetric private var tagInsetHorizontal: CGFloat = 12
+    @ScaledMetric private var tagInsetVertical: CGFloat = 6
 
     var body: some View {
         Form {
             Section {
-                Text("Select which extracted values to apply on the \(String(localized: module.localizedTitle).lowercased()).", bundle: .module)
+                // One whole sentence: a module name put into it is wrong in languages that capitalize or inflect it.
+                Text("Select which extracted values to apply.", bundle: .module)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -40,13 +44,13 @@ struct TextSummaryUpdateView: View {
             if !content.tags.isEmpty {
                 Section {
                     Toggle(isOn: $selectedProperties.applyTags) {
-                        FlowLayout(spacing: 8) {
+                        FlowLayout(spacing: tagSpacing) {
                             ForEach(content.tags.occurrenceKeyed()) { keyed in
                                 let tag = keyed.element
                                 Text(verbatim: tag)
                                     .font(.caption)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, tagInsetHorizontal)
+                                    .padding(.vertical, tagInsetVertical)
                                     .background(Color.accentColor.opacity(0.2))
                                     .clipShape(.capsule)
                             }
@@ -72,7 +76,6 @@ struct TextSummaryUpdateView: View {
             description: "Potential discoveries and dangers within an ancient shrine.",
             tags: ["ruins", "mystery"]
         ),
-        module: .table,
         selectedProperties: $selectedProperties
     )
 }

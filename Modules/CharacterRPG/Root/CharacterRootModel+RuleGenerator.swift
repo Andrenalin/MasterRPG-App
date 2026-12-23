@@ -94,10 +94,19 @@ extension CharacterRootModel {
                 character.entries[index].value = value
             }
         }
-        // A value the blueprint has no entry for (a line added later) is not lost.
+        // A value the blueprint has no entry for (a line added later) is not lost. What a new formula names gets its entry
+        // too, even when it is 0.
+        let formulas = missing.filter { $0.expression != nil }
+        let named = Set(formulas.flatMap { CharacterRuleSheet.names(in: $0.expression ?? "") }.map { $0.lowercased() })
         for field in missing where field.expression == nil {
-            guard let value = result.values[field.id], !value.isEmpty, value != "0" else { continue }
+            let value = result.values[field.id] ?? ""
+            guard named.contains(field.id) || (!value.isEmpty && value != "0") else { continue }
             character.entries.append(ValueEntryModel(id: UUID(), name: field.name, type: field.type, value: value))
+        }
+        let firstFormula = character.entries.count
+        character.entries += formulas.map { ValueEntryModel(id: UUID(), name: $0.name, type: $0.type, value: "0") }
+        for (offset, field) in formulas.enumerated() {
+            character.entries[firstFormula + offset].value = CharacterRuleSheet.linked(field.expression ?? "", in: character)
         }
         // The Rule it was made with, for a later level-up.
         character.entries.append(ValueEntryModel(
@@ -108,13 +117,18 @@ extension CharacterRootModel {
         return character.id
     }
 
-    /// Adds the line that names the blueprint to the first step of the Rule.
+    /// Adds the line that names the blueprint to the first step of the Rule. The other action lines stay as they are written,
+    /// also one with a mistake in it, which the game master still wants to correct.
     @MainActor
     private func saveBlueprintLink(to model: ValueModel, ruleId: UUID) {
         guard let rule = ruleProvider?.creationRule(ruleId), let step = rule.steps.first else { return }
         let link = LinkBuilder.markdown(name: model.name, module: .value, itemId: model.id)
-        let kept = CharacterRuleAction.actions(in: step.text).filter { if case .blueprint = $0.kind { false } else { true } }
-        ruleProvider?.saveActionLines([step.id: [CharacterRuleAction(.blueprint(link: link)).line] + kept.map(\.line)], ruleId: ruleId)
+        let kept = step.text.split(separator: "\n").map(String.init).filter { line in
+            guard CharacterRuleAction.isActionLine(line) else { return false }
+            if case .blueprint = CharacterRuleAction(line: line)?.kind { return false }
+            return true
+        }
+        ruleProvider?.saveActionLines([step.id: [CharacterRuleAction(.blueprint(link: link)).line] + kept], ruleId: ruleId)
     }
 }
 

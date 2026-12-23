@@ -123,6 +123,36 @@ struct MapPdfImportTests {
         #expect(imported.keys.sorted() == [5])
         #expect(imported[5]?.name == "Turm – Dach")
     }
+
+    @Test("Cancel while the maps are saved lets the save finish and ends with them, without descriptions")
+    func cancelWhileSaving() async throws {
+        final class Box {
+            var continuation: CheckedContinuation<Void, Never>?
+            var described = 0
+        }
+        let box = Box()
+        let made = MapPdfImportOutcome(folderId: nil, firstMapId: UUID(), folderName: "Turm", mapCount: 1)
+        let data = try Self.jpegData()
+        var steps = MapPdfImportSteps(
+            read: { _, _ in PdfMapContent(name: "Turm", maps: [Self.map("Turm", index: 0, rooms: ["1. A"], data: data)]) },
+            save: { _, _ in
+                await withCheckedContinuation { box.continuation = $0 }
+                return made
+            }
+        )
+        steps.describe = { _, _ in box.described += 1 }
+        let model = MapPdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { box.continuation != nil })
+
+        model.cancel()
+
+        #expect(model.isFinishing)
+        box.continuation?.resume()
+        try #require(await awaitCondition { !model.isRunning })
+        #expect(model.phase == .finished(made))
+        #expect(box.described == 0)
+    }
 }
 
 #endif

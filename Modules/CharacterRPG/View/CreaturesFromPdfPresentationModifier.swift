@@ -10,7 +10,7 @@ import SwiftUI
 /// choice in the list's "+" menu is added by `CharacterFromPdfPresentationModifier`, which starts `model`.
 ///
 /// 1. A sheet to choose the PDF item.
-/// 2. A progress sheet while the PDF is read; Cancel saves nothing.
+/// 2. A progress sheet while the PDF is read; a Cancel before the save saves nothing (see `PdfImportRun`).
 /// 3. An alert that offers to go to the new Characters, or tells what went wrong.
 struct CreaturesFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdfCreatures"
@@ -25,7 +25,9 @@ struct CreaturesFromPdfPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
-                CreaturePdfPickerView(onCancel: model.cancelChoosing) {
+                PdfImportPickerSheet(
+                    name: "CreaturePdfPicker", title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing
+                ) {
                     root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: pdfSelection)
                 }
             }
@@ -38,7 +40,9 @@ struct CreaturesFromPdfPresentationModifier: ViewModifier {
                 CreaturePdfImportProgressView(model: model)
             }
             .alert(
-                Text("Monsters & NPCs Created", bundle: .module),
+                // All that was found may be in the library already: then nothing was created.
+                finished?.creatures.contains(where: \.origin.isMade) == false
+                    ? Text("Already in Your Library", bundle: .module) : Text("Monsters & NPCs Created", bundle: .module),
                 isPresented: isFinished,
                 presenting: finished
             ) { finished in
@@ -111,59 +115,18 @@ struct CreaturesFromPdfPresentationModifier: ViewModifier {
     }
 }
 
-/// The list a PDF is chosen from, like the picker of "New Map from PDF".
-private struct CreaturePdfPickerView<List: View>: View {
-    let onCancel: () -> Void
-    @ViewBuilder let list: () -> List
-
-    var body: some View {
-        ManagedNavigationStack(name: "CreaturePdfPicker") {
-            list()
-                .safeAreaInset(edge: .bottom) {
-                    PdfImportReuseToggle()
-                        .padding()
-                        .background(.bar)
-                }
-                .navigationTitle(Text("Choose a PDF", bundle: .module))
-                .navigationBarTitleDisplayModeAll(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel) {
-                            onCancel()
-                        } label: {
-                            Image(systemName: "xmark.circle")
-                        }
-                        .accessibilityLabel(Text("Cancel", bundle: .module))
-                    }
-                }
-        }
-    }
-}
-
 /// The sheet shown while the PDF is read: what is being done, and Cancel.
 private struct CreaturePdfImportProgressView: View {
     let model: CreaturePdfImportModel
 
     var body: some View {
-        VStack {
-            Spacer()
-            ProgressView(value: model.fractionCompleted) {
-                Text(model.stepTitle)
-            } currentValueLabel: {
-                if let detail = model.detail {
-                    Text(detail)
-                }
-            }
-            Spacer()
-            Button(role: .cancel) {
-                model.cancel()
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .interactiveDismissDisabled()
-        .accessibilityElement(children: .contain)
+        PdfImportProgressSheet(
+            title: Text(model.stepTitle),
+            fraction: model.fractionCompleted,
+            detail: model.detail,
+            isFinishing: model.isFinishing,
+            onCancel: model.cancel
+        )
     }
 }
 

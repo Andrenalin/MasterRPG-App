@@ -52,6 +52,12 @@ public struct AdventurePicture: Sendable, Equatable {
     public internal(set) var pixelHeight: Int
     /// The picture as a JPEG file.
     public internal(set) var data: Data
+
+    /// The number of pixels; `Int.max` when the file claims more than an `Int` can count.
+    var pixelArea: Int {
+        let (area, overflow) = pixelWidth.multipliedReportingOverflow(by: pixelHeight)
+        return overflow ? .max : area
+    }
 }
 
 /// Puts the pictures of an adventure PDF with the text: which section each sits in, what it is
@@ -292,7 +298,7 @@ enum AdventurePictureAssignment {
                 guard result[position].levelName == nil, case .map(let map) = result[position].use else { return false }
                 return map == index || map >= classification.maps.count
             }
-            var chosen = candidates.map { ($0, shared(result[$0]), result[$0].pixelWidth * result[$0].pixelHeight) }
+            var chosen = candidates.map { ($0, shared(result[$0]), result[$0].pixelArea) }
                 .filter { $0.1 >= minimumKeysToClaim }
                 .max { ($0.1, $0.2) < ($1.1, $1.2) }?.0
             // A level that no picture is put with, and that the numbers do not place: the one map the model found on the pages of

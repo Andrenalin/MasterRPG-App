@@ -23,6 +23,19 @@ struct PdfLayerWord: Sendable, Equatable {
     var fontName = ""
 }
 
+/// One line of text of a PDF page with its place and type. PDF coordinates: the origin is at the
+/// bottom left, `maxY` is the top of the line.
+struct AdventureLayoutLine: Sendable, Equatable {
+    var text: String
+    var bounds: CGRect
+    var fontSize: CGFloat
+    /// Most of the line is set in a bold face.
+    var isBold: Bool
+    var isItalic: Bool
+    /// Set upright at the edge of the page (`PdfLayerLines.uprightColumns`): a chapter tab, no text of the page.
+    var isUpright = false
+}
+
 /// The text layer of one page.
 struct PdfLayerPage: Sendable, Equatable {
     var number: Int
@@ -43,9 +56,18 @@ struct PdfLayerPage: Sendable, Equatable {
 /// background, a rule under the header) are no box.
 enum PdfLayerBoxes {
     static func boxes(of shapes: [CGRect], pageSize: CGSize) -> [CGRect] {
-        let candidates = shapes.filter { $0.width < pageSize.width * maximumShare && $0.height < pageSize.height * maximumShare }
+        var seen = Set<[CGFloat]>()
+        // A shape drawn twice (a filled and stroked frame) adds nothing and costs a comparison with every group.
+        let candidates = shapes.filter {
+            $0.width < pageSize.width * maximumShare && $0.height < pageSize.height * maximumShare
+                && seen.insert([$0.minX, $0.minY, $0.width, $0.height]).inserted
+        }
+        // Each shape is compared with every group: a hatched map or a dotted background has no boxes to find, and would
+        // hold the import up for seconds a page.
+        guard candidates.count <= maximumShapes else { return [] }
         var groups: [CGRect] = []
-        for shape in candidates {
+        for (index, shape) in candidates.enumerated() {
+            if index.isMultiple(of: 512), Task.isCancelled { return [] }
             var merged = shape
             // Joining two boxes can make the new one touch a third: merge until nothing touches.
             var changed = true
@@ -63,6 +85,8 @@ enum PdfLayerBoxes {
 
     /// A box is narrower and lower than this share of the page.
     static let maximumShare: CGFloat = 0.7
+    /// A page that draws more shapes than this is a drawing, not a layout of boxes.
+    static let maximumShapes = 20_000
 
     private static func touches(_ first: CGRect, _ second: CGRect) -> Bool {
         first.insetBy(dx: -1.5, dy: -1.5).intersects(second.insetBy(dx: -1.5, dy: -1.5))
@@ -548,11 +572,11 @@ import PDFKit
 enum PdfLayerReader {
     /// The words, pictures and boxes of `page`. `PDFPage` is not `Sendable`: call it where the document lives.
     static func page(_ page: PDFPage, number: Int) -> PdfLayerPage {
-        let bounds = page.bounds(for: .mediaBox)
+        let bounds = PdfPageImage.bounds(of: page)
         let read = words(of: page)
         let shapes = CharacterSheetDrawingReader.shapes(of: page).map(\.rect)
         return PdfLayerPage(
-            number: number, size: bounds.size, words: read.words, pictures: AdventurePdfPageReader.mergedPictures(read.pictures),
+            number: number, size: bounds.size, words: read.words, pictures: mergedPictures(read.pictures),
             boxes: PdfLayerBoxes.boxes(of: shapes, pageSize: bounds.size), rawText: page.string ?? ""
         )
     }
@@ -567,6 +591,9 @@ enum PdfLayerReader {
         let nsString = string as NSString
         var words: [PdfLayerWord] = []
         var pictures: [CGRect] = []
+        let transform = PdfPageImage.readerTransform(of: page)
+        // Where a selection stands, upright: PDFKit gives page space, which ignores the rotation of the page.
+        func place(_ selection: PDFSelection) -> CGRect { selection.bounds(for: page).applying(transform) }
         func add(_ range: NSRange, initialLast: Bool = false) {
             let raw = nsString.substring(with: range)
             guard let selection = page.selection(for: range) else { return }
@@ -574,20 +601,20 @@ enum PdfLayerReader {
             // A large initial that the text stores after the rest of its word ("rachenfestD"): it is
             // drawn first.
             if initialLast, text.count >= 3, range.length >= 2,
-               let initial = page.selection(for: NSRange(location: NSMaxRange(range) - 1, length: 1))?.bounds(for: page),
-               let rest = page.selection(for: NSRange(location: range.location, length: range.length - 1))?.bounds(for: page),
+               let initial = page.selection(for: NSRange(location: NSMaxRange(range) - 1, length: 1)).map(place),
+               let rest = page.selection(for: NSRange(location: range.location, length: range.length - 1)).map(place),
                isPlace(initial), isPlace(rest), initial.minX < rest.minX - 1 {
                 text = String(text.last!) + text.dropLast()
             }
             if text.count < raw.count {
                 let parts = text.isEmpty ? [selection] : objectReplacementParts(of: raw, at: range.location, on: page)
-                pictures += parts.map { $0.bounds(for: page) }.filter(isPlace)
+                pictures += parts.map(place).filter(isPlace)
                 if text.isEmpty { return }
             }
-            let whole = selection.bounds(for: page)
+            let whole = place(selection)
             guard isPlace(whole) else { return }
             // A word on two lines (its hyphen hidden): where it starts, and the rest.
-            let parts = selection.selectionsByLine().map { $0.bounds(for: page) }.filter(isPlace)
+            let parts = selection.selectionsByLine().map(place).filter(isPlace)
             let rect = parts.count > 1 ? parts[0] : whole
             let continuation = parts.count > 1 ? parts.dropFirst(2).reduce(parts[1]) { $0.union($1) } : nil
             let firstLetter = raw.utf16.firstIndex { $0 != 0xFFFC }.map { raw.utf16.distance(from: raw.utf16.startIndex, to: $0) } ?? 0
@@ -614,6 +641,25 @@ enum PdfLayerReader {
             }
         }
         return (PdfLayerWordSplit.joiningFinalLetters(words), pictures)
+    }
+
+    /// Pieces of one picture that PDFKit reports one by one (a title drawn as four pieces, a
+    /// picture in two rows) become one rectangle: pieces on the same row that touch or overlap.
+    static func mergedPictures(_ pieces: [CGRect]) -> [CGRect] {
+        var merged: [CGRect] = []
+        for piece in pieces.sorted(by: { $0.minX < $1.minX }) {
+            if let index = merged.firstIndex(where: { isSameRow($0, piece) && piece.minX - $0.maxX <= 6 }) {
+                merged[index] = merged[index].union(piece)
+            } else {
+                merged.append(piece)
+            }
+        }
+        return merged
+    }
+
+    private static func isSameRow(_ first: CGRect, _ second: CGRect) -> Bool {
+        let overlap = min(first.maxY, second.maxY) - max(first.minY, second.minY)
+        return overlap >= 0.6 * min(first.height, second.height)
     }
 
     private static func isPlace(_ rect: CGRect) -> Bool {

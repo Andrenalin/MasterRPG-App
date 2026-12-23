@@ -60,10 +60,23 @@ enum MapRoomGenerator {
     static func kind(named name: String) -> MapGeneratorKind? {
         let candidates = selectableKinds.compactMap { kind -> (kind: MapGeneratorKind, length: Int)? in
             let title = String(localized: kind.profile.name)
-            guard !title.isEmpty, name.localizedStandardContains(title) || name.localizedStandardContains(kind.englishName) else { return nil }
+            guard containsWords(title, in: name) || containsWords(kind.englishName, in: name) else { return nil }
             return (kind, max(title.count, kind.englishName.count))
         }
         return candidates.max { $0.length < $1.length }?.kind
+    }
+
+    /// Whether `words` stand in `text` as words of their own: "den" is in "Wolf Den", not in "Garden".
+    private static func containsWords(_ words: String, in text: String) -> Bool {
+        guard !words.isEmpty else { return false }
+        var search = text.startIndex..<text.endIndex
+        while let found = text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive], range: search, locale: .current) {
+            let before = found.lowerBound > text.startIndex ? text[text.index(before: found.lowerBound)] : nil
+            let after = found.upperBound < text.endIndex ? text[found.upperBound] : nil
+            if before?.isLetter != true, after?.isLetter != true { return true }
+            search = text.index(after: found.lowerBound)..<text.endIndex
+        }
+        return false
     }
 
     /// The answers of the generator that a room of a map is made like: a building for a building map, otherwise a dungeon.

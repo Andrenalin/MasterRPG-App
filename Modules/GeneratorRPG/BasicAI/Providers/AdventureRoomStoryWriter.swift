@@ -95,15 +95,19 @@ public struct AdventureRoomStoryResult: Sendable, Equatable {
 
     /// By room number. A room the model left out has no entry.
     public var rooms: [Int: Room] = [:]
+    /// The numbers of the rooms no request wrote, because it failed.
+    public var failedRooms: [Int] = []
 
-    public init(rooms: [Int: Room] = [:]) {
+    public init(rooms: [Int: Room] = [:], failedRooms: [Int] = []) {
         self.rooms = rooms
+        self.failedRooms = failedRooms
     }
 }
 
 /// Writes what makes a Solo Game's rooms more than a fight: what the party finds when it searches a room or the bodies in it, what it
 /// hears at the door, and a risk it may take (a locked door, a sleeping guard) that the host rolls for. Short texts in the second
-/// person, read aloud. Nothing here fails: a model that gives nothing leaves its rooms to the plain sentences of the generator.
+/// person, read aloud. A model that gives nothing leaves its rooms to the plain sentences of the generator; only a failure that
+/// every further request would repeat is thrown.
 public struct AdventureRoomStoryWriter: Sendable {
     public init() {}
 
@@ -112,23 +116,14 @@ public struct AdventureRoomStoryWriter: Sendable {
 
     public func write(_ request: AdventureRoomStoryRequest) async throws -> AdventureRoomStoryResult {
         var result = AdventureRoomStoryResult()
-        let size = request.model.roomsPerRequest
-        for start in stride(from: 0, to: request.rooms.count, by: size) {
-            try Task.checkCancellation()
-            let chunk = Array(request.rooms[start..<min(start + size, request.rooms.count)])
-            do {
-                let answer = try await request.model.respond(
-                    instructions: Self.instructions(request), prompt: Self.prompt(request, chunk: chunk)
-                )
-                let part = Self.parse(answer, rooms: chunk)
-                for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch AdventureWriterError.unavailable {
-                throw AdventureWriterError.unavailable
-            } catch {
-                Logger.generatorRPG.notice("Adventure room story writer: request failed: \(error.localizedDescription, privacy: .public)")
-            }
+        try await AdventureRoomChunks.write(request.rooms, perRequest: request.model.roomsPerRequest, writer: "room story") { chunk in
+            let answer = try await request.model.respond(
+                instructions: Self.instructions(request), prompt: Self.prompt(request, chunk: chunk)
+            )
+            let part = Self.parse(answer, rooms: chunk)
+            for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
+        } failed: { chunk in
+            result.failedRooms += chunk.map(\.number)
         }
         return result
     }

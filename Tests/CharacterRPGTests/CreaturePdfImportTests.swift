@@ -113,6 +113,38 @@ struct CreaturePdfImportTests {
         #expect(recorder.saved == 0)
     }
 
+    @Test("Cancel while the Characters are saved lets the save finish and ends with them, without descriptions")
+    func cancelWhileSaving() async throws {
+        final class Box {
+            var continuation: CheckedContinuation<Void, Never>?
+            var described = 0
+        }
+        let box = Box()
+        let recorder = Recorder()
+        var steps = Self.steps(recorder: recorder, creatures: [Self.creature(0, "Wolf", values: [("KÖR", "5")])])
+        let save = steps.save
+        steps.save = { content, progress in
+            await withCheckedContinuation { box.continuation = $0 }
+            return await save(content, progress)
+        }
+        steps.describe = { _, _ in box.described += 1 }
+        let model = CreaturePdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { box.continuation != nil })
+
+        model.cancel()
+
+        #expect(model.isFinishing)
+        box.continuation?.resume()
+        try #require(await awaitCondition { !model.isRunning })
+        guard case .finished(let outcome) = model.phase else {
+            Issue.record("expected finished, got \(model.phase)")
+            return
+        }
+        #expect(outcome.creatures.map(\.name) == ["Wolf"])
+        #expect(box.described == 0)
+    }
+
     // MARK: - Save
 
     @Test("Each stat block is a Character in a folder named like the PDF; a creature nothing names is named after its page")

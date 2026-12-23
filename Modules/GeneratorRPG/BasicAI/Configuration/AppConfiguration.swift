@@ -1,9 +1,6 @@
 // @copyright André Trettin
 
 import Foundation
-import FoundationModels
-import CoreRPG
-import SwiftUI
 
 /// Centralized configuration constants for the app
 enum AppConfiguration {
@@ -17,24 +14,5 @@ enum AppConfiguration {
 
         /// Target window size in tokens after applying sliding window
         static let targetWindowSize = 2000
-
-        /// Fetches the real context size from the model when available,
-        /// falling back to the default of 4096.
-        static func contextSize(
-            for model: SystemLanguageModel = .default
-        ) async -> Int {
-            return model.contextSize
-        }
-
-        static func contextSize(
-            modelUseCase: FoundationModelConfiguration = .general,
-            guardrails: GuardrailsConfiguration = .default
-        ) async -> Int {
-            let model = SystemLanguageModel(
-                useCase: modelUseCase.foundationModelsValue,
-                guardrails: guardrails.foundationModelsValue
-            )
-            return await contextSize(for: model)
-        }
     }
 }

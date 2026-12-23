@@ -28,10 +28,13 @@ public extension PdfPageArea {
     /// The first words of a block are enough to tell that it is part of the segment: the reader may have joined or cut lines
     /// after the region was kept.
     private static var probeLength: Int { 24 }
+    /// A shorter block ("1", "TP") turns up in any text: it only counts when it is the whole segment.
+    private static var minimumProbeLength: Int { 6 }
 
     private static func matches(_ blockText: String, in segment: String) -> Bool {
         let block = normalized(blockText)
         guard !block.isEmpty else { return false }
+        guard block.count >= minimumProbeLength else { return segment == block }
         return segment.contains(block) || segment.contains(String(block.prefix(probeLength)))
     }
 

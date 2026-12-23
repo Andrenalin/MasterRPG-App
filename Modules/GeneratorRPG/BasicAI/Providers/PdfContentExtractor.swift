@@ -8,24 +8,32 @@ import FoundationModels
 import PDFKit
 import os.log
 
+/// What "Extract PDF Text" reads of a PDF, for the screen that shows the result.
+public enum PdfContentExtractionLimits {
+    /// The pages that are read, from the first one.
+    public static let maximumPages = 20
+}
+
 /// Foundation Models-based PDF block extractor for table/adventure content
 struct PdfContentExtractor: Sendable {
-    
+
     // MARK: - Configuration
-    
+
     /// Maximum number of pages to process
     private let maxPages: Int
-    
-    /// Maximum characters of one page. The model writes the page back as blocks, so the page
-    /// counts twice against the context window; see `defaultPageCharacters`.
+
+    /// Maximum characters of one request. The model writes the text back as blocks, so it
+    /// counts twice against the context window; see `defaultPageCharacters`. A longer page is
+    /// read in pieces.
     private let maxCharacters: Int
 
     /// Tokens of the instructions, the schema and the prompt framing.
-    private static let overheadTokens = 900
+    private static let overheadTokens = 1_000
 
-    /// The default page budget: input and the reproduced output fit the window together.
-    /// See CODE_AUDIT_28 §7.13.
-    static let defaultPageCharacters = FoundationModelInputLimiter.reproducedPageCharacterBudget(overheadTokens: overheadTokens)
+    /// The default budget of one request. The answer repeats the text and adds titles and structure, so the text
+    /// gets two fifths of what the window has left and the answer the rest. See CODE_AUDIT_28 §7.13.
+    static let defaultPageCharacters = (FoundationModelInputLimiter.contextWindowTokens - overheadTokens) * 2 / 5
+        * FoundationModelInputLimiter.charactersPerToken
 
     static func responseTokenLimit(forPageText text: String) -> Int {
         FoundationModelInputLimiter.responseTokenBudget(inputCharacters: text.count, overheadTokens: overheadTokens)
@@ -37,7 +45,7 @@ struct PdfContentExtractor: Sendable {
     // MARK: - Initialization
     
     public init(
-        maxPages: Int = 20,
+        maxPages: Int = PdfContentExtractionLimits.maximumPages,
         maxCharacters: Int = Self.defaultPageCharacters,
         instructions: String? = nil
     ) {
@@ -100,8 +108,8 @@ struct PdfContentExtractor: Sendable {
         // every page. See CODE_AUDIT_10 §7.2.
         var upcomingSession = LanguageModelSession(instructions: instructions)
         upcomingSession.prewarm()
-        
-        for page in extractedText {
+
+        for (index, page) in extractedText.enumerated() {
             // A cancelled extraction stops here instead of walking (and building a
             // session for) every remaining page. See CODE_AUDIT_18 §3.4.
             try Task.checkCancellation()
@@ -111,9 +119,11 @@ struct PdfContentExtractor: Sendable {
             await resultModel.setPageProgress(PdfAnalysisProgress(currentPage: page.pageNumber, totalPages: pageLimit))
             
             let session = upcomingSession
-            upcomingSession = LanguageModelSession(instructions: instructions)
-            upcomingSession.prewarm()
-            
+            if index + 1 < extractedText.count {
+                upcomingSession = LanguageModelSession(instructions: instructions)
+                upcomingSession.prewarm()
+            }
+
             // A single page's `respond` failing (guardrail trip, transient context
             // overflow, rate limit) used to rethrow out of the whole loop, discarding
             // every block already extracted from earlier pages. Catch per page instead
@@ -123,7 +133,6 @@ struct PdfContentExtractor: Sendable {
                 let response = try await session.respond(
                     to: buildPrompt(with: page.text, pageNumber: page.pageNumber, pageCount: pageCount),
                     generating: [BlockEntryGenModel].self,
-                    includeSchemaInPrompt: false,
                     options: GenerationOptions(maximumResponseTokens: Self.responseTokenLimit(forPageText: page.text))
                 )
                 blocks.append(contentsOf: response.content)
@@ -133,7 +142,7 @@ struct PdfContentExtractor: Sendable {
                 throw CancellationError()
             } catch {
                 lastFailure = FoundationModelsErrorHandler.message(for: error, subject: .pdfExtraction)
-                failedPages.append(page.pageNumber)
+                if failedPages.last != page.pageNumber { failedPages.append(page.pageNumber) }
                 Logger.generatorRPG.error("PdfContentExtractor: page \(page.pageNumber, privacy: .public) failed: \(lastFailure, privacy: .public)")
             }
             
@@ -142,7 +151,7 @@ struct PdfContentExtractor: Sendable {
         }
         await resultModel.setFailedPages(failedPages)
         // No page gave anything: that is a failure, not an empty document.
-        if blocks.isEmpty, failedPages.count == extractedText.count {
+        if blocks.isEmpty, failedPages.count == Set(extractedText.map(\.pageNumber)).count {
             throw PdfSummaryAnalysisError.generationFailed(lastFailure)
         }
         return blocks
@@ -150,20 +159,44 @@ struct PdfContentExtractor: Sendable {
     
     // MARK: - Private Methods
     
-    private func extractText(from pdfDocument: PDFDocument, pageLimit: Int) async throws -> [FoundationModelInputLimiter.PageText] {
-        let pages = try await PdfPageTextReader.pages(
-            of: .init(document: pdfDocument),
-            pageLimit: pageLimit,
-            maximumCharactersPerPage: maxCharacters
-        )
-        return pages.map { page in
-            let limited = FoundationModelInputLimiter.limitedText(page.text, maxCharacters: maxCharacters)
-            return FoundationModelInputLimiter.PageText(
-                pageNumber: page.pageNumber,
-                text: limited,
-                wasTruncated: page.wasCapped || limited != page.text
-            )
+    /// One request's text and the page it comes from.
+    struct Piece: Equatable, Sendable {
+        var pageNumber: Int
+        var text: String
+    }
+
+    private func extractText(from pdfDocument: PDFDocument, pageLimit: Int) async throws -> [Piece] {
+        let pages = try await PdfPageTextReader.pages(of: .init(document: pdfDocument), pageLimit: pageLimit)
+        return pages.flatMap { page in
+            Self.pieces(of: page.text, maxCharacters: maxCharacters).map { Piece(pageNumber: page.pageNumber, text: $0) }
         }
+    }
+
+    /// `text` in pieces that each fit one request, nothing left out. A piece ends at a paragraph, a line or a sentence
+    /// where one is in its second half, else at a word.
+    static func pieces(of text: String, maxCharacters: Int) -> [String] {
+        var rest = Substring(text)
+        var pieces: [String] = []
+        while !rest.isEmpty {
+            let limit = FoundationModelInputLimiter.scriptAdjustedLimit(for: rest, maxCharacters: maxCharacters)
+            guard rest.count > limit else {
+                pieces.append(String(rest))
+                break
+            }
+            let head = rest.prefix(limit)
+            let half = head.index(head.startIndex, offsetBy: head.count / 2)
+            let second = head[half...]
+            var end = head.endIndex
+            for separator in ["\n\n", "\n", ". ", "。", " "] {
+                if let found = second.range(of: separator, options: .backwards) {
+                    end = found.upperBound
+                    break
+                }
+            }
+            pieces.append(String(rest[rest.startIndex..<end]))
+            rest = rest[end...]
+        }
+        return pieces.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
     
     /// The page text is fenced as untrusted material, like on every other path that sends imported
@@ -181,7 +214,7 @@ struct PdfContentExtractor: Sendable {
     // MARK: - Constants
     
     private static let defaultInstructions = """
-    Your task is to extract the content. Do not summarize or change the text, except spelling, or if the text is missplaced. Don't change the content language!
+    Your task is to extract the content. Do not summarize or change the text, except spelling, or if the text is misplaced. Don't change the content language!
     """
 }
 

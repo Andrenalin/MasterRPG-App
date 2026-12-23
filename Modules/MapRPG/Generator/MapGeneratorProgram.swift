@@ -67,21 +67,6 @@ struct MapGeneratorProgram: Equatable, Sendable {
     var wings: [MapGeneratorWing] = []
     /// The part each staircase of a building belongs to: the stairs of one part lead to each other from floor to floor.
     var stairStacks: [UUID: Int] = [:]
-
-    /// The rooms that count towards the number the game master asked for.
-    var countedRoomCount: Int {
-        var total = 0
-        for story in stories {
-            for room in story.rooms where !room.profile.isCirculation { total += 1 }
-            for room in story.cellarAddon where !room.profile.isCirculation { total += 1 }
-            if let hub = story.hub, !hub.profile.isCirculation { total += 1 }
-            for wing in story.wings {
-                for room in wing.rooms where !room.profile.isCirculation { total += 1 }
-                if let hub = wing.hub, !hub.profile.isCirculation { total += 1 }
-            }
-        }
-        return total
-    }
 }
 
 enum MapGeneratorProgramBuilder {

@@ -55,26 +55,16 @@ public extension PdfRootModel {
     /// extracted as portraits. Downloads the file when it is only an iCloud placeholder. Both are read off the main actor;
     /// `progress` tells where the reading is, page by page.
     func creatureContent(for itemId: UUID, progress: AdventurePdfProgressHandler? = nil) async throws -> PdfCreatureContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
-        let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
         let classification = await PdfAdventureAssembly.classification(of: text)
         guard classification.segments.contains(where: { $0.kind == .character }) else {
             return PdfCreatureContent(name: name, creatures: [])
         }
-        // The pixels of the portraits only: the other pictures are not wanted here.
-        let found = try await AdventurePdfPictures.read(
-            document, text: text, classification: classification,
-            including: { if case .character = $0 { true } else { false } },
-            progress: progress
-        )
-        // A picture the model sees as a map is no portrait.
-        let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-        let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
-        var content = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: named)
+        let language = await PdfDocumentLanguage.detect(in: text)
+        let pictures = try await portraitPictures(name: name, document: document, text: text, classification: classification, progress: progress)
+        var content = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: pictures)
         content.language = language
         return content
     }

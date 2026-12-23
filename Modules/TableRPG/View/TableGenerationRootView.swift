@@ -28,6 +28,8 @@ struct TableGenerationRootView: View {
     private var model: TableGenerationModel {
         modelStore.model { controller.makeModel(itemId: itemId) }
     }
+    /// A save is running: a second tap before it ends would add a second value.
+    @State private var isSaving = false
     @State private var createdValueItemId: UUID?
     @State private var createdValueName = ""
     @State private var isShowingCreatedAlert = false
@@ -105,7 +107,8 @@ struct TableGenerationRootView: View {
     /// always present here. Confirms success with an alert offering to jump
     /// straight to the new value.
     private func save() {
-        guard let session = model.outcomeEditingSession else { return }
+        guard !isSaving, let session = model.outcomeEditingSession else { return }
+        isSaving = true
         // The sheet's own root header can't be edited in place — its first
         // entry stands in as the editable "root" instead (see
         // `TableGenerationController.beginEditingOutcomeSheet(model:)`), and
@@ -113,6 +116,7 @@ struct TableGenerationRootView: View {
         // value's name.
         let itemName = session.currentModel?.entries.first?.name ?? ""
         Task {
+            defer { isSaving = false }
             let itemId = await controller.addOutcomeToCharacter(session: session)
             guard let itemId else {
                 // Keep the panel and the edited sheet open: closing here threw the outcome away

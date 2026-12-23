@@ -67,6 +67,23 @@
         }
       }
     },
+    "Already in Your Library" : {
+      "comment" : "Title of the alert after a PDF import that made nothing because everything was in the library already",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon in deiner Bibliothek"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีอยู่ในคลังของคุณแล้ว"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {

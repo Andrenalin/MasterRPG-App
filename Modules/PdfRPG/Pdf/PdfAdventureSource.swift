@@ -106,17 +106,19 @@ public extension PdfRootModel {
     func adventureContent(
         for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfAdventureContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
-        let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let text = try await AdventurePdfText.read(document, progress: progress)
+        let language = if let chosen { chosen } else { await PdfDocumentLanguage.detect(in: text) }
         let classification = await PdfAdventureAssembly.classification(of: text)
+        // The import refuses a PDF without text or with garbled text: its pictures and tables are not read for nothing.
+        if text.sections.isEmpty || !text.report.blockingIssues.isDisjoint(with: [.noTextLayer, .garbledEncoding]) {
+            return PdfAdventureContent(name: name, text: text, classification: classification)
+        }
         let found = try await AdventurePdfPictures.read(document, text: text, classification: classification, progress: progress)
         // The on-device model says what each picture shows: a map the text does not know, no map for a drawing of a tower.
         let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-        let tables = try await tableContent(name: name, document: document, text: text, progress: progress)
+        let tables = try await documentTables(name: name, document: document, text: text, progress: progress)
         let named = await PdfAdventureAssembly.named(pictures, pdfName: name)
         let maps = await PdfAdventureAssembly.maps(name: name, text: text, classification: classification, pictures: named)
         let creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: named)
@@ -125,25 +127,6 @@ public extension PdfRootModel {
         )
         content.language = language
         return content
-    }
-
-    /// The table reader reads every page, like "New Table from PDF" does, so the Adventure gets the same Tables: the text
-    /// reader's labels only tell it which text is a map key or a stat block (no table). A reader that fails leaves the
-    /// Adventure without tables, not without text.
-    private func tableContent(
-        name: String, document: sending PDFDocument, text: AdventureText, progress: AdventurePdfProgressHandler?
-    ) async throws -> PdfTableContent {
-        let pages = Set(1...max(1, document.pageCount))
-        do {
-            let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
-                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total, page: reading.page))
-            }
-            return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return PdfTableContent(name: name, tables: [])
-        }
     }
 }
 

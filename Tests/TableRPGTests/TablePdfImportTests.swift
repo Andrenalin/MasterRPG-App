@@ -168,6 +168,65 @@ struct TablePdfImportTests {
         #expect(!model.isDescribing)
     }
 
+    @Test("Cancel while the tables are saved lets the save finish and ends with them, without descriptions")
+    func cancelWhileSaving() async throws {
+        let made = TablePdfImportOutcome(
+            folderId: nil, firstTableId: UUID(), folderName: "A", tableCount: 1, hasWarnings: false,
+            tables: [TablePdfImportedTable(id: UUID(), name: "A", page: 1)]
+        )
+        let gate = SaveGate()
+        let log = StepLog()
+        var custom = steps(tables: [extracted("A")], outcome: made)
+        custom.save = { _ in
+            await gate.wait()
+            return made
+        }
+        custom.describe = { _, _ in log.events.append("describe") }
+        let model = TablePdfImportModel(steps: custom)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { gate.isWaiting })
+
+        model.cancel()
+
+        #expect(model.isRunning)
+        #expect(model.isFinishing)
+        gate.open()
+        try #require(await awaitCondition { !model.isRunning })
+        #expect(model.phase == .finished(made))
+        #expect(log.events.isEmpty)
+    }
+
+    @Test("A table of the name and die with other texts is made anew; the same one is reused")
+    func otherTableOfTheName() async throws {
+        let root = await root()
+        func content(_ rows: [(String, ClosedRange<Int>, String)]) -> PdfTableContent {
+            var content = PdfTableContent(name: "Buch", tables: [extracted("Gerüchte", rows: rows)])
+            content.reusesExisting = true
+            return content
+        }
+        let first = try #require(await root.saveImportedTables(content([("1-10", 1...10, "Schwert"), ("11-20", 11...20, "Schild")])))
+
+        let other = try #require(await root.saveImportedTables(content([("1-10", 1...10, "Ein Hund"), ("11-20", 11...20, "Eine Katze")])))
+        let again = try #require(await root.saveImportedTables(content([("1-10", 1...10, "Schwert"), ("11-20", 11...20, "Schild")])))
+
+        #expect(other.tables.first?.origin == .made)
+        #expect(other.firstTableId != first.firstTableId)
+        #expect(again.tables.first?.origin == .reused)
+        #expect(again.firstTableId == first.firstTableId)
+        let kept = try #require(root.itemController.itemSync(for: first.firstTableId))
+        #expect(kept.entries.map(\.content) == ["Schwert", "Schild"])
+    }
+
+    @MainActor final class SaveGate {
+        private var continuation: CheckedContinuation<Void, Never>?
+        var isWaiting: Bool { continuation != nil }
+        func wait() async { await withCheckedContinuation { continuation = $0 } }
+        func open() {
+            continuation?.resume()
+            continuation = nil
+        }
+    }
+
     @MainActor final class StepLog { var events: [String] = [] }
 
     @Test("The progress shows pages and a fraction")

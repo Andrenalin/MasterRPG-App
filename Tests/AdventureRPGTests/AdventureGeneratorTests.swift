@@ -61,7 +61,7 @@ struct AdventureGeneratorTests {
             build: { _, _, _ in
                 recorder.builds += 1
                 if let buildError { throw buildError }
-                return UUID()
+                return AdventureGeneratorOutcome(adventureId: UUID())
             }
         )
     }
@@ -235,7 +235,7 @@ struct AdventureGeneratorTests {
         settings.size = .small
         settings.model = .onDevice
 
-        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: Self.writers()) { _ in }
+        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: Self.writers()) { _ in }.adventureId
 
         let adventure = try #require(root.itemController.itemSync(for: id))
         #expect(adventure.name == "The Silent Bells")
@@ -285,7 +285,7 @@ struct AdventureGeneratorTests {
         let described = DescribedGroups()
         writers.describe = { groups, language, _ in described.record(counts: groups.map(\.items.count), language: language.id) }
 
-        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: writers) { _ in }
+        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: writers) { _ in }.adventureId
 
         let title = "The Silent Bells"
         let adventure = try #require(root.itemController.itemSync(for: id))
@@ -338,7 +338,7 @@ struct AdventureGeneratorTests {
         let root = try await MockRoot.importTestData()
         var settings = AdventureGeneratorSettings()
         settings.size = .small
-        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: Self.writers(lootEntries: [])) { _ in }
+        let id = try await root.generateAdventure(outline: Self.outline(count: 2), settings: settings, writers: Self.writers(lootEntries: [])) { _ in }.adventureId
         #expect(root.itemController.itemSync(for: id)?.entries.last?.name == "Ending")
         let tables = root.tableRoot.itemController.itemDataModel.items.compactMap { root.tableRoot.itemController.itemSync(for: $0) }
             .filter { $0.category == .loot }

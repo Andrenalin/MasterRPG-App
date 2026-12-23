@@ -13,12 +13,17 @@ import PhotoRPG
 import TableRPG
 
 /// What the review of "New Adventure from PDF" does to the items an import made: reads their name and description, changes
-/// them, deletes them (and takes their link out of the Adventure). It holds no state of its own; the review model keeps it.
+/// their type, deletes them (and takes their link out of the Adventure). It holds no state of its own; the review model keeps it.
+///
+/// What the import took from the library stays as it is: it is not deleted, moved or added to, and in an Adventure the
+/// library had only the entries the import added or pointed anew are changed (`changeableEntryIds`).
 @MainActor
 struct AdventurePdfReviewController {
     let root: AdventureRootModel
     /// What the import took from the library: nothing here deletes it.
     var reuse = ImportReuse()
+    /// The links of a library Adventure the import pointed anew.
+    var repointedLinks: [AdventureRepointedLink] = []
 
     /// The name and the description of an item as they are saved now; `nil` when it is gone. The text of an entry of the
     /// Adventure is its description.
@@ -38,34 +43,6 @@ struct AdventurePdfReviewController {
         fields(of: item, adventureId: adventureId) != nil
     }
 
-    // MARK: - Change
-
-    /// Saves a new name and description. A Photo, Map, Character or Table keeps its link in the Adventure, with the new name
-    /// as its label.
-    /// - Returns: the item with its new name and link.
-    func change(_ item: AdventureReviewItem, name: String, description: String, adventureId: UUID) -> AdventureReviewItem {
-        var changed = item
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch item.kind {
-        case .entry:
-            guard let entryId = item.entryId else { return item }
-            root.editController.update(itemId: adventureId, entryId: entryId, name: name, content: description, forceSave: true)
-            changed.name = name
-        default:
-            guard let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) else { return item }
-            itemRoot.editControllable.reset(name: name, description: description, tags: nil, itemId: itemId, forceSave: true)
-            changed.name = name
-            if let link = item.link, let module = Self.module(of: item.kind), !name.isEmpty {
-                let renamed = LinkBuilder.markdown(name: name, module: module, itemId: itemId)
-                if renamed != link {
-                    replaceLink(link, with: renamed, adventureId: adventureId)
-                    changed.link = renamed
-                }
-            }
-        }
-        return changed
-    }
-
     // MARK: - Discard
 
     /// Deletes everything the import made: its Photos, Maps, Characters and Tables (with the Photos that belong to them), the
@@ -80,6 +57,10 @@ struct AdventurePdfReviewController {
                   !folders.contains(where: { $0.id == parentId }) else { return }
             folders.append((itemRoot, parentId))
         }
+        // The links of a library Adventure go back to what they were before anything is deleted.
+        var madeIds = Set(items.compactMap(\.itemId) + items.compactMap(\.photoId)).filter { !reuse.keeps($0) }
+        madeIds.formUnion(repointedLinks.map(\.newItemId))
+        restore(repointedLinks, adventureId: adventureId, importIds: madeIds)
         for item in items where item.kind != .entry {
             if let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) {
                 if !reuse.keeps(itemId) { noteFolder(of: itemId, in: itemRoot) }
@@ -106,7 +87,7 @@ struct AdventurePdfReviewController {
     // MARK: - Delete
 
     /// Deletes an item the import made. One the library had before stays, and loses only what the import added to it.
-    private func remove(_ itemId: UUID, from itemRoot: any ItemRootControllable) async {
+    func remove(_ itemId: UUID, from itemRoot: any ItemRootControllable) async {
         if reuse.keeps(itemId) {
             await itemRoot.itemControllable.removeImportAdditions(reuse.origin(of: itemId).additions)
         } else {
@@ -123,6 +104,7 @@ struct AdventurePdfReviewController {
             changeEntries(of: adventureId) { entries in entries.removeAll { $0.id == entryId } }
         default:
             if let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) {
+                restore(repointedLinks.filter { $0.newItemId == itemId }, adventureId: adventureId, importIds: [itemId])
                 await remove(itemId, from: itemRoot)
             }
             if let photoId = item.photoId {
@@ -224,7 +206,8 @@ struct AdventurePdfReviewController {
     /// - Returns: `.assigned` with `target` changed, in place of `item`.
     func appendText(of item: AdventureReviewItem, to target: AdventureReviewItem, adventureId: UUID) -> RetypeOutcome {
         guard item.kind == .entry, let entryId = item.entryId, let entry = entry(of: item, adventureId: adventureId),
-              let targetId = target.itemId, let module = Self.module(of: target.kind), target.kind != .photo, target.kind != .entry,
+              let targetId = target.itemId, !reuse.keeps(targetId), let module = Self.module(of: target.kind),
+              target.kind != .photo, target.kind != .entry,
               let editable = itemRoot(of: target.kind)?.editControllable as? any EntryDataEditable else { return .failed(Self.missing) }
         let link = target.link ?? LinkBuilder.markdown(name: target.name, module: module, itemId: targetId)
         // A link to the target in the text (the Photo's link became the Map's) is no part of what moves into it.
@@ -280,11 +263,14 @@ struct AdventurePdfReviewController {
             }
             if !item.sourceText.isEmpty {
                 // The key text goes back where the Map was in the Adventure: behind the entry that holds the link now.
+                let changeable = changeableEntryIds(of: adventureId)
                 changeEntries(of: adventureId) { entries in
                     let restored = AdventureEntryModel(id: UUID(), name: item.name, content: item.sourceText)
-                    if let link = photo.link, let index = entries.lastIndex(where: { $0.content.contains(link) }) {
+                    if let link = photo.link, let index = entries.lastIndex(where: {
+                        $0.content.contains(link) && changeable?.contains($0.id) ?? true
+                    }) {
                         entries.insert(restored, at: index + 1)
-                    } else {
+                    } else if changeable == nil {
                         entries.append(restored)
                     }
                 }
@@ -304,180 +290,18 @@ struct AdventurePdfReviewController {
         }
     }
 
-    // MARK: - A Photo for a Character or a Map
-
-    /// Who gets the Photo: a Character or Map the import made (the id of its `AdventureReviewItem`), or a new one.
-    enum PhotoOwner: Hashable, Sendable {
-        case existing(UUID)
-        case new
-    }
-
-    /// The Characters or Maps of `items` that have no Photo, the ones a Photo the import did not recognise can be given to.
-    static func owners(for target: Retype, in items: [AdventureReviewItem]) -> [AdventureReviewItem] {
-        let kind: AdventureReviewItem.Kind
-        switch target {
-        case .character: kind = .character
-        case .map: kind = .map
-        case .photo, .table, .text: return []
-        }
-        return items.filter { $0.kind == kind && $0.photoId == nil && $0.itemId != nil }
-    }
-
-    /// A text box is next to a Photo when it is on its page and at most this far (points) from it.
-    static let maximumBoxGap: CGFloat = 60
-
-    /// The entries of the Adventure whose text box is next to the Photo, the nearest first.
-    static func entriesNext(to photo: AdventureReviewItem, in items: [AdventureReviewItem]) -> [AdventureReviewItem] {
-        let places = photo.areas.filter { $0.page == photo.page }.map(\.rect)
-        guard !places.isEmpty else { return [] }
-        let found: [(item: AdventureReviewItem, gap: CGFloat)] = items.compactMap { item in
-            guard item.kind == .entry else { return nil }
-            let gaps = item.areas.filter { $0.page == photo.page }.flatMap { area in places.map { gap(from: area.rect, to: $0) } }
-            guard let nearest = gaps.min(), nearest <= maximumBoxGap else { return nil }
-            return (item, nearest)
-        }
-        return found.sorted { $0.gap < $1.gap }.map(\.item)
-    }
-
-    /// The text of the Adventure a Map made from `photo` can take as its rooms: the entries next to the Photo, then the others in
-    /// the order of the text.
-    static func roomTexts(for photo: AdventureReviewItem, in items: [AdventureReviewItem]) -> (next: [AdventureReviewItem], others: [AdventureReviewItem]) {
-        let next = entriesNext(to: photo, in: items).filter { $0.entryId != nil }
-        let nextIds = Set(next.map(\.id))
-        let others = items.filter { $0.kind == .entry && $0.entryId != nil && !nextIds.contains($0.id) }
-        return (next, others)
-    }
-
-    /// The distance between two rectangles; 0 when they touch or overlap.
-    static func gap(from first: CGRect, to second: CGRect) -> CGFloat {
-        let horizontal = max(0, max(first.minX - second.maxX, second.minX - first.maxX))
-        let vertical = max(0, max(first.minY - second.maxY, second.minY - first.maxY))
-        return (horizontal * horizontal + vertical * vertical).squareRoot()
-    }
-
-    /// Gives the Photo `photo` to a Character or Map. An existing one gets the Photo as its portrait or background; a new one
-    /// is made from the Photo and the text boxes next to it (a stat block that was no Character is read as one), the Photo
-    /// being its portrait or background, and takes the place of the Photo in the review. Both are described like the import
-    /// describes what it made ("Extract Information"), and the Photo's link in the Adventure goes to the Character or Map.
-    /// - Parameter items: the items of the review, for the existing owners and the text boxes next to the Photo.
-    func assign(
-        _ photo: AdventureReviewItem, as target: Retype, to owner: PhotoOwner, items: [AdventureReviewItem], adventureId: UUID,
-        pdfName: String, language: OutputLanguage?, templateId: UUID?
-    ) async -> RetypeOutcome {
-        guard photo.kind == .photo, let photoId = photo.itemId else { return .failed(Self.missing) }
-        let kind: AdventureReviewItem.Kind
-        switch target {
-        case .character: kind = .character
-        case .map: kind = .map
-        case .photo, .table, .text: return .failed(Self.missing)
-        }
-        let result: AdventureReviewItem
-        switch owner {
-        case .existing(let reviewId):
-            guard var existing = items.first(where: { $0.id == reviewId }), existing.kind == kind, existing.photoId == nil,
-                  let ownerId = existing.itemId else { return .failed(Self.missing) }
-            if kind == .character {
-                root.characterRoot.setPortrait(photoId, ofCharacter: ownerId)
-            } else {
-                await root.mapRoot.setBackground(photoId, ofMap: ownerId)
-            }
-            // The Photo is no picture of the Adventure any more.
-            takeOut(photo, adventureId: adventureId, restoring: "")
-            existing.photoId = photoId
-            existing.areas += photo.areas
-            result = existing
-        case .new:
-            let made = kind == .character
-                ? await newCharacter(from: photo, photoId: photoId, items: items, adventureId: adventureId, templateId: templateId, pdfName: pdfName)
-                : await newMap(from: photo, photoId: photoId, items: items, adventureId: adventureId, pdfName: pdfName)
-            guard let made else { return .failed(Self.missing) }
-            result = made
-        }
-        guard let ownerId = result.itemId else { return .failed(Self.missing) }
-        await describe(kind, id: ownerId, page: result.page, pdfName: pdfName, language: language)
-        return owner == .new ? .replaced([result]) : .assigned(result)
-    }
-
-    /// "Extract Information" on the Character or Map, in the language of the PDF.
-    func describe(_ kind: AdventureReviewItem.Kind, id: UUID, page: Int, pdfName: String, language: OutputLanguage?) async {
-        // What the library had keeps its description and tags.
-        guard !reuse.keeps(id) else { return }
-        let extractor = kind == .character ? root.characterRoot.summaryExtractor : root.mapRoot.summaryExtractor
-        await ImportedSummaryExtractor.run(
-            [ImportedSummaryExtractor.Group(extractor: extractor, items: [ImportedSummaryExtractor.Item(id: id, page: page)])],
-            pdfName: pdfName, language: language ?? .forCurrentLocale()
-        )
-    }
-
-    /// A Character with the Photo as its portrait. The text box next to the Photo that is a stat block gives the values (and
-    /// is the Character's entry of the Adventure from then on, like for an entry made a Character); without one it is a
-    /// Character with a name and the portrait only.
-    private func newCharacter(
-        from photo: AdventureReviewItem, photoId: UUID, items: [AdventureReviewItem], adventureId: UUID, templateId: UUID?, pdfName: String
-    ) async -> AdventureReviewItem? {
-        var creature: AdventureCharacter?
-        var box: AdventureReviewItem?
-        var boxText = ""
-        for candidate in Self.entriesNext(to: photo, in: items) {
-            guard let entry = entry(of: candidate, adventureId: adventureId),
-                  let read = AdventureStatBlockReader.character(from: entry.content, name: entry.name, page: candidate.page) else { continue }
-            creature = read
-            box = candidate
-            boxText = entry.content
-            break
-        }
-        let name = creature?.name ?? photo.name
-        let blank = AdventureCharacter(
-            segmentIndex: 0, name: name, sectionIndex: 0, page: photo.page, result: CharacterImportResult(sections: [], pendingDice: []),
-            description: ""
-        )
-        let content = PdfCreatureContent(name: name, creatures: [creature ?? blank])
-        let saved = await root.characterRoot.importPdfCreatures(content, templateId: templateId)
-        guard let imported = saved[(creature ?? blank).segmentIndex] else { return nil }
-        await file(imported.id, as: .character, among: items, pdfName: pdfName)
-        root.characterRoot.setPortrait(photoId, ofCharacter: imported.id)
-        let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
-        if let box, let entryId = box.entryId {
-            // The Photo's link leaves the Adventure; the text box that became the Character holds the link instead of its text.
-            takeOut(photo, adventureId: adventureId, restoring: "")
-            setContent(of: entryId, to: link, adventureId: adventureId)
-        } else if let old = photo.link {
-            replaceLink(old, with: link, adventureId: adventureId)
-        }
-        return AdventureReviewItem(
-            kind: .character, itemId: imported.id, name: imported.name, page: photo.page, areas: photo.areas + (box?.areas ?? []),
-            link: link, sourceText: boxText, photoId: photoId
-        )
-    }
-
-    /// A Map with the Photo as its background.
-    private func newMap(
-        from photo: AdventureReviewItem, photoId: UUID, items: [AdventureReviewItem], adventureId: UUID, pdfName: String
-    ) async -> AdventureReviewItem? {
-        let mapId = await root.mapRoot.addMap(named: photo.name, photoId: photoId)
-        await file(mapId, as: .map, among: items, pdfName: pdfName)
-        let link = LinkBuilder.markdown(name: photo.name, module: .map, itemId: mapId)
-        if let old = photo.link {
-            replaceLink(old, with: link, adventureId: adventureId)
-        } else {
-            addLinkEntry(link, named: photo.name, adventureId: adventureId)
-        }
-        return AdventureReviewItem(
-            kind: .map, itemId: mapId, name: photo.name, page: photo.page, areas: photo.areas, link: link, photoId: photoId
-        )
-    }
-
     // MARK: - Folder of the PDF
 
     /// Puts an item the review made into the folder of its type that the import made for the PDF (named like the PDF), so it is
     /// where the other Maps, Characters and Tables of the import are. The folder is the one the other items of the import of
     /// that type are in; when they are in none (the import made one item of the type, which is not put in a folder) a new
-    /// folder named like the PDF takes them and the new item.
+    /// folder named like the PDF takes them and the new item. What the library had stays where the user put it.
     /// - Parameter items: the items of the review, for the folder the import made.
     func file(_ itemId: UUID, as kind: AdventureReviewItem.Kind, among items: [AdventureReviewItem], pdfName: String) async {
         guard kind != .entry, let itemRoot = itemRoot(of: kind) else { return }
         let itemControllable = itemRoot.itemControllable
-        let siblings = items.compactMap { $0.kind == kind ? $0.itemId : nil }.filter { $0 != itemId && itemControllable.itemSync(for: $0) != nil }
+        let siblings = items.compactMap { $0.kind == kind ? $0.itemId : nil }
+            .filter { $0 != itemId && !reuse.keeps($0) && itemControllable.itemSync(for: $0) != nil }
         for siblingId in siblings {
             if let parentId = itemControllable.itemSync(for: siblingId)?.parentId, itemControllable.itemSync(for: parentId) != nil {
                 itemRoot.editControllable.addItem(itemId: itemId, parentId: parentId)
@@ -495,7 +319,7 @@ struct AdventurePdfReviewController {
         }
     }
 
-    private static var missing: String {
+    static var missing: String {
         String(localized: "This item cannot be changed.", bundle: .module)
     }
 
@@ -538,7 +362,7 @@ struct AdventurePdfReviewController {
         return .replaced([made])
     }
 
-    private func setContent(of entryId: UUID, to content: String, adventureId: UUID) {
+    func setContent(of entryId: UUID, to content: String, adventureId: UUID) {
         changeEntries(of: adventureId) { entries in
             if let index = entries.firstIndex(where: { $0.id == entryId }) { entries[index].content = content }
         }
@@ -546,13 +370,46 @@ struct AdventurePdfReviewController {
 
     // MARK: - Entries of the Adventure
 
+    /// The entries of the Adventure the review may change: `nil` for all of them, in an Adventure the import made. In one the
+    /// library had only the entries the import added or whose links it pointed anew.
+    func changeableEntryIds(of adventureId: UUID) -> Set<UUID>? {
+        guard reuse.keeps(adventureId) else { return nil }
+        return Set(reuse.origin(of: adventureId).additions.compactMap(\.entryId)).union(repointedLinks.map(\.entryId))
+    }
+
+    /// Whether the item a link of `module` points to no longer exists (deleted, or in the Trash). `false` for a link to a
+    /// module the review does not know.
+    func isGone(_ itemId: UUID, module: NetworkModules) -> Bool {
+        guard let kind = Self.kind(of: module), let itemRoot = itemRoot(of: kind) else { return false }
+        guard let target = itemRoot.itemControllable.itemSync(for: itemId, noGame: true) else { return true }
+        return target.isHidden
+    }
+
+    /// Puts the links `records` pointed anew back to what they were. Where the review changed such a link meanwhile (a Map
+    /// made a Photo), the link to an item of the import that stands there now is replaced.
+    private func restore(_ records: [AdventureRepointedLink], adventureId: UUID, importIds: Set<UUID>) {
+        guard !records.isEmpty else { return }
+        changeEntries(of: adventureId) { entries in
+            for record in records {
+                guard let index = entries.firstIndex(where: { $0.id == record.entryId }) else { continue }
+                let content = entries[index].content
+                let current = Self.link(matching: record.newLink, in: content)
+                    ?? LinkReplaceController.links(for: content).first { importIds.contains($0.itemId) }?.originalMarkDown
+                guard let current, let range = content.range(of: current) else { continue }
+                entries[index].content = content.replacingCharacters(in: range, with: record.oldLink)
+            }
+        }
+    }
+
     /// Takes `item`'s link out of the entries. Where that leaves an entry empty it is removed, or holds `text` instead; where
-    /// the entry has more, `text` is added after it. Without a link in any entry `text` is a new entry.
+    /// the entry has more, `text` is added after it. Without a link in any entry `text` is a new entry, but not in an
+    /// Adventure the library had: what stood there before the import is still there.
     func takeOut(_ item: AdventureReviewItem, adventureId: UUID, restoring text: String) {
+        let changeable = changeableEntryIds(of: adventureId)
         changeEntries(of: adventureId) { entries in
             var restored = text.isEmpty
             if let importedLink = item.link {
-                for index in entries.indices.reversed() {
+                for index in entries.indices.reversed() where changeable?.contains(entries[index].id) ?? true {
                     // The link as it is in the text now: the editor may have renamed the item since the import.
                     guard let link = Self.link(matching: importedLink, in: entries[index].content) else { continue }
                     let rest = Self.removing(link, from: entries[index].content)
@@ -571,15 +428,16 @@ struct AdventurePdfReviewController {
                     }
                 }
             }
-            if !restored {
+            if !restored, changeable == nil {
                 entries.append(AdventureEntryModel(id: UUID(), name: item.name, content: text))
             }
         }
     }
 
-    /// Writes `link` as an entry of the Adventure named `name`, unless an entry holds it already.
+    /// Writes `link` as an entry of the Adventure named `name`, unless an entry holds it already. An Adventure the library
+    /// had gets none.
     func addLinkEntry(_ link: String?, named name: String, adventureId: UUID) {
-        guard let link else { return }
+        guard let link, changeableEntryIds(of: adventureId) == nil else { return }
         changeEntries(of: adventureId) { entries in
             guard !entries.contains(where: { $0.content.contains(link) }) else { return }
             entries.append(AdventureEntryModel(id: UUID(), name: name, content: link))
@@ -587,8 +445,9 @@ struct AdventurePdfReviewController {
     }
 
     func replaceLink(_ link: String, with replacement: String, adventureId: UUID) {
+        let changeable = changeableEntryIds(of: adventureId)
         changeEntries(of: adventureId) { entries in
-            for index in entries.indices {
+            for index in entries.indices where changeable?.contains(entries[index].id) ?? true {
                 guard let current = Self.link(matching: link, in: entries[index].content) else { continue }
                 entries[index].content = entries[index].content.replacingOccurrences(of: current, with: replacement)
             }
@@ -652,7 +511,7 @@ struct AdventurePdfReviewController {
         editorModel.gameSheetRootModel?.updateFromRoot()
     }
 
-    private func entry(of item: AdventureReviewItem, adventureId: UUID) -> AdventureEntryModel? {
+    func entry(of item: AdventureReviewItem, adventureId: UUID) -> AdventureEntryModel? {
         guard let entryId = item.entryId else { return nil }
         return root.itemController.itemSync(for: adventureId, noGame: true)?.entries.first { $0.id == entryId }
     }

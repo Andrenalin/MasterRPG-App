@@ -359,7 +359,8 @@ extension CharacterRootModel {
             save: { [weak self] result, name, portrait in
                 guard let self else { return UUID() }
                 let character = await editController.importCharacter(
-                    result: result, name: name, portraitData: portrait, reuses: PdfImportSettings.reusesExisting
+                    result: result, name: name, portraitData: portrait, reuses: PdfImportSettings.reusesExisting,
+                    requiresMatchingValues: true
                 )
                 saved.origins[character.id] = character.origin
                 return character.id

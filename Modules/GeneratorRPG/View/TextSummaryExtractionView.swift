@@ -179,7 +179,7 @@ private struct ContentView: View {
                 viewState = .extracted(content)
             }
         case .extracted(let content):
-            TextSummaryUpdateView(content: content, module: module, selectedProperties: $propertySelection)
+            TextSummaryUpdateView(content: content, selectedProperties: $propertySelection)
         }
     }
 }

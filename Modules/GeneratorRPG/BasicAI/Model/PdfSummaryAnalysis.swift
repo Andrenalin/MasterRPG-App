@@ -59,7 +59,8 @@ public struct PdfSummaryAnalysis: Equatable, Sendable, Identifiable {
     )
     public var tags: [String]
 
-    @Guide(description: "Important sections, chapters, or major divisions found in the document")
+    /// Bounded: a detailed table of contents would fill the context window while the answer is written.
+    @Guide(description: "The most important sections, chapters, or major divisions found in the document", .maximumCount(PdfSummaryAnalysis.maximumSections))
     public var sections: [PdfSection]
 
     public init(
@@ -87,6 +88,9 @@ extension PdfSummaryAnalysis {
     /// Kind and genre take two of the five tag slots. One spare free tag fills a slot that
     /// `GeneratedTagRules.cleaned(_:title:)` drops; more spares pushed long PDFs over the context size.
     static let freeTagCountRange = (GeneratedTagRules.countRange.upperBound - 2)...(GeneratedTagRules.countRange.upperBound - 1)
+
+    /// The most sections one analysis lists.
+    static let maximumSections = 12
 
     /// The stored tags: the kind, the genre, then the free tags, without title repeats, generic
     /// tags and duplicates, at most `GeneratedTagRules.countRange.upperBound`.

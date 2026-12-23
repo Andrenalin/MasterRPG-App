@@ -63,7 +63,7 @@ struct BatchItemStatusRow: View {
     let skippedText: LocalizedStringResource
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack {
             BatchItemStatusIcon(status: status)
             Text(verbatim: name)
             Spacer()
@@ -81,20 +81,27 @@ private struct BatchItemStatusIcon: View {
             Image(systemName: "circle")
                 .foregroundStyle(.secondary)
                 .contentTransition(.symbolEffect(.automatic))
+                .accessibilityLabel(Text("Waiting", bundle: .module))
         case .analyzing:
             ProgressView()
                 .scaleEffect(0.8)
+                .accessibilityLabel(Text("Analyzing", bundle: .module))
         case .completed:
+            // The row says "Done" in words.
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
                 .contentTransition(.symbolEffect(.automatic))
+                .accessibilityHidden(true)
         case .skipped:
+            // The row says why it was skipped.
             Image(systemName: "minus.circle")
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         case .failed:
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.red)
                 .contentTransition(.symbolEffect(.automatic))
+                .accessibilityLabel(Text("Failed", bundle: .module))
         }
     }
 }

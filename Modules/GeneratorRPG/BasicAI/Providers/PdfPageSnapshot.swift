@@ -10,12 +10,16 @@ import PDFKit
 /// places it found over it.
 public struct PdfPageSnapshot: Sendable {
     public let image: CGImage
-    /// The media box of the page, in PDF points.
+    /// The size of the page as it is shown, in PDF points.
     public let size: CGSize
+    /// Where the page starts in the coordinates of the readers (`PdfPageImage.bounds(of:)`): places on the page are
+    /// given from here.
+    public let origin: CGPoint
 
-    public init(image: CGImage, size: CGSize) {
+    public init(image: CGImage, size: CGSize, origin: CGPoint = .zero) {
         self.image = image
         self.size = size
+        self.origin = origin
     }
 
     /// Long side, in pixels, of the page picture the screen of an import shows while the PDF is read.
@@ -27,9 +31,9 @@ public struct PdfPageSnapshot: Sendable {
     /// must be the only one using it.
     fileprivate static func render(_ document: PDFDocument, pageNumber number: Int, longSide: CGFloat) -> PdfPageSnapshot? {
         guard number >= 1, let page = document.page(at: number - 1) else { return nil }
-        let size = page.bounds(for: .mediaBox).size
+        let bounds = PdfPageImage.bounds(of: page)
         guard let image = PdfPageImage.render(page, longSide: longSide) else { return nil }
-        return PdfPageSnapshot(image: image, size: size)
+        return PdfPageSnapshot(image: image, size: bounds.size, origin: bounds.origin)
     }
 }
 

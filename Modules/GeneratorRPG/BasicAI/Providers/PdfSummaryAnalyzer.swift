@@ -27,7 +27,7 @@ struct PdfSummaryAnalyzer: Sendable {
     }
 
     func analyzeWithProgress(from pdfDocument: PDFDocument, resultModel: PdfSummaryAnalyzerResultModel, outputLanguage: String = "English") async throws -> PdfSummaryAnalysis {
-        try AnalyzerRunner.requireModel()
+        try AnalyzerRunner.requireModel(outputLanguage: outputLanguage, subject: .pdfAnalysis)
 
         // Validate document
         guard pdfDocument.pageCount > 0 else {
@@ -47,35 +47,23 @@ struct PdfSummaryAnalyzer: Sendable {
         let pageTexts = PdfAnalysisTextCleaner.contentPages(readPages)
             .map { (pageNumber: $0.pageNumber, text: $0.text) }
         let pageCount = pdfDocument.pageCount
-        let limitedText = FoundationModelInputLimiter.limitedCombinedText(
-            pages: pageTexts,
-            maxPages: maxPages,
-            maxCharacters: maxCharacters
-        )
-
-        guard !limitedText.isEmpty else {
+        guard !FoundationModelInputLimiter.limitedCombinedText(pages: pageTexts, maxPages: maxPages, maxCharacters: maxCharacters).isEmpty else {
             throw PdfSummaryAnalysisError.textExtractionFailed
         }
 
         await resultModel.setPageProgress(PdfAnalysisProgress(currentPage: pageLimit, totalPages: pageLimit))
 
+        let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
         return try await AnalyzerRunner.run(subject: .pdfAnalysis, retriesGuardrailOnce: true) {
-            let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-            let session = LanguageModelSession(instructions: activeInstructions)
-            session.prewarm()
-
-            let stream = session.streamResponse(
-                to: buildPrompt(with: limitedText, pageCount: pageCount, outputLanguage: outputLanguage),
-                generating: PdfSummaryAnalysis.self
-            )
-
-            var latestContent: PdfSummaryAnalysis.PartiallyGenerated?
-
-            for try await snapshot in stream {
-                let content = snapshot.content
-                latestContent = content
-                let progress = PdfSummaryAnalysisProgress(content)
-                await resultModel.setAnalysisProgress(progress)
+            let latestContent = try await AnalyzerRunner.retryingWithLessInput(characters: maxCharacters) { characters in
+                let limitedText = FoundationModelInputLimiter.limitedCombinedText(pages: pageTexts, maxPages: maxPages, maxCharacters: characters)
+                return try await AnalyzerRunner.streamed(
+                    instructions: activeInstructions,
+                    prompt: buildPrompt(with: limitedText, characters: characters, pageCount: pageCount, outputLanguage: outputLanguage),
+                    generating: PdfSummaryAnalysis.self
+                ) { content in
+                    await resultModel.setAnalysisProgress(PdfSummaryAnalysisProgress(content))
+                }
             }
 
             guard let partial = latestContent,
@@ -125,13 +113,13 @@ struct PdfSummaryAnalyzer: Sendable {
 
     // MARK: - Private Methods
 
-    private func buildPrompt(with text: String, pageCount: Int, outputLanguage: String) -> String {
+    private func buildPrompt(with text: String, characters: Int, pageCount: Int, outputLanguage: String) -> String {
         """
         Analyze and summarize this RPG PDF document.
         Output language: \(outputLanguage)
 
         Total pages in document: \(pageCount)
-        Content (text of the first \(maxPages) pages, shortened to about \(maxCharacters) characters; each page starts with its page number):
+        Content (text of the first \(maxPages) pages, shortened to about \(characters) characters; each page starts with its page number):
 
         \(UntrustedPromptText.fenced(text))
 

@@ -55,12 +55,24 @@ struct AdventureReviewItem: Identifiable, Sendable, Equatable {
     }
 }
 
+/// A link of an Adventure the library had whose item was gone, pointed by an import at the item that stands for it now.
+/// Discard, or removing that item in the review, puts the link back as it was.
+struct AdventureRepointedLink: Sendable, Equatable {
+    var entryId: UUID
+    var oldLink: String
+    var newLink: String
+    /// The item `newLink` points to.
+    var newItemId: UUID
+}
+
 /// What the save of an import hands back: the Adventure and what is to be reviewed.
 struct AdventurePdfImportResult: Sendable, Equatable {
     var adventureId: UUID
     var items: [AdventureReviewItem] = []
     /// What the import took from the library instead of making it.
     var reuse = ImportReuse()
+    /// The links of a library Adventure the import pointed anew.
+    var repointedLinks: [AdventureRepointedLink] = []
 }
 
 /// What the review needs of a finished import: the Adventure, the PDF it was read from and the items to check.
@@ -75,6 +87,8 @@ struct AdventurePdfReviewSession: Sendable, Equatable {
     var templateId: UUID?
     /// What the import took from the library: the review never deletes it.
     var reuse = ImportReuse()
+    /// The links of a library Adventure the import pointed anew.
+    var repointedLinks: [AdventureRepointedLink] = []
 }
 
 #endif

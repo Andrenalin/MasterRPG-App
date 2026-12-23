@@ -18,6 +18,19 @@ struct CharacterRuleTable: Sendable, Equatable {
     static func == (left: Self, right: Self) -> Bool {
         left.link == right.link && left.name == right.name && left.rows.elementsEqual(right.rows) { $0 == $1 }
     }
+
+    /// What identifies the Table a link names: its id. The link text itself changes: a second link to one Table in a step is
+    /// numbered anew when the editor writes the step back, and its words can be changed by hand.
+    static func key(of link: String) -> String {
+        guard let match = link.firstMatch(of: #/RPG://[^)]*?([0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})/#) else { return link }
+        return String(match.1).uppercased()
+    }
+
+    /// Whether `text` links to `table`, however the link is written.
+    static func isLinked(_ table: CharacterRuleTable, in text: String) -> Bool {
+        let key = key(of: table.link)
+        return key == table.link ? text.contains(table.link) : text.range(of: key, options: .caseInsensitive) != nil
+    }
 }
 
 enum CharacterRuleWriterError: LocalizedError {
@@ -32,50 +45,73 @@ enum CharacterRuleWriterError: LocalizedError {
     }
 }
 
+/// What reading a Rule gave: the actions of the steps that were read, and the steps a request failed on.
+struct CharacterRuleReading: Equatable, Sendable {
+    var actions: [UUID: [CharacterRuleAction]]
+    var failedStepIds: [UUID] = []
+}
+
 /// Reads the words of a creation Rule once into its action lines. The game master checks them; creating a Character then
 /// runs them without a model.
 enum CharacterRuleActionWriter {
     /// The longest content of a table row a request shows.
-    private static let rowLength = 400
+    private static let maximumRowLength = 400
+    /// The characters the tables of one request may have, for Latin text: the on-device model has a context of 4,096 tokens
+    /// for instructions, step, tables and answer together.
+    static let onDeviceTableBudget = 3_600
+    static let privateCloudTableBudget = 40_000
 
     /// The actions of each step, by the id of the step. The on-device model has a small context, so it reads one step at a
     /// time; Private Cloud Compute reads the whole Rule.
     static func write(
         _ rule: CharacterCreationRule, tables: [CharacterRuleTable], model: AdventureWriterModel
-    ) async throws -> [UUID: [CharacterRuleAction]] {
+    ) async throws -> CharacterRuleReading {
         guard model.isAvailable else { throw CharacterRuleWriterError.unavailable }
-        var result: [UUID: [CharacterRuleAction]] = [:]
+        var reading = CharacterRuleReading(actions: [:])
         switch model {
         case .privateCloud:
             guard #available(anyAppleOS 27.0, *) else { throw CharacterRuleWriterError.unavailable }
-            let session = LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: instructions)
-            let answer = try await respond(session, prompt: prompt(rule.steps, numbers: Array(rule.steps.indices), tables: tables, names: []))
-            merge(answer, into: &result, rule: rule, tables: tables)
+            guard !AdventureWriterFailure.isQuotaReached(for: model) else { throw AdventureWriterFailure.privateCloud }
+            let session = LanguageModelSession(model: AdventureWriterModel.PrivateCloud.model, instructions: instructions)
+            let prompt = prompt(
+                rule.steps, numbers: Array(rule.steps.indices), tables: tables, names: [], tableBudget: privateCloudTableBudget
+            )
+            do {
+                merge(try await respond(session, prompt: prompt), into: &reading.actions, rule: rule, tables: tables)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let failure = AdventureWriterFailure(error)
+                if failure.stopsTheRun { throw failure }
+                throw error
+            }
         case .onDevice:
             var names: [String] = []
             for (number, step) in rule.steps.enumerated() {
                 try Task.checkCancellation()
                 let words = CharacterRuleAction.words(of: step.text)
-                let linked = tables.filter { words.contains($0.link) }
-                let session = LanguageModelSession(
-                    model: SystemLanguageModel(guardrails: .permissiveContentTransformations), instructions: instructions
-                )
+                let linked = tables.filter { CharacterRuleTable.isLinked($0, in: words) }
+                // The default guardrails: the permissive ones only work for plain text, not for a generated type.
+                let session = LanguageModelSession(instructions: instructions)
                 do {
-                    let answer = try await respond(session, prompt: prompt([step], numbers: [number], tables: linked, names: names))
-                    merge(answer, into: &result, rule: rule, tables: linked, onlyStep: number)
+                    let answer = try await respond(session, prompt: prompt(
+                        [step], numbers: [number], tables: linked, names: names, tableBudget: onDeviceTableBudget
+                    ))
+                    merge(answer, into: &reading.actions, rule: rule, tables: linked, onlyStep: number)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
-                    // A step the small model fails on has no action; the game master writes it.
-                    Logger(subsystem: "CharacterRPG", category: "RuleActions")
-                        .notice("Rule actions: on-device request failed: \(String(describing: error), privacy: .public)")
+                    // A step the small model fails on keeps what it has; the game master is told which.
+                    let failure = AdventureWriterFailure(error)
+                    if failure.stopsTheRun { throw failure }
+                    reading.failedStepIds.append(step.id)
                 }
-                names = result.values.flatMap { $0 }.compactMap(\.definedName)
+                names = reading.actions.values.flatMap { $0 }.compactMap(\.definedName)
             }
         }
-        result = CharacterRuleCleanup.cleaned(result, rule: rule, tables: tables)
-        guard result.values.contains(where: { !$0.isEmpty }) else { throw CharacterRuleWriterError.nothingUsable }
-        return result
+        reading.actions = CharacterRuleCleanup.cleaned(reading.actions, rule: rule, tables: tables)
+        guard reading.actions.values.contains(where: { !$0.isEmpty }) else { throw CharacterRuleWriterError.nothingUsable }
+        return reading
     }
 
     private static func respond(_ session: LanguageModelSession, prompt: String) async throws -> GeneratedCharacterActions {
@@ -83,7 +119,7 @@ enum CharacterRuleActionWriter {
             return try await session.respond(to: prompt, generating: GeneratedCharacterActions.self, options: GenerationOptions(temperature: 0.1)).content
         } catch {
             Logger(subsystem: "CharacterRPG", category: "RuleActions")
-                .notice("Rule actions: request failed: \(String(describing: error), privacy: .public)")
+                .notice("Rule actions: request failed: \(String(describing: error), privacy: .private)")
             throw error
         }
     }
@@ -116,14 +152,30 @@ enum CharacterRuleActionWriter {
         \(UntrustedPromptText.instruction)
         """
 
+    /// How much of each row's text a request shows, so that the tables stay within `budget` characters: every row is in it,
+    /// long texts are cut, and with very many rows only their names are left.
+    static func rowLength(of tables: [CharacterRuleTable], budget: Int) -> Int {
+        let rows = tables.reduce(0) { $0 + $1.rows.count }
+        guard rows > 0 else { return maximumRowLength }
+        let names = tables.reduce(0) { total, table in table.rows.reduce(total) { $0 + $1.name.count + 4 } }
+        // Chinese, Japanese and Korean text costs about three times the tokens of Latin text.
+        let sample = tables.flatMap(\.rows).prefix(20).map(\.content).joined().unicodeScalars.prefix(2_000)
+        let isDense = !sample.isEmpty && sample.count(where: { $0.value >= 0x3040 }) * 2 > sample.count
+        let budget = isDense ? budget / 3 : budget
+        return max(0, min(maximumRowLength, (budget - names) / rows))
+    }
+
     static func prompt(
-        _ steps: [CharacterCreationRule.Step], numbers: [Int], tables: [CharacterRuleTable], names: [String]
+        _ steps: [CharacterCreationRule.Step], numbers: [Int], tables: [CharacterRuleTable], names: [String], tableBudget: Int
     ) -> String {
         var lines: [String] = []
         if !tables.isEmpty {
             lines.append("The tables, each with its number:")
+            let rowLength = rowLength(of: tables, budget: tableBudget)
             let text = tables.enumerated().map { number, table in
-                "Table \(number): \(table.name)\n" + table.rows.map { "- \($0.name): \($0.content.prefix(rowLength))" }.joined(separator: "\n")
+                "Table \(number): \(table.name)\n" + table.rows.map { row in
+                    rowLength > 0 ? "- \(row.name): \(row.content.prefix(rowLength))" : "- \(row.name)"
+                }.joined(separator: "\n")
             }
             lines.append(UntrustedPromptText.fenced(text.joined(separator: "\n")))
         }

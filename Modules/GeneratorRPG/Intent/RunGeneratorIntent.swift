@@ -112,7 +112,9 @@ enum GeneratorIntentPrompt {
 
     static func prompt(for request: String?, name: String, description: String, memberNames: [String]) -> String {
         let trimmed = request?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let ask = trimmed.isEmpty ? "Create something new as the generator describes." : String(trimmed.prefix(requestLimit))
+        let ask = trimmed.isEmpty
+            ? "Create something new as the generator describes."
+            : FoundationModelInputLimiter.adjustedPrefix(trimmed, maxCharacters: requestLimit)
         let guide = guidance(name: name, description: description, memberNames: memberNames)
         guard !guide.isEmpty else { return ask }
         return "\(ask)\n\n\(generatorStart)\n\(guide)\n\(generatorEnd)"
@@ -127,7 +129,7 @@ enum GeneratorIntentPrompt {
         guard !body.isEmpty else { return "" }
         let title = IntentEntityText.readable(name)
         let text = title.isEmpty ? body : "\(title)\n\(body)"
-        return String(withoutMarkers(text).prefix(guidanceLimit))
+        return FoundationModelInputLimiter.adjustedPrefix(withoutMarkers(text), maxCharacters: guidanceLimit)
     }
 
     /// `text` without the block markers, in any casing, also with spaces inside the brackets.

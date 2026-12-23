@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import GeneratorRPG
 
@@ -11,12 +12,7 @@ import GeneratorRPG
 enum AdventureGeneratorLanguage {
     /// The words of `code` ("de"); English when the module has none for it.
     static func bundle(forCode code: String) -> Bundle {
-        for candidate in [code, "en"] {
-            if let path = Bundle.module.path(forResource: candidate, ofType: "lproj"), let bundle = Bundle(path: path) {
-                return bundle
-            }
-        }
-        return .module
+        Bundle.module.languageBundle(forCode: code) ?? Bundle.module.languageBundle(forCode: "en") ?? .module
     }
 
     static func text(_ value: String.LocalizationValue, code: String) -> String {

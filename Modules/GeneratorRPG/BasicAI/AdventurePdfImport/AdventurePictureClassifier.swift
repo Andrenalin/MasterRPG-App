@@ -23,22 +23,29 @@ public enum PdfPictureKind: String, Sendable, CaseIterable, Equatable {
 
     /// The kind an answer of the model names, the word that stands first when it names several; `nil` when it names none.
     static func kind(fromAnswer answer: String) -> PdfPictureKind? {
-        let text = answer.lowercased()
-        // Longer words first: "stat block" holds no other word, "monster" is a creature.
-        let words: [(String, PdfPictureKind)] = [
-            ("statblock", .statBlock), ("stat block", .statBlock), ("stat-block", .statBlock),
-            ("map", .map), ("floor plan", .map), ("floorplan", .map), ("plan", .map),
-            ("creature", .creature), ("monster", .creature), ("character", .creature), ("portrait", .creature), ("person", .creature),
-            ("illustration", .illustration), ("landscape", .illustration), ("scene", .illustration), ("building", .illustration),
-            ("handout", .illustration), ("object", .illustration),
-            ("logo", .other), ("ornament", .other), ("frame", .other), ("other", .other)
+        // Whole words only: "Plant" is no plan, and "no map" is no map.
+        let text = answer.lowercased().split { !$0.isLetter }.map(String.init)
+        let words: [([String], PdfPictureKind)] = [
+            (["statblock"], .statBlock), (["stat", "block"], .statBlock),
+            (["map"], .map), (["floor", "plan"], .map), (["floorplan"], .map), (["plan"], .map),
+            (["creature"], .creature), (["monster"], .creature), (["character"], .creature), (["portrait"], .creature), (["person"], .creature),
+            (["illustration"], .illustration), (["landscape"], .illustration), (["scene"], .illustration), (["building"], .illustration),
+            (["handout"], .illustration), (["object"], .illustration),
+            (["logo"], .other), (["ornament"], .other), (["frame"], .other), (["other"], .other)
         ]
-        var best: (index: String.Index, kind: PdfPictureKind)?
-        for (word, kind) in words {
-            guard let range = text.range(of: word) else { continue }
-            if best == nil || range.lowerBound < best!.index { best = (range.lowerBound, kind) }
+        func matches(_ phrase: [String], at index: Int) -> Bool {
+            guard index + phrase.count <= text.count else { return false }
+            return zip(phrase, text[index...]).allSatisfy { wanted, word in word == wanted || word == wanted + "s" }
         }
-        return best?.kind
+        func isDenied(at index: Int) -> Bool {
+            let before = text[..<index].suffix(2)
+            return before.last == "no" || before.last == "not" || (before.first == "not" && ["a", "an"].contains(before.last))
+        }
+        // The first kind the answer names.
+        for index in text.indices where !isDenied(at: index) {
+            if let found = words.first(where: { matches($0.0, at: index) }) { return found.1 }
+        }
+        return nil
     }
 }
 

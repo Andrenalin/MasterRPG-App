@@ -71,13 +71,22 @@ public struct MapRoomWriterResult: Sendable {
     public var rooms: [Int: Room]
     public var usedOnDevice: Bool
     public var usedPrivateCloud: Bool
+    /// The numbers of the rooms that were asked for and not described: they keep the generator's own words.
+    public var missing: [Int]
+    /// What the first request that failed said; `nil` when every request got an answer.
+    public var failure: String?
 
-    public init(title: String? = nil, summary: String? = nil, rooms: [Int: Room] = [:], usedOnDevice: Bool = false, usedPrivateCloud: Bool = false) {
+    public init(
+        title: String? = nil, summary: String? = nil, rooms: [Int: Room] = [:], usedOnDevice: Bool = false,
+        usedPrivateCloud: Bool = false, missing: [Int] = [], failure: String? = nil
+    ) {
         self.title = title
         self.summary = summary
         self.rooms = rooms
         self.usedOnDevice = usedOnDevice
         self.usedPrivateCloud = usedPrivateCloud
+        self.missing = missing
+        self.failure = failure
     }
 }
 
@@ -101,7 +110,7 @@ public struct MapRoomWriter: Sendable {
 
     public static var isPrivateCloudAvailable: Bool {
         if #available(anyAppleOS 27.0, *) {
-            return PrivateCloudComputeLanguageModel().availability == .available
+            return AdventureWriterModel.PrivateCloud.model.availability == .available
         }
         return false
     }
@@ -112,7 +121,20 @@ public struct MapRoomWriter: Sendable {
 
     public func write(_ request: MapRoomWriterRequest) async throws -> MapRoomWriterResult {
         var result = MapRoomWriterResult(title: nil, summary: nil, rooms: [:], usedOnDevice: false, usedPrivateCloud: false)
-        if Self.isOnDeviceAvailable, only != .privateCloud {
+        // A model that does not write the language is not asked: every one of its requests would fail.
+        let language = OutputLanguage.named(request.language)
+        var usesOnDevice = Self.isOnDeviceAvailable && only != .privateCloud
+        var usesPrivateCloud = Self.isPrivateCloudAvailable && only != .onDevice
+        var isLanguageRefused = false
+        if usesOnDevice, let language, await !AdventureWriterModel.onDevice.supports(language) {
+            usesOnDevice = false
+            isLanguageRefused = true
+        }
+        if usesPrivateCloud, let language, await !AdventureWriterModel.privateCloud.supports(language) {
+            usesPrivateCloud = false
+            isLanguageRefused = true
+        }
+        if usesOnDevice {
             var isFirst = true
             // A second round for the rooms the first one left out: the small model often skips a room or two, and a room it
             // never wrote keeps the generator's own words.
@@ -131,7 +153,8 @@ public struct MapRoomWriter: Sendable {
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
-                        Logger.generatorRPG.notice("Map room writer: on-device request failed: \(error.localizedDescription, privacy: .public)")
+                        result.failure = result.failure ?? error.localizedDescription
+                        Logger.generatorRPG.notice("Map room writer: on-device request failed: \(error.localizedDescription, privacy: .private)")
                     }
                 }
             }
@@ -139,7 +162,7 @@ public struct MapRoomWriter: Sendable {
 
         // What the small model did not manage goes to the cloud model, all at once.
         let missing = request.rooms.filter { result.rooms[$0.number] == nil }
-        if (!missing.isEmpty || result.title == nil), Self.isPrivateCloudAvailable, only != .onDevice {
+        if (!missing.isEmpty || result.title == nil), usesPrivateCloud {
             try Task.checkCancellation()
             let rooms = missing.isEmpty ? Array(request.rooms.prefix(1)) : missing
             let prompt = Self.prompt(request, describing: rooms, includesPlace: result.title == nil)
@@ -150,8 +173,15 @@ public struct MapRoomWriter: Sendable {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                Logger.generatorRPG.notice("Map room writer: Private Cloud Compute request failed: \(error.localizedDescription, privacy: .public)")
+                result.failure = result.failure ?? error.localizedDescription
+                Logger.generatorRPG.notice("Map room writer: Private Cloud Compute request failed: \(error.localizedDescription, privacy: .private)")
             }
+        }
+        // A cancel during the last request must not end as a result, whatever that request threw.
+        try Task.checkCancellation()
+        result.missing = request.rooms.map(\.number).filter { result.rooms[$0] == nil }
+        if isLanguageRefused, !result.missing.isEmpty {
+            result.failure = result.failure ?? AdventureWriterFailure.unsupportedLanguage.errorDescription
         }
         return result
     }
@@ -167,7 +197,7 @@ public struct MapRoomWriter: Sendable {
 
     private static func privateCloud(instructions: String, prompt: String) async throws -> String {
         guard #available(anyAppleOS 27.0, *) else { throw MapRoomWriterError.unavailable }
-        let model = PrivateCloudComputeLanguageModel()
+        let model = AdventureWriterModel.PrivateCloud.model
         guard model.availability == .available else { throw MapRoomWriterError.unavailable }
         let session = LanguageModelSession(model: model, instructions: instructions)
         return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7)).content

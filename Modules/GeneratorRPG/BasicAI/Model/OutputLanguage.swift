@@ -13,6 +13,13 @@ public struct OutputLanguage: Identifiable, Equatable, Hashable, Sendable {
         return supported.first { $0.id == code } ?? supported[0]
     }
 
+    /// The language as prompts name it ("German"), `nil` for one that is not offered.
+    public static func named(_ englishName: String) -> OutputLanguage? {
+        supported.first { $0.englishName == englishName }
+    }
+
+    public var locale: Locale { Locale(identifier: id) }
+
     public static let supported: [OutputLanguage] = [
         OutputLanguage(id: "en", displayName: "English",    englishName: "English"),
         OutputLanguage(id: "de", displayName: "Deutsch",    englishName: "German"),

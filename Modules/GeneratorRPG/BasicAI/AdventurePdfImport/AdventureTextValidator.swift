@@ -43,14 +43,9 @@ public enum AdventureTextIssue: Sendable, Hashable {
     case garbledEncoding
     /// PDFKit's page text has letters that no line has: text that was lost while reading the layout.
     case lostText
-    /// Words are cut into single letters.
-    case fragmentedWords
     /// Many paragraphs stop in mid-sentence and the next one starts a new sentence: the reading
     /// order probably mixes the columns up.
     case brokenFlow
-    /// The text is no clear language: probably not running text (tables, a character sheet), or
-    /// garbled.
-    case languageUnclear
     /// Titles are pictures; their text is not in the PDF.
     case pictureTitles
     /// The PDF stores the page in another order than the reading order found. Only a hint.
@@ -63,10 +58,6 @@ public struct AdventureTextPageReport: Sendable, Equatable {
     public internal(set) var letters: Int
     /// Share of those letters that came through the layout reading (1 = nothing lost).
     public internal(set) var recall: Double
-    /// Share of the letters that is in the lines but not in the text, as it is not content
-    /// (page numbers, running headers).
-    public internal(set) var droppedShare: Double
-    public internal(set) var parts: Int
     public internal(set) var orderAgreement: Double
     public internal(set) var issues: Set<AdventureTextIssue>
 }
@@ -118,8 +109,6 @@ enum AdventureTextValidator {
     static let minimumLettersPerPage = 25
     /// Share of paragraphs that stop in the middle of a sentence before the flow counts as broken.
     static let maximumBrokenFlowShare = 0.25
-    /// Share of one-letter words before words count as cut into letters.
-    static let maximumSingleLetterShare = 0.05
     /// The same limit the language of the items is chosen with (`PdfDocumentLanguage`), so a text is "unclear" for both or for neither.
     static let minimumLanguageConfidence = PdfDocumentLanguage.minimumConfidence
 
@@ -137,9 +126,6 @@ enum AdventureTextValidator {
         if paragraphs.count >= 4, brokenFlowShare(of: assembly.blocks) > maximumBrokenFlowShare {
             issues.insert(.brokenFlow)
         }
-        if singleLetterShare(of: text) > maximumSingleLetterShare {
-            issues.insert(.fragmentedWords)
-        }
         let pictureTitles = assembly.pages.reduce(0) { $0 + $1.pictureTitleCount }
         if pictureTitles > 0 { issues.insert(.pictureTitles) }
 
@@ -152,8 +138,6 @@ enum AdventureTextValidator {
                 confidence = best.value
                 if best.value >= minimumLanguageConfidence {
                     language = best.key.rawValue
-                } else {
-                    issues.insert(.languageUnclear)
                 }
             }
         }
@@ -174,7 +158,6 @@ enum AdventureTextValidator {
     static func pageReport(_ counts: AdventurePageCounts) -> AdventureTextPageReport {
         var issues: Set<AdventureTextIssue> = []
         let rawTotal = counts.rawLetters.values.reduce(0, +)
-        let lineTotal = counts.lineLetters.values.reduce(0, +)
 
         // Letters of the page text that no line has, counted per letter so that extra letters
         // elsewhere cannot hide a loss.
@@ -199,8 +182,6 @@ enum AdventureTextValidator {
             number: counts.number,
             letters: rawTotal,
             recall: recall,
-            droppedShare: lineTotal == 0 ? 0 : Double(counts.droppedLetters) / Double(lineTotal),
-            parts: counts.partCount,
             orderAgreement: counts.orderAgreement,
             issues: issues
         )
@@ -239,22 +220,6 @@ enum AdventureTextValidator {
         guard words.count >= minimumProseWords else { return false }
         let withLetters = words.count { word in word.contains { $0.isLetter } && !word.contains { $0.isNumber } }
         return Double(withLetters) / Double(words.count) >= minimumProseLetterShare
-    }
-
-    /// Share of words that are one letter long (without the "z." of an abbreviation, which has a
-    /// dot): words cut into letters make many of them.
-    static func singleLetterShare(of text: String) -> Double {
-        var words = 0
-        var single = 0
-        for token in text.split(whereSeparator: \.isWhitespace) {
-            guard token.contains(where: \.isLetter) else { continue }
-            words += 1
-            let letters = token.filter { $0.isLetter }
-            if letters.count == 1, token.count == 1 || !token.hasSuffix(".") {
-                single += 1
-            }
-        }
-        return words < 50 ? 0 : Double(single) / Double(words)
     }
 }
 

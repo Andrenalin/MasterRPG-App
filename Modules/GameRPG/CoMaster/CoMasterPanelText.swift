@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import AdventureRPG
+import CoreRPG
 import SwiftUI
 
 /// The words of the panel, in the language of the story (`locale`, see `CoMasterStoryLanguage`): the story, the rooms and their
@@ -62,6 +63,7 @@ enum CoMasterPanelText {
         case .nothingBehind: text("Nothing lies behind that door.", locale)
         case .noStairs: text("The party does not stand in a staircase. Use a door.", locale)
         case .battleNotStarted: text("The battle could not be started.", locale)
+        case .mapMissing: text("The Map of this step is missing. The story goes on without it.", locale)
         }
     }
 
@@ -88,9 +90,6 @@ enum CoMasterPanelText {
     }
 
     private static func bundle(for locale: Locale) -> Bundle {
-        guard let code = locale.language.languageCode?.identifier,
-              let path = Bundle.module.path(forResource: code, ofType: "lproj"),
-              let bundle = Bundle(path: path) else { return .module }
-        return bundle
+        locale.language.languageCode.flatMap { Bundle.module.languageBundle(forCode: $0.identifier) } ?? .module
     }
 }

@@ -58,7 +58,11 @@ enum CharacterRuleCleanup {
         for action in all {
             switch action.kind {
             case let .choose(name, _, options): choices.append((name, options))
-            case let .pick(name, link): choices.append((name, tables.first { $0.link == link }?.rows.map(\.name) ?? []))
+            case let .pick(name, link):
+                // What a run gives for this pick: a dice table's results, not its rolls.
+                let key = CharacterRuleTable.key(of: link)
+                let table = tables.first { CharacterRuleTable.key(of: $0.link) == key }
+                choices.append((name, table.map { CharacterGeneratorModel.rows(of: $0).map(\.value) } ?? []))
             default: break
             }
         }
@@ -71,7 +75,7 @@ enum CharacterRuleCleanup {
         var replaced = Set<UUID>()
         var conditionNames = Set<String>()
         for table in tables {
-            guard let rows = bonusRows(of: table), let step = rule.steps.first(where: { $0.text.contains(table.link) }),
+            guard let rows = bonusRows(of: table), let step = rule.steps.first(where: { CharacterRuleTable.isLinked(table, in: $0.text) }),
                   let choice = choices.first(where: { choice in rows.filter { row in choice.options.contains { isSameWord($0, row.option) } }.count > 1 })
             else { continue }
             // "Any of them": the spread that holds what the other rows name.
@@ -96,19 +100,26 @@ enum CharacterRuleCleanup {
                 }
             }
             // Every step that shows the table may have written its bonuses.
-            replaced.formUnion(rule.steps.filter { $0.text.contains(table.link) }.map(\.id))
+            replaced.formUnion(rule.steps.filter { CharacterRuleTable.isLinked(table, in: $0.text) }.map(\.id))
             conditionNames.insert(choice.name.lowercased())
         }
         guard !written.isEmpty else { return actions }
 
         let properties = Set(spreads.flatMap { $0 }.map { $0.lowercased() })
+        // What the tables give, without the case it counts in: an `add` without a case that says the same is a bonus written twice.
+        let writtenBonuses = written.values.flatMap { $0 }.compactMap { action -> (amount: Int, names: Set<String>)? in
+            guard case let .add(amount, names) = action.kind else { return nil }
+            return (amount, Set(names.map { $0.lowercased() }))
+        }
         for (id, actions) in result {
             result[id] = actions.filter { action in
                 switch action.kind {
-                case let .add(_, names):
+                case let .add(amount, names):
                     // Points to spend that a choice brings (a talent point) are no bonus of these tables.
                     let isBonus = names.allSatisfy { properties.contains($0.lowercased()) }
-                    let dependsOnThem = action.condition.map { conditionNames.contains($0.name.lowercased()) } ?? true
+                    // A rule of its own ("every character adds 1 to one of them") stays, unless a step that shows the tables has it.
+                    let dependsOnThem = action.condition.map { conditionNames.contains($0.name.lowercased()) }
+                        ?? writtenBonuses.contains { $0.amount == amount && $0.names == Set(names.map { $0.lowercased() }) }
                     return !(isBonus && (replaced.contains(id) || dependsOnThem))
                 case let .choose(_, _, options):
                     return !(replaced.contains(id) && options.filter { properties.contains($0.lowercased()) }.count * 2 > options.count)

@@ -256,7 +256,7 @@ struct CharacterRuleCreateTests {
         root.ruleProvider = provider
         var steps = try #require(root.generatorSteps)
         steps.availableModels = { [.onDevice] }
-        steps.write = { rule, _, _ in [rule.steps[0].id: [CharacterRuleAction(.set(name: "Stufe", value: "1"))]] }
+        steps.write = { rule, _, _ in CharacterRuleReading(actions: [rule.steps[0].id: [CharacterRuleAction(.set(name: "Stufe", value: "1"))]]) }
         let model = CharacterGeneratorModel(steps: steps)
         model.begin()
         #expect(!model.hasActions)

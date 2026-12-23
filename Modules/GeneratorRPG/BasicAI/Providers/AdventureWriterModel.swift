@@ -29,9 +29,45 @@ public enum AdventureWriterModel: Int, Sendable, Equatable, CaseIterable, Identi
 
     static var isPrivateCloudAvailable: Bool {
         if #available(anyAppleOS 27.0, *) {
-            return PrivateCloudComputeLanguageModel().availability == .available
+            return PrivateCloud.model.availability == .available
         }
         return false
+    }
+
+    /// The one Private Cloud Compute model of the app: making one starts an authentication and readiness check, so it is
+    /// made once and shared by every writer and availability check.
+    @available(anyAppleOS 27.0, *)
+    public enum PrivateCloud {
+        public static let model = PrivateCloudComputeLanguageModel()
+    }
+
+    /// The name of the model in pickers.
+    public var title: LocalizedStringResource {
+        switch self {
+        case .onDevice: LocalizedStringResource("On Device", bundle: .module)
+        case .privateCloud: LocalizedStringResource("Private Cloud Compute", bundle: .module)
+        }
+    }
+
+    /// Whether the model writes `language`. A check that cannot be made (Private Cloud Compute out of reach) counts as yes:
+    /// the request then says what is wrong.
+    public func supports(_ language: OutputLanguage) async -> Bool {
+        switch self {
+        case .onDevice:
+            return SystemLanguageModel.default.supportsLocale(language.locale)
+        case .privateCloud:
+            guard #available(anyAppleOS 27.0, *) else { return false }
+            return (try? await PrivateCloud.model.supportsLocale(language.locale)) ?? true
+        }
+    }
+
+    /// The check a writer makes before its first request: the model is there and writes the language of the prompts
+    /// ("German"). Throws `AdventureWriterError.unavailable` or `AdventureWriterFailure.unsupportedLanguage`.
+    public func check(languageNamed englishName: String) async throws {
+        guard isAvailable else { throw AdventureWriterError.unavailable }
+        if let language = OutputLanguage.named(englishName), !(await supports(language)) {
+            throw AdventureWriterFailure.unsupportedLanguage
+        }
     }
 
     /// Rooms per request. The small on-device model loses track of more.
@@ -63,7 +99,7 @@ public enum AdventureWriterModel: Int, Sendable, Equatable, CaseIterable, Identi
             return try await session.respond(to: prompt, options: GenerationOptions(temperature: temperature)).content
         case .privateCloud:
             guard #available(anyAppleOS 27.0, *) else { throw AdventureWriterError.unavailable }
-            let model = PrivateCloudComputeLanguageModel()
+            let model = PrivateCloud.model
             guard model.availability == .available else { throw AdventureWriterError.unavailable }
             let session = LanguageModelSession(model: model, instructions: instructions)
             return try await session.respond(to: prompt, options: GenerationOptions(temperature: temperature)).content

@@ -270,6 +270,61 @@ struct CharacterPdfImportModelTests {
         #expect(recorder.saved == 0)
     }
 
+    @Test("Cancel while the Character is saved lets the save finish and ends with it, without a description")
+    func cancelWhileSaving() async throws {
+        final class Box {
+            var continuation: CheckedContinuation<Void, Never>?
+            var described = 0
+        }
+        let box = Box()
+        let saved = UUID()
+        var steps = Self.steps(recorder: Recorder())
+        steps.save = { _, _, _ in
+            await withCheckedContinuation { box.continuation = $0 }
+            return saved
+        }
+        steps.describe = { _, _ in box.described += 1 }
+        let model = CharacterPdfImportModel(steps: steps)
+        model.start(pdfId: UUID())
+        try #require(await awaitCondition { box.continuation != nil })
+
+        model.cancel()
+
+        #expect(model.isRunning)
+        #expect(model.isFinishing)
+        box.continuation?.resume()
+        try await Self.finish(model)
+        #expect(model.phase == .finished(characterId: saved, name: "Brakka"))
+        #expect(box.described == 0)
+    }
+
+    @Test("A second filled sheet of the same file name with other values becomes its own Character")
+    func secondSheetOfTheName() async throws {
+        let root = try await MockRoot.importTestData()
+        func result(_ values: [String]) -> CharacterImportResult {
+            let entries = zip(["Stärke", "Geschick", "Verstand", "Leben"], values).map {
+                CharacterImportResult.Entry(name: $0.0, kind: .number, value: $0.1, diceId: nil)
+            }
+            return CharacterImportResult(
+                sections: [CharacterImportResult.Section(id: UUID(), title: "", entries: entries)], pendingDice: []
+            )
+        }
+        func save(_ values: [String]) async -> CharacterImportSaved {
+            await root.editController.importCharacter(
+                result: result(values), name: "Charakterbogen", portraitData: nil, reuses: true, requiresMatchingValues: true
+            )
+        }
+        let first = await save(["14", "12", "9", "20"])
+
+        let other = await save(["8", "17", "15", "20"])
+        let again = await save(["14", "12", "9", "20"])
+
+        #expect(other.origin == .made)
+        #expect(other.id != first.id)
+        #expect(again.origin == .reused)
+        #expect(again.id == first.id)
+    }
+
     @Test("Cancelling the choice forgets the PDF")
     func cancelChoosing() {
         let model = CharacterPdfImportModel(steps: Self.steps(recorder: Recorder()))

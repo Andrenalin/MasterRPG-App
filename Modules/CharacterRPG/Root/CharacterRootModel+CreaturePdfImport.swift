@@ -17,7 +17,10 @@ extension CharacterRootModel {
                 try await pdfRoot.creatureContent(for: pdfId, progress: progress)
             },
             save: { [weak self] content, progress in
-                guard let self, let outcome = await saveImportedCreatures(content, progress: progress) else { return nil }
+                await self?.saveImportedCreatures(content, progress: progress)
+            },
+            describe: { [weak self] outcome, progress in
+                guard let self else { return }
                 // What the library had already keeps its description and tags.
                 let characters = outcome.creatures.filter(\.origin.isMade).map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
                 let photos = outcome.creatures.filter { !$0.isPhotoReused }
@@ -27,7 +30,6 @@ extension CharacterRootModel {
                 ) {
                     progress(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
                 }
-                return outcome
             }
         )
     }

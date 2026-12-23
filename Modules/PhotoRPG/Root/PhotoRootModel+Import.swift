@@ -29,7 +29,7 @@ public extension PhotoRootModel {
     @MainActor
     func importPhoto(data: Data, name: String, reuses: Bool, excluding: Set<UUID> = []) async -> (id: UUID, isReused: Bool)? {
         if reuses {
-            let hash = FileUrl.contentHash(of: data)
+            let hash = await FileUrl.computeContentHash(of: data)
             for candidate in itemControllable.importCandidates(named: name, excluding: excluding) {
                 if await contentHash(ofPhoto: candidate.id) == hash { return (candidate.id, true) }
             }

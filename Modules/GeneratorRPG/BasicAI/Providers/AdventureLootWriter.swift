@@ -35,7 +35,8 @@ public struct AdventureLootWriter: Sendable {
 
     static let fewest = 6
 
-    /// The loot entries; empty when the model gave too few usable lines (the table is an extra, so this is no error).
+    /// The loot entries; empty when the model gave too few usable lines (the table is an extra, so this is no error). A request
+    /// that fails throws an `AdventureWriterFailure`, so the caller can say what is missing.
     public func write(_ request: AdventureLootRequest) async throws -> [String] {
         do {
             let answer = try await request.model.respond(instructions: Self.instructions(request), prompt: Self.prompt(request))
@@ -44,8 +45,8 @@ public struct AdventureLootWriter: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            Logger.generatorRPG.notice("Adventure loot writer: request failed: \(error.localizedDescription, privacy: .public)")
-            return []
+            Logger.generatorRPG.notice("Adventure loot writer: request failed: \(error.localizedDescription, privacy: .private)")
+            throw AdventureWriterFailure(error)
         }
     }
 

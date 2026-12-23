@@ -92,7 +92,7 @@ enum AdventureInputLanguage {
             return accepted(translated, for: tags)
         } catch {
             try Task.checkCancellation()
-            Logger.generatorRPG.notice("Adventure tag translation failed, keeping the tags: \(error.localizedDescription, privacy: .public)")
+            Logger.generatorRPG.notice("Adventure tag translation failed, keeping the tags: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }

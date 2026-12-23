@@ -24,8 +24,10 @@ extension AdventurePdfReviewController {
     @discardableResult
     func cleanLinks(adventureId: UUID, items: [AdventureReviewItem]) -> CleanReport {
         var report = CleanReport()
+        // In an Adventure the library had, only what the import added or pointed anew is cleaned.
+        let changeable = changeableEntryIds(of: adventureId)
         changeEntries(of: adventureId) { entries in
-            for index in entries.indices.reversed() {
+            for index in entries.indices.reversed() where changeable?.contains(entries[index].id) ?? true {
                 let before = entries[index].content
                 var content = before
                 var handled = Set<String>()
@@ -67,7 +69,7 @@ extension AdventurePdfReviewController {
                 }
             }
         }
-        root.linkControllable.validateLinks(on: adventureId)
+        if changeable?.isEmpty != true { root.linkControllable.validateLinks(on: adventureId) }
         for item in items where item.kind != .entry {
             guard let itemId = item.itemId, let itemRoot = itemRoot(of: item.kind) else { continue }
             itemRoot.linkControllable.validateLinks(on: itemId)

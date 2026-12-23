@@ -7231,6 +7231,23 @@
         }
       }
     },
+    "The Map of this step is missing. The story goes on without it." : {
+      "comment" : "Solo Game notice, read in the story's language",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte dieses Schritts fehlt. Die Geschichte geht ohne sie weiter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบแผนที่ของขั้นตอนนี้ เรื่องราวจะดำเนินต่อโดยไม่มีแผนที่"
+          }
+        }
+      }
+    },
     "The party does not stand in a staircase. Use a door." : {
       "localizations" : {
         "de" : {

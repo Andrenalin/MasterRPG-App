@@ -27,11 +27,9 @@ public struct SummaryPdfUpdateView: View {
 
             Section {
                 Toggle(isOn: $selectedProperties.applyTitle) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: content.title)
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                    }
+                    Text(verbatim: content.title)
+                        .font(.body)
+                        .foregroundStyle(.primary)
                 }
             } header: {
                 Text("Title", bundle: .module)
@@ -39,12 +37,10 @@ public struct SummaryPdfUpdateView: View {
 
             Section{
                 Toggle(isOn: $selectedProperties.applyDescription) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: content.summary)
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                            .lineLimit(3)
-                    }
+                    Text(verbatim: content.summary)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .lineLimit(3)
                 }
             } header: {
                 Text("Description", bundle: .module)
@@ -53,17 +49,15 @@ public struct SummaryPdfUpdateView: View {
             if !content.tags.isEmpty {
                 Section {
                     Toggle(isOn: $selectedProperties.applyTags) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            FlowLayout(spacing: 8) {
-                                ForEach(content.tags.occurrenceKeyed()) { keyed in
-                                    let tag = keyed.element
-                                    Text(verbatim: tag)
-                                        .font(.caption)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(Color.accentColor.opacity(0.2))
-                                        .clipShape(.capsule)
-                                }
+                        FlowLayout(spacing: 8) {
+                            ForEach(content.tags.occurrenceKeyed()) { keyed in
+                                let tag = keyed.element
+                                Text(verbatim: tag)
+                                    .font(.caption)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(Color.accentColor.opacity(0.2))
+                                    .clipShape(.capsule)
                             }
                         }
                     }
@@ -75,13 +69,13 @@ public struct SummaryPdfUpdateView: View {
             if !content.sections.isEmpty {
                 Section {
                     Toggle(isOn: $selectedProperties.applySections) {
-                        Text("Create \(content.sections.count) bookmark(s) from sections", bundle: .module)
+                        Text("Create ^[\(content.sections.count) bookmark](inflect: true) from sections", bundle: .module)
                             .font(.headline)
                     }
 
                     if selectedProperties.applySections {
                         ForEach(content.sections.enumerated(), id: \.offset) { _, section in
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading) {
                                 HStack {
                                     Text(verbatim: section.heading)
                                         .font(.subheadline)
@@ -98,8 +92,7 @@ public struct SummaryPdfUpdateView: View {
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
                             }
-                            .padding(.vertical, 4)
-                            .padding(.leading, 20)
+                            .padding(.leading)
                         }
                     }
                 } header: {

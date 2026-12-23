@@ -64,7 +64,6 @@ struct GeneratorRPGDynamicPreviewSnapshotTests {
                     description: "Potential discoveries and dangers within an ancient shrine.",
                     tags: ["ruins", "mystery"]
                 ),
-                module: .table,
                 selectedProperties: .constant(TextSummaryPropertySelection())
             )
         }

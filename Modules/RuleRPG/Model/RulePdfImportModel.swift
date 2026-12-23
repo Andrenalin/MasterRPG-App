@@ -216,16 +216,22 @@ final class RulePdfImportModel {
         }
     }
 
+    /// What a run saved, for the review.
+    private struct Saved {
+        var content: PdfRuleContent
+        var written: [RulePdfWrittenChapter]
+        var result: RulePdfImportResult
+    }
+
     private let steps: RulePdfImportSteps
-    private var task: Task<Void, Never>?
-    /// Tells a run from the one before it: a late report of a cancelled run must not change the next one.
-    private var runId = UUID()
+    private let run = PdfImportRun<Saved>()
+    /// The detection of the language while the choice is up.
+    private var detection: Task<Void, Never>?
+    private var detectionId = UUID()
     private var pages: PdfPageSnapshotter?
     private var pageLoader: Task<Void, Never>?
     private var wantedPage: Int?
     private var wantedAreas: [PdfPageArea] = []
-    /// Nothing is saved before this; a cancel from then on goes on to the review.
-    private var hasStartedSaving = false
 
     var isRunning: Bool { phase == .running }
     var isChoosing: Bool { phase == .choosing }
@@ -256,15 +262,16 @@ final class RulePdfImportModel {
         isDetectingLanguage = true
         phase = .preparing
         let id = UUID()
-        runId = id
+        detectionId = id
         // Taken out first: the weak `self` must not be held across the wait.
         let detectLanguage = steps.language
-        task = Task { [weak self] in
+        detection?.cancel()
+        detection = Task { [weak self] in
             let detected = await detectLanguage(pdfId)
-            guard let self, runId == id, isPreparing else { return }
+            guard let self, detectionId == id, isPreparing else { return }
             language = detected
             isDetectingLanguage = false
-            task = nil
+            detection = nil
         }
     }
 
@@ -276,16 +283,20 @@ final class RulePdfImportModel {
 
     func start(pdfId: UUID) {
         guard !isRunning else { return }
-        task?.cancel()
+        detection?.cancel()
+        detectionId = UUID()
+        pageLoader?.cancel()
+        pageLoader = nil
         resetRun()
         self.pdfId = pdfId
         pdfTitle = steps.title(pdfId)
         availableModels = steps.availableModels()
         phase = .running
-        let id = UUID()
-        runId = id
-        task = Task { [weak self] in
-            await self?.run(pdfId: pdfId, runId: id)
+        // The save goes on to the descriptions, which a Cancel stops; what is saved comes to the review.
+        run.start(cancelsSave: true) { [weak self] id in
+            try await self?.perform(pdfId: pdfId, runId: id)
+        } onEnd: { [weak self] result in
+            self?.end(result, pdfId: pdfId)
         }
     }
 
@@ -295,8 +306,8 @@ final class RulePdfImportModel {
         switch phase {
         case .choosing, .preparing, .failed:
             close()
-        case .running where hasStartedSaving:
-            task?.cancel()
+        case .running where run.hasBegunSaving:
+            run.cancel()
         case .running:
             close()
         case .reviewing:
@@ -355,11 +366,12 @@ final class RulePdfImportModel {
 
     /// The screen closes: whatever is left of the flow is dropped.
     func close() {
-        task?.cancel()
-        task = nil
+        run.abandon()
+        detection?.cancel()
+        detection = nil
+        detectionId = UUID()
         pageLoader?.cancel()
         pageLoader = nil
-        runId = UUID()
         review = nil
         pages = nil
         phase = .idle
@@ -379,72 +391,81 @@ final class RulePdfImportModel {
         findings = RulePdfFindings()
         madeItems = []
         describingItemId = nil
-        hasStartedSaving = false
         wantedPage = nil
         wantedAreas = []
     }
 
     // MARK: - Run
 
-    private func run(pdfId: UUID, runId id: UUID) async {
-        do {
-            pages = await steps.pages(pdfId)
-            let tell: AdventurePdfProgressHandler = { [weak self] progress in
-                // A late report of a cancelled run must not show up in the next one.
-                guard let self, runId == id, isRunning else { return }
-                receive(progress)
+    private func perform(pdfId: UUID, runId id: UUID) async throws {
+        // Taken only when the run is still the current one: an old run that opens its PDF late must not give the next one
+        // its pages.
+        let loaded = await steps.pages(pdfId)
+        guard run.isCurrent(id) else { return }
+        pages = loaded
+        let tell: AdventurePdfProgressHandler = { [weak self] progress in
+            // A late report of a cancelled run must not show up in the next one.
+            guard let self, run.isCurrent(id), isRunning else { return }
+            receive(progress)
+        }
+        var content = try await steps.read(pdfId, language, tell)
+        content.templateId = templateId
+        content.reusesExisting = PdfImportSettings.reusesExisting
+        content.describesItems = UserDefaults.standard.object(forKey: Self.describesKey) as? Bool ?? true
+        try Task.checkCancellation()
+        try Self.requireText(content)
+        guard run.isCurrent(id) else { return }
+        findings.tables = content.tables.count
+        findings.characters = content.creatures.count
+        findings.chapters = content.chapters.count
+
+        let written = try await write(content, runId: id)
+        try Task.checkCancellation()
+        guard run.isCurrent(id) else { return }
+
+        stage = .saving
+        let reporter = RulePdfSaveReporter(
+            made: { [weak self] item in
+                guard let self, run.isCurrent(id), isRunning else { return }
+                madeItems.append(item)
+                show(page: item.page, areas: item.areas.filter { $0.page == item.page })
+            },
+            describing: { [weak self] completed, total in
+                guard let self, run.isCurrent(id), isRunning else { return }
+                stage = .describing(completed: completed, total: total)
+            },
+            describingItem: { [weak self] itemId, page in
+                guard let self, run.isCurrent(id), isRunning else { return }
+                showDescribed(itemId, page: page)
             }
-            var content = try await steps.read(pdfId, language, tell)
-            content.templateId = templateId
-            content.reusesExisting = PdfImportSettings.reusesExisting
-            content.describesItems = UserDefaults.standard.object(forKey: Self.describesKey) as? Bool ?? true
-            try Task.checkCancellation()
-            try Self.requireText(content)
-            guard runId == id else { return }
-            findings.tables = content.tables.count
-            findings.characters = content.creatures.count
-            findings.chapters = content.chapters.count
+        )
+        let saved = try await run.save(id) { [content] () -> Saved? in
+            let result = await steps.save(content, written, reporter)
+            return result.items.isEmpty ? nil : Saved(content: content, written: written, result: result)
+        }
+        guard saved != nil else { throw ImportError.notSaved }
+        describingItemId = nil
+        stage = .completed
+        // A moment to see that it is done; a cancel ends it.
+        await run.afterSave(id) { try? await Task.sleep(for: steps.completionPause) }
+    }
 
-            let written = try await write(content, runId: id)
-            try Task.checkCancellation()
-            guard runId == id else { return }
-
-            hasStartedSaving = true
-            stage = .saving
-            let reporter = RulePdfSaveReporter(
-                made: { [weak self] item in
-                    guard let self, runId == id, isRunning else { return }
-                    madeItems.append(item)
-                    show(page: item.page, areas: item.areas.filter { $0.page == item.page })
-                },
-                describing: { [weak self] completed, total in
-                    guard let self, runId == id, isRunning else { return }
-                    stage = .describing(completed: completed, total: total)
-                },
-                describingItem: { [weak self] itemId, page in
-                    guard let self, runId == id, isRunning else { return }
-                    showDescribed(itemId, page: page)
-                }
-            )
-            let saved = await steps.save(content, written, reporter)
-            guard runId == id else { return }
-            guard !saved.items.isEmpty else { throw ImportError.notSaved }
-            notes = Self.notes(content: content, written: written)
+    private func end(_ result: PdfImportRun<Saved>.Result, pdfId: UUID) {
+        switch result {
+        case .finished(let saved):
+            notes = Self.notes(content: saved.content, written: saved.written)
             describingItemId = nil
             stage = .completed
-            // A moment to see that it is done; a cancel ends it.
-            try? await Task.sleep(for: steps.completionPause)
-            guard runId == id else { return }
             review = steps.review(
-                RulePdfReviewSession(pdfId: pdfId, name: content.name, items: saved.items, reuse: saved.reuse), pages
+                RulePdfReviewSession(pdfId: pdfId, name: saved.content.name, items: saved.result.items, reuse: saved.result.reuse),
+                pages
             )
             phase = .reviewing
-        } catch is CancellationError {
-            if runId == id, isRunning { close() }
-        } catch {
-            if runId == id { phase = .failed(error.localizedDescription) }
+        case .failed(let error):
+            phase = .failed(error.localizedDescription)
+        case .cancelled:
+            if isRunning { close() }
         }
-        if runId == id { task = nil }
     }
 
     /// The steps of every chapter. A chapter the model cannot write is kept as it is written in the book.
@@ -452,7 +473,7 @@ final class RulePdfImportModel {
         let tables = Self.tableNames(of: content.tables)
         var written: [RulePdfWrittenChapter] = []
         for (done, chapter) in content.chapters.enumerated() {
-            guard runId == id else { break }
+            guard run.isCurrent(id) else { break }
             stage = .writing(completed: done, total: content.chapters.count)
             show(page: chapter.firstPage, areas: RulePdfAreas.areas(ofParagraphs: Array(chapter.paragraphs.indices), in: chapter)
                 .filter { $0.page == chapter.firstPage })
@@ -517,12 +538,13 @@ final class RulePdfImportModel {
         wantedPage = page
         wantedAreas = areas
         guard pageLoader == nil else { return }
+        let id = run.runId
         pageLoader = Task { [weak self] in
-            await self?.loadWantedPages()
+            await self?.loadWantedPages(run: id)
         }
     }
 
-    private func loadWantedPages() async {
+    private func loadWantedPages(run id: UUID) async {
         while let page = wantedPage, !Task.isCancelled {
             let areas = wantedAreas
             wantedPage = nil
@@ -532,6 +554,8 @@ final class RulePdfImportModel {
             }
             guard let pages else { break }
             let snapshot = await pages.snapshot(pageNumber: page, longSide: PdfPageSnapshot.runLongSide)
+            // The loader of a run that was replaced leaves the screen and the loader of the next one alone.
+            guard run.isCurrent(id) else { return }
             // Shown even when another page is wanted by now: a fast step would never show one otherwise.
             if let snapshot, phase == .running {
                 scanSnapshot = snapshot

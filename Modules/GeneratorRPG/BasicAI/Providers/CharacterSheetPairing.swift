@@ -307,9 +307,14 @@ enum CharacterSheetPairing {
             while cluster[index] != index { cluster[index] = cluster[cluster[index]]; index = cluster[index] }
             return index
         }
-        for a in fields.indices {
-            for b in fields.indices where b > a && fields[a].insetBy(dx: -4, dy: -4).intersects(fields[b].insetBy(dx: -4, dy: -4)) {
-                cluster[root(a)] = root(b)
+        // Left to right, so a field is only compared with those that start before it ends: a page can draw many boxes.
+        let leftToRight = fields.indices.sorted { fields[$0].minX < fields[$1].minX }
+        for (position, a) in leftToRight.enumerated() {
+            let reach = fields[a].insetBy(dx: -4, dy: -4)
+            for b in leftToRight[(position + 1)...] {
+                let other = fields[b].insetBy(dx: -4, dy: -4)
+                if other.minX >= reach.maxX { break }
+                if reach.intersects(other) { cluster[root(a)] = root(b) }
             }
         }
         // The cluster of the box around a point; a point between lines (a grid has no boxes) is in the

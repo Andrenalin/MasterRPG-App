@@ -39,10 +39,17 @@ extension TablePdfWord {
                 && right.rect.minX - left.rect.maxX < max(left.rect.height, right.rect.height) * 1.2
                 && right.rect.minX >= left.rect.minX
         }
-        // Sorted by line, then by x, so the neighbours of a dash are next to it.
-        let ordered = words.sorted { first, second in
-            abs(first.midY - second.midY) < min(first.rect.height, second.rect.height) * 0.5 ? first.rect.minX < second.rect.minX : first.midY > second.midY
+        // Sorted by line, then by x, so the neighbours of a dash are next to it. The lines are put together first: comparing
+        // two words by whether they share a line is no order a sort can rely on.
+        var lines: [[TablePdfWord]] = []
+        for word in words.sorted(by: { ($0.midY, $1.rect.minX) > ($1.midY, $0.rect.minX) }) {
+            if let first = lines.last?.first, abs(first.midY - word.midY) < min(first.rect.height, word.rect.height) * 0.5 {
+                lines[lines.count - 1].append(word)
+            } else {
+                lines.append([word])
+            }
         }
+        let ordered = lines.flatMap { $0.sorted { $0.rect.minX < $1.rect.minX } }
         var result: [TablePdfWord] = []
         var index = 0
         while index < ordered.count {
@@ -89,7 +96,7 @@ enum TablePdfWordReader {
     /// covers the line it stands in, or stands high as a title. A box far wider than its characters keeps its left
     /// edge and gets the width of its characters; a box far taller than its type is left out.
     static func words(of page: PDFPage, number: Int) -> TablePdfPageWords {
-        let size = page.bounds(for: .mediaBox).size
+        let size = PdfPageImage.bounds(of: page).size
         var words: [TablePdfWord] = []
         // The words of the text layer (`PdfLayerReader`).
         for word in PdfLayerReader.words(of: page).words {
@@ -134,8 +141,9 @@ enum TablePdfWordReader {
 
     /// The lines Vision reads from the rendered page, as layout lines (their size is estimated from their height:
     /// a line of 8 pt type is about 9 pt high).
+    @concurrent
     static func recognizedLines(of page: PDFPage) async throws -> [AdventureLayoutLine] {
-        let bounds = page.bounds(for: .mediaBox)
+        let bounds = PdfPageImage.bounds(of: page)
         guard let image = PdfPageImage.render(page, longSide: ocrSide) else { return [] }
         let lines = try await PdfTextRecognizer.lines(in: image, quality: .accurate)
         return lines.compactMap { line in

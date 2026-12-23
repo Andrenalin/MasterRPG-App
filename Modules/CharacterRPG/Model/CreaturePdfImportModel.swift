@@ -60,6 +60,9 @@ struct CreaturePdfImportSteps {
     var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfCreatureContent
     /// Saves the folder and the Characters. Nothing is saved before this step.
     var save: @MainActor (PdfCreatureContent, @escaping AdventurePdfProgressHandler) async -> CreaturePdfImportOutcome?
+    /// Runs "Extract Information" on the saved Characters and their portraits. Stops early when the task is cancelled; what
+    /// is written stays.
+    var describe: @MainActor (CreaturePdfImportOutcome, @escaping AdventurePdfProgressHandler) async -> Void = { _, _ in }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen first; `cancel` ends the run without saving
@@ -116,14 +119,14 @@ final class CreaturePdfImportModel {
     }
 
     private let steps: CreaturePdfImportSteps
-    private var task: Task<Void, Never>?
-    /// Tells the run that is current from one that was cancelled and has not ended yet.
-    private var runId = UUID()
+    private let run = PdfImportRun<CreaturePdfImportOutcome>()
     /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
     /// present a sheet in the same transaction that dismisses another one.
     private var chosenPdfId: UUID?
 
     var isRunning: Bool { phase == .running }
+    /// Cancel was asked for while the Characters are saved: the run ends when they are.
+    var isFinishing: Bool { run.isStopping }
 
     /// "New Monsters & NPCs from PDF": asks for the PDF. Ignored while an import runs.
     func begin() {
@@ -156,19 +159,17 @@ final class CreaturePdfImportModel {
         guard !isRunning else { return }
         phase = .running
         progress = nil
-        let id = UUID()
-        runId = id
-        task = Task { [weak self] in
-            await self?.run(pdfId: pdfId, id: id)
+        run.start { [weak self] id in
+            try await self?.perform(pdfId: pdfId, id: id)
+        } onEnd: { [weak self] result in
+            self?.end(result)
         }
     }
 
-    /// Stops a running import. Nothing was saved yet, so nothing is left behind.
+    /// Stops a running import. Before the Characters are saved nothing is left behind. While they are saved, the save
+    /// finishes and the import ends with them. Once they are saved, Cancel only stops the descriptions and tags.
     func cancel() {
-        task?.cancel()
-        task = nil
-        runId = UUID()
-        if isRunning { phase = .idle }
+        run.cancel()
     }
 
     func dismissResult() {
@@ -176,28 +177,26 @@ final class CreaturePdfImportModel {
         phase = .idle
     }
 
-    private func run(pdfId: UUID, id: UUID) async {
-        do {
-            let tell: AdventurePdfProgressHandler = { [weak self] progress in
-                // A late report of a cancelled run must not show up in the next one.
-                guard let self, runId == id, isRunning else { return }
-                self.progress = progress
-            }
-            var content = try await steps.read(pdfId, tell)
-            content.reusesExisting = PdfImportSettings.reusesExisting
-            try Task.checkCancellation()
-            guard !content.isEmpty else { throw ImportError.noStatBlocks }
-            let outcome = await steps.save(content, tell)
-            // The save does not poll for a cancel: a run that was cancelled meanwhile must not end the one that follows it.
-            guard runId == id else { return }
-            guard let outcome else { throw ImportError.notSaved }
-            phase = .finished(outcome)
-        } catch is CancellationError {
-            if runId == id, isRunning { phase = .idle }
-        } catch {
-            if runId == id { phase = .failed(error.localizedDescription) }
+    private func perform(pdfId: UUID, id: UUID) async throws {
+        let tell: AdventurePdfProgressHandler = { [weak self] progress in
+            // A late report of a cancelled run must not show up in the next one.
+            guard let self, run.isCurrent(id), isRunning else { return }
+            self.progress = progress
         }
-        if runId == id { task = nil }
+        var content = try await steps.read(pdfId, tell)
+        content.reusesExisting = PdfImportSettings.reusesExisting
+        try Task.checkCancellation()
+        guard !content.isEmpty else { throw ImportError.noStatBlocks }
+        guard let outcome = try await run.save(id, { await steps.save(content, tell) }) else { throw ImportError.notSaved }
+        await run.afterSave(id) { await steps.describe(outcome, tell) }
+    }
+
+    private func end(_ result: PdfImportRun<CreaturePdfImportOutcome>.Result) {
+        switch result {
+        case .finished(let outcome): phase = .finished(outcome)
+        case .failed(let error): phase = .failed(error.localizedDescription)
+        case .cancelled: phase = .idle
+        }
     }
 
     enum ImportError: LocalizedError {

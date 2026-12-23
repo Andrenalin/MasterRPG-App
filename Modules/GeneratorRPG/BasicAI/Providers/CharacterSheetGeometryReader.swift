@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import os.log
 import PDFKit
 
 /// Where the text of a sheet came from.
@@ -28,22 +29,29 @@ public struct CharacterSheetGeometry: Sendable, Equatable {
 public enum CharacterSheetGeometryReader {
     /// A form page has at least this many filled fields.
     static let minimumFormFields = 3
-    /// Pages with fewer characters on average than this are pictures.
+    /// A page with fewer characters than this is a picture, unless it has form fields.
     static let minimumCharactersPerPage = 40
+    /// The pages of a sheet that are read, from the first one.
+    public static let pageLimit = 20
 
-    /// The pairs of the first `pageLimit` pages. Runs on the caller's actor (PDFKit objects are not
-    /// `Sendable`).
+    /// The pairs of the first `pageLimit` pages. Reads off the caller's actor: nothing else may use the document meanwhile
+    /// (PDFKit objects are not `Sendable`).
     /// - Parameter knownLabels: names a reference Character has (its entries): printed text with such a
     ///   name is a label, whatever its type. They add to what the reader knows, nothing depends on them.
-    public static func pairs(of document: PDFDocument, pageLimit: Int = 8, knownLabels: [String] = []) async throws -> CharacterSheetGeometry {
+    @concurrent
+    public static func pairs(of document: PDFDocument, pageLimit: Int = CharacterSheetGeometryReader.pageLimit, knownLabels: [String] = []) async throws -> CharacterSheetGeometry {
         let known = Set(knownLabels.map { CharacterSheetPairVerifier.folded($0) }.filter { !$0.isEmpty })
         let count = min(max(pageLimit, 0), document.pageCount)
         var pairs: [CharacterSheetPair] = []
         var seenLabels: Set<String> = []
         var pieceCount = 0
-        var characters = 0
-        var pagePieces: [(number: Int, size: CGSize, pieces: [CharacterSheetPiece], fields: [CGRect], isForm: Bool)] = []
+        var textLayerPages = 0
+        if document.pageCount > count {
+            Logger(subsystem: "GeneratorRPG", category: "CharacterSheet")
+                .notice("Character sheet: only the first \(count) of \(document.pageCount) pages are read")
+        }
 
+        // Each page on its own: a sheet can have a text layer on its front and a scan on its back.
         for index in 0..<count {
             try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
@@ -58,31 +66,28 @@ public enum CharacterSheetGeometryReader {
                 knownLabels: known,
                 pageIndex: index
             )
-            characters += text.reduce(0) { $0 + $1.text.count }
-            pieceCount += widgets.count + text.count
-            pagePieces.append((index + 1, page.bounds(for: .mediaBox).size, text + widgets, fields, widgets.count >= minimumFormFields))
-        }
-        if characters >= minimumCharactersPerPage * max(count, 1)
-            || pagePieces.contains(where: { $0.pieces.contains { $0.role == .value } }) {
-            for page in pagePieces {
-                append(CharacterSheetPairing.pairs(of: page.pieces, page: page.number, pageSize: page.size, fields: page.fields, isForm: page.isForm), to: &pairs, seen: &seenLabels)
+            let characters = text.reduce(0) { $0 + $1.text.count }
+            if characters >= minimumCharactersPerPage || !widgets.isEmpty
+                || page.annotations.count(where: { $0.type == "Widget" }) >= minimumFormFields {
+                textLayerPages += 1
+                pieceCount += widgets.count + text.count
+                append(CharacterSheetPairing.pairs(
+                    of: text + widgets, page: index + 1, pageSize: PdfPageImage.bounds(of: page).size, fields: fields,
+                    isForm: widgets.count >= minimumFormFields
+                ), to: &pairs, seen: &seenLabels)
+            } else {
+                // No text layer: the page is a picture.
+                guard let image = PdfPageImage.render(page) else { continue }
+                let pieces = try await recognizedPieces(image: image)
+                pieceCount += pieces.count
+                append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seenLabels)
             }
-            return CharacterSheetGeometry(pairs: pairs, source: .textLayer, pieceCount: pieceCount)
         }
-
-        // No text layer: the pages are pictures.
-        pieceCount = 0
-        for index in 0..<count {
-            try Task.checkCancellation()
-            guard let page = document.page(at: index), let image = PdfPageImage.render(page) else { continue }
-            let pieces = try await recognizedPieces(image: image)
-            pieceCount += pieces.count
-            append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seenLabels)
-        }
-        return CharacterSheetGeometry(pairs: pairs, source: .ocr, pieceCount: pieceCount)
+        return CharacterSheetGeometry(pairs: pairs, source: textLayerPages > 0 ? .textLayer : .ocr, pieceCount: pieceCount)
     }
 
     /// The pairs of a photo or scan of a sheet.
+    @concurrent
     public static func pairs(ofImageAt url: URL) async throws -> CharacterSheetGeometry {
         let pieces = try await recognizedPieces(url: url)
         var pairs: [CharacterSheetPair] = []
@@ -105,13 +110,15 @@ public enum CharacterSheetGeometryReader {
     /// The boxes of all fields of a form, filled or not: the cells of its tables touch each other,
     /// the cells of two tables do not.
     static func fieldBoxes(of page: PDFPage) -> [CGRect] {
-        page.annotations.filter { $0.type == "Widget" }.map(\.bounds)
+        let transform = PdfPageImage.readerTransform(of: page)
+        return page.annotations.filter { $0.type == "Widget" }.map { $0.bounds.applying(transform) }
     }
 
     /// The filled text and choice fields of a form and the free text typed onto the page, each at
     /// the place of its box.
     static func widgetPieces(of page: PDFPage) -> [CharacterSheetPiece] {
-        page.annotations.compactMap { annotation in
+        let transform = PdfPageImage.readerTransform(of: page)
+        return page.annotations.compactMap { annotation in
             let isFreeText = annotation.type == PDFAnnotationSubtype.freeText.rawValue.dropFirst().description
             // `widgetFieldType` is only defined for widgets; read it for nothing else.
             let isFilledField = annotation.type == "Widget"
@@ -121,7 +128,7 @@ public enum CharacterSheetGeometryReader {
                 .split(whereSeparator: \.isNewline).joined(separator: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty else { return nil }
-            return CharacterSheetPiece(text: value, rect: annotation.bounds, role: .value)
+            return CharacterSheetPiece(text: value, rect: annotation.bounds.applying(transform), role: .value)
         }
     }
 
@@ -138,7 +145,7 @@ public enum CharacterSheetGeometryReader {
         var tokens: [Token] = PdfLayerReader.words(of: page).words.map { word in
             Token(text: word.text, rect: word.rect, isBold: word.fontName.range(of: "bold", options: .caseInsensitive) != nil, size: word.fontSize)
         }
-        tokens = proseTokens(of: tokens, pageHeight: page.bounds(for: .mediaBox).height)
+        tokens = proseTokens(of: tokens, pageHeight: PdfPageImage.bounds(of: page).height)
         tokens = mergingNumbers(of: tokens, inBoxes: valueBoxes)
         let boldCount = tokens.filter(\.isBold).count
         let separatesBold = role == .text && boldCount >= minimumBoldTokens && boldCount < tokens.count

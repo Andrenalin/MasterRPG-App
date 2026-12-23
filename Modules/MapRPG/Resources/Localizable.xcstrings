@@ -26,6 +26,12 @@
             "state" : "translated",
             "value" : "%@ (Torbogen)"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (ซุ้มทางเดิน)"
+          }
         }
       }
     },
@@ -35,6 +41,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (Geheimtür)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (ประตูลับ)"
           }
         }
       }
@@ -46,6 +58,12 @@
             "state" : "translated",
             "value" : "%@-fach"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ครั้ง"
+          }
         }
       }
     },
@@ -56,6 +74,12 @@
             "state" : "translated",
             "value" : "%@ mit %lld Räumen auf %lld Stockwerken."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ มี %lld ห้อง จำนวน %lld ชั้น"
+          }
         }
       }
     },
@@ -65,6 +89,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mit %lld Räumen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ มี %lld ห้อง"
           }
         }
       }
@@ -80,6 +110,12 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         }
@@ -108,6 +144,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Deckkacheln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นปิด %lld แผ่น"
           }
         }
       }
@@ -260,6 +302,12 @@
             "state" : "translated",
             "value" : "%lld Füllungen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นเติม %lld จุด"
+          }
         }
       }
     },
@@ -269,6 +317,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Möbel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฟอร์นิเจอร์ %lld ชิ้น"
           }
         }
       }
@@ -374,6 +428,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld missing"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขาด %lld"
           }
         }
       }
@@ -502,6 +562,40 @@
         }
       }
     },
+    "%lld rooms kept the generator's own names and descriptions, because the model could not write them." : {
+      "comment" : "rooms the writer missed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Räume behielten die Namen und Beschreibungen des Generators, weil das Modell sie nicht schreiben konnte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ห้องยังคงใช้ชื่อและคำอธิบายของตัวสร้าง เพราะโมเดลเขียนให้ไม่ได้"
+          }
+        }
+      }
+    },
+    "%lld rooms kept the generator's own names and descriptions, because the model could not write them: %@" : {
+      "comment" : "rooms the writer missed, with the error",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Räume behielten die Namen und Beschreibungen des Generators, weil das Modell sie nicht schreiben konnte: %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld ห้องยังคงใช้ชื่อและคำอธิบายของตัวสร้าง เพราะโมเดลเขียนให้ไม่ได้: %2$@"
+          }
+        }
+      }
+    },
     "%lld Selected" : {
       "comment" : "Menu title in the map editor while walls or doors are picked together: how many are picked.",
       "localizations" : {
@@ -509,6 +603,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld ausgewählt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแล้ว %lld รายการ"
           }
         }
       }
@@ -662,6 +762,12 @@
             "state" : "translated",
             "value" : "Eine kahle Zelle mit Stroh und einem rostigen Ring in der Wand."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องขังโล่งๆ มีฟางและห่วงสนิมเกาะติดผนัง"
+          }
         }
       }
     },
@@ -671,6 +777,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein kahler Raum aus rauem Stein."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องโล่งที่ก่อด้วยหินหยาบ"
           }
         }
       }
@@ -682,6 +794,12 @@
             "state" : "translated",
             "value" : "Ein Bett, eine Truhe und ein kleiner Tisch."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียง หีบ และโต๊ะตัวเล็ก"
+          }
         }
       }
     },
@@ -691,6 +809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Bett, eine Truhe und ein Waschtisch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียง หีบ และที่ล้างหน้า"
           }
         }
       }
@@ -702,6 +826,12 @@
             "state" : "translated",
             "value" : "Ein Bett, eine verschlossene Truhe und ein Kartenbehälter."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียง หีบที่ล็อกไว้ และกล่องแผนที่"
+          }
         }
       }
     },
@@ -711,6 +841,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein großer Tisch mit Karten und Markierungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะตัวใหญ่ที่มีแผนที่และหมากปักตำแหน่ง"
           }
         }
       }
@@ -722,6 +858,12 @@
             "state" : "translated",
             "value" : "ein Stück Seife"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สบู่หนึ่งก้อน"
+          }
         }
       }
     },
@@ -731,6 +873,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Geldkassette"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กล่องเก็บเงิน"
           }
         }
       }
@@ -742,6 +890,12 @@
             "state" : "translated",
             "value" : "Ein Stuhl mit Riemen, ein Tisch und ein Kohlebecken."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก้าอี้มีสายรัด โต๊ะ และเตาถ่าน"
+          }
         }
       }
     },
@@ -751,6 +905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Tonkrug"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหยือกดินเผา"
           }
         }
       }
@@ -762,6 +922,12 @@
             "state" : "translated",
             "value" : "Eine klare Quelle sprudelt in ein flaches Becken."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำพุใสผุดขึ้นในแอ่งตื้น"
+          }
         }
       }
     },
@@ -771,6 +937,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein behaglicher Raum mit einem schweren Stuhl und einem Kartentisch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสบายที่มีเก้าอี้ตัวใหญ่และโต๊ะแผนที่"
           }
         }
       }
@@ -782,6 +954,12 @@
             "state" : "translated",
             "value" : "ein gesprungener Spiegel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระจกร้าว"
+          }
         }
       }
     },
@@ -791,6 +969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein enger Raum für die Buchhaltung und Ersatzware."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องแคบสำหรับทำบัญชีและเก็บของสำรอง"
           }
         }
       }
@@ -802,6 +986,12 @@
             "state" : "translated",
             "value" : "ein abgegriffenes Kartenspiel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไพ่เก่าหนึ่งสำรับ"
+          }
         }
       }
     },
@@ -811,6 +1001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein tiefer Schacht mit einer Winde und einem klapprigen Aufzug."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปล่องลึกที่มีกว้านและลิฟต์โยกเยก"
           }
         }
       }
@@ -822,6 +1018,12 @@
             "state" : "translated",
             "value" : "Eine Beschreibung der Karte, etwa der Ort, den sie zeigt. Formatierung bleibt erhalten."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำอธิบายแผนที่ เช่น สถานที่ที่แสดง การจัดรูปแบบจะถูกเก็บไว้"
+          }
         }
       }
     },
@@ -831,6 +1033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein mit Papieren bedeckter Schreibtisch, Regale und eine Lampe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะทำงานที่เต็มไปด้วยกระดาษ ชั้นวางของ และตะเกียง"
           }
         }
       }
@@ -842,6 +1050,12 @@
             "state" : "translated",
             "value" : "Ein Schreibtisch, Schlüssel an Haken und ein Hocker."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะที่มีกุญแจแขวนบนตะขอ และม้านั่ง"
+          }
         }
       }
     },
@@ -851,6 +1065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein dämmriger Raum mit gemeißelten Wänden und abgetretenem Boden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสลัวที่ผนังสลักลวดลายและพื้นสึกกร่อน"
           }
         }
       }
@@ -862,6 +1082,12 @@
             "state" : "translated",
             "value" : "Ein Luftzug bewegt die Luft."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีลมพัดผ่านเบาๆ"
+          }
         }
       }
     },
@@ -871,6 +1097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein schwacher Rauchgeruch hängt im Raum."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีกลิ่นควันจางๆ ลอยอยู่ในห้อง"
           }
         }
       }
@@ -882,6 +1114,12 @@
             "state" : "translated",
             "value" : "ein Federkissen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมอนขนนก"
+          }
         }
       }
     },
@@ -891,6 +1129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einige"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล็กน้อย"
           }
         }
       }
@@ -902,6 +1146,12 @@
             "state" : "translated",
             "value" : "ein gefalteter Brief"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จดหมายพับ"
+          }
         }
       }
     },
@@ -911,6 +1161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine ausgefranste Decke"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าห่มขาดรุ่ย"
           }
         }
       }
@@ -922,6 +1178,12 @@
             "state" : "translated",
             "value" : "Ein großer steinerner Sarkophag steht in der Mitte."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โลงหินขนาดใหญ่ตั้งอยู่กลางห้อง"
+          }
         }
       }
     },
@@ -931,6 +1193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein grünlicher Sud"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ของเหลวสีเขียว"
           }
         }
       }
@@ -942,6 +1210,12 @@
             "state" : "translated",
             "value" : "eine Haarbürste"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แปรงผม"
+          }
         }
       }
     },
@@ -951,6 +1225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine halb abgebrannte Kerze"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เทียนที่ไหม้ไปครึ่งเล่ม"
           }
         }
       }
@@ -962,6 +1242,12 @@
             "state" : "translated",
             "value" : "ein halbfertiges Werkstück"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "งานที่ทำค้างไว้ครึ่งหนึ่ง"
+          }
         }
       }
     },
@@ -971,6 +1257,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Handvoll Kupfermünzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหรียญทองแดงหนึ่งกำมือ"
           }
         }
       }
@@ -982,6 +1274,12 @@
             "state" : "translated",
             "value" : "Ein Haufen aus Lumpen, Knochen und Unrat."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กองเศษผ้า กระดูก และสิ่งสกปรก"
+          }
         }
       }
     },
@@ -991,6 +1289,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Feuerstelle, ein Arbeitstisch und hängende Töpfe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตาผิง โต๊ะทำงาน และหม้อแขวน"
           }
         }
       }
@@ -1002,6 +1306,12 @@
             "state" : "translated",
             "value" : "ein schwerer Umhang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสื้อคลุมหนา"
+          }
         }
       }
     },
@@ -1011,6 +1321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein schweres Tor mit Winde und Schießscharten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประตูใหญ่ที่มีกว้านและช่องยิงธนู"
           }
         }
       }
@@ -1022,6 +1338,12 @@
             "state" : "translated",
             "value" : "eine schwere Steppdecke"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้านวมหนา"
+          }
         }
       }
     },
@@ -1031,6 +1353,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein hoher Saal mit Bannern, einem Kamin und langen Tischen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถงสูงที่มีธง เตาผิง และโต๊ะยาว"
           }
         }
       }
@@ -1042,6 +1370,12 @@
             "state" : "translated",
             "value" : "Eine riesige Höhle mit einem Haufen Streu in der Mitte."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำขนาดมหึมาที่มีกองที่นอนอยู่ตรงกลาง"
+          }
         }
       }
     },
@@ -1051,6 +1385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Jagdbogen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธนูล่าสัตว์"
           }
         }
       }
@@ -1062,6 +1402,12 @@
             "state" : "translated",
             "value" : "eine gestrickte Decke"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าห่มถัก"
+          }
         }
       }
     },
@@ -1071,6 +1417,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein großes Bett mit Vorhängen, ein Schrank und ein Schreibtisch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงใหญ่มีม่าน ตู้เสื้อผ้า และโต๊ะทำงาน"
           }
         }
       }
@@ -1082,6 +1434,12 @@
             "state" : "translated",
             "value" : "Ein verschlossener Schrein enthält die heiligen Reliquien des Ortes."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตู้ที่ล็อกไว้เก็บวัตถุศักดิ์สิทธิ์ของสถานที่แห่งนี้"
+          }
         }
       }
     },
@@ -1091,6 +1449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein langer Tisch mit Stühlen und eine Anrichte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะยาวพร้อมเก้าอี้และตู้เก็บจาน"
           }
         }
       }
@@ -1102,6 +1466,12 @@
             "state" : "translated",
             "value" : "Eine lange, gewundene Halle aus Fels."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถงหินยาวคดเคี้ยว"
+          }
         }
       }
     },
@@ -1111,6 +1481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein schmaler Durchgang mit Türen auf beiden Seiten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเดินแคบที่มีประตูทั้งสองข้าง"
           }
         }
       }
@@ -1122,6 +1498,12 @@
             "state" : "translated",
             "value" : "Ein enger Platz mit Blick auf den Zugang."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุดแคบที่มองเห็นทางเข้าใกล้"
+          }
         }
       }
     },
@@ -1131,6 +1513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein enger Tunnel führt hinaus ins Freie."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุโมงค์แคบทอดออกสู่ที่โล่ง"
           }
         }
       }
@@ -1142,6 +1530,12 @@
             "state" : "translated",
             "value" : "ein schartiges Schwert"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดาบบิ่น"
+          }
         }
       }
     },
@@ -1151,6 +1545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine geflickte Decke"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าห่มปะชุน"
           }
         }
       }
@@ -1162,6 +1562,12 @@
             "state" : "translated",
             "value" : "ein Zinnkrug"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้วดีบุกมีหูจับ"
+          }
         }
       }
     },
@@ -1171,6 +1577,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Haufen Münzen, Pokale und Diebesgut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กองเหรียญ ถ้วย และของที่ปล้นมา"
           }
         }
       }
@@ -1182,6 +1594,12 @@
             "state" : "translated",
             "value" : "Eine Grube voller Knochen, manche davon frisch."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลุมเต็มไปด้วยกระดูก บางชิ้นยังใหม่"
+          }
         }
       }
     },
@@ -1191,6 +1609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine schlichte Pritsche, ein Hocker und ein Gebetbuch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงเรียบง่าย ม้านั่ง และหนังสือสวดมนต์"
           }
         }
       }
@@ -1202,6 +1626,12 @@
             "state" : "translated",
             "value" : "eine Feder und Tinte"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปากกาขนนกและหมึก"
+          }
         }
       }
     },
@@ -1211,6 +1641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Schlüsselbund"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พวงกุญแจ"
           }
         }
       }
@@ -1222,6 +1658,12 @@
             "state" : "translated",
             "value" : "eine zusammengerollte Decke"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าห่มม้วน"
+          }
         }
       }
     },
@@ -1231,6 +1673,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine raue Höhle mit niedriger, unebener Decke."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำขรุขระเพดานต่ำไม่เรียบ"
           }
         }
       }
@@ -1242,6 +1690,12 @@
             "state" : "translated",
             "value" : "ein raues Handtuch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าเช็ดตัวเนื้อหยาบ"
+          }
         }
       }
     },
@@ -1251,6 +1705,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein rostiger Schlüssel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กุญแจสนิมเขรอะ"
           }
         }
       }
@@ -1262,6 +1722,12 @@
             "state" : "translated",
             "value" : "ein rostiger Speer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอกสนิมเขรอะ"
+          }
         }
       }
     },
@@ -1271,6 +1737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein versiegelter Steinraum mit einer schweren Truhe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องหินที่ปิดผนึกไว้ มีหีบหนัก"
           }
         }
       }
@@ -1282,6 +1754,12 @@
             "state" : "translated",
             "value" : "ein Satz Schnitzwerkzeug"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชุดเครื่องมือแกะสลัก"
+          }
         }
       }
     },
@@ -1291,6 +1769,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Waage"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาชั่งหนึ่งชุด"
           }
         }
       }
@@ -1302,6 +1786,12 @@
             "state" : "translated",
             "value" : "ein seidener Bettvorhang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม่านเตียงผ้าไหม"
+          }
         }
       }
     },
@@ -1311,6 +1801,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein silberner Kelch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จอกเงิน"
           }
         }
       }
@@ -1322,6 +1818,12 @@
             "state" : "translated",
             "value" : "Ein kleiner Altar und ein paar Kniebänke."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท่นบูชาเล็กและม้านั่งคุกเข่าสองสามตัว"
+          }
         }
       }
     },
@@ -1331,6 +1833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine kleine Höhlung mit glitzernden Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โพรงเล็กที่ผนังแวววาว"
           }
         }
       }
@@ -1342,6 +1850,12 @@
             "state" : "translated",
             "value" : "ein Schmuckkästchen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กล่องเครื่องประดับใบเล็ก"
+          }
         }
       }
     },
@@ -1351,6 +1865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein kleiner Silberring"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหวนเงินวงเล็ก"
           }
         }
       }
@@ -1362,6 +1882,12 @@
             "state" : "translated",
             "value" : "ein rußschwarzer Kessel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กาต้มน้ำเปื้อนเขม่า"
+          }
         }
       }
     },
@@ -1371,6 +1897,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Stapel Schalen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชามซ้อนกันหนึ่งตั้ง"
           }
         }
       }
@@ -1382,6 +1914,12 @@
             "state" : "translated",
             "value" : "ein Stapel Pergament"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นหนังเขียนหนังสือหนึ่งตั้ง"
+          }
         }
       }
     },
@@ -1391,6 +1929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine steile Treppe führt zu den anderen Stockwerken."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดชันนำไปสู่ชั้นอื่น"
           }
         }
       }
@@ -1402,6 +1946,12 @@
             "state" : "translated",
             "value" : "eine Stange Siegelwachs"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั่งประทับตราหนึ่งแท่ง"
+          }
         }
       }
     },
@@ -1411,6 +1961,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Steinplatte, verschlossene Krüge und rostiges Werkzeug."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นหิน โหลปิดจุก และเครื่องมือสนิมเขรอะ"
           }
         }
       }
@@ -1422,6 +1978,12 @@
             "state" : "translated",
             "value" : "eine Strohmatratze"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟูกฟาง"
+          }
         }
       }
     },
@@ -1431,6 +1993,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Geldkassette, Kontobücher und ein schwerer Schreibtisch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หีบนิรภัย สมุดบัญชี และโต๊ะทำงานหนักอึ้ง"
           }
         }
       }
@@ -1442,6 +2010,12 @@
             "state" : "translated",
             "value" : "Ein Tisch mit Würfeln, ein Speerständer und eine Bank."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะที่มีลูกเต๋า ราวหอก และม้านั่งยาว"
+          }
         }
       }
     },
@@ -1451,6 +2025,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eine Talgkerze"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เทียนไขสัตว์"
           }
         }
       }
@@ -1462,6 +2042,12 @@
             "state" : "translated",
             "value" : "ein angelaufenes Amulett"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องรางหมองคล้ำ"
+          }
         }
       }
     },
@@ -1471,6 +2057,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Wanne, ein Becken und ein Eimer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่างอาบน้ำ กะละมัง และถัง"
           }
         }
       }
@@ -1482,6 +2074,12 @@
             "state" : "translated",
             "value" : "Eine gewaltige Höhle, deren Decke im Dunkeln verschwindet."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำกว้างใหญ่ที่เพดานหายไปในความมืด"
+          }
         }
       }
     },
@@ -1491,6 +2089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Samtkissen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมอนอิงกำมะหยี่"
           }
         }
       }
@@ -1502,6 +2106,12 @@
             "state" : "translated",
             "value" : "Eine zugemauerte Kammer ohne Tür. Was hier eingeschlossen wurde, wartet schon lange."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องที่ก่อปิดตายไม่มีประตู สิ่งที่ถูกขังไว้ในนี้รอมานานแล้ว"
+          }
         }
       }
     },
@@ -1511,6 +2121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein weites Becken dunklen Wassers unter einem Gewölbe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่างน้ำมืดกว้างใต้หลังคาโค้ง"
           }
         }
       }
@@ -1522,6 +2138,12 @@
             "state" : "translated",
             "value" : "Eine breite Öffnung im Fels lässt Tageslicht herein."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่องหินกว้างให้แสงแดดส่องเข้ามา"
+          }
         }
       }
     },
@@ -1531,6 +2153,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine weite Öffnung im Fels, aus der kalte Luft aus dem Dunkel strömt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่องหินกว้างที่มีอากาศเย็นพัดมาจากความมืด"
           }
         }
       }
@@ -1542,6 +2170,12 @@
             "state" : "translated",
             "value" : "eine Holzkelle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทัพพีไม้"
+          }
         }
       }
     },
@@ -1551,6 +2185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein Holzhammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้อนไม้"
           }
         }
       }
@@ -1562,6 +2202,12 @@
             "state" : "translated",
             "value" : "eine hölzerne Rassel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ของเล่นเขย่าไม้"
+          }
         }
       }
     },
@@ -1571,6 +2217,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein hölzerner Schild"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โล่ไม้"
           }
         }
       }
@@ -1582,6 +2234,12 @@
             "state" : "translated",
             "value" : "ein hölzernes Spielzeugpferd"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม้าของเล่นไม้"
+          }
         }
       }
     },
@@ -1591,6 +2249,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Werkbank mit Werkzeug und halbfertiger Arbeit."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะช่างที่มีเครื่องมือและงานค้าง"
           }
         }
       }
@@ -1602,6 +2266,12 @@
             "state" : "translated",
             "value" : "ein abgegriffenes Gebetbuch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หนังสือสวดมนต์เก่า"
+          }
         }
       }
     },
@@ -1612,6 +2282,12 @@
             "state" : "translated",
             "value" : "Verlassen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถูกทิ้งร้าง"
+          }
         }
       }
     },
@@ -1621,6 +2297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zelle des Ministranten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องพักนักบวชฝึกหัด"
           }
         }
       }
@@ -1647,6 +2329,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktiver Angreifer im Kampf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้โจมตีในการต่อสู้ขณะนี้"
           }
         }
       }
@@ -1771,6 +2459,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deckkachel hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มแผ่นปิด"
           }
         }
       }
@@ -2039,12 +2733,35 @@
         }
       }
     },
+    "Already in Your Library" : {
+      "comment" : "Title of the alert after a PDF import that made nothing because everything was in the library already",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon in deiner Bibliothek"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีอยู่ในคลังของคุณแล้ว"
+          }
+        }
+      }
+    },
     "Altar" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท่นบูชา"
           }
         }
       }
@@ -2056,6 +2773,12 @@
             "state" : "translated",
             "value" : "Ein Altar mit Kerzen und heiligen Symbolen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท่นบูชาที่มีเทียนและสัญลักษณ์ศักดิ์สิทธิ์"
+          }
         }
       }
     },
@@ -2065,6 +2788,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Eisengitter über einem stinkenden Kanal."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตะแกรงเหล็กเหนือร่องน้ำเหม็น"
           }
         }
       }
@@ -2076,6 +2805,12 @@
             "state" : "translated",
             "value" : "ein eiserner Schürhaken"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหล็กเขี่ยถ่าน"
+          }
         }
       }
     },
@@ -2085,6 +2820,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ein eiserner Topf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หม้อเหล็ก"
           }
         }
       }
@@ -2096,6 +2837,12 @@
             "state" : "translated",
             "value" : "Ein alter Altar mit frischen Opfergaben."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท่นบูชาเก่าที่มีเครื่องเซ่นใหม่"
+          }
         }
       }
     },
@@ -2105,6 +2852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An der Wand hängt eine alte Fackelhalterung."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่เสียบคบเพลิงเก่าติดอยู่บนผนัง"
           }
         }
       }
@@ -2116,6 +2869,12 @@
             "state" : "translated",
             "value" : "Vor dem Eingang liegt eine offene, gepflasterte Terrasse."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลานปูหินเปิดโล่งอยู่หน้าทางเข้า"
+          }
         }
       }
     },
@@ -2125,6 +2884,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere Anordnung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผังอื่น"
           }
         }
       }
@@ -2136,6 +2901,12 @@
             "state" : "translated",
             "value" : "Vorkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องโถงหน้า"
+          }
         }
       }
     },
@@ -2145,6 +2916,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archiv"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บเอกสาร"
           }
         }
       }
@@ -2156,6 +2933,12 @@
             "state" : "translated",
             "value" : "Sessel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก้าอี้นวม"
+          }
         }
       }
     },
@@ -2165,6 +2948,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waffenkammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลังอาวุธ"
           }
         }
       }
@@ -2176,6 +2965,12 @@
             "state" : "translated",
             "value" : "Um einen Innenhof"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้อมรอบลานกลาง"
+          }
         }
       }
     },
@@ -2185,6 +2980,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัตโนมัติ"
           }
         }
       }
@@ -2196,6 +2997,12 @@
             "state" : "translated",
             "value" : "Hinterzimmer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องหลังร้าน"
+          }
         }
       }
     },
@@ -2205,6 +3012,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kaserne"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงทหาร"
           }
         }
       }
@@ -2216,6 +3029,12 @@
             "state" : "translated",
             "value" : "Fass"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถังไม้"
+          }
         }
       }
     },
@@ -2226,6 +3045,12 @@
             "state" : "translated",
             "value" : "Fässer und Kisten stehen im kühlen Dunkel."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถังและลังไม้วางอยู่ในความมืดอันเย็นเยียบ"
+          }
         }
       }
     },
@@ -2235,6 +3060,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Badewanne"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่างอาบน้ำ"
           }
         }
       }
@@ -2281,6 +3112,12 @@
             "state" : "translated",
             "value" : "Bett"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียง"
+          }
         }
       }
     },
@@ -2290,6 +3127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schlafzimmer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนอน"
           }
         }
       }
@@ -2301,6 +3144,12 @@
             "state" : "translated",
             "value" : "Bank"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม้านั่งยาว"
+          }
         }
       }
     },
@@ -2310,6 +3159,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schwarzes Wasser steht knietief auf dem Boden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำสีดำท่วมพื้นถึงหัวเข่า"
           }
         }
       }
@@ -2321,6 +3176,12 @@
             "state" : "translated",
             "value" : "Blaugrauer Kies"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กรวดสีเทาอมฟ้า"
+          }
         }
       }
     },
@@ -2330,6 +3191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Knochengrube"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลุมกระดูก"
           }
         }
       }
@@ -2341,6 +3208,12 @@
             "state" : "translated",
             "value" : "Knochen sind zu ordentlichen Wänden und Haufen gestapelt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระดูกเรียงซ้อนเป็นผนังและกองอย่างเป็นระเบียบ"
+          }
         }
       }
     },
@@ -2350,6 +3223,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bücherregal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตู้หนังสือ"
           }
         }
       }
@@ -2377,6 +3256,12 @@
             "state" : "translated",
             "value" : "Verzweigt"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตกแขนง"
+          }
         }
       }
     },
@@ -2386,6 +3271,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziegel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อิฐ"
           }
         }
       }
@@ -2397,6 +3288,12 @@
             "state" : "translated",
             "value" : "brüchige Knochen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระดูกเปราะ"
+          }
         }
       }
     },
@@ -2406,6 +3303,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gebäude"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคาร"
           }
         }
       }
@@ -2417,6 +3320,12 @@
             "state" : "translated",
             "value" : "Etagenbett"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงสองชั้น"
+          }
         }
       }
     },
@@ -2426,6 +3335,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pritschen, ein Ofen und alte Lampen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงนอนเรียง เตาไฟ และตะเกียงเก่า"
           }
         }
       }
@@ -2437,6 +3352,12 @@
             "state" : "translated",
             "value" : "Grabkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องฝังศพ"
+          }
         }
       }
     },
@@ -2446,6 +3367,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "heruntergebrannte Kerzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เทียนที่ไหม้หมด"
           }
         }
       }
@@ -2473,6 +3400,12 @@
             "state" : "translated",
             "value" : "Himmelbett"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงสี่เสามีหลังคาม่าน"
+          }
         }
       }
     },
@@ -2482,6 +3415,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teppich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรม"
           }
         }
       }
@@ -2493,6 +3432,12 @@
             "state" : "translated",
             "value" : "Kessel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หม้อต้มใบใหญ่"
+          }
         }
       }
     },
@@ -2502,6 +3447,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Höhle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำ"
           }
         }
       }
@@ -2513,6 +3464,12 @@
             "state" : "translated",
             "value" : "Höhleneingang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปากถ้ำ"
+          }
         }
       }
     },
@@ -2522,6 +3479,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Höhlenöffnung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่องเปิดถ้ำ"
           }
         }
       }
@@ -2533,6 +3496,12 @@
             "state" : "translated",
             "value" : "Höhle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โพรงถ้ำ"
+          }
         }
       }
     },
@@ -2542,6 +3511,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deckenhöhe: %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความสูงเพดาน: %@"
           }
         }
       }
@@ -2553,6 +3528,12 @@
             "state" : "translated",
             "value" : "Keller"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องใต้ดิน"
+          }
         }
       }
     },
@@ -2562,6 +3543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zentraler Raum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องกลาง"
           }
         }
       }
@@ -2573,6 +3560,12 @@
             "state" : "translated",
             "value" : "Stuhl"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก้าอี้"
+          }
         }
       }
     },
@@ -2583,6 +3576,12 @@
             "state" : "translated",
             "value" : "Stühle um einen Kamin, ein Tisch und ein Teppich."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก้าอี้ล้อมเตาผิง โต๊ะ และพรม"
+          }
         }
       }
     },
@@ -2592,6 +3591,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้อง"
           }
         }
       }
@@ -2667,6 +3672,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bodentextur ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนลายพื้น"
           }
         }
       }
@@ -2777,6 +3788,12 @@
             "state" : "translated",
             "value" : "Truhe"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หีบ"
+          }
         }
       }
     },
@@ -2786,6 +3803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kinderbett"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงเด็ก"
           }
         }
       }
@@ -2814,6 +3837,12 @@
             "state" : "translated",
             "value" : "Bodentextur auswählen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกลายพื้น"
+          }
         }
       }
     },
@@ -2839,6 +3868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pin-Charakter auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกตัวละครของหมุด"
           }
         }
       }
@@ -2883,6 +3918,12 @@
             "state" : "translated",
             "value" : "Zisterne"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ่อเก็บน้ำ"
+          }
         }
       }
     },
@@ -2892,6 +3933,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tonkrüge"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โอ่งดินเผา"
           }
         }
       }
@@ -2951,6 +3998,12 @@
             "state" : "translated",
             "value" : "Tür schließen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดประตู"
+          }
         }
       }
     },
@@ -2960,6 +4013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geschlossen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดอยู่"
           }
         }
       }
@@ -2971,6 +4030,12 @@
             "state" : "translated",
             "value" : "Kopfsteinpflaster"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินกรวดปูพื้น"
+          }
         }
       }
     },
@@ -2980,6 +4045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kalte Asche"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เถ้าถ่านเย็น"
           }
         }
       }
@@ -3007,6 +4078,12 @@
             "state" : "translated",
             "value" : "Gastraum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องส่วนรวม"
+          }
         }
       }
     },
@@ -3016,6 +4093,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zustand"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สภาพ"
           }
         }
       }
@@ -3093,6 +4176,12 @@
             "state" : "translated",
             "value" : "Kupfer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทองแดง"
+          }
         }
       }
     },
@@ -3119,6 +4208,12 @@
             "state" : "translated",
             "value" : "Gang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระเบียงทางเดิน"
+          }
         }
       }
     },
@@ -3128,6 +4223,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Theke"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เคาน์เตอร์"
           }
         }
       }
@@ -3139,6 +4240,12 @@
             "state" : "translated",
             "value" : "Theken und Regale voller Waren, eine Glocke über der Tür."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เคาน์เตอร์และชั้นวางสินค้าเต็มไปหมด มีกระดิ่งเหนือประตู"
+          }
         }
       }
     },
@@ -3148,6 +4255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechenstube"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนับเงิน"
           }
         }
       }
@@ -3194,6 +4307,12 @@
             "state" : "translated",
             "value" : "Deckkachel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นปิด"
+          }
         }
       }
     },
@@ -3203,6 +4322,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiege"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลเด็ก"
           }
         }
       }
@@ -3214,6 +4339,12 @@
             "state" : "translated",
             "value" : "Kiste"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลังไม้"
+          }
         }
       }
     },
@@ -3224,6 +4355,12 @@
             "state" : "translated",
             "value" : "Kisten, Säcke und Werkzeuge sind an den Wänden gestapelt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลังไม้ กระสอบ และเครื่องมือวางซ้อนตามแนวผนัง"
+          }
         }
       }
     },
@@ -3233,6 +4370,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้าง"
           }
         }
       }
@@ -3312,6 +4455,12 @@
             "state" : "translated",
             "value" : "Karte wird erstellt …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังสร้างแผนที่…"
+          }
         }
       }
     },
@@ -3321,6 +4470,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุสานใต้ดิน"
           }
         }
       }
@@ -3332,6 +4487,12 @@
             "state" : "translated",
             "value" : "Schrank"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตู้"
+          }
         }
       }
     },
@@ -3342,6 +4503,12 @@
             "state" : "translated",
             "value" : "dunkles Bier"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เบียร์ดำ"
+          }
         }
       }
     },
@@ -3351,6 +4518,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dunkles Holz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม้สีเข้ม"
           }
         }
       }
@@ -3380,6 +4553,12 @@
             "state" : "translated",
             "value" : "Deckkachel löschen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบแผ่นปิด"
+          }
         }
       }
     },
@@ -3390,6 +4569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deckkachel löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบแผ่นปิด"
           }
         }
       }
@@ -3420,6 +4605,12 @@
             "state" : "translated",
             "value" : "Raum löschen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบห้อง"
+          }
         }
       }
     },
@@ -3430,6 +4621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบห้อง"
           }
         }
       }
@@ -3458,6 +4655,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wände, Türen oder Fenster löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบสิ่งก่อสร้าง"
           }
         }
       }
@@ -3541,6 +4744,12 @@
             "state" : "translated",
             "value" : "Bau"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รังสัตว์"
+          }
         }
       }
     },
@@ -3601,6 +4810,12 @@
             "state" : "translated",
             "value" : "Esszimmer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องอาหาร"
+          }
         }
       }
     },
@@ -3610,6 +4825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erde"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดิน"
           }
         }
       }
@@ -3717,6 +4938,12 @@
             "state" : "translated",
             "value" : "Doppelbett"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงคู่"
+          }
         }
       }
     },
@@ -3726,6 +4953,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Runter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลง"
           }
         }
       }
@@ -3881,6 +5114,12 @@
             "state" : "translated",
             "value" : "Kommode"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตู้ลิ้นชัก"
+          }
         }
       }
     },
@@ -3891,6 +5130,12 @@
             "state" : "translated",
             "value" : "Trockenobst"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผลไม้แห้ง"
+          }
         }
       }
     },
@@ -3900,6 +5145,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "getrocknete Erbsen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถั่วแห้ง"
           }
         }
       }
@@ -3927,6 +5178,12 @@
             "state" : "translated",
             "value" : "Verlies"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุกใต้ดิน"
+          }
         }
       }
     },
@@ -3936,6 +5193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Staub und Spinnweben bedecken alles."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฝุ่นและใยแมงมุมปกคลุมทุกสิ่ง"
           }
         }
       }
@@ -3947,6 +5210,12 @@
             "state" : "translated",
             "value" : "verstaubte Kontobücher"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมุดบัญชีฝุ่นจับ"
+          }
         }
       }
     },
@@ -3956,6 +5225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิศตะวันออก"
           }
         }
       }
@@ -4081,6 +5356,12 @@
             "state" : "translated",
             "value" : "Einbalsamierungsraum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องอาบยาศพ"
+          }
         }
       }
     },
@@ -4106,6 +5387,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingangstunnel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุโมงค์ทางเข้า"
           }
         }
       }
@@ -4134,6 +5421,12 @@
             "state" : "translated",
             "value" : "Eingangstreppe"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดทางเข้า"
+          }
         }
       }
     },
@@ -4143,6 +5436,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles hier wurde stark benutzt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกอย่างในที่นี้ผ่านการใช้งานมาอย่างหนัก"
           }
         }
       }
@@ -4154,6 +5453,12 @@
             "state" : "translated",
             "value" : "Ausgänge"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางออก"
+          }
         }
       }
     },
@@ -4163,6 +5468,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zusätzliche Verbindungen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเชื่อมเพิ่มเติม"
           }
         }
       }
@@ -4190,6 +5501,12 @@
             "state" : "translated",
             "value" : "Stoff"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้า"
+          }
         }
       }
     },
@@ -4199,6 +5516,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Füllung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นเติม"
           }
         }
       }
@@ -4243,6 +5566,12 @@
             "state" : "translated",
             "value" : "Fein"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ละเอียด"
+          }
         }
       }
     },
@@ -4252,6 +5581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum abschließen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสร็จสิ้นห้อง"
           }
         }
       }
@@ -4263,6 +5598,12 @@
             "state" : "translated",
             "value" : "Kamin"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตาผิง"
+          }
         }
       }
     },
@@ -4272,6 +5613,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Steinplatten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นหินปูพื้น"
           }
         }
       }
@@ -4283,6 +5630,12 @@
             "state" : "translated",
             "value" : "Überflutete Höhle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำน้ำท่วม"
+          }
         }
       }
     },
@@ -4293,6 +5646,12 @@
             "state" : "translated",
             "value" : "Boden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้น"
+          }
         }
       }
     },
@@ -4302,6 +5661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockwerke: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนชั้น: %lld"
           }
         }
       }
@@ -4345,6 +5710,12 @@
             "state" : "translated",
             "value" : "gefaltete Kleidung"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสื้อผ้าพับ"
+          }
         }
       }
     },
@@ -4355,6 +5726,12 @@
             "state" : "translated",
             "value" : "gefaltetes Leinen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าลินินพับ"
+          }
         }
       }
     },
@@ -4364,6 +5741,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Festung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมปราการ"
           }
         }
       }
@@ -4391,6 +5774,12 @@
             "state" : "translated",
             "value" : "Fellteppich"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรมขนสัตว์"
+          }
         }
       }
     },
@@ -4401,6 +5790,12 @@
             "state" : "translated",
             "value" : "Möbel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฟอร์นิเจอร์"
+          }
         }
       }
     },
@@ -4410,6 +5805,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Galerie"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระเบียงชั้นลอย"
           }
         }
       }
@@ -4437,6 +5838,12 @@
             "state" : "translated",
             "value" : "Torhaus"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรือนประตู"
+          }
         }
       }
     },
@@ -4448,6 +5855,12 @@
             "state" : "translated",
             "value" : "Generieren"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้าง"
+          }
         }
       }
     },
@@ -4457,6 +5870,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Karte generieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่"
           }
         }
       }
@@ -4469,6 +5888,12 @@
             "state" : "translated",
             "value" : "Raum generieren"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างห้อง"
+          }
         }
       }
     },
@@ -4479,6 +5904,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum generieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างห้อง"
           }
         }
       }
@@ -4491,6 +5922,12 @@
             "state" : "translated",
             "value" : "Raum generieren …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างห้อง…"
+          }
         }
       }
     },
@@ -4500,6 +5937,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glitzernde Adern im Fels und Schutthaufen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สายแร่แวววาวในหินและกองเศษหิน"
           }
         }
       }
@@ -4575,6 +6018,12 @@
             "state" : "translated",
             "value" : "Große Höhle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำใหญ่"
+          }
         }
       }
     },
@@ -4584,6 +6033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Großer Saal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถงใหญ่"
           }
         }
       }
@@ -4595,6 +6050,12 @@
             "state" : "translated",
             "value" : "Grauer Kies"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กรวดสีเทา"
+          }
         }
       }
     },
@@ -4604,6 +6065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาราง"
           }
         }
       }
@@ -4615,6 +6082,12 @@
             "state" : "translated",
             "value" : "Grotte"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำน้อย"
+          }
         }
       }
     },
@@ -4624,6 +6097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นดิน"
           }
         }
       }
@@ -4635,6 +6114,12 @@
             "state" : "translated",
             "value" : "Erdgeschoss"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นล่าง"
+          }
         }
       }
     },
@@ -4644,6 +6129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wachstube"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องยาม"
           }
         }
       }
@@ -4655,6 +6146,12 @@
             "state" : "translated",
             "value" : "Gästezimmer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องรับรองแขก"
+          }
         }
       }
     },
@@ -4665,6 +6162,12 @@
             "state" : "translated",
             "value" : "Halle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถง"
+          }
         }
       }
     },
@@ -4674,6 +6177,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hängematte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลญวน"
           }
         }
       }
@@ -4751,6 +6260,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versteckte Kisten hinter einer losen Wand."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลังที่ซ่อนอยู่หลังผนังที่หลวม"
           }
         }
       }
@@ -4858,6 +6373,12 @@
             "state" : "translated",
             "value" : "Verborgener Schrein"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลเจ้าลับ"
+          }
         }
       }
     },
@@ -4900,6 +6421,12 @@
             "state" : "translated",
             "value" : "Versteck"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ซ่อนตัว"
+          }
         }
       }
     },
@@ -4926,6 +6453,12 @@
             "state" : "translated",
             "value" : "Pin hervorheben"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เน้นหมุด"
+          }
         }
       }
     },
@@ -4936,6 +6469,12 @@
             "state" : "translated",
             "value" : "Hortkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสมบัติ"
+          }
         }
       }
     },
@@ -4945,6 +6484,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้าน"
           }
         }
       }
@@ -4975,6 +6520,12 @@
             "state" : "translated",
             "value" : "Riesig"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใหญ่มหึมา"
+          }
         }
       }
     },
@@ -5000,6 +6551,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idee"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนวคิด"
           }
         }
       }
@@ -5027,6 +6584,12 @@
             "state" : "translated",
             "value" : "Intakt"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมบูรณ์"
+          }
         }
       }
     },
@@ -5036,6 +6599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verhörraum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสอบสวน"
           }
         }
       }
@@ -5047,6 +6616,12 @@
             "state" : "translated",
             "value" : "Inventar"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งของ"
+          }
         }
       }
     },
@@ -5056,6 +6631,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eisennägel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตะปูเหล็ก"
           }
         }
       }
@@ -5067,6 +6648,12 @@
             "state" : "translated",
             "value" : "Eisenplatten"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นเหล็ก"
+          }
         }
       }
     },
@@ -5076,6 +6663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eisenbeschlagene Truhen hinter einer schweren Tür."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หีบคาดเหล็กหลังประตูหนา"
           }
         }
       }
@@ -5087,6 +6680,12 @@
             "state" : "translated",
             "value" : "Kerkermeisterbüro"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องทำงานผู้คุม"
+          }
         }
       }
     },
@@ -5097,6 +6696,12 @@
             "state" : "translated",
             "value" : "Verbindet %@ und %@."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อม %@ กับ %@"
+          }
         }
       }
     },
@@ -5106,6 +6711,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kreuzung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางแยก"
           }
         }
       }
@@ -5133,6 +6744,12 @@
             "state" : "translated",
             "value" : "Fässchen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถังเบียร์เล็ก"
+          }
         }
       }
     },
@@ -5142,6 +6759,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Art des Ortes"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภทสถานที่"
           }
         }
       }
@@ -5154,6 +6777,12 @@
             "state" : "translated",
             "value" : "Raumart"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภทห้อง"
+          }
         }
       }
     },
@@ -5163,6 +6792,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Küche"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครัว"
           }
         }
       }
@@ -5174,6 +6809,12 @@
             "state" : "translated",
             "value" : "L-Form"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปตัว L"
+          }
         }
       }
     },
@@ -5183,6 +6824,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Labor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องทดลอง"
           }
         }
       }
@@ -5194,6 +6841,12 @@
             "state" : "translated",
             "value" : "Leiter"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดพาด"
+          }
         }
       }
     },
@@ -5204,6 +6857,12 @@
             "state" : "translated",
             "value" : "Lager"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รัง"
+          }
         }
       }
     },
@@ -5213,6 +6872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lampenöl"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำมันตะเกียง"
           }
         }
       }
@@ -5225,6 +6890,12 @@
             "state" : "translated",
             "value" : "Groß"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใหญ่"
+          }
         }
       }
     },
@@ -5234,6 +6905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Großes Fass"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถังไม้ใบใหญ่"
           }
         }
       }
@@ -5245,6 +6922,12 @@
             "state" : "translated",
             "value" : "Große Truhe"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หีบใบใหญ่"
+          }
         }
       }
     },
@@ -5254,6 +6937,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anordnung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผัง"
           }
         }
       }
@@ -5265,6 +6954,12 @@
             "state" : "translated",
             "value" : "Anführerkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องหัวหน้า"
+          }
         }
       }
     },
@@ -5274,6 +6969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ebene %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับ %lld"
           }
         }
       }
@@ -5285,6 +6986,12 @@
             "state" : "translated",
             "value" : "Bibliothek"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องสมุด"
+          }
         }
       }
     },
@@ -5294,6 +7001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Helles Holz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม้สีอ่อน"
           }
         }
       }
@@ -5321,6 +7034,12 @@
             "state" : "translated",
             "value" : "Wohnzimmer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนั่งเล่น"
+          }
         }
       }
     },
@@ -5347,6 +7066,12 @@
             "state" : "translated",
             "value" : "Lange schlichte Tische, an denen die Gläubigen essen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะเรียบยาวที่ผู้ศรัทธาใช้รับประทานอาหาร"
+          }
         }
       }
     },
@@ -5356,6 +7081,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lange Tafel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะยาว"
           }
         }
       }
@@ -5367,6 +7098,12 @@
             "state" : "translated",
             "value" : "Lange Tische und Bänke stehen um einen großen Kamin."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะและม้านั่งยาวตั้งรอบเตาผิงใหญ่"
+          }
         }
       }
     },
@@ -5377,6 +7114,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Längste Seite des Raums (m)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ด้านที่ยาวที่สุดของห้อง (ม.)"
           }
         }
       }
@@ -5404,6 +7147,12 @@
             "state" : "translated",
             "value" : "Ausguck"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุดสังเกตการณ์"
+          }
         }
       }
     },
@@ -5430,6 +7179,12 @@
             "state" : "translated",
             "value" : "Herrenhaus"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คฤหาสน์"
+          }
         }
       }
     },
@@ -5439,6 +7194,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viele"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาก"
           }
         }
       }
@@ -5593,6 +7354,12 @@
             "state" : "translated",
             "value" : "Marmor"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินอ่อน"
+          }
         }
       }
     },
@@ -5635,6 +7402,12 @@
             "state" : "translated",
             "value" : "Hauptschlafzimmer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนอนใหญ่"
+          }
         }
       }
     },
@@ -5644,6 +7417,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verfilztes Lager, abgenagte Knochen und ein starker Geruch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่นอนยับยู่ กระดูกที่ถูกแทะ และกลิ่นฉุน"
           }
         }
       }
@@ -5691,6 +7470,12 @@
             "state" : "translated",
             "value" : "Das Zusammenfügen der Räume hat zu lange gedauert."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การรวมห้องใช้เวลานานเกินไป"
+          }
         }
       }
     },
@@ -5700,6 +7485,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metall"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โลหะ"
           }
         }
       }
@@ -5712,6 +7503,12 @@
             "state" : "translated",
             "value" : "Meter"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมตร"
+          }
         }
       }
     },
@@ -5721,6 +7518,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mine"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหมือง"
           }
         }
       }
@@ -5732,6 +7535,12 @@
             "state" : "translated",
             "value" : "Mineneingang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าเหมือง"
+          }
         }
       }
     },
@@ -5742,6 +7551,12 @@
             "state" : "translated",
             "value" : "Bergmannsquartier"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พักคนงานเหมือง"
+          }
         }
       }
     },
@@ -5751,6 +7566,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monsterhöhle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รังอสุรกาย"
           }
         }
       }
@@ -5860,6 +7681,12 @@
             "state" : "translated",
             "value" : "Schmale Pritschen und ein paar Haken für Kleider."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงแคบและตะขอแขวนเสื้อผ้าสองสามอัน"
+          }
         }
       }
     },
@@ -5870,6 +7697,12 @@
             "state" : "translated",
             "value" : "Natürliche Höhlen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำธรรมชาติ"
+          }
         }
       }
     },
@@ -5879,6 +7712,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kirchenschiff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถงกลางโบสถ์"
           }
         }
       }
@@ -5906,6 +7745,12 @@
             "state" : "translated",
             "value" : "Neue Karte aus Generator …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่ใหม่จากตัวสร้าง…"
+          }
         }
       }
     },
@@ -5931,6 +7776,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue Karte aus Raumscan …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่ใหม่จากการสแกนห้อง…"
           }
         }
       }
@@ -5989,6 +7840,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Tür führt hierher: Nur eine eingeschlagene Wand, ein Tunnel oder Magie bringt einen hinein."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีประตูมาที่นี่ ต้องทะลุผนังที่พัง อุโมงค์ หรือเวทมนตร์จึงจะเข้าได้"
           }
         }
       }
@@ -6066,6 +7923,12 @@
             "state" : "translated",
             "value" : "Seit Jahren war niemand hier."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีใครมาที่นี่หลายปีแล้ว"
+          }
         }
       }
     },
@@ -6140,6 +8003,12 @@
             "state" : "translated",
             "value" : "Keine"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มี"
+          }
         }
       }
     },
@@ -6149,6 +8018,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Norden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิศเหนือ"
           }
         }
       }
@@ -6192,6 +8067,12 @@
             "state" : "translated",
             "value" : "Offiziersquartier"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พักนายทหาร"
+          }
         }
       }
     },
@@ -6218,6 +8099,12 @@
             "state" : "translated",
             "value" : "Ein Weg hindurch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเดียวตลอด"
+          }
         }
       }
     },
@@ -6228,6 +8115,12 @@
             "state" : "translated",
             "value" : "Offen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด"
+          }
         }
       }
     },
@@ -6237,6 +8130,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tür öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดประตู"
           }
         }
       }
@@ -6316,6 +8215,12 @@
             "state" : "translated",
             "value" : "Erzkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บแร่"
+          }
         }
       }
     },
@@ -6325,6 +8230,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beinhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บอัฐิ"
           }
         }
       }
@@ -6336,6 +8247,12 @@
             "state" : "translated",
             "value" : "Festgetretene Erde"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดินอัด"
+          }
         }
       }
     },
@@ -6345,6 +8262,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Packstroh"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟางอัด"
           }
         }
       }
@@ -6356,6 +8279,12 @@
             "state" : "translated",
             "value" : "Vorratskammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บอาหาร"
+          }
         }
       }
     },
@@ -6365,6 +8294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parkett"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปาร์เกต์"
           }
         }
       }
@@ -6376,6 +8311,12 @@
             "state" : "translated",
             "value" : "Ein Teil der Decke ist eingestürzt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพดานบางส่วนถล่มลงมา"
+          }
         }
       }
     },
@@ -6385,6 +8326,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pflaster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นปูหิน"
           }
         }
       }
@@ -6444,6 +8391,12 @@
             "state" : "translated",
             "value" : "Foto …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปภาพ…"
+          }
         }
       }
     },
@@ -6453,6 +8406,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spitzhacken, Schaufeln und Seilrollen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อีเต้อ พลั่ว และขดเชือก"
           }
         }
       }
@@ -6480,6 +8439,12 @@
             "state" : "translated",
             "value" : "Pins"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมุด"
+          }
         }
       }
     },
@@ -6489,6 +8454,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schlichter Boden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นเรียบ"
           }
         }
       }
@@ -6548,6 +8519,12 @@
             "state" : "translated",
             "value" : "Gefängniszelle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องขัง"
+          }
         }
       }
     },
@@ -6557,6 +8534,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pumpenraum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเครื่องสูบน้ำ"
           }
         }
       }
@@ -6568,6 +8551,12 @@
             "state" : "translated",
             "value" : "Zweck"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การใช้งาน"
+          }
         }
       }
     },
@@ -6577,6 +8566,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestelle mit Waffen und Rüstungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ราวอาวุธและชุดเกราะ"
           }
         }
       }
@@ -6603,6 +8598,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lesesaal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องอ่านหนังสือ"
           }
         }
       }
@@ -6662,6 +8663,12 @@
             "state" : "translated",
             "value" : "Rechteck"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สี่เหลี่ยมผืนผ้า"
+          }
         }
       }
     },
@@ -6688,6 +8695,12 @@
             "state" : "translated",
             "value" : "Refektorium"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงอาหาร"
+          }
         }
       }
     },
@@ -6713,6 +8726,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reliquienkammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่เก็บพระธาตุ"
           }
         }
       }
@@ -6741,6 +8760,12 @@
             "state" : "translated",
             "value" : "Bodentextur entfernen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำลายพื้นออก"
+          }
         }
       }
     },
@@ -6751,6 +8776,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bodentextur entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำลายพื้นออก"
           }
         }
       }
@@ -6777,6 +8808,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pin-Hervorhebung entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกเน้นหมุด"
           }
         }
       }
@@ -7000,6 +9037,12 @@
             "state" : "translated",
             "value" : "Starte die App neu, um Räume zu scannen. In dieser Sitzung wurde bereits eine 3D-Ansicht geöffnet, die die Kamera blockiert."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแอปใหม่เพื่อสแกนห้อง มีการเปิดมุมมอง 3 มิติในเซสชันนี้แล้วซึ่งขัดขวางกล้อง"
+          }
         }
       }
     },
@@ -7025,6 +9068,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schriftrollen und Kontobücher auf hohen Regalen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม้วนคัมภีร์และสมุดบัญชีบนชั้นสูง"
           }
         }
       }
@@ -7068,6 +9117,12 @@
             "state" : "translated",
             "value" : "Raum %lld"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้อง %lld"
+          }
         }
       }
     },
@@ -7095,6 +9150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raumscan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สแกนห้อง"
           }
         }
       }
@@ -7156,6 +9217,12 @@
             "state" : "translated",
             "value" : "Gescannte Räume: %lld"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สแกนแล้ว %lld ห้อง"
+          }
         }
       }
     },
@@ -7165,6 +9232,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Räume: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนห้อง: %lld"
           }
         }
       }
@@ -7176,6 +9249,12 @@
             "state" : "translated",
             "value" : "Drehung"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การหมุน"
+          }
         }
       }
     },
@@ -7185,6 +9264,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rauer Fels"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินขรุขระ"
           }
         }
       }
@@ -7196,6 +9281,12 @@
             "state" : "translated",
             "value" : "Runder Teppich"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรมกลม"
+          }
         }
       }
     },
@@ -7205,6 +9296,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Runder Tisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะกลม"
           }
         }
       }
@@ -7216,6 +9313,12 @@
             "state" : "translated",
             "value" : "Reihen von Pritschen und Fußkisten."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงและหีบส่วนตัวเรียงเป็นแถว"
+          }
         }
       }
     },
@@ -7225,6 +9328,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bankreihen führen zu einem Altar unter hohen Fenstern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม้านั่งเรียงแถวสู่แท่นบูชาใต้หน้าต่างสูง"
           }
         }
       }
@@ -7236,6 +9345,12 @@
             "state" : "translated",
             "value" : "Schutt und zerbrochenes Holz füllen die Ecken."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เศษหินและไม้หักกองเต็มมุม"
+          }
         }
       }
     },
@@ -7245,6 +9360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zerstört"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปรักหักพัง"
           }
         }
       }
@@ -7256,6 +9377,12 @@
             "state" : "translated",
             "value" : "Läufer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พรมทางเดิน"
+          }
         }
       }
     },
@@ -7265,6 +9392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rostige Ventile und Rohre um eine große Pumpe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วาล์วและท่อสนิมเขรอะรอบเครื่องสูบน้ำตัวใหญ่"
           }
         }
       }
@@ -7276,6 +9409,12 @@
             "state" : "translated",
             "value" : "Sakristei"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บเครื่องพิธี"
+          }
         }
       }
     },
@@ -7285,6 +9424,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salzfisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปลาเค็ม"
           }
         }
       }
@@ -7296,6 +9441,12 @@
             "state" : "translated",
             "value" : "Heiligtum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารชั้นใน"
+          }
         }
       }
     },
@@ -7305,6 +9456,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sand"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทราย"
           }
         }
       }
@@ -7316,6 +9473,12 @@
             "state" : "translated",
             "value" : "Sarkophag"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โลงหิน"
+          }
         }
       }
     },
@@ -7325,6 +9488,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sarkophagkammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องโลงหิน"
           }
         }
       }
@@ -7367,6 +9536,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weiteren Raum scannen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สแกนอีกห้อง"
           }
         }
       }
@@ -7458,6 +9633,12 @@
             "state" : "translated",
             "value" : "Gescanntes Gebäude"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารที่สแกน"
+          }
         }
       }
     },
@@ -7467,6 +9648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schreibstube"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องคัดลอกคัมภีร์"
           }
         }
       }
@@ -7478,6 +9665,12 @@
             "state" : "translated",
             "value" : "Versiegelte Kammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องปิดผนึก"
+          }
         }
       }
     },
@@ -7487,6 +9680,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versiegelte Räume"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องปิดตาย"
           }
         }
       }
@@ -7580,6 +9779,12 @@
             "state" : "translated",
             "value" : "Geheimtüren"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประตูลับ"
+          }
         }
       }
     },
@@ -7590,6 +9795,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Türen auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกประตูทั้งหมด"
           }
         }
       }
@@ -7602,6 +9813,12 @@
             "state" : "translated",
             "value" : "Alle Wände auswählen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกผนังทั้งหมด"
+          }
         }
       }
     },
@@ -7611,6 +9828,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gesindekammer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พักคนรับใช้"
           }
         }
       }
@@ -7686,6 +9909,12 @@
             "state" : "translated",
             "value" : "Mehrere Tunnel treffen sich um einen Kanal."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุโมงค์หลายสายบรรจบรอบร่องน้ำ"
+          }
         }
       }
     },
@@ -7695,6 +9924,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanalisation"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่อระบายน้ำ"
           }
         }
       }
@@ -7706,6 +9941,12 @@
             "state" : "translated",
             "value" : "Kanaleingang"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าท่อระบายน้ำ"
+          }
         }
       }
     },
@@ -7716,6 +9957,12 @@
             "state" : "translated",
             "value" : "Schachtkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องปล่องลึก"
+          }
         }
       }
     },
@@ -7725,6 +9972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Form"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปทรง"
           }
         }
       }
@@ -7752,6 +10005,12 @@
             "state" : "translated",
             "value" : "Regal"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นวางของ"
+          }
         }
       }
     },
@@ -7761,6 +10020,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regale mit Eingemachtem, Mehlsäcke und Trockenfleisch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นวางของดอง กระสอบแป้ง และเนื้อแห้ง"
           }
         }
       }
@@ -7772,6 +10037,12 @@
             "state" : "translated",
             "value" : "Regale bis zur Decke und Tische unter Lampen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นวางสูงถึงเพดานและโต๊ะใต้ตะเกียง"
+          }
         }
       }
     },
@@ -7782,6 +10053,12 @@
             "state" : "translated",
             "value" : "Laden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านค้า"
+          }
         }
       }
     },
@@ -7791,6 +10068,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verkaufsraum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ขายของ"
           }
         }
       }
@@ -7930,6 +10213,12 @@
             "state" : "translated",
             "value" : "Zeigt die neue Karte nach dem Erstellen in der App."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงแผนที่ใหม่ในแอปหลังจากสร้างแล้ว"
+          }
         }
       }
     },
@@ -7939,6 +10228,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schrein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลเจ้า"
           }
         }
       }
@@ -7950,6 +10245,12 @@
             "state" : "translated",
             "value" : "Nebengebäude"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารข้างเคียง"
+          }
         }
       }
     },
@@ -7959,6 +10260,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seitenkapelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารข้าง"
           }
         }
       }
@@ -7970,6 +10277,12 @@
             "state" : "translated",
             "value" : "Schräge Pulte, Tintenfässer und Federkiele."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะลาดเอียง ขวดหมึก และปากกาขนนก"
+          }
         }
       }
     },
@@ -7979,6 +10292,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kleine Truhe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หีบใบเล็ก"
           }
         }
       }
@@ -7990,6 +10309,12 @@
             "state" : "translated",
             "value" : "Kleiner runder Tisch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะกลมเล็ก"
+          }
         }
       }
     },
@@ -7999,6 +10324,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kleiner Tisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะเล็ก"
           }
         }
       }
@@ -8010,6 +10341,12 @@
             "state" : "translated",
             "value" : "Schmugglerversteck"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ซ่อนของพวกลักลอบ"
+          }
         }
       }
     },
@@ -8019,6 +10356,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoch oben im Dunkeln raschelt etwas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีเสียงขยับอยู่สูงในความมืด"
           }
         }
       }
@@ -8030,6 +10373,12 @@
             "state" : "translated",
             "value" : "Süden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิศใต้"
+          }
         }
       }
     },
@@ -8039,6 +10388,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ersatzdecken"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ้าห่มสำรอง"
           }
         }
       }
@@ -8050,6 +10405,12 @@
             "state" : "translated",
             "value" : "Quellkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องน้ำพุ"
+          }
         }
       }
     },
@@ -8059,6 +10420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stall"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอกม้า"
           }
         }
       }
@@ -8070,6 +10437,12 @@
             "state" : "translated",
             "value" : "Treppenhaus"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันได"
+          }
         }
       }
     },
@@ -8079,6 +10452,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Treppe nach unten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดลง"
           }
         }
       }
@@ -8090,6 +10469,12 @@
             "state" : "translated",
             "value" : "Treppe nach unten"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดลง"
+          }
         }
       }
     },
@@ -8099,6 +10484,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Treppe nach oben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดขึ้น"
           }
         }
       }
@@ -8110,6 +10501,12 @@
             "state" : "translated",
             "value" : "Treppe nach oben"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดขึ้น"
+          }
         }
       }
     },
@@ -8119,6 +10516,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boxen mit Stroh und Zaumzeug an den Wänden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอกที่มีฟางและเครื่องม้าบนผนัง"
           }
         }
       }
@@ -8131,6 +10534,12 @@
             "state" : "translated",
             "value" : "Standard"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มาตรฐาน"
+          }
         }
       }
     },
@@ -8140,6 +10549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stahlriffelblech"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นเหล็กกันลื่น"
           }
         }
       }
@@ -8151,6 +10566,12 @@
             "state" : "translated",
             "value" : "Stufe"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นบันได"
+          }
         }
       }
     },
@@ -8160,6 +10581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หิน"
           }
         }
       }
@@ -8171,6 +10598,12 @@
             "state" : "translated",
             "value" : "Steinquader"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก้อนหิน"
+          }
         }
       }
     },
@@ -8181,6 +10614,12 @@
             "state" : "translated",
             "value" : "Steinregale tragen eingewickelte Leichname und Grabbeigaben."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นหินวางร่างห่อผ้าและของฝังร่วม"
+          }
         }
       }
     },
@@ -8190,6 +10629,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hocker"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ม้านั่งกลม"
           }
         }
       }
@@ -8233,6 +10678,12 @@
             "state" : "translated",
             "value" : "Lagerraum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บของ"
+          }
         }
       }
     },
@@ -8242,6 +10693,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Herd"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตาไฟ"
           }
         }
       }
@@ -8253,6 +10710,12 @@
             "state" : "translated",
             "value" : "Strohsack"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระสอบฟาง"
+          }
         }
       }
     },
@@ -8262,6 +10725,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arbeitszimmer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องทำงาน"
           }
         }
       }
@@ -8337,6 +10806,12 @@
             "state" : "translated",
             "value" : "T-Form"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปตัว T"
+          }
         }
       }
     },
@@ -8347,6 +10822,12 @@
             "state" : "translated",
             "value" : "Tisch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะ"
+          }
         }
       }
     },
@@ -8356,6 +10837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tische mit Glasgeräten, Krügen und seltsamen Flecken."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะที่มีเครื่องแก้ว โหล และคราบประหลาด"
           }
         }
       }
@@ -8447,6 +10934,12 @@
             "state" : "translated",
             "value" : "Taverne"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเตี๊ยม"
+          }
         }
       }
     },
@@ -8457,6 +10950,12 @@
             "state" : "translated",
             "value" : "Tempel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหาร"
+          }
         }
       }
     },
@@ -8466,6 +10965,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terrasse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลานระเบียง"
           }
         }
       }
@@ -8478,6 +10983,12 @@
             "state" : "translated",
             "value" : "Texturgröße"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนาดลาย"
+          }
         }
       }
     },
@@ -8487,6 +10998,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Luft ist feucht und kalt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อากาศชื้นและหนาว"
           }
         }
       }
@@ -8498,6 +11015,12 @@
             "state" : "translated",
             "value" : "Boden, Decke oder Wände verbergen eine Falle."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้น เพดาน หรือผนังซ่อนกับดักไว้"
+          }
         }
       }
     },
@@ -8507,6 +11030,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Dielen knarren unter den Füßen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นกระดานดังเอี๊ยดใต้ฝ่าเท้า"
           }
         }
       }
@@ -8518,6 +11047,12 @@
             "state" : "translated",
             "value" : "Die Einrichtung ist alt und oft ausgebessert."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องเรือนเก่าและซ่อมมาหลายครั้ง"
+          }
         }
       }
     },
@@ -8528,6 +11063,12 @@
             "state" : "translated",
             "value" : "Die generierte Karte konnte nicht gespeichert werden. Der Bibliothek wurde nichts hinzugefügt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกแผนที่ที่สร้างไม่ได้ ไม่มีสิ่งใดถูกเพิ่มในคลังของคุณ"
+          }
         }
       }
     },
@@ -8537,6 +11078,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Idee wird nur gelesen, wenn Namen und Beschreibungen geschrieben werden. Die Anordnung hängt nicht davon ab."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนวคิดจะถูกอ่านเมื่อเขียนชื่อและคำอธิบายเท่านั้น ผังไม่ขึ้นอยู่กับแนวคิด"
           }
         }
       }
@@ -8563,6 +11110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Karte konnte nicht erstellt werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่ไม่ได้"
           }
         }
       }
@@ -8606,6 +11159,29 @@
             "state" : "translated",
             "value" : "Die Karte, der der Raum hinzugefügt wird."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่ที่จะเพิ่มห้อง"
+          }
+        }
+      }
+    },
+    "The Map Was Created" : {
+      "comment" : "alert title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte wurde erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่แล้ว"
+          }
         }
       }
     },
@@ -8632,6 +11208,12 @@
             "state" : "translated",
             "value" : "Der Name der neuen Karte."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อแผนที่ใหม่"
+          }
         }
       }
     },
@@ -8641,6 +11223,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Name des Raums, zum Beispiel Thronsaal."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อห้อง เช่น ห้องบัลลังก์"
           }
         }
       }
@@ -8685,6 +11273,12 @@
             "state" : "translated",
             "value" : "Die Notizen zum Raum, etwa was darin ist. Formatierung bleibt erhalten."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกเกี่ยวกับห้อง เช่น สิ่งที่อยู่ในห้อง การจัดรูปแบบจะถูกเก็บไว้"
+          }
         }
       }
     },
@@ -8712,6 +11306,12 @@
             "state" : "translated",
             "value" : "Der Raum bekommt eine neue Beschreibung mit Inventar, Möbel, eine Deckenhöhe und Texturen für Boden, Wände und Türen. Was er vorher hatte, wird ersetzt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องจะได้คำอธิบายใหม่พร้อมรายการสิ่งของ เฟอร์นิเจอร์ ความสูงเพดาน และลายพื้น ผนัง และประตู สิ่งที่มีอยู่เดิมจะถูกแทนที่"
+          }
         }
       }
     },
@@ -8722,6 +11322,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Raum ist zu groß, um ihn einzurichten. Er hat Beschreibung, Deckenhöhe und Texturen bekommen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องใหญ่เกินกว่าจะจัดเฟอร์นิเจอร์ได้ จึงได้เพียงคำอธิบาย ความสูงเพดาน และลายพื้นผิว"
           }
         }
       }
@@ -8734,6 +11340,12 @@
             "state" : "translated",
             "value" : "Der Raum ist zu klein für Möbel. Er hat Beschreibung, Deckenhöhe und Texturen bekommen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเล็กเกินกว่าจะวางเฟอร์นิเจอร์ได้ จึงได้เพียงคำอธิบาย ความสูงเพดาน และลายพื้นผิว"
+          }
         }
       }
     },
@@ -8744,6 +11356,12 @@
             "state" : "translated",
             "value" : "Der Scan konnte nicht gespeichert werden. Es wurde nichts zu deiner Bibliothek hinzugefügt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการสแกนไม่ได้ ไม่มีสิ่งใดถูกเพิ่มในคลังของคุณ"
+          }
         }
       }
     },
@@ -8753,6 +11371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Scan ist fehlgeschlagen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสแกนล้มเหลว"
           }
         }
       }
@@ -8774,6 +11398,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Wände bestehen aus kaltem, rauem Stein."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผนังเป็นหินหยาบเย็นเฉียบ"
+          }
+        }
+      }
+    },
+    "The writing model could not describe the room. It got the generator's own description." : {
+      "comment" : "Generate Room note",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schreibmodell konnte den Raum nicht beschreiben. Er hat die Beschreibung des Generators bekommen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลเขียนอธิบายห้องนี้ไม่ได้ ห้องจึงได้คำอธิบายของตัวสร้าง"
           }
         }
       }
@@ -8850,6 +11497,12 @@
             "state" : "translated",
             "value" : "Diese Karte hat noch keinen Maßstab. Die angegebene Länge legt ihn für die ganze Karte fest. Der Raum bekommt eine neue Beschreibung mit Inventar, Möbel, eine Deckenhöhe und Texturen für Boden, Wände und Türen. Was er vorher hatte, wird ersetzt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่นี้ยังไม่มีมาตราส่วน ความยาวที่คุณระบุจะกำหนดมาตราส่วนของทั้งแผนที่ ห้องจะได้คำอธิบายใหม่พร้อมรายการสิ่งของ เฟอร์นิเจอร์ ความสูงเพดาน และลายพื้น ผนัง และประตู สิ่งที่มีอยู่เดิมจะถูกแทนที่"
+          }
         }
       }
     },
@@ -8859,6 +11512,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thron"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัลลังก์"
           }
         }
       }
@@ -8888,6 +11547,12 @@
             "state" : "translated",
             "value" : "Fliesen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นปู"
+          }
         }
       }
     },
@@ -8898,6 +11563,12 @@
             "state" : "translated",
             "value" : "Holzstützen rahmen eine Stollenöffnung mit Schienen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โครงไม้ค้ำปากอุโมงค์ที่มีราง"
+          }
         }
       }
     },
@@ -8907,6 +11578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zinnteller"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จานดีบุก"
           }
         }
       }
@@ -8998,6 +11675,12 @@
             "state" : "translated",
             "value" : "Toilette"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถส้วม"
+          }
         }
       }
     },
@@ -9007,6 +11690,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkzeuglager"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเก็บเครื่องมือ"
           }
         }
       }
@@ -9018,6 +11707,12 @@
             "state" : "translated",
             "value" : "Türme"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอคอย"
+          }
         }
       }
     },
@@ -9027,6 +11722,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raum mit Falle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องกับดัก"
           }
         }
       }
@@ -9054,6 +11755,12 @@
             "state" : "translated",
             "value" : "Schatzkammer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องคลังสมบัติ"
+          }
         }
       }
     },
@@ -9064,6 +11771,12 @@
             "state" : "translated",
             "value" : "Tunnel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุโมงค์"
+          }
         }
       }
     },
@@ -9073,6 +11786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "U-Form"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปตัว U"
           }
         }
       }
@@ -9133,6 +11852,12 @@
             "state" : "translated",
             "value" : "Hoch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขึ้น"
+          }
         }
       }
     },
@@ -9191,6 +11916,12 @@
             "state" : "translated",
             "value" : "Obergeschoss"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นบน"
+          }
         }
       }
     },
@@ -9200,6 +11931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld. Obergeschoss"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นบน %lld"
           }
         }
       }
@@ -9211,6 +11948,12 @@
             "state" : "translated",
             "value" : "Gewölbe"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนิรภัย"
+          }
         }
       }
     },
@@ -9221,6 +11964,12 @@
             "state" : "translated",
             "value" : "Ungezieferbau"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รังสัตว์รบกวน"
+          }
         }
       }
     },
@@ -9230,6 +11979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gewänder, Kerzen und heilige Gefäße in Schränken."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาภรณ์ เทียน และภาชนะศักดิ์สิทธิ์ในตู้"
           }
         }
       }
@@ -9353,6 +12108,12 @@
             "state" : "translated",
             "value" : "Wandregal"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั้นติดผนัง"
+          }
         }
       }
     },
@@ -9362,6 +12123,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wände"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผนัง"
           }
         }
       }
@@ -9389,6 +12156,12 @@
             "state" : "translated",
             "value" : "Kriegsraum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องบัญชาการรบ"
+          }
         }
       }
     },
@@ -9398,6 +12171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kleiderschrank"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตู้เสื้อผ้า"
           }
         }
       }
@@ -9409,6 +12188,12 @@
             "state" : "translated",
             "value" : "Waschraum"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องชำระล้าง"
+          }
         }
       }
     },
@@ -9418,6 +12203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waschtisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ล้างหน้า"
           }
         }
       }
@@ -9429,6 +12220,12 @@
             "state" : "translated",
             "value" : "Von der Decke tropft Wasser."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำหยดจากเพดาน"
+          }
         }
       }
     },
@@ -9438,6 +12235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Irgendwo im Dunkeln tropft Wasser."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีเสียงน้ำหยดอยู่ที่ไหนสักแห่งในความมืด"
           }
         }
       }
@@ -9449,6 +12252,12 @@
             "state" : "translated",
             "value" : "Zugang von außen: eine Tür (%@)."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: ประตู (%@)"
+          }
         }
       }
     },
@@ -9458,6 +12267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zugang von außen: ein Tor (%@)."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: ประตูใหญ่ (%@)"
           }
         }
       }
@@ -9469,6 +12284,12 @@
             "state" : "translated",
             "value" : "Zugang von außen: ein Tunnel durch den Fels (%@)."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: อุโมงค์ผ่านหิน (%@)"
+          }
         }
       }
     },
@@ -9478,6 +12299,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zugang von außen: eine Öffnung im Fels (%@)."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: ช่องเปิดในหิน (%@)"
           }
         }
       }
@@ -9489,6 +12316,12 @@
             "state" : "translated",
             "value" : "Zugang von außen: Stufen hinauf zur Oberfläche (%@)."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: บันไดขึ้นสู่พื้นผิว (%@)"
+          }
         }
       }
     },
@@ -9499,6 +12332,12 @@
             "state" : "translated",
             "value" : "Zugang von außen: die offene Terrasse (%@)."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทางเข้าจากภายนอก: ลานเปิดโล่ง (%@)"
+          }
         }
       }
     },
@@ -9508,6 +12347,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waffenständer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ราวอาวุธ"
           }
         }
       }
@@ -9534,6 +12379,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Westen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิศตะวันตก"
           }
         }
       }
@@ -9649,6 +12500,12 @@
             "state" : "translated",
             "value" : "Holz"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม้"
+          }
         }
       }
     },
@@ -9658,6 +12515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Holzdielen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นกระดานไม้"
           }
         }
       }
@@ -9669,6 +12532,12 @@
             "state" : "translated",
             "value" : "Werkbank"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะช่าง"
+          }
         }
       }
     },
@@ -9678,6 +12547,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkstatt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงช่าง"
           }
         }
       }
@@ -9689,6 +12564,12 @@
             "state" : "translated",
             "value" : "Abgenutzt"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สึกหรอ"
+          }
         }
       }
     },
@@ -9698,6 +12579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgetretene Stufen führen hinauf zur nächsten Ebene."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดสึกกร่อนทอดขึ้นสู่ชั้นบน"
           }
         }
       }
@@ -9709,6 +12596,12 @@
             "state" : "translated",
             "value" : "Ausgetretene Stufen führen hinauf zur Oberfläche."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดสึกกร่อนทอดขึ้นสู่พื้นผิว"
+          }
         }
       }
     },
@@ -9718,6 +12611,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgetretene Stufen führen hinab ins Dunkel."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดสึกกร่อนทอดลงสู่ความมืด"
           }
         }
       }
@@ -9729,6 +12628,12 @@
             "state" : "translated",
             "value" : "Namen und Beschreibungen mit Apple Intelligence schreiben"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนชื่อและคำอธิบายด้วย Apple Intelligence"
+          }
         }
       }
     },
@@ -9739,6 +12644,12 @@
             "state" : "translated",
             "value" : "Schreibtisch"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะเขียนหนังสือ"
+          }
         }
       }
     },
@@ -9748,6 +12659,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Räume werden geschrieben …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเขียนห้อง…"
           }
         }
       }

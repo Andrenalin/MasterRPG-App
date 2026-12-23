@@ -27,9 +27,14 @@ public struct PdfSourceContent: Sendable {
 
 public enum PdfSourceError: LocalizedError {
     case unavailable
+    /// The file needs a password: its pages have no text and render blank until it is entered.
+    case locked
 
     public var errorDescription: String? {
-        String(localized: "The PDF could not be opened.", bundle: .module)
+        switch self {
+        case .unavailable: String(localized: "The PDF could not be opened.", bundle: .module)
+        case .locked: String(localized: "The PDF is protected by a password and cannot be read.", bundle: .module)
+        }
     }
 }
 
@@ -39,9 +44,7 @@ public extension PdfRootModel {
     ///
     /// - Parameter knownLabels: names a reference Character has; the reader also knows them as labels.
     func sourceContent(for itemId: UUID, knownLabels: [String] = []) async throws -> PdfSourceContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
         let language = await documentLanguage(for: itemId)
         let pairs = try await Self.sheetPairs(in: document, knownLabels: knownLabels)

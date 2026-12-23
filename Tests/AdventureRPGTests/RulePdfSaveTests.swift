@@ -161,23 +161,27 @@ struct RulePdfSaveTests {
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
     }
 
-    @Test("A new row and a new step are added to the items of the library, and Discard takes them out again")
+    @Test("A new row is added to the Table of the library, the Rule is kept as it is, and Discard takes the row out again")
     func merge() async throws {
         let root = try await MockRoot.importTestData()
-        var (book, written) = content()
-        book.reusesExisting = true
-        let first = await root.ruleRoot.importRules(book, chapters: written, reporter: RulePdfSaveReporter())
+        let (base, chapters) = content()
+        var written = chapters
+        let die = "W20"
+        let human = PdfTableRow(key: "1-10", content: "Mensch", rolls: 1...10)
+        func book(rows: [PdfTableRow]) -> PdfRuleContent {
+            let tables = [PdfExtractedTable(name: "Völker", die: die, rows: rows, page: 13)]
+            var book = PdfRuleContent(
+                name: base.name, text: base.text, tables: PdfTableContent(name: base.name, tables: tables), chapters: base.chapters
+            )
+            book.reusesExisting = true
+            return book
+        }
+        let first = await root.ruleRoot.importRules(book(rows: [human]), chapters: written, reporter: RulePdfSaveReporter())
         let tableId = try #require(first.items.first { $0.kind == .table }).itemId
         let creationId = first.items[0].itemId
 
-        let table = PdfExtractedTable(
-            name: "Völker", die: "W20",
-            rows: [PdfTableRow(key: "1-19", content: "Elf", rolls: 1...19), PdfTableRow(key: "1-20", content: "Mensch", rolls: 1...20)], page: 13
-        )
-        var more = PdfRuleContent(
-            name: book.name, text: book.text, tables: PdfTableContent(name: book.name, tables: [table]), chapters: book.chapters
-        )
-        more.reusesExisting = true
+        let more = book(rows: [human, PdfTableRow(key: "11-20", content: "Elf", rolls: 11...20)])
+        // The model words the steps anew each time: they are not added to the Rule of the library.
         written[0].steps.append(RulePdfStep(title: "Name", text: "Wähle einen Namen.", paragraphs: [0]))
         let second = await root.ruleRoot.importRules(more, chapters: written, reporter: RulePdfSaveReporter())
 
@@ -188,13 +192,28 @@ struct RulePdfSaveTests {
             root.ruleRoot.itemController.itemSync(for: creationId)?.entries.map(\.name) ?? []
         }
         #expect(second.items.map(\.itemId) == first.items.map(\.itemId))
-        #expect(rows() == ["1-20", "1-19"])
-        #expect(steps() == ["1. Volk", "2. Name"])
-
-        await review(of: second, in: root, name: book.name).discardAll()
-
-        #expect(rows() == ["1-20"])
+        #expect(rows() == ["1-10", "11-20"])
         #expect(steps() == ["1. Volk"])
+        let step = try #require(root.ruleRoot.itemController.itemSync(for: creationId)?.entries.first)
+        #expect(second.items[0].entryAreas[step.id]?.isEmpty == false)
+
+        await review(of: second, in: root, name: base.name).discardAll()
+
+        #expect(rows() == ["1-10"])
+        #expect(steps() == ["1. Volk"])
+    }
+
+    @Test("The Rules register their links to the Tables")
+    func registersLinks() async throws {
+        let root = try await MockRoot.importTestData()
+        let (content, written) = content()
+
+        let result = await root.ruleRoot.importRules(content, chapters: written, reporter: RulePdfSaveReporter())
+
+        let tableId = try #require(result.items.last).itemId
+        let creationId = result.items[0].itemId
+        let links = root.ruleRoot.itemController.linkRegisterController.model.items[tableId] ?? []
+        #expect(links.contains { $0.source.itemId == creationId })
     }
 
     @Test("A removed Table leaves the steps, and Discard deletes everything")

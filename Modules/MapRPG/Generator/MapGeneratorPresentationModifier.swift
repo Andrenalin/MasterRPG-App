@@ -17,7 +17,7 @@ struct MapGeneratorPresentationModifier: ViewModifier {
             .sizedSheet(isPresented: isAsking, idealSize: .pickerSheet) {
                 MapGeneratorView(model: model)
             }
-            .onChange(of: finishedMapId) { _, mapId in
+            .onChange(of: model.mapIdToOpen) { _, mapId in
                 guard let mapId else { return }
                 routeActions.routePage(.map, mapId, nil)
                 model.dismissResult()

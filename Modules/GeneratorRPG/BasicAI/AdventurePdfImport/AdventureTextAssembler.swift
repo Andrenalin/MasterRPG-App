@@ -42,8 +42,6 @@ struct AdventurePageCounts: Sendable, Equatable {
     /// Characters of a symbol font and characters without Unicode value on the page.
     var unreadableCharacters: Int
     var characters: Int
-    /// How many separate parts (columns, pictures) the page fell into.
-    var partCount: Int
     /// Share of neighbouring lines that stand in the same order in the PDF's own page text.
     var orderAgreement: Double
     var pictureTitleCount: Int
@@ -119,7 +117,6 @@ enum AdventureTextAssembler {
                 droppedLetters: dropped[page.number] ?? 0,
                 unreadableCharacters: unreadableCounts.count,
                 characters: unreadableCounts.characters,
-                partCount: result.partCount,
                 orderAgreement: agreement,
                 pictureTitleCount: pictureTitles
             )
@@ -155,6 +152,9 @@ enum AdventureTextAssembler {
 
     // MARK: - Running lines
 
+    /// How far apart two running headers stand at most, as a share of the page height.
+    static let headerHeightTolerance: CGFloat = 0.02
+
     private struct RunningLines {
         /// Per page number the indexes of the lines to leave out.
         var indexes: [Int: Set<Int>] = [:]
@@ -171,10 +171,15 @@ enum AdventureTextAssembler {
         func key(_ line: AdventureLayoutLine) -> String {
             line.text.lowercased().replacing(#/\d+/#, with: "#")
         }
-        var pagesWithKey: [String: Int] = [:]
+        // Where each edge line stands, as a share of the page height: a running header stands at the same height on every
+        // page, a line of the text that happens to repeat ("Fortsetzung") does not.
+        func height(_ line: AdventureLayoutLine, _ page: AdventurePageLayout) -> CGFloat {
+            page.size.height > 0 ? line.bounds.midY / page.size.height : 0
+        }
+        var heightsWithKey: [String: [(page: Int, height: CGFloat)]] = [:]
         for page in layouts {
-            for key in Set(page.lines.filter { isAtEdge($0, page) }.map(key)) {
-                pagesWithKey[key, default: 0] += 1
+            for line in page.lines where isAtEdge(line, page) {
+                heightsWithKey[key(line), default: []].append((page.number, height(line, page)))
             }
         }
         let needed = max(2, Int((Double(layouts.count) * 0.5).rounded(.up)))
@@ -182,7 +187,9 @@ enum AdventureTextAssembler {
         for page in layouts {
             for (index, line) in page.lines.enumerated() where isAtEdge(line, page) || line.isUpright {
                 // A chapter tab set upright at the side of the page is furniture, repeated or not.
-                let repeated = layouts.count >= 2 && pagesWithKey[key(line), default: 0] >= needed
+                let here = height(line, page)
+                let samePlace = heightsWithKey[key(line), default: []].filter { abs($0.height - here) <= headerHeightTolerance }
+                let repeated = layouts.count >= 2 && Set(samePlace.map(\.page)).count >= needed
                 guard repeated || line.isUpright || AdventureTextCleaner.isPageNumber(line.text) else { continue }
                 result.indexes[page.number, default: []].insert(index)
                 if described.insert(key(line)).inserted { result.descriptions.append(line.text) }
@@ -195,7 +202,6 @@ enum AdventureTextAssembler {
 
     private struct PageBlocks {
         var blocks: [AdventureTextBlock] = []
-        var partCount = 0
         var orderedLines: [AdventureLayoutLine] = []
     }
 
@@ -215,7 +221,6 @@ enum AdventureTextAssembler {
             + allPictures.indices.filter { allPictures[$0].maxY > footer }
             .map { AdventureReadingOrder.Item(id: pictureStart + $0, rect: allPictures[$0], isPicture: true) }
         let parts = AdventureReadingOrder.parts(of: items, lineHeight: lineHeight)
-        result.partCount = parts.count
         let leading = median(leadings(of: parts, lines: page.lines)) ?? 1.25
 
         for part in parts {

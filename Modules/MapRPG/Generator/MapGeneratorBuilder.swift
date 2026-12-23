@@ -81,9 +81,8 @@ enum MapGeneratorBuilder {
         // The cellar of a building is made after the floors above it: it looks at the ground floor.
         var ground: MapGeneratorCellarLayout.Ground?
         var floors = [MapGeneratorFloor](repeating: MapGeneratorFloor(), count: program.stories.count)
-        let order = program.stories.indices.sorted { lhs, rhs in
-            func key(_ story: Int) -> Int { story < 0 ? 1000 - story : story }
-            return key(program.stories[lhs].story) < key(program.stories[rhs].story)
+        let order = program.stories.indices.sorted {
+            MapGeneratorResult.floorOrder(program.stories[$0].story) < MapGeneratorResult.floorOrder(program.stories[$1].story)
         }
         for index in order {
             let story = program.stories[index]
@@ -161,9 +160,8 @@ enum MapGeneratorBuilder {
         }
 
         // Numbers: the ground floor first, the cellar last.
-        let numberingOrder = program.stories.indices.sorted { lhs, rhs in
-            func key(_ story: Int) -> Int { story < 0 ? 1000 - story : story }
-            return key(program.stories[lhs].story) < key(program.stories[rhs].story)
+        let numberingOrder = program.stories.indices.sorted {
+            MapGeneratorResult.floorOrder(program.stories[$0].story) < MapGeneratorResult.floorOrder(program.stories[$1].story)
         }
         var numbers: [UUID: Int] = [:]
         var next = 1
@@ -243,6 +241,8 @@ enum MapGeneratorBuilder {
             surfaces += planSurfaces(of: floor, ceilings: ceilingsOfFloors[index], offset: offsets[index], random: &random).map { surface in
                 var textured = surface
                 textured.texture = MapGeneratorFloorTexture.texture(ofSurface: surface.kind, settings: settings)
+                // Which floor the surface is on is known here; guessing it from the rooms puts a few walls on the wrong map.
+                textured.story = story
                 return textured
             }
             if settings.furnishes {

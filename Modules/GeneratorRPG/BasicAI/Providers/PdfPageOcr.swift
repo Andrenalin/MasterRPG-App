@@ -11,12 +11,30 @@ import Vision
 /// scanned sheets with it, the Adventure import reads titles that the PDF draws as pictures or
 /// outlines.
 public enum PdfPageImage {
-    /// `page` as a picture with a white background. The long side of the rendered area is
+    /// The page as the readers of a PDF see it: upright, as it is shown, with its origin where the media box starts. A page
+    /// that is not turned has exactly its media box. Every place a reader works with (words, boxes, pictures, what Vision
+    /// read) is in these coordinates, the origin at the bottom left.
+    public static func bounds(of page: PDFPage) -> CGRect {
+        let box = page.bounds(for: .mediaBox)
+        let isSideways = abs(page.rotation) % 180 == 90
+        return CGRect(origin: box.origin, size: isSideways ? CGSize(width: box.height, height: box.width) : box.size)
+    }
+
+    /// Maps a place PDFKit or the content stream gives (page space, which ignores the rotation of the page) into the
+    /// coordinates of the readers (`bounds(of:)`). The identity for a page that is not turned.
+    public static func readerTransform(of page: PDFPage) -> CGAffineTransform {
+        guard page.rotation % 360 != 0 else { return .identity }
+        let origin = page.bounds(for: .mediaBox).origin
+        // `transform(for:)` turns the page and puts its origin at zero, as drawing it does.
+        return page.transform(for: .mediaBox).concatenating(CGAffineTransform(translationX: origin.x, y: origin.y))
+    }
+
+    /// `page` as a picture with a white background, upright as it is shown. The long side of the rendered area is
     /// `longSide` pixels.
-    /// - Parameter region: the part of the page to render, in PDF coordinates (the origin is at the
-    ///   bottom left, as for `PDFPage.bounds`). `nil` renders the whole media box.
+    /// - Parameter region: the part of the page to render, in the coordinates of the readers (`bounds(of:)`). `nil`
+    ///   renders the whole page.
     public static func render(_ page: PDFPage, longSide: CGFloat = 2600, region: CGRect? = nil) -> CGImage? {
-        let bounds = page.bounds(for: .mediaBox)
+        let bounds = bounds(of: page)
         let area = region.map { $0.intersection(bounds) } ?? bounds
         guard !area.isNull, area.width > 0, area.height > 0 else { return nil }
         let scale = longSide / max(area.width, area.height)
@@ -29,7 +47,8 @@ public enum PdfPageImage {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -area.minX, y: -area.minY)
+        // Drawing already puts the media box's origin at zero and turns the page; only the region is moved here.
+        context.translateBy(x: -(area.minX - bounds.minX), y: -(area.minY - bounds.minY))
         // Content outside the area is cut by the context.
         page.draw(with: .mediaBox, to: context)
         return context.makeImage()

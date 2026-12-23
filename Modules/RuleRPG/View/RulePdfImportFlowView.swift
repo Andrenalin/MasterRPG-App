@@ -36,9 +36,14 @@ struct RulePdfImportFlowView: View {
                     if let review = model.review {
                         RulePdfReviewView(model: review, root: root, notes: model.notes)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else {
+                        PdfImportNothingToReviewView(title: Text("Nothing to Review", bundle: .module))
                     }
                 case .failed(let message):
-                    RulePdfFailedView(message: message) { model.close() }
+                    PdfImportFailedView(
+                        title: Text("The PDF could not be read", bundle: .module), message: message,
+                        dismissTitle: Text("OK", bundle: .module)
+                    ) { model.close() }
                         .transition(.opacity)
                 }
             }
@@ -147,7 +152,7 @@ private struct RulePdfPrepareView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    OutputLanguagePickerView(selectedLanguage: $model.language)
+                    OutputLanguagePickerView(selectedLanguage: $model.language, model: model.stepModel)
                 }
                 Text(
                     "Rules, descriptions and tags are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
@@ -227,39 +232,6 @@ private struct RulePdfModelChoiceView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-private extension AdventureWriterModel {
-    var title: LocalizedStringResource {
-        switch self {
-        case .onDevice: LocalizedStringResource("On Device", bundle: .module)
-        case .privateCloud: LocalizedStringResource("Private Cloud Compute", bundle: .module)
-        }
-    }
-}
-
-private struct RulePdfFailedView: View {
-    let message: String
-    let onClose: () -> Void
-
-    var body: some View {
-        ContentUnavailableView {
-            Label {
-                Text("The PDF could not be read", bundle: .module)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-            }
-        } description: {
-            Text(message)
-        } actions: {
-            Button {
-                onClose()
-            } label: {
-                Text("OK", bundle: .module)
-            }
-            .buttonStyle(.borderedProminent)
         }
     }
 }

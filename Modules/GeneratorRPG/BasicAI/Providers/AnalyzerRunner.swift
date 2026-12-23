@@ -16,6 +16,49 @@ enum AnalyzerRunner {
         }
     }
 
+    /// The same, and throws the "language not supported" message when the model does not write `outputLanguage` (its
+    /// English name), so a long read does not end in that error. A name that is not offered passes.
+    static func requireModel(outputLanguage: String, subject: FoundationModelsErrorHandler.Subject) throws {
+        try requireModel()
+        guard let language = OutputLanguage.named(outputLanguage),
+              !SystemLanguageModel.default.supportsLocale(language.locale) else { return }
+        throw PdfSummaryAnalysisError.generationFailed(
+            FoundationModelsErrorHandler.message(for: .unsupportedLanguageOrLocale, subject: subject) ?? outputLanguage
+        )
+    }
+
+    /// One structured answer of a fresh session, streamed: every snapshot is reported, the last one is returned (`nil`
+    /// when the model sent none).
+    static func streamed<Content: Generable>(
+        instructions: String,
+        prompt: String,
+        generating type: Content.Type,
+        options: GenerationOptions = GenerationOptions(),
+        onSnapshot: (Content.PartiallyGenerated) async -> Void
+    ) async throws -> Content.PartiallyGenerated? {
+        let session = LanguageModelSession(instructions: instructions)
+        var latest: Content.PartiallyGenerated?
+        for try await snapshot in session.streamResponse(to: prompt, generating: type, options: options) {
+            latest = snapshot.content
+            await onSnapshot(snapshot.content)
+        }
+        return latest
+    }
+
+    /// Runs `body` with `characters` of input, and once more with half of them when the request did not fit the model's
+    /// context window: a text with a detailed table of contents fills it while the answer is written.
+    static func retryingWithLessInput<Result>(
+        characters: Int,
+        _ body: (Int) async throws -> Result
+    ) async throws -> Result {
+        do {
+            return try await body(characters)
+        } catch where !Task.isCancelled && ConversationEngine.isContextOverflow(error) {
+            Logger.generatorRPG.notice("Model input did not fit, trying once more with half of it")
+            return try await body(max(1, characters / 2))
+        }
+    }
+
     /// Runs `body`, keeps a cancellation a cancellation and turns every model error into one
     /// `generationFailed` message for `subject`.
     /// - Parameter retriesGuardrailOnce: run `body` a second time when the first run fails with a

@@ -71,15 +71,19 @@ public enum RulePdfStepWriter {
     ) async throws -> RulePdfDraft {
         try Task.checkCancellation()
         guard model.isAvailable else { throw RulePdfStepError.unavailable }
+        guard await model.supports(language) else { throw AdventureWriterFailure.unsupportedLanguage }
         switch model {
         case .onDevice:
-            let instructions = instructions(language: language)
+            let instructions = instructions(language: language) + "\n" + lineFormat
             return try await draftInPieces(chapter, tables: tables) { prompt in
-                // Permissive: a rulebook speaks of fights and death, which reads as "sensitive" to the default guardrails.
+                // Permissive: a rulebook speaks of fights and death, which reads as "sensitive" to the default guardrails. The
+                // mode only works for a text answer, not for guided generation: the steps come as labelled lines.
                 let session = LanguageModelSession(
                     model: SystemLanguageModel(guardrails: .permissiveContentTransformations), instructions: instructions
                 )
-                return try await session.respond(to: prompt, generating: GeneratedRuleSteps.self, options: GenerationOptions(temperature: 0.3)).content
+                let text = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3)).content
+                guard let answer = answer(fromLines: text) else { throw RulePdfStepError.nothingUsable }
+                return answer
             }
         case .privateCloud:
             return try await privateCloudDraft(chapter, tables: tables, language: language)
@@ -102,9 +106,12 @@ public enum RulePdfStepWriter {
             part.paragraphs = numbers.map { chapter.paragraphs[$0] }
             do {
                 let answer = try await respond(prompt(part, tables: tables, numbers: numbers, maximumTables: onDeviceTables))
-                written += steps(
+                let new = steps(
                     from: answer, paragraphs: Set(numbers), tables: Set(listedTables(tables, in: part, maximum: onDeviceTables))
                 )
+                // Steps that all came out empty are a failed answer; no steps at all says the piece has none.
+                guard !new.isEmpty || answer.steps.isEmpty else { throw RulePdfStepError.nothingUsable }
+                written += new
                 answered += 1
             } catch is CancellationError {
                 throw CancellationError()
@@ -113,7 +120,7 @@ public enum RulePdfStepWriter {
                 waiting.insert(contentsOf: [Array(numbers[..<half]), Array(numbers[half...])], at: 0)
             } catch {
                 try Task.checkCancellation()
-                Logger.generatorRPG.notice("Rule steps: on-device request failed: \(String(describing: error), privacy: .public)")
+                Logger.generatorRPG.notice("Rule steps: on-device request failed: \(String(describing: error), privacy: .private)")
                 written += plainSteps(part, tables: tables).map { step in
                     var step = step
                     step.paragraphs = step.paragraphs.map { numbers[$0] }
@@ -162,7 +169,7 @@ public enum RulePdfStepWriter {
         _ chapter: RulePdfChapter, tables: [RulePdfTableName], language: OutputLanguage
     ) async throws -> RulePdfDraft {
         guard #available(anyAppleOS 27.0, *) else { throw RulePdfStepError.unavailable }
-        let model = PrivateCloudComputeLanguageModel()
+        let model = AdventureWriterModel.PrivateCloud.model
         guard model.availability == .available else { throw RulePdfStepError.unavailable }
         guard !model.quotaUsage.isLimitReached else { throw RulePdfStepError.quotaReached }
         let prompt = prompt(chapter, tables: tables)
@@ -171,7 +178,7 @@ public enum RulePdfStepWriter {
             answer = try await respond(model, instructions: instructions(language: language), prompt: prompt)
         } catch is CancellationError {
             throw CancellationError()
-        } catch {
+        } catch where isWorthKeywordRetry(error) {
             // The model refuses an answer that repeats too much of the book ("recitation"): one more try, in keywords.
             try Task.checkCancellation()
             answer = try await respond(model, instructions: instructions(language: language, keywordsOnly: true), prompt: prompt)
@@ -189,9 +196,75 @@ public enum RulePdfStepWriter {
         do {
             return try await session.respond(to: prompt, generating: GeneratedRuleSteps.self, options: GenerationOptions(temperature: 0.5)).content
         } catch {
-            Logger.generatorRPG.notice("Rule steps: Private Cloud Compute request failed: \(String(describing: error), privacy: .public)")
+            Logger.generatorRPG.notice("Rule steps: Private Cloud Compute request failed: \(String(describing: error), privacy: .private)")
             throw error
         }
+    }
+
+    /// Whether other instructions can change the outcome of a failed request. A rate limit, a used-up quota, a network or
+    /// service failure and a text that is too long fail again: a second request would only spend the quota.
+    static func isWorthKeywordRetry(_ error: any Error) -> Bool {
+        switch FoundationModelsErrorHandler.Kind(error) {
+        case nil, .refusal, .guardrailViolation, .decodingFailure, .unknown: true
+        default: false
+        }
+    }
+
+    // MARK: - Text answer
+
+    /// The form of the on-device answer, added to the instructions.
+    static let lineFormat = """
+    Answer with one block for each step, in exactly this form, keeping these labels in English:
+    STEP
+    TITLE: a short name of two to five words
+    DO: what to do
+    PARAGRAPHS: the numbers of the paragraphs the step is taken from, separated by commas
+    TABLES: the numbers of the tables the step rolls or chooses on, or -
+    If the paragraphs describe no step at all, answer only NONE.
+    """
+
+    /// The steps of a text answer in the form of `lineFormat`: no steps for "NONE", `nil` for an answer that is in another
+    /// form. A line without a label goes on with the text before it.
+    static func answer(fromLines text: String) -> GeneratedRuleSteps? {
+        let whole = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        if whole.caseInsensitiveCompare("none") == .orderedSame { return GeneratedRuleSteps(steps: []) }
+
+        var steps: [GeneratedRuleStep] = []
+        var step = GeneratedRuleStep(title: "", instruction: "", paragraphs: [], tables: [])
+        var isInInstruction = false
+        func finish() {
+            if !step.title.isEmpty || !step.instruction.isEmpty { steps.append(step) }
+            step = GeneratedRuleStep(title: "", instruction: "", paragraphs: [], tables: [])
+            isInInstruction = false
+        }
+        func numbers(_ value: String) -> [Int] {
+            value.matches(of: #/\d+/#).compactMap { Int($0.output) }
+        }
+        for rawLine in text.split(whereSeparator: \.isNewline) {
+            var line = AdventureAnswerText.cleanedLine(rawLine)
+            // "1. TITLE: …" and "STEP 2" are the labels with a number.
+            line = String(line.trimmingPrefix(#/\d+[.)]\s*/#))
+            guard !line.isEmpty else { continue }
+            if line.wholeMatch(of: #/(?i)step(\s*\d+)?\s*:?/#) != nil {
+                finish()
+            } else if let title = AdventureAnswerText.value(of: line, label: "title") {
+                if !step.title.isEmpty || !step.instruction.isEmpty { finish() }
+                step.title = title
+            } else if let instruction = AdventureAnswerText.value(of: line, label: "do") {
+                step.instruction = instruction
+                isInInstruction = true
+            } else if let value = AdventureAnswerText.value(of: line, label: "paragraphs") {
+                step.paragraphs = numbers(value)
+                isInInstruction = false
+            } else if let value = AdventureAnswerText.value(of: line, label: "tables") {
+                step.tables = numbers(value)
+                isInInstruction = false
+            } else if isInInstruction {
+                step.instruction = [step.instruction, line].filter { !$0.isEmpty }.joined(separator: " ")
+            }
+        }
+        finish()
+        return steps.isEmpty ? nil : GeneratedRuleSteps(steps: steps)
     }
 
     // MARK: - Wording
@@ -267,7 +340,9 @@ public enum RulePdfStepWriter {
     static func steps(from answer: GeneratedRuleSteps, paragraphs: Set<Int>, tables: Set<Int>) -> [RulePdfStep] {
         answer.steps.prefix(maximumSteps).compactMap { step in
             let title = step.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            let (text, cited) = withoutNumbers(step.instruction.trimmingCharacters(in: .whitespacesAndNewlines), of: paragraphs)
+            let (text, cited) = withoutNumbers(
+                step.instruction.trimmingCharacters(in: .whitespacesAndNewlines), of: paragraphs, listed: Set(step.paragraphs)
+            )
             guard !title.isEmpty || !text.isEmpty else { return nil }
             return RulePdfStep(
                 title: title,
@@ -279,15 +354,19 @@ public enum RulePdfStepWriter {
     }
 
     /// The small model writes the numbers of the paragraphs into the step ("… kostet 1 TP. (113)"). Numbers in brackets at
-    /// the end that are all paragraphs it was given are taken out and count as the source of the step.
-    static func withoutNumbers(_ text: String, of paragraphs: Set<Int>) -> (text: String, numbers: [Int]) {
+    /// the end that are all paragraphs it was given are taken out and count as the source of the step. A value of the rule
+    /// ("Add your Body bonus (2).") stays: a number is a citation when it is in square brackets, stands after the end of a
+    /// sentence, or is one the step lists as its paragraph (`listed`).
+    static func withoutNumbers(_ text: String, of paragraphs: Set<Int>, listed: Set<Int> = []) -> (text: String, numbers: [Int]) {
         var text = text
         var numbers: [Int] = []
-        while let match = text.firstMatch(of: #/\s*[\(\[]\s*(\d+(?:\s*,\s*\d+)*)\s*[\)\]](\.?)$/#) {
-            let found = match.1.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        while let match = text.firstMatch(of: #/\s*([\(\[])\s*(\d+(?:\s*,\s*\d+)*)\s*[\)\]](\.?)$/#) {
+            let found = match.2.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
             guard !found.isEmpty, found.allSatisfy(paragraphs.contains) else { break }
+            let before = text[..<match.range.lowerBound].last
+            guard match.1 == "[" || before.map({ ".!?".contains($0) }) == true || found.allSatisfy(listed.contains) else { break }
             numbers = found + numbers
-            let end = match.2
+            let end = match.3
             text = String(text[..<match.range.lowerBound])
             if !end.isEmpty, !text.hasSuffix(".") { text += end }
         }

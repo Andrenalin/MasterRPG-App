@@ -19,27 +19,15 @@ struct DetailListView: View {
     }
 
     var body: some View {
-        content(listController: detailFolderListController)
-            .onChange(of: detailFolderListController.listModel.subFolderRoute) {
-                guard let subItemId = detailFolderListController.listModel.subFolderRoute else { return }
-                navigator.navigate(to: GeneratorDetailRoute.folder(subItemId), method: .push)
-                detailFolderListController.listModel.subFolderRoute = nil
-            }
-            .onChange(of: model.id, initial: true) {
-                root.editController.setCurrentItem(to: ItemRowTreeModel(itemId: model.id, typeId: root.config.module))
-            }
-    }
-
-    func content(listController: any FolderListControllable) -> some View {
         ItemDetailRootView(
             root: root.rootController,
-            detailListController: listController,
+            detailListController: detailFolderListController,
             selectedModel: model,
             configuration: .init(),
             linkTypes: EmptyLinkTransferable.self,
             editor: {
                 Text("Add a reference character", bundle: .module)
-                detailEditorView(model: model)
+                GeneratorTypePicker(root: root, model: model)
             }
         )
         .overlay {
@@ -65,10 +53,22 @@ struct DetailListView: View {
             await root.donateSiriViewingIntent(for: model.id)
         }
 #endif
+        .onChange(of: detailFolderListController.listModel.subFolderRoute) {
+            guard let subItemId = detailFolderListController.listModel.subFolderRoute else { return }
+            navigator.navigate(to: GeneratorDetailRoute.folder(subItemId), method: .push)
+            detailFolderListController.listModel.subFolderRoute = nil
+        }
+        .onChange(of: model.id, initial: true) {
+            root.editController.setCurrentItem(to: ItemRowTreeModel(itemId: model.id, typeId: root.config.module))
+        }
     }
+}
 
-    @ViewBuilder
-    func detailEditorView(model: GeneratorModel) -> some View {
+private struct GeneratorTypePicker: View {
+    let root: GeneratorRootModel
+    let model: GeneratorModel
+
+    var body: some View {
         // Saved like every other edit: the picker wrote into the stored model, which was never
         // saved, so the choice was lost on relaunch and never synced. See CODE_AUDIT_31 §5.50.
         let genType = Binding {

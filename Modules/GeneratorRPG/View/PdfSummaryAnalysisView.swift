@@ -27,7 +27,7 @@ public struct PdfSummaryAnalysisView: View {
                 if model.isAnalyzing {
                     AnalyzingView(model: model)
                 } else {
-                    OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
+                    OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
                     AnalyzeButtonView(action: analyze)
                 }
 
@@ -98,50 +98,25 @@ private struct AnalyzingView: View {
 
             if let progress = model.resultModel.analysisProgress {
                 VStack(alignment: .leading) {
-                    HStack {
-                        Image(systemName: progress.title == nil ? "xmark.circle" : "checkmark.circle.fill")
-                            .foregroundStyle(progress.title == nil ? .red : .green)
-                            .contentTransition(.symbolEffect(.automatic))
-                        if let title = progress.title {
-                            Text("Title: \(title)", bundle: .module)
-                                .font(.subheadline)
-                        } else {
-                            Text("Title unavailable", bundle: .module)
-                                .font(.subheadline)
-                        }
+                    if let title = progress.title {
+                        BatchProgressRow(ready: true, label: LocalizedStringResource("Title: \(title)", bundle: .module))
+                    } else {
+                        BatchProgressRow(ready: false, label: LocalizedStringResource("Title pending", bundle: .module))
                     }
-
-                    HStack {
-                        // A pending summary showed a (red) check mark. See CODE_AUDIT_31 §8.7.
-                        Image(systemName: progress.summary == nil ? "clock" : "checkmark.circle.fill")
-                            .foregroundStyle(progress.summary == nil ? .secondary : Color.green)
-                            .contentTransition(.symbolEffect(.automatic))
-                        if progress.summary == nil {
-                            Text("Summary pending", bundle: .module)
-                                .font(.subheadline)
-                        } else {
-                            Text("Summary extracted", bundle: .module)
-                                .font(.subheadline)
-                        }
-                    }
-
-                    HStack {
-                        Image(systemName: (progress.tags?.isEmpty ?? true) ? "xmark.circle" : "checkmark.circle.fill")
-                            .foregroundStyle((progress.tags?.isEmpty ?? true) ? .red : .green)
-                            .contentTransition(.symbolEffect(.automatic))
-
-                        Text("Found \(progress.tags?.count ?? 0) tags", bundle: .module)
-                            .font(.subheadline)
-                    }
-
-                    HStack {
-                        Image(systemName: (progress.sections?.isEmpty ?? true) ? "xmark.circle" : "checkmark.circle.fill")
-                            .foregroundStyle((progress.sections?.isEmpty ?? true) ? .red : .green)
-                            .contentTransition(.symbolEffect(.automatic))
-
-                        Text("Identified \(progress.sections?.count ?? 0) sections", bundle: .module)
-                            .font(.subheadline)
-                    }
+                    BatchProgressRow(
+                        ready: progress.summary != nil,
+                        label: progress.summary == nil
+                            ? LocalizedStringResource("Summary pending", bundle: .module)
+                            : LocalizedStringResource("Summary extracted", bundle: .module)
+                    )
+                    BatchProgressRow(
+                        ready: !(progress.tags?.isEmpty ?? true),
+                        label: LocalizedStringResource("Found \(progress.tags?.count ?? 0) tags", bundle: .module)
+                    )
+                    BatchProgressRow(
+                        ready: !(progress.sections?.isEmpty ?? true),
+                        label: LocalizedStringResource("Identified \(progress.sections?.count ?? 0) sections", bundle: .module)
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()

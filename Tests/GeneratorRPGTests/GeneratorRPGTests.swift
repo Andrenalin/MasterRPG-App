@@ -57,19 +57,26 @@ struct GeneratorRPGTests {
         #expect(result.contains("second"))
     }
 
-    @Test func pageTextsHonorPerPageLimit() {
-        let result = FoundationModelInputLimiter.limitedPageTexts(
-            pages: ["abcdefghijklmno", "", "pqrstuvwxyz"],
-            maxPages: 3,
-            maxCharactersPerPage: 10
-        )
+    /// The window is the model's own, not a fixed 4,096, and a request leaves room for its answer and overhead.
+    @Test func characterBudgetLeavesRoomForTheAnswer() {
+        let window = FoundationModelInputLimiter.contextWindowTokens
+        #expect(window >= 4_096)
 
-        #expect(result.count == 2)
-        #expect(result[0].pageNumber == 1)
-        #expect(result[0].text.count == 10)
-        #expect(result[0].wasTruncated)
-        #expect(result[1].pageNumber == 3)
-        #expect(result[1].wasTruncated)
+        let characters = FoundationModelInputLimiter.characterBudget(responseTokens: 1_200, overheadTokens: 800, maximum: .max)
+        #expect(characters == (window - 2_000) * FoundationModelInputLimiter.charactersPerToken)
+        #expect(FoundationModelInputLimiter.characterBudget(responseTokens: 1_200, overheadTokens: 800, maximum: 100) == 100)
+        #expect(FoundationModelInputLimiter.characterBudget(responseTokens: window, overheadTokens: 800, maximum: 100) == 1)
+    }
+
+    @Test func adjustedPrefixAndSuffixCountDenseScripts() {
+        let latin = String(repeating: "a", count: 200) + "z"
+        let japanese = String(repeating: "魔", count: 200)
+
+        #expect(FoundationModelInputLimiter.adjustedPrefix(latin, maxCharacters: 90).count == 90)
+        #expect(FoundationModelInputLimiter.adjustedPrefix(japanese, maxCharacters: 90).count == 30)
+        #expect(FoundationModelInputLimiter.adjustedSuffix(latin, maxCharacters: 3).hasSuffix("az"))
+        #expect(FoundationModelInputLimiter.adjustedSuffix(japanese, maxCharacters: 90).count == 30)
+        #expect(FoundationModelInputLimiter.adjustedPrefix(latin, maxCharacters: 0).isEmpty)
     }
 
 }

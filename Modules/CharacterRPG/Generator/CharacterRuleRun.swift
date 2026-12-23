@@ -32,14 +32,21 @@ struct CharacterRuleRun: Equatable {
     }
 
     let actions: [CharacterRuleAction]
-    /// The entries of the Tables the `pick` actions name, by the link in the action.
-    let tables: [String: [Row]]
+    /// The entries of the Tables the `pick` actions name, by the id of the Table (see `CharacterRuleTable.key(of:)`).
+    private let tables: [String: [Row]]
     private(set) var results: [Int: Result] = [:]
     private(set) var locked: Set<Int> = []
 
+    /// - Parameter tables: the rows of each Table by a link to it.
     init(actions: [CharacterRuleAction], tables: [String: [Row]] = [:]) {
         self.actions = actions
-        self.tables = tables
+        self.tables = Dictionary(
+            tables.map { (CharacterRuleTable.key(of: $0.key), $0.value) }, uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    private func rows(ofTable link: String) -> [Row] {
+        tables[CharacterRuleTable.key(of: link)] ?? []
     }
 
     /// The slots in the order of the actions. A `set`, a `formula` and the blueprint give no choice and have none.
@@ -77,7 +84,7 @@ struct CharacterRuleRun: Equatable {
         for index in activeActions(of: slot, values: values) {
             switch actions[index].kind {
             case let .choose(_, _, more): options += more
-            case let .pick(_, table): options += (tables[table] ?? []).map(\.value)
+            case let .pick(_, table): options += rows(ofTable: table).map(\.value)
             case let .add(_, names): options += names
             case .spread, .set, .formula, .blueprint: break
             }
@@ -86,9 +93,13 @@ struct CharacterRuleRun: Equatable {
         return options.filter { seen.insert($0).inserted }
     }
 
-    /// How many options a slot takes.
+    /// How many options a slot takes: what its lines that hold now ask for.
     func count(of slot: Slot) -> Int {
-        slot.actions.reduce(1) { count, index in
+        count(active: activeActions(of: slot, values: values))
+    }
+
+    private func count(active: [Int]) -> Int {
+        active.reduce(1) { count, index in
             if case let .choose(_, more, _) = actions[index].kind { max(count, more) } else { count }
         }
     }
@@ -124,15 +135,20 @@ struct CharacterRuleRun: Equatable {
 
     /// Rolls the slots that are now active and have no result, or one that no longer fits (the options changed).
     private mutating func settle(using generator: inout some RandomNumberGenerator) {
-        // In order: a condition looks at what stands before it.
-        for slot in slots {
-            let active = activeActions(of: slot, values: values(upTo: slot.id))
-            guard let first = active.first else {
-                if !locked.contains(slot.id) { results[slot.id] = nil }
-                continue
+        // A condition may look at a value that is chosen further down: pass over the slots until nothing changes.
+        for _ in 0...slots.count {
+            let before = results
+            for slot in slots {
+                let active = activeActions(of: slot, values: values)
+                guard let first = active.first else {
+                    // A locked choice is kept for when its condition holds again; it gives no value meanwhile.
+                    if !locked.contains(slot.id) { results[slot.id] = nil }
+                    continue
+                }
+                if let result = results[slot.id], fits(result, slot: slot, active: active) { continue }
+                results[slot.id] = rolled(slot: slot, active: active, first: first, using: &generator)
             }
-            if let result = results[slot.id], fits(result, slot: slot, active: active) { continue }
-            results[slot.id] = rolled(slot: slot, active: active, first: first, using: &generator)
+            if results == before { break }
         }
     }
 
@@ -140,7 +156,7 @@ struct CharacterRuleRun: Equatable {
         switch (result, actions[active[0]].kind) {
         case let (.choice(chosen), .choose), let (.choice(chosen), .pick):
             let offered = Set(offered(by: active))
-            return !chosen.isEmpty && chosen.allSatisfy(offered.contains)
+            return !chosen.isEmpty && chosen.count == min(count(active: active), offered.count) && chosen.allSatisfy(offered.contains)
         case let (.spread(values), .spread(_, names, _, _)):
             return Set(values.keys) == Set(names)
         case let (.add(name), .add(_, names)):
@@ -154,7 +170,7 @@ struct CharacterRuleRun: Equatable {
         active.flatMap { index -> [String] in
             switch actions[index].kind {
             case let .choose(_, _, options): options
-            case let .pick(_, table): (tables[table] ?? []).map(\.value)
+            case let .pick(_, table): rows(ofTable: table).map(\.value)
             default: []
             }
         }
@@ -165,9 +181,9 @@ struct CharacterRuleRun: Equatable {
         case .choose:
             var seen = Set<String>()
             let options = offered(by: active).filter { seen.insert($0).inserted }
-            return .choice(Array(options.shuffled(using: &generator).prefix(count(of: slot))))
+            return .choice(Array(options.shuffled(using: &generator).prefix(count(active: active))))
         case let .pick(_, table):
-            let rows = tables[table] ?? []
+            let rows = self.rows(ofTable: table)
             let faces = rows.reduce(0) { $0 + max(1, $1.weight) }
             guard faces > 0 else { return nil }
             var face = Int.random(in: 0..<faces, using: &generator)
@@ -196,20 +212,30 @@ struct CharacterRuleRun: Equatable {
 
     /// The value of each name that is chosen, spread, added to or set, by the name in lower case. Numbers as digits.
     var values: [String: String] {
-        values(upTo: actions.count)
+        // A condition may name a value that comes later: what the pass before knows stands in for it.
+        var values: [String: String] = [:]
+        for _ in 0...min(actions.count, 4) {
+            let next = evaluated(knowing: values)
+            if next == values { break }
+            values = next
+        }
+        return values
     }
 
-    private func values(upTo end: Int) -> [String: String] {
+    private func evaluated(knowing known: [String: String]) -> [String: String] {
         var values: [String: String] = [:]
         var choiceSlots: [Int: Slot] = [:]
         for slot in slots { choiceSlots[slot.id] = slot }
-        for index in actions.indices where index < end {
+        for index in actions.indices {
             let action = actions[index]
-            let holds = isMet(action.condition, values: values)
+            let seen = values.merging(known) { current, _ in current }
+            let holds = isMet(action.condition, values: seen)
             switch action.kind {
             case let .choose(name, _, _), let .pick(name, _):
-                // The result belongs to the slot, wherever its first line stands.
-                if let slot = choiceSlots[index], case let .choice(chosen) = results[slot.id] {
+                // The result belongs to the slot, wherever its first line stands. A kept choice whose condition no longer
+                // holds gives nothing.
+                if let slot = choiceSlots[index], !activeActions(of: slot, values: seen).isEmpty,
+                   case let .choice(chosen) = results[slot.id] {
                     values[name.lowercased()] = chosen.joined(separator: ", ")
                 }
             case let .spread(_, names, _, _):

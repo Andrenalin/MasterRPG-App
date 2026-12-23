@@ -57,7 +57,7 @@ enum PdfEmbeddedImageExtractor {
         var best: Candidate?
         for pageNumber in 1...min(pageLimit, pdf.numberOfPages) {
             guard !Task.isCancelled, let page = pdf.page(at: pageNumber) else { break }
-            for candidate in candidates(on: page) where candidate.area > (best?.area ?? 0) {
+            for candidate in candidates(on: page, largerThan: best?.area ?? 0) where candidate.area > (best?.area ?? 0) {
                 best = candidate
             }
         }
@@ -66,7 +66,8 @@ enum PdfEmbeddedImageExtractor {
 
     // MARK: - Page
 
-    private static func candidates(on page: CGPDFPage) -> [Candidate] {
+    /// Only images with more than `minimumArea` pixels are decoded: a smaller one cannot be taken.
+    private static func candidates(on page: CGPDFPage, largerThan minimumArea: Int) -> [Candidate] {
         guard let pageDictionary = page.dictionary else { return [] }
         var resources: CGPDFDictionaryRef?
         guard CGPDFDictionaryGetDictionary(pageDictionary, "Resources", &resources), let resources else { return [] }
@@ -85,14 +86,14 @@ enum PdfEmbeddedImageExtractor {
             return true
         }, Unmanaged.passUnretained(collector).toOpaque())
 
-        return collector.streams.compactMap { candidate(from: $0, pageSize: box.size) }
+        return collector.streams.compactMap { candidate(from: $0, pageSize: box.size, largerThan: minimumArea) }
     }
 
     private final class StreamCollector {
         var streams: [CGPDFStreamRef] = []
     }
 
-    private static func candidate(from stream: CGPDFStreamRef, pageSize: CGSize) -> Candidate? {
+    private static func candidate(from stream: CGPDFStreamRef, pageSize: CGSize, largerThan minimumArea: Int) -> Candidate? {
         guard let dictionary = CGPDFStreamGetDictionary(stream) else { return nil }
         var subtype: UnsafePointer<CChar>?
         guard CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype, String(cString: subtype) == "Image" else { return nil }
@@ -102,6 +103,7 @@ enum PdfEmbeddedImageExtractor {
         let pixelWidth = Int(clamping: width)
         let pixelHeight = Int(clamping: height)
         guard min(pixelWidth, pixelHeight) >= minimumSide,
+              Candidate.product(pixelWidth, pixelHeight) > minimumArea,
               isPortraitShaped(pixelWidth: pixelWidth, pixelHeight: pixelHeight),
               !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
 

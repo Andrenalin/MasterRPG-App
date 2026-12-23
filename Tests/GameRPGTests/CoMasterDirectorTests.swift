@@ -30,6 +30,14 @@ struct CoMasterDirectorTests {
         #expect(CoMasterDirector.choices(for: node(map: false, go: 0), in: situation) == [.finish])
     }
 
+    @Test("A step whose Map cannot be entered offers its choices and the way out")
+    func missingMap() {
+        let step = node(map: true, go: 1, retreat: 1)
+        let situation = CoMasterSituation(isMapMissing: true)
+        #expect(CoMasterDirector.phase(of: step, in: situation) == .reading)
+        #expect(CoMasterDirector.choices(for: step, in: situation).count == 2)
+    }
+
     @Test("A step with a Map first has the party enter it")
     func arriving() {
         let step = node(map: true, go: 2, retreat: 1)

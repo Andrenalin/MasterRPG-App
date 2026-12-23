@@ -69,7 +69,8 @@ enum TablePdfEntryFinder {
                 counts[Int((word.size * 2).rounded()), default: 0] += word.text.count
             }
         }
-        guard let best = counts.max(by: { $0.value < $1.value }) else { return 0 }
+        // A tie goes to the smaller size, not to whatever the dictionary gives first.
+        guard let best = counts.max(by: { ($0.value, -$0.key) < ($1.value, -$1.key) }) else { return 0 }
         return CGFloat(best.key) / 2
     }
 

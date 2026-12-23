@@ -68,15 +68,15 @@ struct ContentExtractionView: View {
     // MARK: - Actions
 
     private func loadPDF() async {
-        guard let document = await root.itemController.pdfDocument(for: itemId) else {
-            viewState = .unavailable
-            return
-        }
-        viewState = .extracting(document)
+        // The task runs again on every appearance: a result, or a run that is on, stays.
+        guard case .loading = viewState else { return }
+        let document = await root.itemController.pdfDocument(for: itemId)
+        guard !Task.isCancelled else { return }
+        viewState = document.map(ViewState.extracting) ?? .unavailable
     }
 
     private func copyToClipboard() {
-        guard case .extracted(let content) = viewState else {
+        guard case .extracted(let content, _) = viewState else {
             return
         }
 
@@ -101,7 +101,7 @@ struct ContentExtractionView: View {
     fileprivate enum ViewState {
         case loading
         case extracting(PDFDocument)
-        case extracted([BlockEntryGenModel])
+        case extracted([BlockEntryGenModel], pageCount: Int)
         case unavailable
     }
 }
@@ -115,10 +115,10 @@ private struct ContentView: View {
             PdfLoadingView()
         case .extracting(let document):
             PdfContentExtractionView(pdfDocument: document) { content in
-                viewState = .extracted(content)
+                viewState = .extracted(content, pageCount: document.pageCount)
             }
-        case .extracted(let content):
-            ContentBlocksView(content: content)
+        case .extracted(let content, let pageCount):
+            ContentBlocksView(content: content, pageCount: pageCount)
         case .unavailable:
             PdfUnavailableView()
         }

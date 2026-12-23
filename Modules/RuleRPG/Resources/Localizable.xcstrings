@@ -1320,6 +1320,22 @@
         }
       }
     },
+    "Nothing to Review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu prüfen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีสิ่งที่ต้องตรวจทาน"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {

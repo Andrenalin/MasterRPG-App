@@ -20,7 +20,20 @@
       }
     },
     "(%lld)" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld)"
+          }
+        }
+      }
     },
     "%@" : {
       "comment" : "The name and icon of the adventure.",
@@ -187,12 +200,52 @@
         }
       }
     },
+    "A new outline replaces your changes." : {
+      "comment" : "dialog",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Entwurf ersetzt deine Änderungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โครงเรื่องใหม่จะแทนที่การแก้ไขของคุณ"
+          }
+        }
+      }
+    },
+    "A place could not be saved. Nothing was added to your library." : {
+      "comment" : "alert message",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ort konnte nicht gesichert werden. Deiner Bibliothek wurde nichts hinzugefügt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกสถานที่ไม่ได้ ไม่มีสิ่งใดถูกเพิ่มในคลังของคุณ"
+          }
+        }
+      }
+    },
     "A place could not be saved. Places that were saved before stay in your library." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Ort konnte nicht gespeichert werden. Orte, die vorher gespeichert wurden, bleiben in deiner Bibliothek."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกสถานที่ไม่ได้ สถานที่ที่บันทึกไว้ก่อนหน้ายังอยู่ในคลังของคุณ"
           }
         }
       }
@@ -204,6 +257,12 @@
             "state" : "translated",
             "value" : "Eine kurze Zusammenfassung der Geschichte des Abenteuers, etwa Ausgangslage und Ziel. Leer lassen, wenn die Anfrage keine nennt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บทสรุปสั้นๆ ของเรื่องราวการผจญภัย เช่น โครงเรื่องและเป้าหมาย เว้นว่างไว้เมื่อคำขอไม่ได้ระบุ"
+          }
         }
       }
     },
@@ -213,6 +272,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein kurzer Titel für die Szene, den Ort oder die Begegnung, zum Beispiel Die Kneipenschlägerei."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อสั้นๆ ของฉาก สถานที่ หรือการเผชิญหน้า เช่น ศึกตะลุมบอนในโรงเตี๊ยม"
           }
         }
       }
@@ -272,6 +337,12 @@
             "state" : "translated",
             "value" : "Text zu einem Charakter hinzufügen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มข้อความให้ตัวละคร"
+          }
         }
       }
     },
@@ -282,6 +353,12 @@
             "state" : "translated",
             "value" : "Text zu einer Karte hinzufügen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มข้อความให้แผนที่"
+          }
         }
       }
     },
@@ -291,6 +368,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text zu einer Tabelle hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มข้อความให้ตาราง"
           }
         }
       }
@@ -374,6 +457,12 @@
             "state" : "translated",
             "value" : "Abenteuerabschnitt"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนของการผจญภัย"
+          }
         }
       }
     },
@@ -383,6 +472,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abenteuertext"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความการผจญภัย"
           }
         }
       }
@@ -430,6 +525,12 @@
             "state" : "translated",
             "value" : "Zurück"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลับ"
+          }
         }
       }
     },
@@ -439,6 +540,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Abenteuer beginnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มการผจญภัย"
           }
         }
       }
@@ -466,6 +573,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinter der Tür hört ihr etwas: %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลังประตูคุณได้ยินบางอย่างเคลื่อนไหว: %@"
           }
         }
       }
@@ -542,6 +655,12 @@
             "state" : "translated",
             "value" : "Typ ändern"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนประเภท"
+          }
         }
       }
     },
@@ -586,6 +705,12 @@
             "state" : "translated",
             "value" : "Charakter"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละคร"
+          }
         }
       }
     },
@@ -611,6 +736,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charaktere"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละคร"
           }
         }
       }
@@ -672,6 +803,12 @@
             "state" : "translated",
             "value" : "Hinweis"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เบาะแส"
+          }
         }
       }
     },
@@ -681,6 +818,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinweis oder Gegenstand"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เบาะแสหรือสิ่งของ"
           }
         }
       }
@@ -726,6 +869,12 @@
             "state" : "translated",
             "value" : "Erstellen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้าง"
+          }
         }
       }
     },
@@ -754,6 +903,12 @@
             "state" : "translated",
             "value" : "Abenteuer ${name} mit ${sections} erstellen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างการผจญภัย ${name} พร้อม ${sections}"
+          }
         }
       }
     },
@@ -779,6 +934,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abenteuerentwurf erstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างโครงเรื่องการผจญภัย"
           }
         }
       }
@@ -824,6 +985,12 @@
             "state" : "translated",
             "value" : "Erstellt ein neues Abenteuer mit Namen, einer Zusammenfassung der Geschichte und einer Liste von Abschnitten, etwa Szenen, Orten oder Begegnungen. Das Abenteuer wird in der Bibliothek gespeichert und kann in der App bearbeitet werden."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างการผจญภัยใหม่พร้อมชื่อ บทสรุปเรื่องราว และรายการตอนต่างๆ เช่น ฉาก สถานที่ หรือการเผชิญหน้า การผจญภัยจะถูกบันทึกในคลังและแก้ไขในแอปได้"
+          }
         }
       }
     },
@@ -833,6 +1000,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kreaturen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สัตว์ประหลาด"
           }
         }
       }
@@ -844,6 +1017,12 @@
             "state" : "translated",
             "value" : "Kreaturen und Personen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สัตว์ประหลาดและผู้คน"
+          }
         }
       }
     },
@@ -853,6 +1032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gefahr"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความอันตราย"
           }
         }
       }
@@ -864,6 +1049,12 @@
             "state" : "translated",
             "value" : "Gefährlich"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อันตราย"
+          }
         }
       }
     },
@@ -873,6 +1064,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tödlich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถึงตาย"
           }
         }
       }
@@ -1012,6 +1209,12 @@
             "state" : "translated",
             "value" : "Das Erstellte wird beschrieben (%lld von %lld) …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังอธิบายสิ่งที่สร้าง (%lld จาก %lld)…"
+          }
         }
       }
     },
@@ -1033,6 +1236,12 @@
             "state" : "translated",
             "value" : "Würfel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกเต๋า"
+          }
         }
       }
     },
@@ -1042,6 +1251,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwerfen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิ้ง"
           }
         }
       }
@@ -1053,6 +1268,29 @@
             "state" : "translated",
             "value" : "Import verwerfen?"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิ้งการนำเข้าหรือไม่"
+          }
+        }
+      }
+    },
+    "Discard your changes to the outline?" : {
+      "comment" : "dialog",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen am Entwurf verwerfen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิ้งการแก้ไขโครงเรื่องหรือไม่"
+          }
         }
       }
     },
@@ -1062,6 +1300,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fertig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสร็จสิ้น"
           }
         }
       }
@@ -1091,6 +1335,12 @@
             "state" : "translated",
             "value" : "Verlies-Erkundung"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำรวจคุกใต้ดิน"
+          }
         }
       }
     },
@@ -1100,6 +1350,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ง่าย"
           }
         }
       }
@@ -1127,6 +1383,12 @@
             "state" : "translated",
             "value" : "Ende"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนจบ"
+          }
         }
       }
     },
@@ -1137,6 +1399,12 @@
             "state" : "translated",
             "value" : "Eintrag"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการ"
+          }
         }
       }
     },
@@ -1146,6 +1414,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ erkunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำรวจ %@"
           }
         }
       }
@@ -1221,6 +1495,12 @@
             "state" : "translated",
             "value" : "Das Abenteuer beenden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จบการผจญภัย"
+          }
         }
       }
     },
@@ -1230,6 +1510,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gegner und Personen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศัตรูและผู้คน"
           }
         }
       }
@@ -1241,6 +1527,12 @@
             "state" : "translated",
             "value" : "Der Spur nach %@ folgen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตามรอยไปยัง %@"
+          }
         }
       }
     },
@@ -1250,6 +1542,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Festung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมปราการ"
           }
         }
       }
@@ -1309,6 +1607,12 @@
             "state" : "translated",
             "value" : "Erzeugt: %@"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแล้ว: %@"
+          }
         }
       }
     },
@@ -1318,6 +1622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufgeben und gehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยอมแพ้และจากไป"
           }
         }
       }
@@ -1329,6 +1639,12 @@
             "state" : "translated",
             "value" : "Weiter nach %@"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เดินทางต่อไปยัง %@"
+          }
         }
       }
     },
@@ -1338,6 +1654,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gehe zu %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไปที่ %@"
           }
         }
       }
@@ -1349,6 +1671,12 @@
             "state" : "translated",
             "value" : "Düster"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หม่นหมอง"
+          }
         }
       }
     },
@@ -1358,6 +1686,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spuk"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลอกหลอน"
           }
         }
       }
@@ -1369,6 +1703,12 @@
             "state" : "translated",
             "value" : "Raubzug"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปล้น"
+          }
         }
       }
     },
@@ -1378,6 +1718,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heldenhaft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วีรกรรม"
           }
         }
       }
@@ -1390,6 +1736,12 @@
             "state" : "translated",
             "value" : "PDF-Seite ausblenden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนหน้า PDF"
+          }
         }
       }
     },
@@ -1399,6 +1751,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufhänger"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุดเริ่มเรื่อง"
           }
         }
       }
@@ -1410,6 +1768,12 @@
             "state" : "translated",
             "value" : "Horror"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สยองขวัญ"
+          }
         }
       }
     },
@@ -1419,6 +1783,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spielzeit: %lld Std."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชั่วโมงที่เล่น: %lld"
           }
         }
       }
@@ -1430,6 +1800,12 @@
             "state" : "translated",
             "value" : "Haus"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้าน"
+          }
         }
       }
     },
@@ -1439,6 +1815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idee"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนวคิด"
           }
         }
       }
@@ -1450,6 +1832,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inspektor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวตรวจสอบ"
           }
         }
       }
@@ -1471,6 +1859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Objekte aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการจาก PDF"
           }
         }
       }
@@ -1498,6 +1892,12 @@
             "state" : "translated",
             "value" : "Art des Abenteuers"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภทการผจญภัย"
+          }
         }
       }
     },
@@ -1507,6 +1907,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Art des Ortes"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภทสถานที่"
           }
         }
       }
@@ -1518,6 +1924,12 @@
             "state" : "translated",
             "value" : "Groß"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใหญ่"
+          }
         }
       }
     },
@@ -1528,6 +1940,12 @@
             "state" : "translated",
             "value" : "Das Modell wählt"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ให้โมเดลเลือก"
+          }
         }
       }
     },
@@ -1537,6 +1955,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สนุกสนาน"
           }
         }
       }
@@ -1564,6 +1988,12 @@
             "state" : "translated",
             "value" : "Sich zuerst umsehen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูรอบๆ ก่อน"
+          }
         }
       }
     },
@@ -1573,6 +2003,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umsehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังมองรอบตัว"
           }
         }
       }
@@ -1600,6 +2036,12 @@
             "state" : "translated",
             "value" : "Beute"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมบัติ"
+          }
         }
       }
     },
@@ -1609,6 +2051,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beute zum Würfeln: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมบัติที่ต้องทอย: %@"
           }
         }
       }
@@ -1620,6 +2068,12 @@
             "state" : "translated",
             "value" : "Beute: %@"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมบัติ: %@"
+          }
         }
       }
     },
@@ -1629,6 +2083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ wird erstellt (%lld von %lld) …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังสร้าง %@ (%lld จาก %lld)…"
           }
         }
       }
@@ -1640,6 +2100,12 @@
             "state" : "translated",
             "value" : "Die Kreaturen werden erstellt …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังสร้างสัตว์ประหลาด…"
+          }
         }
       }
     },
@@ -1650,6 +2116,12 @@
             "state" : "translated",
             "value" : "Herrenhaus"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คฤหาสน์"
+          }
         }
       }
     },
@@ -1659,6 +2131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Karte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่"
           }
         }
       }
@@ -1686,6 +2164,12 @@
             "state" : "translated",
             "value" : "Karten"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่"
+          }
         }
       }
     },
@@ -1695,6 +2179,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mittel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปานกลาง"
           }
         }
       }
@@ -1706,6 +2196,12 @@
             "state" : "translated",
             "value" : "Modell"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดล"
+          }
         }
       }
     },
@@ -1716,6 +2212,12 @@
             "state" : "translated",
             "value" : "Mittel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พอประมาณ"
+          }
         }
       }
     },
@@ -1725,6 +2227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monsterjagd"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล่าอสุรกาย"
           }
         }
       }
@@ -1737,6 +2245,12 @@
             "state" : "translated",
             "value" : "Weiterer Text des Abenteuers"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความเพิ่มเติมของการผจญภัย"
+          }
         }
       }
     },
@@ -1746,6 +2260,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mehr zum Würfeln: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่ต้องทอยเพิ่ม: %@"
           }
         }
       }
@@ -1772,6 +2292,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rätsel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปริศนา"
           }
         }
       }
@@ -1817,6 +2343,12 @@
             "state" : "translated",
             "value" : "Für die Geschichte nötig"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำเป็นต่อเรื่อง"
+          }
         }
       }
     },
@@ -1843,6 +2375,12 @@
             "state" : "translated",
             "value" : "Neues Abenteuer"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยใหม่"
+          }
         }
       }
     },
@@ -1852,6 +2390,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neues Abenteuer aus Generator …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยใหม่จากตัวสร้าง…"
           }
         }
       }
@@ -1943,6 +2487,12 @@
             "state" : "translated",
             "value" : "Neues Solo-Spiel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมเดี่ยวใหม่"
+          }
         }
       }
     },
@@ -1952,6 +2502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตารางใหม่"
           }
         }
       }
@@ -1979,6 +2535,12 @@
             "state" : "translated",
             "value" : "Auf diesem Gerät ist kein Sprachmodell verfügbar. Schalte Apple Intelligence in den Einstellungen ein."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีโมเดลภาษาบนอุปกรณ์นี้ เปิด Apple Intelligence ในการตั้งค่า"
+          }
         }
       }
     },
@@ -1988,6 +2550,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Gliederung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีโครงเรื่อง"
           }
         }
       }
@@ -2047,6 +2615,12 @@
             "state" : "translated",
             "value" : "Nichts zu prüfen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีสิ่งที่ต้องตรวจทาน"
+          }
         }
       }
     },
@@ -2073,6 +2647,12 @@
             "state" : "translated",
             "value" : "Auf dem Gerät"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บนอุปกรณ์"
+          }
         }
       }
     },
@@ -2082,6 +2662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One-Shot"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จบในครั้งเดียว"
           }
         }
       }
@@ -2177,6 +2763,12 @@
             "state" : "translated",
             "value" : "Optional: ein paar Worte zur Geschichte. Das Modell liest sie, wenn es die Gliederung schreibt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่บังคับ: คำสั้นๆ เกี่ยวกับเรื่องราว โมเดลจะอ่านเมื่อเขียนโครงเรื่อง"
+          }
         }
       }
     },
@@ -2187,6 +2779,12 @@
             "state" : "translated",
             "value" : "Entwurf"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โครงเรื่อง"
+          }
         }
       }
     },
@@ -2196,6 +2794,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gliederung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โครงเรื่อง"
           }
         }
       }
@@ -2222,6 +2826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Überblick"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภาพรวม"
           }
         }
       }
@@ -2258,12 +2868,35 @@
         }
       }
     },
+    "Parts Are Missing" : {
+      "comment" : "alert title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile fehlen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บางส่วนขาดหายไป"
+          }
+        }
+      }
+    },
     "Party Level: %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stufe der Gruppe: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับของปาร์ตี้: %lld"
           }
         }
       }
@@ -2275,6 +2908,12 @@
             "state" : "translated",
             "value" : "Personen und Gegner"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้คนและศัตรู"
+          }
         }
       }
     },
@@ -2284,6 +2923,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปภาพ"
           }
         }
       }
@@ -2343,6 +2988,12 @@
             "state" : "translated",
             "value" : "Ort %lld"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานที่ %lld"
+          }
         }
       }
     },
@@ -2352,6 +3003,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานที่"
           }
         }
       }
@@ -2363,6 +3020,12 @@
             "state" : "translated",
             "value" : "Orte: %lld"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนสถานที่: %lld"
+          }
         }
       }
     },
@@ -2372,6 +3035,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนผัง"
           }
         }
       }
@@ -2399,6 +3068,12 @@
             "state" : "translated",
             "value" : "Spieler: %lld"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้เล่น: %lld"
+          }
         }
       }
     },
@@ -2409,12 +3084,24 @@
             "state" : "translated",
             "value" : "Handlung"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเรื่อง"
+          }
         }
       }
     },
     "Private Cloud Compute" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
+          }
+        },
+        "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Private Cloud Compute"
@@ -2638,6 +3325,29 @@
             "state" : "translated",
             "value" : "Rettung"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่วยเหลือ"
+          }
+        }
+      }
+    },
+    "Return to Outline" : {
+      "comment" : "button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zum Entwurf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลับไปที่โครงเรื่อง"
+          }
         }
       }
     },
@@ -2648,6 +3358,12 @@
             "state" : "translated",
             "value" : "Wichtige Räume"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องที่สำคัญ"
+          }
         }
       }
     },
@@ -2657,6 +3373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weglaufen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิ่งหนี"
           }
         }
       }
@@ -2683,6 +3405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Abenteuer wird gespeichert …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังบันทึกการผจญภัย…"
           }
         }
       }
@@ -2743,6 +3471,12 @@
             "state" : "translated",
             "value" : "Szenen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฉาก"
+          }
         }
       }
     },
@@ -2789,6 +3523,12 @@
             "state" : "translated",
             "value" : "Abschnittstext"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความของตอน"
+          }
         }
       }
     },
@@ -2798,6 +3538,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abschnittstitel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อตอน"
           }
         }
       }
@@ -2841,6 +3587,12 @@
             "state" : "translated",
             "value" : "Laden"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านค้า"
+          }
         }
       }
     },
@@ -2867,6 +3619,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF-Seite einblenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงหน้า PDF"
           }
         }
       }
@@ -2910,6 +3668,12 @@
             "state" : "translated",
             "value" : "Größe der Orte"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนาดของสถานที่"
+          }
         }
       }
     },
@@ -2919,6 +3683,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล็ก"
+          }
+        }
+      }
+    },
+    "Some rooms were not written in: %@." : {
+      "comment" : "list of place names",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesen Orten wurden nicht alle Räume geschrieben: %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังเขียนห้องไม่ครบใน: %@"
           }
         }
       }
@@ -3014,6 +3801,12 @@
             "state" : "translated",
             "value" : "Tabelle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาราง"
+          }
         }
       }
     },
@@ -3023,6 +3816,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาราง"
           }
         }
       }
@@ -3050,6 +3849,12 @@
             "state" : "translated",
             "value" : "Tags, die dem Abenteuer hinzugefügt werden, zum Beispiel Stufe 3."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท็กที่จะเพิ่มให้การผจญภัย เช่น ระดับ 3"
+          }
         }
       }
     },
@@ -3059,6 +3864,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tags, die vom Abenteuer entfernt werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท็กที่จะลบออกจากการผจญภัย"
           }
         }
       }
@@ -3070,6 +3881,12 @@
             "state" : "translated",
             "value" : "Taverne"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเตี๊ยม"
+          }
         }
       }
     },
@@ -3079,6 +3896,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tempel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหาร"
           }
         }
       }
@@ -3091,6 +3914,12 @@
             "state" : "translated",
             "value" : "Text"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความ"
+          }
         }
       }
     },
@@ -3102,6 +3931,12 @@
             "state" : "translated",
             "value" : "Text für die Räume der Karte"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความสำหรับห้องของแผนที่"
+          }
         }
       }
     },
@@ -3111,6 +3946,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das sind zu viele Abschnitte. Welche %lld Abschnitte sind am wichtigsten?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีตอนมากเกินไป %lld ตอนใดสำคัญที่สุด"
           }
         }
       }
@@ -3122,6 +3963,12 @@
             "state" : "translated",
             "value" : "Das Abenteuer und alles, was aus der PDF gemacht wurde, wird gelöscht: seine Fotos, Karten, Charaktere und Tabellen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยและทุกสิ่งที่สร้างจาก PDF จะถูกลบ ได้แก่ รูปภาพ แผนที่ ตัวละคร และตาราง"
+          }
         }
       }
     },
@@ -3131,6 +3978,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Abenteuer konnte nicht erstellt werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างการผจญภัยไม่ได้"
           }
         }
       }
@@ -3142,6 +3995,12 @@
             "state" : "translated",
             "value" : "Das Abenteuer, dem der Abschnitt hinzugefügt wird."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยที่จะเพิ่มตอน"
+          }
         }
       }
     },
@@ -3151,6 +4010,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Abenteuer, das du als Spielleiter leitest."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยที่จะดำเนินในฐานะผู้คุมเกม"
           }
         }
       }
@@ -3162,6 +4027,12 @@
             "state" : "translated",
             "value" : "Das Abenteuer, das aktualisiert wird."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยที่จะอัปเดต"
+          }
         }
       }
     },
@@ -3172,6 +4043,12 @@
             "state" : "translated",
             "value" : "Das Abenteuer nutzt die Charaktere der angehakten Ordner und erstellt einfache neue, wo keiner passt."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยจะใช้ตัวละครจากโฟลเดอร์ที่คุณเลือก และสร้างตัวละครใหม่แบบง่ายเมื่อไม่มีตัวใดเหมาะ"
+          }
         }
       }
     },
@@ -3181,6 +4058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der neue Name des Abenteuers. Leer lassen, um den Namen zu behalten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อใหม่ของการผจญภัย เว้นว่างไว้เพื่อคงชื่อเดิม"
           }
         }
       }
@@ -3197,6 +4080,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวละครสร้างจากรูปภาพและข้อความที่อยู่ข้างๆ ตรวจสอบได้ในขั้นตอนตัวละคร"
+          }
+        }
+      }
+    },
+    "The first decision has plain words." : {
+      "comment" : "missing part",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erste Entscheidung hat schlichte Worte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตัดสินใจแรกใช้ข้อความแบบเรียบง่าย"
           }
         }
       }
@@ -3225,6 +4125,12 @@
             "state" : "translated",
             "value" : "Die Spielzeit bestimmt, wie viele Orte es gibt und wie groß sie sind. Die Zahl der Spieler begrenzt, wie viele Kreaturen in einem Raum stehen."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนชั่วโมงกำหนดว่ามีสถานที่กี่แห่งและใหญ่เพียงใด จำนวนผู้เล่นจำกัดว่าในห้องหนึ่งมีสัตว์ประหลาดกี่ตัว"
+          }
         }
       }
     },
@@ -3234,6 +4140,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Import hat nichts zum Prüfen gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การนำเข้าไม่พบสิ่งที่ต้องตรวจสอบ"
+          }
+        }
+      }
+    },
+    "The loot table could not be written." : {
+      "comment" : "missing part",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Beutetabelle konnte nicht geschrieben werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนตารางสมบัติไม่ได้"
           }
         }
       }
@@ -3261,6 +4190,12 @@
             "state" : "translated",
             "value" : "Das Modell hat keine brauchbare Gliederung geliefert. Versuche es erneut oder wähle das andere Modell."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลไม่ได้ให้โครงเรื่องที่ใช้ได้ ลองอีกครั้งหรือเลือกโมเดลอื่น"
+          }
         }
       }
     },
@@ -3270,6 +4205,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das neue Element hat den Titel des Textes. Der Text wird sein Eintrag, und der Eintrag des Abenteuers verlinkt das neue Element."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการใหม่ใช้ชื่อของข้อความ ข้อความจะกลายเป็นรายการย่อยของมัน และรายการของการผจญภัยจะลิงก์ไปยังรายการใหม่"
           }
         }
       }
@@ -3281,6 +4222,12 @@
             "state" : "translated",
             "value" : "Das Modell auf dem Gerät ist privat und funktioniert offline, ist aber klein. Private Cloud Compute schreibt bessere und längere Gliederungen; Apple kann nicht sehen, was gesendet wird."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลบนอุปกรณ์เป็นส่วนตัวและทำงานแบบออฟไลน์ได้ แต่มีขนาดเล็ก Private Cloud Compute เขียนโครงเรื่องได้ดีและยาวกว่า โดย Apple ไม่สามารถเห็นสิ่งที่ส่งไป"
+          }
         }
       }
     },
@@ -3290,6 +4237,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Gruppe flieht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปาร์ตี้หลบหนี"
           }
         }
       }
@@ -3301,6 +4254,12 @@
             "state" : "translated",
             "value" : "Die Gruppe hat getan, weswegen sie gekommen ist. Die Geschichte endet hier."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปาร์ตี้ทำสิ่งที่ตั้งใจมาสำเร็จแล้ว เรื่องราวจบลงที่นี่"
+          }
         }
       }
     },
@@ -3310,6 +4269,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Gruppe geht fort"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปาร์ตี้เดินจากไป"
           }
         }
       }
@@ -3346,12 +4311,35 @@
         }
       }
     },
+    "The place could not be written again" : {
+      "comment" : "alert title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ort konnte nicht neu geschrieben werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนสถานที่ใหม่ไม่ได้"
+          }
+        }
+      }
+    },
     "The scenes, locations or encounters of the adventure in the order they are played." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Szenen, Orte oder Begegnungen des Abenteuers in der Reihenfolge, in der sie gespielt werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฉาก สถานที่ หรือการเผชิญหน้าของการผจญภัยตามลำดับที่เล่น"
           }
         }
       }
@@ -3379,6 +4367,12 @@
             "state" : "translated",
             "value" : "Der Text wird ein neuer Eintrag darin. Der Eintrag des Abenteuers verweist darauf."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความจะกลายเป็นรายการย่อยใหม่ของมัน และรายการของการผจญภัยจะลิงก์ไปหา"
+          }
         }
       }
     },
@@ -3404,6 +4398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Text neben dem Foto. Jeder gewählte Text wird ein Raum der Karte; der Eintrag des Abenteuers verlinkt stattdessen die Karte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความข้างรูปภาพ แต่ละข้อความที่เลือกจะกลายเป็นห้องของแผนที่ และรายการของการผจญภัยจะลิงก์ไปยังแผนที่แทน"
           }
         }
       }
@@ -3447,6 +4447,12 @@
             "state" : "translated",
             "value" : "Der Titel des neuen Abenteuers."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อการผจญภัยใหม่"
+          }
         }
       }
     },
@@ -3457,6 +4463,12 @@
             "state" : "translated",
             "value" : "Der Titel des Abschnitts, zum Beispiel Die Kneipenschlägerei."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อตอน เช่น ศึกตะลุมบอนในโรงเตี๊ยม"
+          }
         }
       }
     },
@@ -3466,6 +4478,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es gibt noch keine Charakter-Ordner. Die Kreaturen werden neu erstellt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีโฟลเดอร์ตัวละคร สัตว์ประหลาดจะถูกสร้างใหม่"
           }
         }
       }
@@ -3493,6 +4511,12 @@
             "state" : "translated",
             "value" : "Das ließ sich nicht ändern"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนสิ่งนี้ไม่ได้"
+          }
         }
       }
     },
@@ -3502,6 +4526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Element lässt sich nicht ändern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนรายการนี้ไม่ได้"
           }
         }
       }
@@ -3513,6 +4543,12 @@
             "state" : "translated",
             "value" : "Titel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อเรื่อง"
+          }
         }
       }
     },
@@ -3522,6 +4558,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โทนเรื่อง"
           }
         }
       }
@@ -3597,6 +4639,12 @@
             "state" : "translated",
             "value" : "Was geschieht"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่เกิดขึ้น"
+          }
         }
       }
     },
@@ -3606,6 +4654,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was in diesem Abschnitt geschieht und was der Spielleiter braucht, um ihn zu leiten, in wenigen Sätzen. Nur Text."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่เกิดขึ้นในตอนนี้และสิ่งที่ผู้คุมเกมต้องใช้ดำเนินเรื่อง เขียนสั้นๆ ไม่กี่ประโยคเป็นข้อความธรรมดา"
           }
         }
       }
@@ -3689,6 +4743,12 @@
             "state" : "translated",
             "value" : "Welche Abschnitte soll das Abenteuer haben?"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผจญภัยควรมีตอนใดบ้าง"
+          }
         }
       }
     },
@@ -3715,6 +4775,29 @@
             "state" : "translated",
             "value" : "Neu schreiben"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนใหม่"
+          }
+        }
+      }
+    },
+    "Write New Outline" : {
+      "comment" : "button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Entwurf schreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนโครงเรื่องใหม่"
+          }
         }
       }
     },
@@ -3724,6 +4807,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gliederung schreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนโครงเรื่อง"
           }
         }
       }
@@ -3735,6 +4824,12 @@
             "state" : "translated",
             "value" : "Die erste Entscheidung wird geschrieben …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเขียนการตัดสินใจแรก…"
+          }
         }
       }
     },
@@ -3744,6 +4839,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Beute wird geschrieben …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเขียนสมบัติ…"
           }
         }
       }
@@ -3755,6 +4856,12 @@
             "state" : "translated",
             "value" : "Die Gliederung wird geschrieben …"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเขียนโครงเรื่อง…"
+          }
         }
       }
     },
@@ -3765,6 +4872,12 @@
             "state" : "translated",
             "value" : "Ihr lauft, und die Gefahr bleibt hinter euch. Was ihr unvollendet lasst, bleibt unvollendet."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณวิ่งหนี และอันตรายถูกทิ้งไว้เบื้องหลัง สิ่งที่คุณทำค้างไว้ก็ยังคงค้างอยู่"
+          }
         }
       }
     },
@@ -3774,6 +4887,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ihr durchsucht die Leichen und findet nichts Brauchbares."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณค้นร่างเหล่านั้นแล้วไม่พบสิ่งใดที่มีประโยชน์"
           }
         }
       }
@@ -3786,6 +4905,12 @@
             "state" : "translated",
             "value" : "Ihr durchsucht den Raum und findet: %@."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณค้นห้องแล้วพบ: %@"
+          }
         }
       }
     },
@@ -3795,6 +4920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ihr seht euch kurz um. Nichts hält euch auf, aber je länger ihr wartet, desto kälter wird die Spur."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณหยุดมองรอบตัวครู่หนึ่ง ไม่มีสิ่งใดขวางทาง แต่ยิ่งรอนาน ร่องรอยก็ยิ่งจางหาย"
           }
         }
       }
@@ -3806,6 +4937,12 @@
             "state" : "translated",
             "value" : "Ihr kehrt der Geschichte den Rücken. Was hier vor sich geht, geschieht ohne euch, und ihr erfahrt nie die Wahrheit."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณหันหลังให้เรื่องราว สิ่งที่เกิดขึ้นที่นี่จะดำเนินต่อไปโดยไม่มีคุณ และคุณจะไม่มีวันรู้ความจริง"
+          }
         }
       }
     },
@@ -3815,6 +4952,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Idee"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนวคิดของคุณ"
           }
         }
       }

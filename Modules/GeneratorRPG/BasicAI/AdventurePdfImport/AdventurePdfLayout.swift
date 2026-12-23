@@ -3,19 +3,6 @@
 import CoreGraphics
 import Foundation
 
-/// One line of text of a PDF page with its place and type. PDF coordinates: the origin is at the
-/// bottom left, `maxY` is the top of the line.
-struct AdventureLayoutLine: Sendable, Equatable {
-    var text: String
-    var bounds: CGRect
-    var fontSize: CGFloat
-    /// Most of the line is set in a bold face.
-    var isBold: Bool
-    var isItalic: Bool
-    /// Set upright at the edge of the page (`PdfLayerLines.uprightColumns`): a chapter tab, no text of the page.
-    var isUpright = false
-}
-
 /// What PDFKit knows about one page: its lines, its pictures, and the text as the PDF itself
 /// orders it (to check the result against).
 struct AdventurePageLayout: Sendable, Equatable {
@@ -52,25 +39,6 @@ enum AdventurePdfPageReader {
             number: number, size: layer.size, lines: PdfLayerLines.lines(of: layer.words, boxes: layer.boxes), pictures: layer.pictures, rawText: layer.rawText,
             images: PdfPageImageFinder.images(on: page, number: number).map(\.rect), boxes: layer.boxes
         )
-    }
-
-    /// Pieces of one picture that PDFKit reports one by one (a title drawn as four pieces, a
-    /// picture in two rows) become one rectangle: pieces on the same row that touch or overlap.
-    static func mergedPictures(_ pieces: [CGRect]) -> [CGRect] {
-        var merged: [CGRect] = []
-        for piece in pieces.sorted(by: { $0.minX < $1.minX }) {
-            if let index = merged.firstIndex(where: { isSameRow($0, piece) && piece.minX - $0.maxX <= 6 }) {
-                merged[index] = merged[index].union(piece)
-            } else {
-                merged.append(piece)
-            }
-        }
-        return merged
-    }
-
-    private static func isSameRow(_ first: CGRect, _ second: CGRect) -> Bool {
-        let overlap = min(first.maxY, second.maxY) - max(first.minY, second.minY)
-        return overlap >= 0.6 * min(first.height, second.height)
     }
 }
 

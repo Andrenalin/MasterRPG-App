@@ -120,7 +120,7 @@ struct AdventurePdfReviewTests {
         #expect(model.removedCount == 1)
         #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
 
-        model.toggleRemoved(table)
+        model.setRemoved(false, for: table)
         #expect(!model.isRemoved(table))
         await model.removeMarked()
         #expect(root.tableRoot.itemControllable.itemSync(for: tableId) != nil)
@@ -154,7 +154,7 @@ struct AdventurePdfReviewTests {
             entries.append(AdventureEntryModel(id: UUID(), name: "Nur Link", content: link))
         }
 
-        let report = await model.cleanLinks()
+        let report = model.cleanLinks()
 
         #expect(report.removed > 0)
         let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
@@ -184,7 +184,7 @@ struct AdventurePdfReviewTests {
 
         // The Table is renamed in its editor and the Photo-less entry for it stays; then another is removed and Done runs.
         root.tableRoot.editControllable.reset(name: "Neuer Name", description: nil, tags: nil, itemId: tableId, forceSave: true)
-        await model.cleanLinks()
+        model.cleanLinks()
 
         let renamed = LinkBuilder.markdown(name: "Neuer Name", module: .table, itemId: tableId)
         #expect(sheetTexts().contains { $0.contains(renamed) })
@@ -192,7 +192,7 @@ struct AdventurePdfReviewTests {
 
         model.setRemoved(true, for: table)
         await model.removeMarked()
-        await model.cleanLinks()
+        model.cleanLinks()
         #expect(!sheetTexts().contains { $0.contains(tableId.uuidString) })
     }
 
@@ -223,7 +223,7 @@ struct AdventurePdfReviewTests {
         for item in [map, character, table] { model.setRemoved(true, for: item) }
 
         await model.removeMarked()
-        await model.cleanLinks()
+        model.cleanLinks()
 
         let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
         for item in [map, character, table] {
@@ -247,7 +247,7 @@ struct AdventurePdfReviewTests {
 
         // Renamed in the editor of the review, which does not touch the link.
         root.tableRoot.editControllable.reset(name: "Neuer Name", description: nil, tags: nil, itemId: tableId, forceSave: true)
-        let report = await model.cleanLinks()
+        let report = model.cleanLinks()
 
         #expect(report.renamed == 1)
         let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
@@ -468,28 +468,6 @@ struct AdventurePdfReviewTests {
         #expect(!after.entries.contains { $0.id == entry.entryId })
     }
 
-    @Test("A new name and description are saved, and the link of the Adventure follows the name")
-    func changeTable() async throws {
-        let root = try await MockRoot.importTestData()
-        let result = await root.importAdventure(Self.tableContent())
-        let table = try #require(result.items.first { $0.kind == .table })
-        let tableId = try #require(table.itemId)
-        let oldLink = try #require(table.link)
-
-        let changed = AdventurePdfReviewController(root: root)
-            .change(table, name: " Wilde Tiere ", description: "Was am Turm lauert.", adventureId: result.adventureId)
-
-        #expect(changed.name == "Wilde Tiere")
-        let saved = try #require(root.tableRoot.itemControllable.itemSync(for: tableId))
-        #expect(saved.name == "Wilde Tiere")
-        #expect(saved.description == "Was am Turm lauert.")
-        let newLink = LinkBuilder.markdown(name: "Wilde Tiere", module: .table, itemId: tableId)
-        #expect(changed.link == newLink)
-        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
-        #expect(adventure.entries.contains { $0.content.contains(newLink) })
-        #expect(!adventure.entries.contains { $0.content.contains(oldLink) })
-    }
-
     /// How a Photo of the import is deleted before Done.
     enum PhotoDeletion: CaseIterable, Sendable {
         /// Switched to Remove in the list.
@@ -534,7 +512,7 @@ struct AdventurePdfReviewTests {
         case .trashedInEditor: root.photoRoot.editControllable.markForDeletion(itemId: removedId, forceSave: true)
         }
         await model.removeMarked()
-        await model.cleanLinks()
+        model.cleanLinks()
 
         if deletion != .trashedInEditor { #expect(root.photoRoot.itemControllable.itemSync(for: removedId) == nil) }
         let after = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
@@ -666,7 +644,7 @@ struct AdventurePdfReviewTests {
         #expect(adventure.entries.contains { $0.content.contains("Wölfe") })
     }
 
-    @Test("The review model orders the steps, saves the draft when the item is left and drops a deleted item")
+    @Test("The review model orders the steps and drops a removed item")
     func reviewModel() async throws {
         let root = try await MockRoot.importTestData()
         let result = await root.importAdventure(Self.tableContent())
@@ -676,15 +654,13 @@ struct AdventurePdfReviewTests {
         // Tables come before the entries of the Adventure.
         #expect(model.steps == [.table, .entry])
         #expect(model.current?.kind == .table)
-        #expect(model.canGoBack == false)
 
-        model.draftName = "Tiere"
-        await model.goForward()
+        let entry = try #require(model.items.first { $0.kind == .entry })
+        await model.select(entry.id)
         #expect(model.current?.kind == .entry)
-        let tableId = try #require(result.items.first { $0.kind == .table }?.itemId)
-        #expect(root.tableRoot.itemControllable.itemSync(for: tableId)?.name == "Tiere")
 
-        await model.deleteCurrent()
+        model.setRemoved(true, for: entry)
+        await model.removeMarked()
         #expect(model.steps == [.table])
         #expect(model.current?.kind == .table)
     }
@@ -818,7 +794,7 @@ struct AdventurePdfReviewTests {
         #expect(map.areas.contains { $0.page == 4 && $0.rect == secondRoom })
         let session = AdventurePdfReviewSession(adventureId: result.adventureId, pdfId: UUID(), name: "Turm", items: result.items)
         let model = AdventurePdfReviewModel(session: session, controller: AdventurePdfReviewController(root: root), loadPage: { _ in nil })
-        await model.go(to: .map)
+        await model.select(try #require(model.items.first { $0.kind == .map }).id)
         #expect(model.pages == [3, 4])
     }
 

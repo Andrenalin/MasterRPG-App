@@ -10,7 +10,7 @@ import SwiftUI
 /// presents what follows, like `AdventureFromPdfPresentationModifier` does.
 ///
 /// 1. A sheet to choose the PDF item.
-/// 2. A progress sheet while the PDF is read; Cancel saves nothing.
+/// 2. A progress sheet while the PDF is read; a Cancel before the save saves nothing (see `PdfImportRun`).
 /// 3. An alert that offers to go to the new tables, or tells what went wrong.
 struct TableFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdf"
@@ -32,7 +32,9 @@ struct TableFromPdfPresentationModifier: ViewModifier {
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
-                TablePdfPickerView(onCancel: model.cancelChoosing) {
+                PdfImportPickerSheet(
+                    name: "TablePdfPicker", title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing
+                ) {
                     root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: pdfSelection)
                 }
             }
@@ -45,7 +47,9 @@ struct TableFromPdfPresentationModifier: ViewModifier {
                 TablePdfImportProgressView(model: model)
             }
             .alert(
-                Text("Tables Created", bundle: .module),
+                // All that was found may be in the library already: then nothing was created.
+                finished?.tableCount == 0
+                    ? Text("Already in Your Library", bundle: .module) : Text("Tables Created", bundle: .module),
                 isPresented: isFinished,
                 presenting: finished
             ) { finished in
@@ -133,63 +137,18 @@ struct TableFromPdfPresentationModifier: ViewModifier {
     }
 }
 
-/// The list a PDF is chosen from, like the picker of "New Adventure from PDF".
-private struct TablePdfPickerView<List: View>: View {
-    let onCancel: () -> Void
-    @ViewBuilder let list: () -> List
-
-    var body: some View {
-        ManagedNavigationStack(name: "TablePdfPicker") {
-            list()
-                .safeAreaInset(edge: .bottom) {
-                    PdfImportReuseToggle()
-                        .padding()
-                        .background(.bar)
-                }
-                .navigationTitle(Text("Choose a PDF", bundle: .module))
-                .navigationBarTitleDisplayModeAll(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel) {
-                            onCancel()
-                        } label: {
-                            Image(systemName: "xmark.circle")
-                        }
-                        .accessibilityLabel(Text("Cancel", bundle: .module))
-                    }
-                }
-        }
-    }
-}
-
 /// The sheet shown while the PDF is read: how far it is, and Cancel.
 private struct TablePdfImportProgressView: View {
     let model: TablePdfImportModel
 
     var body: some View {
-        VStack {
-            Spacer()
-            ProgressView(value: model.fractionCompleted) {
-                if model.isDescribing {
-                    Text("Describing the tables", bundle: .module)
-                } else {
-                    Text("Looking for tables", bundle: .module)
-                }
-            } currentValueLabel: {
-                if let detail = model.detail {
-                    Text(detail)
-                }
-            }
-            Spacer()
-            Button(role: .cancel) {
-                model.cancel()
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .interactiveDismissDisabled()
-        .accessibilityElement(children: .contain)
+        PdfImportProgressSheet(
+            title: model.isDescribing ? Text("Describing the tables", bundle: .module) : Text("Looking for tables", bundle: .module),
+            fraction: model.fractionCompleted,
+            detail: model.detail,
+            isFinishing: model.isFinishing,
+            onCancel: model.cancel
+        )
     }
 }
 

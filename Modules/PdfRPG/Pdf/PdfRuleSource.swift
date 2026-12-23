@@ -6,6 +6,7 @@ import CoreRPG
 import Foundation
 import GeneratorRPG
 import PDFKit
+import os.log
 
 /// What the PDF module hands over for "New Rule from PDF": the name of the PDF, its text, the tables and lists of the whole
 /// book, the creatures of its stat blocks, and the chapters on character creation and level-up.
@@ -48,11 +49,8 @@ public extension PdfRootModel {
     func ruleContent(
         for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfRuleContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
-        let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let outline = PdfOutlineEntries.entries(of: document)
         // A rulebook is long and Vision reads about one page a second, so the text layer is read first. Only a book whose
         // headings or creature names are not in it (drawn as pictures) is read again with Vision.
@@ -66,8 +64,18 @@ public extension PdfRootModel {
             chapters = await PdfRuleAssembly.chapters(outline: outline, text: text)
             classification = await PdfAdventureAssembly.classification(of: text)
         }
-        let tables = try await ruleTables(name: name, document: document, text: text, progress: progress)
-        let pictures = try await portraits(name: name, document: document, text: text, classification: classification, progress: progress)
+        let language = if let chosen { chosen } else { await PdfDocumentLanguage.detect(in: text) }
+        let tables = try await documentTables(name: name, document: document, text: text, progress: progress)
+        // A failure here leaves the creatures without portraits, not the import without creatures.
+        let pictures: [AdventurePicture]
+        do {
+            pictures = try await portraitPictures(name: name, document: document, text: text, classification: classification, progress: progress)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            Logger(subsystem: "PdfRPG", category: "Import").notice("The portraits of a PDF could not be read: \(error.localizedDescription, privacy: .private)")
+            pictures = []
+        }
         creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: pictures)
         creatures.language = language
         var content = PdfRuleContent(
@@ -75,47 +83,6 @@ public extension PdfRootModel {
         )
         content.language = language
         return content
-    }
-
-    /// The pictures that belong to a stat block, like "New Monsters & NPCs from PDF" takes them. A reader that fails leaves
-    /// the creatures without portraits, not the import without creatures.
-    private func portraits(
-        name: String, document: sending PDFDocument, text: AdventureText, classification: AdventureClassification,
-        progress: AdventurePdfProgressHandler?
-    ) async throws -> [AdventurePicture] {
-        guard classification.segments.contains(where: { $0.kind == .character }) else { return [] }
-        do {
-            // The pixels of the portraits only: the other pictures are not wanted here.
-            let found = try await AdventurePdfPictures.read(
-                document, text: text, classification: classification,
-                including: { if case .character = $0 { true } else { false } },
-                progress: progress
-            )
-            // A picture the model sees as a map is no portrait.
-            let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
-            return await PdfAdventureAssembly.named(pictures, pdfName: name)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return []
-        }
-    }
-
-    /// The tables of every page. A reader that fails leaves the import without tables, not without rules.
-    private func ruleTables(
-        name: String, document: sending PDFDocument, text: AdventureText, progress: AdventurePdfProgressHandler?
-    ) async throws -> PdfTableContent {
-        let pages = Set(1...max(1, document.pageCount))
-        do {
-            let found = try await TablePdfImport.readAll(document, pageNumbers: pages, adventureText: text) { reading in
-                progress?(AdventurePdfProgress(step: .readingTables, completed: reading.completed, total: reading.total, page: reading.page))
-            }
-            return PdfTableContent(name: name, tables: found.dice, lists: found.lists)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return PdfTableContent(name: name, tables: [])
-        }
     }
 }
 

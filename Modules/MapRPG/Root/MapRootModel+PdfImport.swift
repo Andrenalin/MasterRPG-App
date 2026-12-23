@@ -17,11 +17,12 @@ extension MapRootModel {
                 try await pdfRoot.mapContent(for: pdfId, progress: progress)
             },
             save: { [weak self] content, progress in
-                guard let self, let outcome = await saveImportedMaps(content, progress: progress) else { return nil }
-                await describeImportedMaps(outcome.maps, pdfName: outcome.pdfName, language: outcome.language) {
+                await self?.saveImportedMaps(content, progress: progress)
+            },
+            describe: { [weak self] outcome, progress in
+                await self?.describeImportedMaps(outcome.maps, pdfName: outcome.pdfName, language: outcome.language) {
                     progress(AdventurePdfProgress(step: .describing, completed: $0, total: $1))
                 }
-                return outcome
             }
         )
     }
@@ -202,8 +203,9 @@ extension MapRootModel {
             )))
         }
         let rooms = Self.rooms(of: map)
+        let pictureHash = await FileUrl.computeContentHash(of: map.picture.data)
         let new = ImportContent(
-            kind: FileUrl.contentHash(of: map.picture.data),
+            kind: pictureHash,
             entries: rooms.map { ImportContent.Entry(name: $0.name, text: $0.content) }
         )
         let id: UUID

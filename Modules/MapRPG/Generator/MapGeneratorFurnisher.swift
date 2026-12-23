@@ -145,9 +145,6 @@ enum MapGeneratorFurnisher {
 
     // MARK: - A room of any shape
 
-    /// The squares of the room's own grid are half a meter on a side; the grid starts at the corner of the room's box.
-    static let freeformSquareMeters: Float = subMeters
-
     /// The furniture of one room of any shape: `outline` is the floor in meters, `doors` and `windows` are the line each takes
     /// along a wall, also in meters. The pieces stand in the same frame; they stand square to its axes. A shape no square fits
     /// in gets none.
@@ -625,16 +622,7 @@ enum MapGeneratorFurnisher {
         materials: MapGeneratorFurnitureMaterials, materialRandom: inout MapGeneratorRandom
     ) -> RoomScanPlan.Furniture {
         let center = SIMD2<Float>(Float(block.origin.x) + Float(block.width) / 2, Float(block.origin.y) + Float(block.height) / 2) * subMeters + offset
-        var bytes = random.next()
-        var other = random.next()
-        let id = withUnsafeBytes(of: &bytes) { first in
-            withUnsafeBytes(of: &other) { second in
-                UUID(uuid: (
-                    first[0], first[1], first[2], first[3], first[4], first[5], first[6], first[7],
-                    second[0], second[1], second[2], second[3], second[4], second[5], second[6], second[7]
-                ))
-            }
-        }
+        let id = random.uuid()
         // It never stands higher than the room lets it.
         let height = item.kind.isFlat ? Float(item.kind.nominalSize.height) : max(0.3, min(Float(item.kind.nominalSize.height), Float(ceiling) - 0.3))
         return RoomScanPlan.Furniture(

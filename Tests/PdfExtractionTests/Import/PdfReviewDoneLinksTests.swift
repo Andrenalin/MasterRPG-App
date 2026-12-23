@@ -81,7 +81,7 @@ struct PdfReviewDoneLinksTests {
         print("ITEMS \(counts), removed \(model.removedCount), entries \(model.items.filter { $0.kind == .entry }.count)")
 
         await model.removeMarked()
-        await model.cleanLinks()
+        model.cleanLinks()
 
         let after = Self.problems(in: result.adventureId, root: root)
         #expect(after.isEmpty, "\(after.count) problems: \(after.prefix(20))")

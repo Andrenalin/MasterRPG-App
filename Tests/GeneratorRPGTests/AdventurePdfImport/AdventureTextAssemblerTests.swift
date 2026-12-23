@@ -264,7 +264,6 @@ struct AdventureTextValidatorTests {
             droppedLetters: dropped,
             unreadableCharacters: unreadable,
             characters: characters,
-            partCount: 1,
             orderAgreement: 1,
             pictureTitleCount: 0
         )
@@ -326,13 +325,5 @@ struct AdventureTextValidatorTests {
         // A table row or a credit line is no running text.
         let table = [paragraph("ST: 5 BE: 0 VE: 0 HÄ: 4 GE 1 AU: 0"), paragraph("Streitaxt WB+3, Ini-2 Talente Einstecker I, Schnelle Reflexe")]
         #expect(AdventureTextValidator.brokenFlowPairs(of: table).isEmpty)
-    }
-
-    @Test("Words cut into single letters are found")
-    func fragmentedWords() {
-        let spaced = String(repeating: "D i e  A b e n t e u r e r  s t e h e n  v o r  d e m  T u r m . ", count: 6)
-
-        #expect(AdventureTextValidator.singleLetterShare(of: spaced) > AdventureTextValidator.maximumSingleLetterShare)
-        #expect(AdventureTextValidator.singleLetterShare(of: String(repeating: "Die Abenteurer stehen vor dem Turm. ", count: 12)) == 0)
     }
 }

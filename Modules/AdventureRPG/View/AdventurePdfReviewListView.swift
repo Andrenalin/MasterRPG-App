@@ -98,13 +98,7 @@ struct AdventurePdfReviewView: View {
                 }
             }
         }
-        .overlay {
-            if model.isWorking {
-                ProgressView()
-                    .padding()
-                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
-            }
-        }
+        .overlay { AdventureReviewWorkingView(isWorking: model.isWorking) }
         .disabled(model.isWorking)
     }
 }
@@ -169,7 +163,6 @@ struct AdventureReviewRow: View {
                 .foregroundStyle(.secondary)
             }
             Divider()
-                .padding(4)
             AdventureReviewKeepSwitch(model: model, item: item)
             AdventureReviewTypePicker(model: model, item: item)
         }

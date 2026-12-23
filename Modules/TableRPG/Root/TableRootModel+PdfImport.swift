@@ -167,8 +167,11 @@ extension TableRootModel {
         let new = ImportContent(
             kind: die.map { "dice \($0)" } ?? "list", entries: entries.map { ImportContent.Entry(name: $0.name, text: $0.content) }
         )
+        // A dice table's entry names are its rolls, the same in any table with the die: more than half of the rolls both have
+        // must read the same for it to be the same table.
         let match = ImportMatcher.match(
-            new, among: candidates.map { ($0.id, importContent(of: $0)) }, mayMerge: mayMerge
+            new, among: candidates.map { ($0.id, importContent(of: $0)) }, mayMerge: mayMerge,
+            minimumAgreement: die == nil ? 0 : 0.5, namesAreRolls: die != nil
         )
         switch match {
         case .none:

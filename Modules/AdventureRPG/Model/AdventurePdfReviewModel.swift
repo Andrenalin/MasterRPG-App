@@ -24,12 +24,13 @@ final class AdventurePdfReviewModel {
         reuse = session.reuse
         var controller = controller
         controller.reuse = session.reuse
+        controller.repointedLinks = session.repointedLinks
         self.controller = controller
         self.loadPage = loadPage
         // Stable: the items of a step stay in the order of the text.
         items = AdventureReviewItem.Kind.allCases.flatMap { kind in session.items.filter { $0.kind == kind } }
         position = 0
-        loadDraft()
+        rememberDescriptions(of: items)
     }
 
     let adventureId: UUID
@@ -44,9 +45,6 @@ final class AdventurePdfReviewModel {
     private(set) var items: [AdventureReviewItem]
     /// Index of the shown item in `items`.
     private(set) var position: Int
-    /// What the user types for the shown item; saved when the item is left (`commit`).
-    var draftName = ""
-    var draftDescription = ""
     /// The page shown next to the item.
     private(set) var snapshot: PdfPageSnapshot?
     /// The page of the item that `snapshot` is (1-based): the first one when the item is shown, another when the user chooses it.
@@ -61,16 +59,16 @@ final class AdventurePdfReviewModel {
     var assignmentTarget: AdventurePdfReviewController.Retype?
     /// A Character or Map is being made: the buttons wait.
     private(set) var isWorking = false
-    private(set) var isFinished = false
 
     private let controller: AdventurePdfReviewController
     private let loadPage: @MainActor (Int) async -> PdfPageSnapshot?
     /// The pages rendered last.
     private var snapshots = PdfPageCache()
     static var maximumCachedPages: Int { PdfPageCache.maximumPages }
-    /// The name and description the draft started with: only a changed draft is saved.
-    private var savedName = ""
-    private var savedDescription = ""
+    /// The page being rendered; a newer wish cancels it.
+    private var pageRender: Task<PdfPageSnapshot?, Never>?
+    /// The descriptions the Characters and Maps had when the review got them: one the user changed is kept.
+    private var importedDescriptions: [UUID: String] = [:]
 
     // MARK: - Page visibility
 
@@ -88,16 +86,6 @@ final class AdventurePdfReviewModel {
         AdventureReviewItem.Kind.allCases.filter { kind in items.contains { $0.kind == kind } }
     }
 
-    /// "2 of 7": where the shown item is among those of its step.
-    var stepPosition: (number: Int, count: Int)? {
-        guard let current else { return nil }
-        let sameKind = items.filter { $0.kind == current.kind }
-        guard let number = sameKind.firstIndex(where: { $0.id == current.id }) else { return nil }
-        return (number + 1, sameKind.count)
-    }
-
-    var canGoBack: Bool { position > 0 }
-    var canGoForward: Bool { position < items.count - 1 }
     var isEmpty: Bool { items.isEmpty }
 
     /// The pages the shown item is on, in order: its first page and every page with a marked place of it (text goes on over
@@ -153,30 +141,8 @@ final class AdventurePdfReviewModel {
         await showPage(page)
     }
 
-    func goForward() async {
-        guard canGoForward else { return }
-        commit()
-        position += 1
-        await show()
-    }
-
-    func goBack() async {
-        guard canGoBack else { return }
-        commit()
-        position -= 1
-        await show()
-    }
-
-    func go(to kind: AdventureReviewItem.Kind) async {
-        guard let first = items.firstIndex(where: { $0.kind == kind }) else { return }
-        commit()
-        position = first
-        await show()
-    }
-
-    /// Shows the item at `position`: its fields, its page.
+    /// Shows the item at `position`: its page.
     func show() async {
-        loadDraft()
         selectedEntryId = nil
         shownPage = current?.page
         await loadShownPage()
@@ -190,6 +156,8 @@ final class AdventurePdfReviewModel {
     }
 
     private func loadShownPage() async {
+        pageRender?.cancel()
+        pageRender = nil
         guard let page = shownPage else {
             snapshot = nil
             return
@@ -200,35 +168,17 @@ final class AdventurePdfReviewModel {
             return
         }
         snapshot = nil
-        let loaded = await loadPage(page)
+        let render = Task { await loadPage(page) }
+        pageRender = render
+        let loaded = await render.value
         // The user may have gone on while the page rendered.
-        guard shownPage == page else { return }
+        guard shownPage == page, !render.isCancelled else { return }
         if let loaded { snapshots.remember(loaded, ofPage: page) }
         snapshot = loaded
     }
 
     /// How many pages are kept; for the tests.
     var cachedPageCount: Int { snapshots.count }
-
-    // MARK: - Change
-
-    /// Saves what the user typed for the shown item.
-    func commit() {
-        guard let current, draftName != savedName || draftDescription != savedDescription else { return }
-        let changed = controller.change(current, name: draftName, description: draftDescription, adventureId: adventureId)
-        items[position] = changed
-        savedName = draftName
-        savedDescription = draftDescription
-    }
-
-    /// Deletes the shown item (and its link in the Adventure) and shows the next one.
-    func deleteCurrent() async {
-        guard let current else { return }
-        await controller.delete(current, adventureId: adventureId)
-        items.remove(at: position)
-        position = min(position, max(0, items.count - 1))
-        await show()
-    }
 
     // MARK: - Keep or remove
 
@@ -248,10 +198,6 @@ final class AdventurePdfReviewModel {
         }
     }
 
-    func toggleRemoved(_ item: AdventureReviewItem) {
-        setRemoved(!isRemoved(item), for: item)
-    }
-
     var removedCount: Int { items.filter { removedIds.contains($0.id) }.count }
 
     /// The items of the list, by step in the order of the steps.
@@ -263,7 +209,6 @@ final class AdventurePdfReviewModel {
     /// goes back into the Adventure.
     func removeMarked() async {
         guard !isWorking else { return }
-        commit()
         isWorking = true
         defer { isWorking = false }
         for item in items where removedIds.contains(item.id) {
@@ -277,11 +222,8 @@ final class AdventurePdfReviewModel {
     /// The cleaner of Done: links to items that are gone leave the Adventure, links of renamed items get the new name, and the
     /// modules repair the links of what is left. Call it after `removeMarked`.
     @discardableResult
-    func cleanLinks() async -> AdventurePdfReviewController.CleanReport {
-        isWorking = true
-        defer { isWorking = false }
-        commit()
-        return controller.cleanLinks(adventureId: adventureId, items: items)
+    func cleanLinks() -> AdventurePdfReviewController.CleanReport {
+        controller.cleanLinks(adventureId: adventureId, items: items)
     }
 
     /// Deletes everything the import made: the Adventure, its Photos, Maps, Characters and Tables, and the folders that held
@@ -301,16 +243,13 @@ final class AdventurePdfReviewModel {
     /// Makes the item the shown one, without loading its page: for a change from the list.
     func focus(_ item: AdventureReviewItem) {
         guard let index = items.firstIndex(where: { $0.id == item.id }), index != position else { return }
-        commit()
         position = index
-        loadDraft()
         shownPage = current?.page
     }
 
-    /// Shows the item with the id: its fields and its page, for the screen of one item.
+    /// Shows the item with the id: its page, for the screen of one item.
     func select(_ itemId: UUID) async {
         guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
-        commit()
         position = index
         await show()
     }
@@ -332,6 +271,12 @@ final class AdventurePdfReviewModel {
     /// The segment that is on: the type the item has now.
     func type(of item: AdventureReviewItem) -> AdventurePdfReviewController.Retype {
         AdventurePdfReviewController.type(of: item.kind)
+    }
+
+    /// `choose` for a control that cannot wait, such as the setter of a binding.
+    func requestChoice(_ target: AdventurePdfReviewController.Retype, for item: AdventureReviewItem) {
+        guard !isWorking else { return }
+        Task { await choose(target, for: item) }
     }
 
     /// The choice of a segment. The one that is on does nothing; a Photo made a Character or Map asks who gets it first
@@ -360,38 +305,53 @@ final class AdventurePdfReviewModel {
     /// Makes the shown item an item of another type. When that works the new item is shown; when it does not, `failure` says why.
     func retypeCurrent(to target: AdventurePdfReviewController.Retype) async {
         guard let current, !isWorking else { return }
-        commit()
         // The new item is described by the model, which takes a while.
         isWorking = true
         defer { isWorking = false }
         let outcome = await controller.retype(
-            self.current ?? current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId,
+            current, to: target, adventureId: adventureId, pdfId: pdfId, language: language, templateId: templateId,
             pdfName: name, items: items
         )
         guard apply(outcome) else { return }
         await show()
     }
 
-    /// The Characters or Maps the shown Photo can be given to: the ones of the import that have no Photo and are not marked
+    /// The Characters or Maps the shown Photo can be given to: the ones the import made that have no Photo and are not marked
     /// to be removed.
     func owners(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
-        AdventurePdfReviewController.owners(for: target, in: items.filter { !removedIds.contains($0.id) })
+        AdventurePdfReviewController.owners(for: target, in: changeableItems)
     }
 
-    /// The Maps, Tables or Characters the shown text of the Adventure can be added to: the ones of the import that are not marked
-    /// to be removed.
+    /// The Maps, Tables or Characters the shown text of the Adventure can be added to: the ones the import made that are not
+    /// marked to be removed.
     func textTargets(for target: AdventurePdfReviewController.Retype) -> [AdventureReviewItem] {
-        AdventurePdfReviewController.textTargets(for: target, in: items.filter { !removedIds.contains($0.id) })
+        AdventurePdfReviewController.textTargets(for: target, in: changeableItems)
+    }
+
+    /// The items another one can be put into: not the ones marked to be removed, not what the library had.
+    private var changeableItems: [AdventureReviewItem] {
+        items.filter { item in !removedIds.contains(item.id) && !(item.itemId.map(reuse.keeps) ?? false) }
+    }
+
+    /// Whether the user changed the description of the item since the review got it.
+    func hasChangedDescription(_ item: AdventureReviewItem) -> Bool {
+        guard let itemId = item.itemId else { return false }
+        return importedDescriptions[itemId] != description(of: item)
+    }
+
+    private func rememberDescriptions(of items: [AdventureReviewItem]) {
+        for item in items where item.kind == .character || item.kind == .map {
+            guard let itemId = item.itemId else { continue }
+            importedDescriptions[itemId] = description(of: item)
+        }
     }
 
     /// Puts the shown text of the Adventure into a Map, Table or Character: as a new entry of an existing one, or in a new Table
     /// or Character read from the text. The sheet that asked closes; `failure` says why it did not work.
     func addCurrentText(as target: AdventurePdfReviewController.Retype, to destination: AdventurePdfReviewController.TextDestination) async {
-        guard let current, current.kind == .entry, !isWorking else { return }
-        commit()
+        guard let entry = current, entry.kind == .entry, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        let entry = self.current ?? current
         let outcome: AdventurePdfReviewController.RetypeOutcome
         switch destination {
         case .existing(let reviewId):
@@ -419,12 +379,15 @@ final class AdventurePdfReviewModel {
         as target: AdventurePdfReviewController.Retype, to owner: AdventurePdfReviewController.PhotoOwner, rooms: [UUID] = []
     ) async {
         guard let current, !isWorking else { return }
-        commit()
         isWorking = true
         defer { isWorking = false }
+        var describesOwner = true
+        if case .existing(let reviewId) = owner, let existing = items.first(where: { $0.id == reviewId }) {
+            describesOwner = !hasChangedDescription(existing)
+        }
         var outcome = await controller.assign(
-            self.current ?? current, as: target, to: owner, items: items, adventureId: adventureId, pdfName: name,
-            language: language, templateId: templateId
+            current, as: target, to: owner, items: items, adventureId: adventureId, pdfName: name,
+            language: language, templateId: templateId, describesOwner: describesOwner
         )
         if target == .map { outcome = addingRooms(rooms, to: outcome) }
         guard apply(outcome) else { return }
@@ -478,6 +441,7 @@ final class AdventurePdfReviewModel {
             }
             position = items.firstIndex { $0.id == nextId } ?? items.firstIndex { item in replacements.contains { $0.id == item.id } }
                 ?? min(position, max(0, items.count - 1))
+            rememberDescriptions(of: replacements)
         case .assigned(let updated):
             items.remove(at: position)
             if let index = items.firstIndex(where: { $0.id == updated.id }) {
@@ -518,25 +482,6 @@ final class AdventurePdfReviewModel {
         case .entry?: adventureId
         case nil: nil
         }
-    }
-
-    func finish() {
-        commit()
-        isFinished = true
-    }
-
-    private func loadDraft() {
-        guard let current, let fields = controller.fields(of: current, adventureId: adventureId) else {
-            draftName = ""
-            draftDescription = ""
-            savedName = ""
-            savedDescription = ""
-            return
-        }
-        draftName = fields.name
-        draftDescription = fields.description
-        savedName = fields.name
-        savedDescription = fields.description
     }
 }
 

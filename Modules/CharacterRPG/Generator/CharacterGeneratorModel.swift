@@ -15,7 +15,7 @@ struct CharacterGeneratorSteps {
     /// The Tables the steps of a Rule link to.
     var tables: @MainActor (CharacterCreationRule) -> [CharacterRuleTable]
     var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
-    var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel) async throws -> [UUID: [CharacterRuleAction]]
+    var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel) async throws -> CharacterRuleReading
     /// Writes the action lines into the steps of the Rule.
     var saveActions: @MainActor ([UUID: [String]], UUID) -> Void
     /// The entries of the blueprint of a Rule, when it has one.
@@ -61,6 +61,8 @@ final class CharacterGeneratorModel {
 
     private let steps: CharacterGeneratorSteps
     private var task: Task<Void, Never>?
+    /// The read that runs: a cancelled one that still returns must not touch the state of the next.
+    private var readId = UUID()
     private var random = SystemRandomNumberGenerator()
 
     var writerModel: AdventureWriterModel {
@@ -94,10 +96,16 @@ final class CharacterGeneratorModel {
 
     /// Shows the Rule with the id and rolls a Character, when the Rule has its actions.
     func choose(_ id: UUID?) {
-        task?.cancel()
-        isReading = false
+        cancelReading()
         ruleId = id
         load()
+    }
+
+    private func cancelReading() {
+        task?.cancel()
+        task = nil
+        readId = UUID()
+        isReading = false
     }
 
     /// Reads the Rule again from the library and rolls anew.
@@ -112,8 +120,9 @@ final class CharacterGeneratorModel {
         var run = CharacterRuleRun(actions: actions, tables: tables)
         run.rollAll(using: &random)
         self.run = run
+        let fields = CharacterRuleSheet(actions: actions)
         sheet = actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
-            .flatMap(steps.blueprint) ?? CharacterRuleSheet(actions: actions)
+            .flatMap(steps.blueprint)?.adding(missingFieldsOf: fields) ?? fields
     }
 
     /// The model reads the Rule into its action lines, which are written into the Rule.
@@ -123,27 +132,43 @@ final class CharacterGeneratorModel {
         failure = nil
         let tables = steps.tables(rule)
         let writer = writerModel
+        let id = UUID()
+        readId = id
         task = Task { [weak self] in
             guard let write = self?.steps.write else { return }
             do {
-                let actions = try await write(rule, tables, writer)
-                guard let self, !Task.isCancelled, self.ruleId == ruleId else { return }
-                // A blueprint line is kept: the Character it names stays the pattern.
-                let lines = Dictionary(uniqueKeysWithValues: rule.steps.map { step in
-                    let kept = CharacterRuleAction.actions(in: step.text).filter { if case .blueprint = $0.kind { true } else { false } }
-                    return (step.id, (kept + (actions[step.id] ?? [])).map(\.line))
-                })
-                steps.saveActions(lines, ruleId)
+                let reading = try await write(rule, tables, writer)
+                guard let self, !Task.isCancelled, readId == id else { return }
+                steps.saveActions(Self.lines(of: reading, for: rule), ruleId)
                 isReading = false
                 load()
-            } catch is CancellationError {
-                self?.isReading = false
+                let failed = rule.steps.filter { reading.failedStepIds.contains($0.id) }.map(\.title)
+                if !failed.isEmpty {
+                    failure = String(localized: "These steps could not be read and kept their action lines: \(failed.formatted(.list(type: .and)))", bundle: .module)
+                }
             } catch {
-                guard let self, self.ruleId == ruleId else { return }
+                guard let self, readId == id else { return }
                 isReading = false
-                failure = error.localizedDescription
+                if !(error is CancellationError) { failure = error.localizedDescription }
             }
         }
+    }
+
+    /// The action lines a read gives each step. A step the model failed on is not in them, so it keeps what it has; one
+    /// that has no action lines yet still gets the bonuses the code wrote for it.
+    nonisolated static func lines(of reading: CharacterRuleReading, for rule: CharacterCreationRule) -> [UUID: [String]] {
+        var lines: [UUID: [String]] = [:]
+        for step in rule.steps {
+            let old = CharacterRuleAction.actions(in: step.text)
+            let new = reading.actions[step.id] ?? []
+            if reading.failedStepIds.contains(step.id), new.isEmpty || step.text.split(separator: "\n").contains(where: CharacterRuleAction.isActionLine) {
+                continue
+            }
+            // A blueprint line is kept: the Character it names stays the pattern.
+            let kept = old.filter { if case .blueprint = $0.kind { true } else { false } }
+            lines[step.id] = (kept + new).map(\.line)
+        }
+        return lines
     }
 
     // MARK: - Roll and change
@@ -203,10 +228,10 @@ final class CharacterGeneratorModel {
         }
     }
 
+    /// Not while the Character is saved: it would be made all the same.
     func close() {
-        task?.cancel()
-        task = nil
-        isReading = false
+        guard !isCreating else { return }
+        cancelReading()
         isPresented = false
     }
 
@@ -214,8 +239,10 @@ final class CharacterGeneratorModel {
     nonisolated static func rows(of table: CharacterRuleTable) -> [CharacterRuleRun.Row] {
         let rolls = table.rows.map { row in
             row.name.wholeMatch(of: #/\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*/#).map { match in
-                let low = Int(match.1) ?? 0
-                return max(1, (match.2.flatMap { Int($0) } ?? low) - low + 1)
+                // A die has no more faces than this; a longer number is not one.
+                let low = min(Int(match.1) ?? 0, CharacterRuleAction.largestNumber)
+                let high = min(match.2.flatMap { Int($0) } ?? low, CharacterRuleAction.largestNumber)
+                return max(1, high - low + 1)
             }
         }
         if !rolls.isEmpty, rolls.allSatisfy({ $0 != nil }) {

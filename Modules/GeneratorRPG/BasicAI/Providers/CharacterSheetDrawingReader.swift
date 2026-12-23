@@ -19,7 +19,7 @@ enum CharacterSheetDrawingReader {
     /// The distinct drawn boxes and lines of `page` that can be part of a table: not the page's
     /// frame or a background, which would join everything.
     static func cells(of page: PDFPage) -> [CGRect] {
-        let size = page.bounds(for: .mediaBox).size
+        let size = PdfPageImage.bounds(of: page).size
         var seen: Set<[Int]> = []
         var result: [CGRect] = []
         for shape in shapes(of: page) {
@@ -45,6 +45,8 @@ enum CharacterSheetDrawingReader {
 
     /// Forms drawn on one page, in total. A form can draw other forms many times; the depth limit alone does not bound the work.
     private static let maximumForms = 20_000
+    /// Painted shapes kept of one page; more are not read.
+    static let maximumShapes = 200_000
 
     /// The painted rectangles of `page` in page coordinates; a stroked line is a rectangle without
     /// width or height. Runs over nested forms (`Do`).
@@ -110,7 +112,10 @@ enum CharacterSheetDrawingReader {
             if CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources) { context.pageResources = resources }
         }
         context.run(stream)
-        return context.shapes
+        // The content stream draws in page space; a turned page is read upright.
+        let transform = PdfPageImage.readerTransform(of: page)
+        guard !transform.isIdentity else { return context.shapes }
+        return context.shapes.map { Shape(rect: $0.rect.applying(transform), kind: $0.kind) }
     }
 
     final class Context {
@@ -142,6 +147,8 @@ enum CharacterSheetDrawingReader {
             current = next
         }
         func paint(_ kind: Shape.Kind) {
+            // A file can paint without end; no reader uses this many shapes of one page.
+            guard shapes.count < CharacterSheetDrawingReader.maximumShapes else { return }
             for rect in rectangles { shapes.append(Shape(rect: rect.standardized, kind: kind)) }
             if kind == .stroke {
                 for (a, b) in segments {

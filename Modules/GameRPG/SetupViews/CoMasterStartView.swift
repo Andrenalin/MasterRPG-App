@@ -18,11 +18,9 @@ struct CoMasterStartView: View {
     /// Set in the button action itself, like `MasterStartView`: a second tap is refused before the first start has run.
     @State private var isStarting = false
 
-    private var hasStory: Bool {
-        root.gameModel.selectedAdventure.map { root.adventureRoot.coMasterTree(for: $0) != nil } ?? false
-    }
-
     var body: some View {
+        // Read once: telling whether an Adventure is a story reads all of its entries.
+        let hasStory = root.gameModel.selectedAdventure.map { root.adventureRoot.coMasterTree(for: $0) != nil } ?? false
         VStack {
             Button {
                 showsWizard = true

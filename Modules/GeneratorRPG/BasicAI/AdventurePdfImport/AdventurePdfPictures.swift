@@ -47,7 +47,7 @@ public enum AdventurePdfPictures {
             var onPage = 0
             if let page = document.page(at: index) {
                 let number = index + 1
-                pages[number] = AdventureImageSelection.Page(size: page.bounds(for: .mediaBox).size, blockCount: 0)
+                pages[number] = AdventureImageSelection.Page(size: PdfPageImage.bounds(of: page).size, blockCount: 0)
                 let images = PdfPageImageFinder.images(on: page, number: number)
                 onPage = images.count
                 placed += images

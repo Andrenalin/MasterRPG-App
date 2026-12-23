@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (not supported by the model)" : {
+      "comment" : "Language picker entry; %@ is the language",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (vom Modell nicht unterstützt)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (โมเดลไม่รองรับ)"
+          }
+        }
+      }
+    },
     "... and %lld more" : {
       "localizations" : {
         "de" : {
@@ -498,6 +515,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "วิเคราะห์รายการข้อความ"
+          }
+        }
+      }
+    },
+    "Analyzing" : {
+      "comment" : "VoiceOver: batch item running",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird analysiert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังวิเคราะห์"
           }
         }
       }
@@ -1199,6 +1233,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวดึงข้อมูล"
+          }
+        }
+      }
+    },
+    "Failed" : {
+      "comment" : "VoiceOver: batch item failed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlgeschlagen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้มเหลว"
           }
         }
       }
@@ -1949,6 +2000,23 @@
         }
       }
     },
+    "On Device" : {
+      "comment" : "Model picker",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Gerät"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บนอุปกรณ์"
+          }
+        }
+      }
+    },
     "Output Language" : {
       "localizations" : {
         "de" : {
@@ -2060,6 +2128,74 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพที่จะวิเคราะห์"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute" : {
+      "comment" : "Model picker; product name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute cannot be used now. Try again later, or choose the on-device model." : {
+      "comment" : "writer failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute kann gerade nicht verwendet werden. Versuche es später erneut oder wähle das Modell auf dem Gerät."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะนี้ใช้ Private Cloud Compute ไม่ได้ ลองอีกครั้งภายหลัง หรือเลือกโมเดลบนอุปกรณ์"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute could not be reached. Check the network connection and try again." : {
+      "comment" : "Error",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute ist nicht erreichbar. Prüfe die Netzwerkverbindung und versuche es erneut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อ Private Cloud Compute ไม่ได้ ตรวจสอบการเชื่อมต่อเครือข่ายแล้วลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute is not available right now. Try again later." : {
+      "comment" : "Error",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute ist momentan nicht verfügbar. Versuche es später erneut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute ยังใช้ไม่ได้ในขณะนี้ ลองอีกครั้งในภายหลัง"
           }
         }
       }
@@ -2344,6 +2480,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือกค่าที่ดึงมาเพื่อนำไปใช้กับ %@"
+          }
+        }
+      }
+    },
+    "Select which extracted values to apply." : {
+      "comment" : "Extraction result form",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle aus, welche extrahierten Werte übernommen werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกค่าที่ดึงมาซึ่งต้องการนำไปใช้"
           }
         }
       }
@@ -2652,6 +2805,23 @@
         }
       }
     },
+    "The daily limit of Private Cloud Compute is used up. Try again later, or use the on-device model." : {
+      "comment" : "Error",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Tageslimit von Private Cloud Compute ist aufgebraucht. Versuche es später erneut oder nutze das Modell auf dem Gerät."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้โควตารายวันของ Private Cloud Compute หมดแล้ว ลองอีกครั้งในภายหลัง หรือใช้โมเดลบนอุปกรณ์"
+          }
+        }
+      }
+    },
     "The generator that guides what is generated, such as one for tavern names." : {
       "localizations" : {
         "de" : {
@@ -2710,6 +2880,57 @@
         }
       }
     },
+    "The model cannot write in this language. Choose another language or model." : {
+      "comment" : "writer failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell kann in dieser Sprache nicht schreiben. Wähle eine andere Sprache oder ein anderes Modell."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลเขียนภาษานี้ไม่ได้ เลือกภาษาหรือโมเดลอื่น"
+          }
+        }
+      }
+    },
+    "The model could not write this part." : {
+      "comment" : "writer failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell konnte diesen Teil nicht schreiben."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลเขียนส่วนนี้ไม่ได้"
+          }
+        }
+      }
+    },
+    "The model is not available. Check Apple Intelligence in Settings." : {
+      "comment" : "writer failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell ist nicht verfügbar. Prüfe Apple Intelligence in den Einstellungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีโมเดลให้ใช้ ตรวจสอบ Apple Intelligence ในการตั้งค่า"
+          }
+        }
+      }
+    },
     "The model on this device does not support this request." : {
       "localizations" : {
         "de" : {
@@ -2722,6 +2943,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โมเดลบนอุปกรณ์นี้ไม่รองรับคำขอนี้"
+          }
+        }
+      }
+    },
+    "The model received too many requests. Wait a moment and try again." : {
+      "comment" : "writer failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell hat zu viele Anfragen erhalten. Warte einen Moment und versuche es erneut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลได้รับคำขอมากเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง"
           }
         }
       }
@@ -3361,6 +3599,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "อัปเกรดเพื่อใช้งาน Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "comment" : "VoiceOver: batch item not started",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังรอ"
           }
         }
       }

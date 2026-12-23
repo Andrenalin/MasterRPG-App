@@ -33,7 +33,7 @@ struct AdventureSummaryAnalyzer: Sendable {
         resultModel: TableSummaryAnalyzerResultModel,
         outputLanguage: String = "English"
     ) async throws -> TableSummaryAnalysis {
-        try AnalyzerRunner.requireModel()
+        try AnalyzerRunner.requireModel(outputLanguage: outputLanguage, subject: .adventure)
 
         // The whole text, not the truncated one: the level is often named only once.
         // Parsed off the caller's actor: the whole text of a long adventure. See CODE_AUDIT_30 §7.2.
@@ -48,23 +48,15 @@ struct AdventureSummaryAnalyzer: Sendable {
         } ?? ""
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + languageInstruction + UntrustedPromptText.instruction
-        var latestContent: AdventureSummaryGeneration.PartiallyGenerated?
 
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
-        try await AnalyzerRunner.run(subject: .adventure, retriesGuardrailOnce: true) {
-            latestContent = nil
-            let session = LanguageModelSession(instructions: activeInstructions)
-            session.prewarm()
-
-            let stream = session.streamResponse(
-                to: buildPrompt(with: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
+        let latestContent = try await AnalyzerRunner.run(subject: .adventure, retriesGuardrailOnce: true) {
+            try await AnalyzerRunner.streamed(
+                instructions: activeInstructions,
+                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
                 generating: AdventureSummaryGeneration.self
-            )
-
-            for try await snapshot in stream {
-                let content = snapshot.content
-                latestContent = content
+            ) { content in
                 await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, facts: facts, outputLanguage: outputLanguage))
             }
         }

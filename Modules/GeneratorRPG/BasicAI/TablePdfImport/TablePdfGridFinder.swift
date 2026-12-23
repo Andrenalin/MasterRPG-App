@@ -156,6 +156,8 @@ enum TablePdfGridFinder {
     /// The run as a column when the page around it looks like a table: most rolls have text to
     /// their right, and nothing else stands in the column between them.
     private static func column(of run: [Key], words: [TablePdfWord]) -> Column? {
+        // A page of numbers makes many candidate columns, each compared with every word: a cancelled import stops here.
+        guard !Task.isCancelled else { return nil }
         let column = Column(keys: run)
         let height = run.map(\.word.rect.height).max() ?? 8
         let keyRects = Set(run.map(\.word.rect))
@@ -176,8 +178,13 @@ enum TablePdfGridFinder {
         }
         // A word that continues a roll's own row (the roll column is wide and the text starts under it) is not an intruder:
         // only words on their own line count.
-        let ownLine = intruders.filter { word in !words.contains { other in other.rect != word.rect && other.rect.minX < column.minX - 0.5 && abs(other.midY - word.midY) <= height * 0.5 } }
-        guard Double(ownLine.count) <= Double(run.count) * maximumIntruderShare else { return nil }
+        // Counted only up to the limit: each intruder is compared with every word of the page.
+        let allowed = Double(run.count) * maximumIntruderShare
+        var ownLine = 0
+        for word in intruders where !words.contains(where: { other in other.rect != word.rect && other.rect.minX < column.minX - 0.5 && abs(other.midY - word.midY) <= height * 0.5 }) {
+            ownLine += 1
+            if Double(ownLine) > allowed { return nil }
+        }
         return column
     }
 

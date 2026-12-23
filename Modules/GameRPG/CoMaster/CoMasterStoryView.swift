@@ -17,8 +17,10 @@ struct CoMasterStoryView: View {
     private var locale: Locale { model.locale }
 
     var body: some View {
-        let phase = root.coMasterController.phase(of: model)
-        let choices = root.coMasterController.choices(of: model)
+        // Read once from the live map: the phase and the choices are both made of it.
+        let situation = root.coMasterController.situation(of: model)
+        let phase = CoMasterDirector.phase(of: model.node, in: situation)
+        let choices = model.isFinished ? [] : CoMasterDirector.choices(for: model.node, in: situation)
         let room = root.coMasterController.partyRoom(of: model)
         ScrollView {
             VStack(alignment: .leading) {

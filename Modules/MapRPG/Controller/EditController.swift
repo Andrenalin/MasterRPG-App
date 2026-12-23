@@ -258,8 +258,10 @@ extension EditController {
         if let (size, degrees) = await root.photoRoot.fetchPhotoGeometry(for: photoId, useGame: false) {
             if save {
                 // The photo was loaded asynchronously: write onto the map as it is now, not the
-                // copy taken before, which would undo edits made meanwhile.
-                let target = itemController.copy(of: updateModel.id) ?? updateModel
+                // copy taken before, which would undo edits made meanwhile. A map that was deleted
+                // meanwhile is left alone: writing it would bring it back as an empty item.
+                guard itemController.itemSync(for: updateModel.id, noGame: true) != nil,
+                      let target = itemController.copy(of: updateModel.id) else { return }
                 // A map saved before the rotation was persisted keeps its content where it is.
                 target.recordLegacyDegrees(degrees)
                 target.resetImage(with: photoId, size: size, degrees: degrees)

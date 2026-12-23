@@ -34,6 +34,8 @@ extension DataController: CoreDataSnapshotPersistable {
     @Sendable
     func mapSnapshot(_ model: RPGMap, token: String) -> MapSnapshot {
         let mapId = repairedUuid(of: model, at: \.uuid)
+        // Before anything is read: entries with a shared uuid lose one of their rows on the next change.
+        MapDuplicateIdRepair.repair(entries: model.entryModels)
         return MapSnapshot(
             id: mapId,
             name: CRDT(wrappedValue: model.name ?? ""),
@@ -47,7 +49,7 @@ extension DataController: CoreDataSnapshotPersistable {
             width: model.width,
             height: model.height,
             mapPins: CRDTDataUpdate(wrappedValue: map(model.mapPinModels), update: CRDT(string: model.mapPinsUpdate ?? "", defaultValue: UUID())),
-            walls: MapWallPersistenceCodec.decode(model.wallsData),
+            walls: MapDuplicateIdRepair.repair(walls: MapWallPersistenceCodec.decode(model.wallsData)),
             pinScale: model.pinScale,
             hexMapScale: CRDT(string: model.hexMapScale ?? "", defaultValue: 0.0),
             scale: 1,

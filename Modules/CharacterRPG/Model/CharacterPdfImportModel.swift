@@ -62,11 +62,11 @@ final class CharacterPdfImportModel {
     private var tableAnswer: CheckedContinuation<UUID?, Never>?
 
     private let steps: CharacterPdfImportSteps
-    private var task: Task<Void, Never>?
-    /// Tells the run that is current from one that was cancelled and has not ended yet.
-    private var runId = UUID()
+    private let run = PdfImportRun<UUID>()
 
     var isRunning: Bool { phase == .running }
+    /// Cancel was asked for while the Character is saved: the run ends when it is.
+    var isFinishing: Bool { run.isStopping }
 
     /// The choice is complete; the import starts when the choice sheet has closed. SwiftUI does
     /// not present a sheet in the same transaction that dismisses another one.
@@ -121,20 +121,18 @@ final class CharacterPdfImportModel {
         guard !isRunning else { return }
         phase = .running
         stepTitle = String(localized: "Reading the PDF", bundle: .module)
-        let id = UUID()
-        runId = id
-        task = Task { [weak self] in
-            await self?.run(pdfId: pdfId, referenceId: referenceId, id: id)
+        run.start { [weak self] id in
+            try await self?.perform(pdfId: pdfId, referenceId: referenceId, id: id)
+        } onEnd: { [weak self] result in
+            self?.end(result)
         }
     }
 
-    /// Stops a running import. Nothing was saved yet, so nothing is left behind.
+    /// Stops a running import. Before the Character is saved nothing is left behind. While it is saved, the save finishes and
+    /// the import ends with it. Once it is saved, Cancel only stops the description.
     func cancel() {
-        task?.cancel()
-        task = nil
-        runId = UUID()
+        run.cancel()
         answerTable(nil)
-        if isRunning { phase = .idle }
     }
 
     /// The user's answer to `tableChoice`: the table's id, or `nil` for no links in that group.
@@ -146,8 +144,9 @@ final class CharacterPdfImportModel {
     }
 
     /// Waits for the user to choose one of the tables.
-    private func askTable(_ choice: CharacterTableChoice) async -> UUID? {
-        guard isRunning else { return nil }
+    private func askTable(_ choice: CharacterTableChoice, run id: UUID) async -> UUID? {
+        // A run that was cancelled must not put its question into the one that follows it.
+        guard run.isCurrent(id), isRunning, !Task.isCancelled else { return nil }
         // A cancelled task answers "no links" itself: the continuation must be resumed exactly once, whoever cancels.
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -169,35 +168,34 @@ final class CharacterPdfImportModel {
         phase = .idle
     }
 
-    private func run(pdfId: UUID, referenceId: UUID?, id runIdentity: UUID) async {
-        do {
-            let content = try await steps.source(pdfId, referenceId)
-            try Task.checkCancellation()
-            guard !content.pairs.isEmpty else { throw ImportError.nothingRead }
+    private func perform(pdfId: UUID, referenceId: UUID?, id: UUID) async throws {
+        let content = try await steps.source(pdfId, referenceId)
+        try Task.checkCancellation()
+        guard !content.pairs.isEmpty else { throw ImportError.nothingRead }
 
-            stepTitle = String(localized: "Linking table entries", bundle: .module)
-            let result = await steps.read(content, referenceId) { [weak self] choice in
-                await self?.askTable(choice)
-            }
-            // A cancel during the read must not save.
-            try Task.checkCancellation()
-            guard result.entryCount > 0 else { throw ImportError.nothingRead }
-
-            stepTitle = String(localized: "Saving the character", bundle: .module)
-            let id = await steps.save(result, content.name, content.portraitImageData)
-            // A run that was cancelled meanwhile must not change the one that follows it.
-            guard runId == runIdentity else { return }
-            stepTitle = String(localized: "Describing the character", bundle: .module)
-            await steps.describe(id, content)
-            guard runId == runIdentity else { return }
-            // Cancel during the description ends the import with the saved Character.
-            phase = .finished(characterId: id, name: steps.name(id))
-        } catch is CancellationError {
-            if runId == runIdentity, isRunning { phase = .idle }
-        } catch {
-            if runId == runIdentity { phase = .failed(error.localizedDescription) }
+        stepTitle = String(localized: "Linking table entries", bundle: .module)
+        let result = await steps.read(content, referenceId) { [weak self] choice in
+            await self?.askTable(choice, run: id)
         }
-        if runId == runIdentity { task = nil }
+        // A cancel during the read must not save.
+        try Task.checkCancellation()
+        guard result.entryCount > 0 else { throw ImportError.nothingRead }
+
+        stepTitle = String(localized: "Saving the character", bundle: .module)
+        let saved = try await run.save(id) { await steps.save(result, content.name, content.portraitImageData) }
+        guard let characterId = saved else { return }
+        await run.afterSave(id) {
+            stepTitle = String(localized: "Describing the character", bundle: .module)
+            await steps.describe(characterId, content)
+        }
+    }
+
+    private func end(_ result: PdfImportRun<UUID>.Result) {
+        switch result {
+        case .finished(let characterId): phase = .finished(characterId: characterId, name: steps.name(characterId))
+        case .failed(let error): phase = .failed(error.localizedDescription)
+        case .cancelled: phase = .idle
+        }
     }
 
     enum ImportError: LocalizedError {

@@ -98,7 +98,7 @@ struct AdventureGeneratorTreeTests {
         settings.model = .onDevice
         let writers = AdventureGeneratorTests.writers()
 
-        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 2), settings: settings, writers: writers) { _ in }
+        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 2), settings: settings, writers: writers) { _ in }.adventureId
 
         let tree = try #require(root.coMasterTree(for: id))
         #expect(tree.endings.count == 3)
@@ -125,7 +125,7 @@ struct AdventureGeneratorTreeTests {
             )])
         }
 
-        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 1), settings: settings, writers: writers) { _ in }
+        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 1), settings: settings, writers: writers) { _ in }.adventureId
 
         let tree = try #require(root.coMasterTree(for: id))
         let place = try #require(tree.allNodes.first { $0.hasMap })
@@ -145,7 +145,7 @@ struct AdventureGeneratorTreeTests {
         let root = try await MockRoot.importTestData()
         var settings = AdventureGeneratorSettings()
         settings.size = .small
-        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 2), settings: settings, writers: AdventureGeneratorTests.writers()) { _ in }
+        let id = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(count: 2), settings: settings, writers: AdventureGeneratorTests.writers()) { _ in }.adventureId
         #expect(root.coMasterTree(for: id) == nil)
     }
 }

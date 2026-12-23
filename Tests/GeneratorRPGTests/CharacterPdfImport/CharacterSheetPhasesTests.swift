@@ -352,7 +352,8 @@ struct CharacterSheetReferenceTests {
 
     /// A one-page flat sheet: `Mana` and `12` are printed in the same type, so only a known name
     /// says which one is the label.
-    private func sheet() throws -> PDFDocument {
+    /// Nobody else holds the document: the reader takes it off the main actor.
+    private nonisolated func sheet() throws -> sending PDFDocument {
         let data = NSMutableData()
         var box = CGRect(x: 0, y: 0, width: 595, height: 842)
         let consumer = try #require(CGDataConsumer(data: data))

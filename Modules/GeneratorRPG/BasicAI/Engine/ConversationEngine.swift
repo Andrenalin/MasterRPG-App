@@ -5,11 +5,8 @@ import FoundationModels
 
 @MainActor
 public final class ConversationEngine {
-    public var onStateChange: (@MainActor () -> Void)?
-
     public private(set) var session: LanguageModelSession
     public private(set) var sessionCount: Int = 1
-    public private(set) var currentTokenCount: Int = 0
     public private(set) var maxContextSize: Int
     public private(set) var isSummarizing: Bool = false
     public private(set) var isApplyingWindow: Bool = false
@@ -36,7 +33,9 @@ public final class ConversationEngine {
             useCase: configuration.modelUseCase.foundationModelsValue,
             guardrails: configuration.guardrails.foundationModelsValue
         )
-        self.maxContextSize = configuration.defaultMaxContextSize
+        // The window of the model itself; the configured size only when it reports none.
+        let contextSize = model.contextSize
+        self.maxContextSize = contextSize > 0 ? contextSize : configuration.defaultMaxContextSize
         self.session = Self.makeSession(
             model: model,
             tools: configuration.tools,
@@ -47,7 +46,6 @@ public final class ConversationEngine {
     public func setMaxContextSize(_ value: Int) {
         guard value > 0 else { return }
         maxContextSize = value
-        notifyStateChange()
     }
 
     func rebuild(
@@ -74,12 +72,8 @@ public final class ConversationEngine {
         activeStreamingTaskId = nil
     }
 
-    public func prewarm(promptPrefix: Prompt? = nil) {
-        if let promptPrefix {
-            session.prewarm(promptPrefix: promptPrefix)
-        } else {
-            session.prewarm()
-        }
+    public func prewarm() {
+        session.prewarm()
     }
 
     func sendStreamingMessage(
@@ -94,13 +88,11 @@ public final class ConversationEngine {
                 await applySlidingWindow()
             }
 
-            let response = try await streamResponse(
+            return try await streamResponse(
                 to: prompt,
                 generationOptions: generationOptions,
                 onPartialResponse: onPartialResponse
             )
-            await updateTokenCount()
-            return response
         } catch let error where Self.isContextOverflow(error) {
             return try await recoverFromContextOverflow(
                 userMessage: prompt,
@@ -138,9 +130,7 @@ public final class ConversationEngine {
                 await applySlidingWindow()
             }
 
-            let response = try await respond(to: prompt, generationOptions: generationOptions)
-            await updateTokenCount()
-            return response
+            return try await respond(to: prompt, generationOptions: generationOptions)
         } catch let error where Self.isContextOverflow(error) {
             return try await recoverFromContextOverflow(
                 userMessage: prompt,
@@ -171,7 +161,6 @@ private extension ConversationEngine {
     func resetSession() {
         cancelActiveResponse()
         sessionCount = 1
-        currentTokenCount = 0
         isSummarizing = false
         isApplyingWindow = false
         session = Self.makeSession(
@@ -179,7 +168,6 @@ private extension ConversationEngine {
             tools: configuration.tools,
             instructions: configuration.baseInstructions
         )
-        notifyStateChange()
     }
 
     func shouldApplyWindow() async -> Bool {
@@ -200,7 +188,6 @@ private extension ConversationEngine {
         }
 
         isApplyingWindow = true
-        notifyStateChange()
 
         let windowEntries = await session.transcript.foundationLabEntriesWithinTokenBudget(
             configuration.targetWindowSize,
@@ -210,15 +197,8 @@ private extension ConversationEngine {
 
         session = LanguageModelSession(model: model, transcript: transcript)
         sessionCount += 1
-        await updateTokenCount()
 
         isApplyingWindow = false
-        notifyStateChange()
-    }
-
-    func updateTokenCount() async {
-        currentTokenCount = await session.transcript.foundationLabTokenCount(using: model)
-        notifyStateChange()
     }
 
     func streamResponse(
@@ -298,12 +278,7 @@ private extension ConversationEngine {
         onPartialResponse: (@MainActor @Sendable (String) -> Void)?
     ) async throws -> String {
         isSummarizing = true
-        notifyStateChange()
-
-        defer {
-            isSummarizing = false
-            notifyStateChange()
-        }
+        defer { isSummarizing = false }
 
         let promptWithContext: String
         do {
@@ -325,25 +300,23 @@ private extension ConversationEngine {
             throw error
         }
 
-        let response: String
         switch responseMode {
         case .streaming:
-            response = try await streamResponse(
+            return try await streamResponse(
                 to: promptWithContext,
                 generationOptions: generationOptions,
                 onPartialResponse: onPartialResponse
             )
         case .oneShot:
-            response = try await respond(to: promptWithContext, generationOptions: generationOptions)
+            return try await respond(to: promptWithContext, generationOptions: generationOptions)
         }
-
-        await updateTokenCount()
-        return response
     }
 
-    /// How much of the conversation is summarised after an overflow: about half of the on-device
-    /// model's 4,096-token window, which leaves room for the instructions and the summary.
-    static let maximumSummaryInputCharacters = 6_000
+    /// How much of the conversation is summarised after an overflow: what fits beside the instructions and the summary,
+    /// about half of a 4,096-token window.
+    static var maximumSummaryInputCharacters: Int {
+        FoundationModelInputLimiter.characterBudget(responseTokens: 1_000, overheadTokens: 1_000, maximum: 6_000)
+    }
 
     func generateConversationSummary() async throws -> ConversationSummary {
         if let summarize = hooks.summarize {
@@ -357,11 +330,14 @@ private extension ConversationEngine {
         // The newest part only. This runs because the transcript overflowed the context window;
         // sent whole to the summary session it overflowed that one as well, and the
         // conversation was then dropped instead of summarised. See CODE_AUDIT_21 §5.28.
-        let conversationText = String(ConversationContextBuilder.conversationText(
-            from: session.transcript,
-            userLabel: configuration.conversationUserLabel,
-            assistantLabel: configuration.conversationAssistantLabel
-        ).suffix(Self.maximumSummaryInputCharacters))
+        let conversationText = FoundationModelInputLimiter.adjustedSuffix(
+            ConversationContextBuilder.conversationText(
+                from: session.transcript,
+                userLabel: configuration.conversationUserLabel,
+                assistantLabel: configuration.conversationAssistantLabel
+            ),
+            maxCharacters: Self.maximumSummaryInputCharacters
+        )
         let summaryPrompt = """
         \(configuration.summaryPromptPreamble)
 
@@ -387,8 +363,6 @@ private extension ConversationEngine {
             instructions: configuration.baseInstructions
         )
         sessionCount += 1
-        currentTokenCount = 0
-        notifyStateChange()
 
         return ConversationContextBuilder.contextPrompt(
             summary: summary,
@@ -404,8 +378,6 @@ private extension ConversationEngine {
             instructions: configuration.baseInstructions
         )
         sessionCount += 1
-        currentTokenCount = 0
-        notifyStateChange()
     }
 
     func trimmedOverflowResetMessage() -> String? {
@@ -457,9 +429,5 @@ private extension ConversationEngine {
             model: model,
             instructions: Instructions(trimmedInstructions)
         )
-    }
-
-    func notifyStateChange() {
-        onStateChange?()
     }
 }

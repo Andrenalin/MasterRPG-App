@@ -19,7 +19,7 @@ struct AdventureGeneratorPresentationModifier: ViewModifier {
             .sizedSheet(isPresented: isActive, idealSize: .pickerSheet) {
                 AdventureGeneratorView(model: model)
             }
-            .onChange(of: finishedAdventureId) { _, adventureId in
+            .onChange(of: openableAdventureId) { _, adventureId in
                 guard let adventureId else { return }
                 if let onFinished {
                     onFinished(adventureId)
@@ -27,16 +27,6 @@ struct AdventureGeneratorPresentationModifier: ViewModifier {
                     routeActions.routePage(.adventure, adventureId, nil)
                 }
                 model.dismissResult()
-            }
-            .alert(
-                Text(failureTitle, bundle: .module),
-                isPresented: isFailed
-            ) {
-                Button {} label: {
-                    Text("OK", bundle: .module)
-                }
-            } message: {
-                Text(failureMessage, bundle: .module)
             }
     }
 
@@ -50,20 +40,9 @@ struct AdventureGeneratorPresentationModifier: ViewModifier {
         return adventureId
     }
 
-    private var isFailed: Binding<Bool> {
-        Binding(get: { if case .failed = model.phase { true } else { false } }, set: { if !$0 { model.dismissFailure() } })
-    }
-
-    private var failureTitle: LocalizedStringKey {
-        if case .failed(.build) = model.phase { "The adventure could not be created" } else { "No outline" }
-    }
-
-    private var failureMessage: LocalizedStringKey {
-        if case .failed(.build) = model.phase {
-            "A place could not be saved. Places that were saved before stay in your library."
-        } else {
-            "The model gave no usable outline. Try again, or choose the other model."
-        }
+    /// The new Adventure once nothing is left to tell about it.
+    private var openableAdventureId: UUID? {
+        model.missingParts == nil ? finishedAdventureId : nil
     }
 }
 

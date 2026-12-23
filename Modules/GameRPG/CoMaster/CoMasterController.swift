@@ -21,6 +21,7 @@ struct CoMasterController: Sendable {
     /// The situation as the maps show it right now.
     func situation(of model: CoMasterGameModel) -> CoMasterSituation {
         var situation = CoMasterSituation(mapIsEntered: model.mapIsEntered, battleIsRunning: maps.battleRoundModel.isRunning)
+        situation.isMapMissing = model.isMapMissing
         guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return situation }
         let map = maps.liveMap(for: mapId)
         let entries = map.entries
@@ -173,7 +174,11 @@ struct CoMasterController: Sendable {
         guard let mapId = model.node.mapIds.first else { return }
         await show(mapId)
         let rooms = maps.liveMap(for: mapId).entries.filter(\.isRoom)
-        guard let first = rooms.first(where: { $0.id == model.node.startRoomId }) ?? rooms.first else { return }
+        guard let first = rooms.first(where: { $0.id == model.node.startRoomId }) ?? rooms.first else {
+            model.isMapMissing = true
+            model.notice = .mapMissing
+            return
+        }
         await arrive(in: first, of: mapId, model: model)
         model.mapIsEntered = true
     }

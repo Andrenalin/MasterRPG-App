@@ -26,7 +26,7 @@ enum MapGeneratorSealedRooms {
                 width: width, height: height
             )
             guard fits(rect, in: floor) else { continue }
-            let id = UUID(uuid: uuid(from: &random))
+            let id = random.uuid()
             floor.addArea(id: id, kind: .sealedChamber, cells: rect.cells)
             placed += 1
         }
@@ -46,15 +46,5 @@ enum MapGeneratorSealedRooms {
             }
         }
         return touches
-    }
-
-    private static func uuid(from random: inout MapGeneratorRandom) -> uuid_t {
-        var first = random.next()
-        var second = random.next()
-        return withUnsafeBytes(of: &first) { a in
-            withUnsafeBytes(of: &second) { b in
-                (a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
-            }
-        }
     }
 }

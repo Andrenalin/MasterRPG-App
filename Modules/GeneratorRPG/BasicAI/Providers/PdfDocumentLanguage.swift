@@ -32,6 +32,13 @@ public enum PdfDocumentLanguage {
         return await language(of: text) ?? .forCurrentLocale()
     }
 
+    /// The output language of a PDF whose text is read already, so the file is not loaded a second time for it.
+    @concurrent
+    public static func detect(in text: AdventureText) async -> OutputLanguage {
+        let written = text.sections.map { $0.title + "\n" + $0.content }.joined(separator: "\n")
+        return await language(of: written) ?? .forCurrentLocale()
+    }
+
     /// The supported language `text` is written in, `nil` when it is not clear or not one the model writes.
     @concurrent
     static func language(of text: String) async -> OutputLanguage? {

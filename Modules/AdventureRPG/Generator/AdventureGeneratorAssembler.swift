@@ -41,6 +41,20 @@ enum AdventureGeneratorAssembler {
     }
 
     /// The lines added to the entry of a room: its creatures as links with their number, the loot, and what the story needs.
+    /// The outline with its names on one line each. A line break typed into a name would break the link built from it, and
+    /// the story is read line by line.
+    static func normalized(_ outline: AdventureOutline) -> AdventureOutline {
+        func oneLine(_ text: String) -> String {
+            text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        var outline = outline
+        outline.title = oneLine(outline.title)
+        for index in outline.locations.indices {
+            outline.locations[index].name = oneLine(outline.locations[index].name)
+        }
+        return outline
+    }
+
     static func roomText(_ room: AdventureResolvedRoom, lootTable: LootTable?) -> String {
         var lines: [String] = []
         if !room.creatures.isEmpty {

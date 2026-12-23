@@ -96,13 +96,6 @@ struct MapGeneratorFloor: Equatable, Sendable {
         }
     }
 
-    var isOccupied: Bool { !owner.isEmpty }
-
-    /// The area on the other side of `edge` from `cell`, nil for the outside.
-    func neighbor(of cell: MapGeneratorCell, side: MapGeneratorSide) -> Int? {
-        owner[cell.moved(side)]
-    }
-
     /// Registers a door on `edge`, which lies on `side` of `cell`, and the way it makes between the two areas.
     /// - Returns: `false` when the edge does not separate two different areas.
     @discardableResult

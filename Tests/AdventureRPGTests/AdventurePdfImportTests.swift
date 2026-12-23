@@ -488,7 +488,7 @@ struct AdventurePdfImportTests {
             Self.section("  Der Keller ", "Dunkel."),
         ])
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         #expect(saved.name == "Der Turm")
@@ -512,7 +512,7 @@ struct AdventurePdfImportTests {
             pictures: [Self.picture("Der Turm – GROSSE HALLE", section: 0, use: .adventure, data: data)]
         )
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         #expect(saved.entries.map(\.name) == ["Der Turm von Barcamar", "Werte für KÖR"])
@@ -548,7 +548,7 @@ struct AdventurePdfImportTests {
             ]
         )
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let photos = root.photoRoot.itemControllable
@@ -591,7 +591,7 @@ struct AdventurePdfImportTests {
             tables: PdfTableContent(name: "Der Turm", tables: [table], lists: [list])
         )
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let tableController = root.tableRoot.itemControllable
@@ -625,7 +625,7 @@ struct AdventurePdfImportTests {
         )
         let photosBefore = root.photoRoot.itemControllable.itemDataModel.items.count
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let saved = try #require(root.itemController.itemSync(for: id, noGame: true))
         let controller = root.characterRoot.itemControllable
@@ -670,7 +670,7 @@ struct AdventurePdfImportTests {
         let photosBefore = root.photoRoot.itemControllable.itemDataModel.items.count
         let mapsBefore = Set(root.mapRoot.itemControllable.itemDataModel.items)
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let controller = root.mapRoot.itemControllable
         let created = controller.itemDataModel.items.filter { !mapsBefore.contains($0) }
@@ -846,7 +846,7 @@ struct AdventurePdfImportTests {
     func saveWithoutTables() async throws {
         let root = try await MockRoot.importTestData()
         let before = root.tableRoot.itemControllable.itemDataModel.items.count
-        _ = await root.saveImportedAdventure(Self.content())
+        _ = await root.importAdventure(Self.content())
         #expect(root.tableRoot.itemControllable.itemDataModel.items.count == before)
     }
 

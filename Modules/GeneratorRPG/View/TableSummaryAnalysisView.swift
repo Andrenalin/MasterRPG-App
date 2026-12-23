@@ -38,15 +38,14 @@ public struct TableSummaryAnalysisView: View {
 
     public var body: some View {
         FoundationBasicView {
-            VStack(spacing: 20) {
+            VStack {
                 if model.isAnalyzing {
                     AnalyzingView(model: model)
                 } else {
                     if let notice {
                         AnalysisNoticeBanner(message: notice)
                     }
-                    OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
-                        .padding(.horizontal, 4)
+                    OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
                     AnalyzeButtonView(action: analyze)
                 }
 
@@ -99,7 +98,7 @@ private struct AnalyzingView: View {
     let model: TableSummaryAnalysisModel
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack {
             ProgressView()
                 .scaleEffect(1.5)
 
@@ -107,30 +106,21 @@ private struct AnalyzingView: View {
                 .font(.headline)
 
             if let progress = model.resultModel.analysisProgress {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading) {
                     if let title = progress.title {
-                        progressRow(
-                            ready: true,
-                            label: LocalizedStringResource("Title: \(title)", bundle: .module)
-                        )
+                        BatchProgressRow(ready: true, label: LocalizedStringResource("Title: \(title)", bundle: .module))
                     } else {
-                        progressRow(
-                            ready: false,
-                            label: LocalizedStringResource("Title unavailable", bundle: .module)
-                        )
+                        BatchProgressRow(ready: false, label: LocalizedStringResource("Title pending", bundle: .module))
                     }
-                    progressRow(
+                    BatchProgressRow(
                         ready: progress.description != nil,
                         label: progress.description == nil
                             ? LocalizedStringResource("Description pending", bundle: .module)
                             : LocalizedStringResource("Description extracted", bundle: .module)
                     )
-                    progressRow(
+                    BatchProgressRow(
                         ready: !(progress.tags?.isEmpty ?? true),
-                        label: LocalizedStringResource(
-                            "Found \(progress.tags?.count ?? 0) tags",
-                            bundle: .module
-                        )
+                        label: LocalizedStringResource("Found \(progress.tags?.count ?? 0) tags", bundle: .module)
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,16 +128,6 @@ private struct AnalyzingView: View {
                 .background(Color.secondary.opacity(0.1))
                 .clipShape(.rect(cornerRadius: 8))
             }
-        }
-    }
-
-    private func progressRow(ready: Bool, label: LocalizedStringResource) -> some View {
-        HStack {
-            Image(systemName: ready ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(ready ? .green : .red)
-                .contentTransition(.symbolEffect(.automatic))
-            Text(label)
-                .font(.subheadline)
         }
     }
 }

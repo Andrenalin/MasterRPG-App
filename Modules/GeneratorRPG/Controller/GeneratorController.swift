@@ -15,14 +15,10 @@ import Synchronization
 final class GeneratorSessionModel: ConversationSessionModel {
     init(conversationEngine: ConversationEngine) {
         self.conversationEngine = conversationEngine
-        self.session = conversationEngine.session
-        
-        observeConversationEngine()
     }
-    
+
     // session
     let conversationEngine: ConversationEngine
-    var session: LanguageModelSession
 
     /// The item this session's conversation currently belongs to — used by
     /// GeneratorRootModel.generatorController(for:itemId:) to clear the transcript
@@ -33,8 +29,6 @@ final class GeneratorSessionModel: ConversationSessionModel {
     /// The overlay's Reduce Motion setting, for the preview and merge animations the controller
     /// starts. See CODE_AUDIT_31 §8.3.
     var reduceMotion = false
-    var generationSettings = GenerationSettings()
-    var conversationState = ConversationState()
 
     var responseErrorContent: String = ""
     var showError: Bool = false
@@ -76,8 +70,6 @@ final class GeneratorSessionModel: ConversationSessionModel {
     }
     
     // response
-    var streamingResponse: String = ""
-    var chatResponse: String?
     var blockResponse: [BlockEntryGenModel.PartiallyGenerated] = []
 }
 
@@ -126,6 +118,9 @@ struct GeneratorController: Sendable {
 
     let model: GeneratorSessionModel
     let foundationManager: FoundationManager
+
+    /// The most an extraction's answer may use of the context window.
+    static let maximumExtractionTokens = 1_200
 
     static let defaultInstructions = """
         You are a creative RPG content generator for a game master.
@@ -205,7 +200,7 @@ struct GeneratorController: Sendable {
                 count: message.count
             )
             defer { trace?.end() }
-            // Set deterministically rather than derived from `model.session`, which
+            // Set deterministically rather than derived from the engine's session, which
             // `ConversationEngine` can reassign mid-flight (e.g. after a sliding-window
             // rebuild) — reading it here risked a spinner stuck `true` after an error, or
             // clearing prematurely while another operation on the swapped-in session was
@@ -225,10 +220,7 @@ struct GeneratorController: Sendable {
             guard !Task.isCancelled, owns(generation, itemId: itemId, in: rootModel) else { return }
             do {
                 let typeId = rootSheetModel.source.typeId
-                let response = try await model.conversationEngine.sendStreamingMessage(
-                    prompt,
-                    generationOptions: model.generationSettings.options()
-                ) { @MainActor partialText in
+                let response = try await model.conversationEngine.sendStreamingMessage(prompt) { @MainActor partialText in
                     guard owns(generation, itemId: itemId, in: rootModel) else { return }
                     let updated = SheetModel(
                         source: ItemRowModel(itemId: UUID(), typeId: typeId),
@@ -238,12 +230,9 @@ struct GeneratorController: Sendable {
                     )
                     updated.isGeneratedAnswer = true
                     rootModel.updateAIPreview(updated)
-                    model.streamingResponse = partialText
                 }
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
-                model.syncConversationState()
                 model.responseErrorContent = ""
-                model.chatResponse = response
                 extract(
                     message: response, rootModel: rootModel, generation: generation,
                     requestedCount: GeneratedEntryCleaner.requestedCount(in: message, materialStart: UntrustedPromptText.start)
@@ -295,7 +284,6 @@ struct GeneratorController: Sendable {
         if let extractInstructions = model.extractInstructions {
             let session = LanguageModelSession(instructions: extractInstructions)
             model.set(extractSession: session, instructions: extractInstructions)
-            session.prewarm()
         }
         // Inherit the caller's generation (from `request(message:rootModel:)`) when
         // given, so a newer request supersedes any in-flight extraction from an
@@ -312,7 +300,13 @@ struct GeneratorController: Sendable {
         // generation itself has no `maximumResponseTokens` limit — an unusually long reply,
         // once wrapped in the extraction instructions and schema, could otherwise exceed the
         // extraction session's own context window on the very next call. See CODE_AUDIT §5.17.
-        let message = String(message.prefix(maxCharacters))
+        // Fewer characters of a dense script, and never more than fits beside the answer and the schema.
+        let message = FoundationModelInputLimiter.adjustedPrefix(
+            message,
+            maxCharacters: FoundationModelInputLimiter.characterBudget(
+                responseTokens: Self.maximumExtractionTokens, overheadTokens: 800, maximum: maxCharacters
+            )
+        )
         PerformanceTrace.event("FoundationRequest", source: "extraction", count: message.count)
 
         model.currentExtractionTask = Task(name: "Foundation Extraction") {
@@ -335,7 +329,7 @@ struct GeneratorController: Sendable {
                     to: prompt,
                     generating: [BlockEntryGenModel].self,
                     includeSchemaInPrompt: true,
-                    options: GenerationOptions(maximumResponseTokens: 1200)
+                    options: GenerationOptions(maximumResponseTokens: Self.maximumExtractionTokens)
                 )
 
                 for try await partialResponse in stream {
@@ -430,7 +424,7 @@ private extension GeneratorController {
         }
 
         let text = parts.joined(separator: "\n")
-        return String(text.prefix(maxCharacters))
+        return FoundationModelInputLimiter.adjustedPrefix(text, maxCharacters: maxCharacters)
     }
     
     /// The draft entries for what the extraction has written so far: cleaned by
@@ -459,7 +453,9 @@ private extension GeneratorController {
         // Bound the GM's free-text request itself, not just the sheetIndex
         // context below — `maxCharacters` previously went unused here. See
         // CODE_AUDIT §5.3.
-        let trimmed = String(message.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxCharacters))
+        let trimmed = FoundationModelInputLimiter.adjustedPrefix(
+            message.trimmingCharacters(in: .whitespacesAndNewlines), maxCharacters: maxCharacters
+        )
         let userRequest = trimmed.isEmpty ? "Generate useful new content for this sheet." : trimmed
         var result = "Generate new fictional RPG content for the \(module.title) sheet.\nGame master's request: \(userRequest)"
 
@@ -488,7 +484,9 @@ extension GeneratorController {
     nonisolated static func refineMessage(name: String, content: String, maxCharacters: Int = 2_800) -> String {
         let overhead = refineRequest.count + UntrustedPromptText.start.count + UntrustedPromptText.end.count + 3
         let material = content.isEmpty ? name : "\(name): \(content)"
-        let bounded = String(UntrustedPromptText.withoutMarkers(material).prefix(max(0, maxCharacters - overhead)))
+        let bounded = FoundationModelInputLimiter.adjustedPrefix(
+            UntrustedPromptText.withoutMarkers(material), maxCharacters: max(0, maxCharacters - overhead)
+        )
         return refineRequest + "\n" + UntrustedPromptText.fenced(bounded)
     }
 }

@@ -29,13 +29,8 @@ enum MapGeneratorCaveFloor {
         }
     }
 
-    /// The outline of the room made of `cells`, cut to the space the wall of `floor` encloses, in squares. Falls back to the
-    /// outline of the squares when nothing is left to cut.
-    static func outline(of cells: some Collection<MapGeneratorCell>, in floor: MapGeneratorFloor) -> [SIMD2<Double>] {
-        outline(of: cells, in: Context(floor: floor))
-    }
-
-    /// The same for many rooms of one floor: build the `Context` once.
+    /// The outline of the room made of `cells`, cut to the space the wall of the floor encloses, in squares. Falls back to the
+    /// outline of the squares when nothing is left to cut. Build the `Context` once for all rooms of a floor.
     static func outline(of cells: some Collection<MapGeneratorCell>, in context: Context) -> [SIMD2<Double>] {
         let squares = MapGeneratorOutline.largestLoop(of: cells)
         let fallback = squares.map { SIMD2(Double($0.x), Double($0.y)) }

@@ -32,7 +32,13 @@ final class MapRoomGenerationModel {
         kind = MapRoomGenerator.kind(named: name) ?? (isBuilding ? .livingRoom : .chamber)
     }
 
-    func startWork() { isWorking = true }
+    /// The writing model was asked and could not describe the room.
+    var writerFailed = false
+
+    func startWork() {
+        writerFailed = false
+        isWorking = true
+    }
 
     func finish(_ verdict: MapRoomGeneration.Verdict?) {
         isWorking = false
@@ -41,7 +47,8 @@ final class MapRoomGenerationModel {
         switch verdict {
         case .tooSmall: notice = .tooSmall
         case .tooLarge: notice = .tooLarge
-        case .generated, nil: break
+        case .generated: notice = writerFailed ? .notWritten : nil
+        case nil: break
         }
     }
 
@@ -54,7 +61,7 @@ final class MapRoomGenerationModel {
 }
 
 enum MapRoomGenerationNotice: Identifiable {
-    case tooSmall, tooLarge
+    case tooSmall, tooLarge, notWritten
 
     var id: Self { self }
 
@@ -62,6 +69,7 @@ enum MapRoomGenerationNotice: Identifiable {
         switch self {
         case .tooSmall: "The room is too small for furniture. It got its description, ceiling height and textures."
         case .tooLarge: "The room is too large to be furnished. It got its description, ceiling height and textures."
+        case .notWritten: "The writing model could not describe the room. It got the generator's own description."
         }
     }
 }
@@ -130,6 +138,8 @@ private struct MapRoomGenerationSheetView: View {
                 }
             }
             .formStyle(.grouped)
+            // The questions only: Cancel must stay usable while the writing model works.
+            .disabled(model.isWorking)
             .navigationTitle(Text("Generate Room", bundle: .module))
 #if os(iOS) || os(visionOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -147,7 +157,6 @@ private struct MapRoomGenerationSheetView: View {
                     }
                 }
             }
-            .disabled(model.isWorking)
         }
     }
 

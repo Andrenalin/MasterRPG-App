@@ -256,6 +256,9 @@ final class AdventurePdfImportModel {
     func start(pdfId: UUID) {
         guard !isRunning else { return }
         task?.cancel()
+        pageLoader?.cancel()
+        pageLoader = nil
+        pages = nil
         resetRun()
         self.pdfId = pdfId
         pdfTitle = steps.title(pdfId)
@@ -296,7 +299,7 @@ final class AdventurePdfImportModel {
         // A change that is still being made (a Character or Map made from a Photo) finishes first; the user taps Done again.
         guard review?.isWorking != true else { return }
         await review?.removeMarked()
-        await review?.cleanLinks()
+        review?.cleanLinks()
         finishReview()
     }
 
@@ -310,10 +313,9 @@ final class AdventurePdfImportModel {
         close()
     }
 
-    /// The review is done: its last edit is saved, the screen closes. With `opening` the new Adventure is shown once the screen
-    /// has closed (`screenDidClose`).
+    /// The review is done: the screen closes. With `opening` the new Adventure is shown once the screen has closed
+    /// (`screenDidClose`).
     func finishReview(opening: Bool = true) {
-        review?.finish()
         if opening, case .reviewing(let adventureId, _, _) = phase { pendingAdventureId = adventureId }
         close()
     }
@@ -325,7 +327,7 @@ final class AdventurePdfImportModel {
         openAdventure?(adventureId)
     }
 
-    /// The window was closed by the user, not by the flow: a review keeps what was typed, anything else ends.
+    /// The window was closed by the user, not by the flow: a review keeps what was changed, anything else ends.
     ///
     /// A window that is closed while the items are being saved keeps what was made, like a window closed in the review does:
     /// the save does not stop for a cancel, so the Adventure and its items end up in the library with the links they were saved
@@ -337,9 +339,8 @@ final class AdventurePdfImportModel {
         case .reviewing:
             // Items marked to be removed stay (only Done deletes them), but the links to what the review deleted already (the
             // rooms of a deleted Map) and the names of renamed items are cleaned like Done does.
-            let review = review
+            review?.cleanLinks()
             finishReview(opening: false)
-            Task { await review?.cleanLinks() }
         case .choosing, .preparing, .running, .failed: close()
         }
         screenDidClose()
@@ -353,7 +354,6 @@ final class AdventurePdfImportModel {
         pageLoader = nil
         cancelThumbnails()
         runId = UUID()
-        review?.commit()
         review = nil
         pages = nil
         phase = .idle
@@ -384,7 +384,10 @@ final class AdventurePdfImportModel {
 
     private func run(pdfId: UUID, runId id: UUID) async {
         do {
-            pages = await steps.pages(pdfId)
+            // Opening a large or iCloud PDF takes a while: a run cancelled meanwhile must not hand its pages to the next one.
+            let renderer = await steps.pages(pdfId)
+            guard runId == id else { return }
+            pages = renderer
             let tell: AdventurePdfProgressHandler = { [weak self] progress in
                 // A late report of a cancelled run must not show up in the next one.
                 guard let self, runId == id, isRunning else { return }
@@ -413,7 +416,7 @@ final class AdventurePdfImportModel {
             let name = steps.name(adventureId)
             let session = AdventurePdfReviewSession(
                 adventureId: adventureId, pdfId: pdfId, name: name, items: saved.items, language: content.language, templateId: content.templateId,
-                reuse: saved.reuse
+                reuse: saved.reuse, repointedLinks: saved.repointedLinks
             )
             result = session
             isCompleted = true
@@ -457,13 +460,14 @@ final class AdventurePdfImportModel {
         wantedPage = page
         wantedAreas = areas
         guard pageLoader == nil else { return }
+        let id = runId
         pageLoader = Task { [weak self] in
-            await self?.loadWantedPages()
+            await self?.loadWantedPages(runId: id)
         }
     }
 
-    private func loadWantedPages() async {
-        while let page = wantedPage, !Task.isCancelled {
+    private func loadWantedPages(runId id: UUID) async {
+        while runId == id, let page = wantedPage, !Task.isCancelled {
             let areas = wantedAreas
             wantedPage = nil
             if page == scanPage, scanSnapshot != nil {
@@ -472,6 +476,7 @@ final class AdventurePdfImportModel {
             }
             guard let pages else { break }
             let snapshot = await pages.snapshot(pageNumber: page, longSide: Self.pageSide)
+            guard runId == id else { return }
             // Shown even when another page is wanted by now: a fast step would never show one otherwise.
             if let snapshot, phase == .running {
                 scanSnapshot = snapshot
@@ -479,7 +484,8 @@ final class AdventurePdfImportModel {
                 scanAreas = areas
             }
         }
-        pageLoader = nil
+        // A loader of a run that has ended must not drop the one of the next run.
+        if runId == id { pageLoader = nil }
     }
 
     private func addThumbnail(of data: Data, page: Int?) {

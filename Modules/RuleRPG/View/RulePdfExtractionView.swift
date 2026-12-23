@@ -11,33 +11,12 @@ import SwiftUI
 struct RulePdfExtractionView: View {
     let model: RulePdfImportModel
 
-#if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-#endif
-
     var body: some View {
-        GeometryReader { proxy in
-            layout {
-                PdfScanPageView(snapshot: model.scanSnapshot, page: model.scanPage, areas: model.scanAreas, isScanning: !model.isCompleted)
-                    // Above the data the page takes a third of the height, so the list of what is saved has room.
-                    .frame(maxHeight: isCompact ? proxy.size.height / 3 : .infinity)
-                RulePdfExtractionInfoView(model: model)
-            }
+        PdfImportExtractionLayout(
+            snapshot: model.scanSnapshot, page: model.scanPage, areas: model.scanAreas, isScanning: !model.isCompleted
+        ) {
+            RulePdfExtractionInfoView(model: model)
         }
-        .scenePadding()
-    }
-
-    /// Compact width: the page above, the data below. Otherwise: page left, data right.
-    private var layout: AnyLayout {
-        isCompact ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
-    }
-
-    private var isCompact: Bool {
-#if os(iOS)
-        horizontalSizeClass == .compact
-#else
-        false
-#endif
     }
 }
 

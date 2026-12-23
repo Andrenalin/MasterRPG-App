@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import GeneratorRPG
 import SwiftUI
 
@@ -10,25 +11,23 @@ struct CharacterPdfImportProgressView: View {
     let model: CharacterPdfImportModel
 
     var body: some View {
-        VStack {
-            if let choice = model.tableChoice {
+        if let choice = model.tableChoice {
+            VStack {
                 CharacterTableChoiceView(choice: choice, answer: model.answerTable)
-            } else {
-                Spacer()
-                ProgressView {
-                    Text(model.stepTitle)
+                Button(role: .cancel) {
+                    model.cancel()
+                } label: {
+                    Text("Cancel", bundle: .module)
                 }
-                Spacer()
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+                .scenePadding()
             }
-            Button(role: .cancel) {
-                model.cancel()
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-            .buttonStyle(.bordered)
+            .interactiveDismissDisabled()
+            .accessibilityElement(children: .contain)
+        } else {
+            PdfImportProgressSheet(title: Text(model.stepTitle), isFinishing: model.isFinishing, onCancel: model.cancel)
         }
-        .interactiveDismissDisabled()
-        .accessibilityElement(children: .contain)
     }
 }
 

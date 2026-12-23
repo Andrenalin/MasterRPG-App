@@ -25,7 +25,8 @@ extension GameRoot {
     /// - Returns: whether the game started.
     @discardableResult
     func startCoMaster(adventureId: UUID, supporterTier: SupporterTier = .none) async -> Bool {
-        guard gameModel.gameConfig.state == .stopped,
+        // A start that is running is not joined: its game would be taken for a plain one.
+        guard gameModel.gameConfig.state == .stopped, !isStartingMaster, !isStartingGame,
               let tree = adventureRoot.coMasterTree(for: adventureId) else { return false }
         gameModel.selectedAdventure = adventureId
         // Set first: the game screen picks the host's view when the game turns on.
@@ -44,7 +45,10 @@ extension GameRoot {
     /// - Returns: whether the new game started.
     @discardableResult
     func restartCoMaster() async -> Bool {
-        guard let adventureId = gameModel.coMaster?.adventureId else { return false }
+        // Marked before the first suspension: a second tap on "Restart" is refused.
+        guard let coMaster = gameModel.coMaster, !coMaster.isWorking else { return false }
+        coMaster.isWorking = true
+        let adventureId = coMaster.adventureId
         let supporterTier = gameModel.gameConfig.master.supporterTier
         await stopGame()
         return await startCoMaster(adventureId: adventureId, supporterTier: supporterTier)

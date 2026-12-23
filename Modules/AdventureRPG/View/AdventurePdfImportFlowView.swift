@@ -38,10 +38,13 @@ struct AdventurePdfImportFlowView: View {
                         AdventurePdfReviewView(model: review, root: root, hasWarnings: hasWarnings)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     } else {
-                        AdventurePdfNothingToReviewView()
+                        PdfImportNothingToReviewView(title: Text("Nothing to Review", bundle: .module))
                     }
                 case .failed(let message):
-                    AdventurePdfFailedView(message: message) { model.close() }
+                    PdfImportFailedView(
+                        title: Text("The PDF could not be read", bundle: .module), message: message,
+                        dismissTitle: Text("OK", bundle: .module)
+                    ) { model.close() }
                         .transition(.opacity)
                 }
             }
@@ -146,7 +149,7 @@ struct AdventurePdfPrepareView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    OutputLanguagePickerView(selectedLanguage: $model.language)
+                    OutputLanguagePickerView(selectedLanguage: $model.language, model: .onDevice)
                 }
                 Text(
                     "Names, descriptions and tags of what is found are written in this language. It was recognized from the text of the PDF; change it if it is wrong.",
@@ -172,42 +175,6 @@ struct AdventurePdfPrepareView: View {
             .keyboardShortcut(.defaultAction)
             .disabled(model.isDetectingLanguage)
             .scenePadding()
-        }
-    }
-}
-
-struct AdventurePdfFailedView: View {
-    let message: String
-    let onClose: () -> Void
-
-    var body: some View {
-        ContentUnavailableView {
-            Label {
-                Text("The PDF could not be read", bundle: .module)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-            }
-        } description: {
-            Text(message)
-        } actions: {
-            Button {
-                onClose()
-            } label: {
-                Text("OK", bundle: .module)
-            }
-            .buttonStyle(.borderedProminent)
-        }
-    }
-}
-
-struct AdventurePdfNothingToReviewView: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label {
-                Text("Nothing to Review", bundle: .module)
-            } icon: {
-                Image(systemName: "checklist")
-            }
         }
     }
 }

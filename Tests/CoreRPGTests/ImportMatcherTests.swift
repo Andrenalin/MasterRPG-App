@@ -61,6 +61,46 @@ struct ImportMatcherTests {
         #expect(match == .differs(near, missing: [2]))
     }
 
+    @Test("Two dice tables of one name and die with other texts stay two: their rolls say nothing")
+    func otherDiceTable() {
+        let id = UUID()
+        let library = content([("1-10", "Ein Gerücht vom Hafen"), ("11-20", "Ein Gerücht vom Turm")], kind: "dice W20")
+        let sameRolls = content([("1-10", "Ein Bettler"), ("11-20", "Eine Wache")], kind: "dice W20")
+        let otherRolls = content([("1-5", "Ein Hund"), ("6-10", "Eine Katze"), ("11-20", "Eine Ratte")], kind: "dice W20")
+
+        for new in [sameRolls, otherRolls] {
+            let match = ImportMatcher.match(new, among: [(id, library)], mayMerge: true, minimumAgreement: 0.5, namesAreRolls: true)
+            #expect(match == .none)
+        }
+    }
+
+    @Test("A dice table that reads the same gets the rolls it lacks, but never one that the old table has already")
+    func diceMerge() {
+        let id = UUID()
+        let library = content([("1-10", "Schwert"), ("11-14", "Schild")], kind: "dice W20")
+        let more = content([("1-10", "Schwert"), ("11-14", "schild"), ("15-20", "Helm")], kind: "dice W20")
+        let overlapping = content([("1-10", "Schwert"), ("11-14", "Schild"), ("14-20", "Helm")], kind: "dice W20")
+        func match(_ new: ImportContent) -> ImportMatch {
+            ImportMatcher.match(new, among: [(id, library)], mayMerge: true, minimumAgreement: 0.5, namesAreRolls: true)
+        }
+
+        #expect(match(more) == .differs(id, missing: [2]))
+        #expect(match(overlapping) == .none)
+    }
+
+    @Test("A filled sheet is the Character of its name only when most values read the same")
+    func sheetValues() {
+        let id = UUID()
+        let library = content([("Stärke", "14"), ("Geschick", "12"), ("Leben", "20"), ("Gold", "")])
+        let again = content([("Stärke", "14"), ("Geschick", "12"), ("Leben", "20"), ("Gold", "5"), ("Talent", "Flink")])
+        let other = content([("Stärke", "8"), ("Geschick", "17"), ("Leben", "20"), ("Gold", "")])
+
+        #expect(ImportMatcher.match(again, among: [(id, library)], mayMerge: true, minimumAgreement: 0.75) == .differs(id, missing: [4]))
+        #expect(ImportMatcher.match(other, among: [(id, library)], mayMerge: true, minimumAgreement: 0.75) == .none)
+        // Without the requirement the names are enough, as for a stat block.
+        #expect(ImportMatcher.match(other, among: [(id, library)], mayMerge: true) == .differs(id, missing: []))
+    }
+
     @Test("Only what was not made is kept")
     func reuse() {
         let made = UUID()

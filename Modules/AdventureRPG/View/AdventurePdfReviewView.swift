@@ -333,7 +333,6 @@ struct AdventureReviewTypePicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .font(.caption)
     }
 
     /// The segment that is on; choosing another one changes the item.
@@ -341,7 +340,7 @@ struct AdventureReviewTypePicker: View {
         Binding {
             model.type(of: item)
         } set: { target in
-            Task { await model.choose(target, for: item) }
+            model.requestChoice(target, for: item)
         }
     }
 
@@ -352,6 +351,19 @@ struct AdventureReviewTypePicker: View {
         case .photo: Text("Adventure", bundle: .module)
         case .text: Text("Text", bundle: .module)
         default: Text(target.title)
+        }
+    }
+}
+
+/// Shown over a screen of the review while a change is being made (an item described by the model).
+struct AdventureReviewWorkingView: View {
+    let isWorking: Bool
+
+    var body: some View {
+        if isWorking {
+            ProgressView()
+                .padding()
+                .background(.regularMaterial, in: .capsule)
         }
     }
 }
@@ -414,13 +426,7 @@ struct AdventureReviewOwnerSheet: View {
             }
             .formStyle(.grouped)
             .disabled(model.isWorking)
-            .overlay {
-                if model.isWorking {
-                    ProgressView()
-                        .padding()
-                        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-                }
-            }
+            .overlay { AdventureReviewWorkingView(isWorking: model.isWorking) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
@@ -557,13 +563,7 @@ struct AdventureReviewTextTargetSheet: View {
             }
             .formStyle(.grouped)
             .disabled(model.isWorking)
-            .overlay {
-                if model.isWorking {
-                    ProgressView()
-                        .padding()
-                        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-                }
-            }
+            .overlay { AdventureReviewWorkingView(isWorking: model.isWorking) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {

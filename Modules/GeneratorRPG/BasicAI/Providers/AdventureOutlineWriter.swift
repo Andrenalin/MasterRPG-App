@@ -103,6 +103,8 @@ public struct AdventureOutlineWriter: Sendable {
     private static let attempts = 2
 
     public func write(_ request: AdventureOutlineRequest) async throws -> AdventureOutline {
+        // Before the first request: a model that does not write the language would fail every one of them.
+        try await request.model.check(languageNamed: request.language)
         for _ in 0..<Self.attempts {
             do {
                 let answer = try await request.model.respond(
@@ -114,7 +116,9 @@ public struct AdventureOutlineWriter: Sendable {
             } catch AdventureWriterError.unavailable {
                 throw AdventureWriterError.unavailable
             } catch {
-                Logger.generatorRPG.notice("Adventure outline writer: request failed: \(error.localizedDescription, privacy: .public)")
+                Logger.generatorRPG.notice("Adventure outline writer: request failed: \(error.localizedDescription, privacy: .private)")
+                let failure = AdventureWriterFailure(error)
+                if failure.stopsTheRun { throw failure }
             }
         }
         throw AdventureWriterError.nothingUsable
@@ -136,7 +140,9 @@ public struct AdventureOutlineWriter: Sendable {
             } catch AdventureWriterError.unavailable {
                 throw AdventureWriterError.unavailable
             } catch {
-                Logger.generatorRPG.notice("Adventure outline writer: rewrite failed: \(error.localizedDescription, privacy: .public)")
+                Logger.generatorRPG.notice("Adventure outline writer: rewrite failed: \(error.localizedDescription, privacy: .private)")
+                let failure = AdventureWriterFailure(error)
+                if failure.stopsTheRun { throw failure }
             }
         }
         return nil
@@ -149,7 +155,8 @@ public struct AdventureOutlineWriter: Sendable {
         You help a game master prepare a tabletop role-playing adventure. You plan the story and the places the party visits. \
         Every place is one of the allowed kinds of place, so that a map can be drawn for it. Give each place a short name, say \
         what happens there, who or what the party meets there and what clue or item leads them to the next place. The clues \
-        connect the places into one story that can be solved. Write in \(request.language).
+        connect the places into one story that can be solved. Write in \(request.language). Keep the labels of the lines (Title, \
+        Hook, Ending) and the kinds of place in English, as they are given.
         \(UntrustedPromptText.instruction)
         """
     }

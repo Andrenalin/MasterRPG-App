@@ -137,18 +137,21 @@ extension RuleRootModel {
                 entries.append(entry)
                 entryAreas[entry.id] = RulePdfAreas.areas(ofParagraphs: step.paragraphs, in: written.chapter)
             }
+            // Tagged from the start: the tag is how the Rule is found, also when the app is closed before the descriptions.
             let model = RuleModel(
                 id: UUID(),
                 name: written.chapter.title,
                 description: ImportedSourceNote.text(page: written.chapter.firstPage, pdfName: pdfName, language: content.language),
+                tags: [written.chapter.kind.tag],
                 entries: entries
             )
             let areas = RulePdfAreas.areas(ofParagraphs: Array(written.chapter.paragraphs.indices), in: written.chapter)
-            if content.reusesExisting, let existing = useExistingRule(for: model, kind: written.chapter.kind, excluding: Set(ruleItems.map(\.itemId))) {
-                reuse.record(existing.id, existing.origin)
+            if content.reusesExisting,
+               let existing = useExistingRule(named: model.name, kind: written.chapter.kind, excluding: Set(ruleItems.map(\.itemId))) {
+                reuse.record(existing.id, .reused)
                 let item = RuleReviewItem(
                     kind: .rule, itemId: existing.id, name: existing.name, page: written.chapter.firstPage, areas: areas,
-                    entryAreas: entryAreas
+                    entryAreas: Self.areas(entryAreas, of: entries, on: existing.entries)
                 )
                 ruleItems.append(item)
                 reporter.made(item)
@@ -167,13 +170,23 @@ extension RuleRootModel {
                 name: pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName,
                 category: .folder
             )
-            itemController.replace(model: model, isInsert: true, forceSave: true)
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             folder = model
         }
         for model in models.map(\.model) {
-            itemController.replace(model: model, isInsert: true, forceSave: true)
+            // Registers the links to the Tables, so that they follow a rename and go with a deletion.
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
             if let item = ruleItems.first(where: { $0.itemId == model.id }) { reporter.made(item) }
+        }
+
+        // The description replaces the tags: the kind tag goes back as soon as a description is there, not only at the end.
+        func restoreKindTags() {
+            for (model, written) in models {
+                let tags = itemController.itemSync(for: model.id)?.tags ?? []
+                guard !tags.contains(written.chapter.kind.tag) else { continue }
+                editController.reset(name: nil, description: nil, tags: tags + [written.chapter.kind.tag], itemId: model.id, forceSave: true)
+            }
         }
 
         // Photos first: the text of a Character has the description of its portrait.
@@ -195,57 +208,46 @@ extension RuleRootModel {
                 ],
                 pdfName: pdfName,
                 language: content.language,
-                progress: reporter.describing,
+                progress: { completed, total in
+                    restoreKindTags()
+                    reporter.describing(completed, total)
+                },
                 starting: { item, _, _ in reporter.describingItem(item.id, item.page) }
             )
         }
-
-        // After the description: it replaces the tags, and the tag is how the rules are found.
-        for (model, written) in models {
-            let tags = itemController.itemSync(for: model.id)?.tags ?? []
-            guard !tags.contains(written.chapter.kind.tag) else { continue }
-            editController.reset(name: nil, description: nil, tags: tags + [written.chapter.kind.tag], itemId: model.id, forceSave: true)
-        }
+        restoreKindTags()
         // Edits wait in a queue for the next save: the tags and what was merged must not be lost when the app is closed.
         await itemController.save()
 
         return RulePdfImportResult(items: ruleItems + characterItems + tableItems, reuse: reuse)
     }
 
-    /// The Rule of the library that stands for `new`: one of the same name and chapter kind, equal or with the steps it
-    /// lacked added to it. `nil` when a new one has to be saved. Action lines of the Character generator are not compared.
-    private func useExistingRule(
-        for new: RuleModel, kind: RulePdfChapterKind, excluding: Set<UUID>
-    ) -> (id: UUID, name: String, origin: ImportOrigin)? {
-        let candidates = itemController.importCandidates(named: new.name, excluding: excluding)
-        guard !candidates.isEmpty else { return nil }
-        func content(of rule: RuleModel, kind: String) -> ImportContent {
-            ImportContent(kind: kind, entries: rule.entries.map { entry in
-                let words = entry.content.split(separator: "\n", omittingEmptySubsequences: false)
-                    .filter { !$0.trimmingCharacters(in: .whitespaces).unicodeScalars.starts(with: "⚙".unicodeScalars) }
-                    .joined(separator: "\n")
-                return ImportContent.Entry(name: entry.name, text: words)
-            })
+    /// The Rule of the library that stands for a new one: one of the same name and chapter kind. It is kept as it is: the
+    /// model words the steps of a chapter differently each time, so adding the ones it seems to lack would write its steps
+    /// twice. `nil` when a new one has to be saved.
+    private func useExistingRule(named name: String, kind: RulePdfChapterKind, excluding: Set<UUID>) -> RuleModel? {
+        itemController.importCandidates(named: name, excluding: excluding).first { $0.tags.contains(kind.tag) }
+    }
+
+    /// The places of the new steps on the steps of the library Rule, for the marks of the review: the step of the same title,
+    /// else the one at the same place.
+    static func areas(
+        _ areas: [UUID: [PdfPageArea]], of new: [RuleEntryModel], on existing: [RuleEntryModel]
+    ) -> [UUID: [PdfPageArea]] {
+        var left = Dictionary(grouping: existing) { ImportMatcher.normalizedName($0.name) }
+        var result: [UUID: [PdfPageArea]] = [:]
+        for (index, entry) in new.enumerated() {
+            let key = ImportMatcher.normalizedName(entry.name)
+            var target: UUID?
+            if let found = left[key]?.first {
+                left[key]?.removeFirst()
+                target = found.id
+            } else if existing.indices.contains(index) {
+                target = existing[index].id
+            }
+            if let target, let places = areas[entry.id] { result[target, default: []] += places }
         }
-        let match = ImportMatcher.match(
-            content(of: new, kind: kind.tag),
-            among: candidates.map { rule in
-                let tag = RulePdfChapterKind.allCases.map(\.tag).first { rule.tags.contains($0) }
-                return (rule.id, content(of: rule, kind: tag ?? ""))
-            },
-            mayMerge: true
-        )
-        switch match {
-        case .none:
-            return nil
-        case .equal(let id):
-            return candidates.first { $0.id == id }.map { ($0.id, $0.name, .reused) }
-        case .differs(let id, let missing):
-            guard let existing = candidates.first(where: { $0.id == id }) else { return nil }
-            let added = itemController.addImportedEntries(missing.map { new.entries[$0] }, to: id)
-            if !added.isEmpty { linkControllable.validateLinks(on: id) }
-            return (id, existing.name, added.isEmpty ? .reused : .merged(added: added))
-        }
+        return result
     }
 }
 

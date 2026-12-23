@@ -37,6 +37,8 @@ extension EditController {
     /// same name gets the entries and groups it lacks (see `ImportMatcher`). Portraits are used the same way.
     /// - Parameters:
     ///   - hasOwnName: `false` for a made-up name ("Creature on page 5"), which is never merged.
+    ///   - requiresMatchingValues: for a filled sheet, whose name is the file's and whose entries are those of every sheet of
+    ///     its system: a Character is only the same when most of the values both have are the same.
     ///   - excluding: the Characters and Photos this import made or uses already.
     @MainActor
     func importCharacter(
@@ -46,13 +48,15 @@ extension EditController {
         portraitData: Data?,
         description: String = "",
         reuses: Bool = false,
+        requiresMatchingValues: Bool = false,
         excluding: Set<UUID> = []
     ) async -> CharacterImportSaved {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let (character, groups) = makeImportedCharacter(result: result, name: name, description: description)
 
         if reuses, let used = await useExisting(
-            for: character, groups: groups, result: result, mayMerge: hasOwnName, excluding: excluding
+            for: character, groups: groups, result: result, mayMerge: hasOwnName,
+            minimumAgreement: requiresMatchingValues ? 0.75 : 0, excluding: excluding
         ) {
             return used
         }
@@ -140,7 +144,8 @@ extension EditController {
     /// The Character of the library that stands for `new`, with what it lacked added to it; `nil` when `new` has to be saved.
     @MainActor
     private func useExisting(
-        for new: ValueModel, groups: [ValueModel], result: CharacterImportResult, mayMerge: Bool, excluding: Set<UUID>
+        for new: ValueModel, groups: [ValueModel], result: CharacterImportResult, mayMerge: Bool, minimumAgreement: Double,
+        excluding: Set<UUID>
     ) async -> CharacterImportSaved? {
         let candidates = itemController.importCandidates(named: new.name, excluding: excluding).filter { $0.groupId == nil }
         guard !candidates.isEmpty else { return nil }
@@ -149,7 +154,7 @@ extension EditController {
         let match = ImportMatcher.match(
             importContent(of: newRows),
             among: candidates.map { ($0.id, importContent(of: importRows(of: $0, group: library))) },
-            mayMerge: mayMerge
+            mayMerge: mayMerge, minimumAgreement: minimumAgreement
         )
         switch match {
         case .none:

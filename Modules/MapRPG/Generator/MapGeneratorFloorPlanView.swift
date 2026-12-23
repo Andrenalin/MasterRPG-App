@@ -2,15 +2,16 @@
 
 import CoreGraphics
 import Foundation
-import ImageIO
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The generated place from above, as the picture of the map: floors on a grid, walls, doors, windows, stairs and the room
 /// numbers that the entries of the map carry in their names.
 struct MapGeneratorFloorPlanView: View {
     let layout: RoomScanLayout
     let picture: MapGeneratorPicture
+    /// How large the plan is drawn. A preview scales here, inside the canvas, so that it is rasterized at the size it is
+    /// shown: a large place is thousands of points wide.
+    var scale: CGFloat = 1
 
     private struct Palette {
         var background: Color
@@ -49,9 +50,10 @@ struct MapGeneratorFloorPlanView: View {
     private var cell: CGFloat { layout.pixelsPerMeter * CGFloat(MapGeneratorBuilder.cellMeters) }
 
     var body: some View {
-        Canvas { context, size in
+        Canvas { context, _ in
             let palette = palette
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.background))
+            context.scaleBy(x: scale, y: scale)
+            context.fill(Path(CGRect(origin: .zero, size: layout.canvasSize)), with: .color(palette.background))
             drawFloors(&context, palette: palette)
             drawTextures(&context)
             if picture.showsGrid { drawGrid(&context) }
@@ -62,7 +64,7 @@ struct MapGeneratorFloorPlanView: View {
             if picture.showsDoors { drawDoors(&context, palette: palette) }
             drawLabels(&context, palette: palette)
         }
-        .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
+        .frame(width: layout.canvasSize.width * scale, height: layout.canvasSize.height * scale)
     }
 
     // MARK: - Layers
@@ -711,7 +713,7 @@ extension MapGeneratorFloorPlanView {
         context.stroke(arrow, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.05, lineCap: .round, lineJoin: .round))
         // The word at the low end of the stairs: behind the start of the arrow going up, past the tip of the arrow going down (the
         // arrow starts at the highest end, at the wall).
-        let label = stair.direction == .up ? String(localized: "Up", bundle: .module) : String(localized: "Down", bundle: .module)
+        let label = stair.direction == .up ? MapGeneratorLanguage.text("Up") : MapGeneratorLanguage.text("Down")
         let next = guide[1]
         let along = hypot(next.x - start.x, next.y - start.y)
         let back = along > 0 ? CGVector(dx: (next.x - start.x) / along, dy: (next.y - start.y) / along) : direction
@@ -804,21 +806,5 @@ extension MapGeneratorFloorPlanView {
         if shape.contains(middle) { return middle }
         let average = CGPoint(x: xs.reduce(0, +) / CGFloat(xs.count), y: ys.reduce(0, +) / CGFloat(ys.count))
         return shape.contains(average) ? average : room.outline.first
-    }
-}
-
-enum MapGeneratorImageRenderer {
-    /// The PNG of the generated place, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
-    @MainActor
-    static func pngData(of layout: RoomScanLayout, picture: MapGeneratorPicture) -> Data? {
-        let renderer = ImageRenderer(content: MapGeneratorFloorPlanView(layout: layout, picture: picture))
-        renderer.scale = 1
-        renderer.isOpaque = true
-        guard let image = renderer.cgImage else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
     }
 }

@@ -59,7 +59,7 @@ public struct AdventureChoiceTexts: Sendable, Equatable {
 /// Writes what is said at the first decision of a Co-Master story: the choices where the party starts ("order food", "speak to the
 /// host", "run away"), a short scene when it looks around, and the endings of a party that gives up or flees. Everything else of
 /// the story's tree is built from the outline. When the model gives nothing usable the result is empty (no error): the story
-/// has plain words for every field.
+/// has plain words for every field. A request that fails throws an `AdventureWriterFailure`.
 public struct AdventureChoiceWriter: Sendable {
     public init() {}
 
@@ -70,8 +70,8 @@ public struct AdventureChoiceWriter: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            Logger.generatorRPG.notice("Adventure choice writer: request failed: \(error.localizedDescription, privacy: .public)")
-            return AdventureChoiceTexts()
+            Logger.generatorRPG.notice("Adventure choice writer: request failed: \(error.localizedDescription, privacy: .private)")
+            throw AdventureWriterFailure(error)
         }
     }
 

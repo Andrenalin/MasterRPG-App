@@ -16,6 +16,8 @@ enum CoMasterNotice: Equatable, Sendable {
     /// The party stands in no staircase, or the staircase leads to no floor of this step.
     case noStairs
     case battleNotStarted
+    /// The Map of the step is gone or has no room.
+    case mapMissing
 }
 
 /// What the party found or heard in a room: shown in the Story View under the room's text.
@@ -36,6 +38,8 @@ final class CoMasterGameModel {
     private(set) var nodeId: UUID
     /// The Map of the step is shared and the party stands on it. The battle flag is read from the live game, not kept here.
     var mapIsEntered = false
+    /// The Map of the step could not be entered: the story offers its choices without it.
+    var isMapMissing = false
     /// The story ended: the co-master chose "Finish" at an ending.
     var isFinished = false
     /// The Map and the room the party stands in.
@@ -82,6 +86,7 @@ final class CoMasterGameModel {
         guard tree.node(id) != nil else { return }
         nodeId = id
         mapIsEntered = false
+        isMapMissing = false
         partyMapId = nil
         partyRoomId = nil
     }

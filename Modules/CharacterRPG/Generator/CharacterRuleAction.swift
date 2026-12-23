@@ -46,6 +46,15 @@ struct CharacterRuleAction: Equatable, Sendable {
         self.condition = condition
     }
 
+    /// The values a line with a choice is about, to name it to VoiceOver.
+    var slotName: String {
+        switch kind {
+        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _): name
+        case let .spread(_, names, _, _), let .add(_, names): names.formatted(.list(type: .and))
+        case .blueprint: ""
+        }
+    }
+
     /// What starts a line that is an action.
     static let marker = "⚙"
 
@@ -82,6 +91,14 @@ struct CharacterRuleAction: Equatable, Sendable {
         self.init(kind, if: condition)
     }
 
+    /// The largest number a line can ask for. A Rule can be shared and imported: a line must not make the generator count
+    /// for minutes or overflow.
+    static let largestNumber = 1_000
+
+    private static func clamped(_ number: Int) -> Int {
+        min(max(number, -largestNumber), largestNumber)
+    }
+
     private static func kind(of verb: String, _ rest: String) -> Kind? {
         switch verb {
         case "pick":
@@ -91,16 +108,16 @@ struct CharacterRuleAction: Equatable, Sendable {
             guard let match = rest.wholeMatch(of: #/(?:(\d+)\s+)?(.+?)\s+from\s+(.+)/#) else { return nil }
             let options = list(String(match.3))
             guard !options.isEmpty else { return nil }
-            return .choose(name: String(match.2), count: match.1.flatMap { Int($0) } ?? 1, options: options)
+            return .choose(name: String(match.2), count: match.1.flatMap { Int($0) }.map(clamped) ?? 1, options: options)
         case "spread":
             guard let match = rest.wholeMatch(of: #/(\d+)\s+on\s+(.+?)\s*\(\s*(\d+)\s*[-–]\s*(\d+)\s*\)/#),
                   let total = Int(match.1), let minimum = Int(match.3), let maximum = Int(match.4), minimum <= maximum else { return nil }
             let names = list(String(match.2))
-            return names.isEmpty ? nil : .spread(total: total, names: names, minimum: minimum, maximum: maximum)
+            return names.isEmpty ? nil : .spread(total: clamped(total), names: names, minimum: clamped(minimum), maximum: clamped(maximum))
         case "add":
             guard let match = rest.wholeMatch(of: #/([+-]?\d+)\s+to\s+(.+)/#), let amount = Int(match.1) else { return nil }
             let names = list(String(match.2))
-            return names.isEmpty ? nil : .add(amount: amount, names: names)
+            return names.isEmpty ? nil : .add(amount: clamped(amount), names: names)
         case "set", "formula":
             guard let match = rest.wholeMatch(of: #/(.+?)\s*=\s*(.+)/#) else { return nil }
             let name = String(match.1)

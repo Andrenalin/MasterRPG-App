@@ -186,6 +186,7 @@ public enum TablePdfImport {
         return overlap.width * overlap.height > bounds.width * bounds.height / 2
     }
 
+    @concurrent
     private static func result(of page: PDFPage, number: Int, readsImageText: Bool) async throws -> PageResult {
         var words = TablePdfWordReader.words(of: page, number: number)
         var result = find(in: words)

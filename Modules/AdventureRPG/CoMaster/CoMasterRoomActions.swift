@@ -83,9 +83,16 @@ public struct CoMasterRoomActions: Equatable, Sendable {
     }
 
     private static func text(of line: String, after marker: String) -> String? {
-        guard line.hasPrefix(marker) else { return nil }
-        let text = line.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : text
+        guard let rest = rest(of: line, after: marker), !rest.isEmpty else { return nil }
+        return rest
+    }
+
+    /// The text after `marker`; `nil` when the line does not start with it. By scalars: a sign typed with the emoji keyboard
+    /// carries an invisible selector and is another character ("↩️" is not "↩").
+    static func rest(of line: String, after marker: String) -> String? {
+        guard line.unicodeScalars.starts(with: marker.unicodeScalars) else { return nil }
+        let rest = line.unicodeScalars.dropFirst(marker.unicodeScalars.count).drop { $0 == "\u{FE0F}" }
+        return String(String.UnicodeScalarView(rest)).trimmingCharacters(in: .whitespaces)
     }
 
     /// A line holds one text: line breaks and the bar of the gamble's fields cannot be part of it.

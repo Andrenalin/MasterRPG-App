@@ -43,6 +43,7 @@ struct CharacterGeneratorView: View {
                     } label: {
                         Text("Cancel", bundle: .module)
                     }
+                    .disabled(model.isCreating)
                 }
                 if model.hasActions {
                     ToolbarItem(placement: .primaryAction) {
@@ -78,6 +79,7 @@ struct CharacterGeneratorView: View {
                 Text(message)
             }
         }
+        .interactiveDismissDisabled(model.isCreating)
     }
 }
 
@@ -142,15 +144,6 @@ private struct CharacterGeneratorRuleSection: View {
     }
 }
 
-private extension AdventureWriterModel {
-    var title: LocalizedStringResource {
-        switch self {
-        case .onDevice: LocalizedStringResource("On Device", bundle: .module)
-        case .privateCloud: LocalizedStringResource("Private Cloud Compute", bundle: .module)
-        }
-    }
-}
-
 /// One choice: what it is about, what it gave, re-roll, lock, and the options to change it.
 private struct CharacterGeneratorSlotRow: View {
     let model: CharacterGeneratorModel
@@ -159,6 +152,7 @@ private struct CharacterGeneratorSlotRow: View {
 
     var body: some View {
         let isLocked = run.locked.contains(slot.id)
+        let name = run.actions[slot.id].slotName
         VStack(alignment: .leading) {
             HStack {
                 CharacterGeneratorSlotTitle(action: run.actions[slot.id])
@@ -168,13 +162,13 @@ private struct CharacterGeneratorSlotRow: View {
                 } label: {
                     Image(systemName: isLocked ? "lock.fill" : "lock.open")
                 }
-                .accessibilityLabel(isLocked ? Text("Unlock", bundle: .module) : Text("Lock", bundle: .module))
+                .accessibilityLabel(isLocked ? Text("Unlock \(name)", bundle: .module) : Text("Lock \(name)", bundle: .module))
                 Button {
                     model.roll(slot.id)
                 } label: {
                     Image(systemName: "dice")
                 }
-                .accessibilityLabel(Text("Roll Again", bundle: .module))
+                .accessibilityLabel(Text("Roll \(name) Again", bundle: .module))
             }
             // Without a style of their own the whole row would press both buttons.
             .buttonStyle(.borderless)

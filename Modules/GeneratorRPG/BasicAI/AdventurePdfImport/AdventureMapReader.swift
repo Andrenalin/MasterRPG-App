@@ -113,8 +113,7 @@ public enum AdventureMapReader {
             if let current = best {
                 if current.picture.levelName != nil, picture.levelName == nil { continue }
                 let isBetterKind = current.picture.levelName == nil && picture.levelName != nil
-                let pixels = picture.pixelWidth * picture.pixelHeight
-                if !isBetterKind, current.picture.pixelWidth * current.picture.pixelHeight >= pixels { continue }
+                if !isBetterKind, current.picture.pixelArea >= picture.pixelArea { continue }
             }
             best = (position, picture)
         }

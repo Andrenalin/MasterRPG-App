@@ -50,31 +50,22 @@ struct TableSummaryAnalyzer: Sendable {
     }
 
     func analyze(entriesText: String, resultModel: TableSummaryAnalyzerResultModel, outputLanguage: String = "English") async throws -> TableSummaryAnalysis {
-        try AnalyzerRunner.requireModel()
+        try AnalyzerRunner.requireModel(outputLanguage: outputLanguage, subject: .table)
 
         let truncated = FoundationModelInputLimiter.limitedText(entriesText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-        var latestContent: TableSummaryAnalysis.PartiallyGenerated?
 
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
-        try await AnalyzerRunner.run(subject: .table, retriesGuardrailOnce: true) {
-            latestContent = nil
-            let session = LanguageModelSession(instructions: activeInstructions)
-            session.prewarm()
-
-            let stream = session.streamResponse(
-                to: buildPrompt(with: truncated, outputLanguage: outputLanguage),
+        let latestContent = try await AnalyzerRunner.run(subject: .table, retriesGuardrailOnce: true) {
+            try await AnalyzerRunner.streamed(
+                instructions: activeInstructions,
+                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage),
                 generating: TableSummaryAnalysis.self,
                 options: Self.generationOptions
-            )
-
-            for try await snapshot in stream {
-                let content = snapshot.content
-                latestContent = content
-                let progress = TableSummaryAnalysisProgress(content)
-                await resultModel.setAnalysisProgress(progress)
+            ) { content in
+                await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content))
             }
         }
 
@@ -124,7 +115,7 @@ struct TableSummaryAnalyzer: Sendable {
             return context
         } catch {
             try Task.checkCancellation()
-            Logger.generatorRPG.notice("Table use context failed, keeping the generated tags: \(error.localizedDescription, privacy: .public)")
+            Logger.generatorRPG.notice("Table use context failed, keeping the generated tags: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }

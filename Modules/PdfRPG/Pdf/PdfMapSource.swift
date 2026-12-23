@@ -32,12 +32,10 @@ public extension PdfRootModel {
     /// the file when it is only an iCloud placeholder. Both are read off the main actor; `progress` tells where the reading
     /// is, page by page.
     func mapContent(for itemId: UUID, progress: AdventurePdfProgressHandler? = nil) async throws -> PdfMapContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
-        let language = await documentLanguage(for: itemId)
         let text = try await AdventurePdfText.read(document, progress: progress)
+        let language = await PdfDocumentLanguage.detect(in: text)
         let classification = await PdfAdventureAssembly.classification(of: text)
         // A level name on a picture (a floor plan labelled "Erdgeschoss") and the model finish what the key of the rooms
         // does not: without a group of the text, a labelled or classified picture is still a map.

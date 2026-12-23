@@ -52,7 +52,7 @@ enum PdfPageImageFinder {
     /// Forms one page may draw, in total. A form can draw forms many times, so the depth limit alone does not bound the work.
     static let maximumForms = 20_000
     /// An image with more pixels than this is not copied to find out whether it repeats: its decoded stream would be huge.
-    static let maximumKeyedPixels = 64_000_000
+    static let maximumKeyedPixels = 16_000_000
 
     // MARK: - Find
 
@@ -63,9 +63,14 @@ enum PdfPageImageFinder {
         let state = ScanState(number: number)
         scan(content, state: state)
         CGPDFContentStreamRelease(content)
-        let bounds = page.bounds(for: .mediaBox)
+        let bounds = PdfPageImage.bounds(of: page)
+        let transform = PdfPageImage.readerTransform(of: page)
         // What is drawn outside of the page is not on it.
-        return state.images.filter { $0.rect.intersects(bounds) }
+        return state.images.map { image in
+            var upright = image
+            upright.rect = image.rect.applying(transform)
+            return upright
+        }.filter { $0.rect.intersects(bounds) }
     }
 
     private final class ScanState {

@@ -16,7 +16,7 @@ extension RoomScanLayout {
     ///   from one way in to the next, not a rectangle for every stretch of it.
     func mapEntries(joinsWalls: Bool = false) -> [MapEntryModel] {
         let roomEntries = rooms.enumerated().map { index, room in
-            let name = room.name.isEmpty ? String(localized: "Room \(index + 1)", bundle: .module) : room.name
+            let name = room.name.isEmpty ? MapGeneratorLanguage.text("Room \(index + 1)") : room.name
             return MapEntryModel(id: room.id, name: name, content: "", coordinates: room.outline)
         }
         let joined = joinsWalls ? joinedWallEntries() : []
@@ -121,7 +121,8 @@ extension RoomScanLayout {
         furniture.map { item in
             MapEntryModel(
                 id: item.id,
-                name: String(localized: item.kind.title),
+                // In the language of the place: an adventure in German gets German furniture, whatever the app speaks.
+                name: MapGeneratorLanguage.string(item.kind.title),
                 content: "",
                 coordinates: MapFurnitureShape.footprint(center: item.center, width: item.width, depth: item.depth, angle: item.angle),
                 roomType: .furniture,

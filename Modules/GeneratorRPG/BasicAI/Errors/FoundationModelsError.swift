@@ -7,8 +7,10 @@ import os.log
 
 /// Turns the errors a `LanguageModelSession` throws into one localized sentence for the user.
 ///
-/// iOS 27 throws `LanguageModelError`; the deprecated `LanguageModelSession.GenerationError` is
-/// still recognised. Both map to one `Kind`, so every catch site shows the same messages. The
+/// iOS 27 throws `LanguageModelError`, and for what one model or the session itself cannot do
+/// `LanguageModelSession.Error`, `SystemLanguageModel.Error` and
+/// `PrivateCloudComputeLanguageModel.Error`; the deprecated `LanguageModelSession.GenerationError`
+/// is still recognised. All map to one `Kind`, so every catch site shows the same messages. The
 /// framework's `debugDescription` is logged, never shown: it is internal and not localized.
 /// See CODE_AUDIT_29 §4.1, §6.5.
 struct FoundationModelsErrorHandler: Sendable {
@@ -38,6 +40,12 @@ struct FoundationModelsErrorHandler: Sendable {
         case concurrentRequests
         case refusal
         case timeout
+        /// The daily requests of Private Cloud Compute are used up.
+        case quotaLimitReached
+        /// Private Cloud Compute could not be reached.
+        case networkFailure
+        /// Private Cloud Compute does not answer requests now.
+        case serviceUnavailable
         case unknown
 
         /// `nil` for an error that is not a model error.
@@ -56,6 +64,31 @@ struct FoundationModelsErrorHandler: Sendable {
                 @unknown default: self = .unknown
                 }
                 return
+            }
+            if #available(iOS 27, macOS 27, visionOS 27, *) {
+                if let error = error as? LanguageModelSession.Error {
+                    switch error {
+                    case .concurrentRequests, .transcriptMutationWhileResponding: self = .concurrentRequests
+                    @unknown default: self = .unknown
+                    }
+                    return
+                }
+                if let error = error as? SystemLanguageModel.Error {
+                    switch error {
+                    case .assetsUnavailable: self = .assetsUnavailable
+                    @unknown default: self = .unknown
+                    }
+                    return
+                }
+                if let error = error as? PrivateCloudComputeLanguageModel.Error {
+                    switch error {
+                    case .quotaLimitReached: self = .quotaLimitReached
+                    case .networkFailure: self = .networkFailure
+                    case .serviceUnavailable: self = .serviceUnavailable
+                    @unknown default: self = .unknown
+                    }
+                    return
+                }
             }
             #endif
             guard let error = error as? LanguageModelSession.GenerationError else { return nil }
@@ -154,6 +187,12 @@ struct FoundationModelsErrorHandler: Sendable {
             return String(localized: "Apple Intelligence declined to respond.", bundle: .module)
         case .timeout:
             return String(localized: "Apple Intelligence took too long. Try again.", bundle: .module)
+        case .quotaLimitReached:
+            return String(localized: "The daily limit of Private Cloud Compute is used up. Try again later, or use the on-device model.", bundle: .module)
+        case .networkFailure:
+            return String(localized: "Private Cloud Compute could not be reached. Check the network connection and try again.", bundle: .module)
+        case .serviceUnavailable:
+            return String(localized: "Private Cloud Compute is not available right now. Try again later.", bundle: .module)
         case .unknown:
             return nil
         }

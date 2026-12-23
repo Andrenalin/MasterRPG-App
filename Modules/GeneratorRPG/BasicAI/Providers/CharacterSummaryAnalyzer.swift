@@ -27,29 +27,21 @@ struct CharacterSummaryAnalyzer: Sendable {
         resultModel: TableSummaryAnalyzerResultModel,
         outputLanguage: String = "English"
     ) async throws -> CharacterSummaryAnalysis {
-        try AnalyzerRunner.requireModel()
+        try AnalyzerRunner.requireModel(outputLanguage: outputLanguage, subject: .character)
 
         let existingName = characterName.trimmingCharacters(in: .whitespacesAndNewlines)
         let truncated = FoundationModelInputLimiter.limitedText(sheetText, maxCharacters: maxCharacters)
 
         let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
-        var latestContent: CharacterSummaryGeneration.PartiallyGenerated?
 
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
-        try await AnalyzerRunner.run(subject: .character, retriesGuardrailOnce: true) {
-            latestContent = nil
-            let session = LanguageModelSession(instructions: activeInstructions)
-            session.prewarm()
-
-            let stream = session.streamResponse(
-                to: buildPrompt(with: truncated, existingName: existingName, outputLanguage: outputLanguage),
+        let latestContent = try await AnalyzerRunner.run(subject: .character, retriesGuardrailOnce: true) {
+            try await AnalyzerRunner.streamed(
+                instructions: activeInstructions,
+                prompt: buildPrompt(with: truncated, existingName: existingName, outputLanguage: outputLanguage),
                 generating: CharacterSummaryGeneration.self
-            )
-
-            for try await snapshot in stream {
-                let content = snapshot.content
-                latestContent = content
+            ) { content in
                 await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, existingName: existingName))
             }
         }

@@ -98,7 +98,14 @@ public enum ImportMatcher {
     /// Which of the items of the same name (`candidates`) is the new one.
     /// - Parameter mayMerge: `false` for a made-up name ("Table on page 5"), which says nothing about what the item is.
     ///   Items are also only merged when they share an entry name, so two things that happen to share a name stay apart.
-    public static func match(_ new: ImportContent, among candidates: [(id: UUID, content: ImportContent)], mayMerge: Bool) -> ImportMatch {
+    /// - Parameter minimumAgreement: where the entry names say nothing about what the item is (roll keys, the fields of a
+    ///   character sheet), more than this share of the entries both have must read the same. 0: the names are enough.
+    /// - Parameter namesAreRolls: the entry names are the roll keys of a dice table: nothing is added whose rolls the old item
+    ///   has already.
+    public static func match(
+        _ new: ImportContent, among candidates: [(id: UUID, content: ImportContent)], mayMerge: Bool,
+        minimumAgreement: Double = 0, namesAreRolls: Bool = false
+    ) -> ImportMatch {
         let sameKind = candidates.filter { $0.content.kind == new.kind }
         let sorted = new.sorted
         if let equal = sameKind.first(where: { $0.content.sorted == sorted }) { return .equal(equal.id) }
@@ -106,9 +113,44 @@ public enum ImportMatcher {
         let names = Set(new.entries.map(\.name))
         let close = sameKind
             .filter { candidate in candidate.content.entries.contains { names.contains($0.name) } }
-            .map { (id: $0.id, missing: missing(of: new, in: $0.content)) }
+            .filter { minimumAgreement <= 0 || agreement(of: new, with: $0.content) > minimumAgreement }
+            .map { (id: $0.id, content: $0.content, missing: missing(of: new, in: $0.content)) }
+            .filter { close in !namesAreRolls || !overlaps(close.missing.map { new.entries[$0] }, close.content.entries) }
         guard let best = close.min(by: { $0.missing.count < $1.missing.count }) else { return .none }
         return .differs(best.id, missing: best.missing)
+    }
+
+    /// The share of the entries that have a text in both items, by name, that read the same (without case). 0 when there is
+    /// none to compare.
+    private static func agreement(of new: ImportContent, with old: ImportContent) -> Double {
+        func texts(_ content: ImportContent) -> [String: [String]] {
+            content.entries.reduce(into: [:]) { result, entry in
+                if !entry.text.isEmpty { result[entry.name, default: []].append(entry.text.lowercased()) }
+            }
+        }
+        let newTexts = texts(new)
+        let oldTexts = texts(old)
+        var compared = 0
+        var same = 0
+        for (name, texts) in newTexts {
+            guard let others = oldTexts[name] else { continue }
+            compared += min(texts.count, others.count)
+            var left = others.reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
+            for text in texts where left[text, default: 0] > 0 {
+                same += 1
+                left[text, default: 0] -= 1
+            }
+        }
+        return compared > 0 ? Double(same) / Double(compared) : 0
+    }
+
+    /// An entry to add has a roll the old item has already: appended behind it, the first match would hide it.
+    private static func overlaps(_ added: [ImportContent.Entry], _ old: [ImportContent.Entry]) -> Bool {
+        let taken = old.compactMap { TableRollRange.selectorRange(for: $0.name) }
+        return added.contains { entry in
+            guard let range = TableRollRange.selectorRange(for: entry.name) else { return false }
+            return taken.contains { $0.overlaps(range) }
+        }
     }
 
     /// The places of the entries of `new` that `old` lacks, by name: a name `old` has twice covers two entries.

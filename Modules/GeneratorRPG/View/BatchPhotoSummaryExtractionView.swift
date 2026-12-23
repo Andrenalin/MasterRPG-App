@@ -57,7 +57,7 @@ public struct BatchPhotoSummaryExtractionView: View {
             List {
                 if !hasRun {
                     Section {
-                        OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
+                        OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
                     } footer: {
                         Text(
                             "Start replaces the description and the tags of the selected photos with generated ones. A name is only filled in when it is empty.",
@@ -67,7 +67,11 @@ public struct BatchPhotoSummaryExtractionView: View {
                 }
                 Section {
                     ForEach(ids, id: \.self) { id in
-                        itemRow(for: id)
+                        BatchItemStatusRow(
+                            name: BatchItemRunner.displayName(itemController.itemSync(for: id)?.name),
+                            status: statuses[id] ?? .pending,
+                            skippedText: LocalizedStringResource("Skipped: photo not available", bundle: .module)
+                        )
                     }
                 } header: {
                     Text("^[\(ids.count) Item](inflect: true)", bundle: .module)
@@ -128,14 +132,6 @@ public struct BatchPhotoSummaryExtractionView: View {
         .frame(minWidth: 480, idealWidth: 520, minHeight: 360, idealHeight: 520)
         #endif
         .onDisappear { batchTask?.cancel() }
-    }
-
-    private func itemRow(for id: UUID) -> some View {
-        BatchItemStatusRow(
-            name: BatchItemRunner.displayName(itemController.itemSync(for: id)?.name),
-            status: statuses[id] ?? .pending,
-            skippedText: LocalizedStringResource("Skipped: photo not available", bundle: .module)
-        )
     }
 
     // MARK: - Actions

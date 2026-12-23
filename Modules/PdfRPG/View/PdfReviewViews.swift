@@ -121,12 +121,13 @@ public struct PdfReviewPageView: View {
                 .resizable()
                 .scaledToFit()
                 .overlay {
-                    PdfAreasOverlay(areas: areas, pageSize: snapshot.size)
+                    PdfAreasOverlay(areas: areas, pageSize: snapshot.size, pageOrigin: snapshot.origin)
                 }
                 .overlay {
-                    PdfAreasOverlay(areas: highlighted, pageSize: snapshot.size, isHighlight: true)
+                    PdfAreasOverlay(areas: highlighted, pageSize: snapshot.size, pageOrigin: snapshot.origin, isHighlight: true)
                 }
                 .accessibilityLabel(Text("PDF page", bundle: .module))
+                .accessibilityValue(Text("^[\(PdfAreasOverlay.unique(areas + highlighted).count) marked place](inflect: true)", bundle: .module))
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -136,14 +137,16 @@ public struct PdfReviewPageView: View {
 
 /// Marks places of a page. The rectangles are in PDF points, the origin at the bottom left.
 public struct PdfAreasOverlay: View {
-    public init(areas: [PdfPageArea], pageSize: CGSize, isHighlight: Bool = false) {
+    public init(areas: [PdfPageArea], pageSize: CGSize, pageOrigin: CGPoint = .zero, isHighlight: Bool = false) {
         self.areas = areas
         self.pageSize = pageSize
+        self.pageOrigin = pageOrigin
         self.isHighlight = isHighlight
     }
 
     private let areas: [PdfPageArea]
     private let pageSize: CGSize
+    private let pageOrigin: CGPoint
     /// The place of the selected entry: a firmer mark in another color than the places of the item.
     private let isHighlight: Bool
 
@@ -151,7 +154,7 @@ public struct PdfAreasOverlay: View {
         GeometryReader { proxy in
             // Two equal places draw one mark: the area is its own identity.
             ForEach(Self.unique(areas), id: \.self) { area in
-                let frame = Self.frame(of: area.rect, pageSize: pageSize, in: proxy.size)
+                let frame = Self.frame(of: area.rect, pageSize: pageSize, pageOrigin: pageOrigin, in: proxy.size)
                 Rectangle()
                     .fill(isHighlight ? AnyShapeStyle(Color.orange.opacity(0.4)) : AnyShapeStyle(.tint.opacity(0.25)))
                     .overlay { Rectangle().stroke(isHighlight ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.tint), lineWidth: isHighlight ? 3 : 1) }
@@ -169,14 +172,14 @@ public struct PdfAreasOverlay: View {
         return areas.filter { seen.insert($0).inserted }
     }
 
-    /// `rect` of a page of `pageSize` points, as drawn in a view of `size`.
-    public static func frame(of rect: CGRect, pageSize: CGSize, in size: CGSize) -> CGRect {
+    /// `rect` of a page of `pageSize` points that starts at `pageOrigin`, as drawn in a view of `size`.
+    public static func frame(of rect: CGRect, pageSize: CGSize, pageOrigin: CGPoint = .zero, in size: CGSize) -> CGRect {
         guard pageSize.width > 0, pageSize.height > 0 else { return .zero }
         let scaleX = size.width / pageSize.width
         let scaleY = size.height / pageSize.height
         return CGRect(
-            x: rect.minX * scaleX,
-            y: (pageSize.height - rect.maxY) * scaleY,
+            x: (rect.minX - pageOrigin.x) * scaleX,
+            y: (pageSize.height - (rect.maxY - pageOrigin.y)) * scaleY,
             width: rect.width * scaleX,
             height: rect.height * scaleY
         )
@@ -195,11 +198,14 @@ public struct PdfPagePicker: View {
     private let shownPage: Int?
     private let onSelect: @MainActor (Int) async -> Void
 
+    /// The page picked and not shown yet.
+    @State private var requestedPage: Int?
+
     private var selection: Binding<Int> {
         Binding {
-            shownPage ?? pages.first ?? 1
+            requestedPage ?? shownPage ?? pages.first ?? 1
         } set: { page in
-            Task { await onSelect(page) }
+            requestedPage = page
         }
     }
 
@@ -215,6 +221,12 @@ public struct PdfPagePicker: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .padding()
+            // Another pick cancels the render of the one before.
+            .task(id: requestedPage) {
+                guard let page = requestedPage else { return }
+                await onSelect(page)
+                if !Task.isCancelled { requestedPage = nil }
+            }
         }
     }
 }
@@ -274,13 +286,13 @@ public struct PdfSidePanelModifier<Panel: View>: ViewModifier {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if isShown, edge == .bottom {
-                    framedPanel(at: .bottom)
+                    PdfSizedSidePanel(edge: .bottom, containerSize: containerSize, fraction: $bottomFraction, content: panel)
                         .transition(.move(edge: .bottom))
                 }
             }
             .safeAreaInset(edge: .trailing, spacing: 0) {
                 if isShown, edge == .trailing {
-                    framedPanel(at: .trailing)
+                    PdfSizedSidePanel(edge: .trailing, containerSize: containerSize, fraction: $trailingFraction, content: panel)
                         .transition(.move(edge: .trailing))
                 }
             }
@@ -290,36 +302,27 @@ public struct PdfSidePanelModifier<Panel: View>: ViewModifier {
                 containerSize = size
             }
     }
+}
 
-    private func framedPanel(at edge: Edge) -> some View {
-        let extent = Self.extent(of: containerSize, at: edge)
-        return PdfSidePanel(
+/// The panel at its part of the screen: the height for the bottom edge, the width for the trailing one.
+private struct PdfSizedSidePanel<Content: View>: View {
+    let edge: Edge
+    let containerSize: CGSize
+    @Binding var fraction: CGFloat
+    let content: () -> Content
+
+    var body: some View {
+        let extent = edge == .bottom ? containerSize.height : containerSize.width
+        PdfSidePanel(
             edge: edge,
-            length: extent * fraction(at: edge),
+            length: extent * fraction,
             onResize: { length in
                 guard extent > 0 else { return }
-                setFraction(PdfSidePanelSizes.clamped(length / extent, at: edge), at: edge)
+                fraction = PdfSidePanelSizes.clamped(length / extent, at: edge)
             },
-            onReset: { setFraction(PdfSidePanelSizes.defaultFraction(for: edge), at: edge) },
-            content: panel
+            onReset: { fraction = PdfSidePanelSizes.defaultFraction(for: edge) },
+            content: content
         )
-    }
-
-    /// The size of the screen the panel takes its part of: the height for the bottom edge, the width for the trailing one.
-    private static func extent(of size: CGSize, at edge: Edge) -> CGFloat {
-        edge == .bottom ? size.height : size.width
-    }
-
-    private func fraction(at edge: Edge) -> CGFloat {
-        edge == .bottom ? bottomFraction : trailingFraction
-    }
-
-    private func setFraction(_ fraction: CGFloat, at edge: Edge) {
-        if edge == .bottom {
-            bottomFraction = fraction
-        } else {
-            trailingFraction = fraction
-        }
     }
 }
 
@@ -424,7 +427,7 @@ public struct PdfScanPageView: View {
                         .resizable()
                         .scaledToFit()
                         .overlay {
-                            PdfAreasOverlay(areas: areas, pageSize: snapshot.size)
+                            PdfAreasOverlay(areas: areas, pageSize: snapshot.size, pageOrigin: snapshot.origin)
                         }
                         .overlay {
                             if isScanning, !reduceMotion {
@@ -434,7 +437,7 @@ public struct PdfScanPageView: View {
                         .clipShape(.rect(cornerRadius: 8))
                         .shadow(radius: 12)
                         .id(page)
-                        .transition(.asymmetric(
+                        .transition(reduceMotion ? .opacity : .asymmetric(
                             insertion: .move(edge: .trailing).combined(with: .opacity),
                             removal: .move(edge: .leading).combined(with: .opacity)
                         ))

@@ -17,8 +17,8 @@ struct AdventureGeneratorSteps {
     var outline: @MainActor (AdventureOutlineRequest) async throws -> AdventureOutline
     /// A new place for the location at an index of the outline; `nil` when the model gave nothing usable.
     var rewrite: @MainActor (Int, AdventureOutline, AdventureOutlineRequest) async throws -> AdventureOutline.Location?
-    /// Makes everything and gives the id of the new Adventure.
-    var build: @MainActor (AdventureOutline, AdventureGeneratorSettings, @escaping AdventureGeneratorProgressHandler) async throws -> UUID?
+    /// Makes everything and gives the new Adventure, with what of it is missing.
+    var build: @MainActor (AdventureOutline, AdventureGeneratorSettings, @escaping AdventureGeneratorProgressHandler) async throws -> AdventureGeneratorOutcome?
 }
 
 /// "New Adventure from Generator": the questions, the outline for the game master to correct, and the steps to the saved
@@ -54,9 +54,20 @@ final class AdventureGeneratorModel {
     private(set) var folders: [CharacterFolderChoice] = []
     /// The location being written again, by index.
     private(set) var rewritingIndex: Int?
+    /// Why the last run failed, when the model said why.
+    private(set) var failureReason: String?
+    /// A place could not be written again.
+    var rewriteFailed = false
+    /// What of the finished Adventure the model did not write; the flow goes on once the game master has read it.
+    private(set) var missingParts: String?
 
     private let steps: AdventureGeneratorSteps
     private var task: Task<Void, Never>?
+    private var rewriteTask: Task<Void, Never>?
+    /// The outline run or build that counts: an older one that still returns changes nothing.
+    private var runId = UUID()
+    /// The outline as the model wrote it, to tell whether the game master changed it.
+    private var writtenOutline: AdventureOutline?
 
     init(steps: AdventureGeneratorSteps) {
         self.steps = steps
@@ -74,18 +85,23 @@ final class AdventureGeneratorModel {
         }
     }
 
-    /// Whether any screen of the flow is up.
+    /// Whether any screen of the flow is up. A failure is told on the screen it happened on.
     var isActive: Bool {
         switch phase {
-        case .idle, .finished, .failed: false
+        case .idle, .finished: false
         default: true
         }
+    }
+
+    /// Whether the outline has changes of the game master that dropping it would lose.
+    var hasOutlineEdits: Bool {
+        outline != nil && outline != writtenOutline
     }
 
     /// Whether the outline (not the questions) is the screen: while it is open and while the places are made.
     var showsOutline: Bool {
         switch phase {
-        case .reviewing, .building: true
+        case .reviewing, .building, .finished: true
         case .failed(.build): true
         default: false
         }
@@ -110,12 +126,21 @@ final class AdventureGeneratorModel {
         if !availableModels.contains(settings.model), let first = availableModels.first { settings.model = first }
         settings.seed = Self.newSeed()
         outline = nil
+        writtenOutline = nil
+        missingParts = nil
         phase = .asking
     }
 
     func cancelAsking() {
         guard phase == .asking else { return }
+        cancelRewriting()
         phase = .idle
+    }
+
+    /// From the questions back to the outline that was written.
+    func returnToOutline() {
+        guard phase == .asking, outline != nil else { return }
+        phase = .reviewing
     }
 
     private static func newSeed() -> UInt64 {
@@ -131,15 +156,25 @@ final class AdventureGeneratorModel {
     /// Has the chosen model write the outline.
     func createOutline() {
         guard phase == .asking || phase == .reviewing, canCreateOutline else { return }
+        cancelRewriting()
         let request = outlineRequest
         phase = .outlining
+        failureReason = nil
+        let id = UUID()
+        runId = id
         task = Task {
             do {
-                outline = try await steps.outline(request)
+                let written = try await steps.outline(request)
+                guard runId == id else { return }
+                outline = written
+                writtenOutline = written
                 phase = .reviewing
             } catch is CancellationError {
+                guard runId == id else { return }
                 phase = outline == nil ? .asking : .reviewing
             } catch {
+                guard runId == id else { return }
+                failureReason = (error as? AdventureWriterFailure)?.errorDescription
                 phase = .failed(.outline)
             }
             task = nil
@@ -155,6 +190,7 @@ final class AdventureGeneratorModel {
     /// Goes back from the outline to the questions.
     func backToQuestions() {
         guard phase == .reviewing else { return }
+        cancelRewriting()
         phase = .asking
     }
 
@@ -163,18 +199,34 @@ final class AdventureGeneratorModel {
         guard phase == .reviewing, rewritingIndex == nil, let current = outline, current.locations.indices.contains(index) else { return }
         let request = outlineRequest
         rewritingIndex = index
-        task = Task {
-            defer {
-                rewritingIndex = nil
-                task = nil
+        rewriteTask = Task {
+            var rewritten: AdventureOutline.Location?
+            do {
+                rewritten = try await steps.rewrite(index, current, request)
+            } catch {
+                rewritten = nil
             }
-            guard let location = try? await steps.rewrite(index, current, request), var latest = outline,
-                  latest.locations.indices.contains(index), latest.locations[index].id == current.locations[index].id else { return }
+            // Cancelled: the handle and the spinner belong to whatever came after.
+            guard !Task.isCancelled else { return }
+            rewritingIndex = nil
+            rewriteTask = nil
+            guard let location = rewritten else {
+                rewriteFailed = true
+                return
+            }
+            // The place may have moved or gone meanwhile.
+            guard var latest = outline, let place = latest.locations.firstIndex(where: { $0.id == current.locations[index].id }) else { return }
             var replacement = location
             replacement.id = current.locations[index].id
-            latest.locations[index] = replacement
+            latest.locations[place] = replacement
             outline = latest
         }
+    }
+
+    private func cancelRewriting() {
+        rewriteTask?.cancel()
+        rewriteTask = nil
+        rewritingIndex = nil
     }
 
     /// Takes a place out of the outline. The last place cannot be removed.
@@ -191,23 +243,36 @@ final class AdventureGeneratorModel {
         guard phase == .reviewing, rewritingIndex == nil, let outline, !outline.locations.isEmpty else { return }
         let settings = settings
         phase = .building(AdventureGeneratorProgress(step: .placing(outline.locations[0].name), completed: 0, total: outline.locations.count))
+        failureReason = nil
+        let runId = UUID()
+        self.runId = runId
         task = Task {
             do {
-                let id = try await steps.build(outline, settings) { progress in
-                    guard case .building = self.phase else { return }
+                let outcome = try await steps.build(outline, settings) { progress in
+                    guard self.runId == runId, case .building = self.phase else { return }
                     self.phase = .building(progress)
                 }
-                phase = id.map { .finished($0) } ?? .failed(.build)
+                guard self.runId == runId else { return }
+                missingParts = outcome?.missingParts
+                phase = outcome.map { .finished($0.adventureId) } ?? .failed(.build)
             } catch is CancellationError {
+                guard self.runId == runId else { return }
                 phase = .reviewing
             } catch {
+                guard self.runId == runId else { return }
+                failureReason = (error as? AdventureWriterFailure)?.errorDescription
                 phase = .failed(.build)
             }
             task = nil
         }
     }
 
-    /// Stops the build and goes back to the outline. What was saved by then stays; nothing is saved before the places are made.
+    /// The game master has read what is missing; the Adventure opens.
+    func acknowledgeMissingParts() {
+        missingParts = nil
+    }
+
+    /// Stops the build and goes back to the outline. Nothing of it stays.
     func cancelBuilding() {
         guard case .building = phase else { return }
         task?.cancel()
@@ -222,7 +287,9 @@ final class AdventureGeneratorModel {
     /// The sheet was closed by the system (a swipe down, Escape): the questions or the outline are dropped.
     func cancelSheet() {
         switch phase {
-        case .asking, .reviewing, .failed: phase = .idle
+        case .asking, .reviewing:
+            cancelRewriting()
+            phase = .idle
         default: break
         }
     }

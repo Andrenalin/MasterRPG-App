@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import Foundation
+import FoundationModels
 
 struct FoundationModelInputLimiter {
     struct PageText: Equatable, Sendable {
@@ -13,8 +14,31 @@ struct FoundationModelInputLimiter {
 
     /// The one characters-per-token estimate for Latin text, shared by every budget below.
     static let charactersPerToken = 3
-    /// The on-device model's context window (input, instructions, schema and output together).
-    static let contextWindowTokens = 4_096
+    /// The on-device model's context window (input, instructions, schema and output together), as the model of this
+    /// system reports it; 4,096, the smallest one, when it reports none.
+    static var contextWindowTokens: Int {
+        let size = SystemLanguageModel.default.contextSize
+        return size > 0 ? size : 4_096
+    }
+
+    /// The characters of Latin text that fit a request beside an answer of `responseTokens` and `overheadTokens` of
+    /// instructions, schema and framing, at most `maximum`.
+    static func characterBudget(responseTokens: Int, overheadTokens: Int, maximum: Int) -> Int {
+        min(maximum, max(1, (contextWindowTokens - responseTokens - overheadTokens) * charactersPerToken))
+    }
+
+    /// The beginning of `text` that fits `maxCharacters` of Latin text: fewer characters of a dense script. Unlike
+    /// `limitedText` without a marker, for text the model writes entries or answers from.
+    static func adjustedPrefix(_ text: String, maxCharacters: Int) -> String {
+        guard maxCharacters > 0 else { return "" }
+        return String(text.prefix(scriptAdjustedLimit(for: text, maxCharacters: maxCharacters)))
+    }
+
+    /// The same for the end of `text`.
+    static func adjustedSuffix(_ text: String, maxCharacters: Int) -> String {
+        guard maxCharacters > 0 else { return "" }
+        return String(text.suffix(scriptAdjustedLimit(for: text.suffix(sampleLength), maxCharacters: maxCharacters)))
+    }
 
     /// The characters of one page an extraction can send when the model writes the page back
     /// as structured blocks: the page costs its tokens twice (in the prompt and in the answer),
@@ -119,26 +143,5 @@ struct FoundationModelInputLimiter {
         }
 
         return combined
-    }
-
-    static func limitedPageTexts(
-        pages: [String],
-        maxPages: Int,
-        maxCharactersPerPage: Int
-    ) -> [PageText] {
-        guard maxPages > 0, maxCharactersPerPage > 0 else { return [] }
-
-        return pages
-            .prefix(maxPages)
-            .enumerated()
-            .compactMap { offset, text in
-                guard !text.isEmpty else { return nil }
-                let limited = limitedText(text, maxCharacters: maxCharactersPerPage)
-                return PageText(
-                    pageNumber: offset + 1,
-                    text: limited,
-                    wasTruncated: limited != text
-                )
-            }
     }
 }

@@ -33,9 +33,7 @@ public extension PdfRootModel {
     /// The dice tables and the lists of the PDF item `itemId`. Downloads the file when it is only an iCloud placeholder. They
     /// are read off the main actor; `progress` tells where the reading is, page by page.
     func tableContent(for itemId: UUID, progress: TablePdfProgressHandler? = nil) async throws -> PdfTableContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
         let language = await documentLanguage(for: itemId)
         let found = try await TablePdfImport.readAll(document, progress: progress)
@@ -47,9 +45,7 @@ public extension PdfRootModel {
     /// The dice tables and the lists on the pages `pageNumbers` (1-based) of the PDF item `itemId`: the review of an Adventure
     /// made from the PDF reads the pages of an entry that is said to be a table.
     func tableContent(for itemId: UUID, pageNumbers: Set<Int>, language chosen: OutputLanguage? = nil) async throws -> PdfTableContent {
-        guard let document = await itemController.pdfDocument(for: itemId) else {
-            throw PdfSourceError.unavailable
-        }
+        let document = try await readableDocument(for: itemId)
         let name = itemController.nameSync(itemId: itemId)
         let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let found = try await TablePdfImport.readAll(document, pageNumbers: pageNumbers)

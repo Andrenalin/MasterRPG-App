@@ -115,7 +115,7 @@ public struct BatchTextSummaryExtractionView: View {
                 List {
                     if !hasRun {
                         Section {
-                            OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
+                            OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
                         } footer: {
                             Text(
                                 "Start replaces the description and the tags of the selected items with generated ones. A name is only filled in when it is empty.",
@@ -125,13 +125,17 @@ public struct BatchTextSummaryExtractionView: View {
                     }
                     Section {
                         ForEach(ids, id: \.self) { id in
-                            itemRow(for: id)
+                            BatchItemStatusRow(
+                                name: BatchItemRunner.displayName(itemController.itemSync(for: id)?.name),
+                                status: statuses[id] ?? .pending,
+                                skippedText: LocalizedStringResource("Skipped: no text to analyze", bundle: .module)
+                            )
                         }
                     } header: {
                         Text("^[\(ids.count) Item](inflect: true)", bundle: .module)
                     }
                     if let progress = resultModel.analysisProgress, isRunning {
-                        analysisProgressSection(progress)
+                        BatchTextProgressSection(progress: progress)
                     }
                     if hasRun, !isRunning {
                         Section {
@@ -196,48 +200,6 @@ public struct BatchTextSummaryExtractionView: View {
         .onDisappear { batchTask?.cancel() }
     }
 
-    // MARK: - Subviews
-
-    private func itemRow(for id: UUID) -> some View {
-        BatchItemStatusRow(
-            name: BatchItemRunner.displayName(itemController.itemSync(for: id)?.name),
-            status: statuses[id] ?? .pending,
-            skippedText: LocalizedStringResource("Skipped: no text to analyze", bundle: .module)
-        )
-    }
-
-    @ViewBuilder
-    private func analysisProgressSection(_ progress: TableSummaryAnalysisProgress) -> some View {
-        Section {
-            if let title = progress.title {
-                BatchProgressRow(
-                    ready: true,
-                    label: LocalizedStringResource("Title: \(title)", bundle: .module)
-                )
-            } else {
-                BatchProgressRow(
-                    ready: false,
-                    label: LocalizedStringResource("Title pending", bundle: .module)
-                )
-            }
-            BatchProgressRow(
-                ready: progress.description != nil,
-                label: progress.description == nil
-                    ? LocalizedStringResource("Description pending", bundle: .module)
-                    : LocalizedStringResource("Description extracted", bundle: .module)
-            )
-            BatchProgressRow(
-                ready: !(progress.tags?.isEmpty ?? true),
-                label: LocalizedStringResource(
-                    "Found \(progress.tags?.count ?? 0) tags",
-                    bundle: .module
-                )
-            )
-        } header: {
-            Text("Analyzing...", bundle: .module)
-        }
-    }
-
     // MARK: - Actions
 
     private func runBatch() {
@@ -292,6 +254,32 @@ public struct BatchTextSummaryExtractionView: View {
         if change.name != nil { filledNames += 1 }
         if change.description != nil { replacedDescriptions += 1 }
         if change.tags != nil { replacedTags += 1 }
+    }
+}
+
+private struct BatchTextProgressSection: View {
+    let progress: TableSummaryAnalysisProgress
+
+    var body: some View {
+        Section {
+            if let title = progress.title {
+                BatchProgressRow(ready: true, label: LocalizedStringResource("Title: \(title)", bundle: .module))
+            } else {
+                BatchProgressRow(ready: false, label: LocalizedStringResource("Title pending", bundle: .module))
+            }
+            BatchProgressRow(
+                ready: progress.description != nil,
+                label: progress.description == nil
+                    ? LocalizedStringResource("Description pending", bundle: .module)
+                    : LocalizedStringResource("Description extracted", bundle: .module)
+            )
+            BatchProgressRow(
+                ready: !(progress.tags?.isEmpty ?? true),
+                label: LocalizedStringResource("Found \(progress.tags?.count ?? 0) tags", bundle: .module)
+            )
+        } header: {
+            Text("Analyzing...", bundle: .module)
+        }
     }
 }
 

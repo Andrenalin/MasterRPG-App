@@ -61,6 +61,9 @@ struct MapPdfImportSteps {
     var read: @MainActor (UUID, @escaping AdventurePdfProgressHandler) async throws -> PdfMapContent
     /// Saves the folder and the maps. Nothing is saved before this step.
     var save: @MainActor (PdfMapContent, @escaping AdventurePdfProgressHandler) async -> MapPdfImportOutcome?
+    /// Runs "Extract Information" on the saved maps and their Photos. Stops early when the task is cancelled; what is
+    /// written stays.
+    var describe: @MainActor (MapPdfImportOutcome, @escaping AdventurePdfProgressHandler) async -> Void = { _, _ in }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen first; `cancel` ends the run without saving
@@ -117,14 +120,14 @@ final class MapPdfImportModel {
     }
 
     private let steps: MapPdfImportSteps
-    private var task: Task<Void, Never>?
-    /// Tells the run that is current from one that was cancelled and has not ended yet.
-    private var runId = UUID()
+    private let run = PdfImportRun<MapPdfImportOutcome>()
     /// The PDF is chosen; the import starts when the choice sheet has closed. SwiftUI does not
     /// present a sheet in the same transaction that dismisses another one.
     private var chosenPdfId: UUID?
 
     var isRunning: Bool { phase == .running }
+    /// Cancel was asked for while the maps are saved: the run ends when they are.
+    var isFinishing: Bool { run.isStopping }
 
     /// "New Map from PDF": asks for the PDF. Ignored while an import runs.
     func begin() {
@@ -157,19 +160,17 @@ final class MapPdfImportModel {
         guard !isRunning else { return }
         phase = .running
         progress = nil
-        let id = UUID()
-        runId = id
-        task = Task { [weak self] in
-            await self?.run(pdfId: pdfId, id: id)
+        run.start { [weak self] id in
+            try await self?.perform(pdfId: pdfId, id: id)
+        } onEnd: { [weak self] result in
+            self?.end(result)
         }
     }
 
-    /// Stops a running import. Nothing was saved yet, so nothing is left behind.
+    /// Stops a running import. Before the maps are saved nothing is left behind. While they are saved, the save finishes and
+    /// the import ends with them. Once they are saved, Cancel only stops the descriptions and tags.
     func cancel() {
-        task?.cancel()
-        task = nil
-        runId = UUID()
-        if isRunning { phase = .idle }
+        run.cancel()
     }
 
     func dismissResult() {
@@ -177,28 +178,26 @@ final class MapPdfImportModel {
         phase = .idle
     }
 
-    private func run(pdfId: UUID, id: UUID) async {
-        do {
-            let tell: AdventurePdfProgressHandler = { [weak self] progress in
-                // A late report of a cancelled run must not show up in the next one.
-                guard let self, runId == id, isRunning else { return }
-                self.progress = progress
-            }
-            var content = try await steps.read(pdfId, tell)
-            content.reusesExisting = PdfImportSettings.reusesExisting
-            try Task.checkCancellation()
-            guard !content.isEmpty else { throw ImportError.noMaps }
-            let outcome = await steps.save(content, tell)
-            // The save does not poll for a cancel: a run that was cancelled meanwhile must not end the one that follows it.
-            guard runId == id else { return }
-            guard let outcome else { throw ImportError.notSaved }
-            phase = .finished(outcome)
-        } catch is CancellationError {
-            if runId == id, isRunning { phase = .idle }
-        } catch {
-            if runId == id { phase = .failed(error.localizedDescription) }
+    private func perform(pdfId: UUID, id: UUID) async throws {
+        let tell: AdventurePdfProgressHandler = { [weak self] progress in
+            // A late report of a cancelled run must not show up in the next one.
+            guard let self, run.isCurrent(id), isRunning else { return }
+            self.progress = progress
         }
-        if runId == id { task = nil }
+        var content = try await steps.read(pdfId, tell)
+        content.reusesExisting = PdfImportSettings.reusesExisting
+        try Task.checkCancellation()
+        guard !content.isEmpty else { throw ImportError.noMaps }
+        guard let outcome = try await run.save(id, { await steps.save(content, tell) }) else { throw ImportError.notSaved }
+        await run.afterSave(id) { await steps.describe(outcome, tell) }
+    }
+
+    private func end(_ result: PdfImportRun<MapPdfImportOutcome>.Result) {
+        switch result {
+        case .finished(let outcome): phase = .finished(outcome)
+        case .failed(let error): phase = .failed(error.localizedDescription)
+        case .cancelled: phase = .idle
+        }
     }
 
     enum ImportError: LocalizedError {

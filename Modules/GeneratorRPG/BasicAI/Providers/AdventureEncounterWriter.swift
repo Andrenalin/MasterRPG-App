@@ -104,10 +104,13 @@ public struct AdventureEncounterResult: Sendable, Equatable {
     public var rooms: [Int: Room] = [:]
     /// The creatures that are no Character of the library yet, by name, with a one-sentence description.
     public var newCreatures: [String: String] = [:]
+    /// The numbers of the rooms no request wrote, because it failed.
+    public var failedRooms: [Int] = []
 
-    public init(rooms: [Int: Room] = [:], newCreatures: [String: String] = [:]) {
+    public init(rooms: [Int: Room] = [:], newCreatures: [String: String] = [:], failedRooms: [Int] = []) {
         self.rooms = rooms
         self.newCreatures = newCreatures
+        self.failedRooms = failedRooms
     }
 }
 
@@ -124,22 +127,13 @@ public struct AdventureEncounterWriter: Sendable {
     public func write(_ request: AdventureEncounterRequest) async throws -> AdventureEncounterResult {
         var result = AdventureEncounterResult()
         let candidates = Array(request.candidates.prefix(request.model.candidatesPerRequest))
-        let size = request.model.roomsPerRequest
-        for start in stride(from: 0, to: request.rooms.count, by: size) {
-            try Task.checkCancellation()
-            let chunk = Array(request.rooms[start..<min(start + size, request.rooms.count)])
-            do {
-                let answer = try await request.model.respond(
-                    instructions: Self.instructions(request), prompt: Self.prompt(request, chunk: chunk, candidates: candidates)
-                )
-                Self.merge(Self.parse(answer, wanted: Set(chunk.map(\.number)), candidates: candidates), into: &result)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch AdventureWriterError.unavailable {
-                throw AdventureWriterError.unavailable
-            } catch {
-                Logger.generatorRPG.notice("Adventure encounter writer: request failed: \(error.localizedDescription, privacy: .public)")
-            }
+        try await AdventureRoomChunks.write(request.rooms, perRequest: request.model.roomsPerRequest, writer: "encounter") { chunk in
+            let answer = try await request.model.respond(
+                instructions: Self.instructions(request), prompt: Self.prompt(request, chunk: chunk, candidates: candidates)
+            )
+            Self.merge(Self.parse(answer, wanted: Set(chunk.map(\.number)), candidates: candidates), into: &result)
+        } failed: { chunk in
+            result.failedRooms += chunk.map(\.number)
         }
         Self.emptyPassages(request, in: &result)
         Self.ensureClue(request, in: &result)
@@ -154,7 +148,7 @@ public struct AdventureEncounterWriter: Sendable {
         creatures or people are there, what loot lies there and whether an item or clue the party needs lies there. Fit the \
         story, the tone and the danger. Rooms to pass through (halls, stairs) mostly stay empty; the end of the place holds the \
         strongest foes and the best loot. Use the numbered creatures when one fits; name a new creature only when none fits. \
-        Write in \(request.language).
+        Write in \(request.language). Keep the labels of the lines (Room, Creatures, Loot, Needed, New) in English.
         \(UntrustedPromptText.instruction)
         """
     }
@@ -269,9 +263,15 @@ public struct AdventureEncounterWriter: Sendable {
                 result.append(.init(source: .library(candidates[number - 1].id), count: count))
             } else if text.hasPrefix("+") {
                 let name = AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(String(text.dropFirst())))
-                guard isCreatureName(name) else { continue }
-                usedNew.insert(name.lowercased())
-                result.append(.init(source: .new(name), count: count))
+                if let known = candidate(named: name, among: candidates) {
+                    result.append(.init(source: .library(known.id), count: count))
+                } else if isCreatureName(name) {
+                    usedNew.insert(name.lowercased())
+                    result.append(.init(source: .new(name), count: count))
+                }
+            } else if let known = candidate(named: AdventureAnswerText.field(text), among: candidates) {
+                // A creature of the list written by its name instead of its number.
+                result.append(.init(source: .library(known.id), count: count))
             }
         }
         // One kind once, the most kinds capped.
@@ -282,6 +282,10 @@ public struct AdventureEncounterWriter: Sendable {
             return true
         }
         return Array(unique.prefix(maximumKinds))
+    }
+
+    private static func candidate(named name: String, among candidates: [CreatureCandidate]) -> CreatureCandidate? {
+        candidates.first { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
     }
 
     static func isCreatureName(_ name: String) -> Bool {

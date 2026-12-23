@@ -33,21 +33,22 @@ public struct PdfReviewPanelState: Equatable, Sendable {
     /// The inspector toolbar button: the inspector takes the place of the page, and the page comes back when the inspector is
     /// hidden again, unless the user hid it before.
     public mutating func toggleInspector() {
-        isPageHiddenByEditing = false
         if isInspectorShown {
             hideInspector()
         } else {
-            isPageWasShownBeforeInspector = isPageShown
+            // A page hidden only while editing counts as shown: it comes back after the inspector or the editing.
+            isPageWasShownBeforeInspector = isPageShown || isPageHiddenByEditing
             isPageShown = false
             isInspectorShown = true
         }
     }
 
-    /// Hides the inspector and puts the page back as it was before the inspector.
+    /// Hides the inspector and puts the page back as it was before the inspector. While an entry is edited the page stays
+    /// away until editing ends.
     public mutating func hideInspector() {
         guard isInspectorShown else { return }
         isInspectorShown = false
-        isPageShown = isPageWasShownBeforeInspector
+        isPageShown = isPageWasShownBeforeInspector && !isPageHiddenByEditing
     }
 
     /// A header or an entry of the item is edited (or no longer): on a compact screen the page makes room for the keyboard and
@@ -58,8 +59,9 @@ public struct PdfReviewPanelState: Equatable, Sendable {
             isPageShown = false
             isPageHiddenByEditing = true
         } else if isPageHiddenByEditing {
-            isPageShown = true
             isPageHiddenByEditing = false
+            // With the inspector open the page comes back when that closes.
+            if !isInspectorShown { isPageShown = true }
         }
     }
 }

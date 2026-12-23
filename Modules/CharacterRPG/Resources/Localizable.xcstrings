@@ -477,6 +477,23 @@
         }
       }
     },
+    "Already in Your Library" : {
+      "comment" : "Title of the alert after a PDF import that made nothing because everything was in the library already",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon in deiner Bibliothek"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีอยู่ในคลังของคุณแล้ว"
+          }
+        }
+      }
+    },
     "Amount" : {
       "localizations" : {
         "de" : {
@@ -905,6 +922,23 @@
         }
       }
     },
+    "Lock %@" : {
+      "comment" : "VoiceOver, name of a choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sperren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล็อก %@"
+          }
+        }
+      }
+    },
     "Model" : {
       "localizations" : {
         "de" : {
@@ -1135,6 +1169,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบแม่แบบ"
+          }
+        }
+      }
+    },
+    "Roll %@ Again" : {
+      "comment" : "VoiceOver, name of a choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ neu würfeln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทอย %@ อีกครั้ง"
           }
         }
       }
@@ -1513,6 +1564,23 @@
         }
       }
     },
+    "These steps could not be read and kept their action lines: %@" : {
+      "comment" : "list of step titles",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Schritte konnten nicht gelesen werden und behalten ihre Aktionszeilen: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านขั้นตอนเหล่านี้ไม่ได้ จึงคงบรรทัดคำสั่งเดิมไว้: %@"
+          }
+        }
+      }
+    },
     "Unlock" : {
       "localizations" : {
         "de" : {
@@ -1525,6 +1593,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ปลดล็อก"
+          }
+        }
+      }
+    },
+    "Unlock %@" : {
+      "comment" : "VoiceOver, name of a choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ entsperren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปลดล็อก %@"
           }
         }
       }

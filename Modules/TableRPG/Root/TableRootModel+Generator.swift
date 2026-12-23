@@ -16,7 +16,7 @@ extension TableRootModel {
             id: UUID(), name: name, description: description, tags: [], category: .loot, tableType: .list,
             entries: entries.map { TableEntryModel(id: UUID(), name: $0, content: "") }
         )
-        itemController.replace(model: model, isInsert: true, forceSave: true)
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
         if let folderName {
             let folder = TableModel(id: UUID(), name: folderName, category: .folder, entries: [])
             itemController.replace(model: folder, isInsert: true, forceSave: true)

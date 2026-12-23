@@ -60,7 +60,7 @@ public struct BatchPdfSummaryExtractionView: View {
                 List {
                     if !hasRun {
                         Section {
-                            OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
+                            OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
                         } footer: {
                             Text(
                                 "Start replaces the description and the tags of the selected PDFs with generated ones and adds the sections as bookmarks. A name is only filled in when it is empty; existing bookmarks are kept.",

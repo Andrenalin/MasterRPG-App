@@ -34,7 +34,10 @@ struct MockRoot {
         let root = await AdventureRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
         
         await root.itemController.resetData()
-        
+        // The describing step of an import asks the on-device model: slow, one request at a time, and a different answer
+        // each run. No test reads what it writes.
+        await MainActor.run { root.describeImport = { _, _, _, _, _ in } }
+
         await root.setUp(root: RootManager(adventureRoot: root, audioRoot: audioRoot, characterRoot: characterRoot, diceRoot: diceRoot, generatorRoot: root, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, ruleRoot: root.ruleRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, weatherRoot: weatherRoot), context: nil)
 
         let bundle = ResourcesDebug.bundle

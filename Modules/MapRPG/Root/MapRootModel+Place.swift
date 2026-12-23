@@ -101,13 +101,21 @@ public struct MapPlaceDraft: Sendable {
     let languageCode: String?
     /// The kind of place, in English.
     public var placeName: String { result.settings.purpose.englishName }
+    /// How many rooms the writing model could not describe; they have the generator's own words.
+    public var unwrittenRoomCount = 0
+    /// What the writer's first failed request said.
+    public var writerFailure: String?
 }
 
 extension MapRootModel {
     /// Lays out a place and has the chosen model name and describe its rooms. Nothing is saved. A room the model does not
     /// describe keeps the generator's own text.
+    /// - Parameter writeRooms: who names and describes the rooms; `nil` is the model the request chose. Tests replace it.
     @MainActor
-    public func draftPlace(_ request: MapPlaceRequest) async throws -> MapPlaceDraft {
+    public func draftPlace(
+        _ request: MapPlaceRequest,
+        writeRooms: (@Sendable (MapRoomWriterRequest) async throws -> MapRoomWriterResult)? = nil
+    ) async throws -> MapPlaceDraft {
         let purpose = MapPlaces.purpose(named: request.placeName) ?? .house
         var settings = MapGeneratorSettings()
         settings.purpose = purpose
@@ -121,8 +129,13 @@ extension MapRootModel {
         settings = settings.normalized()
         // The generator's own words (the rooms no model wrote, the labels in an entry) follow the story's language, not the app's.
         let languageCode = OutputLanguage.supported.first { $0.englishName == request.language }?.id
-        var result = MapGeneratorLanguage.with(code: languageCode) { MapGeneratorBuilder.generate(settings) }
-        let written = try await MapRoomWriter(only: request.model).write(result.writerRequest(language: request.language))
+        var result = await MapGeneratorLanguage.withAsync(code: languageCode) { await Self.place(for: settings) }
+        let writerRequest = result.writerRequest(language: request.language)
+        let written = if let writeRooms {
+            try await writeRooms(writerRequest)
+        } else {
+            try await MapRoomWriter(only: request.model).write(writerRequest)
+        }
         result = result.applying(written)
         let rooms = result.rooms.compactMap { room -> MapPlaceRoom? in
             guard let number = room.number, let kind = room.kind else { return nil }
@@ -131,7 +144,16 @@ extension MapRootModel {
                 isPassage: kind.profile.isCirculation, story: room.story
             )
         }
-        return MapPlaceDraft(result: result, rooms: rooms, languageCode: languageCode)
+        return MapPlaceDraft(
+            result: result, rooms: rooms, languageCode: languageCode,
+            unwrittenRoomCount: written.missing.count, writerFailure: written.failure
+        )
+    }
+
+    /// The layout of a place, off the main actor: a large one takes a noticeable part of a second.
+    @concurrent
+    nonisolated private static func place(for settings: MapGeneratorSettings) async -> MapGeneratorResult {
+        MapGeneratorBuilder.generate(settings)
     }
 
     /// Saves a drafted place as Maps, one per floor, with what `fill` puts into the rooms.
@@ -158,7 +180,7 @@ extension MapRootModel {
     @MainActor
     public func copyDescriptions(ofMaps mapIds: [UUID]) {
         for id in mapIds {
-            guard let map = itemController.itemSync(for: id) as? MapModel, let photoId = map.photoId else { continue }
+            guard let map = itemController.itemSync(for: id), let photoId = map.photoId else { continue }
             photoRoot.setDescription(map.description, tags: map.tags, ofPhoto: photoId)
         }
     }

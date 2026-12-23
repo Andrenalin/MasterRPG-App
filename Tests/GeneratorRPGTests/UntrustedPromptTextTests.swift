@@ -31,7 +31,7 @@ struct UntrustedPromptTextTests {
         let characters = PdfContentExtractor.defaultPageCharacters
         let pageTokens = characters / FoundationModelInputLimiter.charactersPerToken
 
-        #expect(characters < 7_000)
+        #expect(characters <= FoundationModelInputLimiter.contextWindowTokens / 2 * FoundationModelInputLimiter.charactersPerToken)
         #expect(2 * pageTokens + 900 <= FoundationModelInputLimiter.contextWindowTokens)
         let response = PdfContentExtractor.responseTokenLimit(forPageText: String(repeating: "a", count: characters))
         #expect(pageTokens + 900 + response <= FoundationModelInputLimiter.contextWindowTokens)

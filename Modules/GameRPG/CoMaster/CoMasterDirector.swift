@@ -45,6 +45,8 @@ struct CoMasterSituation: Equatable, Sendable {
     var exits: [CoMasterRoomExit] = []
     /// The room the party stands in leads to another floor.
     var hasStairs = false
+    /// The Map of the step cannot be entered (deleted, not synced, no room in it): the story goes on without it.
+    var isMapMissing = false
 }
 
 /// Where the party is in a step.
@@ -90,7 +92,7 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
 
 enum CoMasterDirector {
     static func phase(of node: CoMasterTree.Node, in situation: CoMasterSituation) -> CoMasterPhase {
-        guard node.hasMap else { return .reading }
+        guard node.hasMap, !situation.isMapMissing else { return .reading }
         if !situation.mapIsEntered { return .arriving }
         if situation.battleIsRunning { return .fight(allDown: situation.foesInPartyRoom.isEmpty) }
         if !situation.foesInPartyRoom.isEmpty { return .foes(situation.foesInPartyRoom) }
@@ -104,7 +106,9 @@ enum CoMasterDirector {
         let retreats = node.options.filter { $0.kind == .retreat }.map(CoMasterChoice.option)
         switch phase(of: node, in: situation) {
         case .reading:
-            return goes.isEmpty ? [.finish] : goes
+            // Without its Map there is no room to run from a fight in: the way out is offered here.
+            let choices = situation.isMapMissing ? goes + retreats : goes
+            return choices.isEmpty ? [.finish] : choices
         case .arriving:
             return [.enterMap]
         case .fight(let allDown):

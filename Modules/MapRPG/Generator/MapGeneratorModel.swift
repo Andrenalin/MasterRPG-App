@@ -28,18 +28,33 @@ final class MapGeneratorModel {
     var usesWriter = true
     /// The language the writer uses for the names and descriptions; the app's language until another is picked.
     var language = OutputLanguage.forCurrentLocale()
-    private(set) var result: MapGeneratorResult
-    private(set) var layout: RoomScanLayout
+    /// The place of the preview; `nil` until the first one is built.
+    private(set) var result: MapGeneratorResult?
+    private(set) var layout: RoomScanLayout?
+    /// How many rooms of the saved map the writer could not describe; the map opens once the game master has read it.
+    private(set) var unwrittenRooms = 0
+    /// What the writer's first failed request said.
+    private(set) var writerFailure: String?
 
     private let save: @MainActor (MapGeneratorResult) async -> UUID?
-    private var task: Task<Void, Never>?
+    private let write: @Sendable (MapRoomWriterRequest) async throws -> MapRoomWriterResult
+    private let isWriterReady: @MainActor () -> Bool
+    /// "Create": writing and saving.
+    private(set) var task: Task<Void, Never>?
+    private var runId = UUID()
+    private var buildTask: Task<Void, Never>?
+    /// The answers the preview was built from, without what the layout does not depend on.
+    private var builtSettings: MapGeneratorSettings?
 
     /// - Parameter save: saves the place as a map and gives its id; `nil` when the map could not be saved.
-    init(save: @escaping @MainActor (MapGeneratorResult) async -> UUID?) {
+    init(
+        save: @escaping @MainActor (MapGeneratorResult) async -> UUID?,
+        write: @escaping @Sendable (MapRoomWriterRequest) async throws -> MapRoomWriterResult = { try await MapRoomWriter().write($0) },
+        isWriterReady: @escaping @MainActor () -> Bool = { MapRoomWriter.isAvailable }
+    ) {
         self.save = save
-        let first = MapGeneratorBuilder.generate(MapGeneratorSettings())
-        result = first
-        layout = RoomScanLayout(plan: first.plan, pixelsPerMeter: first.pixelsPerMeter)
+        self.write = write
+        self.isWriterReady = isWriterReady
     }
 
     /// Whether an on-device or Private Cloud Compute model can write the texts.
@@ -55,6 +70,12 @@ final class MapGeneratorModel {
         phase == .asking || isBusy
     }
 
+    /// The map to open now: the saved one, once there is nothing left to tell about it.
+    var mapIdToOpen: UUID? {
+        guard case let .finished(mapId) = phase, unwrittenRooms == 0 else { return nil }
+        return mapId
+    }
+
     /// The purposes the chosen structure can be built as.
     var purposes: [MapGeneratorPurpose] {
         MapGeneratorPurpose.purposes(for: settings.structure)
@@ -65,28 +86,45 @@ final class MapGeneratorModel {
     func begin() {
         guard phase == .idle else { return }
         settings.seed = Self.newSeed()
-        settingsChanged()
         phase = .asking
+        settingsChanged()
     }
 
-    /// Makes the answers consistent and draws the place again.
+    /// Makes the answers consistent and builds the place again, off the main actor. An answer the layout does not depend
+    /// on (the idea) builds nothing.
     func settingsChanged() {
         let fixed = consistent(settings)
         if fixed != settings { settings = fixed }
-        result = MapGeneratorBuilder.generate(fixed)
-        layout = RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter)
+        var key = fixed
+        key.idea = ""
+        guard key != builtSettings else { return }
+        builtSettings = key
+        buildTask?.cancel()
+        buildTask = Task { [weak self] in
+            let place = await Self.build(key)
+            // A newer answer is being built: this one is already old.
+            guard !Task.isCancelled else { return }
+            self?.result = place.result
+            self?.layout = place.layout
+        }
+    }
+
+    /// Waits for the preview of the latest answers.
+    func waitForPreview() async {
+        await buildTask?.value
+    }
+
+    @concurrent
+    nonisolated private static func build(_ settings: MapGeneratorSettings) async -> (result: MapGeneratorResult, layout: RoomScanLayout) {
+        let result = MapGeneratorBuilder.generate(settings)
+        return (result, RoomScanLayout(plan: result.plan, pixelsPerMeter: result.pixelsPerMeter))
     }
 
     /// The same answers, with a purpose the structure can be built as and a number of floors that fits. The idea is left as
     /// typed, so that its spaces are not eaten while the game master writes.
     private func consistent(_ settings: MapGeneratorSettings) -> MapGeneratorSettings {
-        var fixed = settings
-        if !fixed.purpose.structures.contains(fixed.structure) {
-            fixed.purpose = MapGeneratorPurpose.purposes(for: fixed.structure).first ?? .caverns
-        }
-        fixed.roomCount = min(max(fixed.roomCount, MapGeneratorSettings.roomCountRange.lowerBound), MapGeneratorSettings.roomCountRange.upperBound)
-        fixed.floors = min(max(fixed.floors, 1), fixed.maximumFloors)
-        fixed.hasCellar = fixed.hasCellar && fixed.canHaveCellar
+        var fixed = settings.normalized()
+        fixed.idea = settings.idea
         return fixed
     }
 
@@ -110,24 +148,41 @@ final class MapGeneratorModel {
     /// Writes the texts (when asked for and possible), then saves the map.
     func create() {
         guard phase == .asking else { return }
-        let generated = result
-        let useWriter = usesWriter && Self.isWriterAvailable
+        let useWriter = usesWriter && isWriterReady()
         phase = useWriter ? .writing : .saving
+        let run = UUID()
+        runId = run
         task = Task {
-            var final = generated
+            await buildTask?.value
+            guard runId == run, !Task.isCancelled, var final = result else { return }
+            var missing = 0
+            var failure: String?
             if useWriter {
-                let request = generated.writerRequest(language: language.englishName)
-                // The writer only throws when it is cancelled; then the questions are open again and nothing is saved.
-                guard let written = try? await MapRoomWriter().write(request) else { return }
-                final = generated.applying(written)
+                var request = final.writerRequest(language: language.englishName)
+                request.idea = settings.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+                do {
+                    let written = try await write(request)
+                    final = final.applying(written)
+                    missing = written.missing.count
+                    failure = written.failure
+                } catch is CancellationError {
+                    return
+                } catch {
+                    missing = request.rooms.count
+                    failure = error.localizedDescription
+                }
+                // The answer may arrive after Cancel: nothing is saved then.
+                guard runId == run, !Task.isCancelled else { return }
             }
-            await saveResult(final)
+            await saveResult(final, missing: missing, failure: failure)
         }
     }
 
-    private func saveResult(_ result: MapGeneratorResult) async {
+    private func saveResult(_ result: MapGeneratorResult, missing: Int, failure: String?) async {
         phase = .saving
         if let mapId = await save(result) {
+            unwrittenRooms = missing
+            writerFailure = failure
             phase = .finished(mapId)
         } else {
             phase = .failed
@@ -138,12 +193,20 @@ final class MapGeneratorModel {
     /// Stops writing and goes back to the questions.
     func cancelWriting() {
         guard phase == .writing else { return }
+        runId = UUID()
         task?.cancel()
         task = nil
         phase = .asking
     }
 
+    /// The game master has read which rooms were not written.
+    func acknowledgeUnwrittenRooms() {
+        unwrittenRooms = 0
+        writerFailure = nil
+    }
+
     func dismissResult() {
+        acknowledgeUnwrittenRooms()
         phase = .idle
     }
 }

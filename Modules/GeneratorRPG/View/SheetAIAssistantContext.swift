@@ -22,24 +22,31 @@ private struct SheetAIAssistantModifier: ViewModifier {
     let rootModel: SheetRootModel?
 
     @State private var isEditorPresented = false
+    /// The height of the control as it is drawn, 0 when there is none: a screen without an assistant keeps no room for it.
+    @State private var controlHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, alignment: .center, spacing: isEditorPresented ? 0 : 12) {
+            .safeAreaInset(edge: .bottom, alignment: .center, spacing: reservedHeight > 0 ? nil : 0) {
                 Color.clear
-                    .frame(height: isEditorPresented ? 0 : 80)
+                    .frame(height: reservedHeight)
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomTrailing) {
                 SheetAIAssistantPlacement(
                     generatorRoot: generatorRoot,
                     rootModel: rootModel,
-                    isHidden: isEditorPresented
+                    isHidden: isEditorPresented,
+                    height: $controlHeight
                 )
             }
             .onPreferenceChange(EditorOverlayPresentedPreferenceKey.self) { isPresented in
                 isEditorPresented = isPresented
             }
+    }
+
+    private var reservedHeight: CGFloat {
+        isEditorPresented ? 0 : controlHeight
     }
 }
 
@@ -50,6 +57,7 @@ private struct SheetAIAssistantPlacement: View {
     let generatorRoot: GeneratorRootModel?
     let rootModel: SheetRootModel?
     let isHidden: Bool
+    @Binding var height: CGFloat
     /// The item's controller, asked for once per item when the view appears instead of in every
     /// pass of `body` (which created, reordered and evicted controllers while rendering).
     /// See CODE_AUDIT_29 §8.6.
@@ -72,6 +80,8 @@ private struct SheetAIAssistantPlacement: View {
                     .opacity(isHidden ? 0 : 1)
                     .allowsHitTesting(!isHidden)
                     .accessibilityHidden(isHidden)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+                    .onDisappear { height = 0 }
             }
         }
         // Also re-asked when the generator root arrives after the view appeared, and when the

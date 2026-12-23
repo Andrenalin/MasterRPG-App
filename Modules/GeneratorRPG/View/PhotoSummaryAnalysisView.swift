@@ -39,7 +39,7 @@ public struct PhotoSummaryAnalysisView: View {
                 }
                 .padding()
             } else {
-                OutputLanguagePickerView(selectedLanguage: $selectedLanguage)
+                OutputLanguagePickerView(selectedLanguage: $selectedLanguage, model: .onDevice)
 
                 Button(action: analyze) {
                     Label {

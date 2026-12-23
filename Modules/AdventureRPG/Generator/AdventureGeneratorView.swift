@@ -28,16 +28,92 @@ struct AdventureGeneratorView: View {
                     AdventureGeneratorBusyView(model: model)
                 }
             }
+            // The alerts stand in the sheet: one on the view below would compete with the sheet closing.
+            .modifier(AdventureGeneratorAlerts(model: model))
         }
-        .interactiveDismissDisabled(model.isBusy)
+        .interactiveDismissDisabled(!isDismissible)
+    }
+
+    /// Not while the model works, not while a message is up, and not with changes to the outline that would be lost.
+    private var isDismissible: Bool {
+        switch model.phase {
+        case .asking, .reviewing: !model.hasOutlineEdits
+        default: false
+        }
+    }
+}
+
+/// What went wrong, and what is missing from a finished Adventure.
+private struct AdventureGeneratorAlerts: ViewModifier {
+    @Bindable var model: AdventureGeneratorModel
+
+    func body(content: Content) -> some View {
+        content
+            .alert(failureTitle, isPresented: isFailed) {
+                Button {} label: {
+                    Text("OK", bundle: .module)
+                }
+            } message: {
+                failureMessage
+            }
+            .alert(
+                Text("Parts Are Missing", bundle: .module),
+                isPresented: Binding(get: { model.missingParts != nil }, set: { if !$0 { model.acknowledgeMissingParts() } }),
+                presenting: model.missingParts
+            ) { _ in
+                Button {} label: {
+                    Text("Open Adventure", bundle: .module)
+                }
+            } message: { missing in
+                Text(missing)
+            }
+            .alert(Text("The place could not be written again", bundle: .module), isPresented: $model.rewriteFailed) {
+                Button {} label: {
+                    Text("OK", bundle: .module)
+                }
+            }
+    }
+
+    private var isFailed: Binding<Bool> {
+        Binding(get: { if case .failed = model.phase { true } else { false } }, set: { if !$0 { model.dismissFailure() } })
+    }
+
+    private var failureTitle: Text {
+        if case .failed(.build) = model.phase {
+            Text("The adventure could not be created", bundle: .module)
+        } else {
+            Text("No outline", bundle: .module)
+        }
+    }
+
+    private var failureMessage: Text {
+        if let reason = model.failureReason {
+            Text(reason)
+        } else if case .failed(.build) = model.phase {
+            Text("A place could not be saved. Nothing was added to your library.", bundle: .module)
+        } else {
+            Text("The model gave no usable outline. Try again, or choose the other model.", bundle: .module)
+        }
     }
 }
 
 private struct AdventureQuestionsView: View {
     @Bindable var model: AdventureGeneratorModel
+    /// Asked before changes to the outline are dropped.
+    @State private var confirmsNewOutline = false
+    @State private var confirmsCancel = false
 
     var body: some View {
         Form {
+            if model.outline != nil {
+                Section {
+                    Button {
+                        model.returnToOutline()
+                    } label: {
+                        Text("Return to Outline", bundle: .module)
+                    }
+                }
+            }
             Section {
                 Picker(selection: $model.settings.kind) {
                     ForEach(AdventureGeneratorKind.allCases) { kind in
@@ -110,19 +186,33 @@ private struct AdventureQuestionsView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .cancel) {
-                    model.cancelAsking()
+                    if model.hasOutlineEdits { confirmsCancel = true } else { model.cancelAsking() }
                 } label: {
                     Image(systemName: "xmark.circle")
                 }
                 .accessibilityLabel(Text("Cancel", bundle: .module))
+                .confirmationDialog(Text("Discard your changes to the outline?", bundle: .module), isPresented: $confirmsCancel) {
+                    Button(role: .destructive) {
+                        model.cancelAsking()
+                    } label: {
+                        Text("Discard", bundle: .module)
+                    }
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    model.createOutline()
+                    if model.hasOutlineEdits { confirmsNewOutline = true } else { model.createOutline() }
                 } label: {
                     Text("Write Outline", bundle: .module)
                 }
                 .disabled(!model.canCreateOutline)
+                .confirmationDialog(Text("A new outline replaces your changes.", bundle: .module), isPresented: $confirmsNewOutline) {
+                    Button(role: .destructive) {
+                        model.createOutline()
+                    } label: {
+                        Text("Write New Outline", bundle: .module)
+                    }
+                }
             }
         }
     }
@@ -166,18 +256,9 @@ private struct AdventureModelSection: View {
                     Text("Model", bundle: .module)
                 }
             }
-            OutputLanguagePickerView(selectedLanguage: $model.settings.language)
+            OutputLanguagePickerView(selectedLanguage: $model.settings.language, model: model.settings.model)
         } footer: {
             Text("The on-device model is private and works offline, but it is small. Private Cloud Compute writes better and longer outlines; Apple cannot see what is sent.", bundle: .module)
-        }
-    }
-}
-
-private extension AdventureWriterModel {
-    var title: LocalizedStringResource {
-        switch self {
-        case .onDevice: LocalizedStringResource("On Device", bundle: .module)
-        case .privateCloud: LocalizedStringResource("Private Cloud Compute", bundle: .module)
         }
     }
 }
@@ -235,7 +316,7 @@ private struct AdventureOutlineView: View {
                 } label: {
                     Text("Back", bundle: .module)
                 }
-                .disabled(model.isBusy)
+                .disabled(model.isBusy || model.rewritingIndex != nil)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
@@ -292,6 +373,7 @@ private struct AdventureLocationSection: View {
                             Image(systemName: "trash")
                         }
                     }
+                    .disabled(model.rewritingIndex != nil)
                 }
             }
             .buttonStyle(.borderless)

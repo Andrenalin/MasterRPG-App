@@ -61,6 +61,15 @@ struct CharacterRuleSheet: Equatable {
         self.fields = fields
     }
 
+    /// This sheet (a blueprint's) with the fields of `other` (the actions') it lacks: what a line written into the Rule after
+    /// the blueprint was made asks for.
+    func adding(missingFieldsOf other: CharacterRuleSheet) -> CharacterRuleSheet {
+        var sheet = self
+        var known = Set(fields.map(\.id))
+        sheet.fields += other.fields.filter { known.insert($0.id).inserted }
+        return sheet
+    }
+
     /// `expression` with each whole name changed by `change`; signs, numbers and spaces stay.
     static func replacingNames(in expression: String, with change: (String) -> String) -> String {
         var result = ""
@@ -142,21 +151,28 @@ struct CharacterRuleSheet: Equatable {
         }
         let model = ValueModel(id: UUID(), name: name, entries: entries)
         for (index, field) in fields.enumerated() {
-            guard var text = field.expression else { continue }
-            var links: [String: String] = [:]
-            // Longest first, over placeholders, so no name is replaced inside a link already written.
-            for (number, name) in Set(Self.names(in: text)).sorted(by: { $0.count > $1.count }).enumerated() {
-                guard let target = entries.first(where: { $0.name.lowercased() == name.lowercased() }) else { continue }
-                let placeholder = "\u{1}\(number)\u{1}"
-                text = text.replacing(name, with: placeholder)
-                links[placeholder] = model.url(linkNumber: 0, entryId: target.id)
-            }
-            for (placeholder, link) in links {
-                text = text.replacing(placeholder, with: link)
-            }
-            model.entries[index].value = text
+            guard let expression = field.expression else { continue }
+            model.entries[index].value = Self.linked(expression, in: model)
         }
         return model
+    }
+
+    /// `expression` with each name of an entry of `model` written as a link to that entry, which is how a value calculates.
+    @MainActor
+    static func linked(_ expression: String, in model: ValueModel) -> String {
+        var text = expression
+        var links: [String: String] = [:]
+        // Longest first, over placeholders, so no name is replaced inside a link already written.
+        for (number, name) in Set(names(in: expression)).sorted(by: { $0.count > $1.count }).enumerated() {
+            guard let target = model.entries.first(where: { $0.name.lowercased() == name.lowercased() }) else { continue }
+            let placeholder = "\u{1}\(number)\u{1}"
+            text = text.replacing(name, with: placeholder)
+            links[placeholder] = model.url(linkNumber: 0, entryId: target.id)
+        }
+        for (placeholder, link) in links {
+            text = text.replacing(placeholder, with: link)
+        }
+        return text
     }
 }
 

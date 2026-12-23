@@ -7,43 +7,33 @@ import PhotoRPG
 
 extension MapRootModel {
     /// One floor of a generated place, made into a map but not saved yet.
-    private struct GeneratedFloor {
+    private struct GeneratedFloor: Sendable {
         var story: Int
         var layout: RoomScanLayout
-        var picture: Data
         var entries: [MapEntryModel]
+        /// The outline of the fill for what no room covers; empty when the rooms cover everything.
+        var surroundings: [CGPoint]
         var name: String
     }
 
-    /// Saves a generated place as new Maps, also during a game: one map for every floor. A map has the drawn plan of its floor
-    /// as its picture (a Photo, made here), a room entry for every room, corridor and tunnel of the floor with its
-    /// description, a fill entry for what no room covers, and the walls, doors and windows as its walls. It has no hex grid. The
-    /// stairs of one floor link to the stairs of the next, in both directions. Nothing stays behind when a picture cannot be
-    /// written.
-    /// - Returns: the id of the first map (the ground floor); `nil` when a picture could not be made or saved.
-    @MainActor
-    func saveGeneratedMap(_ result: MapGeneratorResult) async -> UUID? {
-        await saveGeneratedPlace(result)?.mapIds.first
+    /// Where the pictures of a generated place go, and how they are taken back when the place cannot be saved whole.
+    struct GeneratedPictureStore {
+        var add: @MainActor (Data, String) async -> UUID?
+        var remove: @MainActor (UUID) async -> Void
     }
 
-    /// `saveGeneratedMap` that gives every map it made, and adds what `fill` holds to the rooms before they are saved: more
-    /// text in a room's entry, and hidden pins standing in the room.
-    @MainActor
-    func saveGeneratedPlace(_ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill()) async -> MapPlaceSaved? {
+    /// The layout, the entries and the fill of every floor: geometry only, off the main actor.
+    @concurrent
+    nonisolated private static func floors(of result: MapGeneratorResult) async -> [GeneratedFloor] {
         let stories = result.stories
         let storyOfSurface = RoomScanLayout.stories(of: result.plan)
-        var floors: [GeneratedFloor] = []
-        for story in stories {
+        return stories.map { story in
             let plan = RoomScanPlan(
                 rooms: result.plan.rooms.filter { $0.story == story },
                 surfaces: result.plan.surfaces.filter { (storyOfSurface[$0.id] ?? 0) == story },
                 furniture: result.plan.furniture.filter { $0.story == story }
             )
             let layout = RoomScanLayout(plan: plan, pixelsPerMeter: result.pixelsPerMeter)
-            var picture = result.picture
-            picture.storyLabels = picture.storyLabels.filter { $0.key == story }
-            picture.showsDoors = false
-            guard let data = MapGeneratorImageRenderer.pngData(of: layout, picture: picture) else { return nil }
             // A cave's wall is one polygon along its outline, not a rectangle for every stretch of it.
             var entries = layout.mapEntries(joinsWalls: result.settings.structure == .cave)
             for index in entries.indices {
@@ -53,20 +43,58 @@ extension MapRootModel {
             let name = stories.count > 1
                 ? "\(result.title) – \(result.picture.storyLabels[story] ?? String(story))"
                 : result.title
-            floors.append(GeneratedFloor(story: story, layout: layout, picture: data, entries: entries, name: name))
+            let surroundings = MapGeneratorSurroundings.coordinates(canvas: layout.canvasSize, rooms: layout.rooms.map(\.outline))
+            return GeneratedFloor(story: story, layout: layout, entries: entries, surroundings: surroundings, name: name)
+        }
+    }
+
+    /// Saves a generated place as new Maps, also during a game: one map for every floor. A map has the drawn plan of its floor
+    /// as its picture (a Photo, made here), a room entry for every room, corridor and tunnel of the floor with its
+    /// description, a fill entry for what no room covers, and the walls, doors and windows as its walls. It has no hex grid. The
+    /// stairs of one floor link to the stairs of the next, in both directions. Nothing stays behind when a picture cannot be
+    /// made or written: the pictures of the floors before it are deleted again.
+    /// - Returns: the id of the first map (the ground floor); `nil` when a picture could not be made or saved.
+    @MainActor
+    func saveGeneratedMap(_ result: MapGeneratorResult) async -> UUID? {
+        await saveGeneratedPlace(result)?.mapIds.first
+    }
+
+    /// `saveGeneratedMap` that gives every map it made, and adds what `fill` holds to the rooms before they are saved: more
+    /// text in a room's entry, and hidden pins standing in the room.
+    @MainActor
+    func saveGeneratedPlace(
+        _ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill(), pictureStore: GeneratedPictureStore? = nil
+    ) async -> MapPlaceSaved? {
+        let store = pictureStore ?? GeneratedPictureStore(
+            add: { [photoRoot] data, name in await photoRoot.addPhoto(data: data, name: name) },
+            remove: { [photoRoot] id in await photoRoot.editControllable.delete(itemId: id) }
+        )
+        let floors = await Self.floors(of: result)
+        // Every picture is drawn before anything is saved; only the drawing needs the main actor.
+        var pictures: [Data] = []
+        for floor in floors {
+            var picture = result.picture
+            picture.storyLabels = picture.storyLabels.filter { $0.key == floor.story }
+            picture.showsDoors = false
+            guard let data = await MapGeneratorImageRenderer.encodedPng(of: floor.layout, picture: picture) else { return nil }
+            pictures.append(data)
         }
 
         // The maps first, so that a link can name the room of another one.
         var models: [MapModel] = []
-        for floor in floors {
-            guard let photoId = await photoRoot.addPhoto(data: floor.picture, name: floor.name) else { return nil }
+        var photoIds: [UUID] = []
+        for (floor, picture) in zip(floors, pictures) {
+            guard let photoId = await store.add(picture, floor.name) else {
+                for id in photoIds { await store.remove(id) }
+                return nil
+            }
+            photoIds.append(photoId)
             let layout = floor.layout
             var entries = floor.entries
             // What no room covers is a fill: fog for the players, so that the shape of the place does not show, and
             // invisible to the game master.
-            let surroundings = MapGeneratorSurroundings.coordinates(canvas: layout.canvasSize, rooms: layout.rooms.map(\.outline))
-            if !surroundings.isEmpty {
-                entries.append(MapEntryModel(id: UUID(), name: "", content: "", coordinates: surroundings, roomType: .fill, displayState: DisplayStateMask.groupHidden.rawValue))
+            if !floor.surroundings.isEmpty {
+                entries.append(MapEntryModel(id: UUID(), name: "", content: "", coordinates: floor.surroundings, roomType: .fill, displayState: DisplayStateMask.groupHidden.rawValue))
             }
             let model = MapModel(
                 id: UUID(),

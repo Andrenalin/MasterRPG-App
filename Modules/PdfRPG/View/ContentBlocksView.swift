@@ -10,9 +10,12 @@ import SwiftUI
 public struct ContentBlocksView: View {
 
     let content: [BlockEntryGenModel]
+    /// The pages of the PDF, to say when not all of them were read.
+    private let pageCount: Int
 
-    public init(content: [BlockEntryGenModel]) {
+    public init(content: [BlockEntryGenModel], pageCount: Int = 0) {
         self.content = content
+        self.pageCount = pageCount
     }
 
     public var body: some View {
@@ -21,6 +24,10 @@ public struct ContentBlocksView: View {
                 ForEach(content) { block in
                     Text(verbatim: block.title)
                     Text(verbatim: block.content)
+                }
+            } footer: {
+                if pageCount > PdfContentExtractionLimits.maximumPages {
+                    Text("Only the first \(PdfContentExtractionLimits.maximumPages) of \(pageCount) pages were read.", bundle: .module)
                 }
             }
         }

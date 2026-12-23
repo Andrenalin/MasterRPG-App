@@ -38,7 +38,7 @@ struct PdfImportRunTests {
     }
 
     /// The whole adventure run on the bestiary of the rule book (pages 114-135): the text reader, the table reader and the save,
-    /// as `PdfRootModel.adventureContent` and `saveImportedAdventure` do them. The monsters are Characters, not Tables.
+    /// as `PdfRootModel.adventureContent` and `importAdventure` do them. The monsters are Characters, not Tables.
     @Test("The adventure run on the rule book creates the monsters as Characters and makes no Table of them")
     func ruleBookMonsters() async throws {
         let content = try await Self.ruleBookContent()
@@ -46,7 +46,7 @@ struct PdfImportRunTests {
         let charactersBefore = Set(root.characterRoot.itemControllable.itemDataModel.items)
         let tablesBefore = Set(root.tableRoot.itemControllable.itemDataModel.items)
 
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let characterController = root.characterRoot.itemControllable
         let created = characterController.itemDataModel.items.filter { !charactersBefore.contains($0) }.compactMap { characterController.itemSync(for: $0) as? ValueModel }
@@ -138,7 +138,7 @@ struct PdfImportRunTests {
 
         let language = await root.pdfImportSteps.language(pdfId)
         let content = try await root.pdfImportSteps.read(pdfId, language) { _ in }
-        let id = await root.saveImportedAdventure(content)
+        let id = await root.importAdventure(content).adventureId
 
         let mapController = root.mapRoot.itemControllable
         let maps = mapController.itemDataModel.items.filter { !mapsBefore.contains($0) }

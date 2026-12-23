@@ -12,35 +12,12 @@ import SwiftUI
 struct AdventurePdfExtractionView: View {
     let model: AdventurePdfImportModel
 
-#if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-#endif
-
     var body: some View {
-        GeometryReader { proxy in
-            layout {
-                PdfScanPageView(
-                    snapshot: model.scanSnapshot, page: model.scanPage, areas: model.scanAreas, isScanning: !model.isCompleted
-                )
-                // Above the data the page takes a third of the height, so the list of what is saved has room.
-                .frame(maxHeight: isCompact ? proxy.size.height / 3 : .infinity)
-                AdventurePdfExtractionInfoView(model: model)
-            }
+        PdfImportExtractionLayout(
+            snapshot: model.scanSnapshot, page: model.scanPage, areas: model.scanAreas, isScanning: !model.isCompleted
+        ) {
+            AdventurePdfExtractionInfoView(model: model)
         }
-        .scenePadding()
-    }
-
-    /// Compact width: the page above, the data below. Otherwise: page left, data right.
-    private var layout: AnyLayout {
-        isCompact ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
-    }
-
-    private var isCompact: Bool {
-#if os(iOS)
-        horizontalSizeClass == .compact
-#else
-        false
-#endif
     }
 }
 
@@ -81,6 +58,7 @@ struct AdventurePdfFindingTilesView: View {
     let findings: AdventurePdfFindings
 
     @ScaledMetric private var tileWidth: CGFloat = 90
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Tile: Identifiable {
         let id: String
@@ -109,7 +87,7 @@ struct AdventurePdfFindingTilesView: View {
                     .padding()
                     .frame(minWidth: tileWidth)
                     .background(tile.color.opacity(0.12), in: .rect(cornerRadius: 12))
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -186,6 +164,8 @@ struct AdventurePdfRecognizedTextView: View {
     let text: String
     let page: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Label {
             VStack(alignment: .leading) {
@@ -204,7 +184,7 @@ struct AdventurePdfRecognizedTextView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.fill.tertiary, in: .rect(cornerRadius: 12))
         .id(text)
-        .transition(.blurReplace)
+        .transition(reduceMotion ? AnyTransition(.opacity) : AnyTransition(.blurReplace))
         .animation(.smooth, value: text)
     }
 }
@@ -214,6 +194,7 @@ struct AdventurePdfThumbnailStripView: View {
     let thumbnails: [AdventurePdfThumbnail]
 
     @ScaledMetric private var side: CGFloat = 72
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -230,7 +211,7 @@ struct AdventurePdfThumbnailStripView: View {
                                 .frame(width: side, height: side)
                                 .clipShape(.rect(cornerRadius: 8))
                                 .id(thumbnail.id)
-                                .transition(.scale.combined(with: .opacity))
+                                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                         }
                     }
                     .animation(.smooth, value: thumbnails.count)
@@ -250,6 +231,8 @@ struct AdventurePdfThumbnailStripView: View {
 struct AdventurePdfMadeItemsView: View {
     let items: [AdventureReviewItem]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -257,7 +240,7 @@ struct AdventurePdfMadeItemsView: View {
                     ForEach(items) { item in
                         AdventurePdfMadeItemRow(item: item)
                             .id(item.id)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .animation(.smooth, value: items.count)

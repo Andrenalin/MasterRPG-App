@@ -288,24 +288,21 @@ struct ConversationEngineTests {
 
     // MARK: - State
 
-    @Test("The context size only accepts positive values and tells the observer")
+    @Test("The context size starts as the model's own and only accepts positive values")
     func maxContextSize() {
         let engine = engine()
-        var notifications = 0
-        engine.onStateChange = { notifications += 1 }
         let initial = engine.maxContextSize
+        #expect(initial == FoundationModelInputLimiter.contextWindowTokens)
 
         engine.setMaxContextSize(0)
         engine.setMaxContextSize(-5)
         #expect(engine.maxContextSize == initial)
-        #expect(notifications == 0)
 
         engine.setMaxContextSize(2_048)
         #expect(engine.maxContextSize == 2_048)
-        #expect(notifications == 1)
     }
 
-    @Test("Rebuilding starts over: one session, no tokens, nothing summarising")
+    @Test("Rebuilding starts over: one session, nothing summarising")
     func rebuildResets() async throws {
         let engine = engine(overflowResetMessage: "reset")
         engine.hooks.respond = { _ in throw LanguageModelError.contextSizeExceeded(.init(contextSize: 4096, tokenCount: 5000, debugDescription: "x")) }
@@ -316,59 +313,7 @@ struct ConversationEngineTests {
         engine.rebuild(baseInstructions: "Be verbose.")
 
         #expect(engine.sessionCount == 1)
-        #expect(engine.currentTokenCount == 0)
         #expect(!engine.isSummarizing && !engine.isApplyingWindow)
-    }
-
-    @Test("A recovery reports its state changes to the observer")
-    func recoveryNotifies() async throws {
-        let engine = engine()
-        var notifications = 0
-        engine.onStateChange = { notifications += 1 }
-        engine.hooks.respond = { prompt in
-            if prompt == "Hello" { throw LanguageModelError.contextSizeExceeded(.init(contextSize: 4096, tokenCount: 5000, debugDescription: "x")) }
-            return "ok"
-        }
-        engine.hooks.summarize = { ConversationSummary(summary: "S", keyTopics: [], userPreferences: []) }
-
-        _ = try await engine.sendMessage("Hello")
-
-        #expect(notifications >= 3, "summarising on, new session, summarising off")
-    }
-}
-
-@Suite("Conversation state and generation settings")
-struct ConversationStateTests {
-    @Test("The token usage is the used share of the window, capped at one, and zero without a window")
-    func usageFraction() {
-        var state = ConversationState(currentTokenCount: 1_024, maxContextSize: 4_096)
-        #expect(state.tokenUsageFraction == 0.25)
-        state.currentTokenCount = 9_000
-        #expect(state.tokenUsageFraction == 1)
-        state.maxContextSize = 0
-        #expect(state.tokenUsageFraction == 0)
-        state.maxContextSize = -1
-        #expect(state.tokenUsageFraction == 0)
-    }
-
-    @Test("A fixed seed is drawn once and reused, a fresh one is not kept")
-    func fixedSeedIsReused() {
-        var settings = GenerationSettings()
-        settings.samplingStrategy = .sampling
-        settings.useFixedSeed = true
-
-        let first = settings.options()
-        let second = settings.options()
-
-        #expect(String(describing: first) == String(describing: second))
-    }
-
-    @Test("Permissive guardrails are only used when asked for")
-    func guardrails() {
-        var settings = GenerationSettings()
-        #expect(settings.guardrails == .default)
-        settings.usePermissiveGuardrails = true
-        #expect(settings.guardrails == .permissiveContentTransformations)
     }
 }
 

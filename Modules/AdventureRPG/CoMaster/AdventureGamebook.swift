@@ -64,11 +64,9 @@ enum AdventureGamebook {
         for line in content.components(separatedBy: "\n") {
             var kept: [String] = []
             for sentence in sentences(of: line) {
-                if let match = sentence.firstMatch(of: reference), let number = Int(match.output.1), knownNumbers.contains(number) {
-                    var label = sentence
-                    label.removeSubrange(match.range)
-                    label = label.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:.-–—()[]\"“”"))
-                    references.append((AdventureAnswerLabel.capitalized(label), number))
+                let found = choices(in: sentence)
+                if !found.isEmpty, found.allSatisfy({ knownNumbers.contains($0.number) }) {
+                    references.append(contentsOf: found)
                 } else {
                     kept.append(sentence)
                 }
@@ -77,6 +75,23 @@ enum AdventureGamebook {
         }
         let text = lines.joined(separator: "\n").replacing(#/\n{3,}/#, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return (text, references)
+    }
+
+    /// One choice for every reference of a sentence ("If you win, turn to 12, otherwise turn to 40."): each is labelled with
+    /// the words before it, the last one with the words after it too.
+    private static func choices(in sentence: String) -> [(label: String, number: Int)] {
+        let matches = sentence.matches(of: reference)
+        var result: [(label: String, number: Int)] = []
+        var start = sentence.startIndex
+        for (index, match) in matches.enumerated() {
+            guard let number = Int(match.output.1) else { continue }
+            var label = String(sentence[start..<match.range.lowerBound])
+            if index == matches.count - 1 { label += sentence[match.range.upperBound...] }
+            label = label.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:.-–—()[]\"“”"))
+            result.append((AdventureAnswerLabel.capitalized(label), number))
+            start = match.range.upperBound
+        }
+        return result
     }
 
     /// The sentences of a line, split after . ! ? and ; that are followed by a space (a leading number such as "3." stays whole).

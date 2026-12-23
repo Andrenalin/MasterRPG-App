@@ -23,6 +23,17 @@ extension MapEditController {
         )
     }
 
+    @concurrent
+    nonisolated private static func makeRoom(
+        outline: [CGPoint], doors: [[CGPoint]], windows: [[CGPoint]], kind: MapGeneratorKind,
+        settings: MapGeneratorSettings, pixelsPerMeter: Double, seed: UInt64
+    ) async -> MapRoomGeneration {
+        MapRoomGenerator.generate(
+            outline: outline, doors: doors, windows: windows, kind: kind,
+            settings: settings, pixelsPerMeter: pixelsPerMeter, seed: seed
+        )
+    }
+
     /// Makes a room of the map as a room of `kind`.
     /// - Parameters:
     ///   - metersAcross: The length of the room's longest side, which gives a map without a scale its scale.
@@ -58,7 +69,8 @@ extension MapEditController {
             entries.filter { ids.contains($0.id) }.map(\.coordinates)
         }
         let settings = MapRoomGenerator.settings(isBuilding: copy.category == .building)
-        let generation = MapRoomGenerator.generate(
+        // Furnishing a large room takes seconds: off the main actor, so the sheet stays responsive.
+        let generation = await Self.makeRoom(
             outline: outline, doors: polygons(doorIds), windows: polygons(windowIds), kind: kind,
             settings: settings, pixelsPerMeter: scale, seed: seed
         )
@@ -74,7 +86,8 @@ extension MapEditController {
                 structure: settings.structure == .building ? "building" : "dungeon",
                 condition: settings.condition.englishName,
                 idea: copy.name,
-                language: Locale(identifier: "en").localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English",
+                // Picked like the generator's: with the script, so Traditional Chinese is asked for as such.
+                language: OutputLanguage.forCurrentLocale().englishName,
                 rooms: [
                     MapRoomWriterRequest.Room(
                         number: 1, kind: kind.englishName, floor: "", neighbors: [], furniture: generation.furnitureKinds.countedEnglishNames
@@ -85,6 +98,9 @@ extension MapEditController {
                 text = result.text
                 if !result.inventory.isEmpty { inventory = result.inventory }
                 writtenName = result.name
+            } else {
+                // The room keeps the generator's words; the note afterwards says so.
+                editorModel.roomGeneration.writerFailed = true
             }
         }
 #endif

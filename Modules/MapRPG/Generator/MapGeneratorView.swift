@@ -41,7 +41,7 @@ struct MapGeneratorView: View {
                     } label: {
                         Text("Create", bundle: .module)
                     }
-                    .disabled(model.isBusy)
+                    .disabled(model.isBusy || model.result == nil)
                 }
             }
         }
@@ -49,6 +49,22 @@ struct MapGeneratorView: View {
             model.settingsChanged()
         }
         .interactiveDismissDisabled(model.isBusy)
+        .alert(
+            Text("The Map Was Created", bundle: .module),
+            isPresented: Binding(get: { model.unwrittenRooms > 0 }, set: { if !$0 { model.acknowledgeUnwrittenRooms() } })
+        ) {
+            Button {
+                model.acknowledgeUnwrittenRooms()
+            } label: {
+                Text("OK", bundle: .module)
+            }
+        } message: {
+            if let failure = model.writerFailure {
+                Text("\(model.unwrittenRooms) rooms kept the generator's own names and descriptions, because the model could not write them: \(failure)", bundle: .module)
+            } else {
+                Text("\(model.unwrittenRooms) rooms kept the generator's own names and descriptions, because the model could not write them.", bundle: .module)
+            }
+        }
     }
 }
 
@@ -173,7 +189,10 @@ private struct MapGeneratorQuestionsView: View {
                     Text("Write Names and Descriptions with Apple Intelligence", bundle: .module)
                 }
                 if model.usesWriter {
-                    OutputLanguagePickerView(selectedLanguage: $model.language)
+                    // The writer takes both models it has, so only a language neither writes is marked.
+                    OutputLanguagePickerView(
+                        selectedLanguage: $model.language, model: MapRoomWriter.isPrivateCloudAvailable ? .privateCloud : .onDevice
+                    )
                 }
             }
         } footer: {
@@ -187,10 +206,14 @@ private struct MapGeneratorPreviewSection: View {
 
     var body: some View {
         Section {
-            MapGeneratorPreviewView(layout: model.layout, picture: model.result.picture)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(model.result.summary))
-            Text(model.result.summary)
+            if let result = model.result, let layout = model.layout {
+                MapGeneratorPreviewView(layout: layout, picture: result.picture)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(result.summary))
+                Text(result.summary)
+            } else {
+                ProgressView()
+            }
             Button {
                 model.shuffle()
             } label: {
@@ -201,7 +224,7 @@ private struct MapGeneratorPreviewSection: View {
                 }
             }
         } header: {
-            Text(model.result.title)
+            Text(model.result?.title ?? "")
         }
     }
 }
@@ -214,8 +237,7 @@ private struct MapGeneratorPreviewView: View {
     var body: some View {
         GeometryReader { proxy in
             let scale = layout.canvasSize.width > 0 ? proxy.size.width / layout.canvasSize.width : 1
-            MapGeneratorFloorPlanView(layout: layout, picture: picture)
-                .scaleEffect(scale, anchor: .topLeading)
+            MapGeneratorFloorPlanView(layout: layout, picture: picture, scale: scale)
                 .frame(width: proxy.size.width, height: layout.canvasSize.height * scale, alignment: .topLeading)
         }
         .aspectRatio(layout.canvasSize, contentMode: .fit)

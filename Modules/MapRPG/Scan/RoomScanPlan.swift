@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import simd
 
@@ -30,6 +31,8 @@ struct RoomScanPlan: Equatable, Sendable {
         var top: Float
         /// What the faces of the surface are made of; `nil` for a surface that is plain, like every scanned one.
         var texture: MapGeneratorFloorTexture?
+        /// The floor the surface is on, where its maker knows it; a scan does not, and it is found from the rooms.
+        var story: Int?
     }
 
     struct Room: Equatable, Sendable {
@@ -225,6 +228,10 @@ struct RoomScanLayout: Equatable, Sendable {
     static func stories(of plan: RoomScanPlan) -> [UUID: Int] {
         var result: [UUID: Int] = [:]
         for surface in plan.surfaces {
+            if let story = surface.story {
+                result[surface.id] = story
+                continue
+            }
             let middle = (surface.start + surface.end) / 2
             let room = plan.rooms.first { RoomScanGeometry.contains($0.outline, point: middle, tolerance: 0.3) }
             result[surface.id] = room?.story ?? plan.rooms.first?.story ?? 0
@@ -289,13 +296,15 @@ struct RoomScanLayout: Equatable, Sendable {
         return result
     }
 
-    /// The same id for the same piece of the same wall on every scan import, so a second import of one scan matches.
-    private static func pieceId(_ wallId: UUID, _ from: Float) -> UUID {
+    /// The same id for the same piece of the same wall on every scan import, so a second import of one scan matches. The
+    /// piece that starts the wall keeps the wall's id; every other one is hashed from the wall's id and where it starts, in
+    /// millimeters. Pieces of one wall start further apart than that, so no two of them share an id: a shared one makes the
+    /// store lose a wall on the next change of the map.
+    static func pieceId(_ wallId: UUID, _ from: Float) -> UUID {
         guard from > 0 else { return wallId }
-        var bytes = wallId.uuid
-        let tag = UInt8(truncatingIfNeeded: Int((from * 100).rounded()))
-        bytes.15 = bytes.15 &+ tag &+ 1
-        return UUID(uuid: bytes)
+        return DeterministicUUID.uuid(
+            hashing: "roomscan-piece:\(wallId.uuidString):\(Int((Double(from) * 1000).rounded()))", version: .v8
+        )
     }
 }
 

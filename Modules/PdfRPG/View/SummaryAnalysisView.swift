@@ -62,7 +62,11 @@ struct SummaryAnalysisView: View {
     // MARK: - Actions
 
     private func loadPDF() async {
-        guard let document = await root.itemController.pdfDocument(for: itemId) else {
+        // The task runs again on every appearance: a result, or a run that is on, stays.
+        guard case .loading = viewState else { return }
+        let document = await root.itemController.pdfDocument(for: itemId)
+        guard !Task.isCancelled else { return }
+        guard let document else {
             viewState = .unavailable
             return
         }

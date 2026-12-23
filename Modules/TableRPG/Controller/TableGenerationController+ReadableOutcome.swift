@@ -55,7 +55,7 @@ extension TableGenerationController {
             }
         } catch {
             guard !(error is CancellationError), !Task.isCancelled else { return }
-            Logger.generatorRPG.notice("Table outcome writing failed, keeping the plain outcome: \(error.localizedDescription, privacy: .public)")
+            Logger.generatorRPG.notice("Table outcome writing failed, keeping the plain outcome: \(error.localizedDescription, privacy: .private)")
             outcome = simple?.readableOutcome()
             isWrittenByModel = false
         }

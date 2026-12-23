@@ -10,7 +10,7 @@ import SwiftUI
 /// `AdventureFromPdfPresentationModifier` does.
 ///
 /// 1. A sheet to choose the PDF item.
-/// 2. A progress sheet while the PDF is read; Cancel saves nothing.
+/// 2. A progress sheet while the PDF is read. Cancel saves nothing; once the Maps are being saved the save finishes.
 /// 3. An alert that offers to go to the new Maps, or tells what went wrong.
 struct MapFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdf"
@@ -44,7 +44,9 @@ struct MapFromPdfPresentationModifier: ViewModifier {
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
-                MapPdfPickerView(onCancel: model.cancelChoosing) {
+                PdfImportPickerSheet(
+                    name: "MapPdfPicker", title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing
+                ) {
                     root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: pdfSelection)
                 }
             }
@@ -54,10 +56,13 @@ struct MapFromPdfPresentationModifier: ViewModifier {
                 model.choosePdf(itemId)
             }
             .sizedSheet(isPresented: isRunning, idealSize: .panelSheet) {
-                MapPdfImportProgressView(model: model)
+                PdfImportProgressSheet(
+                    title: Text(model.stepTitle), fraction: model.fractionCompleted, detail: model.detail,
+                    isFinishing: model.isFinishing, onCancel: model.cancel
+                )
             }
             .alert(
-                Text("Maps Created", bundle: .module),
+                finishedTitle,
                 isPresented: isFinished,
                 presenting: finished
             ) { finished in
@@ -148,6 +153,13 @@ struct MapFromPdfPresentationModifier: ViewModifier {
         return outcome
     }
 
+    /// Nothing may have been made: every map of the PDF was in the library already.
+    private var finishedTitle: Text {
+        finished?.mapCount == 0
+            ? Text("Already in Your Library", bundle: .module)
+            : Text("Maps Created", bundle: .module)
+    }
+
     private var isFinished: Binding<Bool> {
         Binding(get: { finished != nil }, set: { if !$0 { model.dismissResult() } })
     }
@@ -159,62 +171,6 @@ struct MapFromPdfPresentationModifier: ViewModifier {
 
     private var isFailed: Binding<Bool> {
         Binding(get: { failureMessage != nil }, set: { if !$0 { model.dismissResult() } })
-    }
-}
-
-/// The list a PDF is chosen from, like the picker of "New Adventure from PDF".
-private struct MapPdfPickerView<List: View>: View {
-    let onCancel: () -> Void
-    @ViewBuilder let list: () -> List
-
-    var body: some View {
-        ManagedNavigationStack(name: "MapPdfPicker") {
-            list()
-                .safeAreaInset(edge: .bottom) {
-                    PdfImportReuseToggle()
-                        .padding()
-                        .background(.bar)
-                }
-                .navigationTitle(Text("Choose a PDF", bundle: .module))
-                .navigationBarTitleDisplayModeAll(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel) {
-                            onCancel()
-                        } label: {
-                            Image(systemName: "xmark.circle")
-                        }
-                        .accessibilityLabel(Text("Cancel", bundle: .module))
-                    }
-                }
-        }
-    }
-}
-
-/// The sheet shown while the PDF is read: what is being done, and Cancel.
-private struct MapPdfImportProgressView: View {
-    let model: MapPdfImportModel
-
-    var body: some View {
-        VStack {
-            Spacer()
-            ProgressView(value: model.fractionCompleted) {
-                Text(model.stepTitle)
-            } currentValueLabel: {
-                if let detail = model.detail {
-                    Text(detail)
-                }
-            }
-            Spacer()
-            Button(role: .cancel) {
-                model.cancel()
-            } label: {
-                Text("Cancel", bundle: .module)
-            }
-            .buttonStyle(.bordered)
-        }
-        .interactiveDismissDisabled()
-        .accessibilityElement(children: .contain)
     }
 }
 

@@ -11,7 +11,7 @@ import SwiftUI
 /// It also adds "New Monsters & NPCs from PDF", which `CreaturesFromPdfPresentationModifier` presents.
 ///
 /// 1. A sheet to choose the PDF item, then (in the same sheet) the optional reference Character.
-/// 2. A progress sheet while the PDF is read; Cancel saves nothing.
+/// 2. A progress sheet while the PDF is read; a Cancel before the save saves nothing (see `PdfImportRun`).
 /// 3. An alert that offers to go to the new Character, or tells what went wrong.
 struct CharacterFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdf"
@@ -47,7 +47,8 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                 // that closes the first.
                 switch model.step {
                 case .reference:
-                    CharacterPdfPickerView(
+                    PdfImportPickerSheet(
+                        name: "CharacterPdfPicker",
                         title: Text("Choose a Reference Character", bundle: .module),
                         skipTitle: Text("Without Reference Character", bundle: .module),
                         onSkip: { model.chooseReference(nil) },
@@ -56,7 +57,9 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                         root.viewController.linkListView(type: .selection, itemSelectionModel: referenceSelection)
                     }
                 default:
-                    CharacterPdfPickerView(title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing) {
+                    PdfImportPickerSheet(
+                        name: "CharacterPdfPicker", title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing
+                    ) {
                         root.pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: pdfSelection)
                     }
                 }
@@ -75,7 +78,8 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                 CharacterPdfImportProgressView(model: model)
             }
             .alert(
-                Text("Character Created", bundle: .module),
+                finished.map { model.origin(of: $0.characterId).isMade } == false
+                    ? Text("Already in Your Library", bundle: .module) : Text("Character Created", bundle: .module),
                 isPresented: isFinished,
                 presenting: finished
             ) { finished in
@@ -169,48 +173,6 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
 
     private var isFailed: Binding<Bool> {
         Binding(get: { failureMessage != nil }, set: { if !$0 { model.dismissResult() } })
-    }
-}
-
-/// The list a PDF is chosen from, like the picker of "Clone Character".
-private struct CharacterPdfPickerView<List: View>: View {
-    let title: Text
-    /// A button that goes on without choosing (the reference Character is optional).
-    var skipTitle: Text?
-    var onSkip: () -> Void = {}
-    let onCancel: () -> Void
-    @ViewBuilder let list: () -> List
-
-    var body: some View {
-        ManagedNavigationStack(name: "CharacterPdfPicker") {
-            list()
-                .safeAreaInset(edge: .bottom) {
-                    PdfImportReuseToggle()
-                        .padding()
-                        .background(.bar)
-                }
-                .navigationTitle(title)
-                .navigationBarTitleDisplayModeAll(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel) {
-                            onCancel()
-                        } label: {
-                            Image(systemName: "xmark.circle")
-                        }
-                        .accessibilityLabel(Text("Cancel", bundle: .module))
-                    }
-                    if let skipTitle {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                onSkip()
-                            } label: {
-                                skipTitle
-                            }
-                        }
-                    }
-                }
-        }
     }
 }
 

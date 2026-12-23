@@ -25,6 +25,11 @@ struct SheetAIAssistantStandardControl: View {
 
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The room inside the glass capsule and its text field; grows with the text size.
+    @ScaledMetric private var iconInset: CGFloat = 10
+    @ScaledMetric private var insetHorizontal: CGFloat = 12
+    @ScaledMetric private var fieldInsetVertical: CGFloat = 6
+    @ScaledMetric private var capsuleInsetVertical: CGFloat = 8
 
     /// Whether the change is exactly one newline appended at the end, which is what pressing
     /// Return on the keyboard produces. Pasted text and edits in the middle do not match.
@@ -42,7 +47,7 @@ struct SheetAIAssistantStandardControl: View {
                 } icon: {
                     Image(systemName: NetworkModules.generator.icon)
                         .imageScale(.large)
-                        .padding(10)
+                        .padding(iconInset)
                 }
             }
             .labelStyle(.iconOnly)
@@ -70,8 +75,8 @@ struct SheetAIAssistantStandardControl: View {
                 .submitLabel(.send)
 #endif
                 .disabled(!generatorController.availability || generatorController.model.isLoading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, insetHorizontal)
+                .padding(.vertical, fieldInsetVertical)
                 .background(theme.background(for: .value), in: .capsule)
                 .overlay {
                     Capsule()
@@ -89,8 +94,8 @@ struct SheetAIAssistantStandardControl: View {
             }
         }
         .foregroundStyle(theme.foregroundColor)
-        .padding(.horizontal, isExpanded ? 12 : 0)
-        .padding(.vertical, isExpanded ? 8 : 0)
+        .padding(.horizontal, isExpanded ? insetHorizontal : 0)
+        .padding(.vertical, isExpanded ? capsuleInsetVertical : 0)
         .animation(reduceMotion ? nil : .smooth, value: isExpanded)
 #if os(visionOS)
         .background(.regularMaterial, in: .capsule)

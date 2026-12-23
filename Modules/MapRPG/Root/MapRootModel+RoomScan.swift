@@ -25,7 +25,7 @@ extension MapRootModel {
                 floorTextures: Dictionary(uniqueKeysWithValues: layout.rooms.map { ($0.id, texture) }),
                 showsGrid: false, storyLabels: [:], showsDoors: false
             )
-            drawn = MapGeneratorImageRenderer.pngData(of: layout, picture: picture)
+            drawn = await MapGeneratorImageRenderer.encodedPng(of: layout, picture: picture)
         } else {
             drawn = RoomScanImageRenderer.pngData(of: layout)
         }

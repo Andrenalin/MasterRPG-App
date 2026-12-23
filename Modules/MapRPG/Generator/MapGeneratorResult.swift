@@ -75,8 +75,12 @@ struct MapGeneratorResult: Equatable, Sendable {
 
     /// The floors of the place, in the order of their maps: the ground floor, the floors above it, then the cellars.
     var stories: [Int] {
-        func key(_ story: Int) -> Int { story < 0 ? 1000 - story : story }
-        return Set(rooms.map(\.story)).sorted { key($0) < key($1) }
+        Set(rooms.map(\.story)).sorted { Self.floorOrder($0) < Self.floorOrder($1) }
+    }
+
+    /// Sorts floors the way they are listed: the ground floor first, the cellars last.
+    static func floorOrder(_ story: Int) -> Int {
+        story < 0 ? 1000 - story : story
     }
 
     func room(_ id: UUID) -> MapGeneratedRoom? {

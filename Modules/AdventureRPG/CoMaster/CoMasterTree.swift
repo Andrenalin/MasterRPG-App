@@ -161,14 +161,14 @@ public struct CoMasterTree: Equatable, Sendable {
 
     private static func option(in line: String) -> Option? {
         let kind: Option.Kind
-        if line.hasPrefix(goMarker) {
-            kind = .go
-        } else if line.hasPrefix(retreatMarker) {
-            kind = .retreat
+        let rest: String
+        if let after = CoMasterRoomActions.rest(of: line, after: goMarker) {
+            (kind, rest) = (.go, after)
+        } else if let after = CoMasterRoomActions.rest(of: line, after: retreatMarker) {
+            (kind, rest) = (.retreat, after)
         } else {
             return nil
         }
-        let rest = line.dropFirst().trimmingCharacters(in: .whitespaces)
         guard let match = rest.wholeMatch(of: LinkBuilder.markdownLinkPattern),
               let parts = addressParts(of: String(match.output.target)), parts.count == 5,
               parts[1] == NetworkModules.adventure.token, let targetId = UUID(uuidString: parts[4]) else { return nil }
