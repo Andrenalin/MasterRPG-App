@@ -2,26 +2,31 @@
 
 #if !os(tvOS)
 
-import CharacterRPG
 import CoreRPG
 import SwiftUI
 
-/// The reference Character of the preparation screen: the Characters made from the stat blocks are read into its structure.
-/// It is optional; the choice is made in the list of the Characters.
-struct AdventurePdfTemplateChoiceView: View {
-    let model: AdventurePdfImportModel
-    let root: AdventureRootModel
+/// The reference Character of an import from a PDF that makes Characters from stat blocks (Adventure, Rule): the Characters
+/// are read into its structure. It is optional; the choice is made in the list of the Characters.
+public struct CharacterTemplateChoiceView: View {
+    /// - Parameters:
+    ///   - name: the name of the chosen Character, empty when none is chosen.
+    ///   - onChoose: the chosen Character, or `nil` when the choice is taken back.
+    public init(root: CharacterRootModel, name: String, onChoose: @escaping (UUID?) -> Void) {
+        self.root = root
+        self.name = name
+        self.onChoose = onChoose
+    }
+
+    private let root: CharacterRootModel
+    private let name: String
+    private let onChoose: (UUID?) -> Void
 
     @State private var isChoosing = false
     @State private var selection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
-    var body: some View {
+    public var body: some View {
         VStack {
-            AdventurePdfTemplateRow(
-                name: model.templateName,
-                onChoose: { isChoosing = true },
-                onClear: { model.chooseTemplate(nil) }
-            )
+            CharacterTemplateRow(name: name, onChoose: { isChoosing = true }, onClear: { onChoose(nil) })
             Text(
                 "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF.",
                 bundle: .module
@@ -31,19 +36,19 @@ struct AdventurePdfTemplateChoiceView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .sizedSheet(isPresented: $isChoosing, idealSize: .pickerSheet) {
-            AdventurePdfTemplatePickerView(root: root, selection: selection) { isChoosing = false }
+            CharacterTemplatePickerView(root: root, selection: selection) { isChoosing = false }
         }
         .onChange(of: selection.itemId) {
             guard let itemId = selection.itemId else { return }
             selection.resetSelection(itemId: nil, entryId: nil)
-            model.chooseTemplate(itemId)
+            onChoose(itemId)
             isChoosing = false
         }
     }
 }
 
 /// The template: its name (or "None") opens the choice, the button next to it takes the choice back.
-struct AdventurePdfTemplateRow: View {
+private struct CharacterTemplateRow: View {
     let name: String
     let onChoose: () -> Void
     let onClear: () -> Void
@@ -79,14 +84,14 @@ struct AdventurePdfTemplateRow: View {
 }
 
 /// The list of the Characters to choose the reference Character from.
-struct AdventurePdfTemplatePickerView: View {
-    let root: AdventureRootModel
+private struct CharacterTemplatePickerView: View {
+    let root: CharacterRootModel
     let selection: ItemSelectionModel
     let onCancel: () -> Void
 
     var body: some View {
-        ManagedNavigationStack(name: "AdventurePdfTemplatePicker") {
-            root.characterRoot.viewController.linkListView(type: .selection, itemSelectionModel: selection)
+        ManagedNavigationStack(name: "CharacterTemplatePicker") {
+            root.viewController.linkListView(type: .selection, itemSelectionModel: selection)
                 .navigationTitle(Text("Choose a Template", bundle: .module))
                 .navigationBarTitleDisplayModeAll(.inline)
                 .toolbar {

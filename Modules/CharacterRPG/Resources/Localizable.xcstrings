@@ -669,6 +669,22 @@
         }
       }
     },
+    "Choose a Template" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือกแม่แบบ"
+          }
+        }
+      }
+    },
     "Create character ${name} with ${entries}" : {
       "localizations" : {
         "de" : {
@@ -729,12 +745,44 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มี"
+          }
+        }
+      }
+    },
     "personality" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Persönlichkeit"
+          }
+        }
+      }
+    },
+    "Remove Template" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแม่แบบ"
           }
         }
       }
@@ -765,6 +813,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tags, die vom Charakter entfernt werden."
+          }
+        }
+      }
+    },
+    "Template" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แม่แบบ"
           }
         }
       }
@@ -815,6 +879,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der neue Name des Charakters. Leer lassen, um den Namen zu behalten."
+          }
+        }
+      }
+    },
+    "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Charaktere, die aus Werteblöcken entstehen, werden in die Struktur des gewählten Charakters gelesen: seine Eintragsnamen, Gruppen, Verknüpfungen und Würfel, wie bei „Neuer Charakter aus PDF“."
           }
         }
       }

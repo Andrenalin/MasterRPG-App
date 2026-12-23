@@ -25,11 +25,15 @@ struct RulePdfImportSteps {
     /// The language the PDF is written in, offered as the language of the items.
     var language: @MainActor (UUID) async -> OutputLanguage = { _ in .forCurrentLocale() }
     /// The steps of a chapter. Throws a `RulePdfStepError` when the model cannot write them.
-    var write: @MainActor (RulePdfChapter, [RulePdfTableName], OutputLanguage) async throws -> [RulePdfStep]
-    /// Saves the Tables and the Rules. Nothing is saved before this step.
+    var write: @MainActor (RulePdfChapter, [RulePdfTableName], OutputLanguage, AdventureWriterModel) async throws -> RulePdfDraft
+    /// The models this device can use.
+    var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
+    /// Saves the Tables, the Characters and the Rules. Nothing is saved before this step.
     var save: @MainActor (PdfRuleContent, [RulePdfWrittenChapter], RulePdfSaveReporter) async -> RulePdfImportResult
     /// The name of a PDF item, for the header of the screen.
     var title: @MainActor (UUID) -> String = { _ in "" }
+    /// The name of a Character chosen as the template of the creatures.
+    var templateName: @MainActor (UUID) -> String = { _ in "" }
     /// A renderer for the pages of the PDF. `nil` when the file is not available.
     var pages: @MainActor (UUID) async -> PdfPageSnapshotter? = { _ in nil }
     /// The review of a saved import.
@@ -43,6 +47,7 @@ struct RulePdfFindings: Equatable {
     var pages = 0
     var words = 0
     var tables = 0
+    var characters = 0
     var chapters = 0
 }
 
@@ -99,6 +104,31 @@ final class RulePdfImportModel {
     var language = OutputLanguage.forCurrentLocale()
     /// The language of the PDF is being detected; the choice waits for it.
     private(set) var isDetectingLanguage = false
+    /// The models this device can use, asked when a PDF is chosen.
+    private(set) var availableModels: [AdventureWriterModel] = []
+    /// What the user picked; it stays for the next import.
+    private var pickedModel: AdventureWriterModel?
+    /// The model that writes the steps: the one the user picked, else the best one there is.
+    var stepModel: AdventureWriterModel {
+        get {
+            if let pickedModel, availableModels.contains(pickedModel) { return pickedModel }
+            return availableModels.contains(.privateCloud) ? .privateCloud : .onDevice
+        }
+        set { pickedModel = newValue }
+    }
+    /// The reference Character the stat blocks are read into (its structure, as "New Character from PDF" does). Chosen before
+    /// the PDF is read; none reads a stat block as it is.
+    private(set) var templateId: UUID?
+
+    /// The name of the chosen reference Character; empty when none is chosen.
+    var templateName: String {
+        templateId.map { steps.templateName($0) } ?? ""
+    }
+
+    /// Chooses the reference Character (`nil` takes the choice back).
+    func chooseTemplate(_ itemId: UUID?) {
+        templateId = itemId
+    }
     /// Shows a Rule in the app: set by the list that started the flow, since a window has no way to route.
     var openRule: (@MainActor (UUID) -> Void)?
     private var pendingRuleId: UUID?
@@ -125,6 +155,9 @@ final class RulePdfImportModel {
             case .readingImageText: return String(localized: "Recognizing text in pictures", bundle: .module)
             case .readingTables: return String(localized: "Reading the tables", bundle: .module)
             case .readingText: return String(localized: "Reading the text", bundle: .module)
+            case .findingPictures: return String(localized: "Finding the pictures", bundle: .module)
+            case .extractingPictures: return String(localized: "Extracting the pictures", bundle: .module)
+            case .classifyingPictures: return String(localized: "Looking at the pictures", bundle: .module)
             default: return String(localized: "Reading the PDF", bundle: .module)
             }
         }
@@ -140,10 +173,13 @@ final class RulePdfImportModel {
             guard let progress else { return 0 }
             let part = share(progress.completed, progress.total)
             return switch progress.step {
-            case .readingText: 0.1 * part
+            case .readingText: 0.08 * part
             // Only for a book whose headings are pictures.
-            case .readingImageText: 0.1 + 0.35 * part
-            case .readingTables: 0.45 + 0.2 * part
+            case .readingImageText: 0.08 + 0.3 * part
+            case .readingTables: 0.38 + 0.14 * part
+            case .findingPictures: 0.52 + 0.04 * part
+            case .extractingPictures: 0.56 + 0.06 * part
+            case .classifyingPictures: 0.62 + 0.03 * part
             default: 0.65
             }
         case .writing(let completed, let total): return 0.65 + 0.15 * share(completed, total)
@@ -158,7 +194,12 @@ final class RulePdfImportModel {
         switch stage {
         case .reading(let progress):
             guard let progress, progress.total > 0 else { return nil }
-            return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
+            switch progress.step {
+            case .extractingPictures, .classifyingPictures:
+                return String(localized: "\(progress.completed) of \(progress.total) pictures", bundle: .module)
+            default:
+                return String(localized: "\(progress.completed) of \(progress.total) pages", bundle: .module)
+            }
         case .writing(let completed, let total) where total > 0:
             return String(localized: "\(completed) of \(total) chapters", bundle: .module)
         case .describing(let completed, let total) where total > 0:
@@ -193,6 +234,7 @@ final class RulePdfImportModel {
         guard phase == .idle else { return }
         flowId = UUID()
         resetRun()
+        templateId = nil
         phase = .choosing
     }
 
@@ -203,6 +245,7 @@ final class RulePdfImportModel {
         self.pdfId = pdfId
         pdfTitle = steps.title(pdfId)
         language = .forCurrentLocale()
+        availableModels = steps.availableModels()
         isDetectingLanguage = true
         phase = .preparing
         let id = UUID()
@@ -230,6 +273,7 @@ final class RulePdfImportModel {
         resetRun()
         self.pdfId = pdfId
         pdfTitle = steps.title(pdfId)
+        availableModels = steps.availableModels()
         phase = .running
         let id = UUID()
         runId = id
@@ -342,11 +386,13 @@ final class RulePdfImportModel {
                 guard let self, runId == id, isRunning else { return }
                 receive(progress)
             }
-            let content = try await steps.read(pdfId, language, tell)
+            var content = try await steps.read(pdfId, language, tell)
+            content.templateId = templateId
             try Task.checkCancellation()
             try Self.requireText(content)
             guard runId == id else { return }
             findings.tables = content.tables.count
+            findings.characters = content.creatures.count
             findings.chapters = content.chapters.count
 
             let written = try await write(content, runId: id)
@@ -394,8 +440,8 @@ final class RulePdfImportModel {
             show(page: chapter.firstPage, areas: RulePdfAreas.areas(ofParagraphs: Array(chapter.paragraphs.indices), in: chapter)
                 .filter { $0.page == chapter.firstPage })
             do {
-                let steps = try await steps.write(chapter, tables, content.language)
-                written.append(RulePdfWrittenChapter(chapter: chapter, steps: steps))
+                let draft = try await steps.write(chapter, tables, content.language, stepModel)
+                written.append(RulePdfWrittenChapter(chapter: chapter, steps: draft.steps, plainReason: draft.isPartlyPlain ? .failed : nil))
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -478,7 +524,7 @@ final class RulePdfImportModel {
         let issues = content.text.report.blockingIssues
         if issues.contains(.noTextLayer) { throw ImportError.scan }
         if issues.contains(.garbledEncoding) { throw ImportError.garbled }
-        if content.chapters.isEmpty, content.tables.isEmpty { throw ImportError.noRules }
+        if content.chapters.isEmpty, content.tables.isEmpty, content.creatures.isEmpty { throw ImportError.noRules }
     }
 
     enum ImportError: LocalizedError {
@@ -497,7 +543,7 @@ final class RulePdfImportModel {
             case .garbled:
                 String(localized: "The text of the PDF cannot be read: its characters are not stored as text.", bundle: .module)
             case .noRules:
-                String(localized: "No rules for characters and no tables were found in the PDF.", bundle: .module)
+                String(localized: "No rules for characters, no tables and no stat blocks were found in the PDF.", bundle: .module)
             case .notSaved:
                 String(localized: "The rules could not be saved.", bundle: .module)
             }

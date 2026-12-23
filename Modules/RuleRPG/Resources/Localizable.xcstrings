@@ -65,6 +65,22 @@
         }
       }
     },
+    "%lld of %lld pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Bildern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รูป"
+          }
+        }
+      }
+    },
     "%lld rules" : {
       "localizations" : {
         "de" : {
@@ -385,6 +401,38 @@
         }
       }
     },
+    "Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละคร"
+          }
+        }
+      }
+    },
+    "Characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละคร"
+          }
+        }
+      }
+    },
     "Choose a PDF" : {
       "localizations" : {
         "de" : {
@@ -401,18 +449,18 @@
         }
       }
     },
-    "Choose a rulebook. Its tables become Tables, and its rules for new characters and level-up become Rules." : {
+    "Choose a rulebook. Its tables become Tables, its stat blocks Characters, and its rules for new characters and level-up Rules." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle ein Regelbuch. Seine Tabellen werden zu Tabellen, seine Regeln für neue Charaktere und den Stufenaufstieg zu Regeln."
+            "value" : "Wähle ein Regelbuch. Seine Tabellen werden zu Tabellen, seine Werteblöcke zu Charakteren und seine Regeln für neue Charaktere und den Stufenaufstieg zu Regeln."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "เลือกหนังสือกฎ ตารางในเล่มจะกลายเป็นตาราง ส่วนกฎการสร้างตัวละครและการเลื่อนระดับจะกลายเป็นกฎ"
+            "value" : "เลือกหนังสือกฎ ตารางในเล่มจะกลายเป็นตาราง บล็อกค่าสถานะกลายเป็นตัวละคร และกฎการสร้างตัวละครกับการเลื่อนระดับกลายเป็นกฎ"
           }
         }
       }
@@ -808,6 +856,38 @@
         }
       }
     },
+    "Everything made from the PDF is deleted: its Rules, Characters, portraits and Tables." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles aus dem PDF Erstellte wird gelöscht: seine Regeln, Charaktere, Porträts und Tabellen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทุกอย่างที่สร้างจาก PDF จะถูกลบ ได้แก่ กฎ ตัวละคร ภาพเหมือน และตาราง"
+          }
+        }
+      }
+    },
+    "Extracting the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden herausgelöst"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังแยกรูปภาพ"
+          }
+        }
+      }
+    },
     "find" : {
       "localizations" : {
         "de" : {
@@ -820,6 +900,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "Finding the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหารูปภาพ"
           }
         }
       }
@@ -900,6 +996,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เก็บไว้"
+          }
+        }
+      }
+    },
+    "Looking at the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden angesehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โมเดล"
           }
         }
       }
@@ -1032,18 +1160,50 @@
         }
       }
     },
-    "No rules for characters and no tables were found in the PDF." : {
+    "No language model is available. The chapters are saved as they are written in the book." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Im PDF wurden weder Charakterregeln noch Tabellen gefunden."
+            "value" : "Kein Sprachmodell verfügbar. Die Kapitel werden so gesichert, wie sie im Buch stehen."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "ไม่พบกฎตัวละครหรือตารางใน PDF"
+            "value" : "ไม่มีโมเดลภาษาให้ใช้ บทต่าง ๆ จะถูกบันทึกตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
+    "No language model was available: the chapters are saved as they are written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es war kein Sprachmodell verfügbar: Die Kapitel sind so gesichert, wie sie im Buch stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีโมเดลภาษาให้ใช้ จึงบันทึกบทต่าง ๆ ตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
+    "No rules for characters, no tables and no stat blocks were found in the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden weder Charakterregeln noch Tabellen oder Werteblöcke gefunden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบกฎตัวละคร ตาราง หรือบล็อกค่าสถานะใน PDF"
           }
         }
       }
@@ -1124,6 +1284,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
+          }
+        }
+      }
+    },
+    "On Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Gerät"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บนอุปกรณ์"
           }
         }
       }
@@ -1272,66 +1448,34 @@
         }
       }
     },
-    "Private Cloud Compute could not write the steps: the chapter is saved as it is written in the book." : {
+    "Private Cloud Compute" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Private Cloud Compute konnte die Schritte nicht schreiben: Das Kapitel ist so gesichert, wie es im Buch steht."
+            "value" : "Private Cloud Compute"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Private Cloud Compute เขียนขั้นตอนไม่ได้ จึงบันทึกบทนี้ตามที่เขียนในหนังสือ"
+            "value" : "Private Cloud Compute"
           }
         }
       }
     },
-    "Private Cloud Compute is not available. The chapters are saved as they are written in the book." : {
+    "Private Cloud Compute writes better steps. The text of the chapters on characters and level-up is sent to it; Apple cannot see what is sent." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Private Cloud Compute ist nicht verfügbar. Die Kapitel werden so gesichert, wie sie im Buch stehen."
+            "value" : "Private Cloud Compute schreibt bessere Schritte. Der Text der Kapitel zu Charakteren und Stufenaufstieg wird dorthin gesendet; Apple kann nicht sehen, was gesendet wird."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Private Cloud Compute ใช้งานไม่ได้ บทต่าง ๆ จะถูกบันทึกตามที่เขียนในหนังสือ"
-          }
-        }
-      }
-    },
-    "Private Cloud Compute was not available: the chapters are saved as they are written in the book." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute war nicht verfügbar: Die Kapitel sind so gesichert, wie sie im Buch stehen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Private Cloud Compute ใช้งานไม่ได้ จึงบันทึกบทต่าง ๆ ตามที่เขียนในหนังสือ"
-          }
-        }
-      }
-    },
-    "Private Cloud Compute writes the steps. The text of the chapters on characters and level-up is sent to it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute schreibt die Schritte. Der Text der Kapitel zu Charakteren und Stufenaufstieg wird dorthin gesendet."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Private Cloud Compute เป็นผู้เขียนขั้นตอน ข้อความของบทเกี่ยวกับตัวละครและการเลื่อนระดับจะถูกส่งไปที่นั่น"
+            "value" : "Private Cloud Compute เขียนขั้นตอนได้ดีกว่า ข้อความของบทเกี่ยวกับตัวละครและการเลื่อนระดับจะถูกส่งไปที่นั่น โดย Apple ไม่สามารถเห็นสิ่งที่ส่ง"
           }
         }
       }
@@ -2051,12 +2195,44 @@
         }
       }
     },
+    "The model could not write every step: those parts are saved as they are written in the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell konnte nicht alle Schritte schreiben: Diese Teile sind so gesichert, wie sie im Buch stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โมเดลเขียนขั้นตอนได้ไม่ครบ ส่วนนั้นจึงบันทึกตามที่เขียนในหนังสือ"
+          }
+        }
+      }
+    },
     "The name of the new rule." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Name der neuen Regel."
+          }
+        }
+      }
+    },
+    "The on-device model is private and works offline, but it is small: steps can be rough or missing. Check them against the book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell auf dem Gerät ist privat und funktioniert offline, ist aber klein: Schritte können grob sein oder fehlen. Vergleiche sie mit dem Buch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โมเดลบนอุปกรณ์เป็นส่วนตัวและใช้ได้แบบออฟไลน์ แต่มีขนาดเล็ก ขั้นตอนอาจหยาบหรือขาดหาย โปรดเทียบกับหนังสือ"
           }
         }
       }
@@ -2099,22 +2275,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Regel, der der Abschnitt hinzugefügt wird."
-          }
-        }
-      }
-    },
-    "The Rules and Tables made from the PDF are deleted." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die aus dem PDF erstellten Regeln und Tabellen werden gelöscht."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กฎและตารางที่สร้างจาก PDF จะถูกลบ"
           }
         }
       }

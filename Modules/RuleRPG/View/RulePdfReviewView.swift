@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import GeneratorRPG
 import PdfRPG
@@ -30,13 +31,13 @@ private struct RuleReviewRouteView: View {
     @Environment(RuleRootModel.self) private var root: RuleRootModel?
 
     var body: some View {
-        if let model, let root, let tableRoot = root.tableRoot {
-            RuleReviewDetailView(model: model, root: root, tableRoot: tableRoot, itemId: itemId)
+        if let model, let root, let tableRoot = root.tableRoot, let characterRoot = root.characterRoot {
+            RuleReviewDetailView(model: model, root: root, tableRoot: tableRoot, characterRoot: characterRoot, itemId: itemId)
         }
     }
 }
 
-/// What the import made: the Rules and the Tables. A row shows whether the item is kept or removed; a tap on it opens the
+/// What the import made: the Rules, the Characters and the Tables. A row shows whether the item is kept or removed; a tap on it opens the
 /// item with its page. It is the last part of the import flow, whose toolbar has Cancel and Done.
 struct RulePdfReviewView: View {
     let model: RulePdfReviewModel
@@ -96,11 +97,11 @@ private struct RulePdfNoteView: View {
             case .missingChapter(.levelUp):
                 Text("No chapter on level-up was found.", bundle: .module)
             case .plainText(.unavailable):
-                Text("Private Cloud Compute was not available: the chapters are saved as they are written in the book.", bundle: .module)
+                Text("No language model was available: the chapters are saved as they are written in the book.", bundle: .module)
             case .plainText(.quotaReached):
                 Text("The daily limit of Private Cloud Compute is reached: the chapters are saved as they are written in the book.", bundle: .module)
             case .plainText(.failed):
-                Text("Private Cloud Compute could not write the steps: the chapter is saved as it is written in the book.", bundle: .module)
+                Text("The model could not write every step: those parts are saved as they are written in the book.", bundle: .module)
             case .cutChapter:
                 Text("A chapter is very long: only its beginning was read.", bundle: .module)
             case .textWarnings:
@@ -147,6 +148,7 @@ private struct RuleReviewDetailView: View {
     let model: RulePdfReviewModel
     let root: RuleRootModel
     let tableRoot: TableRootModel
+    let characterRoot: CharacterRootModel
     /// The item that was tapped in the list.
     let itemId: UUID
 
@@ -161,16 +163,16 @@ private struct RuleReviewDetailView: View {
     var body: some View {
         Group {
             if let panelEdge {
-                RuleReviewEditor(model: model, root: root, tableRoot: tableRoot)
+                RuleReviewEditor(model: model, root: root, tableRoot: tableRoot, characterRoot: characterRoot)
                     .modifier(PdfSidePanelModifier(isShown: model.isPageShown || model.isInspectorShown, edge: panelEdge) {
-                        RuleReviewSideView(model: model, root: root, tableRoot: tableRoot)
+                        RuleReviewSideView(model: model, root: root, tableRoot: tableRoot, characterRoot: characterRoot)
                     })
             } else {
                 HStack {
                     if model.isPageShown || model.isInspectorShown {
-                        RuleReviewSideView(model: model, root: root, tableRoot: tableRoot)
+                        RuleReviewSideView(model: model, root: root, tableRoot: tableRoot, characterRoot: characterRoot)
                     }
-                    RuleReviewEditor(model: model, root: root, tableRoot: tableRoot)
+                    RuleReviewEditor(model: model, root: root, tableRoot: tableRoot, characterRoot: characterRoot)
                 }
             }
         }
@@ -244,6 +246,7 @@ private struct RuleReviewDetailView: View {
     private var editorModel: ItemEditorModel? {
         switch model.current?.kind {
         case .rule?: root.editController.editorModel
+        case .character?: characterRoot.editControllable.editorModel
         case .table?: tableRoot.editControllable.editorModel
         case nil: nil
         }
@@ -289,6 +292,7 @@ private struct RuleReviewEditor: View {
     let model: RulePdfReviewModel
     let root: RuleRootModel
     let tableRoot: TableRootModel
+    let characterRoot: CharacterRootModel
 
     var body: some View {
         if let current = model.current {
@@ -297,6 +301,9 @@ private struct RuleReviewEditor: View {
                 case .rule:
                     root.viewController.detailEditorView(root: root, itemId: current.itemId)
                         .environment(root)
+                case .character:
+                    characterRoot.viewController.detailEditorView(root: characterRoot, itemId: current.itemId)
+                        .environment(characterRoot)
                 case .table:
                     tableRoot.viewController.detailEditorView(root: tableRoot, itemId: current.itemId)
                         .environment(tableRoot)
@@ -312,6 +319,7 @@ private struct RuleReviewSideView: View {
     let model: RulePdfReviewModel
     let root: RuleRootModel
     let tableRoot: TableRootModel
+    let characterRoot: CharacterRootModel
 
     var body: some View {
         if model.isInspectorShown {
@@ -321,6 +329,9 @@ private struct RuleReviewSideView: View {
                     case .rule:
                         ModuleInspectorView(rootController: root.rootController, itemId: current.itemId)
                             .environment(root)
+                    case .character:
+                        ModuleInspectorView(rootController: characterRoot.rootController, itemId: current.itemId)
+                            .environment(characterRoot)
                     case .table:
                         ModuleInspectorView(rootController: tableRoot.rootController, itemId: current.itemId)
                             .environment(tableRoot)

@@ -39,7 +39,7 @@ Big-fixture tests belong in the `PdfExtractionTests` target (not on CI). `pdftop
 - **Rules made:** only creation (`character-creation`) and level-up (`level-up`), one entry per step, in a folder named like the PDF. Spells, talents and price lists stay Tables.
 - **Finding:** code locates the chapters (PDF outline and headings); Private Cloud Compute (OS 27) writes the steps with links to the Tables. Without PCC a chapter is saved as plain text.
 - **Review:** full review like "New Adventure from PDF": marked areas on the pages, editing of each step and table.
-- **Characters:** none. "Monsters & NPCs from PDF" makes creatures.
+- **Characters:** changed later the same day: the import also runs the "Monsters & NPCs from PDF" extraction, with an optional template Character (at first: none).
 
 ## As built (2026-12-23)
 
@@ -53,6 +53,8 @@ Big-fixture tests belong in the `PdfExtractionTests` target (not on CI). `pdftop
 
 - Vision runs on the whole book only when the text layer gives no chapter (about 1.5 minutes instead of more than 10 on the test book). Table pages still use it, as in "New Table from PDF".
 - PCC can refuse an answer that repeats the book ("Recitation detected"). The instructions ask for own words, and a refused chapter is tried once more in keywords. If that fails, the chapter is saved as text.
+- Stat blocks become Characters (with portraits as Photos) by the code of "New Monsters & NPCs from PDF"; the optional template Character is chosen on the start screen (`CharacterTemplateChoiceView`, shared with the Adventure import). The test book gives 96 stat blocks from the text layer, 3 without a name, a few false ones ("Auto", "4. Tunnel", the example creature). Vision runs on the whole book only when there is no chapter or most creatures have no name.
+- The user picks the model (On Device or Private Cloud Compute, as in the generators; no silent switch). PCC is offered first. The on-device model gets the chapter in pieces of 3,000 letters, halved when still too long; a piece it fails on stays as book text. Its steps are rougher (in the test run 10 creation steps, some muddled or copied from the book).
 - A step can only link a Table on the chapter's pages, or one its text names.
 - PCC does not work in a test runner (no entitlement, fatal error): try the writer in the app.
 - Checked in the iPhone simulator with the test book: 102 Tables, both chapters written by PCC, step selection marks the page, Discard removes all. Not tried: Done, iPad, the Mac and Vision Pro windows.

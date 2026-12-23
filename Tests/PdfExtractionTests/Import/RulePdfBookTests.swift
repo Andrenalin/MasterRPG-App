@@ -34,6 +34,12 @@ struct RulePdfBookTests {
         #expect(levelUp.firstPage == 18)
         #expect((19...20).contains(levelUp.lastPage))
 
+        // The bestiary is read without Vision: most stat blocks have their name in the text layer.
+        let creatures = AdventureStatBlockReader.characters(in: text, classification: text.classified())
+        print("RULEPDF creatures \(creatures.count), unnamed \(creatures.filter { $0.name == nil }.count)")
+        #expect(creatures.count >= 90)
+        #expect(creatures.filter { $0.name == nil }.count * 2 < creatures.count)
+
         let found = try await TablePdfImport.readAll(document, pageNumbers: Set(1...document.pageCount), adventureText: text)
         let probes = found.dice.map { ($0.page, $0.name, $0.rows.map(\.content)) }
             + found.lists.map { list in (list.page, list.name, list.entries.flatMap { [$0.name, $0.content] }) }

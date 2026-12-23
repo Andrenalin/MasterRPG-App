@@ -221,6 +221,7 @@
             "CharacterRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "RuleRPG/frameworks",
             "WeatherRPG/frameworks",
             "RuleRPGTests/frameworks",
           ],
@@ -390,6 +391,7 @@
             "AdventureRPG/frameworks",
             "GameRPG/frameworks",
             "MapRPG/frameworks",
+            "RuleRPG/frameworks",
           ],
         }, {
           "path": "<PRODUCTS>/MapRPG.framework",
@@ -2478,8 +2480,10 @@
       "product": "Products/RuleRPG.framework",
       "product-type": "framework",
       "dependencies": [
+        "CharacterRPG",
         "DiceRPG",
         "PdfRPG",
+        "PhotoRPG",
         "TableRPG",
         "CoreRPG",
         { "target": "GeneratorRPG", "platforms": [ "ios", "macos", "xros" ] },

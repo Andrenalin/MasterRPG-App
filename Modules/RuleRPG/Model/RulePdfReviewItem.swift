@@ -6,17 +6,19 @@ import Foundation
 import GeneratorRPG
 import PdfRPG
 
-/// What "New Rule from PDF" made that the user can check afterwards: one Rule or one Table.
+/// What "New Rule from PDF" made that the user can check afterwards: one Rule, Character or Table.
 struct RuleReviewItem: Identifiable, Sendable, Equatable {
     /// The kinds in the order of the review.
     enum Kind: Int, CaseIterable, Sendable {
-        case rule, table
+        case rule, character, table
     }
 
     let id: UUID
     var kind: Kind
-    /// The id of the Rule or Table.
+    /// The id of the Rule, Character or Table.
     var itemId: UUID
+    /// The Photo of the portrait of a Character: it goes with it.
+    var photoId: UUID?
     var name: String
     /// The first page of the item, 1-based.
     var page: Int
@@ -29,11 +31,12 @@ struct RuleReviewItem: Identifiable, Sendable, Equatable {
 
     init(
         kind: Kind, itemId: UUID, name: String, page: Int, areas: [PdfPageArea] = [], entryAreas: [UUID: [PdfPageArea]] = [:],
-        link: String? = nil
+        link: String? = nil, photoId: UUID? = nil
     ) {
         id = UUID()
         self.kind = kind
         self.itemId = itemId
+        self.photoId = photoId
         self.name = name
         self.page = page
         self.areas = areas
@@ -42,7 +45,7 @@ struct RuleReviewItem: Identifiable, Sendable, Equatable {
     }
 }
 
-/// Why a chapter was saved as it is written instead of as steps.
+/// Why a chapter, or a part of it, was saved as it is written instead of as steps.
 enum RulePdfPlainReason: Sendable, Hashable {
     case unavailable
     case quotaReached
@@ -53,7 +56,7 @@ enum RulePdfPlainReason: Sendable, Hashable {
 struct RulePdfWrittenChapter: Sendable, Equatable {
     var chapter: RulePdfChapter
     var steps: [RulePdfStep]
-    /// `nil` when the steps were written by the model.
+    /// `nil` when all steps were written by the model.
     var plainReason: RulePdfPlainReason?
 }
 

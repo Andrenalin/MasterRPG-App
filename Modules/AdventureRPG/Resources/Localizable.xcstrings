@@ -649,22 +649,6 @@
         }
       }
     },
-    "Choose a Template" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage auswählen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลือกแม่แบบ"
-          }
-        }
-      }
-    },
     "Choose the PDF to read. Its pictures, maps, characters, tables and text become items." : {
       "localizations" : {
         "de" : {
@@ -2024,22 +2008,6 @@
         }
       }
     },
-    "None" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่มี"
-          }
-        }
-      }
-    },
     "note" : {
       "localizations" : {
         "de" : {
@@ -2615,22 +2583,6 @@
         }
       }
     },
-    "Remove Template" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบแม่แบบ"
-          }
-        }
-      }
-    },
     "rename" : {
       "localizations" : {
         "de" : {
@@ -3121,22 +3073,6 @@
         }
       }
     },
-    "Template" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แม่แบบ"
-          }
-        }
-      }
-    },
     "Temple" : {
       "localizations" : {
         "de" : {
@@ -3261,16 +3197,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวละครสร้างจากรูปภาพและข้อความที่อยู่ข้างๆ ตรวจสอบได้ในขั้นตอนตัวละคร"
-          }
-        }
-      }
-    },
-    "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Charaktere, die aus Werteblöcken entstehen, werden in die Struktur des gewählten Charakters gelesen: seine Eintragsnamen, Gruppen, Verknüpfungen und Würfel, wie bei „Neuer Charakter aus PDF“."
           }
         }
       }

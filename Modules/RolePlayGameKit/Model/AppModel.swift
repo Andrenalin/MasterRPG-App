@@ -166,7 +166,6 @@ public final class AppModel: Sendable {
 #else
         let tableRoot = TableFactory.root(tagController: tagController, diceRoot: diceRoot, generatorRoot: generatorRoot, pdfRoot: pdfRoot)
 #endif
-        let ruleRoot = RuleFactory.root(tagController: tagController, pdfRoot: pdfRoot, tableRoot: tableRoot)
         let weatherRoot = WeatherFactory.root(tagController: tagController, photoRoot: photoRoot, audioRoot: audioRoot)
 
 #if os(tvOS)
@@ -174,6 +173,7 @@ public final class AppModel: Sendable {
 #else
         let characterRoot = CharacterRootFactory.root(tagController: tagController, diceRoot: diceRoot, generatorRoot: generatorRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot)
 #endif
+        let ruleRoot = RuleFactory.root(tagController: tagController, pdfRoot: pdfRoot, tableRoot: tableRoot, characterRoot: characterRoot, photoRoot: photoRoot)
 
 #if os(tvOS)
         let mapRoot = MapRootFactory.root(tagController: tagController, audioRoot: audioRoot, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)

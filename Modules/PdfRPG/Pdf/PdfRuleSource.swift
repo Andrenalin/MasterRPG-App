@@ -8,27 +8,39 @@ import GeneratorRPG
 import PDFKit
 
 /// What the PDF module hands over for "New Rule from PDF": the name of the PDF, its text, the tables and lists of the whole
-/// book, and the chapters on character creation and level-up.
+/// book, the creatures of its stat blocks, and the chapters on character creation and level-up.
 public struct PdfRuleContent: Sendable {
-    public init(name: String, text: AdventureText, tables: PdfTableContent, chapters: [RulePdfChapter]) {
+    /// Without `classification` the paragraphs of `text` are labelled here.
+    public init(
+        name: String, text: AdventureText, tables: PdfTableContent, chapters: [RulePdfChapter], creatures: PdfCreatureContent? = nil,
+        classification: AdventureClassification? = nil
+    ) {
         self.name = name
         self.text = text
         self.tables = tables
         self.chapters = chapters
+        self.creatures = creatures ?? PdfCreatureContent(name: name, creatures: [])
+        self.classification = classification ?? text.classified()
     }
 
     public let name: String
     public let text: AdventureText
+    /// What the text reader labelled the paragraphs of `text` as; it tells where a stat block stands.
+    public let classification: AdventureClassification
     /// The same as "New Table from PDF" finds.
     public let tables: PdfTableContent
+    /// The same as "New Monsters & NPCs from PDF" finds.
+    public let creatures: PdfCreatureContent
     public let chapters: [RulePdfChapter]
     /// The language the PDF is written in, or the one the user chose: the items are written in it.
     public var language = OutputLanguage.forCurrentLocale()
+    /// The reference Character the user chose as the template of the stat blocks; `nil` reads them as they are.
+    public var templateId: UUID?
 }
 
 public extension PdfRootModel {
-    /// The text, the tables and the rule chapters of the PDF item `itemId`. Downloads the file when it is only an iCloud
-    /// placeholder. The text and the tables are read off the main actor; `progress` tells where the reading is, page by page.
+    /// The text, the tables, the creatures and the rule chapters of the PDF item `itemId`. Downloads the file when it is only
+    /// an iCloud placeholder. All are read off the main actor; `progress` tells where the reading is, page by page.
     func ruleContent(
         for itemId: UUID, language chosen: OutputLanguage? = nil, progress: AdventurePdfProgressHandler? = nil
     ) async throws -> PdfRuleContent {
@@ -39,17 +51,50 @@ public extension PdfRootModel {
         let language = if let chosen { chosen } else { await documentLanguage(for: itemId) }
         let outline = PdfOutlineEntries.entries(of: document)
         // A rulebook is long and Vision reads about one page a second, so the text layer is read first. Only a book whose
-        // headings are not in it (drawn as pictures) is read again with Vision.
+        // headings or creature names are not in it (drawn as pictures) is read again with Vision.
         var text = try await AdventurePdfText.read(document, readsImageText: false, progress: progress)
         var chapters = await PdfRuleAssembly.chapters(outline: outline, text: text)
-        if chapters.isEmpty {
+        var classification = await PdfAdventureAssembly.classification(of: text)
+        var creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: [])
+        let unnamed = creatures.creatures.filter { $0.name == nil }.count
+        if chapters.isEmpty || unnamed * 2 > creatures.count {
             text = try await AdventurePdfText.read(document, progress: progress)
             chapters = await PdfRuleAssembly.chapters(outline: outline, text: text)
+            classification = await PdfAdventureAssembly.classification(of: text)
         }
         let tables = try await ruleTables(name: name, document: document, text: text, progress: progress)
-        var content = PdfRuleContent(name: name, text: text, tables: tables, chapters: chapters)
+        let pictures = try await portraits(name: name, document: document, text: text, classification: classification, progress: progress)
+        creatures = await PdfAdventureAssembly.creatures(name: name, text: text, classification: classification, pictures: pictures)
+        creatures.language = language
+        var content = PdfRuleContent(
+            name: name, text: text, tables: tables, chapters: chapters, creatures: creatures, classification: classification
+        )
         content.language = language
         return content
+    }
+
+    /// The pictures that belong to a stat block, like "New Monsters & NPCs from PDF" takes them. A reader that fails leaves
+    /// the creatures without portraits, not the import without creatures.
+    private func portraits(
+        name: String, document: sending PDFDocument, text: AdventureText, classification: AdventureClassification,
+        progress: AdventurePdfProgressHandler?
+    ) async throws -> [AdventurePicture] {
+        guard classification.segments.contains(where: { $0.kind == .character }) else { return [] }
+        do {
+            // The pixels of the portraits only: the other pictures are not wanted here.
+            let found = try await AdventurePdfPictures.read(
+                document, text: text, classification: classification,
+                including: { if case .character = $0 { true } else { false } },
+                progress: progress
+            )
+            // A picture the model sees as a map is no portrait.
+            let pictures = try await AdventurePdfPictures.refined(found, text: text, classification: classification, progress: progress)
+            return await PdfAdventureAssembly.named(pictures, pdfName: name)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return []
+        }
     }
 
     /// The tables of every page. A reader that fails leaves the import without tables, not without rules.

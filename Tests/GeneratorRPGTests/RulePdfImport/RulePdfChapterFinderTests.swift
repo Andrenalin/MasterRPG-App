@@ -3,6 +3,7 @@
 #if canImport(Testing) && !os(tvOS)
 import CoreGraphics
 import Foundation
+import FoundationModels
 import Testing
 
 @testable import GeneratorRPG
@@ -144,7 +145,7 @@ struct RulePdfStepWriterTests {
             GeneratedRuleStep(title: " Volk ", instruction: "Wähle ein Volk.", paragraphs: [1, 1, 9], tables: [1, -1, 2]),
             GeneratedRuleStep(title: "", instruction: " ", paragraphs: [], tables: []),
         ])
-        let steps = RulePdfStepWriter.steps(from: answer, paragraphCount: chapter.paragraphs.count, tables: [1])
+        let steps = RulePdfStepWriter.steps(from: answer, paragraphs: [0, 1, 2, 3], tables: [1])
         #expect(steps == [RulePdfStep(title: "Volk", text: "Wähle ein Volk.", paragraphs: [1], tables: [1])])
     }
 
@@ -160,6 +161,65 @@ struct RulePdfStepWriterTests {
         #expect(prompt.contains("[3] Verteile 20 Punkte."))
         #expect(prompt.contains("1: Völker, page 13"))
         #expect(!prompt.contains("Beute"))
+    }
+
+    @Test("Paragraph numbers the small model wrote into a step are its source, other brackets stay")
+    func writtenNumbers() {
+        let numbers: Set<Int> = [3, 113, 120]
+        #expect(RulePdfStepWriter.withoutNumbers("Kostet 1 TP. (113)", of: numbers) == ("Kostet 1 TP.", [113]))
+        #expect(RulePdfStepWriter.withoutNumbers("Notiere EP [3, 120].", of: numbers) == ("Notiere EP.", [3, 120]))
+        #expect(RulePdfStepWriter.withoutNumbers("Siehe Tabelle (9)", of: numbers) == ("Siehe Tabelle (9)", []))
+        #expect(RulePdfStepWriter.withoutNumbers("Abwehr (+1)", of: numbers) == ("Abwehr (+1)", []))
+    }
+
+    /// A chapter of two headings, each with a text too long to go together into one request of the small model.
+    private var longChapter: RulePdfChapter {
+        let long = String(repeating: "Wort ", count: 400)
+        var chapter = chapter
+        chapter.paragraphs[1].text = long
+        chapter.paragraphs[3].text = long
+        return chapter
+    }
+
+    @Test("A long chapter goes to the small model in pieces cut before a heading")
+    func pieces() {
+        #expect(RulePdfStepWriter.pieces(of: chapter.paragraphs, length: 3_000) == [[0, 1, 2, 3]])
+        #expect(RulePdfStepWriter.pieces(of: longChapter.paragraphs, length: 3_000) == [[0, 1], [2, 3]])
+        #expect(RulePdfStepWriter.pieces(of: chapter.paragraphs, length: 1) == [[0], [1], [2], [3]])
+    }
+
+    @Test("Each piece keeps the numbers of its paragraphs, and one the model fails on stays as it is written")
+    func pieceFails() async throws {
+        struct Refused: Error {}
+        let draft = try await RulePdfStepWriter.draftInPieces(longChapter, tables: tables) { prompt in
+            guard !prompt.contains("[2] Attribute") else { throw Refused() }
+            #expect(prompt.contains("[0] Volk"))
+            return GeneratedRuleSteps(steps: [GeneratedRuleStep(title: "Volk", instruction: "Wähle.", paragraphs: [1, 3], tables: [])])
+        }
+        #expect(draft.isPartlyPlain)
+        #expect(draft.steps.map(\.title) == ["Volk", "Attribute"])
+        #expect(draft.steps.map(\.paragraphs) == [[1], [2, 3]])
+    }
+
+    @Test("A piece that is too long for the model is halved")
+    func pieceTooLong() async throws {
+        let draft = try await RulePdfStepWriter.draftInPieces(chapter, tables: tables) { prompt in
+            if prompt.contains("[0] Volk"), prompt.contains("[3] Verteile") {
+                throw LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "too long"))
+            }
+            let first = prompt.contains("[0] Volk") ? 0 : 2
+            return GeneratedRuleSteps(steps: [GeneratedRuleStep(title: "\(first)", instruction: "Text.", paragraphs: [first], tables: [])])
+        }
+        #expect(!draft.isPartlyPlain)
+        #expect(draft.steps.map(\.title) == ["0", "2"])
+    }
+
+    @Test("A model that answers no piece writes nothing")
+    func nothingAnswered() async {
+        struct Refused: Error {}
+        await #expect(throws: RulePdfStepError.nothingUsable) {
+            _ = try await RulePdfStepWriter.draftInPieces(chapter, tables: tables) { _ in throw Refused() }
+        }
     }
 
     @Test("A table is named only by its whole name")

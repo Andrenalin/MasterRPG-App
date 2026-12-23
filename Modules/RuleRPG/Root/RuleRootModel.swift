@@ -1,20 +1,29 @@
 // @copyright André Trettin
 
+import CharacterRPG
 import CoreData
 import CoreRPG
 import Observation
 import PdfRPG
+import PhotoRPG
 import TableRPG
 
 @MainActor @Observable
 public final class RuleRootModel {
     /// - Parameters:
     ///   - pdfRoot: reads the PDF of "New Rule from PDF".
-    ///   - tableRoot: saves its Tables. Without both, the menu entry is not offered (previews, tests).
+    ///   - tableRoot: saves its Tables.
+    ///   - characterRoot: saves its Characters.
+    ///   - photoRoot: keeps their portraits. Without all four, the menu entry is not offered (previews, tests).
     @MainActor
-    init(tagController: TagController, pdfRoot: PdfRootModel? = nil, tableRoot: TableRootModel? = nil) {
+    init(
+        tagController: TagController, pdfRoot: PdfRootModel? = nil, tableRoot: TableRootModel? = nil,
+        characterRoot: CharacterRootModel? = nil, photoRoot: PhotoRootModel? = nil
+    ) {
         self.pdfRoot = pdfRoot
         self.tableRoot = tableRoot
+        self.characterRoot = characterRoot
+        self.photoRoot = photoRoot
         let config = ModuleConfiguration()
         self.config = config
 
@@ -181,8 +190,10 @@ public final class RuleRootModel {
 
     @ObservationIgnored let pdfRoot: PdfRootModel?
     @ObservationIgnored let tableRoot: TableRootModel?
+    @ObservationIgnored let characterRoot: CharacterRootModel?
+    @ObservationIgnored let photoRoot: PhotoRootModel?
 #if !os(tvOS)
-    /// The run of "New Rule from PDF"; `nil` without the PDF and Table modules.
+    /// The run of "New Rule from PDF"; `nil` without the modules it saves to.
     @ObservationIgnored lazy var pdfImport: RulePdfImportModel? = pdfImportSteps.map { RulePdfImportModel(steps: $0) }
 #endif
 

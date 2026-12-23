@@ -33,23 +33,29 @@ private let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaff
 @MainActor
 private final class Recorder {
     var saved: [RulePdfWrittenChapter]?
+    var writers: [AdventureWriterModel] = []
+    var templateId: UUID?
 }
 
 @MainActor
 private func model(
-    chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil,
-    read: (@MainActor () async throws -> Void)? = nil
+    chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil, isPartlyPlain: Bool = false,
+    available: [AdventureWriterModel] = [.onDevice, .privateCloud], read: (@MainActor () async throws -> Void)? = nil
 ) -> RulePdfImportModel {
     RulePdfImportModel(steps: RulePdfImportSteps(
         read: { _, _, _ in
             try await read?()
             return content(chapters: chapters)
         },
-        write: { _, _, _ in
+        write: { _, _, _, writer in
+            recorder.writers.append(writer)
             if let writeError { throw writeError }
-            return [RulePdfStep(title: "Volk", text: "Wähle ein Volk.", paragraphs: [1], tables: [0])]
+            let step = RulePdfStep(title: "Volk", text: "Wähle ein Volk.", paragraphs: [1], tables: [0])
+            return RulePdfDraft(steps: [step], isPartlyPlain: isPartlyPlain)
         },
-        save: { _, written, _ in
+        availableModels: { available },
+        save: { content, written, _ in
+            recorder.templateId = content.templateId
             recorder.saved = written
             return RulePdfImportResult(items: [RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)])
         },
@@ -87,6 +93,47 @@ struct RulePdfImportTests {
         #expect(recorder.saved?.first?.plainReason == reason)
         #expect(recorder.saved?.first?.steps.map(\.text) == ["Wähle ein Volk."])
         #expect(model.notes.contains(.plainText(reason)))
+    }
+
+    @Test("The best model is offered first, and the on-device one writes when the user picks it")
+    func pickedModel() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder)
+        model.begin()
+        model.choosePdf(UUID())
+        #expect(await awaitCondition { !model.isDetectingLanguage })
+        #expect(model.stepModel == .privateCloud)
+        model.stepModel = .onDevice
+        model.start()
+        #expect(await awaitCondition { model.phase != .running })
+        #expect(recorder.writers == [.onDevice])
+    }
+
+    @Test("Without Private Cloud Compute the on-device model writes, and a part it left out is told")
+    func onlyOnDevice() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, isPartlyPlain: true, available: [.onDevice])
+        model.start(pdfId: UUID())
+        #expect(await awaitCondition { model.phase != .running })
+        #expect(recorder.writers == [.onDevice])
+        #expect(model.notes.contains(.plainText(.failed)))
+    }
+
+    @Test("The chosen template goes to the save; a new import starts without one")
+    func template() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder)
+        let templateId = UUID()
+        model.begin()
+        model.choosePdf(UUID())
+        #expect(await awaitCondition { !model.isDetectingLanguage })
+        model.chooseTemplate(templateId)
+        model.start()
+        #expect(await awaitCondition { model.phase != .running })
+        #expect(recorder.templateId == templateId)
+        model.close()
+        model.begin()
+        #expect(model.templateId == nil)
     }
 
     @Test("Cancel while the PDF is read saves nothing")

@@ -75,6 +75,15 @@ private struct RulePdfFindingsView: View {
     let findings: RulePdfFindings
 
     var body: some View {
+        // Five numbers do not fit side by side on a narrow screen.
+        ScrollView(.horizontal) {
+            tiles
+        }
+        .scrollIndicators(.hidden)
+        .animation(.smooth, value: findings)
+    }
+
+    private var tiles: some View {
         HStack {
             RulePdfFindingView(systemImage: "doc.on.doc", color: .gray, count: findings.pages, title: Text("Pages", bundle: .module))
             RulePdfFindingView(systemImage: "text.alignleft", color: .teal, count: findings.words, title: Text("Words", bundle: .module))
@@ -83,11 +92,14 @@ private struct RulePdfFindingsView: View {
                 count: findings.tables, title: Text("Tables", bundle: .module)
             )
             RulePdfFindingView(
+                systemImage: RuleReviewItem.Kind.character.systemImage, color: RuleReviewItem.Kind.character.color,
+                count: findings.characters, title: Text("Characters", bundle: .module)
+            )
+            RulePdfFindingView(
                 systemImage: RuleReviewItem.Kind.rule.systemImage, color: RuleReviewItem.Kind.rule.color,
                 count: findings.chapters, title: Text("Chapters", bundle: .module)
             )
         }
-        .animation(.smooth, value: findings)
     }
 }
 
@@ -175,6 +187,7 @@ extension RuleReviewItem.Kind {
     var title: String {
         switch self {
         case .rule: String(localized: "Rules", bundle: .module)
+        case .character: String(localized: "Characters", bundle: .module)
         case .table: String(localized: "Tables", bundle: .module)
         }
     }
@@ -183,6 +196,7 @@ extension RuleReviewItem.Kind {
     var singularTitle: String {
         switch self {
         case .rule: String(localized: "Rule", bundle: .module)
+        case .character: String(localized: "Character", bundle: .module)
         case .table: String(localized: "Table", bundle: .module)
         }
     }
@@ -191,6 +205,7 @@ extension RuleReviewItem.Kind {
     var systemImage: String {
         switch self {
         case .rule: NetworkModules.rule.icon
+        case .character: NetworkModules.value.icon
         case .table: NetworkModules.table.icon
         }
     }
@@ -198,6 +213,7 @@ extension RuleReviewItem.Kind {
     var color: Color {
         switch self {
         case .rule: .brown
+        case .character: .orange
         case .table: .blue
         }
     }

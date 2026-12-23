@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import GeneratorRPG
 import PdfRPG
@@ -26,7 +27,7 @@ struct RulePdfImportFlowView: View {
                     RulePdfChooseView(root: root, selection: pdfSelection)
                         .transition(.opacity)
                 case .preparing:
-                    RulePdfPrepareView(model: model)
+                    RulePdfPrepareView(model: model, root: root)
                         .transition(.opacity)
                 case .running:
                     RulePdfExtractionView(model: model)
@@ -61,7 +62,7 @@ struct RulePdfImportFlowView: View {
                     Text("Discard", bundle: .module)
                 }
             } message: {
-                Text("The Rules and Tables made from the PDF are deleted.", bundle: .module)
+                Text("Everything made from the PDF is deleted: its Rules, Characters, portraits and Tables.", bundle: .module)
             }
         }
         // A pushed screen takes its environment from outside the stack: the screen of one item of the review needs these.
@@ -109,7 +110,7 @@ private struct RulePdfChooseView: View {
                 systemImage: "doc.text.magnifyingglass",
                 tint: .accentColor,
                 title: Text("New Rule from PDF", bundle: .module),
-                subtitle: Text("Choose a rulebook. Its tables become Tables, and its rules for new characters and level-up become Rules.", bundle: .module)
+                subtitle: Text("Choose a rulebook. Its tables become Tables, its stat blocks Characters, and its rules for new characters and level-up Rules.", bundle: .module)
             )
             if let pdfRoot = root.pdfRoot {
                 pdfRoot.viewController.linkListView(type: .selection, itemSelectionModel: selection)
@@ -123,6 +124,7 @@ private struct RulePdfChooseView: View {
 /// The PDF is chosen: the language of the items is asked for (the language of the PDF is offered) before it is read.
 private struct RulePdfPrepareView: View {
     @Bindable var model: RulePdfImportModel
+    let root: RuleRootModel
 
     var body: some View {
         VStack {
@@ -150,18 +152,10 @@ private struct RulePdfPrepareView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Label {
-                if RulePdfStepWriter.isAvailable {
-                    Text("Private Cloud Compute writes the steps. The text of the chapters on characters and level-up is sent to it.", bundle: .module)
-                } else {
-                    Text("Private Cloud Compute is not available. The chapters are saved as they are written in the book.", bundle: .module)
-                }
-            } icon: {
-                Image(systemName: "cloud")
+            RulePdfModelChoiceView(model: model)
+            if let characterRoot = root.characterRoot {
+                CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
             Spacer()
             Button {
                 model.start()
@@ -175,6 +169,55 @@ private struct RulePdfPrepareView: View {
             .disabled(model.isDetectingLanguage)
         }
         .scenePadding()
+    }
+}
+
+/// Which model writes the steps, and what the choice means. It is the user's choice: there is no silent switch.
+private struct RulePdfModelChoiceView: View {
+    @Bindable var model: RulePdfImportModel
+
+    var body: some View {
+        if model.availableModels.isEmpty {
+            Text("No language model is available. The chapters are saved as they are written in the book.", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            LabeledContent {
+                Picker(selection: $model.stepModel) {
+                    ForEach(model.availableModels) { writer in
+                        Text(writer.title).tag(writer)
+                    }
+                } label: {
+                    Text("Model", bundle: .module)
+                }
+                .labelsHidden()
+            } label: {
+                Text("Model", bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Group {
+                switch model.stepModel {
+                case .onDevice:
+                    Text("The on-device model is private and works offline, but it is small: steps can be rough or missing. Check them against the book.", bundle: .module)
+                case .privateCloud:
+                    Text("Private Cloud Compute writes better steps. The text of the chapters on characters and level-up is sent to it; Apple cannot see what is sent.", bundle: .module)
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private extension AdventureWriterModel {
+    var title: LocalizedStringResource {
+        switch self {
+        case .onDevice: LocalizedStringResource("On Device", bundle: .module)
+        case .privateCloud: LocalizedStringResource("Private Cloud Compute", bundle: .module)
+        }
     }
 }
 

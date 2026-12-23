@@ -12,10 +12,13 @@ import TableRPG
 struct RulePdfReviewController {
     let ruleRoot: RuleRootModel
     let tableRoot: any ItemRootControllable
+    let characterRoot: any ItemRootControllable
+    let photoRoot: any ItemRootControllable
 
     func root(of kind: RuleReviewItem.Kind) -> any ItemRootControllable {
         switch kind {
         case .rule: ruleRoot
+        case .character: characterRoot
         case .table: tableRoot
         }
     }
@@ -68,19 +71,24 @@ struct RulePdfReviewController {
         }
     }
 
-    /// Deletes the items, then the folders the import made for them once they are empty.
+    /// Deletes the items (a Character with its portrait), then the folders the import made for them once they are empty.
     /// - Parameter pdfName: the folders the import makes are named like the PDF, and only such a folder is deleted. A folder
     ///   the user made or moved items into stays.
     func delete(_ items: [RuleReviewItem], pdfName: String) async {
         let folderName = pdfName.trimmingCharacters(in: .whitespacesAndNewlines)
         var folders: [(root: any ItemRootControllable, id: UUID)] = []
-        for item in items {
-            let itemRoot = root(of: item.kind)
-            if let parentId = itemRoot.itemControllable.itemSync(for: item.itemId)?.parentId,
+        func delete(_ itemId: UUID, in itemRoot: any ItemRootControllable) async {
+            if let parentId = itemRoot.itemControllable.itemSync(for: itemId)?.parentId,
                !folders.contains(where: { $0.id == parentId }) {
                 folders.append((itemRoot, parentId))
             }
-            await itemRoot.editControllable.delete(itemId: item.itemId)
+            await itemRoot.editControllable.delete(itemId: itemId)
+        }
+        for item in items {
+            await delete(item.itemId, in: root(of: item.kind))
+            if let photoId = item.photoId {
+                await delete(photoId, in: photoRoot)
+            }
         }
         for folder in folders {
             let controllable = folder.root.itemControllable

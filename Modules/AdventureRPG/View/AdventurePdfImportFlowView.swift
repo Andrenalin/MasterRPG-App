@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import GeneratorRPG
 import PdfRPG
@@ -152,7 +153,7 @@ struct AdventurePdfPrepareView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            AdventurePdfTemplateChoiceView(model: model, root: root)
+            CharacterTemplateChoiceView(root: root.characterRoot, name: model.templateName) { model.chooseTemplate($0) }
             Spacer()
             Button {
                 model.start()

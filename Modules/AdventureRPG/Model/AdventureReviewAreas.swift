@@ -13,17 +13,7 @@ enum AdventureReviewAreas {
     /// The places of the paragraphs of the segments `indices` (a stat block, a table). A segment that no block matches has no
     /// place; the review then shows its page without a mark.
     static func areas(ofSegments indices: some Sequence<Int>, in text: AdventureText, classification: AdventureClassification) -> [PdfPageArea] {
-        var areas: [PdfPageArea] = []
-        for index in indices where classification.segments.indices.contains(index) {
-            let segment = classification.segments[index]
-            let whole = normalized(segment.text)
-            for sectionIndex in segment.sectionRange where text.sections.indices.contains(sectionIndex) {
-                for region in text.sections[sectionIndex].regions where !region.isTitle && matches(region.text, in: whole) {
-                    areas.append(PdfPageArea(page: region.page, rect: region.bounds))
-                }
-            }
-        }
-        return areas
+        PdfPageArea.areas(ofSegments: indices, in: text, classification: classification)
     }
 
     /// The places of the title and the paragraphs of the sections `indices`.
@@ -46,20 +36,6 @@ enum AdventureReviewAreas {
     /// The text of the segments `indices`.
     static func text(ofSegments indices: some Sequence<Int>, classification: AdventureClassification) -> String {
         indices.filter { classification.segments.indices.contains($0) }.map { classification.segments[$0].text }.joined(separator: "\n\n")
-    }
-
-    /// The first words of a block are enough to tell that it is part of the segment: the reader may have joined or cut lines
-    /// after the region was kept.
-    private static let probeLength = 24
-
-    private static func matches(_ blockText: String, in segment: String) -> Bool {
-        let block = normalized(blockText)
-        guard !block.isEmpty else { return false }
-        return segment.contains(block) || segment.contains(String(block.prefix(probeLength)))
-    }
-
-    private static func normalized(_ text: String) -> String {
-        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }
 
