@@ -2,13 +2,17 @@
 
 import SwiftUI
 
-/// The level and body height of a Character in the header editor.
-struct ItemHeaderEditorTraitsSection: View {
+/// The level and body height of a Character, in the header editor and in the Character's view.
+public struct ItemHeaderEditorTraitsSection: View {
+    public init(traits: Binding<CharacterTraits>) {
+        _traits = traits
+    }
+
     // Scaled with Dynamic Type instead of fixed points. See CODE_AUDIT_29 §8.7.
     @ScaledMetric private var spacing6: CGFloat = 6
     @Binding var traits: CharacterTraits
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: spacing6) {
 #if os(tvOS)
             LabeledContent {
@@ -78,6 +82,10 @@ private struct ItemHeaderEditorBodyHeight: View {
         }
         .onAppear { showBodyHeight() }
         .onChange(of: unit) { showBodyHeight() }
+        .onChange(of: bodyHeight) {
+            // A height set elsewhere (a level-up, another device) is shown; what was typed stays as typed.
+            if BodyHeight.stored(typed: text, unit: unit) != bodyHeight { showBodyHeight() }
+        }
         .onChange(of: text) {
             // Text the field was just given says nothing new: feet and inches would round the centimeters.
             guard text != BodyHeight.text(bodyHeight, unit: unit),

@@ -66,10 +66,26 @@ struct RulePdfReviewController {
             let origin = reuse.origin(of: item.itemId)
             guard origin != .reused, let rule = ruleRoot.itemController.itemSync(for: item.itemId, noGame: true) else { continue }
             let added = Set(origin.additions.compactMap(\.entryId))
+            var steps: [UUID: RuleStep?] = [:]
             for entry in rule.entries where origin.isMade || added.contains(entry.id) {
                 let content = links.reduce(entry.content) { RulePdfLinks.replacing($1.old, with: $1.new, in: $0) }
-                guard content != entry.content else { continue }
-                ruleRoot.editController.update(itemId: item.itemId, entryId: entry.id, name: entry.name, content: content, forceSave: true)
+                if content != entry.content {
+                    ruleRoot.editController.update(itemId: item.itemId, entryId: entry.id, name: entry.name, content: content, forceSave: true)
+                }
+                if let step = entry.step {
+                    let changed = links.reduce(RuleStep?.some(step)) { current, link in
+                        current.flatMap { RulePdfLinks.replacing(link.old, with: link.new, in: $0) }
+                    }
+                    if changed != step { steps[entry.id] = changed }
+                }
+            }
+            if !steps.isEmpty, let updated = ruleRoot.editController.editModel(for: item.itemId) {
+                for (entryId, step) in steps {
+                    updated[entryId].step = step
+                }
+                ruleRoot.editController.save(
+                    updated: updated, message: String(localized: "Change Rule Steps", bundle: .ruleModule), forceSave: true
+                )
             }
             ruleRoot.linkControllable.validateLinks(on: item.itemId)
         }

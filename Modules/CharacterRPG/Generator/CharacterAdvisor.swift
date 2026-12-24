@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import FoundationModels
 import GeneratorRPG
@@ -37,19 +38,19 @@ enum CharacterAdvisor {
         var values: [String] = []
         var seen = Set<String>()
         for slot in run.activeSlots {
-            let action = run.actions[slot.id]
-            switch action.kind {
-            case let .pick(name, _), let .choose(name, _, _):
+            guard let step = run.action(of: slot)?.step else { continue }
+            switch step.kind {
+            case .choice:
                 let options = run.options(of: slot)
                 guard options.count > 1, choices.count < maximumChoices else { continue }
-                choices.append(Request.Choice(name: name, options: options.prefix(maximumOptions).map { String($0.prefix(60)) }))
-            case .spread, .pool:
+                choices.append(Request.Choice(name: step.name, options: options.prefix(maximumOptions).map { String($0.prefix(60)) }))
+            case .spread, .pool, .spend:
                 for entry in run.pointLimits(of: slot).names where seen.insert(entry.name.lowercased()).inserted {
                     values.append(entry.name)
                 }
-            case let .add(_, names):
-                for name in names where seen.insert(name.lowercased()).inserted { values.append(name) }
-            case .take, .set, .formula, .blueprint:
+            case .add:
+                for name in step.options where seen.insert(name.lowercased()).inserted { values.append(name) }
+            case .take, .set, .formula, .blueprint, .group:
                 break
             }
         }

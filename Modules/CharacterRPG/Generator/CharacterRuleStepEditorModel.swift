@@ -6,7 +6,7 @@ import CoreRPG
 import Foundation
 import Observation
 
-/// A Table an action line can name.
+/// A Table a step can name.
 public struct CharacterRuleTableChoice: Sendable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
@@ -15,142 +15,111 @@ public struct CharacterRuleTableChoice: Sendable, Equatable, Identifiable {
         self.id = id
         self.name = name
     }
-}
 
-/// The action line being put together with pickers, instead of typing its syntax.
-struct CharacterRuleLineDraft: Equatable {
-    enum Kind: String, CaseIterable, Identifiable {
-        case pick, take, pool, choose, spread, add, set, formula
-
-        var id: String { rawValue }
-        var usesTable: Bool { self == .pick || self == .take || self == .pool }
-    }
-
-    var kind = Kind.pick
-    /// The value the line is about.
-    var name = ""
-    var tableId: UUID?
-    /// The points of a spread or pool, the amount of a bonus, or how many are chosen.
-    var amount = 1
-    /// The options of a choice, or the values of a spread or bonus, separated by commas or semicolons.
-    var list = ""
-    var minimum = 0
-    var maximum = 8
-    /// What `set` writes, or the expression of a formula.
-    var value = ""
-    var conditionName = ""
-    var conditionValue = ""
-
-    private var items: [String] {
-        list.split(separator: list.contains(";") ? ";" : ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
-
-    /// The line, `nil` while something it needs is missing.
-    /// - Parameter table: the Table picked, for the kinds that use one.
-    func line(table: CharacterRuleTableChoice?) -> String? {
-        let name = name.trimmingCharacters(in: .whitespaces)
-        let value = value.trimmingCharacters(in: .whitespaces)
-        let link = table.map { LinkBuilder.markdown(name: $0.name, module: .table, itemId: $0.id) }
-        let action: CharacterRuleAction.Kind
-        switch kind {
-        case .pick:
-            guard !name.isEmpty, let link else { return nil }
-            action = .pick(name: name, table: link)
-        case .take:
-            guard !name.isEmpty, let link else { return nil }
-            action = .take(name: name, table: link)
-        case .pool:
-            guard amount > 0, let link else { return nil }
-            action = .pool(total: amount, table: link)
-        case .choose:
-            guard !name.isEmpty, !items.isEmpty else { return nil }
-            action = .choose(name: name, count: max(1, amount), options: items)
-        case .spread:
-            guard amount > 0, !items.isEmpty, minimum <= maximum else { return nil }
-            action = .spread(total: amount, names: items, minimum: minimum, maximum: maximum)
-        case .add:
-            guard amount != 0, !items.isEmpty else { return nil }
-            action = .add(amount: amount, names: items)
-        case .set:
-            guard !name.isEmpty, !value.isEmpty else { return nil }
-            action = .set(name: name, value: value)
-        case .formula:
-            guard !name.isEmpty, !value.isEmpty else { return nil }
-            action = .formula(name: name, expression: value)
-        }
-        let conditionName = conditionName.trimmingCharacters(in: .whitespaces)
-        let conditionValue = conditionValue.trimmingCharacters(in: .whitespaces)
-        let condition = conditionName.isEmpty || conditionValue.isEmpty
-            ? nil : CharacterRuleAction.Condition(name: conditionName, value: conditionValue)
-        return CharacterRuleAction(action, if: condition).line
+    /// The link to it, as a step holds it.
+    public var link: String {
+        LinkBuilder.markdown(name: name, module: .table, itemId: id)
     }
 }
 
-/// The action lines of the steps of one Rule, changed with pickers. Every change is written into the Rule at once.
+/// An entry of a Rule in the tree of its steps.
+struct CharacterRuleStepRow: Equatable, Identifiable {
+    var step: CharacterCreationRule.Step
+    var depth: Int
+
+    var id: UUID { step.id }
+}
+
+/// The steps of one Rule, each changed with the fields of its kind. Every change is written into the Rule at once.
 @MainActor @Observable
 final class CharacterRuleStepEditorModel {
-    struct Step: Identifiable, Equatable {
-        var id: UUID
-        var title: String
-        /// The words of the step, without its action lines.
-        var words: String
-        /// The action lines as written, also those that are not understood.
-        var lines: [String]
-    }
-
     init(
         ruleId: UUID, rule: @escaping @MainActor (UUID) -> CharacterCreationRule?,
-        tables: [CharacterRuleTableChoice], save: @escaping @MainActor ([UUID: [String]], UUID) -> Void
+        tables: [CharacterRuleTableChoice], save: @escaping @MainActor ([CharacterCreationRule.Step], UUID) -> Void
     ) {
         self.ruleId = ruleId
         self.tables = tables
         self.save = save
         let loaded = rule(ruleId)
         ruleName = loaded?.name ?? ""
-        steps = loaded?.steps.map { step in
-            Step(
-                id: step.id, title: step.title, words: CharacterRuleAction.words(of: step.text),
-                lines: step.text.split(separator: "\n").map(String.init).filter(CharacterRuleAction.isActionLine)
-            )
-        } ?? []
+        steps = loaded?.steps ?? []
     }
 
     let ruleName: String
     let tables: [CharacterRuleTableChoice]
-    private(set) var steps: [Step]
-    var draft = CharacterRuleLineDraft()
-    /// The step a new line is being made for.
-    var addingStepId: UUID?
+    private(set) var steps: [CharacterCreationRule.Step]
 
     private let ruleId: UUID
-    private let save: @MainActor ([UUID: [String]], UUID) -> Void
+    private let save: @MainActor ([CharacterCreationRule.Step], UUID) -> Void
 
-    var draftLine: String? {
-        draft.line(table: tables.first { $0.id == draft.tableId })
-    }
-
-    func startAdding(to stepId: UUID) {
-        draft = CharacterRuleLineDraft(tableId: tables.first?.id)
-        addingStepId = stepId
-    }
-
-    func addDraft() {
-        guard let stepId = addingStepId, let line = draftLine, let index = steps.firstIndex(where: { $0.id == stepId }) else { return }
-        steps[index].lines.append(line)
-        addingStepId = nil
-        write(steps[index])
-    }
-
-    func remove(at offsets: IndexSet, from stepId: UUID) {
-        guard let index = steps.firstIndex(where: { $0.id == stepId }) else { return }
-        for offset in offsets.sorted(by: >) where steps[index].lines.indices.contains(offset) {
-            steps[index].lines.remove(at: offset)
+    /// The entries with their sub-steps under them.
+    var rows: [CharacterRuleStepRow] {
+        let ids = Set(steps.map(\.id))
+        let children = Dictionary(grouping: steps) { step -> UUID? in
+            step.parentId.flatMap { ids.contains($0) && $0 != step.id ? $0 : nil }
         }
-        write(steps[index])
+        var rows: [CharacterRuleStepRow] = []
+        var visited: Set<UUID> = []
+        func walk(_ parent: UUID?, depth: Int) {
+            for step in children[parent] ?? [] where visited.insert(step.id).inserted {
+                rows.append(CharacterRuleStepRow(step: step, depth: depth))
+                walk(step.id, depth: depth + 1)
+            }
+        }
+        walk(nil, depth: 0)
+        return rows
     }
 
-    private func write(_ step: Step) {
-        save([step.id: step.lines], ruleId)
+    func step(_ id: UUID) -> CharacterCreationRule.Step? {
+        steps.first { $0.id == id }
+    }
+
+    func subSteps(of id: UUID) -> [CharacterCreationRule.Step] {
+        steps.filter { $0.parentId == id }
+    }
+
+    /// Takes over the fields of a step.
+    func update(_ step: CharacterCreationRule.Step) {
+        guard let index = steps.firstIndex(where: { $0.id == step.id }), steps[index] != step else { return }
+        steps[index] = step
+        write()
+    }
+
+    /// A new step at the end, or a sub-step of `parentId`.
+    @discardableResult
+    func add(to parentId: UUID? = nil) -> UUID {
+        let step = CharacterCreationRule.Step(id: UUID(), title: "", text: "", step: RuleStep(kind: .choice), parentId: parentId)
+        steps.append(step)
+        write()
+        return step.id
+    }
+
+    /// The step with everything under it.
+    func remove(_ id: UUID) {
+        var removed: Set<UUID> = [id]
+        var grew = true
+        while grew {
+            grew = false
+            for step in steps where !removed.contains(step.id) && step.parentId.map(removed.contains) == true {
+                removed.insert(step.id)
+                grew = true
+            }
+        }
+        steps.removeAll { removed.contains($0.id) }
+        write()
+    }
+
+    /// Moves a step one place up or down among the steps beside it.
+    func move(_ id: UUID, by offset: Int) {
+        guard let index = steps.firstIndex(where: { $0.id == id }) else { return }
+        let beside = steps.indices.filter { steps[$0].parentId == steps[index].parentId }
+        guard let place = beside.firstIndex(of: index), beside.indices.contains(place + offset) else { return }
+        steps.swapAt(index, beside[place + offset])
+        write()
+    }
+
+    private func write() {
+        save(steps, ruleId)
     }
 }
 

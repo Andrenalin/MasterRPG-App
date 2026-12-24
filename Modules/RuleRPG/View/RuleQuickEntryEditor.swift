@@ -145,7 +145,8 @@ private struct RuleQuickEntrySectionEditor: View {
                     String(localized: "Title", bundle: .ruleModule),
                     text: entry.name
                 )
-                if entry.wrappedValue.kind != .group {
+                // A step with sub-steps is a group and has words all the same.
+                if entry.wrappedValue.kind != .group || entry.wrappedValue.step != nil || !entry.wrappedValue.content.isEmpty {
 #if os(tvOS)
                     TextField(
                         String(localized: "Content", bundle: .ruleModule),

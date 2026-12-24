@@ -170,6 +170,8 @@ extension EditController: EntryDataEditable {
             mergedEntry.kind = importedEntry.kind
             mergedEntry.displayState = importedEntry.displayState
             mergedEntry.parentId = importedEntry.parentId
+            // An import without steps (a Foundry pack) keeps the ones the entry has.
+            if importedEntry.step != nil { mergedEntry.step = importedEntry.step }
             return mergedEntry
         }
     }

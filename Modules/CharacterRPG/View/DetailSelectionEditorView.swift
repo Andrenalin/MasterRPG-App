@@ -10,6 +10,7 @@ struct DetailSelectionEditorView: View {
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
 
+        CharacterTraitsSection(root: root, model: model)
         DiceDropSection(root: root, model: model)
         PhotoDropSection(root: root, model: model)
     }

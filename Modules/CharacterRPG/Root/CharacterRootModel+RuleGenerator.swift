@@ -17,8 +17,10 @@ extension CharacterRootModel {
             rules: { [weak self] in self?.ruleProvider?.creationRules() ?? [] },
             rule: { [weak self] id in self?.ruleProvider?.creationRule(id) },
             tables: { [weak self] rule in self?.ruleTables(of: rule) ?? [] },
-            write: { rule, tables, model in try await CharacterRuleActionWriter.write(rule, tables: tables, model: model) },
-            saveActions: { [weak self] lines, ruleId in self?.ruleProvider?.saveActionLines(lines, ruleId: ruleId) },
+            write: { rule, tables, model, isLevelUp in
+                try await CharacterRuleActionWriter.write(rule, tables: tables, model: model, isLevelUp: isLevelUp)
+            },
+            saveSteps: { [weak self] steps, ruleId in self?.ruleProvider?.saveSteps(steps, ruleId: ruleId) },
             blueprint: { [weak self] link in self?.blueprintSheet(of: link) },
             create: { [weak self] result in await self?.createCharacter(from: result) },
             levelUpRules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
@@ -70,8 +72,7 @@ extension CharacterRootModel {
         var composed = CharacterRuleComposer.compose(
             creation: rule, levelUp: levelUp, level: level, tables: tables, blueprint: steps.blueprint
         )
-        let run = composed.run
-        guard run.actions.contains(where: { if case .blueprint = $0.kind { false } else { true } }) else { return nil }
+        guard composed.run.actions.contains(where: { $0.step.kind != .blueprint }) else { return nil }
         var random = SystemRandomNumberGenerator()
         composed.run.rollAll(using: &random)
 
@@ -92,25 +93,29 @@ extension CharacterRootModel {
         }
         try Task.checkCancellation()
 
-        let leveled = CharacterRuleComposer.leveled(composed.run.values, of: composed.sheet, level: level)
+        let sheet = composed.sheet
+        let leveled = CharacterRuleComposer.leveled(composed.run.values, of: sheet, level: level)
+        let additions = composed.run.additions
         return await steps.create(CharacterGeneratorResult(
             ruleId: rule.id,
             ruleName: rule.name,
             name: name.isEmpty ? advice.name : name,
-            sheet: composed.sheet,
-            values: composed.sheet.values(from: leveled.values),
-            blueprintLink: composed.run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
+            sheet: sheet,
+            values: sheet.values(from: leveled.values, additions: additions),
+            additions: additions,
+            blueprintLink: rule.blueprintLink,
             level: leveled.level,
             description: advice.description.isEmpty ? description : advice.description,
             tags: advice.tags
         ))
     }
 
-    /// The Tables the steps link to, each once, with their rows.
+    /// The Tables the steps link to, in their words or their values, each once, with their rows.
     @MainActor
     func ruleTables(of rule: CharacterCreationRule) -> [CharacterRuleTable] {
         var seen = Set<UUID>()
-        return rule.steps.flatMap { LinkReplaceController.links(for: $0.text) }.compactMap { link in
+        let texts = rule.steps.flatMap { [$0.text] + ($0.step?.links ?? []) }
+        return texts.flatMap { LinkReplaceController.links(for: $0) }.compactMap { link in
             guard link.module == .table, seen.insert(link.itemId).inserted,
                   let table = tableRoot.itemControllable.itemSync(for: link.itemId) as? TableModel, !table.isHidden else { return nil }
             return CharacterRuleTable(
@@ -194,6 +199,14 @@ extension CharacterRootModel {
         for (offset, field) in formulas.enumerated() {
             character.entries[firstFormula + offset].value = CharacterRuleSheet.linked(field.expression ?? "", in: character)
         }
+        // Bought points and bonuses on a calculated value come on top of its calculation.
+        for (id, amount) in result.additions where amount != 0 {
+            guard result.sheet.fields.contains(where: { $0.id == id && $0.expression != nil }),
+                  let index = character.entries.firstIndex(where: { $0.name.lowercased() == id && $0.valueId == nil }) else { continue }
+            var parts = ValueEntryModel.topLevelComponents(of: character.entries[index].value)
+            parts[0] = Self.adding(amount, to: parts[0])
+            character.entries[index].value = parts.joined(separator: "|")
+        }
         // A height the Rule rolled as a value of the sheet; the level is the one that was chosen.
         if let height = CharacterSheetTraits(of: character, group: { itemController.itemSync(for: $0) }).bodyHeight {
             character.bodyHeight = height
@@ -207,18 +220,20 @@ extension CharacterRootModel {
         return character.id
     }
 
-    /// Adds the line that names the blueprint to the first step of the Rule. The other action lines stay as they are written,
-    /// also one with a mistake in it, which the game master still wants to correct.
+    /// Writes the step that names the blueprint into the Rule: into the blueprint step it has, else as a new one.
     @MainActor
     private func saveBlueprintLink(to model: ValueModel, ruleId: UUID) {
-        guard let rule = ruleProvider?.creationRule(ruleId), let step = rule.steps.first else { return }
+        guard var steps = ruleProvider?.creationRule(ruleId)?.steps else { return }
         let link = LinkBuilder.markdown(name: model.name, module: .value, itemId: model.id)
-        let kept = step.text.split(separator: "\n").map(String.init).filter { line in
-            guard CharacterRuleAction.isActionLine(line) else { return false }
-            if case .blueprint = CharacterRuleAction(line: line)?.kind { return false }
-            return true
+        let step = RuleStep(kind: .blueprint, expression: link)
+        if let index = steps.firstIndex(where: { $0.step?.kind == .blueprint }) {
+            steps[index].step = step
+        } else {
+            steps.append(CharacterCreationRule.Step(
+                id: UUID(), title: String(localized: "Blueprint Character", bundle: .module), text: "", step: step
+            ))
         }
-        ruleProvider?.saveActionLines([step.id: [CharacterRuleAction(.blueprint(link: link)).line] + kept], ruleId: ruleId)
+        ruleProvider?.saveSteps(steps, ruleId: ruleId)
     }
 }
 

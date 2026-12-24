@@ -9,25 +9,9 @@ import Testing
 
 @testable import CharacterRPG
 
-private struct SeededRandom: RandomNumberGenerator {
-    var state: UInt64 = 7
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var value = state
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
-    }
-}
-
-private func actions(_ lines: [String]) -> [CharacterRuleAction] {
-    CharacterRuleAction.actions(in: lines.joined(separator: "\n"))
-}
-
 private func run(_ lines: [String], tables: [String: [CharacterRuleRun.Row]] = [:]) -> CharacterRuleRun {
-    var run = CharacterRuleRun(actions: actions(lines), tables: tables)
-    var random = SeededRandom()
+    var run = CharacterRuleRun(actions: ruleActions(lines), tables: tables)
+    var random = SeededGenerator(seed: 7)
     run.rollAll(using: &random)
     return run
 }
@@ -36,7 +20,7 @@ private func run(_ lines: [String], tables: [String: [CharacterRuleRun.Row]] = [
 struct CharacterRuleRunFixTests {
     @Test("A locked choice whose condition no longer holds gives no value, and comes back with it")
     func lockedInactiveChoice() throws {
-        var random = SeededRandom()
+        var random = SeededGenerator(seed: 7)
         var run = run(["⚙ choose Klasse from Krieger; Zauberer", "⚙ choose Zauber from Feuerball; Licht if Klasse = Zauberer"])
         let klasse = run.slots[0].id
         let zauber = run.slots[1].id
@@ -53,7 +37,7 @@ struct CharacterRuleRunFixTests {
         #expect(run.values["zauber"] == "Feuerball")
     }
 
-    @Test("A table is found by its id, also when the link in the line is numbered or named differently")
+    @Test("A table is found by its id, also when the link in the step is numbered or named differently")
     func renumberedTableLink() {
         let first = "[Volk](RPG://TABLES/0/25321D0A-CBAC-4A6C-944C-C8916049FC45)"
         let second = "[Völker](RPG://TABLES/1/25321D0A-CBAC-4A6C-944C-C8916049FC45)"
@@ -62,7 +46,7 @@ struct CharacterRuleRunFixTests {
         #expect(result.options(of: result.slots[0]) == ["Elf"])
     }
 
-    @Test("Only the lines that hold say how many are chosen")
+    @Test("Only the choices that hold say how many are chosen")
     func countOfActiveLines() {
         let result = run([
             "⚙ choose Klasse from Heiler",
@@ -83,31 +67,43 @@ struct CharacterRuleRunFixTests {
 
     @Test("Huge numbers of a shared Rule are cut down")
     func clampedNumbers() throws {
-        let spread = try #require(CharacterRuleAction(line: "⚙ spread 999999999999 on A, B (0-999999999)"))
-        #expect(spread.kind == .spread(total: 1_000, names: ["A", "B"], minimum: 0, maximum: 1_000))
-        let add = try #require(CharacterRuleAction(line: "⚙ add -500000 to A"))
-        #expect(add.kind == .add(amount: -1_000, names: ["A"]))
-        let rows = CharacterGeneratorModel.rows(of: CharacterRuleTable(link: "", name: "W", rows: [("1-999999999999", "x")]))
+        let spread = try #require(RuleStepLines.step(line: "⚙ spread 999999999999 on A, B (0-999999999)"))
+        #expect(spread == RuleStep(kind: .spread, options: ["A", "B"], amount: 1_000, maximum: 1_000))
+        let add = try #require(RuleStepLines.step(line: "⚙ add -500000 to A"))
+        #expect(add == RuleStep(kind: .add, options: ["A"], amount: -1_000))
+        let rows = CharacterRuleRun.rows(of: CharacterRuleTable(link: "", name: "W", rows: [("1-999999999999", "x")]))
         #expect(rows.first?.weight == 1_000)
     }
 
-    @Test("A step the model failed on keeps its lines; the others are written")
-    func failedStepKeepsItsLines() {
-        let kept = CharacterCreationRule.Step(id: UUID(), title: "1", text: "Worte\n⚙ set Stufe = 9")
-        let read = CharacterCreationRule.Step(id: UUID(), title: "2", text: "Mehr\n⚙ set Gold = 1")
+    @Test("A step the model failed on keeps its settings; the others are written, several as sub-steps")
+    func failedStepKeepsItsSettings() throws {
+        let kept = CharacterCreationRule.Step(
+            id: UUID(), title: "1", text: "Worte", step: RuleStep(kind: .set, name: "Stufe", expression: "9")
+        )
+        let read = CharacterCreationRule.Step(
+            id: UUID(), title: "2", text: "Mehr", step: RuleStep(kind: .set, name: "Gold", expression: "1")
+        )
         let new = CharacterCreationRule.Step(id: UUID(), title: "3", text: "Noch mehr")
         let rule = CharacterCreationRule(id: UUID(), name: "R", steps: [kept, read, new])
-        let bonus = CharacterRuleAction(.add(amount: 1, names: ["A"]))
+        let gold = RuleStep(kind: .set, name: "Gold", expression: "2")
+        let bonus = RuleStep(kind: .add, options: ["A"], amount: 1)
+        let points = RuleStep(kind: .add, options: ["TP"], amount: 1)
         let reading = CharacterRuleReading(
-            actions: [read.id: [CharacterRuleAction(.set(name: "Gold", value: "2"))], new.id: [bonus]],
-            failedStepIds: [kept.id, new.id]
+            steps: [read.id: [gold], new.id: [bonus, points]], failedStepIds: [kept.id, new.id]
         )
 
-        let lines = CharacterGeneratorModel.lines(of: reading, for: rule)
+        let steps = CharacterGeneratorModel.steps(applying: reading, to: rule)
 
-        #expect(lines[kept.id] == nil)
-        #expect(lines[read.id] == ["⚙ set Gold = 2"])
-        #expect(lines[new.id] == ["⚙ add 1 to A"])
+        #expect(steps.prefix(3).map(\.step) == [kept.step, gold, nil])
+        #expect(steps.dropFirst(3).map(\.step) == [bonus, points])
+        #expect(steps.dropFirst(3).allSatisfy { $0.parentId == new.id && $0.text.isEmpty })
+
+        // Reading again replaces the sub-steps of the last read.
+        let again = CharacterGeneratorModel.steps(
+            applying: CharacterRuleReading(steps: [new.id: [gold]]), to: CharacterCreationRule(id: rule.id, name: "R", steps: steps)
+        )
+        #expect(again.count == 3)
+        #expect(again.last?.step == gold)
     }
 
     @Test("Table rows share the budget of a request; with very many rows only the names are left")
@@ -133,54 +129,34 @@ struct CharacterRuleRunFixTests {
         let people = CharacterCreationRule.Step(id: UUID(), title: "Volk", text: "\(volk) \(bonus)")
         let general = CharacterCreationRule.Step(id: UUID(), title: "Jeder", text: "Jeder bekommt +1.")
         let rule = CharacterCreationRule(id: UUID(), name: "R", steps: [people, general])
-        let written: [UUID: [CharacterRuleAction]] = [
-            people.id: actions(["⚙ pick Volk from \(volk)", "⚙ spread 4 on Aura, Stärke (0-4)"]),
-            general.id: actions(["⚙ add 2 to Aura, Stärke"]),
+        let written: [UUID: [RuleStep]] = [
+            people.id: ruleSteps(["⚙ pick Volk from \(volk)", "⚙ spread 4 on Aura, Stärke (0-4)"]),
+            general.id: ruleSteps(["⚙ add 2 to Aura, Stärke"]),
         ]
 
         let cleaned = CharacterRuleCleanup.cleaned(written, rule: rule, tables: tables)
 
-        #expect(cleaned[people.id]?.map(\.line).contains("⚙ add 1 to Aura if Volk = Elf") == true)
-        #expect(cleaned[people.id]?.map(\.line).contains("⚙ add 1 to Stärke if Volk = Zwerg") == true)
-        #expect(cleaned[general.id]?.map(\.line) == ["⚙ add 2 to Aura, Stärke"])
+        #expect(cleaned[people.id]?.contains(ruleSteps(["⚙ add 1 to Aura if Volk = Elf"])[0]) == true)
+        #expect(cleaned[people.id]?.contains(ruleSteps(["⚙ add 1 to Stärke if Volk = Zwerg"])[0]) == true)
+        #expect(cleaned[general.id] == ruleSteps(["⚙ add 2 to Aura, Stärke"]))
     }
 }
 
 @Suite("Character from rule: fixes")
 @MainActor
 struct CharacterRuleCreateFixTests {
-    private final class Provider: CharacterCreationRuleProviding {
-        init(lines: [String]) {
-            rule = CharacterCreationRule(id: UUID(), name: "Erschaffung", steps: [
-                CharacterCreationRule.Step(id: UUID(), title: "1. Werte", text: (["Verteile die Punkte."] + lines).joined(separator: "\n")),
-            ])
-        }
-
-        var rule: CharacterCreationRule
-
-        func creationRules() -> [CharacterCreationRuleChoice] { [CharacterCreationRuleChoice(id: rule.id, name: rule.name)] }
-        func creationRule(_ ruleId: UUID) -> CharacterCreationRule? { ruleId == rule.id ? rule : nil }
-
-        func saveActionLines(_ lines: [UUID: [String]], ruleId: UUID) {
-            for index in rule.steps.indices {
-                guard let new = lines[rule.steps[index].id] else { continue }
-                rule.steps[index].text = ([CharacterRuleAction.words(of: rule.steps[index].text)] + new).joined(separator: "\n")
-            }
-        }
-    }
-
-    @Test("Values of lines written after the blueprint exists are saved, and a line with a mistake stays in the Rule")
-    func linesAfterTheBlueprint() async throws {
+    @Test("Values of steps added after the blueprint exists are saved")
+    func stepsAfterTheBlueprint() async throws {
         let root = try await MockRoot.importTestData()
-        let provider = Provider(lines: ["⚙ spread 8 on KÖR (8-8)", "⚙ tanze wild"])
+        let provider = TestRuleProvider(rule: creationRule(["⚙ spread 8 on KÖR (8-8)"]))
         root.ruleProvider = provider
         let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps))
         model.begin()
         model.create()
         #expect(await awaitCondition { model.createdId != nil && !model.isPresented })
-        #expect(provider.rule.steps[0].text.contains("⚙ tanze wild"))
+        #expect(provider.rule.steps.compactMap(\.step).contains { $0.kind == .blueprint })
 
-        provider.rule.steps[0].text += "\n⚙ choose Talent from Parade\n⚙ formula Wucht = KÖR + Stufe\n⚙ set Stufe = 2"
+        provider.rule.steps += creationRule(["⚙ choose Talent from Parade", "⚙ formula Wucht = KÖR + Stufe", "⚙ set Stufe = 2"]).steps
         model.begin()
         #expect(model.values["talent"] == "Parade")
         #expect(model.values["wucht"] == "10")

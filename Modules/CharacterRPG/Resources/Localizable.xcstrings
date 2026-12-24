@@ -17,6 +17,22 @@
         }
       }
     },
+    "%@: choose %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld wählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: เลือก %2$lld"
+          }
+        }
+      }
+    },
     "%@ has no number called \"%@\". Which value should change?" : {
       "localizations" : {
         "de" : {
@@ -77,6 +93,502 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "0 means no limit. Creation is level 1." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 bedeutet keine Grenze. Die Erschaffung ist Stufe 1."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 หมายถึงไม่จำกัด การสร้างตัวละครคือเลเวล 1"
+          }
+        }
+      }
+    },
+    "Add Condition" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedingung hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มเงื่อนไข"
+          }
+        }
+      }
+    },
+    "Add Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มขั้นตอน"
+          }
+        }
+      }
+    },
+    "Add Sub-Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterschritt hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มขั้นตอนย่อย"
+          }
+        }
+      }
+    },
+    "Add Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มตาราง"
+          }
+        }
+      }
+    },
+    "As many as points of this value (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viele wie Punkte dieses Werts (optional)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนเท่ากับแต้มของค่านี้ (ไม่บังคับ)"
+          }
+        }
+      }
+    },
+    "Blueprint %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แม่แบบ %@"
+          }
+        }
+      }
+    },
+    "Blueprint Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage-Charakter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละครแม่แบบ"
+          }
+        }
+      }
+    },
+    "Choice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวเลือก"
+          }
+        }
+      }
+    },
+    "Choose %@ for each point of %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ für jeden Punkt %2$@ wählen aus %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %1$@ หนึ่งอย่างต่อแต้ม %2$@ จาก %3$@"
+          }
+        }
+      }
+    },
+    "Choose %@ up to the level from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bis zur Stufe wählen aus %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %1$@ รวมไม่เกินเลเวล จาก %2$@"
+          }
+        }
+      }
+    },
+    "Choose %lld %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$@ wählen aus %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %2$@ %1$lld อย่างจาก %3$@"
+          }
+        }
+      }
+    },
+    "Comparison" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergleich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเปรียบเทียบ"
+          }
+        }
+      }
+    },
+    "Cost: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosten: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าใช้จ่าย: %lld"
+          }
+        }
+      }
+    },
+    "Costs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าใช้จ่าย"
+          }
+        }
+      }
+    },
+    "Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Erschaffen eines Charakters und ein Stufenaufstieg führen diese Schritte von oben nach unten aus. Ein untergeordneter Schritt läuft für jeden Eintrag, den der übergeordnete wählt oder nimmt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสร้างตัวละครและการเลื่อนเลเวลจะทำขั้นตอนเหล่านี้จากบนลงล่าง ขั้นตอนย่อยจะทำงานหนึ่งครั้งต่อรายการที่ขั้นตอนหลักเลือกหรือรับมา"
+          }
+        }
+      }
+    },
+    "Delete Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบขั้นตอน"
+          }
+        }
+      }
+    },
+    "Each purchase raises the value by one. A limit of 0 means no limit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Kauf erhöht den Wert um eins. Eine Grenze von 0 bedeutet keine Grenze."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การซื้อแต่ละครั้งเพิ่มค่าขึ้นหนึ่ง ขีดจำกัด 0 หมายถึงไม่จำกัด"
+          }
+        }
+      }
+    },
+    "Every levels: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stufen: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกกี่เลเวล: %lld"
+          }
+        }
+      }
+    },
+    "every %lld levels from level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle %1$lld Stufen ab Stufe %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุก %1$lld เลเวลตั้งแต่เลเวล %2$lld"
+          }
+        }
+      }
+    },
+    "Every new character of this Rule is a copy of it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder neue Charakter dieser Regel ist eine Kopie davon."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละครใหม่ทุกตัวของกฎนี้จะเป็นสำเนาของตัวนี้"
+          }
+        }
+      }
+    },
+    "from level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ab Stufe %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่เลเวล %lld"
+          }
+        }
+      }
+    },
+    "From level: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab Stufe: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่เลเวล: %lld"
+          }
+        }
+      }
+    },
+    "Group of Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe von Schritten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลุ่มขั้นตอน"
+          }
+        }
+      }
+    },
+    "if %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wenn %1$@ %2$@ %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้า %1$@ %2$@ %3$@"
+          }
+        }
+      }
+    },
+    "Level Up…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe aufsteigen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลื่อนเลเวล…"
+          }
+        }
+      }
+    },
+    "Levels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลเวล"
+          }
+        }
+      }
+    },
+    "Levels add up to the character's level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen ergeben zusammen höchstens die Charakterstufe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผลรวมเลเวลไม่เกินเลเวลของตัวละคร"
+          }
+        }
+      }
+    },
+    "levels %lld to %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen %1$lld bis %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลเวล %1$lld ถึง %2$lld"
+          }
+        }
+      }
+    },
+    "Limit: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenze: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขีดจำกัด: %lld"
+          }
+        }
+      }
+    },
+    "+%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld"
           }
         }
       }
@@ -167,6 +679,22 @@
         }
       }
     },
+    "%lld of %lld levels are used." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Stufen sind vergeben."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ไปแล้ว %1$lld จาก %2$lld เลเวล"
+          }
+        }
+      }
+    },
     "%lld of %lld points are used." : {
       "localizations" : {
         "de" : {
@@ -249,23 +777,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine kurze Beschreibung des Charakters, etwa Rolle und Aussehen. Leer lassen, wenn die Anfrage keine nennt."
-          }
-        }
-      }
-    },
-    "Action" : {
-      "comment" : "picker",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktion"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คำสั่ง"
           }
         }
       }
@@ -424,23 +935,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aus Generator hinzufügen"
-          }
-        }
-      }
-    },
-    "Add Line" : {
-      "comment" : "button and title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeile hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มบรรทัด"
           }
         }
       }
@@ -1014,23 +1508,6 @@
         }
       }
     },
-    "Choose from a List" : {
-      "comment" : "line kind",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus einer Liste wählen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือกจากรายการ"
-          }
-        }
-      }
-    },
     "Concept" : {
       "comment" : "section",
       "localizations" : {
@@ -1044,23 +1521,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แนวคิดตัวละคร"
-          }
-        }
-      }
-    },
-    "Condition" : {
-      "comment" : "section",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bedingung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เงื่อนไข"
           }
         }
       }
@@ -1458,6 +1918,22 @@
         }
       }
     },
+    "May be left open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darf offen bleiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เว้นว่างได้"
+          }
+        }
+      }
+    },
     "Model" : {
       "localizations" : {
         "de" : {
@@ -1470,6 +1946,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โมเดล"
+          }
+        }
+      }
+    },
+    "Name of the points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der Punkte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อของแต้ม"
           }
         }
       }
@@ -1523,18 +2015,18 @@
         }
       }
     },
-    "No language model is available to read the Rule. You can write its action lines in the Rule." : {
+    "No language model is available to read the Rule. You can set up its steps with \"Edit Steps…\"." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Sprachmodell zum Lesen der Regel verfügbar. Du kannst ihre Aktionszeilen in der Regel selbst schreiben."
+            "value" : "Kein Sprachmodell ist verfügbar, um die Regel zu lesen. Du kannst ihre Schritte mit „Schritte bearbeiten …“ einrichten."
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่มีโมเดลภาษาสำหรับอ่านกฎ คุณเขียนบรรทัดคำสั่งลงในกฎเองได้"
+            "state" : "translated",
+            "value" : "ไม่มีโมเดลภาษาสำหรับอ่านกฎ คุณตั้งค่าขั้นตอนได้ด้วย \"แก้ไขขั้นตอน…\""
           }
         }
       }
@@ -1603,6 +2095,22 @@
         }
       }
     },
+    "Only if" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur wenn"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะเมื่อ"
+          }
+        }
+      }
+    },
     "Only if this value…" : {
       "comment" : "condition name",
       "localizations" : {
@@ -1636,19 +2144,18 @@
         }
       }
     },
-    "Options, separated by commas" : {
-      "comment" : "field",
+    "Options" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optionen, durch Komma getrennt"
+            "value" : "Optionen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตัวเลือก คั่นด้วยจุลภาค"
+            "value" : "ตัวเลือก"
           }
         }
       }
@@ -1659,23 +2166,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Persönlichkeit"
-          }
-        }
-      }
-    },
-    "Pick from a Table" : {
-      "comment" : "line kind",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus einer Tabelle wählen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือกจากตาราง"
           }
         }
       }
@@ -1730,6 +2220,22 @@
         }
       }
     },
+    "Read the Level-Up Rule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufenaufstiegs-Regel lesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านกฎการเลื่อนเลเวล"
+          }
+        }
+      }
+    },
     "Read the Rule" : {
       "localizations" : {
         "de" : {
@@ -1774,23 +2280,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังอ่านกฎ"
-          }
-        }
-      }
-    },
-    "Remove Line" : {
-      "comment" : "VoiceOver",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeile entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลบบรรทัด"
           }
         }
       }
@@ -1903,6 +2392,86 @@
         }
       }
     },
+    "Spend %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ausgeben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ %@"
+          }
+        }
+      }
+    },
+    "Spend %@: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ausgeben: %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Spend Points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte ausgeben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้แต้ม"
+          }
+        }
+      }
+    },
+    "Spread %lld points on %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Punkte auf %2$@ verteilen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระจาย %1$lld แต้มใน %2$@"
+          }
+        }
+      }
+    },
+    "Spread %lld points on %@ (%lld to %lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Punkte auf %2$@ verteilen (%3$lld bis %4$lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระจาย %1$lld แต้มใน %2$@ (%3$lld ถึง %4$lld)"
+          }
+        }
+      }
+    },
     "Spread Points" : {
       "comment" : "line kind",
       "localizations" : {
@@ -1920,6 +2489,86 @@
         }
       }
     },
+    "Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นตอน"
+          }
+        }
+      }
+    },
+    "Step Type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art des Schritts"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประเภทขั้นตอน"
+          }
+        }
+      }
+    },
+    "Sub-Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterschritte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นตอนย่อย"
+          }
+        }
+      }
+    },
+    "Sub-steps only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Unterschritte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะขั้นตอนย่อย"
+          }
+        }
+      }
+    },
+    "Sub-steps run once for each entry that is chosen or taken; {entry} stands for its name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterschritte laufen einmal für jeden gewählten oder genommenen Eintrag; {entry} steht für seinen Namen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นตอนย่อยทำงานหนึ่งครั้งต่อรายการที่เลือกหรือรับมา โดย {entry} แทนชื่อของรายการนั้น"
+          }
+        }
+      }
+    },
     "Table" : {
       "comment" : "picker",
       "localizations" : {
@@ -1927,6 +2576,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen"
           }
         },
         "th" : {
@@ -1957,19 +2622,34 @@
         }
       }
     },
-    "Take a whole Table" : {
-      "comment" : "line kind",
+    "Take All" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ganze Tabelle nehmen"
+            "value" : "Alles nehmen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รับทั้งตาราง"
+            "value" : "รับทั้งหมด"
+          }
+        }
+      }
+    },
+    "Take all of %@ as %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles aus %1$@ als %2$@ nehmen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รับทั้งหมดจาก %1$@ เป็น %2$@"
           }
         }
       }
@@ -1986,6 +2666,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แม่แบบ"
+          }
+        }
+      }
+    },
+    "Text only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Text"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความเท่านั้น"
           }
         }
       }
@@ -2162,6 +2858,38 @@
         }
       }
     },
+    "The conditions and levels hold for the steps under this one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bedingungen und Stufen gelten für die Schritte darunter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เงื่อนไขและเลเวลใช้กับขั้นตอนที่อยู่ใต้ขั้นตอนนี้"
+          }
+        }
+      }
+    },
+    "The level-up Rule has no steps yet: only the level changes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stufenaufstiegs-Regel hat noch keine Schritte: nur die Stufe ändert sich."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎการเลื่อนเลเวลยังไม่มีขั้นตอน จะเปลี่ยนเฉพาะเลเวล"
+          }
+        }
+      }
+    },
     "The model chooses among what the Rules offer and spreads the points to fit. Locked choices stay. Private Cloud Compute also writes a name, a story and tags." : {
       "comment" : "footer",
       "localizations" : {
@@ -2195,18 +2923,18 @@
         }
       }
     },
-    "The model reads the Rule once and writes its steps as action lines into it. Check them; after that a character is made without a model." : {
+    "The model reads the Rule once and writes what it does as steps into it. Check them; after that a character is made without a model." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Modell liest die Regel einmal und schreibt ihre Schritte als Aktionszeilen hinein. Prüfe sie; danach entsteht ein Charakter ohne Modell."
+            "value" : "Das Modell liest die Regel einmal und schreibt als Schritte hinein, was sie tut. Prüfe sie; danach entsteht ein Charakter ohne Modell."
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "โมเดลจะอ่านกฎหนึ่งครั้งแล้วเขียนขั้นตอนเป็นบรรทัดคำสั่งลงในกฎ โปรดตรวจสอบ หลังจากนั้นจะสร้างตัวละครได้โดยไม่ใช้โมเดล"
+            "state" : "translated",
+            "value" : "โมเดลอ่านกฎหนึ่งครั้งและเขียนสิ่งที่กฎทำเป็นขั้นตอนลงไป ตรวจสอบขั้นตอนเหล่านั้น จากนั้นสร้างตัวละครได้โดยไม่ต้องใช้โมเดล"
           }
         }
       }
@@ -2221,18 +2949,34 @@
         }
       }
     },
-    "The Rule has action lines (⚙). Change them in the Rule; reading it again replaces them." : {
+    "The Rule's steps are run as they are. Change them with \"Edit Steps…\"; reading the Rule again replaces them." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Regel hat Aktionszeilen (⚙). Ändere sie in der Regel; erneutes Lesen ersetzt sie."
+            "value" : "Die Schritte der Regel werden so ausgeführt, wie sie sind. Ändere sie mit „Schritte bearbeiten …“; erneutes Lesen der Regel ersetzt sie."
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กฎมีบรรทัดคำสั่ง (⚙) แล้ว แก้ไขได้ในกฎ การอ่านอีกครั้งจะเขียนทับ"
+            "state" : "translated",
+            "value" : "ขั้นตอนของกฎจะทำงานตามที่เป็นอยู่ แก้ไขได้ด้วย \"แก้ไขขั้นตอน…\" การอ่านกฎอีกครั้งจะแทนที่ขั้นตอนเหล่านั้น"
+          }
+        }
+      }
+    },
+    "The steps cannot be edited" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Schritte können nicht bearbeitet werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขขั้นตอนไม่ได้"
           }
         }
       }
@@ -2336,19 +3080,50 @@
         }
       }
     },
-    "These steps could not be read and kept their action lines: %@" : {
-      "comment" : "list of step titles",
+    "These steps could not be read and kept their settings: %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Schritte konnten nicht gelesen werden und behalten ihre Aktionszeilen: %@"
+            "value" : "Diese Schritte konnten nicht gelesen werden und behielten ihre Einstellungen: %@"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "อ่านขั้นตอนเหล่านี้ไม่ได้ จึงคงบรรทัดคำสั่งเดิมไว้: %@"
+            "value" : "อ่านขั้นตอนเหล่านี้ไม่ได้ จึงคงการตั้งค่าเดิมไว้: %@"
+          }
+        }
+      }
+    },
+    "This Rule has no steps that run. Set them up with \"Edit Steps…\" or let a model read the Rule." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Regel hat keine ausführbaren Schritte. Richte sie mit „Schritte bearbeiten …“ ein oder lass ein Modell die Regel lesen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎนี้ไม่มีขั้นตอนที่ทำงานได้ ตั้งค่าด้วย \"แก้ไขขั้นตอน…\" หรือให้โมเดลอ่านกฎ"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อเรื่อง"
           }
         }
       }
@@ -2386,19 +3161,50 @@
         }
       }
     },
-    "Values, separated by commas" : {
-      "comment" : "field",
+    "Untitled Step" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Werte, durch Komma getrennt"
+            "value" : "Unbenannter Schritt"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ค่าต่างๆ คั่นด้วยจุลภาค"
+            "value" : "ขั้นตอนไม่มีชื่อ"
+          }
+        }
+      }
+    },
+    "up to level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bis Stufe %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถึงเลเวล %lld"
+          }
+        }
+      }
+    },
+    "Up to level: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis Stufe: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถึงเลเวล: %lld"
           }
         }
       }
@@ -2439,6 +3245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welche Einträge soll der Charakter haben?"
+          }
+        }
+      }
+    },
+    "With several values, one of them gets the amount." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei mehreren Werten erhält einer davon den Betrag."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากมีหลายค่า จะมีหนึ่งค่าได้รับจำนวนนี้"
           }
         }
       }
@@ -4404,22 +5226,6 @@
         }
       }
     },
-    "This Rule has no action lines (⚙). Add them with \"Edit Steps…\"." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Regel hat keine Aktionszeilen (⚙). Füge sie mit „Schritte bearbeiten…“ hinzu."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กฎนี้ไม่มีบรรทัดคำสั่ง (⚙) เพิ่มได้ด้วย \"แก้ไขขั้นตอน…\""
-          }
-        }
-      }
-    },
     "trash" : {
       "localizations" : {
         "de" : {
@@ -4753,6 +5559,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค่าใดที่ควรเปลี่ยน?"
+          }
+        }
+      }
+    },
+    "Words of the step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text des Schritts"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความของขั้นตอน"
           }
         }
       }

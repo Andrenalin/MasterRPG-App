@@ -117,6 +117,19 @@ enum RulePdfLinks {
     /// Between the links of a line of links.
     static let separator = " · "
 
+    /// `step` with the link `old` of its Tables replaced by `new`, or, without `new`, without that Table. A step that was
+    /// only about the Table is gone with it.
+    static func replacing(_ old: String, with new: String?, in step: RuleStep) -> RuleStep? {
+        guard step.tables.contains(where: { $0.link == old }) else { return step }
+        var step = step
+        if let new {
+            step.tables = step.tables.map { $0.link == old ? RuleStepTable(link: new, condition: $0.condition) : $0 }
+            return step
+        }
+        step.tables.removeAll { $0.link == old }
+        return step.tables.isEmpty && step.options.isEmpty ? nil : step
+    }
+
     /// `content` with the link `old` replaced by `new`, or, without `new`, taken out with its separator. A line of links
     /// that has none left goes with its label ("Tables:").
     static func replacing(_ old: String, with new: String?, in content: String) -> String {
@@ -124,8 +137,6 @@ enum RulePdfLinks {
         guard content.contains(old) else { return content }
         let lines = content.components(separatedBy: "\n").compactMap { line -> String? in
             guard line.contains(old) else { return line }
-            // An action line without its Table says nothing: it goes as a whole.
-            guard !line.trimmingCharacters(in: .whitespaces).hasPrefix("⚙") else { return nil }
             var rest = line.replacingOccurrences(of: separator + old, with: "")
             rest = rest.replacingOccurrences(of: old + separator, with: "")
             guard rest.contains(old) else { return rest }

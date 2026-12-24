@@ -10,8 +10,13 @@ struct DetailEditorView: View {
     var body: some View {
         RuleMetadataEditor(root: root, model: model)
             .onChange(of: model.id, initial: true) {
+                // A Rule of an older package or device still has its steps as lines.
+                root.readStepLines(of: model.id)
                 root.editController.editorModel.sheetRootModel?.reset(itemId: model.id)
             }
+#if !os(tvOS)
+        RuleStepsSection(root: root, model: model)
+#endif
         if let sheetRootModel = root.editController.editorModel.sheetRootModel {
             SheetRootEditorView(
                 root: root.rootController,

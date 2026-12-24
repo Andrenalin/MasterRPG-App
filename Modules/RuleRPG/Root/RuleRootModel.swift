@@ -4,6 +4,7 @@ import CharacterRPG
 import CoreData
 import CoreRPG
 import Observation
+import os.log
 import PdfRPG
 import PhotoRPG
 import TableRPG
@@ -182,6 +183,7 @@ public final class RuleRootModel {
 
         syncTask?.cancel()
         syncTask = nil
+        stepLinesTask?.cancel()
         syncDataController = nil
         if let dataControllable = itemController.itemDataModel.dataController, let context {
             let controller = EntitySyncDataController(
@@ -191,8 +193,43 @@ public final class RuleRootModel {
                 entity: RPGRule.entity()
             )
             syncDataController = controller
-            syncTask = controller.start()
+            let loading = controller.start()
+            syncTask = loading
+            stepLinesTask = Task { [weak self] in
+                await loading.value
+                guard !Task.isCancelled else { return }
+                await self?.readStoredStepLines()
+            }
         }
+    }
+
+    /// Reads the ⚙ lines of every stored Rule into typed steps, once: the lines are gone afterwards. A Rule of an older
+    /// version, package or device.
+    func readStoredStepLines() async {
+        guard let dataController = itemController.itemDataModel.dataController as? DataController else { return }
+        do {
+            try await dataController.flushPendingOperations()
+            let ids = try await dataController.idsWithStepLines()
+            for id in ids {
+                if itemController.itemSync(for: id, noGame: true) == nil {
+                    _ = await itemController.item(for: id)
+                }
+                readStepLines(of: id)
+            }
+        } catch {
+            // Still unread: the next launch tries again, and a Rule is read when it is used.
+            Logger(subsystem: "RuleRPG", category: "StepLines")
+                .error("reading the step lines failed: \(error.localizedDescription, privacy: .private)")
+        }
+    }
+
+    /// Reads the ⚙ lines of one Rule into typed steps, when it has some. Saved in the library also during a game.
+    func readStepLines(of ruleId: UUID) {
+        guard let rule = itemController.itemSync(for: ruleId, noGame: true),
+              let entries = RuleStepMigration.migrated(rule.entries) else { return }
+        let updated = rule.copy()
+        updated.entries = entries
+        itemController.replaceImportedModel(model: updated, isInsert: false, forceSave: true)
     }
 
     @ObservationIgnored let pdfRoot: PdfRootModel?
@@ -227,6 +264,7 @@ public final class RuleRootModel {
     @ObservationIgnored let folderLinkController: FolderListController
     @ObservationIgnored var syncDataController: EntitySyncDataController?
     @ObservationIgnored var syncTask: Task<Void, Never>?
+    @ObservationIgnored var stepLinesTask: Task<Void, Never>?
     @ObservationIgnored let editorLinkModel: EditorLinkModel
     @ObservationIgnored public let openFileWindowModel: OpenFileWindowModel
     @ObservationIgnored public let rootController: ItemRootController

@@ -17,6 +17,38 @@
         }
       }
     },
+    "Change Rule Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte der Regel ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนขั้นตอนของกฎ"
+          }
+        }
+      }
+    },
+    "Edit Steps…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte bearbeiten …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขขั้นตอน…"
+          }
+        }
+      }
+    },
     "%lld of %lld chapters" : {
       "localizations" : {
         "de" : {
@@ -2161,6 +2193,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เริ่ม"
+          }
+        }
+      }
+    },
+    "Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นตอน"
           }
         }
       }

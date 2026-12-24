@@ -4,6 +4,7 @@
 
 import CoreRPG
 import Foundation
+import GeneratorRPG
 import Observation
 
 /// A Character as "Level Up" reads it.
@@ -44,7 +45,11 @@ struct CharacterLevelUpSteps {
     var rule: @MainActor (UUID) -> CharacterCreationRule?
     var tables: @MainActor (CharacterCreationRule) -> [CharacterRuleTable]
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
-    var saveActions: @MainActor ([UUID: [String]], UUID) -> Void = { _, _ in }
+    var saveSteps: @MainActor ([CharacterCreationRule.Step], UUID) -> Void = { _, _ in }
+    var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
+    var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel) async throws -> CharacterRuleReading = {
+        try await CharacterRuleActionWriter.write($0, tables: $1, model: $2, isLevelUp: true)
+    }
     var character: @MainActor (UUID) -> CharacterLevelUpCharacter?
     /// Saves the new values; `false` when the Character is gone.
     var apply: @MainActor (CharacterLevelUpResult) -> Bool
@@ -67,17 +72,29 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     var failure: String?
     /// The steps of the Rule, while they are edited.
     var stepEditor: CharacterRuleStepEditorModel?
+    private(set) var availableModels: [AdventureWriterModel] = []
+    private(set) var isReading = false
+    private var pickedModel: AdventureWriterModel?
 
     private let steps: CharacterLevelUpSteps
-    /// The names a Rule writes, for the values the Character has no entry for yet.
-    private var ruleNames: [String: String] = [:]
+    /// The rows of the Tables of the Rule, by their links.
+    private var rows: [String: [CharacterRuleRun.Row]] = [:]
     private var random = SystemRandomNumberGenerator()
+    private var task: Task<Void, Never>?
+
+    var writerModel: AdventureWriterModel {
+        get {
+            if let pickedModel, availableModels.contains(pickedModel) { return pickedModel }
+            return availableModels.contains(.privateCloud) ? .privateCloud : .onDevice
+        }
+        set { pickedModel = newValue }
+    }
 
     var newLevel: Int {
         min(level + 1, ValueModel.levelRange.upperBound)
     }
 
-    /// The Rule has action lines: there is something to run.
+    /// The Rule has steps: there is something to run.
     var hasActions: Bool {
         run?.actions.isEmpty == false
     }
@@ -91,12 +108,14 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         self.character = character
         level = character.level
         rules = steps.rules()
+        availableModels = steps.availableModels()
         failure = nil
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
 
     func choose(_ id: UUID?) {
+        cancelReading()
         ruleId = id
         load()
     }
@@ -110,7 +129,42 @@ final class CharacterLevelUpModel: CharacterRunEditing {
 
     func editSteps() {
         guard let ruleId else { return }
-        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveActions)
+        cancelReading()
+        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveSteps)
+    }
+
+    /// The model reads the level-up Rule into its steps.
+    func readRule() {
+        guard !isReading, let ruleId, let rule = steps.rule(ruleId) else { return }
+        isReading = true
+        failure = nil
+        let tables = steps.tables(rule)
+        let writer = writerModel
+        task = Task { [weak self] in
+            guard let write = self?.steps.write else { return }
+            do {
+                let reading = try await write(rule, tables, writer)
+                guard let self, !Task.isCancelled else { return }
+                steps.saveSteps(CharacterGeneratorModel.steps(applying: reading, to: rule), ruleId)
+                isReading = false
+                load()
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                isReading = false
+                if !(error is CancellationError) { failure = error.localizedDescription }
+            }
+        }
+    }
+
+    /// The read under way, for tests to wait for.
+    func waitForReading() async {
+        await task?.value
+    }
+
+    private func cancelReading() {
+        task?.cancel()
+        task = nil
+        isReading = false
     }
 
     /// Reads the Rule again from the library and rolls anew.
@@ -119,25 +173,28 @@ final class CharacterLevelUpModel: CharacterRunEditing {
             run = nil
             return
         }
-        let actions = rule.steps.flatMap { CharacterRuleAction.actions(in: $0.text) }.compactMap { action -> CharacterRuleAction? in
-            if case .blueprint = action.kind { return nil }
-            var action = action
-            // At least 2: what a level adds to what is there, also when the Character stands at the highest level.
-            action.level = max(2, newLevel)
-            return action
+        // At least 2: what a level adds to what is there, also when the Character stands at the highest level.
+        let reached = max(2, newLevel)
+        let actions = CharacterRuleAction.actions(of: rule).compactMap { action in
+            action.step.kind == .blueprint ? nil : action.at(level: reached)
         }
-        let rows = Dictionary(
-            steps.tables(rule).map { ($0.link, CharacterGeneratorModel.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
+        rows = Dictionary(
+            steps.tables(rule).map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
-        ruleNames = Dictionary(
-            CharacterRuleSheet(actions: actions, tables: rows).fields.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }
-        )
-        // A condition of a line looks at the level that is reached.
+        // A condition of a step looks at the level that is reached.
         var base = character.values
         for name in CharacterRuleComposer.levelNames where base[name] != nil { base[name] = String(newLevel) }
         var new = CharacterRuleRun(actions: actions, tables: rows, base: base)
         new.rollAll(using: &random)
         run = new
+    }
+
+    /// The names a Rule writes, for the values the Character has no entry for yet.
+    private var ruleNames: [String: String] {
+        guard let run else { return [:] }
+        return Dictionary(
+            CharacterRuleSheet(items: run.items, tables: rows).fields.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }
+        )
     }
 
     /// What "Apply" would change, by name.
@@ -146,7 +203,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         var values = run.values
         for name in CharacterRuleComposer.levelNames where values[name] != nil { values[name] = String(newLevel) }
         // A `set` gives a value, not an amount: a formula stays as it is.
-        let set = Set(run.actions.compactMap { if case let .set(name, _) = $0.kind { name.lowercased() } else { nil } })
+        let set = Set(run.items.compactMap { $0.action.step.kind == .set ? $0.action.step.name.lowercased() : nil })
+        let ruleNames = ruleNames
         return values.compactMap { key, new -> CharacterLevelUpChange? in
             let name = character.names[key] ?? ruleNames[key] ?? key
             if character.formulas.contains(key) {
@@ -169,16 +227,16 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         run?.rollAll(using: &random)
     }
 
-    func roll(_ slotId: Int) {
+    func roll(_ slotId: String) {
         run?.setLocked(false, slot: slotId)
         run?.roll(slotId, using: &random)
     }
 
-    func change(_ slotId: Int, to result: CharacterRuleRun.Result) {
+    func change(_ slotId: String, to result: CharacterRuleRun.Result) {
         run?.change(slotId, to: result, using: &random)
     }
 
-    func toggleLock(_ slotId: Int) {
+    func toggleLock(_ slotId: String) {
         guard let isLocked = run?.locked.contains(slotId) else { return }
         run?.setLocked(!isLocked, slot: slotId)
     }
@@ -195,6 +253,7 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     }
 
     func close() {
+        cancelReading()
         isPresented = false
     }
 }

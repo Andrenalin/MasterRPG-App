@@ -2,14 +2,31 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
-/// Puts the run of one Character together from its Rules: the lines of the creation Rule, those of the level-up Rule once
+/// Puts the run of one Character together from its Rules: the steps of the creation Rule, those of the level-up Rule once
 /// for every level above 1, the rows of the Tables they link to, and the sheet the values go into.
 enum CharacterRuleComposer {
     struct Composed {
         var run: CharacterRuleRun
-        var sheet: CharacterRuleSheet
+        /// The entries of the blueprint the Rule names, when it has one.
+        var blueprint: CharacterRuleSheet?
+        /// The rows of the Tables, by their links.
+        var rows: [String: [CharacterRuleRun.Row]]
+
+        /// The entries of the Character of the run: those of the blueprint and what the steps add; without one those the
+        /// steps give.
+        var sheet: CharacterRuleSheet {
+            CharacterRuleComposer.sheet(of: run, blueprint: blueprint, rows: rows)
+        }
+    }
+
+    static func sheet(
+        of run: CharacterRuleRun, blueprint: CharacterRuleSheet?, rows: [String: [CharacterRuleRun.Row]]
+    ) -> CharacterRuleSheet {
+        let fields = CharacterRuleSheet(items: run.items, tables: rows)
+        return blueprint?.adding(missingFieldsOf: fields) ?? fields
     }
 
     /// The names a Rule gives the value that holds the level, in lower case.
@@ -31,23 +48,33 @@ enum CharacterRuleComposer {
         return (values, level)
     }
 
-    /// - Parameter blueprint: the sheet of the Character a `blueprint` line names, `nil` when it is gone.
+    /// - Parameter blueprint: the sheet of the Character a blueprint step names, `nil` when it is gone.
     static func compose(
         creation: CharacterCreationRule, levelUp: CharacterCreationRule?, level: Int, tables: [CharacterRuleTable],
         blueprint: (String) -> CharacterRuleSheet?
     ) -> Composed {
-        let creationActions = creation.steps.flatMap { CharacterRuleAction.actions(in: $0.text) }
-        let levelUpActions = levelUp?.steps.flatMap { CharacterRuleAction.actions(in: $0.text) } ?? []
+        let creationActions = CharacterRuleAction.actions(of: creation)
+        let levelUpActions = levelUp.map(CharacterRuleAction.actions(of:)) ?? []
         let actions = CharacterRuleRun.actions(
             creation: creationActions, levelUp: levelUpActions, level: levelUp == nil ? 1 : level
         )
         let rows = Dictionary(
-            tables.map { ($0.link, CharacterGeneratorModel.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
+            tables.map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
-        let fields = CharacterRuleSheet(actions: actions, tables: rows)
-        let sheet = creationActions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
-            .flatMap(blueprint)?.adding(missingFieldsOf: fields) ?? fields
-        return Composed(run: CharacterRuleRun(actions: actions, tables: rows), sheet: sheet)
+        let link = creation.blueprintLink
+        return Composed(run: CharacterRuleRun(actions: actions, tables: rows), blueprint: link.flatMap(blueprint), rows: rows)
+    }
+}
+
+extension CharacterCreationRule {
+    /// The link of the blueprint Character the Rule names.
+    var blueprintLink: String? {
+        steps.lazy.compactMap(\.step).first { $0.kind == .blueprint && !$0.expression.isEmpty }?.expression
+    }
+
+    /// The Rule has a step there is something to run with.
+    var hasRunnableSteps: Bool {
+        steps.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group } == true }
     }
 }
 

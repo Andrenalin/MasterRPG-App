@@ -45,14 +45,14 @@ enum CharacterRuleWriterError: LocalizedError {
     }
 }
 
-/// What reading a Rule gave: the actions of the steps that were read, and the steps a request failed on.
+/// What reading a Rule gave: the steps of the entries that were read, and the entries a request failed on.
 struct CharacterRuleReading: Equatable, Sendable {
-    var actions: [UUID: [CharacterRuleAction]]
+    var steps: [UUID: [RuleStep]]
     var failedStepIds: [UUID] = []
 }
 
-/// Reads the words of a creation Rule once into its action lines. The game master checks them; creating a Character then
-/// runs them without a model.
+/// Reads the words of a Rule once into typed steps. The game master checks them; creating a Character or raising its
+/// level then runs them without a model.
 enum CharacterRuleActionWriter {
     /// The longest content of a table row a request shows.
     private static let maximumRowLength = 400
@@ -61,13 +61,14 @@ enum CharacterRuleActionWriter {
     static let onDeviceTableBudget = 3_600
     static let privateCloudTableBudget = 40_000
 
-    /// The actions of each step, by the id of the step. The on-device model has a small context, so it reads one step at a
-    /// time; Private Cloud Compute reads the whole Rule.
+    /// The steps of each entry, by its id. The on-device model has a small context, so it reads one entry at a time; Private
+    /// Cloud Compute reads the whole Rule.
     static func write(
-        _ rule: CharacterCreationRule, tables: [CharacterRuleTable], model: AdventureWriterModel
+        _ rule: CharacterCreationRule, tables: [CharacterRuleTable], model: AdventureWriterModel, isLevelUp: Bool = false
     ) async throws -> CharacterRuleReading {
         guard model.isAvailable else { throw CharacterRuleWriterError.unavailable }
-        var reading = CharacterRuleReading(actions: [:])
+        var reading = CharacterRuleReading(steps: [:])
+        let instructions = instructions + "\n" + (isLevelUp ? levelUpNote : creationNote)
         switch model {
         case .privateCloud:
             guard #available(anyAppleOS 27.0, *) else { throw CharacterRuleWriterError.unavailable }
@@ -77,7 +78,7 @@ enum CharacterRuleActionWriter {
                 rule.steps, numbers: Array(rule.steps.indices), tables: tables, names: [], tableBudget: privateCloudTableBudget
             )
             do {
-                merge(try await respond(session, prompt: prompt), into: &reading.actions, rule: rule, tables: tables)
+                merge(try await respond(session, prompt: prompt), into: &reading.steps, rule: rule, tables: tables)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -87,17 +88,16 @@ enum CharacterRuleActionWriter {
             }
         case .onDevice:
             var names: [String] = []
-            for (number, step) in rule.steps.enumerated() {
+            for (number, step) in rule.steps.enumerated() where !step.text.isEmpty {
                 try Task.checkCancellation()
-                let words = CharacterRuleAction.words(of: step.text)
-                let linked = tables.filter { CharacterRuleTable.isLinked($0, in: words) }
+                let linked = tables.filter { CharacterRuleTable.isLinked($0, in: step.text) }
                 // The default guardrails: the permissive ones only work for plain text, not for a generated type.
                 let session = LanguageModelSession(instructions: instructions)
                 do {
                     let answer = try await respond(session, prompt: prompt(
                         [step], numbers: [number], tables: linked, names: names, tableBudget: onDeviceTableBudget
                     ))
-                    merge(answer, into: &reading.actions, rule: rule, tables: linked, onlyStep: number)
+                    merge(answer, into: &reading.steps, rule: rule, tables: linked, onlyStep: number)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
@@ -106,11 +106,11 @@ enum CharacterRuleActionWriter {
                     if failure.stopsTheRun { throw failure }
                     reading.failedStepIds.append(step.id)
                 }
-                names = reading.actions.values.flatMap { $0 }.compactMap(\.definedName)
+                names = reading.steps.values.flatMap { $0 }.compactMap(\.definedName)
             }
         }
-        reading.actions = CharacterRuleCleanup.cleaned(reading.actions, rule: rule, tables: tables)
-        guard reading.actions.values.contains(where: { !$0.isEmpty }) else { throw CharacterRuleWriterError.nothingUsable }
+        reading.steps = CharacterRuleCleanup.cleaned(reading.steps, rule: rule, tables: tables)
+        guard reading.steps.values.contains(where: { !$0.isEmpty }) else { throw CharacterRuleWriterError.nothingUsable }
         return reading
     }
 
@@ -127,14 +127,20 @@ enum CharacterRuleActionWriter {
     // MARK: - Wording
 
     static let instructions = """
-        You turn the steps of creating a character in a tabletop role-playing game into actions an app can run. The kinds:
-        pick: one entry of a table becomes a value. Give the value's name and the table's number.
+        You turn the steps of a tabletop role-playing game's rules into actions an app can run. The kinds:
+        pick: one entry of a table becomes a value. Give the value's name and the table's number. Use count for more than one. \
+        When the character gets as many entries as points it has, give the points' name in countFrom.
+        take: every entry of a table is added to a value. Give the value's name and the table's number.
         choose: one of listed options becomes a value. Give the name and every option. Use count for more than one.
         spread: a total of points is split over named values, each with a minimum and a maximum. Give the names, the total in \
         amount, minimum and maximum.
-        add: an amount is added to one of the named values. Give the names and the amount.
+        add: an amount is added to one of the named values. Give the names and the amount. Points a character gets (learning \
+        or talent points) are add actions with one name.
+        spend: points buy more of a value, each value at its own cost. Give the points' name in name, the values in names and \
+        their costs in the same order in costs.
         set: a value is fixed. Give the name and the value.
         formula: a value is calculated from others. Give the name and the expression with + - * / only.
+        An action that only counts from a level on has fromLevel; else 0.
         An action that only counts in one case has whenName and whenValue: whenName is the name of a value chosen before, \
         whenValue exactly one of the options you gave for it.
         Each value has one name, everywhere the same: the one the formulas use. A short form and its word (KÖR and Körper) are \
@@ -150,6 +156,12 @@ enum CharacterRuleActionWriter {
         only what the steps and tables say. Advice, a character's name and gender are no actions. Write names and values in the \
         language of the steps.
         \(UntrustedPromptText.instruction)
+        """
+
+    static let creationNote = "The steps are about creating a new character."
+    static let levelUpNote = """
+        The steps are about reaching a new level: they run once for every level the character gains. Say what is added at \
+        each level; never set the level or experience.
         """
 
     /// How much of each row's text a request shows, so that the tables stay within `budget` characters: every row is in it,
@@ -184,7 +196,7 @@ enum CharacterRuleActionWriter {
         }
         lines.append("The steps, each with its number:")
         lines.append(UntrustedPromptText.fenced(
-            zip(numbers, steps).map { "Step \($0): \($1.title)\n\(CharacterRuleAction.words(of: $1.text))" }.joined(separator: "\n\n")
+            zip(numbers, steps).map { "Step \($0): \($1.title)\n\($1.text)" }.joined(separator: "\n\n")
         ))
         lines.append("Write the actions.")
         return lines.joined(separator: "\n")
@@ -193,21 +205,21 @@ enum CharacterRuleActionWriter {
     // MARK: - The answer
 
     private static func merge(
-        _ answer: GeneratedCharacterActions, into result: inout [UUID: [CharacterRuleAction]], rule: CharacterCreationRule,
+        _ answer: GeneratedCharacterActions, into result: inout [UUID: [RuleStep]], rule: CharacterCreationRule,
         tables: [CharacterRuleTable], onlyStep: Int? = nil
     ) {
         for draft in answer.actions {
             let number = onlyStep ?? draft.step
-            guard rule.steps.indices.contains(number), let action = action(from: draft, tables: tables) else { continue }
+            guard rule.steps.indices.contains(number), let step = step(from: draft, tables: tables) else { continue }
             let id = rule.steps[number].id
-            if result[id]?.contains(action) != true {
-                result[id, default: []].append(action)
+            if result[id]?.contains(step) != true {
+                result[id, default: []].append(step)
             }
         }
     }
 
-    /// The action of one answer; `nil` when it lacks what its kind needs.
-    static func action(from draft: GeneratedCharacterAction, tables: [CharacterRuleTable]) -> CharacterRuleAction? {
+    /// The step of one answer; `nil` when it lacks what its kind needs.
+    static func step(from draft: GeneratedCharacterAction, tables: [CharacterRuleTable]) -> RuleStep? {
         func clean(_ text: String) -> String {
             text.replacing("\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -215,47 +227,60 @@ enum CharacterRuleActionWriter {
         var seen = Set<String>()
         let names = draft.names.map(clean).filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
         let value = clean(draft.value)
-        let kind: CharacterRuleAction.Kind
+        let tableLink = tables.indices.contains(draft.table) ? tables[draft.table].link : nil
+        let total = RuleStepLines.clamped(draft.amount)
+        var step: RuleStep
         switch draft.kind {
         case "pick":
-            guard !name.isEmpty, tables.indices.contains(draft.table) else { return nil }
-            kind = .pick(name: name, table: tables[draft.table].link)
+            guard !name.isEmpty, let tableLink else { return nil }
+            step = RuleStep(kind: .choice, name: name, tables: [RuleStepTable(link: tableLink)], count: max(1, total),
+                            countFrom: clean(draft.countFrom))
+        case "take":
+            guard !name.isEmpty, let tableLink else { return nil }
+            step = RuleStep(kind: .take, name: name, tables: [RuleStepTable(link: tableLink)])
         case "choose":
             guard !name.isEmpty, !names.isEmpty else { return nil }
-            kind = .choose(name: name, count: max(1, draft.amount), options: names)
+            step = RuleStep(kind: .choice, name: name, options: names, count: max(1, total), countFrom: clean(draft.countFrom))
         case "spread":
             guard !names.isEmpty, draft.amount > 0, draft.minimum >= 0, draft.maximum >= draft.minimum, draft.maximum > 0 else { return nil }
-            kind = .spread(total: draft.amount, names: names, minimum: draft.minimum, maximum: draft.maximum)
+            step = RuleStep(kind: .spread, options: names, amount: total, minimum: RuleStepLines.clamped(draft.minimum),
+                            maximum: RuleStepLines.clamped(draft.maximum))
         case "add":
             let targets = names.isEmpty && !name.isEmpty ? [name] : names
             guard !targets.isEmpty, draft.amount != 0 else { return nil }
-            kind = .add(amount: draft.amount, names: targets)
+            step = RuleStep(kind: .add, options: targets, amount: total)
+        case "spend":
+            let costs = zip(names, draft.costs).compactMap { name, cost in
+                cost > 0 ? RuleStepCost(name: name, cost: RuleStepLines.clamped(cost)) : nil
+            }
+            guard !name.isEmpty, !costs.isEmpty else { return nil }
+            step = RuleStep(kind: .spend, name: name, costs: costs)
         case "set":
             guard !name.isEmpty, !value.isEmpty else { return nil }
-            kind = .set(name: name, value: value)
+            step = RuleStep(kind: .set, name: name, expression: value)
         case "formula":
             // "= KÖR + HÄ" as a table writes it.
             let expression = value.drop { $0 == "=" || $0 == " " }
             guard !name.isEmpty, !expression.isEmpty else { return nil }
-            kind = .formula(name: name, expression: CharacterRuleSheet.cleaned(String(expression)))
+            step = RuleStep(kind: .formula, name: name, expression: CharacterRuleSheet.cleaned(String(expression)))
         default:
             return nil
         }
-        let condition = clean(draft.whenName).isEmpty || clean(draft.whenValue).isEmpty
-            ? nil : CharacterRuleAction.Condition(name: clean(draft.whenName), value: clean(draft.whenValue))
-        // A line that is not read back the same would be lost: it is left out here, where it can be seen.
-        let action = CharacterRuleAction(kind, if: condition)
-        return CharacterRuleAction(line: action.line) == action ? action : nil
+        if !clean(draft.whenName).isEmpty, !clean(draft.whenValue).isEmpty {
+            step.conditions = [RuleStepCondition(name: clean(draft.whenName), value: clean(draft.whenValue))]
+        }
+        step.fromLevel = min(max(draft.fromLevel, 0), CharacterRuleAction.largestLevel)
+        return step
     }
 }
 
-extension CharacterRuleAction {
-    /// The value an action gives a name to; `nil` for the others.
+extension RuleStep {
+    /// The value a step gives a name to; `nil` for the others.
     var definedName: String? {
         switch kind {
-        case let .pick(name, _), let .choose(name, _, _), let .set(name, _), let .formula(name, _), let .take(name, _): name
-        case let .spread(_, names, _, _): names.joined(separator: ", ")
-        case .add, .pool, .blueprint: nil
+        case .choice, .take, .set, .formula: name
+        case .spread: options.joined(separator: ", ")
+        case .add, .pool, .spend, .blueprint, .group: nil
         }
     }
 }
@@ -270,12 +295,18 @@ struct GeneratedCharacterActions {
 struct GeneratedCharacterAction {
     @Guide(description: "The number of the step the action comes from")
     var step: Int
-    @Guide(description: "The kind of the action", .anyOf(["pick", "choose", "spread", "add", "set", "formula"]))
+    @Guide(description: "The kind of the action", .anyOf(["pick", "take", "choose", "spread", "add", "spend", "set", "formula"]))
     var kind: String
-    @Guide(description: "The name of the value that is picked, chosen, set or calculated")
+    @Guide(description: "The name of the value that is picked, chosen, set or calculated, or of the points of spend")
     var name: String
-    @Guide(description: "The options of choose, or the names of spread and add")
+    @Guide(description: "The options of choose, or the names of spread, add and spend")
     var names: [String]
+    @Guide(description: "For spend, the cost of each name in the same order; else empty")
+    var costs: [Int]
+    @Guide(description: "For pick and choose, the name of the points that say how many are taken; else empty")
+    var countFrom: String
+    @Guide(description: "The level from which the action counts, 0 when always")
+    var fromLevel: Int
     @Guide(description: "The points of spread, the amount of add, or how many to choose")
     var amount: Int
     @Guide(description: "The smallest value of each name of spread")
@@ -284,7 +315,7 @@ struct GeneratedCharacterAction {
     var maximum: Int
     @Guide(description: "The value of set, or the expression of formula")
     var value: String
-    @Guide(description: "The number of the table of pick")
+    @Guide(description: "The number of the table of pick and take")
     var table: Int
     @Guide(description: "The name of the value this action depends on, empty when it always counts")
     var whenName: String
