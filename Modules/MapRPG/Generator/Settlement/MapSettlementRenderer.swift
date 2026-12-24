@@ -17,6 +17,8 @@ struct MapSettlementRenderer {
 
     private var look: MapSettlementLook { place.settings.look }
     private var meter: Double { place.settings.pixelsPerMeter }
+    /// Whether buildings, walls, piers and boats get their dark outlines and roofs their ridge lines.
+    private var hasOutlines: Bool { place.settings.showsOutlines }
 
     /// The length of one repeat of a texture on the plan, in meters: larger than in the world, so that tiles can be seen.
     private static let tileMeters = 6.0
@@ -79,6 +81,13 @@ struct MapSettlementRenderer {
         var pier: Int
         var wall: Int
         var ink: Int
+        var park: Int
+        var garden: Int
+        var mud: Int
+        var graveyard: Int
+        var sand: Int
+        var path: Int
+        var quay: Int
     }
 
     private var palette: Palette {
@@ -89,17 +98,23 @@ struct MapSettlementRenderer {
             return Palette(
                 ground: isFuture ? 0xB7A58C : 0x93AE68, street: isFuture ? 0x9AA3AD : (isModern ? 0x6F7276 : 0xC9B48B),
                 square: isFuture ? 0xAEB6C0 : (isModern ? 0x9B9C98 : 0xD3C3A0), water: 0x5E93B8, field: isFuture ? 0x7FA5A0 : 0xC9BB6B,
-                furrow: isFuture ? 0x5E827E : 0xA89A4E, tree: 0x4F7A3C, pier: 0x8A6B45, wall: 0x7D776C, ink: 0x2A2118
+                furrow: isFuture ? 0x5E827E : 0xA89A4E, tree: 0x4F7A3C, pier: 0x8A6B45, wall: 0x7D776C, ink: 0x2A2118,
+                park: isFuture ? 0x8FA77A : 0x86AF58, garden: isFuture ? 0x8D8478 : 0x8E7551, mud: isFuture ? 0x8F8576 : 0x9C8767,
+                graveyard: 0x7F966A, sand: 0xD9C590, path: isFuture ? 0xC3C9D0 : 0xD9C9A0, quay: isFuture ? 0x8B95A1 : 0xA39C90
             )
         case .parchment:
             return Palette(
                 ground: 0xE6D5AE, street: 0xF3E9CC, square: 0xF0E2BD, water: 0xA9B9AE, field: 0xDCC892, furrow: 0xB8A26C,
-                tree: 0x8B8A55, pier: 0x8C7350, wall: 0x6B5640, ink: 0x523A28
+                tree: 0x8B8A55, pier: 0x8C7350, wall: 0x6B5640, ink: 0x523A28,
+                park: 0xD3CC97, garden: 0xD5BE8E, mud: 0xD3BB8E, graveyard: 0xCFC497, sand: 0xEBDBB0, path: 0xF3E9CC,
+                quay: 0xBCA57C
             )
         case .plan:
             return Palette(
                 ground: 0xEFEDE6, street: 0xFFFFFF, square: 0xE2DFD4, water: 0xA9D2EC, field: 0xDCE8C4, furrow: 0xC3D4A2,
-                tree: 0x9CC48A, pier: 0xC2B6A0, wall: 0x6E6A64, ink: 0x3A3F45
+                tree: 0x9CC48A, pier: 0xC2B6A0, wall: 0x6E6A64, ink: 0x3A3F45,
+                park: 0xCFE3B6, garden: 0xDFE3C8, mud: 0xDCD3C2, graveyard: 0xD3DEC6, sand: 0xEFE5C9, path: 0xFFFFFF,
+                quay: 0xCBC6BA
             )
         }
     }
@@ -114,6 +129,7 @@ struct MapSettlementRenderer {
     /// The top of a part seen from above, in the manner of the look.
     private func topColor(of part: MapSettlementPart, isPlace: Bool) -> CGColor {
         if part.top == .water { return Self.color(palette.water) }
+        if part.top == .greenery, look != .painted { return Self.color(palette.park) }
         return switch look {
         case .painted: Self.color(part.top.rgb)
         case .parchment: Self.color(isPlace ? 0xB5523B : 0xCDA97A)
@@ -139,9 +155,13 @@ struct MapSettlementRenderer {
         let palette = palette
         fill(context, CGRect(origin: .zero, size: place.canvas), palette.ground)
         drawGround(context, palette)
+        drawAreas(context, palette)
         drawWater(context, palette)
         for field in place.fields { drawField(field, context, palette) }
         drawStreets(context, palette)
+        drawParkDetails(context, palette)
+        for bridge in place.bridges { drawBridge(bridge, context, palette) }
+        drawParts(place.shoreworks, isPlace: false, context, palette)
         for pier in place.piers { drawBox(pier, context, fill: Self.color(palette.pier), ink: palette.ink) }
         for tree in place.trees { drawTree(tree, context, palette) }
         for building in place.buildings { drawParts(building.parts, isPlace: building.placeNumber != nil, context, palette) }
@@ -154,13 +174,138 @@ struct MapSettlementRenderer {
             context.setFillColor(Self.color(palette.ink, alpha: 0.35))
             context.addPath(footprint(of: tower.grown(by: -tower.width * 0.22), isRound: true))
             context.fillPath()
+            guard hasOutlines else { continue }
             context.setStrokeColor(Self.color(palette.ink, alpha: 0.8))
             context.setLineWidth(max(1, 0.25 * meter))
             context.addPath(footprint(of: tower, isRound: true))
             context.strokePath()
         }
-        drawNumbers(context, palette)
+        let gates = place.wallParts.suffix(place.gates.count)
+        drawParts(Array(gates), isPlace: false, context, palette)
+        drawLamps(context)
+        if place.settings.showsNumbers { drawNumbers(context, palette) }
         return context.makeImage()
+    }
+
+    /// A bridge from above: its shadow on the water, the roadway and a parapet with end posts on each side.
+    private func drawBridge(_ bridge: MapSettlementBox, _ context: CGContext, _ palette: Palette) {
+        if look != .plan {
+            let shadow = bridge.corners.map { CGPoint(x: $0.x + 2 * meter, y: $0.y + 2 * meter) }
+            fillPolygon(context, shadow, Self.color(palette.ink, alpha: 0.22))
+        }
+        fillPolygon(context, bridge.corners, Self.color(palette.street))
+        for side in [-1.0, 1.0] {
+            let across = side * (bridge.depth / 2 - 0.35 * meter)
+            let parapet = MapSettlementBox(
+                center: point(of: bridge, 0, across), width: bridge.width, depth: 0.8 * meter, angle: bridge.angle
+            )
+            drawBox(parapet, context, fill: Self.color(palette.quay), ink: palette.ink)
+            for end in [-1.0, 0, 1.0] {
+                let post = MapSettlementBox(
+                    center: point(of: bridge, end * (bridge.width / 2 - 0.6 * meter), across),
+                    width: 1.3 * meter, depth: 1.3 * meter, angle: bridge.angle
+                )
+                drawBox(post, context, fill: Self.color(palette.wall), ink: palette.ink)
+            }
+        }
+    }
+
+    /// Parks, the slum's mud, graveyards, pens, orchards and gardens, under everything else.
+    private func drawAreas(_ context: CGContext, _ palette: Palette) {
+        var random = MapGeneratorRandom(seed: place.settings.seed ^ 0x0A2E_A500)
+        for area in place.areas {
+            switch area.kind {
+            case .park:
+                fillPolygon(context, area.outline, Self.color(palette.park))
+                speckle(context, area.outline, count: 260, size: 0.5...1.6, rgb: palette.tree, alpha: 0.28, random: &random)
+            case .slum:
+                fillPolygon(context, area.outline, Self.color(palette.mud, alpha: 0.85))
+                speckle(context, area.outline, count: 700, size: 0.3...1.2, rgb: palette.ink, alpha: 0.16, random: &random)
+            case .graveyard:
+                fillPolygon(context, area.outline, Self.color(palette.graveyard))
+                speckle(context, area.outline, count: 80, size: 0.4...1.2, rgb: palette.ink, alpha: 0.1, random: &random)
+            case .pen:
+                fillPolygon(context, area.outline, Self.color(palette.mud))
+                speckle(context, area.outline, count: 90, size: 0.3...0.9, rgb: palette.ink, alpha: 0.18, random: &random)
+            case .orchard:
+                fillPolygon(context, area.outline, Self.color(palette.park, alpha: 0.55))
+            case .garden:
+                drawGarden(area.outline, context, palette)
+            case .pond, .flowers:
+                // Over the paths.
+                break
+            }
+        }
+    }
+
+    /// The paths of the parks, then the ponds and the flower beds.
+    private func drawParkDetails(_ context: CGContext, _ palette: Palette) {
+        for path in place.paths {
+            stroke(context, path, width: 2.2 * meter, Self.color(palette.path))
+        }
+        var random = MapGeneratorRandom(seed: place.settings.seed ^ 0x0F10_3E25)
+        let blossoms = [0xD8454B, 0xF2C14E, 0xF4F1E8, 0xD77FB5]
+        for area in place.areas {
+            switch area.kind {
+            case .pond:
+                stroke(context, area.outline, width: 1.6 * meter, Self.color(palette.quay, alpha: 0.9), closed: true)
+                fillPolygon(context, area.outline, Self.color(palette.water))
+                speckle(context, area.outline, count: 14, size: 0.5...1.1, rgb: look == .plan ? palette.tree : 0x6E9C4A, alpha: 0.95, random: &random)
+            case .flowers:
+                fillPolygon(context, area.outline, Self.color(palette.tree, alpha: 0.6))
+                speckle(context, area.outline, count: 30, size: 0.45...0.8, rgb: blossoms[random.int(0...3)], alpha: 1, random: &random)
+            default:
+                break
+            }
+        }
+    }
+
+    /// Dots scattered inside an outline.
+    private func speckle(
+        _ context: CGContext, _ outline: [CGPoint], count: Int, size: ClosedRange<Double>, rgb: Int, alpha: Double,
+        random: inout MapGeneratorRandom
+    ) {
+        let xs = outline.map(\.x)
+        let ys = outline.map(\.y)
+        guard let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max() else { return }
+        context.setFillColor(Self.color(rgb, alpha: alpha))
+        for _ in 0..<count {
+            let point = CGPoint(x: random.double(left...right), y: random.double(top...bottom))
+            let side = random.double(size) * meter
+            guard MapSettlementGeometry.contains(outline, point) else { continue }
+            context.fillEllipse(in: CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side))
+        }
+    }
+
+    /// A vegetable bed with its rows.
+    private func drawGarden(_ outline: [CGPoint], _ context: CGContext, _ palette: Palette) {
+        guard outline.count == 4 else { return }
+        fillPolygon(context, outline, Self.color(palette.garden))
+        for row in 1..<5 {
+            let share = Double(row) / 5
+            func between(_ a: CGPoint, _ b: CGPoint) -> CGPoint {
+                CGPoint(x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share)
+            }
+            context.setLineDash(phase: 0, lengths: [0.2 * meter, 1.1 * meter])
+            stroke(context, [between(outline[0], outline[3]), between(outline[1], outline[2])], width: 0.7 * meter, Self.color(palette.tree))
+        }
+        context.setLineDash(phase: 0, lengths: [])
+    }
+
+    /// The glow of the lighthouse.
+    private func drawLamps(_ context: CGContext) {
+        guard look != .plan else { return }
+        for building in place.buildings {
+            for part in building.parts where part.top == .lamp {
+                let colors = [Self.color(0xFFE88A, alpha: 0.55), Self.color(0xFFE88A, alpha: 0)]
+                guard let gradient = CGGradient(
+                    colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 1]
+                ) else { continue }
+                context.drawRadialGradient(
+                    gradient, startCenter: part.box.center, startRadius: 0, endCenter: part.box.center, endRadius: 15 * meter, options: []
+                )
+            }
+        }
     }
 
     private func fill(_ context: CGContext, _ rect: CGRect, _ rgb: Int) {
@@ -205,13 +350,38 @@ struct MapSettlementRenderer {
     private func drawWater(_ context: CGContext, _ palette: Palette) {
         let water = Self.color(palette.water)
         if !place.sea.isEmpty {
+            let shore = Array(place.sea.dropFirst().dropLast())
+            stroke(context, shore, width: 9 * meter, Self.color(palette.sand))
             fillPolygon(context, place.sea, water)
-            stroke(context, Array(place.sea.dropFirst().dropLast()), width: 3 * meter, Self.color(0xFFFFFF, alpha: 0.45))
+            stroke(context, shore, width: 2.5 * meter, Self.color(0xFFFFFF, alpha: 0.45))
+            stroke(context, place.quay, width: 4.4 * meter, Self.color(palette.quay))
         }
-        if !place.river.isEmpty {
-            stroke(context, place.river, width: place.riverWidth + 2.5 * meter, Self.color(palette.ink, alpha: 0.25))
-            stroke(context, place.river, width: place.riverWidth, water)
+        if !place.river.isEmpty, place.river.count == place.riverWidths.count {
+            fillPolygon(context, riverOutline(grown: 2.6 * meter), Self.color(palette.sand, alpha: 0.75))
+            fillPolygon(context, riverOutline(grown: 0.8 * meter), Self.color(palette.ink, alpha: 0.25))
+            fillPolygon(context, riverOutline(grown: 0), water)
+            // Light ripples along the middle.
+            context.setLineDash(phase: 0, lengths: [5 * meter, 13 * meter])
+            stroke(context, place.river, width: 0.45 * meter, Self.color(0xFFFFFF, alpha: 0.35))
+            context.setLineDash(phase: 0, lengths: [])
         }
+    }
+
+    /// The two banks of the river as one outline, `grown` beyond the water on each side.
+    private func riverOutline(grown: Double) -> [CGPoint] {
+        let river = place.river
+        var left: [CGPoint] = []
+        var right: [CGPoint] = []
+        for index in river.indices {
+            let before = river[max(index - 1, 0)]
+            let after = river[min(index + 1, river.count - 1)]
+            let length = max(hypot(after.x - before.x, after.y - before.y), 0.001)
+            let normal = CGVector(dx: -(after.y - before.y) / length, dy: (after.x - before.x) / length)
+            let half = place.riverWidths[index] / 2 + grown
+            left.append(CGPoint(x: river[index].x + normal.dx * half, y: river[index].y + normal.dy * half))
+            right.append(CGPoint(x: river[index].x - normal.dx * half, y: river[index].y - normal.dy * half))
+        }
+        return left + right.reversed()
     }
 
     private func drawField(_ field: MapSettlementBox, _ context: CGContext, _ palette: Palette) {
@@ -237,20 +407,44 @@ struct MapSettlementRenderer {
 
     private func drawStreets(_ context: CGContext, _ palette: Palette) {
         let edge = Self.color(palette.ink, alpha: 0.35)
-        // All edges first, so that streets that meet run into each other.
-        for street in place.streets { stroke(context, street.points, width: street.width + 1.2 * meter, edge) }
+        /// A street piece by piece when its width changes on the way.
+        func lay(_ street: MapSettlement.Street, more: Double, _ color: CGColor) {
+            guard !street.widths.isEmpty else {
+                stroke(context, street.points, width: street.width + more, color)
+                return
+            }
+            for (at, (from, to)) in zip(street.points, street.points.dropFirst()).enumerated() {
+                stroke(context, [from, to], width: street.width(at: at) + more, color)
+            }
+        }
+        // All edges first, so that streets that meet run into each other. The edges are solid: see-through ones would show
+        // every piece of a street.
+        context.saveGState()
+        context.setAlpha(0.35)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        for street in place.streets { lay(street, more: 1.2 * meter, Self.color(palette.ink)) }
+        context.endTransparencyLayer()
+        context.restoreGState()
         if !place.square.isEmpty { stroke(context, place.square, width: 1.2 * meter, edge, closed: true) }
-        for street in place.streets { stroke(context, street.points, width: street.width, Self.color(palette.street)) }
-        if !place.square.isEmpty { fillPolygon(context, place.square, Self.color(palette.square)) }
+        for street in place.streets { lay(street, more: 0, Self.color(palette.street)) }
+        // Under the square, so that the lines of a road stop at its edge.
         if place.settings.period == .modern, look == .painted {
             context.setLineDash(phase: 0, lengths: [3 * meter, 3 * meter])
             for street in place.streets where street.isMain { stroke(context, street.points, width: 0.3 * meter, Self.color(0xF2E8C8)) }
             context.setLineDash(phase: 0, lengths: [])
         }
+        if !place.square.isEmpty {
+            fillPolygon(context, place.square, Self.color(palette.square))
+            if place.settings.period == .fantasy, look == .painted {
+                var random = MapGeneratorRandom(seed: place.settings.seed ^ 0x00C0_BB1E)
+                speckle(context, place.square, count: 500, size: 0.5...1.1, rgb: palette.ink, alpha: 0.1, random: &random)
+            }
+        }
     }
 
     private func drawBox(_ box: MapSettlementBox, _ context: CGContext, fill: CGColor, ink: Int) {
         fillPolygon(context, box.corners, fill)
+        guard hasOutlines else { return }
         stroke(context, box.corners, width: max(1, 0.25 * meter), Self.color(ink, alpha: 0.8), closed: true)
     }
 
@@ -258,10 +452,10 @@ struct MapSettlementRenderer {
     private func drawParts(_ parts: [MapSettlementPart], isPlace: Bool, _ context: CGContext, _ palette: Palette) {
         if look != .plan {
             // The shadows fall to the lower right, under the whole building.
-            for part in parts where part.base == 0 {
+            for part in parts where part.base == 0 && (part.shape == .block || part.shape == .boat) {
                 let shift = min(part.reach * 0.3, 6) * meter
                 var move = CGAffineTransform(translationX: shift, y: shift)
-                let path = footprint(of: part.box, isRound: part.isRound)
+                let path = footprint(of: part)
                 guard let shadow = path.copy(using: &move) else { continue }
                 context.setFillColor(Self.color(palette.ink, alpha: 0.2))
                 context.addPath(shadow)
@@ -285,9 +479,81 @@ struct MapSettlementRenderer {
         return path
     }
 
-    private func drawTop(of part: MapSettlementPart, isPlace: Bool, _ context: CGContext, _ palette: Palette) {
+    private func footprint(of part: MapSettlementPart) -> CGPath {
+        guard part.shape == .boat else { return footprint(of: part.box, isRound: part.isRound) }
+        let path = CGMutablePath()
+        path.addLines(between: part.outline)
+        path.closeSubpath()
+        return path
+    }
+
+    /// A point of a box, `along` and `across` from its middle.
+    private func point(of box: MapSettlementBox, _ along: Double, _ across: Double) -> CGPoint {
+        CGPoint(
+            x: box.center.x + box.along.dx * along + box.across.dx * across,
+            y: box.center.y + box.along.dy * along + box.across.dy * across
+        )
+    }
+
+    /// The sails of a windmill or the blades of a turbine, laid flat as maps draw them.
+    private func drawBlades(of part: MapSettlementPart, _ context: CGContext, _ palette: Palette) {
         let box = part.box
-        let path = footprint(of: box, isRound: part.isRound)
+        let radius = box.width / 2
+        let isRotor = part.shape == .rotor
+        let count = isRotor ? 3 : 4
+        let cloth = look == .painted ? Self.color(part.top.rgb) : Self.color(look == .parchment ? 0xF3E9CC : 0xFFFFFF)
+        let ink = Self.color(palette.ink, alpha: 0.85)
+        for blade in 0..<count {
+            let angle = box.angle + (isRotor ? .pi / 2 : .pi / 4) + Double(blade) * 2 * .pi / Double(count)
+            let out = CGVector(dx: cos(angle), dy: sin(angle))
+            let side = CGVector(dx: -out.dy, dy: out.dx)
+            func spot(_ along: Double, _ across: Double) -> CGPoint {
+                CGPoint(
+                    x: box.center.x + out.dx * along * radius + side.dx * across * radius,
+                    y: box.center.y + out.dy * along * radius + side.dy * across * radius
+                )
+            }
+            let sail = isRotor
+                ? [spot(0.05, -0.04), spot(0.12, 0.11), spot(1, 0.015), spot(1, -0.015)]
+                : [spot(0.18, 0.02), spot(1, 0.02), spot(1, 0.27), spot(0.18, 0.27)]
+            fillPolygon(context, sail, cloth)
+            if hasOutlines { stroke(context, sail, width: max(0.75, 0.16 * meter), ink, closed: true) }
+            guard !isRotor else { continue }
+            stroke(context, [spot(0, 0), spot(1.02, 0)], width: 0.5 * meter, Self.color(part.wall.rgb))
+            for bar in stride(from: 0.34, through: 0.9, by: 0.18) {
+                stroke(context, [spot(bar, 0), spot(bar, 0.27)], width: 0.16 * meter, Self.color(part.wall.rgb, alpha: 0.8))
+            }
+        }
+        context.setFillColor(Self.color(part.wall.rgb))
+        context.fillEllipse(in: CGRect(x: box.center.x - 0.7 * meter, y: box.center.y - 0.7 * meter, width: 1.4 * meter, height: 1.4 * meter))
+    }
+
+    /// A water wheel from above: its paddles across the rim.
+    private func drawWheel(of part: MapSettlementPart, _ context: CGContext, _ palette: Palette) {
+        let box = part.box
+        fillPolygon(context, box.corners, Self.color(palette.ink, alpha: 0.55))
+        for paddle in 0..<7 {
+            let along = (Double(paddle) / 6 - 0.5) * box.width * 0.94
+            stroke(
+                context, [point(of: box, along, -box.depth / 2), point(of: box, along, box.depth / 2)],
+                width: 0.45 * meter, Self.color(look == .painted ? part.top.rgb : palette.pier)
+            )
+        }
+    }
+
+    private func drawTop(of part: MapSettlementPart, isPlace: Bool, _ context: CGContext, _ palette: Palette) {
+        switch part.shape {
+        case .sails, .rotor:
+            drawBlades(of: part, context, palette)
+            return
+        case .wheel:
+            drawWheel(of: part, context, palette)
+            return
+        case .block, .boat:
+            break
+        }
+        let box = part.box
+        let path = footprint(of: part)
         context.saveGState()
         context.addPath(path)
         context.clip()
@@ -302,7 +568,15 @@ struct MapSettlementRenderer {
             context.fill(path.boundingBoxOfPath)
         }
         context.restoreGState()
+        if part.shape == .boat {
+            // The gunwale around the deck.
+            let inner = part.outline.map {
+                CGPoint(x: box.center.x + ($0.x - box.center.x) * 0.78, y: box.center.y + ($0.y - box.center.y) * 0.66)
+            }
+            stroke(context, inner, width: max(0.75, 0.3 * meter), Self.color(part.wall.rgb), closed: true)
+        }
         if part.rise > 0, look != .plan { shade(part, context, palette) }
+        guard hasOutlines else { return }
         context.setStrokeColor(Self.color(palette.ink, alpha: 0.75))
         context.setLineWidth(max(0.75, (isPlace ? 0.4 : 0.18) * meter))
         context.addPath(path)
@@ -373,14 +647,27 @@ struct MapSettlementRenderer {
                 slope([corners[1], corners[2], second], facing: box.along)
                 slope([corners[3], corners[0], first], facing: CGVector(dx: -box.along.dx, dy: -box.along.dy))
             }
-            if ridge > 0 { stroke(context, [first, second], width: 0.22 * meter, Self.color(palette.ink, alpha: 0.55)) }
+            if ridge > 0, hasOutlines { stroke(context, [first, second], width: 0.22 * meter, Self.color(palette.ink, alpha: 0.55)) }
         }
     }
 
     private func drawTree(_ tree: MapSettlement.Tree, _ context: CGContext, _ palette: Palette) {
         let box = CGRect(x: tree.center.x - tree.radius, y: tree.center.y - tree.radius, width: tree.radius * 2, height: tree.radius * 2)
+        if look != .plan {
+            context.setFillColor(Self.color(palette.ink, alpha: 0.18))
+            context.fillEllipse(in: box.offsetBy(dx: tree.radius * 0.35, dy: tree.radius * 0.35))
+        }
         context.setFillColor(Self.color(palette.tree, alpha: look == .plan ? 0.8 : 1))
         context.fillEllipse(in: box)
+        if tree.isConifer, look != .plan {
+            context.setFillColor(Self.color(palette.ink, alpha: 0.28))
+            context.fillEllipse(in: box.insetBy(dx: tree.radius * 0.45, dy: tree.radius * 0.45))
+        } else if look == .painted {
+            context.setFillColor(Self.color(0xFFFFFF, alpha: 0.14))
+            context.fillEllipse(in: CGRect(
+                x: box.minX + tree.radius * 0.3, y: box.minY + tree.radius * 0.3, width: tree.radius * 0.85, height: tree.radius * 0.85
+            ))
+        }
         context.setStrokeColor(Self.color(palette.ink, alpha: 0.4))
         context.setLineWidth(max(1, 0.2 * meter))
         context.strokeEllipse(in: box)
@@ -391,11 +678,8 @@ struct MapSettlementRenderer {
         let size = max(26, place.canvas.width / 85)
         let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, size * 0.62, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size * 0.62, nil)
         for item in place.places {
-            let count = Double(item.outline.count)
-            guard count > 0 else { continue }
-            let center = CGPoint(
-                x: item.outline.reduce(0) { $0 + $1.x } / count, y: item.outline.reduce(0) { $0 + $1.y } / count
-            )
+            guard !item.outline.isEmpty else { continue }
+            let center = MapSettlementGeometry.centroid(item.outline)
             let disk = CGRect(x: center.x - size / 2, y: center.y - size / 2, width: size, height: size)
             context.setFillColor(Self.color(0xFFFFFF, alpha: 0.95))
             context.fillEllipse(in: disk)

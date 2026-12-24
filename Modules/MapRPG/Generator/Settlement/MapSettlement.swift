@@ -9,6 +9,24 @@ struct MapSettlement: Equatable, Sendable {
         var points: [CGPoint]
         var width: Double
         var isMain: Bool
+        /// The width at each point; an old street is wider here and narrower there.
+        var widths: [Double] = []
+
+        /// The width of the piece that starts at a point.
+        func width(at index: Int) -> Double {
+            guard index + 1 < widths.count else { return width }
+            return (widths[index] + widths[index + 1]) / 2
+        }
+    }
+
+    /// A patch of ground that is not built on.
+    struct Area: Equatable, Sendable {
+        enum Kind: Equatable, Sendable {
+            case park, pond, flowers, graveyard, slum, pen, garden, orchard
+        }
+
+        var kind: Kind
+        var outline: [CGPoint]
     }
 
     struct Building: Equatable, Sendable {
@@ -40,8 +58,23 @@ struct MapSettlement: Equatable, Sendable {
     /// The sea; empty without a coast.
     var sea: [CGPoint] = []
     var river: [CGPoint] = []
+    /// The mean width of the river, and its width at each of its points.
     var riverWidth = 0.0
+    var riverWidths: [Double] = []
+    var bridges: [MapSettlementBox] = []
+    /// The stretch of shore that is walled up as the harbor.
+    var quay: [CGPoint] = []
+    /// The stone breakwater with the lighthouse at its end.
+    var mole: [CGPoint] = []
+    /// The blocks of the breakwater and the rock of the lighthouse, which other things stand on.
+    var shoreworks: [MapSettlementPart] = []
     var piers: [MapSettlementBox] = []
+    /// Parks, ponds, graveyards, gardens and the like.
+    var areas: [Area] = []
+    /// The paths of the parks and graveyards.
+    var paths: [[CGPoint]] = []
+    /// The gatehouses over the roads through the wall.
+    var gates: [MapSettlementBox] = []
     var square: [CGPoint] = []
     /// The stretches of the town wall, and its towers.
     var walls: [MapSettlementBox] = []
@@ -50,7 +83,7 @@ struct MapSettlement: Equatable, Sendable {
     var buildings: [Building] = []
     var places: [Place] = []
     var trees: [Tree] = []
-    /// What stands in the open: wells, fountains and market stalls.
+    /// What stands in the open: wells, stalls, fences, graves, boats, cranes and the like.
     var props: [MapSettlementPart] = []
 
     /// The blocks of the town wall: the stretches with their walk, and the round towers.
@@ -65,12 +98,44 @@ struct MapSettlement: Equatable, Sendable {
                 wall: stone, top: isOld ? .slate : walk
             )
         }
+        // The gatehouses stand high enough to walk under.
+        parts += gates.map {
+            MapSettlementPart(
+                box: $0, base: 3.6, height: 2.2, rise: isOld ? 2 : 0, roof: isOld ? .hip : .flat, floors: 1,
+                wall: stone, top: isOld ? .slate : walk
+            )
+        }
         return parts
+    }
+
+    /// The bridges over the river: their deck and the parapet on each side.
+    var bridgeParts: [MapSettlementPart] {
+        let isOld = settings.period == .fantasy
+        let material: MapSettlementMaterial = settings.period == .future ? .deck : (isOld ? .stone : .concrete)
+        let deck: MapSettlementMaterial = settings.period == .future ? .deck : .paving
+        let meter = settings.pixelsPerMeter
+        return bridges.flatMap { bridge -> [MapSettlementPart] in
+            var parts = [MapSettlementPart(box: bridge, height: 0.5, wall: material, top: deck)]
+            for side in [-1.0, 1.0] {
+                let offset = side * (bridge.depth / 2 - 0.3 * meter)
+                let rail = MapSettlementBox(
+                    center: CGPoint(x: bridge.center.x + bridge.across.dx * offset, y: bridge.center.y + bridge.across.dy * offset),
+                    width: bridge.width, depth: 0.5 * meter, angle: bridge.angle
+                )
+                parts.append(MapSettlementPart(box: rail, base: 0.5, height: 0.9, wall: material, top: material))
+            }
+            return parts
+        }
+    }
+
+    /// The planks of the piers and landing stages, a little above the water.
+    var pierParts: [MapSettlementPart] {
+        piers.map { MapSettlementPart(box: $0, height: 0.6, wall: .darkWood, top: .planks) }
     }
 
     /// Every block that stands on the ground.
     var parts: [MapSettlementPart] {
-        buildings.flatMap(\.parts) + props + wallParts
+        shoreworks + pierParts + buildings.flatMap(\.parts) + props + bridgeParts + wallParts
     }
 
     /// The relief of the map: level ground with the buildings, walls and trees standing on it.
@@ -85,7 +150,7 @@ struct MapSettlement: Equatable, Sendable {
                 width: part.box.width / longer, depth: part.box.depth / longer, angle: part.box.angle,
                 height: part.height * lift, roof: part.rise * lift, wallColor: part.wall.rgb, roofColor: part.top.rgb,
                 base: part.base * lift, roofStyle: part.roof, isRound: part.isRound, floors: part.floors,
-                wallPattern: part.wall.texture?.rawValue, roofPattern: part.top.texture?.rawValue
+                wallPattern: part.wall.texture?.rawValue, roofPattern: part.top.texture?.rawValue, shape: part.shape
             )
         }
         let scenery = trees.map { tree in

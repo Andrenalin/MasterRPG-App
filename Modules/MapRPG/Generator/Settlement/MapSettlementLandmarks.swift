@@ -18,8 +18,12 @@ extension MapSettlementPlaceKind {
         let roof: MapSettlementMaterial = isFuture ? .deck : (isOld ? .roofTiles : .slate)
 
         switch self {
-        case .marketSquare:
+        case .marketSquare, .park, .graveyard:
+            // Open ground: nothing is built on it.
             break
+        case .windmill, .mill, .lighthouse, .tannery, .brewery, .butcher, .carpenter, .granary, .jail, .barracks, .monastery,
+             .theater, .arena, .thievesDen, .fishMarket, .shipyard, .museum, .cafe:
+            buildTrade(on: &lot, period: period, random: &random)
         case .temple:
             // Steps, the hall, a row of columns before it and a dome over the altar.
             lot.add(0, 0, w, d, height: 0.8, wall: .stone, top: .paving)
@@ -106,13 +110,6 @@ extension MapSettlementPlaceKind {
             }
             lot.add(w * 0.32, 0, w * 0.34, d * 0.72, height: 0.2, rise: 1, roof: .lean, base: floor, wall: .darkWood, top: .shingles)
             lot.add(w * 0.38, d * 0.22, 1.4, 1.4, height: floor * 2.6, wall: .brick, top: .dark)
-        case .mill:
-            let size = min(w, d) * 0.6
-            lot.round(0, 0, size, height: floor * 3, floors: 3, wall: .stone, top: .planks)
-            lot.round(0, 0, size * 1.08, height: 0.4, rise: size * 0.6, roof: .spire, base: floor * 3, wall: .planks, top: .thatch)
-            // The sails before the front.
-            lot.add(0, -size * 0.56, size * 1.8, 0.25, height: 0.6, base: floor * 2.6, wall: .lightWood, top: .lightWood)
-            lot.add(0, -size * 0.58, 0.6, 0.25, height: floor * 3.2, base: floor * 1.1, wall: .lightWood, top: .lightWood)
         case .stables:
             lot.add(0, d * 0.2, w, d * 0.45, height: floor * 0.9, rise: 1.4, roof: .lean, floors: 1, wall: .planks, top: .shingles)
             // The paddock before it.

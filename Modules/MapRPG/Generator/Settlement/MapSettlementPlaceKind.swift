@@ -15,6 +15,14 @@ enum MapSettlementPlaceKind: String, CaseIterable, Sendable {
     case dataArchive, capsuleHotel
     // Landmarks: big houses and towers.
     case chapel, manor, villa, fortress, watchtower, wizardTower, warehouse, apartmentBlock, officeTower, researchLab, commsTower
+    // Trades, public houses and the places of the outskirts and the harbor.
+    case windmill, lighthouse, graveyard, park, tannery, brewery, butcher, carpenter, granary, jail, barracks, monastery
+    case theater, arena, thievesDen, fishMarket, shipyard, museum, cafe
+
+    /// A place under the open sky: its room is the ground itself, with no building of its own.
+    var isOpen: Bool {
+        self == .marketSquare || self == .graveyard || self == .park
+    }
 
     /// Where a place of this kind likes to stand.
     enum Site: Sendable {
@@ -29,9 +37,10 @@ enum MapSettlementPlaceKind: String, CaseIterable, Sendable {
     var site: Site {
         switch self {
         case .smithy, .stables, .gasStation, .powerPlant, .dockingBay, .hydroponicsDome, .repairShop, .guardHouse, .fireStation, .school,
-             .fortress, .manor, .villa, .watchtower, .wizardTower, .commsTower, .warehouse:
+             .fortress, .manor, .villa, .watchtower, .wizardTower, .commsTower, .warehouse, .windmill, .granary, .barracks,
+             .monastery, .arena:
             .edge
-        case .mill, .harborOffice:
+        case .mill, .harborOffice, .lighthouse, .tannery, .fishMarket, .shipyard:
             .water
         default:
             .center
@@ -52,53 +61,70 @@ enum MapSettlementPlaceKind: String, CaseIterable, Sendable {
              .medCenter, .dataArchive: (20, 18)
         case .inn, .tavern, .stables, .bathhouse: (17, 15)
         case .wizardTower, .commsTower: (13, 13)
-        case .watchtower: (10, 10)
+        case .watchtower, .lighthouse: (10, 10)
+        case .windmill: (14, 14)
+        case .monastery: (30, 28)
+        case .arena: (36, 32)
+        case .theater: (24, 24)
+        case .barracks: (26, 18)
+        case .shipyard: (24, 22)
+        case .museum: (24, 18)
+        case .fishMarket: (20, 14)
+        case .brewery: (18, 15)
+        case .tannery, .carpenter, .jail: (16, 14)
+        case .granary: (14, 16)
+        case .butcher, .cafe: (13, 11)
+        case .thievesDen: (11, 9)
+        case .mill: (12, 11)
         default: (14, 12)
         }
     }
 
-    /// The places of a settlement in the order they are taken when there is only room for a few.
+    /// The places of a settlement in the order they are taken when there is only room for a few. What a place gets besides
+    /// these (a park, a graveyard, a windmill, a lighthouse…) depends on what else it has and is not counted.
     static func list(kind: MapSettlementKind, period: MapPeriod, water: MapSettlementWater) -> [MapSettlementPlaceKind] {
-        let list: [MapSettlementPlaceKind] = switch (period, kind) {
+        var list: [MapSettlementPlaceKind] = switch (period, kind) {
         case (.fantasy, .village):
-            [.tavern, .temple, .smithy, .manor, .watchtower, .mill, .fortress, .villa, .generalStore, .stables, .chapel, .wizardTower,
-             .inn, .elderHouse]
+            [.tavern, .temple, .smithy, .manor, .watchtower, .mill, .fortress, .villa, .generalStore, .brewery, .stables, .chapel,
+             .tannery, .wizardTower, .carpenter, .inn, .butcher, .granary, .monastery, .elderHouse]
         case (.fantasy, .city):
-            [.tavern, .temple, .fortress, .manor, .townHall, .wizardTower, .smithy, .watchtower, .villa, .inn, .chapel, .stables,
-             .guildHall, .warehouse, .library, .guardHouse, .generalStore, .keep, .villa, .bathhouse, .watchtower, .herbalist,
-             .bakery, .tavern]
+            [.tavern, .temple, .fortress, .manor, .townHall, .wizardTower, .smithy, .watchtower, .villa, .theater, .inn, .chapel,
+             .brewery, .stables, .jail, .guildHall, .tannery, .warehouse, .barracks, .library, .arena, .butcher, .guardHouse,
+             .monastery, .carpenter, .generalStore, .keep, .granary, .bathhouse, .herbalist, .bakery, .villa, .watchtower, .tavern]
         case (.modern, .village):
-            [.bar, .church, .villa, .supermarket, .gasStation, .policeStation, .school, .warehouse, .diner, .townHall, .fireStation,
-             .hotel]
+            [.bar, .church, .villa, .supermarket, .gasStation, .policeStation, .cafe, .school, .warehouse, .diner, .townHall,
+             .museum, .fireStation, .hotel, .carpenter, .theater]
         case (.modern, .city):
-            [.bar, .officeTower, .policeStation, .church, .hospital, .apartmentBlock, .supermarket, .townHall, .villa, .school, .hotel,
-             .fireStation, .bank, .warehouse, .officeTower, .diner, .apartmentBlock, .library, .gasStation, .officeTower, .bar, .villa]
+            [.bar, .officeTower, .policeStation, .church, .hospital, .apartmentBlock, .supermarket, .townHall, .cafe, .theater,
+             .villa, .school, .museum, .hotel, .fireStation, .bank, .arena, .jail, .warehouse, .officeTower, .diner,
+             .apartmentBlock, .library, .gasStation, .brewery, .officeTower, .bar, .barracks, .villa, .cafe]
         case (.future, .village):
             [.cantina, .commsTower, .medCenter, .hydroponicsDome, .securityPost, .tradeDepot, .researchLab, .repairShop, .powerPlant,
-             .dockingBay, .capsuleHotel, .villa]
+             .dockingBay, .capsuleHotel, .villa, .cafe, .barracks]
         case (.future, .city):
             [.cantina, .commandCenter, .commsTower, .securityPost, .medCenter, .apartmentBlock, .dockingBay, .researchLab, .tradeDepot,
-             .powerPlant, .hydroponicsDome, .villa, .repairShop, .dataArchive, .capsuleHotel, .officeTower, .cantina, .apartmentBlock,
-             .securityPost, .medCenter, .officeTower, .warehouse, .commsTower]
+             .theater, .powerPlant, .hydroponicsDome, .villa, .arena, .repairShop, .dataArchive, .capsuleHotel, .officeTower,
+             .museum, .cantina, .apartmentBlock, .jail, .securityPost, .medCenter, .barracks, .officeTower, .warehouse, .commsTower,
+             .cafe, .officeTower]
         }
-        // A harbor needs water.
-        guard water != .none, period != .future else { return list }
-        var result = list
-        result.insert(.harborOffice, at: min(3, result.count))
-        return result
+        // A watermill needs a river, a harbor office water.
+        if water != .river { list.removeAll { $0 == .mill } }
+        // At the sea the harbor matters early; on a river it comes after the mill.
+        if water != .none, period != .future { list.insert(.harborOffice, at: min(water == .coast ? 3 : 7, list.count)) }
+        return list
     }
 
     /// How many important places a settlement of a size has, the market square not counted.
     static func count(kind: MapSettlementKind, size: MapLandscapeSize) -> Int {
         switch (kind, size) {
         case (.village, .small): 3
-        case (.village, .medium): 5
-        case (.village, .large): 7
-        case (.village, .huge): 9
-        case (.city, .small): 9
-        case (.city, .medium): 13
-        case (.city, .large): 17
-        case (.city, .huge): 22
+        case (.village, .medium): 6
+        case (.village, .large): 10
+        case (.village, .huge): 14
+        case (.city, .small): 10
+        case (.city, .medium): 15
+        case (.city, .large): 21
+        case (.city, .huge): 28
         }
     }
 
@@ -109,7 +135,26 @@ enum MapSettlementPlaceKind: String, CaseIterable, Sendable {
         case .inn: LocalizedStringResource("Inn", bundle: .module)
         case .smithy: LocalizedStringResource("Smithy", bundle: .module)
         case .temple: LocalizedStringResource("Temple", bundle: .module)
-        case .mill: LocalizedStringResource("Mill", bundle: .module)
+        case .mill: LocalizedStringResource("Watermill", bundle: .module)
+        case .windmill: LocalizedStringResource("Windmill", bundle: .module)
+        case .lighthouse: LocalizedStringResource("Lighthouse", bundle: .module)
+        case .graveyard: LocalizedStringResource("Graveyard", bundle: .module)
+        case .park: LocalizedStringResource("Park", bundle: .module)
+        case .tannery: LocalizedStringResource("Tannery", bundle: .module)
+        case .brewery: LocalizedStringResource("Brewery", bundle: .module)
+        case .butcher: LocalizedStringResource("Butcher", bundle: .module)
+        case .carpenter: LocalizedStringResource("Carpenter", bundle: .module)
+        case .granary: LocalizedStringResource("Granary", bundle: .module)
+        case .jail: LocalizedStringResource("Jail", bundle: .module)
+        case .barracks: LocalizedStringResource("Barracks", bundle: .module)
+        case .monastery: LocalizedStringResource("Monastery", bundle: .module)
+        case .theater: LocalizedStringResource("Theater", bundle: .module)
+        case .arena: LocalizedStringResource("Arena", bundle: .module)
+        case .thievesDen: LocalizedStringResource("Thieves' Den", bundle: .module)
+        case .fishMarket: LocalizedStringResource("Fish Market", bundle: .module)
+        case .shipyard: LocalizedStringResource("Shipyard", bundle: .module)
+        case .museum: LocalizedStringResource("Museum", bundle: .module)
+        case .cafe: LocalizedStringResource("Café", bundle: .module)
         case .generalStore: LocalizedStringResource("General Store", bundle: .module)
         case .elderHouse: LocalizedStringResource("Elder's House", bundle: .module)
         case .stables: LocalizedStringResource("Stables", bundle: .module)
@@ -160,6 +205,7 @@ enum MapSettlementPlaceKind: String, CaseIterable, Sendable {
 
     /// The English words of the kind (`generalStore` is "general store"): what the writing model is told.
     var englishName: String {
+        if self == .mill { return "watermill" }
         var result = ""
         for character in rawValue {
             if character.isUppercase { result.append(" ") }

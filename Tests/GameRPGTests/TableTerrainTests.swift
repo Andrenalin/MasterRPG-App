@@ -146,6 +146,37 @@ struct TableTerrainTests {
         #expect((heights.max() ?? 1) <= 0.201)
     }
 
+    @Test("Sails, turbines, wheels and boats stand on the table within their block", arguments: MapTerrainBuilding.Shape.allCases)
+    func standingShapes(shape: MapTerrainBuilding.Shape) throws {
+        let building = MapTerrainBuilding(
+            x: 0.5, y: 0.5, width: 0.1, depth: 0.02, angle: 0.4, height: 0.1, roof: 0, wallColor: 0x5C3821, roofColor: 0xEDE6D2,
+            base: 0.02, shape: shape
+        )
+        let terrain = MapTerrain.flat(buildings: [building])
+        #expect(try #require(MapTerrain(storedData: terrain.storedData)) == terrain)
+        let mesh = TableTerrainSceneryMesh.make(
+            terrain: TableTerrain(terrain: terrain, canvas: canvas), size: SIMD2<Float>(2, 1), metersPerPoint: 0.01
+        )
+        #expect(!mesh.positions.isEmpty)
+        // 0.02 and 0.1 of the longer side of 200 map units at 0.01 m: from 0.04 to 0.24, a hand's width more for the rims.
+        let heights = mesh.positions.map(\.y)
+        #expect((heights.min() ?? 0) >= 0.03)
+        #expect((heights.max() ?? 1) <= 0.25)
+        // Nothing reaches far beyond the block it was given.
+        #expect(mesh.positions.allSatisfy { abs($0.x) < 0.14 && abs($0.z) < 0.14 })
+    }
+
+    @Test("A shape of a newer version is a plain block, and a block without one reads")
+    func unknownShape() throws {
+        let data = Data(#"{"buildings":[{"a":0,"c":1,"d":0.1,"h":0.1,"k":99,"r":0,"s":0,"t":2,"w":0.1,"x":0.5,"y":0.5}],"columns":2,"heights":"AAAAAA==","relief":0,"rows":2,"scenery":[],"sceneryWash":0}"#.utf8)
+        let terrain = try #require(MapTerrain(storedData: data))
+        #expect(terrain.buildings?.first?.shape == 99)
+        let mesh = TableTerrainSceneryMesh.make(
+            terrain: TableTerrain(terrain: terrain, canvas: canvas), size: SIMD2<Float>(2, 1), metersPerPoint: 0.01
+        )
+        #expect(!mesh.positions.isEmpty)
+    }
+
     @Test("A ray meets the raised ground before the board")
     func rayMeetsTheGround() throws {
         // From the south, looking north and down at 45 degrees onto a block that is 1 high north of z = 0.

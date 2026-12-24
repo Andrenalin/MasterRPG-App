@@ -70,6 +70,11 @@ struct MapSettlementTexts {
             )
         }
         let name = unused(Self.names(of: kind))
+        // Nobody runs a park, but there are stories about it.
+        guard kind != .park else {
+            let text = [MapGeneratorLanguage.string(Self.offer(of: kind)), rumor()].joined(separator: " ")
+            return MapPlaceWords(name: name, host: "", people: "", text: text)
+        }
         let text = [MapGeneratorLanguage.string(Self.offer(of: kind)), rumor()].joined(separator: " ")
         return MapPlaceWords(name: name, host: hostName(), people: people(), text: text)
     }
@@ -293,6 +298,44 @@ struct MapSettlementTexts {
             [LocalizedStringResource("Helix Laboratory", bundle: .module)]
         case .commsTower:
             [LocalizedStringResource("Relay One", bundle: .module), LocalizedStringResource("The Long Ear", bundle: .module)]
+        case .windmill:
+            [LocalizedStringResource("The Turning Sails", bundle: .module), LocalizedStringResource("Old Grindwheel", bundle: .module)]
+        case .lighthouse:
+            [LocalizedStringResource("Stormwatch Light", bundle: .module), LocalizedStringResource("The Gull's Eye", bundle: .module)]
+        case .graveyard:
+            [LocalizedStringResource("Garden of Rest", bundle: .module), LocalizedStringResource("Yew Hill", bundle: .module)]
+        case .park:
+            [LocalizedStringResource("Willow Garden", bundle: .module), LocalizedStringResource("Founders' Green", bundle: .module)]
+        case .tannery:
+            [LocalizedStringResource("The Brown Vat", bundle: .module)]
+        case .brewery:
+            [LocalizedStringResource("The Golden Barrel", bundle: .module), LocalizedStringResource("Copper Kettle Brewery", bundle: .module)]
+        case .butcher:
+            [LocalizedStringResource("The Fat Sow", bundle: .module)]
+        case .carpenter:
+            [LocalizedStringResource("Sawdust and Sons", bundle: .module)]
+        case .granary:
+            [LocalizedStringResource("The Tithe Barn", bundle: .module)]
+        case .jail:
+            [LocalizedStringResource("The Iron Cellar", bundle: .module)]
+        case .barracks:
+            [LocalizedStringResource("Shield Barracks", bundle: .module)]
+        case .monastery:
+            [LocalizedStringResource("Abbey of the Silent Bell", bundle: .module)]
+        case .theater:
+            [LocalizedStringResource("The Painted Curtain", bundle: .module), LocalizedStringResource("The Round Stage", bundle: .module)]
+        case .arena:
+            [LocalizedStringResource("The Grand Ring", bundle: .module)]
+        case .thievesDen:
+            [LocalizedStringResource("The Rat Hole", bundle: .module), LocalizedStringResource("The Back Room", bundle: .module)]
+        case .fishMarket:
+            [LocalizedStringResource("The Silver Net", bundle: .module)]
+        case .shipyard:
+            [LocalizedStringResource("Tarred Keel Yard", bundle: .module)]
+        case .museum:
+            [LocalizedStringResource("The Founders' Museum", bundle: .module)]
+        case .cafe:
+            [LocalizedStringResource("The Morning Cup", bundle: .module), LocalizedStringResource("Little Fern", bundle: .module)]
         }
     }
 
@@ -349,6 +392,25 @@ struct MapSettlementTexts {
         case .officeTower: LocalizedStringResource("Many floors of companies and a guard at the desk.", bundle: .module)
         case .researchLab: LocalizedStringResource("Experiments behind sealed doors and strict access rules.", bundle: .module)
         case .commsTower: LocalizedStringResource("Every message in and out passes through here.", bundle: .module)
+        case .windmill: LocalizedStringResource("Grain is ground whenever the wind allows, and the miller sees far.", bundle: .module)
+        case .lighthouse: LocalizedStringResource("A lamp that guides ships past the rocks, kept by someone who sees every sail.", bundle: .module)
+        case .graveyard: LocalizedStringResource("Old stones, fresh flowers and a keeper who hears things at night.", bundle: .module)
+        case .park: LocalizedStringResource("Old trees, winding paths and a pond where people meet.", bundle: .module)
+        case .tannery: LocalizedStringResource("Hides, leather and belts, at a price the nose pays too.", bundle: .module)
+        case .brewery: LocalizedStringResource("Ale by the barrel for every table around.", bundle: .module)
+        case .butcher: LocalizedStringResource("Fresh cuts, smoked sausage and gossip over the counter.", bundle: .module)
+        case .carpenter: LocalizedStringResource("Carts, doors and coffins, made to measure.", bundle: .module)
+        case .granary: LocalizedStringResource("The winter's grain, counted twice and guarded closely.", bundle: .module)
+        case .jail: LocalizedStringResource("Cold cells, a bored jailer and a few prisoners with stories.", bundle: .module)
+        case .barracks: LocalizedStringResource("Soldiers drill in the yard and hire out when the pay is late.", bundle: .module)
+        case .monastery: LocalizedStringResource("Quiet cloisters, healing herbs and books few may read.", bundle: .module)
+        case .theater: LocalizedStringResource("Plays, songs and performers who travel far and hear much.", bundle: .module)
+        case .arena: LocalizedStringResource("Contests before a roaring crowd, with bets taken at the gate.", bundle: .module)
+        case .thievesDen: LocalizedStringResource("Stolen goods change hands here, if the right words are said.", bundle: .module)
+        case .fishMarket: LocalizedStringResource("The morning's catch, loud haggling and news from the sea.", bundle: .module)
+        case .shipyard: LocalizedStringResource("Hulls are built and patched, and crews are looking for work.", bundle: .module)
+        case .museum: LocalizedStringResource("Old finds in glass cases, and a few that are not on display.", bundle: .module)
+        case .cafe: LocalizedStringResource("Coffee, cake and a corner table where deals are made.", bundle: .module)
         }
     }
 }

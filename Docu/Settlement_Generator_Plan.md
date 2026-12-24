@@ -44,14 +44,48 @@
 - Types that are underground (crypt, mine, sewer, lair, bunker, caverns) and places in space (station, ship, asteroid
   mine) are not built.
 
+## Third round (2026-12-24): organic old towns, water, more buildings
+
+User's request: in fantasy and old towns roads never form square structures; they bend, are small, with slums. More
+building types, bent rivers, windmills, parks, trees, harbors, lighthouse; an option to remove "grid and numbers on
+houses".
+
+User's decisions: two wizard switches, one for the number disks and one for the dark outlines and ridge lines (the rooms
+stay). Fantasy offers organic layouts only; the planned grid stays for Modern and Future.
+
+- Code: the builder is split into `+Water`, `+Streets`, `+Buildings` and `+Outskirts`; new places are built in
+  `MapSettlementLandmarks+Trades.swift`.
+- Layouts: Grown and Winding, Tangled Alleys, One Long Road, Rings (bent and broken in fantasy, clean later), Planned Grid
+  (Modern and Future; a fantasy place asked for it gets the winding one). Roads carry their curve from step to step, lanes
+  run into each other, old streets change their width, and the town's edge and wall are irregular.
+- Water: a meandering river of varying width with a bridge at every crossing and landing stages; a coast with quay, harbor
+  road, piers, boats, ships, cranes, goods and a breakwater with the lighthouse.
+- Ground: slum quarter (cities, switch), parks with paths, ponds, flowers, benches and a pavilion (switch), graveyard by the
+  temple or church, orchards, sheep and cattle pens (villages), vegetable gardens, avenues, willows and woods.
+- Mills: watermill with its wheel on a river, windmills among the fields (with "Fields Around"), wind turbines later.
+- 19 new places with title, offline names and texts in English, German and Thai; more house shapes per period. A park and a
+  graveyard are rooms without a building.
+- "Numbers on Buildings" off also leaves the number out of the room names.
+- Stored terrain: `MapTerrainBuilding.shape` (key `k`, optional: sails, rotor, wheel, boat). Older versions draw a plain
+  block. No Core Data or CloudKit change.
+- Fantasy places now have 30 % more buildings than before, and every size has more important places.
+- A Debug build of the layout takes about 0.06 s for a medium village, 0.7 s for a medium city and 1.7 s for a huge one.
+
+Verified in the iPad Pro 11-inch simulator: wizard, switches, layout menu, saving with the on-device writer and with no AI,
+the 3D table with sails, lighthouse, ship, boats and crane.
+
 ## Limits
 
 - On the 3D table the numbers of the places lie on the ground under their buildings; only the market square's shows.
+- The on-device writer left about half of a city's places (10) with the table texts in one run.
 - Buildings are part of the terrain: the map editor cannot move, add or remove them.
-- Room names and texts are written once. The picture of a village or city shows numbers, a landscape shows names.
+- Room names and texts are written once. The picture of a village or city shows numbers (unless switched off), a
+  landscape shows names.
+- Piers, lanes, ponds and paths are part of the picture; only piers and the breakwater are raised a little on the table.
 - Settlements of a landscape are medieval fantasy: the landscape wizard has no time period. Their houses on the
   landscape are still the small untextured ones.
 
 ## Not verified
 
-- Private Cloud Compute writing, a large city on a real device (speed), a game with players, macOS/visionOS/tvOS UI.
+- Private Cloud Compute writing, a large city on a real device (speed and frame rate on the table), a game with players,
+  macOS/visionOS/tvOS UI, the German and Thai interface on screen.

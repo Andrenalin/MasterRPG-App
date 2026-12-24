@@ -117,7 +117,7 @@ private struct MapSettlementQuestionsView: View {
                 Text("Time Period", bundle: .module)
             }
             Picker(selection: $model.settings.layout) {
-                ForEach(MapSettlementLayout.allCases) { layout in
+                ForEach(MapSettlementLayout.choices(for: model.settings.period)) { layout in
                     Text(layout.title).tag(layout)
                 }
             } label: {
@@ -150,9 +150,27 @@ private struct MapSettlementQuestionsView: View {
             Toggle(isOn: $model.settings.hasFields) {
                 Text("Fields Around", bundle: .module)
             }
+            Toggle(isOn: $model.settings.hasParks) {
+                Text("Parks and Gardens", bundle: .module)
+            }
+            if model.settings.kind == .city {
+                Toggle(isOn: $model.settings.hasSlums) {
+                    Text("Slum Quarter", bundle: .module)
+                }
+            }
             TextField(text: $model.settings.name) {
                 Text("Name", bundle: .module)
             }
+        }
+        Section {
+            Toggle(isOn: $model.settings.showsNumbers) {
+                Text("Numbers on Buildings", bundle: .module)
+            }
+            Toggle(isOn: $model.settings.showsOutlines) {
+                Text("Outlines on Buildings", bundle: .module)
+            }
+        } header: {
+            Text("Drawing", bundle: .module)
         }
     }
 }

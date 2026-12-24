@@ -31,7 +31,8 @@ extension MapRootModel {
             place.places.compactMap { item -> MapEntryModel? in
                 guard let words = texts.places[item.number] else { return nil }
                 return MapEntryModel(
-                    id: item.id, name: "\(item.number). \(words.name)",
+                    // A picture without numbers has no use for them in the names.
+                    id: item.id, name: place.settings.showsNumbers ? "\(item.number). \(words.name)" : words.name,
                     content: words.content(kind: MapGeneratorLanguage.string(item.kind.title)),
                     coordinates: item.outline, isShown: true
                 )

@@ -82,6 +82,8 @@ final class MapSettlementModel {
 
     /// Builds the place and its picture again, off the main actor. The name and the idea build nothing.
     func settingsChanged() {
+        // A period that does not have the chosen layout shows the winding one as picked.
+        if settings.layout != settings.streetLayout { settings.layout = settings.streetLayout }
         var key = settings
         key.name = ""
         key.idea = ""
@@ -226,10 +228,10 @@ final class MapSettlementModel {
 }
 
 extension MapPlaceTexts {
-    /// The market square has a name and a description, but nobody runs it: a model names someone anyway.
+    /// The market square and a park have a name and a description, but nobody runs them: a model names someone anyway.
     func withoutSquareHost(of place: MapSettlement) -> MapPlaceTexts {
         var result = self
-        for item in place.places where item.kind == .marketSquare {
+        for item in place.places where item.kind == .marketSquare || item.kind == .park {
             result.places[item.number]?.host = ""
             result.places[item.number]?.people = ""
         }

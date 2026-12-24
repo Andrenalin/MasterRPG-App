@@ -30,19 +30,30 @@ enum MapSettlementKind: String, CaseIterable, Identifiable, Sendable {
 enum MapSettlementLayout: String, CaseIterable, Identifiable, Sendable {
     /// Winding roads with lanes branching off, as a place that grew by itself.
     case grown
-    /// Straight streets crossing at right angles.
-    case grid
-    /// Ring streets around the middle with spokes across them.
+    /// A web of narrow, crooked alleys.
+    case tangled
+    /// One long winding road with the houses along it.
+    case highStreet
+    /// Ring streets around the middle with spokes across them; bent out of shape in old places.
     case rings
+    /// Straight streets crossing at right angles, of later times only.
+    case grid
 
     var id: String { rawValue }
 
     var title: LocalizedStringResource {
         switch self {
         case .grown: LocalizedStringResource("Grown and Winding", bundle: .module)
-        case .grid: LocalizedStringResource("Planned Grid", bundle: .module)
+        case .tangled: LocalizedStringResource("Tangled Alleys", bundle: .module)
+        case .highStreet: LocalizedStringResource("One Long Road", bundle: .module)
         case .rings: LocalizedStringResource("Rings", bundle: .module)
+        case .grid: LocalizedStringResource("Planned Grid", bundle: .module)
         }
+    }
+
+    /// The layouts a period offers: old places never have a planned grid.
+    static func choices(for period: MapPeriod) -> [MapSettlementLayout] {
+        period == .fantasy ? allCases.filter { $0 != .grid } : allCases
     }
 }
 
@@ -88,14 +99,36 @@ struct MapSettlementSettings: Equatable, Sendable {
     var hasWall = false
     var hasMarket = true
     var hasFields = true
+    var hasParks = true
+    /// A crowded quarter of shacks; only a city has one.
+    var hasSlums = true
+    /// Whether the picture shows the numbers of the places on their buildings.
+    var showsNumbers = true
+    /// Whether the picture draws dark outlines and ridge lines on the buildings.
+    var showsOutlines = true
     var seed: UInt64 = 1
     /// What the game master typed as the name; empty lets the writer or the tables name the place.
     var name = ""
     /// What the game master wants the place to be about. Only the writing model reads it.
     var idea = ""
 
+    /// The layout the streets follow: the chosen one, or the winding one where the period does not have the chosen one.
+    var streetLayout: MapSettlementLayout {
+        MapSettlementLayout.choices(for: period).contains(layout) ? layout : .grown
+    }
+
+    /// Whether there is a quarter of shacks.
+    var hasSlumQuarter: Bool {
+        hasSlums && kind == .city
+    }
+
     /// How many buildings the place has, when there is room for them.
     var buildingCount: Int {
+        // Old places are built closer together.
+        period == .fantasy ? plainBuildingCount * 13 / 10 : plainBuildingCount
+    }
+
+    private var plainBuildingCount: Int {
         switch (kind, size) {
         case (.village, .small): 16
         case (.village, .medium): 32

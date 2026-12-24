@@ -184,6 +184,20 @@ public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
         case lean = 5
     }
 
+    /// What a block is instead of a plain one. Saved in the database, so never renumber a case; a version of the app that
+    /// does not know the key draws a plain block.
+    public enum Shape: Int, Sendable, CaseIterable {
+        case block = 0
+        /// The four sails of a windmill, standing upright: `width` across, `height` high.
+        case sails = 1
+        /// The three blades of a wind turbine, standing upright.
+        case rotor = 2
+        /// A water wheel, standing upright: `width` across, `depth` thick.
+        case wheel = 3
+        /// The hull of a boat, its bow toward the positive side of `width`.
+        case boat = 4
+    }
+
     /// The centre.
     public var x: Double
     public var y: Double
@@ -210,10 +224,13 @@ public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
     /// The textures of the app on its walls and its roof, by their number.
     public var wallPattern: Int?
     public var roofPattern: Int?
+    /// The raw value of a `Shape`; `nil` is a plain block.
+    public var shape: Int?
 
     public init(
         x: Double, y: Double, width: Double, depth: Double, angle: Double, height: Double, roof: Double, wallColor: Int, roofColor: Int,
-        base: Double = 0, roofStyle: Roof? = nil, isRound: Bool = false, floors: Int = 0, wallPattern: Int? = nil, roofPattern: Int? = nil
+        base: Double = 0, roofStyle: Roof? = nil, isRound: Bool = false, floors: Int = 0, wallPattern: Int? = nil, roofPattern: Int? = nil,
+        shape: Shape = .block
     ) {
         self.x = x
         self.y = y
@@ -230,6 +247,7 @@ public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
         self.floors = floors > 0 ? floors : nil
         self.wallPattern = wallPattern
         self.roofPattern = roofPattern
+        self.shape = shape == .block ? nil : shape.rawValue
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -248,6 +266,7 @@ public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
         case roofColor = "t"
         case wallPattern = "u"
         case roofPattern = "v"
+        case shape = "k"
     }
 
     /// The ids of the textures, as the table's picture store knows the textures of the app.

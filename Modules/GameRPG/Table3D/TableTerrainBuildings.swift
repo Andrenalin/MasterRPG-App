@@ -59,6 +59,21 @@ extension TableTerrainSceneryMesh {
         let corners = building.footprint(canvas: canvas).map(place)
         let center = corners.reduce(SIMD3<Float>.zero, +) / 4
         let isRound = building.isRound == true
+        // A shape of a newer version is a plain block.
+        let shape = building.shape.flatMap(MapTerrainBuilding.Shape.init(rawValue:)) ?? .block
+        switch shape {
+        case .sails, .rotor:
+            addBlades(corners: corners, height: height, isRotor: shape == .rotor, block: block)
+            return
+        case .wheel:
+            addWheel(corners: corners, height: height, block: block)
+            return
+        case .boat:
+            addHull(corners: corners, height: height, center: center, block: block)
+            return
+        case .block:
+            break
+        }
         let ring: [SIMD3<Float>]
         if isRound {
             let along = (corners[1] - corners[0]) / 2
@@ -93,6 +108,86 @@ extension TableTerrainSceneryMesh {
         } else {
             addPitched(top, rise: rise, isHipped: style == .hip, block: block)
         }
+    }
+
+    // MARK: - Standing shapes
+
+    /// The four sails of a windmill, or the three blades of a turbine, upright across the block's width.
+    private mutating func addBlades(corners: [SIMD3<Float>], height: Float, isRotor: Bool, block: Block) {
+        let across = corners[1] - corners[0]
+        let radius = height / 2
+        guard simd_length(across) > 0, radius > 0 else { return }
+        let along = simd_normalize(across)
+        let hub = (corners[0] + corners[2]) / 2 + SIMD3<Float>(0, radius, 0)
+        // Before the hub, so that the sails do not flicker on the cap behind them.
+        let front = -simd_normalize(corners[3] - corners[0]) * radius * 0.02
+        let count = isRotor ? 3 : 4
+        for blade in 0..<count {
+            let angle = (isRotor ? Float.pi / 2 : Float.pi / 4) + Float(blade) * 2 * .pi / Float(count)
+            let out = along * cos(angle) + SIMD3<Float>(0, sin(angle), 0)
+            let side = along * -sin(angle) + SIMD3<Float>(0, cos(angle), 0)
+            func spot(_ distance: Float, _ offset: Float, _ before: Float = 0) -> SIMD3<Float> {
+                hub + out * distance * radius + side * offset * radius + front * (1 + before)
+            }
+            if isRotor {
+                face([spot(0, -0.05), spot(1, -0.015), spot(1, 0.015), spot(0.12, 0.1)], block.roof, isShaded: blade == 2, tile: block.tile)
+            } else {
+                face([spot(0, -0.035, 0.5), spot(1.0, -0.035, 0.5), spot(1.0, 0.035, 0.5), spot(0, 0.035, 0.5)], block.wall, isShaded: false, tile: block.tile)
+                face([spot(0.18, 0.02), spot(0.98, 0.02), spot(0.98, 0.27), spot(0.18, 0.27)], block.roof, isShaded: blade > 1, tile: block.tile)
+            }
+        }
+    }
+
+    /// A water wheel: two rims joined by the paddles, with spokes to the hub.
+    private mutating func addWheel(corners: [SIMD3<Float>], height: Float, block: Block) {
+        let across = corners[1] - corners[0]
+        let radius = height / 2
+        guard simd_length(across) > 0, radius > 0 else { return }
+        let along = simd_normalize(across)
+        let thickness = corners[3] - corners[0]
+        let hub = (corners[0] + corners[1]) / 2 + SIMD3<Float>(0, radius, 0)
+        let count = 12
+        func spot(_ step: Int, _ share: Float) -> SIMD3<Float> {
+            let angle = Float(step) * 2 * .pi / Float(count)
+            return hub + (along * cos(angle) + SIMD3<Float>(0, sin(angle), 0)) * radius * share
+        }
+        for step in 0..<count {
+            for offset in [SIMD3<Float>.zero, thickness] {
+                // The rim on each side, and a spoke at every other step.
+                face(
+                    [spot(step, 0.82) + offset, spot(step, 0.92) + offset, spot(step + 1, 0.92) + offset, spot(step + 1, 0.82) + offset],
+                    block.wall, isShaded: offset != .zero, tile: block.tile
+                )
+                if step.isMultiple(of: 2) {
+                    let side = simd_cross(spot(step, 1) - hub, thickness)
+                    let narrow = simd_length_squared(side) > 0 ? simd_normalize(side) * radius * 0.04 : .zero
+                    face(
+                        [hub - narrow + offset, spot(step, 0.86) - narrow + offset, spot(step, 0.86) + narrow + offset, hub + narrow + offset],
+                        block.wall, isShaded: false, tile: block.tile
+                    )
+                }
+            }
+            // The paddle across the wheel.
+            face(
+                [spot(step, 0.8), spot(step, 0.8) + thickness, spot(step, 1) + thickness, spot(step, 1)],
+                block.roof, isShaded: step >= count / 2, tile: block.tile
+            )
+        }
+    }
+
+    /// The hull of a boat: a pointed bow, sides that lean in toward the keel, and the deck.
+    private mutating func addHull(corners: [SIMD3<Float>], height: Float, center: SIMD3<Float>, block: Block) {
+        let along = corners[1] - corners[0]
+        let across = corners[3] - corners[0]
+        let outline: [(Float, Float)] = [(-0.5, -0.34), (0.12, -0.5), (0.5, 0), (0.12, 0.5), (-0.5, 0.34)]
+        let deck = outline.map { center + along * $0.0 + across * $0.1 + SIMD3<Float>(0, height, 0) }
+        let keel = outline.map { center + along * $0.0 * 0.84 + across * $0.1 * 0.6 }
+        for index in deck.indices {
+            let next = (index + 1) % deck.count
+            let outward = (deck[index] + deck[next]) / 2 - center
+            face([keel[index], keel[next], deck[next], deck[index]], block.wall, isShaded: !isLit([outward.x, outward.z]), tile: block.tile)
+        }
+        fan(deck, apex: center + SIMD3<Float>(0, height, 0), block.roof, block: block)
     }
 
     // MARK: - Walls
