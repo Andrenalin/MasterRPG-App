@@ -173,15 +173,16 @@ public enum MapStructureShape {
 /// Which wall, door or window a tap on the map meant. They are thin, so a tap close to the shape counts.
 public enum MapStructureHitTest {
     /// The nearest structure of `entries` within `tolerance` (map units) of `point`, `nil` when none is. A tap inside a shape
-    /// is at distance zero; of two shapes at the same distance the later one wins, like the one drawn on top.
+    /// is at distance zero; of two shapes at the same distance the later one wins, like the one drawn on top, but a carpet
+    /// never wins over what stands on it.
     public static func structureId(at point: CGPoint, in entries: [MapEntryModel], tolerance: CGFloat) -> UUID? {
-        var best: (id: UUID, distance: CGFloat)?
+        var best: (id: UUID, distance: CGFloat, isFlat: Bool)?
         for entry in entries where entry.isStructure {
             let distance = distance(from: point, to: entry.coordinates)
             guard distance <= tolerance else { continue }
-            if best == nil || distance <= best!.distance {
-                best = (entry.id, distance)
-            }
+            let isFlat = entry.furnitureKind?.isFlat == true
+            if let best, distance > best.distance || (distance == best.distance && isFlat && !best.isFlat) { continue }
+            best = (entry.id, distance, isFlat)
         }
         return best?.id
     }

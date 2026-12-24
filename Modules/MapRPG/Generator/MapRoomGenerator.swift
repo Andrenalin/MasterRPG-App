@@ -45,21 +45,21 @@ enum MapRoomGenerator {
     static let doorHeight = 2.1
 
     /// The kinds a room can be generated as: the rooms of the generator, not its halls, stairs and ways in from outside.
-    static var selectableKinds: [MapGeneratorKind] {
+    static func selectableKinds(in period: MapPeriod) -> [MapGeneratorKind] {
         let excluded: Set<MapGeneratorKind> = [
             .entryStairs, .entranceTunnel, .caveOpening, .caveMouth, .sealedChamber, .mineEntrance, .sewerEntrance, .junction
         ]
         return MapGeneratorKind.allCases.filter { kind in
             let traits = kind.profile.traits
-            return !excluded.contains(kind) && !traits.contains(.stairs) && !traits.contains(.circulation)
+            return kind.exists(in: period) && !excluded.contains(kind) && !traits.contains(.stairs) && !traits.contains(.circulation)
         }
-        .sorted { String(localized: $0.profile.name) < String(localized: $1.profile.name) }
+        .sorted { String(localized: $0.profile(in: period).name) < String(localized: $1.profile(in: period).name) }
     }
 
     /// The kind a room's name says it is ("3. Kitchen"), the longest name that is in it; `nil` when none is.
-    static func kind(named name: String) -> MapGeneratorKind? {
-        let candidates = selectableKinds.compactMap { kind -> (kind: MapGeneratorKind, length: Int)? in
-            let title = String(localized: kind.profile.name)
+    static func kind(named name: String, in period: MapPeriod = .fantasy) -> MapGeneratorKind? {
+        let candidates = selectableKinds(in: period).compactMap { kind -> (kind: MapGeneratorKind, length: Int)? in
+            let title = String(localized: kind.profile(in: period).name)
             guard containsWords(title, in: name) || containsWords(kind.englishName, in: name) else { return nil }
             return (kind, max(title.count, kind.englishName.count))
         }
@@ -80,10 +80,14 @@ enum MapRoomGenerator {
     }
 
     /// The answers of the generator that a room of a map is made like: a building for a building map, otherwise a dungeon.
-    static func settings(isBuilding: Bool) -> MapGeneratorSettings {
+    static func settings(isBuilding: Bool, period: MapPeriod = .fantasy) -> MapGeneratorSettings {
         var settings = MapGeneratorSettings()
         settings.structure = isBuilding ? .building : .dungeon
-        settings.purpose = isBuilding ? .house : .crypt
+        settings.purpose = switch period {
+        case .fantasy: isBuilding ? .house : .crypt
+        case .modern: isBuilding ? .apartment : .bunker
+        case .future: isBuilding ? .colonyHabitat : .spaceStation
+        }
         settings.condition = .worn
         return settings
     }

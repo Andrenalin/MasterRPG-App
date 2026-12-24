@@ -459,6 +459,23 @@ struct EditToolBarViewModifierStructureMenuView: View {
                 }
             } else {
                 EditToolBarViewModifierTextureMenuView(editorModel: editorModel, entryIds: [entry.id], isRoom: false, textureId: entry.textureId)
+                if entry.isFurniture {
+                    Button(String(localized: "Rotate Right", bundle: .module), systemImage: "rotate.right") {
+                        editorModel.route(.rotateFurniture(entryId: entry.id, radians: .pi / 4))
+                    }
+                    Button(String(localized: "Rotate Left", bundle: .module), systemImage: "rotate.left") {
+                        editorModel.route(.rotateFurniture(entryId: entry.id, radians: -.pi / 4))
+                    }
+                    Button(String(localized: "Larger", bundle: .module), systemImage: "plus.magnifyingglass") {
+                        editorModel.route(.scaleFurniture(entryId: entry.id, factor: MapEditController.furnitureSizeStep))
+                    }
+                    Button(String(localized: "Smaller", bundle: .module), systemImage: "minus.magnifyingglass") {
+                        editorModel.route(.scaleFurniture(entryId: entry.id, factor: 1 / MapEditController.furnitureSizeStep))
+                    }
+                    Button(String(localized: "Duplicate", bundle: .module), systemImage: "plus.square.on.square") {
+                        editorModel.route(.duplicateFurniture(entry.id))
+                    }
+                }
                 Button(String(localized: "Higher", bundle: .module), systemImage: "arrow.up.to.line") {
                     editorModel.route(.stepStructureHeight(entryId: entry.id, higher: true))
                 }

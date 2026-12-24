@@ -49,7 +49,12 @@ public struct MapPlaceRequest: Sendable, Equatable {
 public enum MapPlaces {
     /// Every kind of place with a few words on what it is, for the outline writer.
     public static var choices: [AdventurePlaceChoice] {
-        MapGeneratorPurpose.allCases.map { purpose in
+        MapPeriod.allCases.flatMap(choices(in:))
+    }
+
+    /// The kinds of place of one period.
+    public static func choices(in period: MapPeriod) -> [AdventurePlaceChoice] {
+        MapGeneratorPurpose.allCases.filter { $0.period == period }.map { purpose in
             let structure = defaultStructure(of: purpose)
             let words = structure == .building ? "building" : structure == .dungeon ? "dungeon" : "cave"
             return AdventurePlaceChoice(name: purpose.englishName, blurb: "a \(words)")
@@ -72,7 +77,7 @@ public enum MapPlaces {
 
     /// Whether the kind of place has rooms below the ground floor by default: a temple, a manor, a fortress or a tavern.
     static func hasCellar(_ purpose: MapGeneratorPurpose) -> Bool {
-        [.temple, .manor, .fortress, .tavern, .library].contains(purpose)
+        [.temple, .manor, .fortress, .tavern, .library, .bar, .hospital, .policeStation].contains(purpose)
     }
 }
 

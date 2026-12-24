@@ -19,6 +19,16 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
     case coffer, largeChest, crate, keg, largeBarrel
     /// A ladder against a wall, as high as the room, for the generator's stairs that are a ladder.
     case ladder
+    /// The pieces that came after the ladder are described in `MapFurnitureSpec`. More of the old time.
+    case anvil, forge, grindstone, loom, spinningWheel, lectern, candelabrum, statue, pillar, well, trough, hayBale
+    case armorStand, cage, pillory, woodpile, brazier
+    /// Of the present day.
+    case sofa, coffeeTable, officeDesk, officeChair, filingCabinet, conferenceTable, whiteboard, television
+    case refrigerator, kitchenUnit, cooker, washingMachine, shower, sink, hospitalBed, operatingTable, medicineCabinet
+    case locker, vendingMachine, poolTable, barStool, car, palletRack, pallet, pottedPlant, piano
+    /// Of the future.
+    case console, holoTable, commandChair, cryoPod, medPod, sleepPod, reactorCore, fuelTank, cargoContainer, serverRack
+    case hydroponicTray, foodDispenser, robot, teleporter, holoDisplay, engine, turret, energyCell, escapePod
 
     public var id: Int { rawValue }
 
@@ -73,6 +83,7 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .keg: LocalizedStringResource("Keg", bundle: .module)
         case .largeBarrel: LocalizedStringResource("Large Barrel", bundle: .module)
         case .ladder: LocalizedStringResource("Ladder", bundle: .module)
+        default: spec?.title ?? LocalizedStringResource("Furniture", bundle: .module)
         }
     }
 
@@ -80,7 +91,7 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
     public var isRound: Bool {
         switch self {
         case .roundTable, .smallRoundTable, .barrel, .keg, .largeBarrel, .cauldron, .roundCarpet: true
-        default: false
+        default: spec?.isRound ?? false
         }
     }
 
@@ -96,7 +107,7 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
     public var isTable: Bool {
         switch self {
         case .table, .roundTable, .smallTable, .longTable, .desk, .smallRoundTable: true
-        default: false
+        default: spec?.isTable ?? false
         }
     }
 
@@ -153,6 +164,7 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .keg: MapFurnitureSize(width: 0.4, depth: 0.4, height: 0.5)
         case .largeBarrel: MapFurnitureSize(width: 1.0, depth: 1.0, height: 1.2)
         case .ladder: MapFurnitureSize(width: 0.5, depth: 0.12, height: 2.4)
+        default: spec?.size ?? MapFurnitureSize(width: 1, depth: 1, height: 1)
         }
     }
 
@@ -172,6 +184,7 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
         case .washstand, .toilet: "toilet"
         case .bathtub: "bathtub"
         case .step, .ladder: "stairs"
+        default: spec?.symbolName ?? "cube"
         }
     }
 
@@ -523,6 +536,8 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
                 result.append(MapFurniturePart(minX: -halfWidth + 0.05, minY: -halfDepth + 0.03, maxX: halfWidth - 0.05, maxY: halfDepth - 0.03, base: base, top: base + 0.04))
             }
             return result
+        default:
+            return spec?.parts ?? []
         }
     }
 }
@@ -617,6 +632,17 @@ public enum MapFurnitureShape {
                 outline = [point(part.minX, part.minY), point(part.maxX, part.minY), point(part.maxX, part.maxY), point(part.minX, part.maxY)]
             }
             return MapFurniturePlacedPart(coordinates: outline, base: part.base * scaleZ, top: part.top * scaleZ)
+        }
+    }
+
+    /// The points turned by `angle` (radians) around `center`.
+    public static func turned(_ points: [CGPoint], by angle: CGFloat, around center: CGPoint) -> [CGPoint] {
+        let cosine = cos(angle)
+        let sine = sin(angle)
+        return points.map { point in
+            let x = point.x - center.x
+            let y = point.y - center.y
+            return CGPoint(x: center.x + x * cosine - y * sine, y: center.y + x * sine + y * cosine)
         }
     }
 

@@ -73,10 +73,22 @@ private struct MapGeneratorQuestionsView: View {
 
     var body: some View {
         Section {
-            Picker(selection: $model.settings.structure) {
-                ForEach(MapGeneratorStructure.allCases) { structure in
+            Picker(selection: $model.settings.period) {
+                ForEach(MapPeriod.allCases) { period in
                     Label {
-                        Text(structure.title)
+                        Text(period.title)
+                    } icon: {
+                        Image(systemName: period.systemImage)
+                    }
+                    .tag(period)
+                }
+            } label: {
+                Text("Time Period", bundle: .module)
+            }
+            Picker(selection: $model.settings.structure) {
+                ForEach(model.structures) { structure in
+                    Label {
+                        Text(structure.title(in: model.settings.period))
                     } icon: {
                         Image(systemName: structure.systemImage)
                     }
@@ -122,8 +134,10 @@ private struct MapGeneratorQuestionsView: View {
                 } label: {
                     Text("Shape", bundle: .module)
                 }
-                Toggle(isOn: $model.settings.hasTowers) {
-                    Text("Towers", bundle: .module)
+                if model.settings.period == .fantasy {
+                    Toggle(isOn: $model.settings.hasTowers) {
+                        Text("Towers", bundle: .module)
+                    }
                 }
                 if model.settings.canHaveCellar {
                     Toggle(isOn: $model.settings.hasCellar) {

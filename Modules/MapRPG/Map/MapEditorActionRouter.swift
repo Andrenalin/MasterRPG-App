@@ -26,6 +26,14 @@ enum MapEditorEvent {
     case stepStructureHeight(entryId: UUID, higher: Bool)
     /// The editor deleted a wall, door or window.
     case deleteStructure(UUID)
+    /// A piece of furniture was dragged to a new middle, in map coordinates.
+    case moveFurniture(entryId: UUID, center: CGPoint)
+    /// A piece of furniture was turned by an angle in radians.
+    case rotateFurniture(entryId: UUID, radians: Double)
+    /// A piece of furniture was made larger or smaller by a factor.
+    case scaleFurniture(entryId: UUID, factor: Double)
+    /// The editor put a second piece like this one beside it.
+    case duplicateFurniture(UUID)
     /// The editor picked a texture photo for the walls or doors picked together, or removed it (`nil`).
     case setStructuresTexture(entryIds: [UUID], photoId: UUID?)
     /// The editor made the walls or doors picked together higher or lower by one step.
@@ -122,6 +130,14 @@ final class MapEditorActionRouter {
         case let .deleteStructure(entryId):
             guard session.mapMode == .edit else { return }
             mapEditController.deleteStructure(entryId: entryId, editorModel: session)
+        case let .moveFurniture(entryId, center):
+            mapEditController.moveFurniture(entryId: entryId, to: center, editorModel: session)
+        case let .rotateFurniture(entryId, radians):
+            mapEditController.rotateFurniture(entryId: entryId, by: radians, editorModel: session)
+        case let .scaleFurniture(entryId, factor):
+            mapEditController.scaleFurniture(entryId: entryId, by: factor, editorModel: session)
+        case let .duplicateFurniture(entryId):
+            mapEditController.duplicateFurniture(entryId: entryId, editorModel: session)
         case let .setStructuresTexture(entryIds, photoId):
             guard session.mapMode == .edit else { return }
             mapEditController.setStructureTexture(photoId, entryIds: entryIds, editorModel: session)
@@ -202,6 +218,11 @@ final class MapEditorActionRouter {
             }
             // With no entry being edited, a tap on a wall, door or window picks it to be edited instead of drawing a point.
             // With one, the tap places its next point, whatever the type.
+            // While furniture is drawn a tap picks a piece or places one: it never adds a corner.
+            if session.drawingType == .furniture {
+                mapEditController.furnitureTap(atViewport: location, editorModel: session)
+                return
+            }
             if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
             if mapEditController.selectCover(atViewport: location, editorModel: session) { return }
             mapEditController.releaseAction(

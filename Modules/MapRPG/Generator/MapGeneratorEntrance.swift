@@ -28,6 +28,9 @@ enum MapGeneratorEntranceBuilder {
         case .temple: [(.gate, 3), (.door, 2), (.terrace, 1)]
         case .fortress: [(.gate, 1)]
         case .library: [(.door, 3), (.terrace, 1)]
+        case .hospital, .office: [(.gate, 3), (.door, 1)]
+        case .warehouse: [(.gate, 2), (.door, 1)]
+        case .bar, .cantina: [(.door, 3), (.terrace, 1)]
         default: [(.door, 1)]
         }
     }

@@ -13,7 +13,8 @@ extension MapEditorSession {
 #if os(iOS)
         if #available(iOS 27.0, *) {
             // The cover tile has four corners: a drawn outline would not be a tile.
-            return canEditRoomOutline && !configuration.isTileEditor && drawingType != .cover
+            // A piece of furniture has the shape of its kind: nothing to draw.
+            return canEditRoomOutline && !configuration.isTileEditor && drawingType != .cover && drawingType != .furniture
         }
 #endif
         return false

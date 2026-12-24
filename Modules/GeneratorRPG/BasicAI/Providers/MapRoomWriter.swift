@@ -40,8 +40,11 @@ public struct MapRoomWriterRequest: Sendable {
     /// The English name of the language to write in.
     public var language: String
     public var rooms: [Room]
+    /// When the game is set ("the present day"); empty says nothing about it.
+    public var setting: String
 
-    public init(place: String, structure: String, condition: String, idea: String, language: String, rooms: [Room]) {
+    public init(place: String, structure: String, condition: String, idea: String, language: String, rooms: [Room], setting: String = "") {
+        self.setting = setting
         self.place = place
         self.structure = structure
         self.condition = condition
@@ -222,6 +225,9 @@ public struct MapRoomWriter: Sendable {
 
     static func prompt(_ request: MapRoomWriterRequest, describing chunk: [MapRoomWriterRequest.Room], includesPlace: Bool) -> String {
         var lines = ["Place: a \(request.condition) \(request.place), built as a \(request.structure)."]
+        if !request.setting.isEmpty {
+            lines.append("The game is set in \(request.setting). Names, descriptions and things fit that time.")
+        }
         let idea = request.idea.trimmingCharacters(in: .whitespacesAndNewlines)
         if !idea.isEmpty {
             lines.append("What the game master has in mind for it:")

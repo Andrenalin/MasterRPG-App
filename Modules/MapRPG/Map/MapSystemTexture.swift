@@ -4,7 +4,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// The nine textures that come with the app (the floors of the generator): a wall, door, window or piece of furniture can wear one
+/// The textures that come with the app (the floors of the generator): a wall, door, window or piece of furniture can wear one
 /// like a Photo. They are stored as the texture id of the entry with a fixed id each, so nothing else in the map, its sync or its
 /// export has to know them; no Photo has such an id.
 enum MapSystemTexture {
@@ -134,6 +134,16 @@ extension MapGeneratorFloorTexture {
         case .copper: Color(red: 0.72, green: 0.45, blue: 0.27)
         case .steel: Color(red: 0.64, green: 0.67, blue: 0.70)
         case .carpet: Color(red: 0.56, green: 0.17, blue: 0.17)
+        case .concrete: Color(red: 0.66, green: 0.66, blue: 0.65)
+        case .linoleum: Color(red: 0.70, green: 0.72, blue: 0.66)
+        case .plastic: Color(red: 0.90, green: 0.91, blue: 0.92)
+        case .rubber: Color(red: 0.17, green: 0.17, blue: 0.18)
+        case .glass: Color(red: 0.68, green: 0.83, blue: 0.87)
+        case .deckPlate: Color(red: 0.38, green: 0.42, blue: 0.47)
+        case .hullPanel: Color(red: 0.78, green: 0.81, blue: 0.85)
+        case .screen: Color(red: 0.06, green: 0.12, blue: 0.18)
+        case .upholstery: Color(red: 0.22, green: 0.31, blue: 0.44)
+        case .greenery: Color(red: 0.27, green: 0.45, blue: 0.22)
         }
     }
 }

@@ -10,6 +10,14 @@ final class MapRoomGenerationModel {
     /// The room the sheet is up for; `nil` while no sheet is.
     private(set) var roomId: UUID?
     var kind: MapGeneratorKind = .chamber
+    /// The time the room is made like. Choosing another one keeps the kind when that time has it.
+    var period: MapPeriod = .fantasy {
+        didSet {
+            guard !kind.exists(in: period) else { return }
+            kind = MapRoomGenerator.selectableKinds(in: period).first ?? .chamber
+        }
+    }
+    private(set) var isBuilding = false
     /// Whether the map has no scale yet: the sheet asks for the length of the room's longest side.
     private(set) var needsScale = false
     /// The length of the room's longest side in meters, for a map without a scale.
@@ -25,11 +33,13 @@ final class MapRoomGenerationModel {
     }
 
     /// Opens the sheet for a room: its kind is the one its name says, else a general one for the kind of map.
-    func begin(roomId: UUID, name: String, isBuilding: Bool, needsScale: Bool) {
+    func begin(roomId: UUID, name: String, isBuilding: Bool, needsScale: Bool, period: MapPeriod = .fantasy) {
         guard !isWorking else { return }
         self.roomId = roomId
         self.needsScale = needsScale
-        kind = MapRoomGenerator.kind(named: name) ?? (isBuilding ? .livingRoom : .chamber)
+        self.isBuilding = isBuilding
+        self.period = period
+        kind = MapRoomGenerator.kind(named: name, in: period) ?? (isBuilding ? .livingRoom : .chamber)
     }
 
     /// The writing model was asked and could not describe the room.
@@ -108,9 +118,16 @@ private struct MapRoomGenerationSheetView: View {
         NavigationStack {
             Form {
                 Section {
+                    Picker(selection: $model.period) {
+                        ForEach(MapPeriod.allCases) { period in
+                            Text(period.title).tag(period)
+                        }
+                    } label: {
+                        Text("Time Period", bundle: .module)
+                    }
                     Picker(selection: $model.kind) {
-                        ForEach(MapRoomGenerator.selectableKinds, id: \.self) { kind in
-                            Text(kind.profile.name).tag(kind)
+                        ForEach(MapRoomGenerator.selectableKinds(in: model.period), id: \.self) { kind in
+                            Text(kind.profile(in: model.period).name).tag(kind)
                         }
                     } label: {
                         Text("Kind of Room", bundle: .module)

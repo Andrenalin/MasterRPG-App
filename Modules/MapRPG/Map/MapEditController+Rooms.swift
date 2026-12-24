@@ -81,6 +81,13 @@ extension MapEditController {
         if editorModel.drawingType == .cover {
             return addCover(coordinates: coordinates, editorModel: editorModel)
         }
+        // `+` puts the picked piece in the middle of what is on the screen. A pencil outline is no piece: a piece has its own shape.
+        if editorModel.drawingType == .furniture {
+            let size = editorModel.viewport.configuration.containerSize
+            let middle = coordinates.bounds.map { CGPoint(x: $0.midX, y: $0.midY) }
+                ?? editorModel.contentPoint(fromViewport: CGPoint(x: size.width / 2, y: size.height / 2))
+            return placeFurniture(at: middle, editorModel: editorModel)
+        }
         synchronizeWorkingCopy(editorModel: editorModel)
         var entry = MapEntryModel.empty
         entry.roomType = editorModel.drawingType

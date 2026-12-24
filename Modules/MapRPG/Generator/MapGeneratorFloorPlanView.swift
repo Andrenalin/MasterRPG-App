@@ -176,6 +176,16 @@ struct MapGeneratorTextureBrush {
         case .copper: drawPlates(&context, box: box, seed: seed, line: line, size: 1.1, patina: 0.35)
         case .steel: drawTread(&context, box: box, seed: seed, line: line)
         case .carpet: drawWeave(&context, box: box, seed: seed, line: line)
+        case .concrete: drawConcrete(&context, box: box, seed: seed, line: line)
+        case .linoleum: drawSpeckles(&context, box: box, seed: seed, line: line)
+        case .plastic: drawPanels(&context, box: box, seed: seed, line: line, size: 1.2, tone: 0.03)
+        case .rubber: drawStuds(&context, box: box, line: line)
+        case .glass: drawReflections(&context, box: box, seed: seed, line: line)
+        case .deckPlate: drawDeck(&context, box: box, seed: seed, line: line)
+        case .hullPanel: drawPanels(&context, box: box, seed: seed, line: line, size: 0.9, tone: 0.09)
+        case .screen: drawScreen(&context, box: box, seed: seed, line: line)
+        case .upholstery: drawQuilt(&context, box: box, line: line)
+        case .greenery: drawLeaves(&context, box: box, seed: seed, line: line)
         }
     }
 
@@ -601,6 +611,24 @@ extension MapGeneratorFloorPlanView {
         case .bathtub:
             let water = box.insetBy(dx: box.width * 0.08, dy: box.height * 0.14)
             context.fill(Path(roundedRect: water, cornerRadius: water.height * 0.4), with: .color(Color(red: 0.55, green: 0.78, blue: 0.92).opacity(0.9)))
+        default:
+            // The other pieces are drawn from the solids they are made of.
+            drawSolids(of: item.kind, in: &context, box: box, line: line)
+        }
+    }
+
+    /// The solids of a piece seen from above, the highest last: its legs vanish under its top, its back and its arms show.
+    private func drawSolids(of kind: MapFurnitureKind, in context: inout GraphicsContext, box: CGRect, line: CGFloat) {
+        let size = kind.nominalSize
+        guard size.width > 0, size.depth > 0, size.height > 0 else { return }
+        for part in kind.parts.sorted(by: { $0.top < $1.top }) {
+            let rectangle = CGRect(
+                x: box.midX + part.minX / size.width * box.width, y: box.midY + part.minY / size.depth * box.height,
+                width: (part.maxX - part.minX) / size.width * box.width, height: (part.maxY - part.minY) / size.depth * box.height
+            )
+            let path = part.isRound ? Path(ellipseIn: rectangle) : Path(rectangle)
+            context.fill(path, with: .color(.black.opacity(0.22 * (1 - part.top / size.height))))
+            context.stroke(path, with: .color(.black.opacity(0.4)), lineWidth: line * 0.7)
         }
     }
 

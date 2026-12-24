@@ -23,6 +23,16 @@ enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// What the structure is called in a period: a station or a bunker is no dungeon.
+    func title(in period: MapPeriod) -> LocalizedStringResource {
+        self == .dungeon && period != .fantasy ? LocalizedStringResource("Facility", bundle: .module) : title
+    }
+
+    /// The structures that have a place in the period.
+    static func structures(in period: MapPeriod) -> [MapGeneratorStructure] {
+        allCases.filter { !MapGeneratorPurpose.purposes(for: $0, period: period).isEmpty }
+    }
+
     var systemImage: String {
         switch self {
         case .building: "building.2"
@@ -81,8 +91,23 @@ enum MapGeneratorBuildingShape: Int, CaseIterable, Identifiable, Sendable {
 enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
     case house, manor, tavern, temple, shop, library, fortress
     case crypt, mine, sewer, hideout, lair, shrine, caverns
+    // Of the present day.
+    case apartment, office, bar, hospital, policeStation, warehouse, bunker
+    // Of the future.
+    case colonyHabitat, researchLab, cantina, spaceStation, starship, asteroidMine
 
     var id: Int { rawValue }
+
+    var period: MapPeriod {
+        switch self {
+        case .house, .manor, .tavern, .temple, .shop, .library, .fortress, .crypt, .mine, .sewer, .hideout, .lair, .shrine, .caverns:
+            .fantasy
+        case .apartment, .office, .bar, .hospital, .policeStation, .warehouse, .bunker:
+            .modern
+        case .colonyHabitat, .researchLab, .cantina, .spaceStation, .starship, .asteroidMine:
+            .future
+        }
+    }
 
     var title: LocalizedStringResource {
         switch self {
@@ -100,6 +125,19 @@ enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
         case .lair: LocalizedStringResource("Monster Lair", bundle: .module)
         case .shrine: LocalizedStringResource("Hidden Shrine", bundle: .module)
         case .caverns: LocalizedStringResource("Natural Caverns", bundle: .module)
+        case .apartment: LocalizedStringResource("Apartment", bundle: .module)
+        case .office: LocalizedStringResource("Office", bundle: .module)
+        case .bar: LocalizedStringResource("Bar", bundle: .module)
+        case .hospital: LocalizedStringResource("Hospital", bundle: .module)
+        case .policeStation: LocalizedStringResource("Police Station", bundle: .module)
+        case .warehouse: LocalizedStringResource("Warehouse", bundle: .module)
+        case .bunker: LocalizedStringResource("Bunker", bundle: .module)
+        case .colonyHabitat: LocalizedStringResource("Colony Habitat", bundle: .module)
+        case .researchLab: LocalizedStringResource("Research Lab", bundle: .module)
+        case .cantina: LocalizedStringResource("Cantina", bundle: .module)
+        case .spaceStation: LocalizedStringResource("Space Station", bundle: .module)
+        case .starship: LocalizedStringResource("Starship", bundle: .module)
+        case .asteroidMine: LocalizedStringResource("Asteroid Mine", bundle: .module)
         }
     }
 
@@ -119,6 +157,19 @@ enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
         case .lair: "pawprint"
         case .shrine: "sparkles"
         case .caverns: "mountain.2"
+        case .apartment: "house"
+        case .office: "briefcase"
+        case .bar: "wineglass"
+        case .hospital: "cross.case"
+        case .policeStation: "checkmark.shield"
+        case .warehouse: "shippingbox"
+        case .bunker: "lock.shield"
+        case .colonyHabitat: "house.lodge"
+        case .researchLab: "atom"
+        case .cantina: "cup.and.saucer"
+        case .spaceStation: "circle.hexagongrid"
+        case .starship: "airplane"
+        case .asteroidMine: "hammer"
         }
     }
 
@@ -131,11 +182,19 @@ enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
         case .mine, .lair, .shrine: [.dungeon, .cave]
         case .hideout: [.building, .dungeon, .cave]
         case .caverns: [.cave]
+        case .apartment, .office, .bar, .hospital, .policeStation, .warehouse, .colonyHabitat, .researchLab, .cantina: [.building]
+        case .bunker, .spaceStation, .starship: [.dungeon]
+        case .asteroidMine: [.cave]
         }
     }
 
+    /// Every purpose the structure can be, of all periods.
     static func purposes(for structure: MapGeneratorStructure) -> [MapGeneratorPurpose] {
         allCases.filter { $0.structures.contains(structure) }
+    }
+
+    static func purposes(for structure: MapGeneratorStructure, period: MapPeriod) -> [MapGeneratorPurpose] {
+        purposes(for: structure).filter { $0.period == period }
     }
 
     /// The English name the writing model is told, whatever language the app is in.
@@ -155,6 +214,19 @@ enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
         case .lair: "monster lair"
         case .shrine: "hidden shrine"
         case .caverns: "natural cave system"
+        case .apartment: "apartment"
+        case .office: "office floor"
+        case .bar: "city bar"
+        case .hospital: "hospital"
+        case .policeStation: "police station"
+        case .warehouse: "warehouse"
+        case .bunker: "underground bunker"
+        case .colonyHabitat: "colony habitat on another world"
+        case .researchLab: "science fiction research laboratory"
+        case .cantina: "spaceport cantina"
+        case .spaceStation: "space station"
+        case .starship: "starship"
+        case .asteroidMine: "asteroid mine"
         }
     }
 }
@@ -270,6 +342,22 @@ struct MapGeneratorSettings: Equatable, Sendable {
     var idea = ""
     var seed: UInt64 = 1
 
+    /// The time the place belongs to, which its purpose says. Choosing another one takes the first place of that time that is
+    /// built the same way, else the first place of that time at all.
+    var period: MapPeriod {
+        get { purpose.period }
+        set {
+            guard newValue != purpose.period else { return }
+            if let same = MapGeneratorPurpose.purposes(for: structure, period: newValue).first {
+                purpose = same
+            } else if let other = MapGeneratorStructure.structures(in: newValue).first,
+                      let first = MapGeneratorPurpose.purposes(for: other, period: newValue).first {
+                structure = other
+                purpose = first
+            }
+        }
+    }
+
     /// A cave is one level; a place needs three rooms for every floor. A building has up to four floors above the ground, a
     /// dungeon three levels.
     var maximumFloors: Int {
@@ -290,7 +378,12 @@ struct MapGeneratorSettings: Equatable, Sendable {
         var result = self
         result.roomCount = min(max(roomCount, Self.roomCountRange.lowerBound), Self.roomCountRange.upperBound)
         if !purpose.structures.contains(structure) {
-            result.purpose = MapGeneratorPurpose.purposes(for: structure).first ?? .caverns
+            if let same = MapGeneratorPurpose.purposes(for: structure, period: purpose.period).first {
+                result.purpose = same
+            } else {
+                // The period has no place built like this: the place stays, the structure follows it.
+                result.structure = purpose.structures.first ?? .building
+            }
         }
         result.floors = min(max(floors, 1), result.maximumFloors)
         result.hasCellar = hasCellar && result.canHaveCellar

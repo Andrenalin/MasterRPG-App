@@ -115,10 +115,22 @@ private struct AdventureQuestionsView: View {
                 }
             }
             Section {
+                Picker(selection: $model.settings.period) {
+                    ForEach(MapPeriod.allCases) { period in
+                        Label {
+                            Text(period.title)
+                        } icon: {
+                            Image(systemName: period.systemImage)
+                        }
+                        .tag(period)
+                    }
+                } label: {
+                    Text("Time Period", bundle: .module)
+                }
                 Picker(selection: $model.settings.kind) {
                     ForEach(AdventureGeneratorKind.allCases) { kind in
                         Label {
-                            Text(kind.title)
+                            Text(kind.title(in: model.settings.period))
                         } icon: {
                             Image(systemName: kind.systemImage)
                         }
@@ -160,7 +172,7 @@ private struct AdventureQuestionsView: View {
             }
             Section {
                 Picker(selection: $model.settings.start) {
-                    ForEach(AdventureGeneratorStart.allCases) { start in
+                    ForEach(AdventureGeneratorStart.choices(in: model.settings.period)) { start in
                         Text(start.title).tag(start)
                     }
                 } label: {
@@ -381,7 +393,7 @@ private struct AdventureLocationSection: View {
     var body: some View {
         Section {
             Picker(selection: $location.place) {
-                ForEach(MapPlaces.choices, id: \.name) { place in
+                ForEach(MapPlaces.choices(in: model.settings.period), id: \.name) { place in
                     Text(MapPlaces.title(of: place.name)).tag(place.name)
                 }
             } label: {

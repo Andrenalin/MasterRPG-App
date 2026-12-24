@@ -76,9 +76,14 @@ final class MapGeneratorModel {
         return mapId
     }
 
-    /// The purposes the chosen structure can be built as.
+    /// The purposes the chosen structure can be built as in the chosen period.
     var purposes: [MapGeneratorPurpose] {
-        MapGeneratorPurpose.purposes(for: settings.structure)
+        MapGeneratorPurpose.purposes(for: settings.structure, period: settings.period)
+    }
+
+    /// The ways of building the chosen period has.
+    var structures: [MapGeneratorStructure] {
+        MapGeneratorStructure.structures(in: settings.period)
     }
 
     // MARK: - Questions

@@ -154,12 +154,17 @@ struct MapLogicalCanvasNeedleLayer: View {
             if session.mapMode == .edit,
                session.displayMode == .master || session.displayMode == .reader,
                let entryId = activeEntryId {
-                MapNeedleLayer(
-                    entries: session.editEntries,
-                    entryId: entryId,
-                    session: session,
-                    viewportScale: viewportScale
-                )
+                // A piece of furniture keeps the shape of its kind: it is moved and turned as a whole, not by its corners.
+                if let piece = session.editEntries.entries.first, piece.isFurniture {
+                    MapFurnitureHandleLayer(session: session, piece: piece, viewportScale: viewportScale)
+                } else {
+                    MapNeedleLayer(
+                        entries: session.editEntries,
+                        entryId: entryId,
+                        session: session,
+                        viewportScale: viewportScale
+                    )
+                }
             }
         }
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)

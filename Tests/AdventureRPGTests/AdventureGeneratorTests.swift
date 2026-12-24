@@ -179,7 +179,7 @@ struct AdventureGeneratorTests {
     func requestPlaces() {
         let request = AdventureGeneratorSettings().outlineRequest(language: "German")
         #expect(request.places.contains { $0.name == "tavern with an inn" })
-        #expect(request.places.count == MapPlaces.choices.count)
+        #expect(request.places.count == MapPlaces.choices(in: .fantasy).count)
         #expect(request.language == "German")
         #expect((AdventureGeneratorSettings.locationCountRange).contains(request.locationCount))
     }

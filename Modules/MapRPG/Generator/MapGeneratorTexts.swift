@@ -6,8 +6,10 @@ import Foundation
 enum MapGeneratorTexts {
     /// The sentence a room is described with: what it is, how the place is kept, sometimes a detail of the place.
     static func description(of kind: MapGeneratorKind, settings: MapGeneratorSettings, random: inout MapGeneratorRandom) -> String {
-        var sentences = [MapGeneratorLanguage.string(kind.profile.blurb)]
+        var sentences = [MapGeneratorLanguage.string(kind.profile(in: settings.period).blurb)]
         let conditionLines: [LocalizedStringResource] = switch settings.condition {
+        case _ where settings.period != .fantasy:
+            periodConditionLines(settings.condition)
         case .intact:
             []
         case .worn:
@@ -30,6 +32,8 @@ enum MapGeneratorTexts {
 
         if random.chance(0.45) {
             let details: [LocalizedStringResource] = switch settings.structure {
+            case _ where settings.period != .fantasy:
+                periodDetails(settings)
             case .building:
                 [
                     LocalizedStringResource("The floorboards creak underfoot.", bundle: .module),
@@ -59,7 +63,7 @@ enum MapGeneratorTexts {
     static func inventory(of furniture: [MapFurnitureKind], settings: MapGeneratorSettings, random: inout MapGeneratorRandom) -> String {
         var things: [String] = []
         for kind in Set(furniture).sorted(by: { $0.rawValue < $1.rawValue }) {
-            var pool = contents(of: kind, settings: settings)
+            var pool = settings.period == .fantasy ? contents(of: kind, settings: settings) : periodContents(of: kind, period: settings.period)
             var taken = 0
             let wanted = furniture.filter { $0 == kind }.count > 1 ? 2 : 1
             while taken < wanted, !pool.isEmpty {
@@ -166,6 +170,32 @@ enum MapGeneratorTexts {
                 LocalizedStringResource("iron nails", bundle: .module)
             ]
         case .chair, .stool, .armchair, .bench, .carpet, .roundCarpet, .runner, .furRug, .toilet, .step, .ladder:
+            return []
+        case .anvil, .forge:
+            return [LocalizedStringResource("a pair of tongs", bundle: .module), LocalizedStringResource("an unfinished horseshoe", bundle: .module)]
+        case .loom, .spinningWheel:
+            return [LocalizedStringResource("a basket of wool", bundle: .module), LocalizedStringResource("a half-woven cloth", bundle: .module)]
+        case .lectern:
+            return [LocalizedStringResource("an open book", bundle: .module)]
+        case .hayBale, .trough:
+            return [LocalizedStringResource("a pitchfork", bundle: .module), LocalizedStringResource("a leather bridle", bundle: .module)]
+        case .cage, .pillory:
+            return [LocalizedStringResource("a rusty chain", bundle: .module)]
+        case .armorStand:
+            return [LocalizedStringResource("a dented helmet", bundle: .module), LocalizedStringResource("a chain shirt", bundle: .module)]
+        case .statue, .pillar:
+            return [LocalizedStringResource("a withered garland", bundle: .module), LocalizedStringResource("a name scratched into the stone", bundle: .module)]
+        case .candelabrum:
+            return [LocalizedStringResource("drops of cold wax", bundle: .module)]
+        case .well:
+            return [LocalizedStringResource("a wooden bucket", bundle: .module), LocalizedStringResource("a coil of rope", bundle: .module)]
+        case .woodpile:
+            return [LocalizedStringResource("a hatchet", bundle: .module)]
+        case .brazier:
+            return [LocalizedStringResource("glowing coals", bundle: .module)]
+        case .grindstone:
+            return [LocalizedStringResource("a whetstone", bundle: .module)]
+        default:
             return []
         }
     }

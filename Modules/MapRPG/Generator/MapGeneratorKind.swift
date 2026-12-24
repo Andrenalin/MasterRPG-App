@@ -21,6 +21,13 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
     case entryStairs, terrace, entranceTunnel, caveOpening
     /// A room in the ground between the rooms that has no door at all: found only by breaking a wall or by magic.
     case sealedChamber
+    // Rooms of the present day. Their profiles are in `MapGeneratorKind+Periods.swift`.
+    case openOffice, meetingRoom, executiveOffice, reception, breakRoom, serverRoom, barRoom, ward
+    case operatingRoom, examinationRoom, waitingRoom, pharmacy, morgue, squadRoom, evidenceRoom, securityRoom
+    case loadingBay, storageHall, garage, laundry
+    // Rooms of the future.
+    case bridge, crewQuarters, captainQuarters, medbay, engineRoom, reactorChamber, cargoHold, airlock
+    case hydroponics, messHall, cryoChamber, commandCenter, hangar, commsRoom, robotBay
 
     /// The English words of the kind (`minerQuarters` is "miner quarters"): what the writing model is told.
     var englishName: String {
@@ -526,6 +533,11 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
                 blurb: LocalizedStringResource("A walled-up chamber without a door. What was shut in here has waited a long time.", bundle: .module),
                 width: 2...3, depth: 2...3, progress: 1.0, traits: [.noWindows, .deadEnd], near: []
             )
+        case .openOffice, .meetingRoom, .executiveOffice, .reception, .breakRoom, .serverRoom, .barRoom, .ward, .operatingRoom,
+             .examinationRoom, .waitingRoom, .pharmacy, .morgue, .squadRoom, .evidenceRoom, .securityRoom, .loadingBay,
+             .storageHall, .garage, .laundry, .bridge, .crewQuarters, .captainQuarters, .medbay, .engineRoom, .reactorChamber,
+             .cargoHold, .airlock, .hydroponics, .messHall, .cryoChamber, .commandCenter, .hangar, .commsRoom, .robotBay:
+            periodProfile
         }
     }
 }

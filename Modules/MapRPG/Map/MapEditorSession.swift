@@ -40,6 +40,10 @@ final class MapEditorSession {
     /// type and Previous and Next walk through them; the one being edited gets needles like a room. Set with
     /// `setDrawingType(_:)`.
     private(set) var drawingType: MapRoomType = .room
+    /// The piece a tap places while furniture is drawn, picked in the catalog.
+    var furnitureKind: MapFurnitureKind = .table
+    /// The period picked in the catalog; `nil` until one is, and the map's furniture says which.
+    var furniturePeriod: MapPeriod?
 
     /// The type whose entries the editor colours: the one being drawn, while the map is edited. The other types are grey. `nil`
     /// outside the editing, where every type keeps its colour.
@@ -157,7 +161,8 @@ final class MapEditorSession {
         guard displayMode == .master || actions.coMaster != nil, !isPointerInteractionActive, !isPencilDrawing else { return false }
         return switch mapMode {
         case .edit:
-            editEntries.entries.isEmpty
+            // Furniture is placed inside rooms: their targets would take the tap.
+            editEntries.entries.isEmpty && drawingType != .furniture
         case .gameMaster:
             true
         case .player, .viewer:
@@ -364,7 +369,7 @@ final class MapEditorSession {
     }
 
     /// The types the editor can draw, in the order of the toolbar menu.
-    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .fill, .cover]
+    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .furniture, .fill, .cover]
 
     /// Switches the type the editor edits. The entry being edited is the caller's to end
     /// (`MapEditController.changeDrawingType`), as it is of the old type.

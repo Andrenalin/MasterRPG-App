@@ -39,7 +39,90 @@ struct MapGeneratorRecipe: Sendable {
 
     private static func building(_ purpose: MapGeneratorPurpose) -> MapGeneratorRecipe {
         switch purpose {
-        case .house, .caverns, .mine, .sewer, .crypt, .lair, .shrine:
+        case .apartment:
+            MapGeneratorRecipe(
+                hub: .hall,
+                required: [.livingRoom, .kitchen, .bedroom, .washroom],
+                pool: entries([
+                    (.bedroom, 2, 3), (.washroom, 1, 1), (.diningRoom, 1, 1), (.study, 1, 1), (.storeroom, 1, 1),
+                    (.laundry, 1, 1), (.masterBedroom, 1.5, 1), (.guestRoom, 1, 2), (.garage, 0.6, 1)
+                ])
+            )
+        case .office:
+            MapGeneratorRecipe(
+                hub: .openOffice,
+                required: [.reception, .meetingRoom, .washroom],
+                pool: entries([
+                    (.openOffice, 1.5, 3), (.executiveOffice, 2, 4), (.meetingRoom, 1, 2), (.breakRoom, 1, 1),
+                    (.serverRoom, 1, 1), (.storeroom, 1, 2), (.washroom, 1, 2), (.securityRoom, 0.6, 1), (.waitingRoom, 0.6, 1)
+                ])
+            )
+        case .bar:
+            MapGeneratorRecipe(
+                hub: .barRoom,
+                required: [.washroom, .storeroom, .kitchen],
+                pool: entries([
+                    (.backRoom, 2, 2), (.executiveOffice, 1, 1), (.cellar, 1.5, 1), (.washroom, 1, 2), (.breakRoom, 1, 1),
+                    (.storeroom, 1, 2), (.garage, 0.5, 1), (.securityRoom, 0.6, 1)
+                ])
+            )
+        case .hospital:
+            MapGeneratorRecipe(
+                hub: .hall,
+                required: [.reception, .ward, .examinationRoom, .operatingRoom],
+                pool: entries([
+                    (.ward, 3, 5), (.examinationRoom, 2, 4), (.waitingRoom, 1.5, 2), (.pharmacy, 1, 1), (.operatingRoom, 1, 2),
+                    (.morgue, 1, 1), (.washroom, 1, 3), (.breakRoom, 1, 1), (.storeroom, 1, 2), (.laboratory, 1, 1),
+                    (.executiveOffice, 1, 2)
+                ])
+            )
+        case .policeStation:
+            MapGeneratorRecipe(
+                hub: .squadRoom,
+                required: [.reception, .prisonCell, .interrogationRoom, .armory],
+                pool: entries([
+                    (.prisonCell, 2, 4), (.interrogationRoom, 1, 2), (.evidenceRoom, 1.5, 1), (.executiveOffice, 1.5, 2),
+                    (.breakRoom, 1, 1), (.washroom, 1, 2), (.garage, 1, 1), (.meetingRoom, 1, 1), (.securityRoom, 1, 1),
+                    (.waitingRoom, 0.6, 1)
+                ])
+            )
+        case .warehouse:
+            MapGeneratorRecipe(
+                hub: .storageHall,
+                required: [.loadingBay, .executiveOffice, .storeroom],
+                pool: entries([
+                    (.storageHall, 2, 3), (.loadingBay, 1, 2), (.securityRoom, 1, 1), (.breakRoom, 1, 1), (.washroom, 1, 1),
+                    (.workshop, 1, 1), (.garage, 1, 1), (.storeroom, 2, 4)
+                ])
+            )
+        case .colonyHabitat:
+            MapGeneratorRecipe(
+                hub: .hall,
+                required: [.crewQuarters, .messHall, .hydroponics],
+                pool: entries([
+                    (.crewQuarters, 3, 5), (.livingRoom, 1, 1), (.kitchen, 1, 1), (.washroom, 1.5, 2), (.medbay, 1, 1),
+                    (.laboratory, 1, 1), (.workshop, 1, 1), (.storeroom, 1, 2), (.commsRoom, 1, 1), (.airlock, 1, 1)
+                ])
+            )
+        case .researchLab:
+            MapGeneratorRecipe(
+                hub: .laboratory,
+                required: [.securityRoom, .serverRoom, .cryoChamber],
+                pool: entries([
+                    (.laboratory, 2.5, 4), (.medbay, 1, 1), (.serverRoom, 1, 2), (.meetingRoom, 1, 1), (.crewQuarters, 1, 2),
+                    (.washroom, 1, 2), (.storeroom, 1, 2), (.robotBay, 1, 1), (.reactorChamber, 0.6, 1), (.cryoChamber, 1, 1)
+                ])
+            )
+        case .cantina:
+            MapGeneratorRecipe(
+                hub: .barRoom,
+                required: [.kitchen, .storeroom, .washroom],
+                pool: entries([
+                    (.backRoom, 2, 3), (.crewQuarters, 1.5, 3), (.cargoHold, 0.8, 1), (.storeroom, 1, 2), (.washroom, 1, 2),
+                    (.executiveOffice, 1, 1), (.securityRoom, 0.8, 1), (.engineRoom, 0.4, 1)
+                ])
+            )
+        case .house, .caverns, .mine, .sewer, .crypt, .lair, .shrine, .bunker, .spaceStation, .starship, .asteroidMine:
             MapGeneratorRecipe(
                 hub: .hall,
                 required: [.livingRoom, .kitchen, .bedroom],
@@ -199,7 +282,38 @@ struct MapGeneratorRecipe: Sendable {
                 ]),
                 gap: 1...5
             )
-        case .house, .manor, .tavern, .shop, .caverns:
+        case .bunker:
+            MapGeneratorRecipe(
+                entrance: .securityRoom, boss: .commandCenter, treasure: .armory,
+                pool: entries([
+                    (.barracks, 2, 3), (.serverRoom, 1, 1), (.storeroom, 2, 3), (.breakRoom, 1, 1), (.washroom, 1, 2),
+                    (.medbay, 1, 1), (.kitchen, 1, 1), (.laboratory, 1, 2), (.prisonCell, 0.6, 1), (.engineRoom, 1, 1),
+                    (.commsRoom, 1, 1), (.chamber, 1, 2)
+                ]),
+                gap: 2...5
+            )
+        case .spaceStation:
+            MapGeneratorRecipe(
+                entrance: .airlock, boss: .commandCenter, treasure: .cargoHold,
+                pool: entries([
+                    (.crewQuarters, 3, 4), (.messHall, 1.5, 1), (.medbay, 1.5, 1), (.engineRoom, 1, 1), (.hydroponics, 1.5, 2),
+                    (.laboratory, 1.5, 2), (.commsRoom, 1, 1), (.robotBay, 1, 1), (.armory, 1, 1), (.washroom, 1, 2),
+                    (.hangar, 0.8, 1), (.reactorChamber, 1, 1), (.storeroom, 1, 2)
+                ]),
+                gap: 2...5
+            )
+        case .starship:
+            MapGeneratorRecipe(
+                entrance: .airlock, boss: .bridge, treasure: .cargoHold,
+                pool: entries([
+                    (.crewQuarters, 3, 4), (.captainQuarters, 1.5, 1), (.messHall, 1.5, 1), (.medbay, 1.5, 1),
+                    (.engineRoom, 2, 2), (.reactorChamber, 1, 1), (.cryoChamber, 1, 1), (.armory, 1, 1), (.hangar, 1, 1),
+                    (.prisonCell, 0.8, 2), (.washroom, 1, 2), (.commsRoom, 1, 1), (.storeroom, 1, 2)
+                ]),
+                gap: 1...3
+            )
+        case .house, .manor, .tavern, .shop, .caverns, .apartment, .office, .bar, .hospital, .policeStation, .warehouse,
+             .colonyHabitat, .researchLab, .cantina, .asteroidMine:
             MapGeneratorRecipe(
                 entrance: .antechamber, boss: .sarcophagusChamber, treasure: .vault,
                 pool: entries([(.chamber, 3, 40), (.trapRoom, 1, 2)]),
@@ -248,7 +362,17 @@ struct MapGeneratorRecipe: Sendable {
                 ]),
                 gap: 3...8
             )
-        case .caverns, .house, .manor, .tavern, .temple, .shop, .library, .fortress, .crypt, .sewer:
+        case .asteroidMine:
+            MapGeneratorRecipe(
+                entrance: .airlock, boss: .reactorChamber, treasure: .cargoHold,
+                pool: entries([
+                    (.mineShaft, 1.5, 2), (.oreChamber, 2.5, 4), (.crewQuarters, 1, 2), (.toolStore, 1, 1), (.robotBay, 1, 1),
+                    (.cavern, 3, 5), (.grotto, 1.5, 2), (.engineRoom, 1, 1)
+                ]),
+                gap: 3...8
+            )
+        case .caverns, .house, .manor, .tavern, .temple, .shop, .library, .fortress, .crypt, .sewer, .apartment, .office, .bar,
+             .hospital, .policeStation, .warehouse, .bunker, .colonyHabitat, .researchLab, .cantina, .spaceStation, .starship:
             MapGeneratorRecipe(
                 entrance: .caveMouth, boss: .greatCavern, treasure: .hoard,
                 pool: entries([

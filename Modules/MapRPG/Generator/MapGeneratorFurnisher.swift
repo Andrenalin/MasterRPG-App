@@ -25,7 +25,7 @@ enum MapGeneratorFurnisher {
     }
 
     /// Where a piece stands.
-    private enum Mode {
+    enum Mode {
         /// With its back to a wall.
         case wall
         /// Away from the walls, with room to walk around it.
@@ -48,7 +48,7 @@ enum MapGeneratorFurnisher {
         }
     }
 
-    private struct Item {
+    struct Item {
         var kind: MapFurnitureKind
         var count: ClosedRange<Int>
         /// The squares it takes, across and front to back, before it is turned.
@@ -102,7 +102,9 @@ enum MapGeneratorFurnisher {
         kind: MapGeneratorKind, room: Set<Sub>, doorFronts: Set<Sub>, windows: Set<Sub>, ceiling: Double, story: Int,
         offset: SIMD2<Float>, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
     ) -> [RoomScanPlan.Furniture]? {
-        let items = recipe(for: kind, squares: room.count, random: &random)
+        let items = settings.period == .fantasy
+            ? withExtras(recipe(for: kind, squares: room.count, random: &random), for: kind)
+            : periodRecipe(for: kind, period: settings.period, squares: room.count, random: &random)
         guard !items.isEmpty else { return nil }
         var state = RoomState(room: room, doorFronts: doorFronts, windows: windows)
         var placed: [(item: Item, block: Block)] = []
@@ -685,7 +687,18 @@ extension MapGeneratorFloorTexture {
         of kind: MapFurnitureKind, settings: MapGeneratorSettings, materials: MapGeneratorFurnitureMaterials, random: inout MapGeneratorRandom
     ) -> MapGeneratorFloorTexture {
         let fine = MapGeneratorFurnitureMaterials.isFine(settings)
+        if settings.period != .fantasy {
+            return MapGeneratorFurnitureMaterials.periodTexture(of: kind, isFuture: settings.period == .future, wood: materials.wood)
+        }
         switch kind {
+        case .anvil, .cage, .brazier, .grindstone:
+            return kind == .grindstone ? .stoneBlocks : .ironPlate
+        case .forge, .well, .statue, .pillar:
+            return materials.stone
+        case .candelabrum:
+            return .copper
+        case .hayBale:
+            return .sand
         case .altar, .sarcophagus:
             return random.chance(0.25) ? MapGeneratorFurnitureMaterials.pick([(.marble, 2), (.stoneBlocks, 1), (.flagstones, 1)], random: &random) : materials.stone
         case .carpet, .roundCarpet, .runner, .furRug, .hammock:

@@ -19,7 +19,8 @@ extension MapEditController {
         synchronizeWorkingCopy(editorModel: editorModel)
         guard let room = copy.entries.first(where: { $0.id == entryId && $0.isRoom && $0.coordinates.count >= 3 }) else { return }
         editorModel.roomGeneration.begin(
-            roomId: entryId, name: room.name, isBuilding: copy.category == .building, needsScale: copy.pixelsPerMeter <= 0
+            roomId: entryId, name: room.name, isBuilding: copy.category == .building, needsScale: copy.pixelsPerMeter <= 0,
+            period: MapFurnitureKind.period(of: copy.entries.compactMap(\.furnitureKind))
         )
     }
 
@@ -68,7 +69,7 @@ extension MapEditController {
         func polygons(_ ids: [UUID]) -> [[CGPoint]] {
             entries.filter { ids.contains($0.id) }.map(\.coordinates)
         }
-        let settings = MapRoomGenerator.settings(isBuilding: copy.category == .building)
+        let settings = MapRoomGenerator.settings(isBuilding: copy.category == .building, period: editorModel.roomGeneration.period)
         // Furnishing a large room takes seconds: off the main actor, so the sheet stays responsive.
         let generation = await Self.makeRoom(
             outline: outline, doors: polygons(doorIds), windows: polygons(windowIds), kind: kind,
@@ -92,7 +93,8 @@ extension MapEditController {
                     MapRoomWriterRequest.Room(
                         number: 1, kind: kind.englishName, floor: "", neighbors: [], furniture: generation.furnitureKinds.countedEnglishNames
                     )
-                ]
+                ],
+                setting: settings.period.englishName
             )
             if let written = try? await MapRoomWriter().write(request), let result = written.rooms[1] {
                 text = result.text

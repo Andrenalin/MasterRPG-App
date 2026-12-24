@@ -269,13 +269,18 @@ struct EditToolBarViewModifier: ViewModifier {
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        EditToolBarViewModifierScanButtonView(
-                            drawingType: editorModel.drawingType,
-                            isEnabled: !isTileEditor && mapEditController.canScan(editorModel: editorModel)
-                                && editorModel.wallSuggestions.scan == nil,
-                            isScanning: editorModel.wallSuggestions.isScanning
-                        ) {
-                            mapEditController.startScan(editorModel: editorModel)
+                        // There is nothing to scan furniture from: its catalog is where the Scan button is.
+                        if editorModel.drawingType == .furniture {
+                            MapFurnitureCatalogButtonView(mapEditController: mapEditController, editorModel: editorModel)
+                        } else {
+                            EditToolBarViewModifierScanButtonView(
+                                drawingType: editorModel.drawingType,
+                                isEnabled: !isTileEditor && mapEditController.canScan(editorModel: editorModel)
+                                    && editorModel.wallSuggestions.scan == nil,
+                                isScanning: editorModel.wallSuggestions.isScanning
+                            ) {
+                                mapEditController.startScan(editorModel: editorModel)
+                            }
                         }
                     }
                 }

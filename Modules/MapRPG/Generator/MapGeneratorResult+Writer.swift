@@ -26,7 +26,8 @@ extension MapGeneratorResult {
             condition: settings.condition.englishName,
             idea: settings.idea,
             language: language,
-            rooms: rooms
+            rooms: rooms,
+            setting: settings.period.englishName
         )
     }
 
@@ -117,6 +118,7 @@ extension MapFurnitureKind {
         case .keg: "keg"
         case .largeBarrel: "large barrel"
         case .ladder: "ladder"
+        default: spec?.englishName ?? "piece of furniture"
         }
     }
 }

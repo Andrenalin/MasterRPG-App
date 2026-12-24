@@ -7,6 +7,8 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
     case planks, parquet, flagstones, tiles, marble, paving, cobblestone, earth, rock
     // Added later; the raw values are stored as the id of a texture of the app, so never renumber a case.
     case gravel, blueGravel, sand, dirt, stoneBlocks, brick, lightWood, darkWood, ironPlate, copper, steel, carpet
+    // Of the present day and the future.
+    case concrete, linoleum, plastic, rubber, glass, deckPlate, hullPanel, screen, upholstery, greenery
 
     var id: Int { rawValue }
 
@@ -33,12 +35,22 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .copper: LocalizedStringResource("Copper", bundle: .module)
         case .steel: LocalizedStringResource("Steel Tread", bundle: .module)
         case .carpet: LocalizedStringResource("Carpet", bundle: .module)
+        case .concrete: LocalizedStringResource("Concrete", bundle: .module)
+        case .linoleum: LocalizedStringResource("Linoleum", bundle: .module)
+        case .plastic: LocalizedStringResource("White Plastic", bundle: .module)
+        case .rubber: LocalizedStringResource("Black Rubber", bundle: .module)
+        case .glass: LocalizedStringResource("Glass", bundle: .module)
+        case .deckPlate: LocalizedStringResource("Deck Plates", bundle: .module)
+        case .hullPanel: LocalizedStringResource("Hull Panels", bundle: .module)
+        case .screen: LocalizedStringResource("Screen", bundle: .module)
+        case .upholstery: LocalizedStringResource("Upholstery", bundle: .module)
+        case .greenery: LocalizedStringResource("Greenery", bundle: .module)
         }
     }
 
     /// What the texture is made of, to sort the picker.
     enum Category: CaseIterable, Identifiable {
-        case wood, stone, ground, metal, fabric
+        case wood, stone, ground, metal, fabric, synthetic
 
         var id: Self { self }
 
@@ -49,6 +61,7 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
             case .ground: LocalizedStringResource("Ground", bundle: .module)
             case .metal: LocalizedStringResource("Metal", bundle: .module)
             case .fabric: LocalizedStringResource("Fabric", bundle: .module)
+            case .synthetic: LocalizedStringResource("Modern Materials", bundle: .module)
             }
         }
 
@@ -56,10 +69,11 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         var textures: [MapGeneratorFloorTexture] {
             switch self {
             case .wood: [.lightWood, .planks, .parquet, .darkWood]
-            case .stone: [.flagstones, .stoneBlocks, .brick, .tiles, .marble, .paving, .cobblestone, .rock]
-            case .ground: [.sand, .earth, .dirt, .gravel, .blueGravel]
-            case .metal: [.steel, .ironPlate, .copper]
-            case .fabric: [.carpet]
+            case .stone: [.flagstones, .stoneBlocks, .brick, .tiles, .marble, .paving, .cobblestone, .rock, .concrete]
+            case .ground: [.sand, .earth, .dirt, .gravel, .blueGravel, .greenery]
+            case .metal: [.steel, .ironPlate, .copper, .deckPlate, .hullPanel]
+            case .fabric: [.carpet, .upholstery]
+            case .synthetic: [.plastic, .linoleum, .rubber, .glass, .screen]
             }
         }
     }
@@ -86,6 +100,16 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .ironPlate, .copper: .steel
         case .steel: .ironPlate
         case .carpet: .parquet
+        case .concrete: .linoleum
+        case .linoleum: .parquet
+        case .plastic: .hullPanel
+        case .rubber: .concrete
+        case .glass: .plastic
+        case .deckPlate: .hullPanel
+        case .hullPanel: .deckPlate
+        case .screen: .rubber
+        case .upholstery: .carpet
+        case .greenery: .concrete
         }
     }
 }
@@ -125,14 +149,19 @@ enum MapGeneratorImportance: Int, Comparable, Sendable {
 extension MapGeneratorKind {
     var importance: MapGeneratorImportance {
         switch self {
-        case .greatHall, .nave, .readingHall, .commonRoom, .sarcophagusChamber, .lair, .greatCavern, .shopFloor:
+        case .greatHall, .nave, .readingHall, .commonRoom, .sarcophagusChamber, .lair, .greatCavern, .shopFloor, .openOffice,
+             .barRoom, .squadRoom, .storageHall, .bridge, .commandCenter:
             .main
+        case .meetingRoom, .executiveOffice, .operatingRoom, .ward, .reception, .captainQuarters, .medbay, .engineRoom,
+             .reactorChamber, .cargoHold, .hangar:
+            .notable
         case .sanctuary, .diningRoom, .masterBedroom, .study, .livingRoom, .reliquary, .treasury, .vault, .leaderChamber, .hoard,
              .burialChamber, .antechamber, .chapel, .scriptorium, .archive, .countingRoom, .officerQuarters, .warRoom, .laboratory,
              .shrineChamber, .spring, .cistern, .armory:
             .notable
         case .kitchen, .pantry, .cellar, .storeroom, .washroom, .stable, .workshop, .toolStore, .pumpRoom, .verminNest, .bonePit,
-             .prisonCell, .ossuary, .embalmingRoom:
+             .prisonCell, .ossuary, .embalmingRoom, .laundry, .garage, .serverRoom, .securityRoom, .breakRoom, .pharmacy,
+             .airlock, .loadingBay:
             .service
         default:
             .ordinary
@@ -162,6 +191,11 @@ extension MapGeneratorKind {
         case .grotto, .gallery, .spring, .shrineChamber, .den, .bonePit: 2.5...4
         case .caveMouth, .caveOpening: 3...4
         case .entranceTunnel: 2...2.4
+        case .hangar: 5...7
+        case .storageHall, .reactorChamber: 4.5...6
+        case .loadingBay, .engineRoom, .cargoHold: 3.5...4.5
+        case .bridge, .commandCenter, .barRoom, .operatingRoom: 3...3.4
+        case .openOffice, .squadRoom, .ward, .hydroponics, .messHall: 2.8...3.2
         default: 2.4...2.7
         }
     }
@@ -174,6 +208,9 @@ extension MapGeneratorFloorTexture {
         let importance = kind?.importance ?? .ordinary
         if case .texture(let chosen) = settings.floorStyle {
             return kind != nil && importance == .main && settings.structure == .building ? chosen.accent : chosen
+        }
+        if settings.period != .fantasy, settings.structure != .cave {
+            return periodTexture(of: kind, settings: settings)
         }
         switch settings.structure {
         case .cave: return caveTexture(of: kind)
@@ -191,8 +228,25 @@ extension MapGeneratorFloorTexture {
         case .window, .opening:
             return nil
         case .door:
-            return settings.purpose == .sewer ? .ironPlate : .darkWood
+            switch settings.period {
+            case .fantasy: return settings.purpose == .sewer ? .ironPlate : .darkWood
+            case .modern:
+                switch settings.purpose {
+                case .apartment, .bar: return .lightWood
+                case .bunker: return .ironPlate
+                default: return .plastic
+                }
+            case .future: return .deckPlate
+            }
         case .wall:
+            if settings.period == .future { return settings.structure == .cave ? .rock : .hullPanel }
+            if settings.period == .modern {
+                switch settings.purpose {
+                case .bar: return .brick
+                case .warehouse, .policeStation, .bunker: return .concrete
+                default: return .plastic
+                }
+            }
             switch settings.structure {
             case .cave: return .rock
             case .dungeon: return settings.purpose == .sewer ? .brick : (settings.purpose == .mine ? .rock : .stoneBlocks)
@@ -204,6 +258,33 @@ extension MapGeneratorFloorTexture {
                 default: return .brick
                 }
             }
+        }
+    }
+
+    /// The floors of the present day and the future, by what the room is for.
+    private static func periodTexture(of kind: MapGeneratorKind?, settings: MapGeneratorSettings) -> MapGeneratorFloorTexture {
+        let isFuture = settings.period == .future
+        let base: MapGeneratorFloorTexture = switch settings.purpose {
+        case .apartment, .bar: .parquet
+        case .office, .hospital, .policeStation: .linoleum
+        case .warehouse, .bunker: .concrete
+        case .cantina: .rubber
+        case .colonyHabitat, .researchLab: .linoleum
+        default: .deckPlate
+        }
+        guard let kind else { return base }
+        switch kind {
+        case .washroom, .morgue: return isFuture ? .plastic : .tiles
+        case .operatingRoom: return .tiles
+        case .medbay, .cryoChamber, .laboratory: return isFuture ? .plastic : .linoleum
+        case .kitchen, .pantry, .laundry: return isFuture ? .deckPlate : .tiles
+        case .bedroom, .masterBedroom, .guestRoom, .captainQuarters: return .carpet
+        case .executiveOffice, .meetingRoom: return isFuture ? .upholstery : .parquet
+        case .garage, .loadingBay, .storageHall, .cellar: return .concrete
+        case .engineRoom, .reactorChamber, .cargoHold, .hangar, .airlock, .robotBay: return isFuture ? .steel : .concrete
+        case .serverRoom, .hydroponics: return .rubber
+        case .entryStairs, .terrace: return isFuture ? .steel : .paving
+        default: return base
         }
     }
 

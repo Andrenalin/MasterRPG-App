@@ -84,6 +84,14 @@ enum MapGeneratorWingPlanner {
         case .library: [2, 3, 2, 2, 1, 2]
         case .fortress: [1, 2, 1, 3, 4, 1]
         case .hideout: [4, 2, 1, 0, 0, 2]
+        case .apartment: [5, 2, 1, 0, 0, 1]
+        case .office: [3, 2, 2, 1, 1, 1]
+        case .bar, .cantina: [4, 2, 1, 0, 0, 2]
+        case .hospital: [1, 2, 2, 2, 2, 1]
+        case .policeStation: [3, 2, 2, 1, 0, 1]
+        case .warehouse: [5, 1, 0, 0, 0, 2]
+        case .colonyHabitat: [2, 2, 2, 1, 1, 3]
+        case .researchLab: [2, 2, 2, 2, 1, 1]
         default: [1, 0, 0, 0, 0, 0]
         }
     }

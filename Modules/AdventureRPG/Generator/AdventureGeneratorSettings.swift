@@ -15,6 +15,16 @@ enum AdventureGeneratorKind: Int, CaseIterable, Identifiable, Sendable {
 
     var id: Int { rawValue }
 
+    /// The name in a period: there are no dungeons to delve today.
+    func title(in period: MapPeriod) -> LocalizedStringResource {
+        self == .dungeonDelve && period != .fantasy ? LocalizedStringResource("Facility Raid", bundle: .module) : title
+    }
+
+    /// The English words the writing model is told in a period.
+    func englishName(in period: MapPeriod) -> String {
+        self == .dungeonDelve && period != .fantasy ? "raid on a hidden facility to recover something" : englishName
+    }
+
     var title: LocalizedStringResource {
         switch self {
         case .mystery: LocalizedStringResource("Mystery", bundle: .module)
@@ -125,8 +135,21 @@ enum AdventureGeneratorSize: Int, CaseIterable, Identifiable, Sendable {
 /// Where the adventure starts.
 enum AdventureGeneratorStart: Int, CaseIterable, Identifiable, Sendable {
     case automatic, tavern, house, shop, temple, manor, fortress
+    // Of the present day.
+    case bar, apartment, office, policeStation, hospital, warehouse
+    // Of the future.
+    case cantina, colonyHabitat, spaceStation, starship, researchLab
 
     var id: Int { rawValue }
+
+    /// Where an adventure of a period can start; the first after "automatic" is the one that is picked when the period is.
+    static func choices(in period: MapPeriod) -> [AdventureGeneratorStart] {
+        switch period {
+        case .fantasy: [.automatic, .tavern, .house, .shop, .temple, .manor, .fortress]
+        case .modern: [.automatic, .bar, .apartment, .office, .policeStation, .hospital, .warehouse]
+        case .future: [.automatic, .cantina, .colonyHabitat, .spaceStation, .starship, .researchLab]
+        }
+    }
 
     var title: LocalizedStringResource {
         switch self {
@@ -137,6 +160,17 @@ enum AdventureGeneratorStart: Int, CaseIterable, Identifiable, Sendable {
         case .temple: LocalizedStringResource("Temple", bundle: .module)
         case .manor: LocalizedStringResource("Manor", bundle: .module)
         case .fortress: LocalizedStringResource("Fortress", bundle: .module)
+        case .bar: LocalizedStringResource("Bar", bundle: .module)
+        case .apartment: LocalizedStringResource("Apartment", bundle: .module)
+        case .office: LocalizedStringResource("Office", bundle: .module)
+        case .policeStation: LocalizedStringResource("Police Station", bundle: .module)
+        case .hospital: LocalizedStringResource("Hospital", bundle: .module)
+        case .warehouse: LocalizedStringResource("Warehouse", bundle: .module)
+        case .cantina: LocalizedStringResource("Cantina", bundle: .module)
+        case .colonyHabitat: LocalizedStringResource("Colony Habitat", bundle: .module)
+        case .spaceStation: LocalizedStringResource("Space Station", bundle: .module)
+        case .starship: LocalizedStringResource("Starship", bundle: .module)
+        case .researchLab: LocalizedStringResource("Research Lab", bundle: .module)
         }
     }
 
@@ -150,6 +184,17 @@ enum AdventureGeneratorStart: Int, CaseIterable, Identifiable, Sendable {
         case .temple: "temple"
         case .manor: "manor house"
         case .fortress: "fortress"
+        case .bar: "city bar"
+        case .apartment: "apartment"
+        case .office: "office floor"
+        case .policeStation: "police station"
+        case .hospital: "hospital"
+        case .warehouse: "warehouse"
+        case .cantina: "spaceport cantina"
+        case .colonyHabitat: "colony habitat on another world"
+        case .spaceStation: "space station"
+        case .starship: "starship"
+        case .researchLab: "science fiction research laboratory"
         }
     }
 }
@@ -158,6 +203,13 @@ enum AdventureGeneratorStart: Int, CaseIterable, Identifiable, Sendable {
 struct AdventureGeneratorSettings: Equatable, Sendable {
     static let locationCountRange = 1...6
 
+    /// When the adventure plays: it decides the places it leads through and what the writer is told.
+    var period: MapPeriod = .fantasy {
+        didSet {
+            let starts = AdventureGeneratorStart.choices(in: period)
+            if !starts.contains(start) { start = starts.count > 1 ? starts[1] : .automatic }
+        }
+    }
     var kind: AdventureGeneratorKind = .mystery
     var tone: AdventureGeneratorTone = .grim
     var danger: AdventureGeneratorDanger = .moderate
@@ -199,12 +251,26 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
         coMaster.map { CoMasterPlan.creatureLimit(party: $0.party, danger: danger) } ?? .max
     }
 
+    /// The kind of adventure as the writers are told it.
+    var typeDescription: String {
+        kind.englishName(in: period)
+    }
+
+    /// The tone as the writers are told it, with the time the story plays in when it is not the old one.
+    var toneDescription: String {
+        switch period {
+        case .fantasy: tone.englishName
+        case .modern: tone.englishName + ", set in the present day without magic"
+        case .future: tone.englishName + ", set in the far future, science fiction"
+        }
+    }
+
     /// The questions of the outline writer: the places are those the map generator can build.
     func outlineRequest(language: String) -> AdventureOutlineRequest {
         AdventureOutlineRequest(
-            type: kind.englishName, tone: tone.englishName, danger: danger.englishName,
+            type: typeDescription, tone: toneDescription, danger: danger.englishName,
             locationCount: min(max(places, Self.locationCountRange.lowerBound), Self.locationCountRange.upperBound),
-            startPlace: start.placeName, places: MapPlaces.choices,
+            startPlace: start.placeName, places: MapPlaces.choices(in: period),
             idea: idea.trimmingCharacters(in: .whitespacesAndNewlines), language: language, model: model
         )
     }

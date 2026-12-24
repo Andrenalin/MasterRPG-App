@@ -35,6 +35,7 @@ struct MapStructureLayer: View {
         let pending = session.wallSuggestions.pending(for: session.drawingType)
         let selectedId = session.wallSuggestions.selectedId
         let selectedIds = Set(session.selectedStructureIds)
+        let canvasSize = session.canvasSize
         Canvas(opaque: false, colorMode: .nonLinear, rendersAsynchronously: false) { context, _ in
             guard showsOutlines else { return }
             // Translate then scale, like `ViewportGeometry.viewportPoint`: `content * scale + offset`. Everything below stays in
@@ -49,6 +50,14 @@ struct MapStructureLayer: View {
                 let isHighlighted = entry.roomType.isHighlighted(by: session.highlightedType)
                 let color = entry.roomType.editorColor(highlighting: session.highlightedType)
                 if entry.isFill { context.fill(path, with: .color(color.opacity(isHighlighted ? 0.18 : 0.08))) }
+                // While furniture is drawn, the solids of each piece show what it is: its legs, back and arms.
+                if entry.isFurniture, session.drawingType == .furniture {
+                    var solids = Path()
+                    for part in MapFurnitureShape.parts(of: entry, forCanvas: canvasSize) {
+                        solids.addPath(Self.path(of: part.coordinates))
+                    }
+                    context.stroke(solids, with: .color(color.opacity(0.6)), lineWidth: lineWidth * 0.5)
+                }
                 // The walls or doors picked together (those along a room): filled and thick, so the group is plain to see.
                 let isSelected = selectedIds.contains(entry.id)
                 if isSelected { context.fill(path, with: .color(color.opacity(0.55))) }

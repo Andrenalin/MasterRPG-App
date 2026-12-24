@@ -210,7 +210,7 @@ enum MapGeneratorBuilder {
                 let title: String
                 let text: String
                 if let kind = area.kind {
-                    title = MapGeneratorLanguage.string(kind.profile.name)
+                    title = MapGeneratorLanguage.string(kind.profile(in: settings.period).name)
                     text = MapGeneratorTexts.description(of: kind, settings: settings, random: &textRandom)
                     if kind.profile.traits.contains(.stairs) { stairIds.insert(area.id) }
                     if kind.profile.traits.contains(.wet) { waterIds.insert(area.id) }

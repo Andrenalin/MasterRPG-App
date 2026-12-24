@@ -178,7 +178,7 @@ extension AdventureRootModel {
             ), writeRooms: { try await writers.mapRooms($0, settings.model) })
             let theme = "\(location.place) \(location.name) \(location.foes) \(location.summary)"
             let encounters = try await writers.encounters(AdventureEncounterRequest(
-                adventureTitle: outline.title, hook: outline.hook, type: settings.kind.englishName, tone: settings.tone.englishName,
+                adventureTitle: outline.title, hook: outline.hook, type: settings.typeDescription, tone: settings.toneDescription,
                 danger: settings.danger.englishName, locationName: location.name, place: location.place,
                 locationSummary: location.summary, foes: location.foes, clue: location.clue,
                 rooms: draft.rooms.map {
@@ -207,7 +207,7 @@ extension AdventureRootModel {
                     )
                 }
                 roomStories = try await writers.roomStories(AdventureRoomStoryRequest(
-                    adventureTitle: outline.title, hook: outline.hook, tone: settings.tone.englishName, locationName: location.name,
+                    adventureTitle: outline.title, hook: outline.hook, tone: settings.toneDescription, locationName: location.name,
                     place: location.place, locationSummary: location.summary, rooms: rooms, language: language, model: settings.model
                 ))
             }
@@ -226,7 +226,7 @@ extension AdventureRootModel {
         var loot: [String] = []
         do {
             loot = try await writers.loot(AdventureLootRequest(
-                adventureTitle: outline.title, hook: outline.hook, tone: settings.tone.englishName,
+                adventureTitle: outline.title, hook: outline.hook, tone: settings.toneDescription,
                 places: outline.locations.map(\.name), language: language, model: settings.model
             ))
         } catch is CancellationError {
@@ -243,7 +243,7 @@ extension AdventureRootModel {
             try Task.checkCancellation()
             do {
                 choiceTexts = try await writers.choices(AdventureChoiceRequest(
-                    adventureTitle: outline.title, hook: outline.hook, type: settings.kind.englishName, tone: settings.tone.englishName,
+                    adventureTitle: outline.title, hook: outline.hook, type: settings.typeDescription, tone: settings.toneDescription,
                     startPlace: first.place, firstPlaceName: first.name, firstPlaceSummary: first.summary, language: language,
                     model: settings.model
                 ))
