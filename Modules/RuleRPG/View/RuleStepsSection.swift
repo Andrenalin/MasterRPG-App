@@ -4,6 +4,7 @@
 
 import CharacterRPG
 import CoreRPG
+import GeneratorRPG
 import SwiftUI
 
 /// The typed steps of a Rule in its view: each with its kind and what it does, and their editor.
@@ -15,9 +16,7 @@ struct RuleStepsSection: View {
 
     /// Rules on creating a character or raising a level, and any that has steps.
     static func isShown(for model: RuleModel) -> Bool {
-        model.entries.contains { $0.step != nil } || model.tags.contains { tag in
-            tag == "character-creation" || tag == "level-up"
-        }
+        model.entries.contains { $0.step != nil } || RulePdfChapterKind.allCases.contains { $0.isTagged(in: model.tags) }
     }
 
     var body: some View {

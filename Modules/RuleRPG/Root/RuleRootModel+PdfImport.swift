@@ -361,7 +361,7 @@ extension RuleRootModel {
         func restoreKindTags() {
             for (model, written) in models {
                 let tags = itemController.itemSync(for: model.id)?.tags ?? []
-                guard !tags.contains(written.chapter.kind.tag) else { continue }
+                guard !written.chapter.kind.isTagged(in: tags) else { continue }
                 editController.reset(name: nil, description: nil, tags: tags + [written.chapter.kind.tag], itemId: model.id, forceSave: true)
             }
         }
@@ -403,7 +403,7 @@ extension RuleRootModel {
     /// model words the steps of a chapter differently each time, so adding the ones it seems to lack would write its steps
     /// twice. `nil` when a new one has to be saved.
     private func useExistingRule(named name: String, kind: RulePdfChapterKind, excluding: Set<UUID>) -> RuleModel? {
-        itemController.importCandidates(named: name, excluding: excluding).first { $0.tags.contains(kind.tag) }
+        itemController.importCandidates(named: name, excluding: excluding).first { kind.isTagged(in: $0.tags) }
     }
 
     /// The places of the new steps on the steps of the library Rule, for the marks of the review: the step of the same title,

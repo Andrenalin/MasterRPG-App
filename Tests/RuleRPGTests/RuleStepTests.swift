@@ -4,6 +4,7 @@
 import CoreData
 import CoreRPG
 import Foundation
+import GeneratorRPG
 import Testing
 
 @testable import RuleRPG
@@ -18,6 +19,14 @@ struct RuleStepTests {
         kind: .choice, name: "Volk", tables: [RuleStepTable(link: link)],
         conditions: [RuleStepCondition(name: "Stufe", comparison: .atLeast, value: "2")], fromLevel: 2
     )
+
+    @Test("A Rule tagged by hand has its tag in capitals and is still a creation or level-up Rule")
+    func kindTags() {
+        #expect(RulePdfChapterKind.creation.isTagged(in: ["CHARACTER-CREATION"]))
+        #expect(RulePdfChapterKind.creation.isTagged(in: ["character-creation"]))
+        #expect(RulePdfChapterKind.levelUp.isTagged(in: ["DS4", "LEVEL-UP"]))
+        #expect(!RulePdfChapterKind.creation.isTagged(in: ["LEVEL-UP"]))
+    }
 
     @Test("A step keeps its values through the package format; a missing value is its default")
     func coding() throws {

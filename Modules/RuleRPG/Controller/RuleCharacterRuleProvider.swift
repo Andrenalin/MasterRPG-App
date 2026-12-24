@@ -18,19 +18,19 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
 
     /// The Rules tagged `character-creation`, the tag "New Rule from PDF" gives that chapter.
     func creationRules() -> [CharacterCreationRuleChoice] {
-        rules(tagged: RulePdfChapterKind.creation.tag)
+        rules(of: .creation)
     }
 
     /// The Rules tagged `level-up`, the tag "New Rule from PDF" gives that chapter.
     func levelUpRules() -> [CharacterCreationRuleChoice] {
-        rules(tagged: RulePdfChapterKind.levelUp.tag)
+        rules(of: .levelUp)
     }
 
-    private func rules(tagged tag: String) -> [CharacterCreationRuleChoice] {
+    private func rules(of kind: RulePdfChapterKind) -> [CharacterCreationRuleChoice] {
         guard let root else { return [] }
         return root.itemController.itemDataModel.items
             .compactMap { root.itemController.itemSync(for: $0) }
-            .filter { !$0.isFolder && !$0.isHidden && $0.tags.contains(tag) }
+            .filter { !$0.isFolder && !$0.isHidden && kind.isTagged(in: $0.tags) }
             .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

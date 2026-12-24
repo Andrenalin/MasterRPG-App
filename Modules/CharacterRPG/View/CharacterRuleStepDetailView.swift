@@ -56,7 +56,8 @@ struct CharacterRuleStepDetailView: View {
                 }
                 Section {
                     Button(role: .destructive) {
-                        self.draft = nil
+                        // The draft stays: the fields' bindings force-unwrap it until the editor is gone, and writing it
+                        // back for a removed step does nothing.
                         model.remove(stepId)
                         dismiss()
                     } label: {
