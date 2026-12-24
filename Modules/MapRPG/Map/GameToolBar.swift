@@ -235,6 +235,8 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             isSelected: model.isPointing
         )
 
+        GameToolBarFlashlightButton(model: model, iconSize: iconSize)
+
         Button {
             // Like every other edit, it reaches the players only while sharing is on; the game
             // master's own screen is always cleared.
@@ -265,6 +267,42 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             }
             model.isPointing.toggle()
         }
+        if model.isStreaming { model.sendMapUpdates() }
+    }
+}
+
+/// Switches the flashlight mode of the shown map.
+private struct GameToolBarFlashlightButton<Session: GameToolBarSession>: View {
+    let model: Session
+    let iconSize: CGFloat
+
+    @Environment(MapRootModel.self) private var root
+
+    private var isOn: Bool {
+        model.currentMapId.map { root.gameController.liveMap(for: $0).isFlashlightOn } ?? false
+    }
+
+    var body: some View {
+        Button {
+            toggle()
+        } label: {
+            Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
+                .frame(height: iconSize)
+                .accessibilityValue(isOn ? Text("Enabled", bundle: .module) : Text("Disabled", bundle: .module))
+        }
+        .selectedRoundButton(
+            title: String(localized: "Flashlight Mode", bundle: .module),
+            module: .map,
+            isSelected: isOn
+        )
+        .disabled(model.currentMapId == nil)
+    }
+
+    private func toggle() {
+        guard let mapId = model.currentMapId, root.gameController.toggleFlashlight(itemId: mapId) else { return }
+        // The mode travels with the map's content, not with its live state.
+        root.rootModel.mapsWithUnsharedStructure.insert(mapId)
+        model.lightingChanged()
         if model.isStreaming { model.sendMapUpdates() }
     }
 }

@@ -146,7 +146,8 @@ extension MapModel: ItemDiffComparable {
             sceneObjectId: other.sceneObjectId ?? sceneObjectId,
             isSceneOnTable: other.isSceneOnTable,
             pixelsPerMeter: other.pixelsPerMeter > 0 ? other.pixelsPerMeter : pixelsPerMeter,
-            terrain: other.terrain ?? terrain
+            terrain: other.terrain ?? terrain,
+            flashlight: other.flashlight.map { flashlight?.merged(with: $0) ?? $0 } ?? flashlight
         )
     }
 
@@ -178,7 +179,8 @@ extension MapModel: ItemDiffComparable {
             sceneObjectId == other.sceneObjectId &&
             isSceneOnTable == other.isSceneOnTable &&
             pixelsPerMeter == other.pixelsPerMeter &&
-            terrain == other.terrain
+            terrain == other.terrain &&
+            flashlight == other.flashlight
         )
         guard configMatch else { return false }
 

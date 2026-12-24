@@ -251,6 +251,14 @@ final class MapPinViewModel {
         node.update(pin: updatedPin)
     }
 
+    /// The next light in the list, from none to the beacon and around.
+    func cycleLight(id: UUID) {
+        guard let node = pinNode(for: id) else { return }
+        var updatedPin = node.pin
+        updatedPin.lightRadius = updatedPin.nextLight.meters
+        node.update(pin: updatedPin)
+    }
+
     func toggleDeadPin(id: UUID) {
         guard let node = pinNode(for: id) else { return }
         var updatedPin = node.pin
@@ -333,6 +341,8 @@ final class MapPinViewModel {
             return
         case (.editor, .resize):
             resizePin(id: node.id)
+        case (.editor, .light):
+            cycleLight(id: node.id)
         case (.editor, .dead):
             toggleDeadPin(id: node.id)
         case (.editor, .visibility), (.editor, .highlight), (.editor, .battle),

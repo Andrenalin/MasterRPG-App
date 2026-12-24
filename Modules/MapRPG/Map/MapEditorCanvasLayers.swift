@@ -69,6 +69,8 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
     /// See `MapRoomHitLayer.hitCullingRect`.
     var roomHitCullingRect: CGRect = .infinite
     let interactionTransform: GestureState<ViewportTransform?>
+    /// See `MapPinLayer.skippedPinIds`.
+    var skippedPinIds: Set<UUID> = []
 
     private var canvasSize: CGSize { session.mapCanvasSize }
     private var activeEntryId: UUID? { session.editEntries.entries.first?.id }
@@ -97,11 +99,37 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
                     mapMode: session.mapMode,
                     playerPinId: session.playerPinId,
                     pinScale: session.pinScale,
-                    viewportScale: viewportScale
+                    viewportScale: viewportScale,
+                    skippedPinIds: skippedPinIds
                 )
             }
         }
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+    }
+}
+
+/// The players' pins in the flashlight mode, above the dark: their own light may be out, and they still have to see and move
+/// their pin.
+struct MapLogicalCanvasPlayerPins: View {
+    let session: MapEditorSession
+    let viewportScale: CGFloat
+    /// Every pin that is no player's.
+    let skippedPinIds: Set<UUID>
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            MapPinLayer(
+                pins: session.pins,
+                kind: .ordinary,
+                displayMode: session.displayMode,
+                mapMode: session.mapMode,
+                playerPinId: session.playerPinId,
+                pinScale: session.pinScale,
+                viewportScale: viewportScale,
+                skippedPinIds: skippedPinIds
+            )
+        }
+        .frame(width: session.mapCanvasSize.width, height: session.mapCanvasSize.height, alignment: .topLeading)
     }
 }
 
@@ -191,8 +219,13 @@ struct MapRoomOverlayCanvas: View {
         session.workingCopy?.displayConfig ?? map.displayConfig
     }
 
+    /// In the flashlight mode the dark takes the place of the fog of rooms; a hex map keeps the fog of its cells.
+    private var isFogReplaced: Bool {
+        phase == .fog && map.isFlashlightOn && !map.entries.contains(where: \.isHexGrid)
+    }
+
     var body: some View {
-        if !session.configuration.isTileEditor {
+        if !session.configuration.isTileEditor, !isFogReplaced {
             MapPassiveRoomCanvas(
                 rooms: session.entries,
                 displayMode: session.displayMode,
@@ -204,7 +237,8 @@ struct MapRoomOverlayCanvas: View {
                 transform: transform,
                 viewportSize: viewportSize,
                 excludingEntryId: activeEntryId,
-                highlightedType: session.highlightedType
+                highlightedType: session.highlightedType,
+                ignoresReveal: map.isFlashlightOn && !map.entries.contains(where: \.isHexGrid)
             )
         }
     }

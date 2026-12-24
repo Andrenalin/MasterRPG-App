@@ -4,7 +4,7 @@ import CoreRPG
 import SwiftUI
 
 public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
-    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, heightRoll: Double? = nil, isHeightFixed: Bool = false, mapId: UUID? = nil) {
+    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, heightRoll: Double? = nil, isHeightFixed: Bool = false, mapId: UUID? = nil, lightRadius: Double? = nil) {
         self.id = id
         self.name = name
         self.color = color
@@ -24,6 +24,7 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
         self.heightRoll = heightRoll
         self.isHeightFixed = isHeightFixed
         self.mapId = mapId
+        self.lightRadius = lightRadius
     }
     
     public enum MapPinSize: Int, Identifiable, Hashable, Equatable, Codable, CaseIterable, Sendable {
@@ -104,6 +105,8 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
     /// game master uses it to tell a pin that already stands on the shown map from one that carries
     /// the position of another map. See `GameController.synchronizePlayerPins(for:)`.
     public var mapId: UUID?
+    /// How far the pin's light reaches in the flashlight mode, in meters; `nil` for the default (`lightMeters`).
+    public var lightRadius: Double?
 }
 
 public extension MapPinModel {
@@ -137,6 +140,7 @@ extension MapPinModel: Codable {
         case heightScale
         case heightRoll
         case isHeightFixed
+        case lightRadius
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -159,6 +163,7 @@ extension MapPinModel: Codable {
         try container.encodeIfPresent(heightScale, forKey: .heightScale)
         try container.encodeIfPresent(heightRoll, forKey: .heightRoll)
         if isHeightFixed { try container.encode(true, forKey: .isHeightFixed) }
+        try container.encodeIfPresent(lightRadius, forKey: .lightRadius)
     }
 
     public init(from decoder: Decoder) throws {
@@ -182,6 +187,8 @@ extension MapPinModel: Codable {
         heightScale = try values.decodeIfPresent(Double.self, forKey: .heightScale)
         heightRoll = try values.decodeIfPresent(Double.self, forKey: .heightRoll)
         isHeightFixed = try values.decodeIfPresent(Bool.self, forKey: .isHeightFixed) ?? false
+        // A peer could send any number: a light never counts for more than a few hundred meters.
+        lightRadius = try values.decodeIfPresent(Double.self, forKey: .lightRadius).map { min(max($0, 0), 300) }
     }
 }
 

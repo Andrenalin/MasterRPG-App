@@ -38,6 +38,12 @@ public protocol GameToolBarSession: AnyObject, Observable {
     /// Pushes whatever the toolbar just changed (a pointer move, an added
     /// pin) to every connected client.
     func sendMapUpdates()
+    /// The flashlight mode or a pin's light changed: a view that does not follow the map by itself draws it again.
+    func lightingChanged()
+}
+
+public extension GameToolBarSession {
+    func lightingChanged() {}
 }
 
 public extension MapDisplayMode {

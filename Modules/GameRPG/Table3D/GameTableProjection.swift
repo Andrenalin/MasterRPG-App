@@ -250,6 +250,8 @@ extension GameTableModel {
             broadcastMapEdit(for: mapId)
         }
         let mapModel = currentMapModel()
+        // In the flashlight mode a moved pin moves the dark too. The render is skipped when nothing changed.
+        if mapModel?.isFlashlightOn == true { replaceFogOfWarTask() }
         let battleRound = mapRoot.mapGameControllable.battleRoundModel
         let activeAttackerPinId = battleRound.isRunning ? battleRound.activePinId : nil
         let photoLoads = setup.syncPins(

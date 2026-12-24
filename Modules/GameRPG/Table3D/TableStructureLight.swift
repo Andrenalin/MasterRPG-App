@@ -1,0 +1,95 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreGraphics
+import Foundation
+import MapRPG
+import simd
+
+/// How bright the walls, doors and furniture are that the players see in the flashlight mode: lit by the pins' lights, dim
+/// where they were seen before, and gone where nobody has been. The board's picture is darkened as a whole; faces with a
+/// texture of their own are shaded strip by strip instead. Pure, so it is tested on iOS.
+struct TableStructureLight: Sendable {
+    let lighting: MapLighting
+    let memory: MapFlashlight?
+    let canvas: CGSize
+    /// A meter in map units.
+    let meter: CGFloat
+
+    /// How bright seen ground is while no light is on it; the board's dim is as dark.
+    static let rememberedBrightness = 0.28
+
+    func brightness(at point: CGPoint) -> Double {
+        let remembered = memory?.isExplored(point, canvas: canvas) == true ? Self.rememberedBrightness : 0
+        return max(lighting.brightness(of: point), remembered)
+    }
+
+    /// Whether any of a structure is seen.
+    func isSeen(_ outline: [CGPoint], step: CGFloat) -> Bool {
+        brightest(outline, step: step) > 0.001
+    }
+
+    /// The most light anywhere on a structure: its outline is looked at every `step` of its length.
+    func brightest(_ outline: [CGPoint], step: CGFloat) -> Double {
+        guard let last = outline.last, step > 0 else { return 0 }
+        var brightest = 0.0
+        var previous = last
+        for point in outline {
+            let count = min(max(Int((hypot(point.x - previous.x, point.y - previous.y) / step).rounded(.up)), 1), 200)
+            for index in 1...count {
+                let share = CGFloat(index) / CGFloat(count)
+                let spot = CGPoint(x: previous.x + (point.x - previous.x) * share, y: previous.y + (point.y - previous.y) * share)
+                brightest = max(brightest, brightness(at: spot))
+            }
+            previous = point
+        }
+        return brightest
+    }
+}
+
+extension TableStructureMesh.Part {
+    /// The quads of a part of faces, cut along their length into strips no wider than `stripWidth` and sorted by how bright
+    /// each strip is, in `levels` steps from dark (0) to full (`levels`). `brightness` is asked for the middle of a strip and
+    /// the way it faces.
+    func shaded(
+        stripWidth: Float, levels: Int, brightness: (_ middle: SIMD3<Float>, _ normal: SIMD3<Float>) -> Double
+    ) -> [Int: TableStructureMesh.Part] {
+        var result: [Int: TableStructureMesh.Part] = [:]
+        // Faces are made of quads: four corners (bottom, bottom, top, top) and two triangles.
+        guard positions.count % 4 == 0, indices.count == positions.count / 4 * 6, stripWidth > 0, levels > 0 else {
+            return [levels: self]
+        }
+        for quad in 0..<(positions.count / 4) {
+            let first = quad * 4
+            let pattern = indices[(quad * 6)..<(quad * 6 + 6)].map { $0 - UInt32(first) }
+            let strips = min(max(Int((simd_distance(positions[first], positions[first + 1]) / stripWidth).rounded(.up)), 1), 256)
+            for strip in 0..<strips {
+                let from = Float(strip) / Float(strips)
+                let to = Float(strip + 1) / Float(strips)
+                func cut<Value: SIMD>(_ values: [Value]) -> [Value] where Value.Scalar == Float {
+                    let start = values[first]
+                    let upper = values[first + 3]
+                    let bottom: Value = values[first + 1] - start
+                    let top: Value = values[first + 2] - upper
+                    let lowFrom: Value = start + bottom * from
+                    let lowTo: Value = start + bottom * to
+                    let highTo: Value = upper + top * to
+                    let highFrom: Value = upper + top * from
+                    return [lowFrom, lowTo, highTo, highFrom]
+                }
+                let corners = cut(positions)
+                let middle = corners.reduce(SIMD3<Float>.zero, +) / 4
+                let level = Int((min(max(brightness(middle, normals[first]), 0), 1) * Double(levels)).rounded())
+                let start = UInt32(result[level]?.positions.count ?? 0)
+                result[level, default: .init()].positions.append(contentsOf: corners)
+                result[level, default: .init()].normals.append(contentsOf: normals[first..<(first + 4)])
+                result[level, default: .init()].coordinates.append(contentsOf: cut(coordinates))
+                result[level, default: .init()].indices.append(contentsOf: pattern.map { $0 + start })
+            }
+        }
+        return result
+    }
+}
+
+#endif

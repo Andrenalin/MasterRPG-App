@@ -192,6 +192,7 @@ extension GameTableModel {
         case .resize: resizeSelectedPin()
         case .highlight: toggleSelectedPinHighlight()
         case .battle: addSelectedPinToBattleRound()
+        case .light: cycleSelectedPinLight()
         case .remove, .copy, .photo, .character:
             // Map editor actions; the game master's popover doesn't offer them.
             break
@@ -234,6 +235,15 @@ extension GameTableModel {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.toggleHighlightPin(itemId: mapId, pinId: selectedPinId, isGameMaster: isGameMaster) else { return }
         syncPawnsWithMapPins()
+        broadcastMapEdit(for: mapId)
+    }
+
+    /// Gives the selected pin the next light of the list.
+    func cycleSelectedPinLight() {
+        guard isGameMaster, let mapId = currentMapId, let selectedPinId,
+              let pin = currentMapModel()?.mapPins.first(where: { $0.id == selectedPinId }),
+              mapRoot.mapGameControllable.setPinLight(itemId: mapId, pinId: selectedPinId, meters: pin.nextLight.meters) else { return }
+        lightingChanged()
         broadcastMapEdit(for: mapId)
     }
 

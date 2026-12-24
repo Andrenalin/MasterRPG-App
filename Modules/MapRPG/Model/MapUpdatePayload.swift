@@ -87,6 +87,9 @@ private struct CanonicalMapContent: Codable, Sendable {
     let isSceneOnTable: Bool?
     /// The relief of a landscape map; `nil` leaves the fingerprint of a flat map as it was.
     let terrain: MapTerrain?
+    /// Whether the flashlight mode is on; `nil` when off. What it has seen follows from the pins, so it is no part of the
+    /// structure.
+    let flashlight: Bool?
 
     init(schemaVersion: Int, snapshot: MapSnapshot) {
         self.schemaVersion = schemaVersion
@@ -111,6 +114,8 @@ private struct CanonicalMapContent: Codable, Sendable {
                 canonicalPin.isPhotoShared = false
                 canonicalPin.isDead = false
                 canonicalPin.isHighlighted = false
+                // A light picked during a game travels with the live map state.
+                canonicalPin.lightRadius = nil
                 // healthPercent is session-only battle-round state, recomputed
                 // every attacker/round advance — it must not perturb the
                 // structural fingerprint any more than the other runtime
@@ -134,6 +139,7 @@ private struct CanonicalMapContent: Codable, Sendable {
         sceneObjectId = snapshot.sceneObjectId
         isSceneOnTable = snapshot.isSceneOnTable ? true : nil
         terrain = snapshot.terrain
+        flashlight = snapshot.flashlight?.isOn == true ? true : nil
     }
 }
 

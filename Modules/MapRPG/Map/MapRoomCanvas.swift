@@ -38,6 +38,8 @@ struct MapPassiveRoomCanvas: View {
     var showsFill = false
     /// The type the editor draws: only its entries keep their colour, the others are grey. `nil` colours every type.
     var highlightedType: MapRoomType? = nil
+    /// The flashlight mode of a room map: no room is tinted as hidden, the dark says what the players see.
+    var ignoresReveal = false
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -126,7 +128,7 @@ struct MapPassiveRoomCanvas: View {
             for snapshot in snapshots {
                 context.fill(
                     snapshot.path,
-                    with: .color(snapshot.color.opacity(snapshot.isShown ? 0.1 : 0.5))
+                    with: .color(snapshot.color.opacity(snapshot.isShown || ignoresReveal ? 0.1 : 0.5))
                 )
                 drawBoundary(for: snapshot, in: &context)
             }

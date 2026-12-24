@@ -22,6 +22,8 @@ struct DisplayConfigEditor: View {
 
             TileCoordinatesView(model: model, tileImage: tileImage, clearTileCoordinatesAction: clearTileCoordinates)
 
+            FlashlightModeView(model: model)
+
             ActivateBorderView(model: model, borderToggleEditModel: borderToggleEditModel, updateToggleValueAction: updateToggleValue)
 
             DisplayConfigBorderEditor(model: model)
@@ -122,6 +124,24 @@ private struct CoverColorView: View {
     }
 }
 #endif
+
+/// The flashlight mode of the map: the players see only what their pins' lights reach.
+private struct FlashlightModeView: View {
+    let model: MapModel
+
+    @Environment(MapRootModel.self) private var root
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { model.isFlashlightOn }, set: { root.editController.reset(isFlashlightOn: $0, itemId: model.id) })) {
+            Label {
+                Text("Flashlight Mode", bundle: .module)
+                Text("Players see only what the lights of their pins reach.", bundle: .module)
+            } icon: {
+                Image(systemName: "flashlight.on.fill")
+            }
+        }
+    }
+}
 
 private struct ActivateBorderView: View {
     let model: MapModel

@@ -22,6 +22,7 @@ extension MapModel {
         if base.isSceneOnTable != edited.isSceneOnTable { isSceneOnTable = edited.isSceneOnTable }
         if base.pixelsPerMeter != edited.pixelsPerMeter { pixelsPerMeter = edited.pixelsPerMeter }
         if base.terrain != edited.terrain { terrain = edited.terrain }
+        if base.flashlight != edited.flashlight { flashlight = edited.flashlight }
     }
 }
 

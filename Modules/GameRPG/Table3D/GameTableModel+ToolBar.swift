@@ -95,6 +95,12 @@ extension GameTableModel {
         broadcastMapContentEdit(for: mapId)
     }
 
+    /// The table draws what it is told to: the dark and the pins again.
+    func lightingChanged() {
+        replaceFogOfWarTask()
+        syncPawnsWithMapPins()
+    }
+
     func sendMapUpdates() {
         guard let mapId = currentMapId else { return }
         // A structural edit made while sharing was paused was never sent. See CODE_AUDIT_19 §3.12.

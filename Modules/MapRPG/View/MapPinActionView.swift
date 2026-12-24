@@ -14,9 +14,9 @@ enum MapPinActionContext: Equatable {
         case .none:
             []
         case .editor:
-            [.remove, .copy, .photo, .character, .resize, .dead]
+            [.remove, .copy, .photo, .character, .resize, .light, .dead]
         case .gameMaster:
-            [.dead, .visibility, .resize, .highlight, .battle]
+            [.dead, .visibility, .resize, .light, .highlight, .battle]
         }
     }
 }
@@ -24,7 +24,7 @@ enum MapPinActionContext: Equatable {
 /// Public because GameRPG's 3D table performs the game master's actions itself; see
 /// `ViewController.gamePinActionPopover`.
 public enum MapPinButtonType: String, Hashable, Sendable {
-    case remove, copy, photo, character, resize, dead, visibility, highlight, battle
+    case remove, copy, photo, character, resize, dead, visibility, highlight, battle, light
 
     func systemImage(for pin: MapPinModel) -> String {
         switch self {
@@ -37,10 +37,15 @@ public enum MapPinButtonType: String, Hashable, Sendable {
         case .visibility: return pin.isShown ? "eye.slash" : "eye"
         case .highlight: return pin.isHighlighted ? "circle.fill" : "circle"
         case .battle: return "person.badge.plus"
+        case .light: return pin.lightMeters > 0 ? "flashlight.on.fill" : "flashlight.off.fill"
         }
     }
 
     var label: String { rawValue.capitalized }
+
+    private static func lightName(of pin: MapPinModel) -> String {
+        String(localized: (MapPinLight.allCases.first { $0.meters == pin.lightMeters } ?? .torch).title)
+    }
 
     /// Resizing is off for a pin whose character's body height decides how tall it is.
     func isEnabled(for pin: MapPinModel) -> Bool {
@@ -58,6 +63,7 @@ public enum MapPinButtonType: String, Hashable, Sendable {
         case .dead: pin.isDead ? .green : .red
         case .highlight: .red
         case .battle: .orange
+        case .light: .yellow
         }
     }
 
@@ -82,6 +88,9 @@ public enum MapPinButtonType: String, Hashable, Sendable {
                 : LocalizedStringResource("Highlight Pin", bundle: .module)
         case .battle:
             LocalizedStringResource("Add Pin to Battle Round", bundle: .module)
+        case .light:
+            // What the pin carries now; choosing it gives the next one.
+            LocalizedStringResource("Change Light: \(Self.lightName(of: pin))", bundle: .module)
         }
     }
 

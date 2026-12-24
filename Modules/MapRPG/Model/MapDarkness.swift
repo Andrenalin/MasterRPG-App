@@ -1,0 +1,139 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import Foundation
+import SwiftUI
+
+/// The dark of the flashlight mode as one picture over the map, for the 2D map and the board of the 3D table: unseen ground is
+/// covered, ground seen before is dim, and each light cuts its own soft hole. On a hex map only the cells left behind are
+/// dimmed, as hidden cells have their fog.
+public struct MapDarkness: Equatable, Sendable {
+    public struct Light: Equatable, Sendable {
+        let center: CGPoint
+        let radius: CGFloat
+        let outline: [CGPoint]
+    }
+
+    let canvas: CGSize
+    /// The colour of the map's cover.
+    let red: Double
+    let green: Double
+    let blue: Double
+    let lights: [Light]
+    let isHexMap: Bool
+    /// The memory of a room map.
+    let memory: MapFlashlight?
+    /// The revealed hex cells the lights have left.
+    let dimmed: [[CGPoint]]
+
+    /// How dark ground is that was seen before.
+    static let rememberedDarkness = 0.72
+    static let longSide: CGFloat = 1024
+
+    /// `nil` while the flashlight mode is off.
+    /// - Parameters:
+    ///   - entries: the rooms and walls shown, when they are not the map's own yet (the editor's working copy).
+    ///   - pins: the pins shown, likewise.
+    @MainActor
+    public init?(map: MapModel, entries: [MapEntryModel]? = nil, pins: [MapPinModel]? = nil) {
+        guard map.isFlashlightOn, map.width > 0, map.height > 0 else { return nil }
+        let entries = entries ?? map.entries
+        canvas = CGSize(width: map.width, height: map.height)
+        let color = map.displayConfig.color.resolve(in: EnvironmentValues())
+        red = Double(color.red)
+        green = Double(color.green)
+        blue = Double(color.blue)
+        let lighting = MapLighting(
+            entries: entries, walls: map.walls, pins: pins ?? map.mapPins, canvas: canvas, pixelsPerMeter: map.pixelsPerMeter
+        )
+        isHexMap = lighting.isHexMap
+        lights = lighting.sources.compactMap { source in
+            let outline = lighting.outline(of: source)
+            return outline.count >= 3 ? Light(center: source.position, radius: source.radius, outline: outline) : nil
+        }
+        memory = lighting.isHexMap ? nil : map.flashlight
+        let open = Set(lighting.openCells.map(\.id))
+        dimmed = lighting.isHexMap ? entries.filter { $0.isHexGrid && $0.isShown && !open.contains($0.id) }.map(\.coordinates) : []
+    }
+
+    private func color(_ alpha: Double) -> CGColor {
+        CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
+    }
+
+    /// The picture, its top row the top of the canvas; `strength` scales how dark it is, for the game master's faint view.
+    public func image(strength: Double = 1) -> CGImage? {
+        let scale = Self.longSide / max(canvas.width, canvas.height)
+        let width = max(1, Int((canvas.width * scale).rounded()))
+        let height = max(1, Int((canvas.height * scale).rounded()))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else { return nil }
+        // Canvas points with the origin at the top left, like the rooms.
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: scale, y: -scale)
+        context.setAlpha(min(max(strength, 0), 1))
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        context.setAlpha(1)
+        if isHexMap {
+            context.setFillColor(color(Self.rememberedDarkness * 0.75))
+            for cell in dimmed where cell.count >= 3 {
+                context.addLines(between: cell)
+                context.closePath()
+                context.fillPath()
+            }
+        } else {
+            context.setFillColor(color(1))
+            context.fill(CGRect(origin: .zero, size: canvas))
+            context.setBlendMode(.destinationOut)
+            if let memory, memory.fits(canvas), let seen = Self.mask(of: memory) {
+                // Drawn smoothly from the coarse grid, so the edge of what was seen is soft. A picture is drawn upside down
+                // in a flipped context, so it is flipped back.
+                context.saveGState()
+                context.interpolationQuality = .high
+                context.translateBy(x: 0, y: canvas.height)
+                context.scaleBy(x: 1, y: -1)
+                context.draw(seen, in: CGRect(origin: .zero, size: canvas))
+                context.restoreGState()
+            }
+            for light in lights { cut(light, out: context, space: space) }
+            context.setBlendMode(.normal)
+        }
+        context.endTransparencyLayer()
+        return context.makeImage()
+    }
+
+    /// Takes the dark away where one light falls: all of it near the source, then less along the exponential curve.
+    private func cut(_ light: Light, out context: CGContext, space: CGColorSpace) {
+        let steps = 24
+        let locations = (0...steps).map { CGFloat($0) / CGFloat(steps) }
+        let colors = locations.map { CGColor(srgbRed: 0, green: 0, blue: 0, alpha: MapLighting.brightness(at: Double($0))) }
+        guard let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: locations) else { return }
+        context.saveGState()
+        context.addLines(between: light.outline)
+        context.closePath()
+        context.clip()
+        context.drawRadialGradient(
+            gradient, startCenter: light.center, startRadius: 0, endCenter: light.center, endRadius: light.radius, options: []
+        )
+        context.restoreGState()
+    }
+
+    /// The memory as a picture: opaque enough where seen to leave the dim dark, clear elsewhere.
+    private static func mask(of memory: MapFlashlight) -> CGImage? {
+        let alpha = UInt8(((1 - rememberedDarkness) * 255).rounded())
+        var pixels = [UInt8](repeating: 0, count: memory.columns * memory.rows * 4)
+        for row in 0..<memory.rows {
+            for column in 0..<memory.columns where memory.isExplored(column: column, row: row) {
+                pixels[(row * memory.columns + column) * 4 + 3] = alpha
+            }
+        }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(
+            width: memory.columns, height: memory.rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: memory.columns * 4,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
+            decode: nil, shouldInterpolate: true, intent: .defaultIntent
+        )
+    }
+}

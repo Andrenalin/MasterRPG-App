@@ -59,7 +59,8 @@ extension DataController: CoreDataSnapshotPersistable {
             sceneObjectId: model.sceneObjectUUID,
             isSceneOnTable: model.isSceneOnTable,
             pixelsPerMeter: model.pixelsPerMeter,
-            terrain: MapTerrain(storedData: model.terrainData)
+            terrain: MapTerrain(storedData: model.terrainData),
+            flashlight: MapFlashlight(storedData: model.flashlightData)
         )
     }
 
@@ -116,6 +117,8 @@ extension DataController: CoreDataSnapshotPersistable {
         model.pixelsPerMeter <=> snapshot.pixelsPerMeter
         let terrainData = snapshot.terrain?.storedData
         if model.terrainData != terrainData { model.terrainData = terrainData }
+        let flashlightData = snapshot.flashlight?.storedData
+        if model.flashlightData != flashlightData { model.flashlightData = flashlightData }
     }
 
 
@@ -200,7 +203,8 @@ extension DataController: CoreDataSnapshotPersistable {
             location: CGPoint(x: model.location?.xPos ?? 0.0, y: model.location?.yPos ?? 0.0),
             size: MapPinModel.MapPinSize(rawValue: Int(model.size)) ?? .normal,
             isShown: model.isShown,
-            isDead: model.isDead
+            isDead: model.isDead,
+            lightRadius: model.lightRadius?.doubleValue
             // healthPercent is deliberately never restored from CoreData — it's
             // game-session-only data (see the matching comment on the save side).
         )
@@ -281,6 +285,9 @@ extension DataController: CoreDataSnapshotPersistable {
         model.size = Int16(viewModel.size.rawValue)
         model.isShown = viewModel.isShown
         model.isDead = viewModel.isDead
+        if model.lightRadius?.doubleValue != viewModel.lightRadius {
+            model.lightRadius = viewModel.lightRadius.map(NSNumber.init(value:))
+        }
         // healthPercent is battle-round, game-session-only data — a computed
         // reading of a linked Character's current hit points, meaningless
         // (and potentially stale/wrong) outside an active game. Never write

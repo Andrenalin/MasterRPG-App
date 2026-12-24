@@ -19,11 +19,13 @@ struct MapPinLayer: View {
     let playerPinId: UUID?
     let pinScale: CGFloat
     let viewportScale: CGFloat
+    /// Ordinary pins this layer leaves out: the flashlight mode draws some above the dark and hides others.
+    var skippedPinIds: Set<UUID> = []
 
     var body: some View {
         switch kind {
         case .ordinary:
-            ForEach(pins.ordinaryPinNodes) { node in
+            ForEach(pins.ordinaryPinNodes.filter { !skippedPinIds.contains($0.pin.id) }) { node in
                 MapPinLayerItem(
                     node: node,
                     displayMode: displayMode,

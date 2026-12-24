@@ -45,7 +45,8 @@ extension GameTableModel {
             previewPinEdited(previewLink.togglePinVisibility(pinId))
         case .resize:
             previewPinEdited(previewLink.resizePin(pinId))
-        case .highlight, .battle, .remove, .copy, .photo, .character:
+        case .highlight, .battle, .remove, .copy, .photo, .character, .light:
+            // The light of a pin is picked on the 2D editor.
             break
         }
     }

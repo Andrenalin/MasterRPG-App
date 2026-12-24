@@ -511,6 +511,10 @@ final class MapEditorActionRouter {
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.toggleHighlightPin(itemId: session.mapId, pinId: pin.id, isGameMaster: true)
             }
+        case .light:
+            performGameMasterMutation(pinId: pin.id) {
+                root.gameController.setPinLight(itemId: session.mapId, pinId: pin.id, meters: pin.nextLight.meters)
+            }
         case .battle:
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.joinBattle(

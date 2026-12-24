@@ -94,6 +94,20 @@ extension GameController {
         return true
     }
 
+    /// Switches the flashlight mode of the live game map. The players get it with the map's content.
+    @MainActor
+    func toggleFlashlight(itemId: UUID) -> Bool {
+        let item = gameItem(for: itemId)
+        item.setFlashlight(!item.isFlashlightOn)
+        return true
+    }
+
+    /// The light a pin of the live game map carries, `nil` for the default. It travels with the pin in the map state.
+    @MainActor
+    func setPinLight(itemId: UUID, pinId: UUID, meters: Double?) -> Bool {
+        updatePinState(itemId: itemId, pinId: pinId) { $0.lightRadius = meters }
+    }
+
     /// Opens or closes a door on the authoritative live game map. A door is toggled by `MapModel.toggle(_:)` like a room: its
     /// open state is the `isShown` of its entry (see `MapEntryModel.isOpenDoor`).
     @MainActor

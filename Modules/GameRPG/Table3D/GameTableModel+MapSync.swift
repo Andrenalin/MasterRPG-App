@@ -297,16 +297,25 @@ extension GameTableModel {
     private func boardStructures(for mapModel: MapModel) -> [BoardStructure] {
         let canvas = CGSize(width: mapModel.width, height: mapModel.height)
         let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
+        // In the flashlight mode of a room map the players' view follows the light instead of the revealed rooms.
+        let light: TableStructureLight? = !renderIsGameMaster && mapModel.isFlashlightOn && !mapModel.entries.contains(where: \.isHexGrid)
+            ? TableStructureLight(
+                lighting: mapModel.lighting, memory: mapModel.flashlight, canvas: canvas,
+                meter: MapLighting.meter(pixelsPerMeter: mapModel.pixelsPerMeter, canvas: canvas)
+            )
+            : nil
+        let allShown = renderIsGameMaster || light != nil
         // The players do not see what stands in a room that is still hidden.
-        let hiddenRooms = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
+        let hiddenRooms = allShown ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
         // The players do not see the walls, doors and windows of ground they cannot see either: a wall standing alone in the dark
         // would show where the rooms are. A wall between a hidden and a shown room is the shown room's, and stays.
-        let hiddenGround = renderIsGameMaster ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
+        let hiddenGround = allShown ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
         let shownRooms = mapModel.entries.filter { $0.isRoom && $0.isShown }
         // The two halves of a double door turn on their outer ends.
         let doorHinges = MapDoorShape.hinges(of: mapModel.entries)
         let groundTolerance = MapStructureShape.defaultThickness(forCanvas: canvas) * 1.5
-        return mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
+        let step = (light?.meter ?? 1) * 0.5
+        let structures = mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
             if !hiddenGround.isEmpty, TableHiddenStructures.isInHiddenGround(
                 entry.coordinates, hidden: hiddenGround, shown: shownRooms, tolerance: groundTolerance
@@ -358,6 +367,13 @@ extension GameTableModel {
             }
             return [own] + closing
         }
+        guard let light else { return structures }
+        return structures.compactMap { structure in
+            guard light.isSeen(structure.coordinates, step: step) else { return nil }
+            var lit = structure
+            lit.light = light
+            return lit
+        }
     }
 
     /// The effective GM/fog flag used for rendering only — real role-gating (`isGameMaster`,
@@ -384,6 +400,18 @@ extension GameTableModel {
         hasher.combine(isGameMaster)
         hasher.combine(mapModel.displayConfig)
         hasher.combine(mapModel.terrain)
+        // In the flashlight mode the board is dark around the pins, so they are part of its picture.
+        hasher.combine(mapModel.flashlight)
+        if mapModel.isFlashlightOn {
+            hasher.combine(mapModel.walls.map(\.doorState.rawValue))
+            for pin in mapModel.mapPins {
+                hasher.combine(pin.id)
+                hasher.combine(pin.location.x)
+                hasher.combine(pin.location.y)
+                hasher.combine(pin.isShown)
+                hasher.combine(pin.lightMeters)
+            }
+        }
         for entry in mapModel.entries {
             hasher.combine(entry.id)
             hasher.combine(entry.coordinates)

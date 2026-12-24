@@ -21,6 +21,14 @@ struct MapEditorCanvas: View {
     @GestureState private var interactionTransform: ViewportTransform?
     @State private var safeAreaInsets = EdgeInsets()
 
+    /// In the flashlight mode the players' pins are drawn above the dark instead, and a player's view leaves out what no
+    /// light falls on: seen ground is dim, not dark enough to hide a monster.
+    private var skippedOrdinaryPinIds: Set<UUID> {
+        guard map.isFlashlightOn else { return [] }
+        let players = Set(session.pins.mapPins.filter(\.isPlayer).map(\.id))
+        return session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
+    }
+
     private var displayedTransform: ViewportTransform {
         interactionTransform ?? session.viewport.transform
     }
@@ -110,7 +118,8 @@ struct MapEditorCanvas: View {
                     session: session,
                     viewportScale: displayedTransform.scale,
                     roomHitCullingRect: MapRoomHitLayer.hitCullingRect(transform: displayedTransform, viewportSize: viewportSize),
-                    interactionTransform: $interactionTransform
+                    interactionTransform: $interactionTransform,
+                    skippedPinIds: skippedOrdinaryPinIds
                 )
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
@@ -129,6 +138,21 @@ struct MapEditorCanvas: View {
                         transform: transform,
                         viewportSize: renderSize
                     )
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                // The dark of the flashlight mode, where the fog is: monsters in it are not seen.
+                MapDarknessLayer(session: session, map: map)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
+                if map.isFlashlightOn, !session.configuration.isTileEditor {
+                    MapLogicalCanvasPlayerPins(
+                        session: session,
+                        viewportScale: displayedTransform.scale,
+                        skippedPinIds: Set(session.pins.mapPins.filter { !$0.isPlayer }.map(\.id))
+                    )
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
                 }
             }
             .overlay(alignment: .topLeading) {

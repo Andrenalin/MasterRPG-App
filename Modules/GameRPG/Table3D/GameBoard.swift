@@ -423,17 +423,21 @@ final class Board {
         var topMaterial = layout.topMaterial
         // The pane of a window is blue glass, not the picture under it, where the plan draws the window as a bar.
         if structure.isGlass, texture == nil {
-            topMaterial = Self.glassMaterial
+            // A pane is as dark as what falls on it, not a lamp of its own.
+            let brightness = structure.light.map { $0.brightest(structure.coordinates, step: $0.meter * 0.5) } ?? 1
+            topMaterial = Self.glassMaterial(brightness: brightness)
         }
         topMaterial.faceCulling = .none
         descriptors.append(Self.descriptor(of: mesh.board, name: "StructureBoard", materialIndex: 0))
         materials.append(topMaterial)
         if !mesh.faces.isEmpty, let texture, let resource = await structureTexture(for: structure, image: texture) {
-            var faceMaterial = UnlitMaterial()
-            faceMaterial.color = .init(tint: .white, texture: .init(resource))
-            faceMaterial.faceCulling = .none
-            descriptors.append(Self.descriptor(of: mesh.faces, name: "StructureFaces", materialIndex: 1))
-            materials.append(faceMaterial)
+            for (brightness, part) in Self.faces(mesh.faces, of: structure, layout: layout) {
+                var faceMaterial = UnlitMaterial()
+                faceMaterial.color = .init(tint: .init(white: CGFloat(brightness), alpha: 1), texture: .init(resource))
+                faceMaterial.faceCulling = .none
+                descriptors.append(Self.descriptor(of: part, name: "StructureFaces-\(materials.count)", materialIndex: UInt32(materials.count)))
+                materials.append(faceMaterial)
+            }
         }
         guard let resource = try? MeshResource.generate(from: descriptors) else { return nil }
         let entity = ModelEntity(mesh: resource, materials: materials)
@@ -461,10 +465,32 @@ final class Board {
         return entity
     }
 
+    /// The textured faces of a structure with how bright they are: as they are, or shaded strip by strip by the lights of
+    /// the flashlight mode.
+    private static func faces(
+        _ faces: TableStructureMesh.Part, of structure: BoardStructure, layout: StructureLayout
+    ) -> [(Double, TableStructureMesh.Part)] {
+        let plane = layout.plane
+        let canvas = layout.canvas
+        guard let light = structure.light, plane.imagePlaneWidth > 0, plane.imagePlaneDepth > 0 else { return [(1, faces)] }
+        let meter = Float(light.meter) * plane.metersPerPoint
+        let levels = 12
+        let shaded = faces.shaded(stripWidth: max(meter * 0.5, 0.004), levels: levels) { middle, normal in
+            // A little before the face, where the light that falls on it is.
+            let spot = middle + normal * meter * 0.2
+            return light.brightness(at: CGPoint(
+                x: Double(spot.x / plane.imagePlaneWidth + 0.5) * canvas.width,
+                y: Double(spot.z / plane.imagePlaneDepth + 0.5) * canvas.height
+            ))
+        }
+        return shaded.sorted { $0.key < $1.key }.map { (Double($0.key) / Double(levels), $0.value) }
+    }
+
     /// The pane of a window without a texture: light blue, see-through.
-    private static var glassMaterial: UnlitMaterial {
+    private static func glassMaterial(brightness: Double) -> UnlitMaterial {
+        let light = CGFloat(min(max(brightness, 0), 1))
         var material = UnlitMaterial()
-        material.color = .init(tint: .init(red: 0.45, green: 0.72, blue: 0.95, alpha: 1))
+        material.color = .init(tint: .init(red: 0.45 * light, green: 0.72 * light, blue: 0.95 * light, alpha: 1))
         material.blending = .transparent(opacity: .init(floatLiteral: 0.6))
         return material
     }
@@ -610,6 +636,8 @@ struct BoardStructure {
     var faceTextureSide: Double? = nil
     /// Whether it is the pane of a window: blue glass unless a texture is picked.
     var isGlass = false
+    /// The players' view in the flashlight mode: how bright each part of its textured faces is.
+    var light: TableStructureLight? = nil
 }
 
 /// Immutable snapshot of everything the board texture depends on, captured on the main actor so
@@ -659,6 +687,8 @@ struct BoardTextureInput: Sendable {
     /// transparent background, because a video plays under it.
     var omitsPhoto = false
     let playerFog: PlayerFog
+    /// The dark of the flashlight mode, over everything else on the board; `nil` while the mode is off.
+    let darkness: MapDarkness?
     let gameMasterShownFill: CGColor
     let gameMasterHiddenFill: CGColor
     let gameMasterStroke: CGColor
@@ -691,9 +721,12 @@ struct BoardTextureInput: Sendable {
         )
         self.displaySize = CGSize(width: displayAspect, height: 1)
         self.isGameMaster = isGameMaster
+        // In the flashlight mode of a room map the dark takes the place of the fog, and no room counts as hidden.
+        let isLightOnly = mapModel.isFlashlightOn && !mapModel.entries.contains(where: \.isHexGrid)
+        self.darkness = MapDarkness(map: mapModel)
         self.rooms = mapModel.entries
-            .filter { !$0.isStructure && (isGameMaster || !$0.isShown) }
-            .map { Room(coordinates: $0.coordinates, isShown: $0.isShown, isFocused: $0.focused, isFill: $0.isFill) }
+            .filter { !$0.isStructure && (isGameMaster || !$0.isShown && !isLightOnly) }
+            .map { Room(coordinates: $0.coordinates, isShown: $0.isShown || isLightOnly, isFocused: $0.focused, isFill: $0.isFill) }
         self.floors = mapModel.entries.compactMap { entry in
             guard entry.isRoom, entry.coordinates.count >= 3,
                   let image = entry.textureId.flatMap({ floorTextures[$0] }) else { return nil }
@@ -856,6 +889,11 @@ enum BoardTextureRenderer {
             }
         }
         context.restoreGState()
+
+        // The game master sees the dark faintly, to know what the players see.
+        if let dark = input.darkness?.image(strength: input.isGameMaster ? 0.55 : 1) {
+            context.draw(dark, in: CGRect(origin: .zero, size: canvas))
+        }
 
         return context.makeImage()
     }

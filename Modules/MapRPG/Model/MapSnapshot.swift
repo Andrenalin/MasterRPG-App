@@ -31,6 +31,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     var isSceneOnTable: Bool = false
     var pixelsPerMeter: Double = 0
     var terrain: MapTerrain?
+    var flashlight: MapFlashlight?
 }
 
 extension MapSnapshot {
@@ -59,6 +60,7 @@ extension MapSnapshot {
         isSceneOnTable = model.isSceneOnTable
         pixelsPerMeter = model.pixelsPerMeter
         terrain = model.terrain
+        flashlight = model.flashlight
     }
 
     @MainActor
@@ -86,7 +88,8 @@ extension MapSnapshot {
             sceneObjectId: sceneObjectId,
             isSceneOnTable: isSceneOnTable,
             pixelsPerMeter: pixelsPerMeter,
-            terrain: terrain
+            terrain: terrain,
+            flashlight: flashlight
         )
     }
 
@@ -165,6 +168,7 @@ extension MapSnapshot {
         model.isSceneOnTable = isSceneOnTable
         model.pixelsPerMeter = pixelsPerMeter
         model.terrain = terrain
+        model.flashlight = flashlight
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -193,7 +197,11 @@ extension MapSnapshot {
             redacted.content = ""
             return redacted
         }
-        let redactedPins = mapPins.wrappedValue.filter { $0.isVisibleToPlayers(hiddenBy: entries.wrappedValue) }
+        let lighting = flashlight?.isOn == true ? MapLighting(
+            entries: entries.wrappedValue, walls: walls.wrappedValue, pins: mapPins.wrappedValue,
+            canvas: CGSize(width: width, height: height), pixelsPerMeter: pixelsPerMeter
+        ) : nil
+        let redactedPins = mapPins.wrappedValue.filter { $0.isVisibleToPlayers(hiddenBy: entries.wrappedValue, lighting: lighting) }
         // The description is the game master's notes field (spoilers, hints about secret rooms)
         // and the tags are their own filing; neither is shown to players, so neither is sent.
         // The name stays. See CODE_AUDIT_26 §6.7.
@@ -225,7 +233,8 @@ extension MapSnapshot {
             isSceneOnTable: isSceneOnTable,
             pixelsPerMeter: pixelsPerMeter,
             // The relief of hidden ground goes along, like the picture does: the players' table keeps it flat.
-            terrain: terrain
+            terrain: terrain,
+            flashlight: flashlight
         )
     }
 }
@@ -257,6 +266,7 @@ extension MapSnapshot {
         case isSceneOnTable
         case pixelsPerMeter
         case terrain
+        case flashlight
     }
 
     init(from decoder: Decoder) throws {
@@ -286,6 +296,7 @@ extension MapSnapshot {
         pixelsPerMeter = try container.decodeIfPresent(Double.self, forKey: .pixelsPerMeter) ?? 0
         let terrain = try container.decodeIfPresent(MapTerrain.self, forKey: .terrain)
         self.terrain = terrain?.isValid == true ? terrain : nil
+        flashlight = try container.decodeIfPresent(MapFlashlight.self, forKey: .flashlight)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -318,5 +329,6 @@ extension MapSnapshot {
             try container.encode(pixelsPerMeter, forKey: .pixelsPerMeter)
         }
         try container.encodeIfPresent(terrain, forKey: .terrain)
+        try container.encodeIfPresent(flashlight, forKey: .flashlight)
     }
 }

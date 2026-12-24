@@ -226,6 +226,14 @@ extension EditController {
         }
     }
 
+    @MainActor func reset(isFlashlightOn: Bool, itemId: UUID) {
+        guard let item = editModel(for: itemId) else { return }
+        if item.isFlashlightOn != isFlashlightOn {
+            item.setFlashlight(isFlashlightOn)
+            save(updated: item, message: String(localized: "Flashlight Mode", bundle: .module), forceSave: false)
+        }
+    }
+
     @MainActor func reset(borderColor: Color, itemId: UUID) {
         guard let item = editModel(for: itemId) else { return }
         if item.displayConfig.border.color != borderColor {

@@ -29,7 +29,7 @@ public extension MapModel {
     /// applies when it renders: a pin must be shown, and a monster (a non-player pin) must not
     /// sit inside a hidden room. See CODE_AUDIT_23 §6.1.
     func isPinVisibleToPlayers(_ pin: MapPinModel) -> Bool {
-        pin.isVisibleToPlayers(hiddenBy: entries)
+        pin.isVisibleToPlayers(hiddenBy: entries, lighting: isFlashlightOn ? lighting : nil)
     }
 
     /// Whether `pin` stands in `room`. A pin without a location is drawn in
@@ -45,7 +45,8 @@ public extension MapModel {
     /// The pins the players cannot see: hidden themselves or standing in a room that is not
     /// revealed. Read live from the map, so a reveal or a hide changes it at once.
     var hiddenPinIds: Set<UUID> {
-        Set(mapPins.filter { !isPinVisibleToPlayers($0) }.map(\.id))
+        let lighting = isFlashlightOn ? lighting : nil
+        return Set(mapPins.filter { !$0.isVisibleToPlayers(hiddenBy: entries, lighting: lighting) }.map(\.id))
     }
 
     /// Whether the game master's full-screen photo of `pin` may go to the players. The
@@ -61,10 +62,15 @@ public extension MapModel {
 }
 
 public extension MapPinModel {
-    /// `isShown` and, for a non-player pin, not covered by an unrevealed room in `entries`.
-    func isVisibleToPlayers(hiddenBy entries: [MapEntryModel]) -> Bool {
+    /// `isShown` and, for a non-player pin, not covered by an unrevealed room in `entries`. In the flashlight mode the light
+    /// decides instead of the rooms: a monster is seen while light falls on it.
+    func isVisibleToPlayers(hiddenBy entries: [MapEntryModel], lighting: MapLighting? = nil) -> Bool {
         guard isShown else { return false }
         if isPlayer { return true }
+        if let lighting {
+            let position = location == .zero ? MapPinPlacement.defaultRoom(in: entries)?.center ?? location : location
+            return lighting.isLit(position)
+        }
         // A pin without a location is drawn in `MapPinPlacement.defaultRoom`, so that room
         // decides. See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.
         if location == .zero, let room = MapPinPlacement.defaultRoom(in: entries) { return room.isShown }
