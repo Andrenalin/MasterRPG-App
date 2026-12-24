@@ -16,7 +16,7 @@ public protocol EditControllable: Sendable {
     // overwrite extensions
     @MainActor func duplicate(item: any ItemDataAccessible) async
     @MainActor func validateBeforeSave(model: Model)
-    @MainActor func willDeleteChildren(of item: Model) async
+    @MainActor func willDeleteChildren(of item: Model, visited: Set<UUID>) async
     @MainActor func willRestore(item: inout Model)
     @MainActor func isOrphanedHidden(itemId: UUID) -> Bool
     @MainActor func willRepairOrphan(itemId: UUID, forceSave: Bool)
@@ -65,7 +65,7 @@ public extension EditControllable {
     }
 
     @MainActor func validateBeforeSave(model: Model) {}
-    @MainActor func willDeleteChildren(of item: Model) async {}
+    @MainActor func willDeleteChildren(of item: Model, visited: Set<UUID>) async {}
     @MainActor func groupItemIds(of item: any ItemDataAccessible) -> Set<UUID> { [] }
     @MainActor func removeStaleGroups(_ groupOwners: [UUID: UUID]) async {}
     @MainActor func willRestore(item: inout Model) {}

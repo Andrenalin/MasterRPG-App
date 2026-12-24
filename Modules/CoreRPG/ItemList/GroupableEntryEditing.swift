@@ -178,12 +178,13 @@ public extension EntryDataEditable where Model: GroupableModel, Model.Entry: Gro
 public extension EditControllable where Model: GroupableModel, Model.Entry: GroupableEntry {
     /// Deleting an item deletes the groups its entries stand for; a folder's entries are its
     /// members, which are not deleted with it here.
-    @MainActor func willDeleteChildren(of item: Model) async {
+    @MainActor func willDeleteChildren(of item: Model, visited: Set<UUID>) async {
         guard item.category != .folder else { return }
         for entry in item.entries {
-            guard let groupItemId = entry.groupItemId else { continue }
+            // A group that is already on the walk points back at it and is deleted by it.
+            guard let groupItemId = entry.groupItemId, !visited.contains(groupItemId) else { continue }
             await Task.yield()
-            await delete(itemId: groupItemId)
+            await delete(itemId: groupItemId, visited: visited)
         }
     }
 

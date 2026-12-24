@@ -380,8 +380,7 @@ extension AdventureRootModel {
                 saved.mapIds += place.mapIds
                 saved.photoIds += place.photoIds
                 let roomEntries = roomEntries(
-                    for: item.draft.rooms, of: item.location.name, saved: place, entryIds: roomEntryIds, actions: roomActions,
-                    adventureId: outcome.adventureId
+                    for: item.draft.rooms, of: item.location.name, saved: place, entryIds: roomEntryIds, actions: roomActions
                 )
                 generated.append(AdventureGeneratedLocation(
                     location: item.location, rooms: item.draft.rooms, saved: place, plans: plans, roomEntries: roomEntries
@@ -436,7 +435,7 @@ extension AdventureRootModel {
     @MainActor
     private func roomEntries(
         for rooms: [MapPlaceRoom], of placeName: String, saved: MapPlaceSaved, entryIds: [UUID: UUID],
-        actions: [UUID: [String]], adventureId: UUID
+        actions: [UUID: [String]]
     ) -> [AdventureEntryModel] {
         rooms.compactMap { room in
             guard let entryId = entryIds[room.id], let mapId = saved.mapOfRoom[room.id],
@@ -449,7 +448,7 @@ extension AdventureRootModel {
             let content = [
                 "\(CoMasterTree.roomMarker) \(link)", text, (actions[room.id] ?? []).joined(separator: "\n")
             ].filter { !$0.isEmpty }.joined(separator: "\n\n")
-            return AdventureEntryModel(id: entryId, name: "\(placeName) – \(onMap.name)", content: content, adventureId: adventureId)
+            return AdventureEntryModel(id: entryId, name: "\(placeName) – \(onMap.name)", content: content)
         }
     }
 

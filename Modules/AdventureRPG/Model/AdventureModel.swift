@@ -50,11 +50,28 @@ public final class AdventureModel: nonisolated Identifiable {
         self._displayState = try container.decode(Int.self, forKey: AdventureModel.CodingKeys._displayState)
         self._photoId_ = try container.decode(CRDT<UUID?>.self, forKey: AdventureModel.CodingKeys._photoId_)
         self._diceId = try container.decodeIfPresent(UUID.self, forKey: AdventureModel.CodingKeys._diceId)
-        self._entries_ = try container.decode(CRDTDataUpdate<[AdventureEntryModel]>.self, forKey: AdventureModel.CodingKeys._entries_)
+        let entries = try container.decode(CRDTDataUpdate<[AdventureEntryModel]>.self, forKey: AdventureModel.CodingKeys._entries_)
+        self._entries_ = Self.withoutSelfGroup(entries, of: id)
         self._parentId = try container.decodeIfPresent(UUID.self, forKey: AdventureModel.CodingKeys._parentId)
         self._groupId = try container.decodeIfPresent(UUID.self, forKey: AdventureModel.CodingKeys._groupId)
         // Absent in files written before table players existed.
         self._tablePlayers_ = try container.decodeIfPresent(CRDT<[TablePlayerModel]>.self, forKey: AdventureModel.CodingKeys._tablePlayers_) ?? Self.noTablePlayers
+    }
+
+    /// `entries` of the stored Adventure `id` without a group link to that same Adventure. The
+    /// Solo Game generator wrote one on every entry, which showed each entry with the
+    /// Adventure's own name and made deleting it never end. The list keeps its update stamp, so
+    /// reading it never wins a merge over a real edit.
+    nonisolated static func withoutSelfGroup(_ entries: CRDTDataUpdate<[AdventureEntryModel]>, of id: UUID) -> CRDTDataUpdate<[AdventureEntryModel]> {
+        guard entries.wrappedValue.contains(where: { $0.adventureId == id }) else { return entries }
+        let cleaned = entries.wrappedValue.map { entry in
+            var entry = entry
+            if entry.adventureId == id {
+                entry.adventureId = nil
+            }
+            return entry
+        }
+        return CRDTDataUpdate(wrappedValue: cleaned, update: entries.$update)
     }
 
     // `let`: nonisolated access (Identifiable, hashing) per SE-0434.

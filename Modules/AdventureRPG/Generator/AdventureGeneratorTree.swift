@@ -68,7 +68,7 @@ enum AdventureGeneratorTree {
             "\(CoMasterTree.retreatMarker) " + LinkBuilder.markdown(name: label, module: .adventure, itemId: adventureId, entryId: id)
         }
         func entry(_ id: UUID, _ name: String, _ parts: [String]) -> AdventureEntryModel {
-            AdventureEntryModel(id: id, name: name, content: parts.filter { !$0.isEmpty }.joined(separator: "\n\n"), adventureId: adventureId)
+            AdventureEntryModel(id: id, name: name, content: parts.filter { !$0.isEmpty }.joined(separator: "\n\n"))
         }
 
         let layers = layers(placeCount: locations.count)

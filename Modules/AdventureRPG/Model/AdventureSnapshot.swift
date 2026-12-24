@@ -49,7 +49,7 @@ extension AdventureSnapshot {
             displayState: displayState,
             photoId: photoId,
             diceId: diceId,
-            entries: entries,
+            entries: AdventureModel.withoutSelfGroup(entries, of: id),
             parentId: parentId,
             groupId: groupId,
             tablePlayers: tablePlayers

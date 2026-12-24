@@ -79,12 +79,13 @@ public extension EditControllable {
         await delete(itemId: itemId, visited: [])
     }
 
-    /// - Parameter visited: Ids already visited on this recursive delete walk. Write-time
-    ///   cycle prevention (`addItem(itemId:parentId:)`) means a cycle should never form, but
-    ///   an import or CloudKit merge conflict could still produce one — without this guard a
-    ///   cyclic folder would recurse forever, deleting items on the way, until the process is
-    ///   killed. See CODE_AUDIT_17 §5.14.
-    @MainActor private func delete(itemId: UUID, visited: Set<UUID>) async {
+    /// - Parameter visited: Ids already visited on this recursive delete walk, through folder
+    ///   members and through group entries alike. Write-time cycle prevention
+    ///   (`addItem(itemId:parentId:)`) means a folder cycle should never form, but an import or
+    ///   CloudKit merge conflict could still produce one, and a generator wrote groups that
+    ///   pointed at their own item — without this guard such a cycle recurses forever, until the
+    ///   process is killed. See CODE_AUDIT_17 §5.14.
+    @MainActor internal func delete(itemId: UUID, visited: Set<UUID>) async {
         guard !visited.contains(itemId), visited.count < FolderTreeDepthLimit.max else { return }
         var visited = visited
         visited.insert(itemId)
@@ -95,7 +96,7 @@ public extension EditControllable {
         // See CODE_AUDIT_Edit_Save §5.18, §5.25.
         guard let item = (itemControllable.itemSync(for: itemId, noGame: true) ?? itemControllable.itemSync(for: itemId)) as? Model else { return }
         let isTrashed = item.isHidden
-        await willDeleteChildren(of: item)
+        await willDeleteChildren(of: item, visited: visited)
         for entry in item.entries {
             if item.category == .folder {
                 // Only a child that still belongs to this folder is part of it: a child the
