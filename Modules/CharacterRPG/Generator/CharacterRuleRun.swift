@@ -41,9 +41,13 @@ struct CharacterRuleRun: Equatable {
     private(set) var results: [Int: Result] = [:]
     private(set) var locked: Set<Int> = []
 
+    /// The values the run starts from, by name in lower case: those of the Character a level-up raises.
+    private let base: [String: String]
+
     /// - Parameter tables: the rows of each Table by a link to it.
-    init(actions: [CharacterRuleAction], tables: [String: [Row]] = [:]) {
+    init(actions: [CharacterRuleAction], tables: [String: [Row]] = [:], base: [String: String] = [:]) {
         self.actions = actions
+        self.base = base
         self.tables = Dictionary(
             tables.map { (CharacterRuleTable.key(of: $0.key), $0.value) }, uniquingKeysWith: { first, _ in first }
         )
@@ -311,7 +315,7 @@ struct CharacterRuleRun: Equatable {
     }
 
     private func evaluated(knowing known: [String: String], upTo end: Int? = nil) -> [String: String] {
-        var values: [String: String] = [:]
+        var values = base
         var choiceSlots: [Int: Slot] = [:]
         for slot in slots { choiceSlots[slot.id] = slot }
         for index in actions.indices.prefix(end ?? actions.count) {
@@ -335,8 +339,9 @@ struct CharacterRuleRun: Equatable {
                 guard holds, case let .spread(spread) = results[index] else { continue }
                 for entry in poolEntries(ofTable: table) {
                     let key = entry.name.lowercased()
-                    let sum = (values[key].flatMap { Int($0) } ?? 0) + (spread[entry.name] ?? 0)
-                    values[key] = String(min(sum, entry.limits.upperBound))
+                    let held = values[key].flatMap { Int($0) } ?? 0
+                    // A value already above its row (a level-up of a Character with bonuses) is not cut.
+                    values[key] = String(max(held, min(held + (spread[entry.name] ?? 0), entry.limits.upperBound)))
                 }
             case let .spread(_, names, _, _):
                 guard holds, case let .spread(spread) = results[index] else { continue }

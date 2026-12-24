@@ -245,8 +245,8 @@ private struct CharacterGeneratorConceptSection: View {
 }
 
 /// One choice: what it is about, what it gave, re-roll, lock, and the options to change it.
-private struct CharacterGeneratorSlotRow: View {
-    let model: CharacterGeneratorModel
+struct CharacterGeneratorSlotRow: View {
+    let model: any CharacterRunEditing
     let run: CharacterRuleRun
     let slot: CharacterRuleRun.Slot
 
@@ -298,7 +298,7 @@ private struct CharacterGeneratorSlotTitle: View {
 
 /// What a choice gave, as the control that changes it.
 private struct CharacterGeneratorSlotValue: View {
-    let model: CharacterGeneratorModel
+    let model: any CharacterRunEditing
     let run: CharacterRuleRun
     let slot: CharacterRuleRun.Slot
 

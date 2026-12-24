@@ -131,8 +131,8 @@ struct CodeAudit30LevelSearchTests {
         #expect(filter.matchesAdventure(levels: 5...8))
         #expect(filter.matchesAdventure(levels: 1...3))
         #expect(!filter.matchesAdventure(levels: 6...8))
-        #expect(filter.monsterDistance(rating: 6) != nil, "within the tolerance of the upper end")
-        #expect(filter.monsterDistance(rating: 4) == 0)
+        #expect(filter.levelDistance(to: 6) != nil, "within the tolerance of the upper end")
+        #expect(filter.levelDistance(to: 4) == 0)
     }
 
     @Test("The levels of a level phrase are no character count (§5.6)")

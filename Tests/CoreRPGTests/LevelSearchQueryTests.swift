@@ -6,7 +6,7 @@ import Testing
 @testable import CoreRPG
 
 /// The global level search: reading "level 4 adventures" from a spoken or typed search, the
-/// adventure level from tags and text, and a monster's level or challenge rating.
+/// adventure level from tags and text, and how close a Character's level is.
 @Suite("Level search query")
 struct LevelSearchQueryTests {
 
@@ -49,14 +49,14 @@ struct LevelSearchQueryTests {
 
     // MARK: - Matching
 
-    @Test("A monster matches within one level, closer is better")
-    func monsterTolerance() {
+    @Test("A Character matches within one level, closer is better")
+    func levelTolerance() {
         let filter = LevelSearchFilter(level: 9, kind: .monster)
-        #expect(filter.monsterDistance(rating: 9) == 0)
-        #expect(filter.monsterDistance(rating: 8) == 1)
-        #expect(filter.monsterDistance(rating: 10) == 1)
-        #expect(filter.monsterDistance(rating: 7) == nil)
-        #expect(filter.monsterDistance(rating: 10.5) == nil)
+        #expect(filter.levelDistance(to: 9) == 0)
+        #expect(filter.levelDistance(to: 8) == 1)
+        #expect(filter.levelDistance(to: 10) == 1)
+        #expect(filter.levelDistance(to: 7) == nil)
+        #expect(filter.levelDistance(to: 11) == nil)
     }
 
     @Test("An adventure matches when its levels hold the searched level")
@@ -81,29 +81,5 @@ struct LevelSearchQueryTests {
         // CODE_AUDIT_31 §5.46: a character noun later in the sentence is no context.
         #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "The 2nd level of the tower holds the party") == nil)
         #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "A 2nd-level party") == 2...2)
-    }
-
-    // MARK: - Monster ratings
-
-    @Test("Rating values", arguments: [
-        ("9", 9.0), ("1/4", 0.25), ("0.5", 0.5), ("2,5", 2.5), ("9 (5,000 XP)", 9.0), (" 12 ", 12.0)
-    ])
-    func ratingValues(value: String, rating: Double) {
-        #expect(LevelSearchQuery.rating(from: value) == rating)
-    }
-
-    @Test("Values without a rating", arguments: ["", "high", "1/0", "45", "100"])
-    func noRating(value: String) {
-        #expect(LevelSearchQuery.rating(from: value) == nil)
-    }
-
-    @Test("Entry names that hold a rating")
-    func ratingEntryNames() {
-        for name in ["Level", "CR", "cr", "Challenge Rating", "Stufe", "HG", " level "] {
-            #expect(LevelSearchQuery.isRatingEntryName(name), "\(name)")
-        }
-        for name in ["HP", "Initiative", "Level Up", "Armor Class"] {
-            #expect(!LevelSearchQuery.isRatingEntryName(name), "\(name)")
-        }
     }
 }

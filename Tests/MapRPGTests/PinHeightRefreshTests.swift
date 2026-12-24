@@ -11,17 +11,16 @@ import Testing
 @MainActor
 @Suite("Pin height refresh")
 struct PinHeightRefreshTests {
-    /// A game with one map and the given pins; each character is `(id, entry name, entry value)`.
+    /// A game with one map and the given pins; each character is `(id, body height)`.
     private func makeGame(
         pins: [MapPinModel],
-        characters: [(id: UUID, entryName: String, value: String)] = []
+        characters: [(id: UUID, bodyHeight: String)] = []
     ) async throws -> (sut: MapRPG.GameController, mapId: UUID) {
         let root = try await MockRoot.importTestData()
         try await MockRoot.resetTestData(for: root)
         for character in characters {
-            let entry = ValueEntryModel(id: UUID(), name: character.entryName, type: .text, value: character.value)
             root.characterRoot.itemController.replace(
-                model: ValueModel(id: character.id, name: "Monster", entries: [entry]),
+                model: ValueModel(id: character.id, name: "Monster", bodyHeight: character.bodyHeight),
                 isInsert: true
             )
         }
@@ -36,13 +35,13 @@ struct PinHeightRefreshTests {
         try #require(sut.gameItem(for: mapId).mapPins.first { $0.id == id })
     }
 
-    @Test("A range entry rolls once: the height lies in the range and stays across syncs")
+    @Test("A body height range rolls once: the height lies in the range and stays across syncs")
     func rangeEntryRollsOnce() async throws {
         let characterId = UUID()
         let pinId = UUID()
         let (sut, mapId) = try await makeGame(
             pins: [MapPinModel(id: pinId, name: "Wolf", characterId: characterId, size: .normal)],
-            characters: [(characterId, "Body Height", "155-210")]
+            characters: [(characterId, "155-210")]
         )
 
         #expect(sut.refreshPinHeights(for: mapId))
@@ -59,13 +58,13 @@ struct PinHeightRefreshTests {
         #expect(try pin(sut, mapId, pinId).heightScale == scale)
     }
 
-    @Test("A size category entry fixes the height inside that category's range")
+    @Test("A size category fixes the height inside that category's range")
     func categoryEntry() async throws {
         let characterId = UUID()
         let pinId = UUID()
         let (sut, mapId) = try await makeGame(
             pins: [MapPinModel(id: pinId, name: "Ogre", characterId: characterId, size: .normal)],
-            characters: [(characterId, "Size", "Huge")]
+            characters: [(characterId, "Huge")]
         )
 
         sut.refreshPinHeights(for: mapId)
@@ -92,13 +91,13 @@ struct PinHeightRefreshTests {
         #expect(refreshed.heightScale == PinHeightScale.scale(heightMeters: meters, size: .small))
     }
 
-    @Test("A character without a Height entry is treated like no character")
-    func characterWithoutHeight() async throws {
+    @Test("A character left at the default body height keeps the size changer")
+    func characterAtDefaultHeight() async throws {
         let characterId = UUID()
         let pinId = UUID()
         let (sut, mapId) = try await makeGame(
             pins: [MapPinModel(id: pinId, name: "Goblin", characterId: characterId, size: .small)],
-            characters: [(characterId, "Hit Points", "7")]
+            characters: [(characterId, ValueModel.defaultBodyHeight)]
         )
 
         sut.refreshPinHeights(for: mapId)
@@ -124,13 +123,13 @@ struct PinHeightRefreshTests {
         #expect(try #require(resized.heightRoll) <= 1)
     }
 
-    @Test("The size changer is refused for a pin whose character's entry decides the height")
+    @Test("The size changer is refused for a pin whose character's body height decides")
     func resizeRefusedForFixedHeight() async throws {
         let characterId = UUID()
         let pinId = UUID()
         let (sut, mapId) = try await makeGame(
             pins: [MapPinModel(id: pinId, name: "Wolf", characterId: characterId, size: .normal, timeInterval: 1)],
-            characters: [(characterId, "Height", "155-210")]
+            characters: [(characterId, "155-210")]
         )
 
         #expect(!sut.resizePin(itemId: mapId, pinId: pinId))

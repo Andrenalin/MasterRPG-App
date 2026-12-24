@@ -2,17 +2,9 @@
 
 import Foundation
 
-/// A character's real-world height, read from a value entry named Height. Pure, so it is
-/// unit-testable without a game.
+/// A character's real-world height, read from its body height (`ValueModel.bodyHeight`). Pure,
+/// so it is unit-testable without a game.
 public enum CharacterHeight {
-    /// Entry names that hold the height, compared case-insensitively by their visible text.
-    /// "Size", "Size Category" and "Größenkategorie" hold a size category word (Large, Huge, …)
-    /// instead of a measure; the pin height mapping table reads those.
-    public static let entryNames = [
-        "Height", "Body Height", "Größe", "Körpergröße", "Taille", "Altura", "Altezza",
-        "Size", "Size Category", "Größenkategorie"
-    ]
-
     /// A bare number above this is read as centimeters, otherwise as meters: a sheet that says 175
     /// or 1.75 means the same person.
     private static let centimeterThreshold = 10.0
@@ -30,10 +22,10 @@ public enum CharacterHeight {
     /// value such as "1.75 m" is a range of one (`1.75...1.75`). A pin picks a random height in a
     /// range, see `PinHeightScale`. `nil` when the value holds no plausible height.
     public static func range(from value: String) -> ClosedRange<Double>? {
-        let text = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let text = normalized(value)
         guard !text.isEmpty else { return nil }
-        if let imperial = imperialMeters(from: text) {
-            return validRange.contains(imperial) ? imperial...imperial : nil
+        if isImperial(text) {
+            return imperialRange(from: text)
         }
         guard let number = leadingNumber(in: text) else { return nil }
         let unit = text.dropFirst(number.length).trimmingCharacters(in: .whitespaces)
@@ -54,13 +46,58 @@ public enum CharacterHeight {
         return low...high
     }
 
-    /// "5'10\"" and "5 ft 10 in" as meters.
-    private static func imperialMeters(from text: String) -> Double? {
-        guard text.contains("'") || text.contains("ft") || text.contains("feet") else { return nil }
-        let numbers = text.split(whereSeparator: { !($0.isASCII && $0.isNumber) && $0 != "." }).compactMap { Double($0) }
-        guard let feet = numbers.first else { return nil }
-        let inches = numbers.dropFirst().first ?? 0
-        return (feet * 12 + inches) * 0.0254
+    /// Lowercased, with the quote marks the keyboard's smart punctuation types as the plain ones.
+    private static func normalized(_ value: String) -> String {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        for mark in ["\u{2018}", "\u{2019}", "\u{2032}"] { text = text.replacingOccurrences(of: mark, with: "'") }
+        for mark in ["\u{201C}", "\u{201D}", "\u{2033}", "''"] { text = text.replacingOccurrences(of: mark, with: "\"") }
+        return text
+    }
+
+    private static func hasFeet(_ text: String) -> Bool {
+        text.contains("'") || text.contains("ft") || text.contains("feet") || text.contains("foot")
+    }
+
+    private static func isImperial(_ text: String) -> Bool {
+        hasFeet(text) || text.contains("\"") || text.contains(#/\d\s*in(ch|ches)?\b/#)
+    }
+
+    /// Whether the text names a metric unit after a number.
+    static func hasMetricUnit(_ value: String) -> Bool {
+        normalized(value).contains(#/\d\s*(cm|mm|m)\b/#)
+    }
+
+    /// Feet and inches ("5'10\"", "5 ft 10 in", "4'7\"-6'11\"") as meters. A bare number is feet when another part names
+    /// feet or it is small enough to be feet, otherwise inches; two bare numbers are feet and inches.
+    static func imperialRange(from value: String) -> ClosedRange<Double>? {
+        let text = normalized(value)
+        let parts = text
+            .replacingOccurrences(of: " to ", with: "-")
+            .replacingOccurrences(of: " bis ", with: "-")
+            .split(whereSeparator: { "-\u{2013}\u{2014}".contains($0) })
+            .map(String.init)
+        // The dash of "5-foot-10" separates no range.
+        let isRange = parts.allSatisfy { $0.contains(where: \.isNumber) }
+        let feetNamed = hasFeet(text)
+        let inches = (isRange ? parts : [text]).compactMap { inches(of: $0, feetNamed: feetNamed) }
+        guard inches.count == (isRange ? parts.count : 1), let low = inches.min(), let high = inches.max() else { return nil }
+        let meters = (low * 0.0254)...(high * 0.0254)
+        guard validRange.contains(meters.lowerBound), validRange.contains(meters.upperBound) else { return nil }
+        return meters
+    }
+
+    /// The largest bare number that is read as feet.
+    private static let largestBareFeet = 30.0
+
+    private static func inches(of part: String, feetNamed: Bool) -> Double? {
+        let numbers = part.replacingOccurrences(of: ",", with: ".")
+            .split(whereSeparator: { !($0.isASCII && $0.isNumber) && $0 != "." })
+            .compactMap { Double($0) }
+        guard let first = numbers.first else { return nil }
+        if numbers.count > 1 { return first * 12 + numbers[1] }
+        if hasFeet(part) { return first * 12 }
+        if isImperial(part) { return first }
+        return feetNamed || first <= largestBareFeet ? first * 12 : first
     }
 
     /// The number the text starts with. A range ("125-135", "125 to 135", "125 bis 135") gives

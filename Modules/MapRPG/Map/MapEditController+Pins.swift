@@ -45,7 +45,7 @@ extension MapEditController {
     }
 
     /// Gives a pin the next size and rolls its height again in the range of that size. Refused for
-    /// a pin whose character's Height entry decides its height, like in a game.
+    /// a pin whose character's body height decides its height, like in a game.
     @MainActor @discardableResult
     func resizePin(pinId: UUID, editorModel: MapEditorSession) -> Bool {
         guard editorModel.pins.pinPointer(for: pinId)?.isHeightFixed == false else { return false }

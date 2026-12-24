@@ -24,6 +24,8 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     @State private var creatureModel: CreaturePdfImportModel
     /// "New Character from Rule" shares the "+" menu: a view has one new-item action. `nil` without the Rules.
     @State private var generator: CharacterGeneratorModel?
+    /// "Level Up" of the rows' context menu; `nil` without the Rules.
+    @State private var levelUp: CharacterLevelUpModel?
     @State private var pdfSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
     @State private var referenceSelection = ItemSelectionModel(isSingleSelection: true, allowCollections: false)
 
@@ -32,6 +34,7 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
         _model = State(initialValue: CharacterPdfImportModel(steps: root.pdfImportSteps))
         _creatureModel = State(initialValue: CreaturePdfImportModel(steps: root.creaturePdfImportSteps))
         _generator = State(initialValue: root.generatorSteps.map { CharacterGeneratorModel(steps: $0) })
+        _levelUp = State(initialValue: root.levelUpSteps.map { CharacterLevelUpModel(steps: $0) })
     }
 
     static let generatorChoiceId = "rule"
@@ -40,6 +43,7 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
         content
             .creaturesFromPdfPresentation(root: root, model: creatureModel)
             .characterGeneratorPresentation(model: generator)
+            .characterLevelUpPresentation(model: levelUp)
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {

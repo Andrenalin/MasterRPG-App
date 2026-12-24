@@ -25,7 +25,34 @@ struct CharacterGeneratorPresentationModifier: ViewModifier {
     }
 }
 
+/// Presents "Level Up" as a sheet and offers it in the context menu of the Characters.
+struct CharacterLevelUpPresentationModifier: ViewModifier {
+    let model: CharacterLevelUpModel
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.levelUpAction, LevelUpAction(id: .object(ObjectIdentifier(model))) { [weak model] itemId in
+                model?.begin(characterId: itemId)
+            })
+            .sizedSheet(
+                isPresented: Binding(get: { model.isPresented }, set: { if !$0 { model.close() } }),
+                idealSize: .panelSheet
+            ) {
+                CharacterLevelUpView(model: model)
+            }
+    }
+}
+
 extension View {
+    @ViewBuilder
+    func characterLevelUpPresentation(model: CharacterLevelUpModel?) -> some View {
+        if let model {
+            modifier(CharacterLevelUpPresentationModifier(model: model))
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder
     func characterGeneratorPresentation(model: CharacterGeneratorModel?) -> some View {
         if let model {

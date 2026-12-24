@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import AdventureRPG
+import CharacterRPG
 import CoreRPG
 import Foundation
 import Observation
@@ -298,6 +299,8 @@ final class FoundryImportModel {
                     try await adventureRoot.saveExternalImport()
                 }
             )
+            // The imported Characters take their level and body height from their sheets.
+            await appModel.characterRoot.readSheetTraits()
             // The assets were read for the commit; do not keep them until the next preflight.
             await reader.releaseCachedSources()
             guard isCurrentSelection(requestedSelectionId, url: selectedUrl) else { return }

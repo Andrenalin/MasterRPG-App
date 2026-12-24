@@ -89,14 +89,14 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
     /// one yet), which the border renders as neutral grey.
     public var healthPercent: Double?
     /// Height of the 3D standee relative to what the pin's `size` already implies (`nil` = 1).
-    /// The game master derives it from the linked character's Height entry, because a player has
+    /// The game master derives it from the linked character's body height, because a player has
     /// no access to the character. Live like `healthPercent`: networked, never persisted.
     /// See `PinHeightScale`.
     public var heightScale: Double?
     /// Where in its height range (0...1) the pin stands, rolled once by the game master and again
     /// by the size changer, so a pin keeps its height across map syncs. Live like `heightScale`.
     public var heightRoll: Double?
-    /// The character's Height entry decides the height: the size changer is off for this pin.
+    /// The character's body height decides the height: the size changer is off for this pin.
     /// Live like `heightScale`.
     public var isHeightFixed: Bool = false
     /// The map this pin was last positioned on. Memory only: it is in neither `CodingKeys`

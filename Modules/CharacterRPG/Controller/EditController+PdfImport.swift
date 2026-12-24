@@ -114,6 +114,7 @@ extension EditController {
             character.entries.append(ValueEntryModel(id: UUID(), name: section.title, type: .text, value: "", valueId: group.id))
         }
         applyFormulas(of: result, holder: holder)
+        character.takeSheetTraits { id in groups.first { $0.id == id } }
         return (character, groups)
     }
 

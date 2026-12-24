@@ -74,6 +74,9 @@ public struct LWWRegister<ActorID: LWWActorID, T> {
         }
     }
 
+    /// When the value was written.
+    var timestamp: TimeInterval { _storage.clockId.clock }
+
     /// Creates a new last-write-wins register.
     /// - Parameters:
     ///   - value: The initial register value.

@@ -198,7 +198,7 @@ struct CharacterRulesEngineTests {
         let result = try #require(results.first)
         #expect(result.name == "Mira")
         #expect(result.values["class"] == "Wizard")
-        #expect(result.values["level"] == "4")
+        #expect(result.level == 4)
         #expect(result.description == "Old and wise.")
     }
 

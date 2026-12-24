@@ -9,7 +9,12 @@ import PdfRPG
 import PhotoRPG
 import TableRPG
 import CoreData
+import os.log
 import SwiftUI
+
+extension Logger {
+    static let sheetTraits = Logger(subsystem: Logger.subsystem, category: "SheetTraits")
+}
 
 @MainActor @Observable
 public final class CharacterRootModel {
@@ -87,10 +92,54 @@ public final class CharacterRootModel {
         editorLinkModel.rootManager = rootManager
 
         syncTask?.cancel()
+        traitsTask?.cancel()
         if let dataControllable = itemController.itemDataModel.dataController, let context {
             let controller = EntitySyncDataController(context: context, dataControllable: dataControllable, itemController: itemController, entity: RPGValue.entity())
             syncDataController = controller
-            syncTask = controller.start()
+            let loading = controller.start()
+            syncTask = loading
+            traitsTask = Task { [weak self] in
+                await loading.value
+                guard !Task.isCancelled else { return }
+                await self?.readSheetTraits()
+            }
+        }
+    }
+
+    /// Gives every item stored without a level and a body height those its sheet says, once. A Character from before it
+    /// had these properties, from an older package or imported from another app.
+    public func readSheetTraits() async {
+        guard let dataController = itemController.itemDataModel.dataController as? DataController else { return }
+        do {
+            // What an import has just queued is read too.
+            try await dataController.flushPendingOperations()
+            let ids = try await dataController.idsWithoutTraits()
+            guard !ids.isEmpty else { return }
+            var read: [UUID: (level: String, bodyHeight: String)] = [:]
+            for id in ids {
+                // The library's copy: a game's one carries damage that stays in the game.
+                var model = itemController.itemSync(for: id, noGame: true)
+                if model == nil { model = await itemController.item(for: id) }
+                guard let model else { continue }
+                var groups: [UUID: ValueModel] = [:]
+                var owners = [model]
+                // The groups of the sheet, and theirs.
+                for _ in 0..<2 {
+                    var found: [ValueModel] = []
+                    for groupId in owners.flatMap(\.entries).compactMap(\.valueId) where groups[groupId] == nil {
+                        guard let group = await itemController.item(for: groupId) else { continue }
+                        groups[groupId] = group
+                        found.append(group)
+                    }
+                    owners = found
+                }
+                model.readSheetTraits { groups[$0] }
+                read[id] = (model.level_.rawValue, model.bodyHeight_.rawValue)
+            }
+            try await dataController.storeTraits(read)
+        } catch {
+            // Still unread: the next launch tries again.
+            Logger.sheetTraits.error("reading level and body height failed: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -163,6 +212,7 @@ public final class CharacterRootModel {
 
     @ObservationIgnored var syncDataController: EntitySyncDataController?
     @ObservationIgnored var syncTask: Task<Void, Never>?
+    @ObservationIgnored var traitsTask: Task<Void, Never>?
 
     @MainActor @ObservationIgnored let editorLinkModel: EditorLinkModel
     @MainActor @ObservationIgnored public let openFileWindowModel: OpenFileWindowModel

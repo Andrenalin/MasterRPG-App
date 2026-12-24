@@ -170,7 +170,7 @@ struct DataControllerTests {
     }
 }
 
-private struct PersistentTestStore {
+struct PersistentTestStore {
     let container: NSPersistentContainer
     let context: NSManagedObjectContext
 

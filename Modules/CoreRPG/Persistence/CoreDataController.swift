@@ -51,6 +51,27 @@ public extension CoreDataController {
         }
     }
 
+    /// The uuids of the rows that have no text in one of `attributes`. For an upgrade of stored rows.
+    func fetchIds(emptyAnyOf attributes: [String]) async throws -> [UUID] {
+        try await context.perform {
+            let request: NSFetchRequest<NSFetchRequestResult> = DataType.fetchRequest()
+            request.predicate = NSCompoundPredicate(orPredicateWithSubpredicates: attributes.map {
+                NSPredicate(format: "%K == nil OR %K == ''", $0, $0)
+            })
+            return try context.fetch(request).compactMap { ($0 as? DataType)?.uuid }
+        }
+    }
+
+    /// Changes only what `updater` writes of the stored rows with these uuids. A whole replace writes every value again,
+    /// which an upgrade that adds one must not.
+    func updateRows(uuids: [UUID], updater: @escaping @Sendable (UUID, DataType) -> Void) async throws {
+        try await context.perform {
+            for (uuid, rows) in try existingRowsInContext(uuids) {
+                rows.first.map { updater(uuid, $0) }
+            }
+        }
+    }
+
     /// Snapshot variant: queue a replace whose payload is a plain Sendable value,
     /// applied on the context queue during the next flush/save.
     func queueReplace<Snapshot: Sendable>(uuid: UUID, snapshot: Snapshot, updater: @escaping @Sendable (Snapshot, DataType) -> Void) {

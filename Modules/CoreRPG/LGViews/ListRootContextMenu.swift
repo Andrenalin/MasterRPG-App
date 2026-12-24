@@ -25,6 +25,7 @@ struct ListRootContextMenu: View {
     @Environment(ScenesManager.self) private var scenesManager
     @Environment(\.itemGenerationAction) private var itemGenerationAction
     @Environment(\.generateFromPhotoAction) private var generateFromPhotoAction
+    @Environment(\.levelUpAction) private var levelUpAction
 
     var body: some View {
         let parent = self.parent
@@ -64,6 +65,9 @@ struct ListRootContextMenu: View {
         }
         if canGenerateFromPhoto, let currentSelected {
             GenerateFromPhotoMenu(photoId: currentSelected)
+        }
+        if canLevelUp, let currentSelected {
+            LevelUpButton(itemId: currentSelected, title: title)
         }
         #if !os(tvOS)
         if root.viewControllable.supportsBatchExtraction {
@@ -109,6 +113,37 @@ private extension ListRootContextMenu {
             return false
         }
         return root.configurable.module == .photo && !item.specialCategory
+    }
+
+    /// Only one Character (not a folder or collection).
+    var canLevelUp: Bool {
+        guard levelUpAction.isEnabled,
+              root.configurable.module == .value,
+              let currentSelected,
+              let item = root.itemControllable.itemSync(for: currentSelected)
+        else {
+            return false
+        }
+        return !item.specialCategory
+    }
+}
+
+private struct LevelUpButton: View {
+    @Environment(\.levelUpAction) private var levelUpAction
+
+    let itemId: UUID
+    let title: String
+
+    var body: some View {
+        Button {
+            levelUpAction(itemId)
+        } label: {
+            Label {
+                Text("Level Up \(title)…", bundle: .module)
+            } icon: {
+                Image(systemName: "arrow.up.circle")
+            }
+        }
     }
 }
 

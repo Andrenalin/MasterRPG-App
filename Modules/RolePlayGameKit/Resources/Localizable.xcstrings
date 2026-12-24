@@ -350,13 +350,13 @@
         }
       }
     },
-    "Adventures and Monsters" : {
-      "comment" : "Kind option of the \"Find by Level\" intent: search adventures and monsters.",
+    "Adventures and Characters" : {
+      "comment" : "Kind option of the \"Find by Level\" intent: search adventures and characters, monsters included.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abenteuer und Monster"
+            "value" : "Abenteuer und Charaktere"
           }
         }
       }
@@ -3371,13 +3371,13 @@
         }
       }
     },
-    "Shows the adventures written for a character level and the monsters whose level or challenge rating fits it." : {
+    "Shows the adventures written for a character level and the characters and monsters of that level." : {
       "comment" : "Description of the \"Find by Level\" intent.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt die Abenteuer für eine Charakterstufe und die Monster, deren Stufe oder Herausforderungsgrad dazu passt."
+            "value" : "Zeigt die Abenteuer für eine Charakterstufe sowie die Charaktere und Monster dieser Stufe."
           }
         }
       }

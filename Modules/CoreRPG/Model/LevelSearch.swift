@@ -6,11 +6,12 @@ import Foundation
 public enum LevelSearchKind: String, Hashable, Sendable, CaseIterable {
     /// Adventures written for the level (their level tag or text).
     case adventure
-    /// Monsters (Characters in the Monster category) whose level or challenge rating fits.
+    /// Characters in the Monster category whose level fits.
     case monster
 }
 
-/// The level part of a global search: "level 4 adventures", "monsters for level 9 characters".
+/// The level part of a global search: "level 4 adventures", "monsters for level 9 characters". Without a kind it finds
+/// adventures and Characters of every kind.
 /// Shown as a search token; the rest of the search text still narrows the results.
 public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
     public init(level: Int, upperLevel: Int? = nil, kind: LevelSearchKind? = nil) {
@@ -29,7 +30,7 @@ public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
     /// The upper end of a searched range ("level 3-5"), `nil` for a single level.
     /// See CODE_AUDIT_30 §5.6.
     public var upperLevel: Int?
-    /// `nil` looks for adventures and monsters.
+    /// `nil` looks for adventures and Characters.
     public var kind: LevelSearchKind?
 
     public var id: String { "\(kind?.rawValue ?? "all")-\(level)-\(upperLevel ?? level)" }
@@ -37,8 +38,8 @@ public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
     /// The searched levels: one level or a range.
     public var levels: ClosedRange<Int> { level...(upperLevel ?? level) }
 
-    /// How far a monster's level or challenge rating may be from the searched level.
-    public static let monsterTolerance = 1.0
+    /// How far a Character's level may be from the searched level.
+    public static let levelTolerance = 1
 
     public func includes(_ kind: LevelSearchKind) -> Bool {
         self.kind == nil || self.kind == kind
@@ -56,19 +57,19 @@ public struct LevelSearchFilter: Hashable, Identifiable, Sendable {
         ranges.contains(where: matchesAdventure(levels:))
     }
 
-    /// How far `rating` is from the searched levels, `nil` when it is further than
-    /// `monsterTolerance`. A smaller distance is a better match; inside a searched range it is 0.
-    public func monsterDistance(rating: Double) -> Double? {
-        let lower = Double(level)
-        let upper = Double(upperLevel ?? level)
-        let distance = rating < lower ? lower - rating : max(0, rating - upper)
-        return distance <= Self.monsterTolerance ? distance : nil
+    /// How far `characterLevel` is from the searched levels, `nil` when it is further than
+    /// `levelTolerance`. A smaller distance is a better match; inside a searched range it is 0.
+    public func levelDistance(to characterLevel: Int) -> Int? {
+        let distance = characterLevel < levels.lowerBound
+            ? levels.lowerBound - characterLevel
+            : max(0, characterLevel - levels.upperBound)
+        return distance <= Self.levelTolerance ? distance : nil
     }
 }
 
 /// A search text read as a level search: the level, what to look for and the words left over.
 /// "Give me level 4 adventures" is level 4, adventures, no text; "level 9 dragon" is level 9,
-/// adventures and monsters, the text "dragon". Text without a level is no level search.
+/// adventures and Characters, the text "dragon". Text without a level is no level search.
 public struct LevelSearchQuery: Hashable, Sendable {
     public init(filter: LevelSearchFilter, text: String = "") {
         self.filter = filter
@@ -110,37 +111,8 @@ public struct LevelSearchQuery: Hashable, Sendable {
         )
     }
 
-    // MARK: - Monster ratings
-
-    /// Whether a value entry of a monster holds its level or challenge rating ("Level", "CR",
-    /// "Challenge Rating", "Stufe", "HG"), as typed in or imported from Foundry (`details.cr`,
-    /// `details.level`).
-    public static func isRatingEntryName(_ name: String) -> Bool {
-        let folded = fold(name.trimmingCharacters(in: .whitespacesAndNewlines))
-        return levelWords.contains(folded) || ratingWords.contains(folded) || ratingEntryNames.contains(folded)
-    }
-
-    // Compiled once: the monster search reads a rating per character. See CODE_AUDIT_30 §7.2.
-    // `nonisolated(unsafe)`: never mutated, see `AdventurePartyFacts`.
-    nonisolated(unsafe) private static let ratingRegex = try? Regex(#"^(\d{1,2})(?:\s*/\s*(\d{1,2})|[.,](\d{1,3}))?(?!\d)"#)
+    // Compiled once. `nonisolated(unsafe)`: never mutated, see `AdventurePartyFacts`.
     nonisolated(unsafe) private static let spokenRangeRegex = try? Regex(#"(\d)\s*[-\u{2010}-\u{2015}\u{2212}]\s*(\d)"#)
-
-    /// The number a level or challenge rating value starts with: "9", "1/4", "0.5", "2,5", "9 (5000 XP)".
-    public static func rating(from value: String) -> Double? {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        // The lookahead keeps "100" from reading as 10.
-        guard let regex = ratingRegex,
-              let match = trimmed.prefixMatch(of: regex),
-              let whole = match.output[1].substring.flatMap({ Double($0) }) else { return nil }
-        var rating = whole
-        if let denominator = match.output[2].substring.flatMap({ Double($0) }) {
-            guard denominator > 0 else { return nil }
-            rating = whole / denominator
-        } else if let fraction = match.output[3].substring {
-            rating = Double("\(Int(whole)).\(fraction)") ?? whole
-        }
-        return rating <= Double(AdventurePartyFacts.maximumLevel) ? rating : nil
-    }
 
     // MARK: - Parsing
 
@@ -291,11 +263,6 @@ public struct LevelSearchQuery: Hashable, Sendable {
     /// Words for a challenge rating, which only monsters have.
     private static let ratingWords: Set<String> = [
         "cr", "hg", "challenge", "rating", "herausforderungsgrad"
-    ]
-
-    /// Entry names that hold a rating only as a whole phrase.
-    private static let ratingEntryNames: Set<String> = [
-        "challenge rating", "challengerating", "challenge level"
     ]
 
     private static let adventureWords: Set<String> = [

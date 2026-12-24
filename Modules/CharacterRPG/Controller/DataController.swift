@@ -31,7 +31,12 @@ extension DataController: CoreDataSnapshotPersistable {
             entries: CRDTDataUpdate(wrappedValue: model.entriesModel.map { map($0) }, update: CRDT(string: model.entriesUpdate ?? "", defaultValue: UUID())),
             parentId: model.parentUUID,
             diceId: model.diceUUID,
-            groupId: model.groupUUID
+            groupId: model.groupUUID,
+            // Rows stored before these properties existed hold no text.
+            level: model.level.flatMap { $0.isEmpty ? nil : CRDT(string: $0, defaultValue: ValueModel.defaultLevel) }
+                ?? .unset(ValueModel.defaultLevel),
+            bodyHeight: model.bodyHeight.flatMap { $0.isEmpty ? nil : CRDT(string: $0, defaultValue: ValueModel.defaultBodyHeight) }
+                ?? .unset(ValueModel.defaultBodyHeight)
         )
     }
     
@@ -68,8 +73,26 @@ extension DataController: CoreDataSnapshotPersistable {
         model.parentUUID <=> snapshot.parentId
         model.diceUUID <=> snapshot.diceId
         model.groupUUID <=> snapshot.groupId
+        // Empty for a value nobody has set: the row is still to be read from its sheet, see `idsWithoutTraits`.
+        model.level <=> (snapshot.level.isUnset ? "" : snapshot.level.rawValue)
+        model.bodyHeight <=> (snapshot.bodyHeight.isUnset ? "" : snapshot.bodyHeight.rawValue)
     }
-    
+
+    /// The items stored without a level or body height: from before Characters had them, from an older package or from a
+    /// device that does not know them.
+    func idsWithoutTraits() async throws -> [UUID] {
+        try await dataController.fetchIds(emptyAnyOf: ["level", "bodyHeight"])
+    }
+
+    /// Writes level and body height into the stored rows and nothing else.
+    func storeTraits(_ traits: [UUID: (level: String, bodyHeight: String)]) async throws {
+        try await dataController.updateRows(uuids: Array(traits.keys)) { id, row in
+            guard let traits = traits[id] else { return }
+            row.level <=> traits.level
+            row.bodyHeight <=> traits.bodyHeight
+        }
+    }
+
 
     // MARK: model <-> snapshot (MainActor)
 

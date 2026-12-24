@@ -28,7 +28,7 @@ extension CharacterRootModel {
 
     /// The Tables of the library, by name.
     @MainActor
-    private func tableChoices() -> [CharacterRuleTableChoice] {
+    func tableChoices() -> [CharacterRuleTableChoice] {
         tableRoot.itemControllable.itemDataModel.items
             .compactMap { tableRoot.itemControllable.itemSync(for: $0) as? TableModel }
             .filter { !$0.isFolder && !$0.isHidden }
@@ -92,15 +92,15 @@ extension CharacterRootModel {
         }
         try Task.checkCancellation()
 
-        var values = composed.run.values
-        if let field = composed.levelFieldId { values[field] = String(level) }
+        let leveled = CharacterRuleComposer.leveled(composed.run.values, of: composed.sheet, level: level)
         return await steps.create(CharacterGeneratorResult(
             ruleId: rule.id,
             ruleName: rule.name,
             name: name.isEmpty ? advice.name : name,
             sheet: composed.sheet,
-            values: composed.sheet.values(from: values),
+            values: composed.sheet.values(from: leveled.values),
             blueprintLink: composed.run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
+            level: leveled.level,
             description: advice.description.isEmpty ? description : advice.description,
             tags: advice.tags
         ))
@@ -167,6 +167,7 @@ extension CharacterRootModel {
         guard copyId != blueprintId, let character = itemController.copy(of: copyId) else { return nil }
         character.name = result.name
         character.parentId = nil
+        character.level = result.level
         if !result.description.isEmpty { character.description = result.description }
         if !result.tags.isEmpty { character.tags = result.tags }
         var missing = result.sheet.fields
@@ -192,6 +193,10 @@ extension CharacterRootModel {
         character.entries += formulas.map { ValueEntryModel(id: UUID(), name: $0.name, type: $0.type, value: "0") }
         for (offset, field) in formulas.enumerated() {
             character.entries[firstFormula + offset].value = CharacterRuleSheet.linked(field.expression ?? "", in: character)
+        }
+        // A height the Rule rolled as a value of the sheet; the level is the one that was chosen.
+        if let height = CharacterSheetTraits(of: character, group: { itemController.itemSync(for: $0) }).bodyHeight {
+            character.bodyHeight = height
         }
         // The Rule it was made with, for a later level-up.
         character.entries.append(ValueEntryModel(

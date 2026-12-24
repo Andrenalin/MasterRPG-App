@@ -7,8 +7,8 @@ import GameRPG
 import AppIntents
 
 /// Opens the cross-module search with a level search: "Give me level 4 adventures", "Any monster
-/// for level 9 characters". Adventures match by their level tag or text, monsters (Characters in
-/// the Monster category) by a level or challenge rating within one of the level.
+/// for level 9 characters". Adventures match by their level tag or text, Characters by a level
+/// within one of the searched level.
 ///
 /// No App Shortcut phrase: all 10 slots are taken. Siri reaches the level search through
 /// `SearchInAppIntent` ("Search MasterRPG for level 4 adventures"), which reads the level from the
@@ -16,7 +16,7 @@ import AppIntents
 public struct FindByLevelIntent: AppIntent {
     public static let title: LocalizedStringResource = "Find by Level"
     public static let description = IntentDescription(
-        "Shows the adventures written for a character level and the monsters whose level or challenge rating fits it.",
+        "Shows the adventures written for a character level and the characters and monsters of that level.",
         categoryName: "Search",
         searchKeywords: ["level", "monster", "adventure", "challenge rating", "CR", "encounter"]
     )
@@ -74,7 +74,7 @@ enum LevelSearchKindOption: String, CaseIterable, AppEnum {
     }
 
     static let caseDisplayRepresentations: [LevelSearchKindOption: DisplayRepresentation] = [
-        .all: DisplayRepresentation(title: "Adventures and Monsters", image: .init(systemName: "magnifyingglass")),
+        .all: DisplayRepresentation(title: "Adventures and Characters", image: .init(systemName: "magnifyingglass")),
         .adventures: DisplayRepresentation(title: "Adventures", image: .init(systemName: "wand.and.stars"), synonyms: ["Scenarios", "Campaigns"]),
         .monsters: DisplayRepresentation(title: "Monsters", image: .init(systemName: "list.bullet.rectangle"), synonyms: ["Creatures", "Enemies"])
     ]

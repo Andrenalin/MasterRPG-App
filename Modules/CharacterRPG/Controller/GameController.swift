@@ -48,9 +48,9 @@ public protocol ValueGameStorable: Sendable {
     @MainActor func focusDice(for itemId: UUID) -> UUID?
     @MainActor func imageIds(for id: UUID) -> [UUID]
     @MainActor func playerPinPhoto(for characterId: UUID) -> UUID?
-    /// The names of the character's own entries, or `nil` when the character is not loaded (in
-    /// the game or the library cache). For diagnostics: why a value lookup found nothing.
-    @MainActor func gameEntryNames(characterId: UUID) -> [String]?
+    /// The character's body height as typed ("175", "155-200", "Large"), from the game's copy or the library; `nil` when
+    /// the character is not loaded.
+    @MainActor func gameBodyHeight(characterId: UUID) -> String?
     /// The Character's name for a player pin, or `nil` when the Character no longer exists.
     @MainActor func playerPinName(for characterId: UUID) -> String?
     /// Creates an independent, memory-only Character instance for one battle
@@ -205,9 +205,9 @@ extension GameController: ValueGameStorable {
     }
 
     @MainActor
-    public func gameEntryNames(characterId: UUID) -> [String]? {
+    public func gameBodyHeight(characterId: UUID) -> String? {
         let item = (gameModel.itemData[characterId] as? ValueModel) ?? itemController.itemSync(for: characterId)
-        return item?.entries.map(\.name)
+        return item?.bodyHeight
     }
 
     @MainActor

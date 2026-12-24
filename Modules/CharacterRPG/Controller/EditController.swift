@@ -64,6 +64,22 @@ extension EditController: EntryDataEditable {
     var canAddGroups: Bool { true }
 }
 
+extension EditController: CharacterTraitsEditable {
+    @MainActor
+    func updateTraits(_ traits: CharacterTraits, itemId: UUID, forceSave: Bool) {
+        let level = min(max(traits.level, ValueModel.levelRange.lowerBound), ValueModel.levelRange.upperBound)
+        let typed = traits.bodyHeight.trimmingCharacters(in: .whitespacesAndNewlines)
+        saveField(
+            itemId: itemId, \.level, to: level,
+            message: String(localized: "Change Level", bundle: .module), forceSave: forceSave
+        )
+        saveField(
+            itemId: itemId, \.bodyHeight, to: typed.isEmpty ? ValueModel.defaultBodyHeight : typed,
+            message: String(localized: "Change Body Height", bundle: .module), forceSave: forceSave
+        )
+    }
+}
+
 extension EditController: SheetEditTypeControllable {
     var supportedSheetEditTypes: [SheetModelEditType] {
         [.text, .number, .decimal, .selection]

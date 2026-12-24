@@ -12,9 +12,17 @@ public final class ValueModel: nonisolated Identifiable {
     /// The category of a new Character and of a stored one without a known category. See
     /// CODE_AUDIT_29 §5.21.
     nonisolated public static let defaultCategory = ItemListCategory.character
+    /// The level of a Character nobody has set one for.
+    nonisolated public static let defaultLevel = 1
+    nonisolated public static let levelRange = 1...AdventurePartyFacts.maximumLevel
+    /// The body height of a Character nobody has set one for: the normal size. A map pin then takes its height from its size.
+    nonisolated public static let defaultBodyHeight = BodyHeight.standard
 
-    nonisolated public init(id: UUID, name: String, description: String = "", tags: [String] = [], category: ItemListCategory = ValueModel.defaultCategory, displayState: Int = 0, photoId: UUID? = nil, photos: [UUID] = [], entries: [ValueEntryModel] = [], parentId: UUID? = nil, diceId: UUID? = nil, groupId: UUID? = nil) {
+    nonisolated public init(id: UUID, name: String, description: String = "", tags: [String] = [], category: ItemListCategory = ValueModel.defaultCategory, displayState: Int = 0, photoId: UUID? = nil, photos: [UUID] = [], entries: [ValueEntryModel] = [], parentId: UUID? = nil, diceId: UUID? = nil, groupId: UUID? = nil, level: Int = ValueModel.defaultLevel, bodyHeight: String = ValueModel.defaultBodyHeight) {
         self.id = id
+        // A new item's sheet is not read later: its values are given here.
+        _level_ = level == Self.defaultLevel ? .initial(level) : CRDT(wrappedValue: level)
+        _bodyHeight_ = bodyHeight == Self.defaultBodyHeight ? .initial(bodyHeight) : CRDT(wrappedValue: bodyHeight)
         _name_ = CRDT(wrappedValue: name)
         _description_ = CRDT(wrappedValue: description)
         _tags_ = CRDT(wrappedValue: tags)
@@ -28,8 +36,10 @@ public final class ValueModel: nonisolated Identifiable {
         self._groupId = groupId
     }
 
-    nonisolated public init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int = 0, photoId: CRDT<UUID?>, photos: CRDTDataUpdate<[UUID]>, entries: CRDTDataUpdate<[ValueEntryModel]>, parentId: UUID?, diceId: UUID?, groupId: UUID? = nil) {
+    nonisolated public init(id: UUID, name: CRDT<String>, description: CRDT<String>, tags: CRDT<[String]>, category: CRDT<ItemListCategory>, displayState: Int = 0, photoId: CRDT<UUID?>, photos: CRDTDataUpdate<[UUID]>, entries: CRDTDataUpdate<[ValueEntryModel]>, parentId: UUID?, diceId: UUID?, groupId: UUID? = nil, level: CRDT<Int> = .unset(ValueModel.defaultLevel), bodyHeight: CRDT<String> = .unset(ValueModel.defaultBodyHeight)) {
         self.id = id
+        _level_ = level
+        _bodyHeight_ = bodyHeight
         _name_ = name
         _description_ = description
         _tags_ = tags
@@ -59,6 +69,9 @@ public final class ValueModel: nonisolated Identifiable {
         let decodedParentId = try container.decodeIfPresent(UUID.self, forKey: ValueModel.CodingKeys._parentId)
         self._diceId = try container.decodeIfPresent(UUID.self, forKey: ValueModel.CodingKeys._diceId)
         let decodedGroupId = try container.decodeIfPresent(UUID.self, forKey: ValueModel.CodingKeys._groupId)
+        // Packages and peers of older versions have neither.
+        self._level_ = try container.decodeIfPresent(CRDT<Int>.self, forKey: ValueModel.CodingKeys._level_) ?? .unset(Self.defaultLevel)
+        self._bodyHeight_ = try container.decodeIfPresent(CRDT<String>.self, forKey: ValueModel.CodingKeys._bodyHeight_) ?? .unset(Self.defaultBodyHeight)
         // Migrate pre-groupId data: items with displayState == DisplayStateMask.groupHidden.rawValue used parentId for group membership
         if decodedGroupId == nil && decodedDisplayState == 1, let parentId = decodedParentId {
             self._parentId = nil
@@ -127,6 +140,20 @@ public final class ValueModel: nonisolated Identifiable {
     public var parentId: UUID?
     public var diceId: UUID?
     public var groupId: UUID?
+
+    /// The character level, or the level of a monster. What the level search and the generators read.
+    public var level: Int {
+        get { level_.wrappedValue }
+        set { level_.wrappedValue = newValue }
+    }
+    var level_: CRDT<Int>
+
+    /// The body height as typed: centimeters ("175"), a range ("155-200") or a size word ("Large"). The map pins read it.
+    public var bodyHeight: String {
+        get { bodyHeight_.wrappedValue }
+        set { bodyHeight_.wrappedValue = newValue }
+    }
+    var bodyHeight_: CRDT<String>
 }
 
 extension ValueModel: nonisolated Comparable {
@@ -156,7 +183,9 @@ extension ValueModel: ItemDiffComparable {
             entries: mergedEntries,
             parentId: other.parentId,
             diceId: other.diceId,
-            groupId: other.groupId
+            groupId: other.groupId,
+            level: level_.merged(other: other.level_),
+            bodyHeight: bodyHeight_.merged(other: other.bodyHeight_)
         )
     }
 
@@ -176,6 +205,8 @@ extension ValueModel: ItemDiffComparable {
         parentId == other.parentId &&
         diceId == other.diceId &&
         groupId == other.groupId &&
+        level == other.level &&
+        bodyHeight == other.bodyHeight &&
         entries.allSatisfy { otherEntriesById[$0.id]?.isSame($0) == true }
     }
 }
@@ -187,7 +218,9 @@ extension ValueModel {
         [
             ReviewCustomProperty(displayName: String(localized: "Photo", bundle: .module)) { ReviewPropertyValue(photoId: ($0 as? ValueModel)?.photoId) },
             ReviewCustomProperty(displayName: String(localized: "Dice", bundle: .module)) { ReviewPropertyValue(diceId: ($0 as? ValueModel)?.diceId) },
-            ReviewCustomProperty(displayName: String(localized: "Photos", bundle: .module)) { ReviewPropertyValue(($0 as? ValueModel)?.photos.count ?? 0) }
+            ReviewCustomProperty(displayName: String(localized: "Photos", bundle: .module)) { ReviewPropertyValue(($0 as? ValueModel)?.photos.count ?? 0) },
+            ReviewCustomProperty(displayName: String(localized: "Level", bundle: .module)) { ReviewPropertyValue(($0 as? ValueModel)?.level ?? ValueModel.defaultLevel) },
+            ReviewCustomProperty(displayName: String(localized: "Body Height", bundle: .module)) { ReviewPropertyValue(($0 as? ValueModel)?.bodyHeight ?? "") }
         ]
     }
 }
@@ -198,7 +231,7 @@ extension ValueModel: ItemDuplicatable {
     /// whether the name is renamed and whether `parentId`/`groupId` carry over.
     /// See CODE_AUDIT_Character §9.18.
     private func cloned(name: String, parentId: UUID?, groupId: UUID?) -> ValueModel {
-        ValueModel(id: UUID(), name: name, description: description, tags: tags, category: category, displayState: displayState, photoId: photoId, photos: photos, entries: entries.map { $0.duplicate() }, parentId: parentId, diceId: diceId, groupId: groupId)
+        ValueModel(id: UUID(), name: name, description: description, tags: tags, category: category, displayState: displayState, photoId: photoId, photos: photos, entries: entries.map { $0.duplicate() }, parentId: parentId, diceId: diceId, groupId: groupId, level: level, bodyHeight: bodyHeight)
     }
 
     public func duplicate() -> ValueModel {
@@ -228,7 +261,7 @@ extension ValueModel: nonisolated ItemDataAccessible {
     nonisolated public static let typeId: NetworkModules = .value
 
     public func copy() -> ValueModel {
-        ValueModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, photoId: photoId_, photos: photos_, entries: entries_, parentId: parentId, diceId: diceId, groupId: groupId)
+        ValueModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, photoId: photoId_, photos: photos_, entries: entries_, parentId: parentId, diceId: diceId, groupId: groupId, level: level_, bodyHeight: bodyHeight_)
     }
 
     public func filter(filter: String, includeEntries: Bool) -> Bool {
@@ -268,6 +301,8 @@ extension ValueModel: nonisolated ItemDataAccessible {
         parentId <=> model.parentId
         diceId <=> model.diceId
         groupId <=> model.groupId
+        level_ <=> model.level_
+        bodyHeight_ <=> model.bodyHeight_
         return true
     }
 
@@ -288,6 +323,12 @@ extension ValueModel: nonisolated ItemDataAccessible {
 // `GroupableModel`-constrained default in `EditControllable` instead of its own copy.
 extension ValueModel: nonisolated GroupableModel {}
 
+extension ValueModel: CharacterTraitsModel {
+    public var traits: CharacterTraits {
+        CharacterTraits(level: level, bodyHeight: bodyHeight)
+    }
+}
+
 extension ValueModel: nonisolated Codable {
     enum CodingKeys: CodingKey {
         case _id
@@ -302,6 +343,8 @@ extension ValueModel: nonisolated Codable {
         case _parentId
         case _diceId
         case _groupId
+        case _level_
+        case _bodyHeight_
     }
 
     nonisolated public final func encode(to encoder: Encoder) throws {
@@ -320,6 +363,8 @@ extension ValueModel: nonisolated Codable {
             try container.encodeIfPresent(self._parentId, forKey: ValueModel.CodingKeys._parentId)
             try container.encodeIfPresent(self._diceId, forKey: ValueModel.CodingKeys._diceId)
             try container.encodeIfPresent(self._groupId, forKey: ValueModel.CodingKeys._groupId)
+            try container.encode(self._level_, forKey: ValueModel.CodingKeys._level_)
+            try container.encode(self._bodyHeight_, forKey: ValueModel.CodingKeys._bodyHeight_)
     
         }
     }

@@ -11,6 +11,8 @@ extension ValueModel {
         if base.photos != edited.photos { photos = edited.photos }
         if base.diceId != edited.diceId { diceId = edited.diceId }
         if base.groupId != edited.groupId { groupId = edited.groupId }
+        if base.level != edited.level { level = edited.level }
+        if base.bodyHeight != edited.bodyHeight { bodyHeight = edited.bodyHeight }
     }
 }
 

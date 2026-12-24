@@ -42,14 +42,23 @@ struct CharacterGeneratorResult: Equatable {
     var values: [String: String]
     /// The link of the blueprint the Rule names, if any.
     var blueprintLink: String?
+    var level = ValueModel.defaultLevel
     /// What a model wrote about the Character; empty without one.
     var description = ""
     var tags: [String] = []
 }
 
+/// A screen that shows the choices of a run and changes them.
+@MainActor
+protocol CharacterRunEditing: AnyObject {
+    func toggleLock(_ slotId: Int)
+    func roll(_ slotId: Int)
+    func change(_ slotId: Int, to result: CharacterRuleRun.Result)
+}
+
 /// The screen of "New Character from Rule": the Rule, its action lines, and the run that is shown until it is saved.
 @MainActor @Observable
-final class CharacterGeneratorModel {
+final class CharacterGeneratorModel: CharacterRunEditing {
     init(steps: CharacterGeneratorSteps) {
         self.steps = steps
     }
@@ -78,7 +87,6 @@ final class CharacterGeneratorModel {
     /// What the model said last about the Character.
     private(set) var advice: CharacterAdvice?
     private(set) var isAdvising = false
-    private var levelFieldId: String?
     private var adviceTask: Task<Void, Never>?
 
     private let steps: CharacterGeneratorSteps
@@ -102,14 +110,12 @@ final class CharacterGeneratorModel {
 
     /// The values of the Character as it would be saved, the calculated ones included.
     var values: [String: String] {
-        sheet.values(from: runValues)
+        sheet.values(from: leveled.values)
     }
 
-    /// The values of the run, with the level where the Rules have no value of their own for it.
-    private var runValues: [String: String] {
-        var values = run?.values ?? [:]
-        if let levelFieldId { values[levelFieldId] = String(level) }
-        return values
+    /// The values of the run and the level of the Character they give.
+    private var leveled: (values: [String: String], level: Int) {
+        CharacterRuleComposer.leveled(run?.values ?? [:], of: sheet, level: level)
     }
 
     func begin() {
@@ -203,7 +209,6 @@ final class CharacterGeneratorModel {
         guard let ruleId, let rule = steps.rule(ruleId) else {
             run = nil
             sheet = CharacterRuleSheet(actions: [])
-            levelFieldId = nil
             return
         }
         let levelUp = level > 1 ? levelUpRuleId.flatMap(steps.rule) : nil
@@ -214,7 +219,6 @@ final class CharacterGeneratorModel {
         composed.run.rollAll(using: &random)
         run = composed.run
         sheet = composed.sheet
-        levelFieldId = composed.levelFieldId
     }
 
     /// The model reads the Rule into its action lines, which are written into the Rule.
@@ -305,6 +309,7 @@ final class CharacterGeneratorModel {
             sheet: sheet,
             values: values,
             blueprintLink: run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
+            level: leveled.level,
             description: advice?.description ?? "",
             tags: advice?.tags ?? []
         )

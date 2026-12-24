@@ -155,6 +155,9 @@ extension AdventureRootModel {
         let language = settings.language.englishName
         let library = characterRoot.creatureCandidates(inFolders: settings.folderIds)
         var names = Dictionary(library.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var levels = Dictionary(
+            library.compactMap { candidate in candidate.level.map { (candidate.id, $0) } }, uniquingKeysWith: { first, _ in first }
+        )
         let total = outline.locations.count
 
         struct Placed {
@@ -182,9 +185,10 @@ extension AdventureRootModel {
                     AdventureEncounterRequest.Room(number: $0.number, kind: $0.kind, name: $0.name, isPassage: $0.isPassage)
                 },
                 candidates: CreatureCandidateRanker.rank(
-                    library, theme: theme, limit: settings.model.candidatesPerRequest, seed: settings.seed &+ UInt64(index)
+                    library, theme: theme, limit: settings.model.candidatesPerRequest, seed: settings.seed &+ UInt64(index),
+                    partyLevel: settings.effectivePartyLevel
                 ),
-                language: language, model: settings.model
+                language: language, model: settings.model, partyLevel: settings.effectivePartyLevel
             ))
             var roomStories = AdventureRoomStoryResult()
             if settings.coMaster != nil {
@@ -256,6 +260,7 @@ extension AdventureRootModel {
         progress(AdventureGeneratorProgress(step: .creatures, completed: 0, total: 0))
         try Task.checkCancellation()
         var newDescriptions: [String: String] = [:]
+        var newLevels: [String: Int] = [:]
         var canonical: [String: String] = [:]
         for item in placed {
             for (name, text) in item.encounters.newCreatures.sorted(by: { $0.key < $1.key }) {
@@ -263,6 +268,11 @@ extension AdventureRootModel {
                 if canonical[key] == nil {
                     canonical[key] = name
                     newDescriptions[name] = text
+                    // What the story demands, else about as strong as the party.
+                    var random = SystemRandomNumberGenerator()
+                    let person = item.encounters.people[name]
+                        ?? AdventurePerson(isFoe: true, level: item.encounters.newLevels[name])
+                    newLevels[name] = person.level(partyLevel: settings.effectivePartyLevel, using: &random)
                 }
             }
         }
@@ -284,11 +294,10 @@ extension AdventureRootModel {
                         people[name.lowercased()] = person
                     }
                 }
-                var random = SystemRandomNumberGenerator()
                 for name in newDescriptions.keys.sorted() {
                     guard let person = people[name.lowercased()], let description = newDescriptions[name] else { continue }
                     try Task.checkCancellation()
-                    let level = person.level(partyLevel: settings.effectivePartyLevel, using: &random)
+                    let level = newLevels[name] ?? settings.effectivePartyLevel
                     let role = person.isFoe ? "a foe of the party" : "\(person.importance.rawValue) person of the story"
                     let request = AdventurePersonRequest(
                         ruleId: ruleId, levelUpRuleId: settings.levelUpRuleId, level: level, name: name,
@@ -299,14 +308,18 @@ extension AdventureRootModel {
                     saved.characterIds.append(id)
                     madeFromRules.append(id)
                     names[id] = name
+                    levels[id] = level
                     created[name] = id
                     newDescriptions[name] = nil
                 }
             }
-            let added = characterRoot.addGeneratedCreatures(newDescriptions, folderName: folderName, filing: madeFromRules)
+            let added = characterRoot.addGeneratedCreatures(
+                newDescriptions, folderName: folderName, levels: newLevels, filing: madeFromRules
+            )
             saved.characterIds += Array(added.values)
             for (name, id) in added {
                 names[id] = name
+                levels[id] = newLevels[name]
                 created[name] = id
             }
 
@@ -332,7 +345,10 @@ extension AdventureRootModel {
                         case let .new(name): id = created[canonical[name.lowercased()] ?? name]
                         }
                         guard let id, let name = names[id], free > 0 else { return nil }
-                        let count = min(creature.count, free)
+                        let limit = CoMasterPlan.creatureLimit(
+                            settings.creatureLimit, level: levels[id], partyLevel: settings.effectivePartyLevel
+                        )
+                        let count = min(creature.count, free, limit)
                         free -= count
                         return AdventureResolvedCreature(characterId: id, name: name, count: count)
                     }

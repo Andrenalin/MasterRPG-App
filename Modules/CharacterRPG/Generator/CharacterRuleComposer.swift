@@ -10,8 +10,25 @@ enum CharacterRuleComposer {
     struct Composed {
         var run: CharacterRuleRun
         var sheet: CharacterRuleSheet
-        /// The value that gets the level when the Rules have none of their own; `nil` at level 1 or when they do.
-        var levelFieldId: String?
+    }
+
+    /// The names a Rule gives the value that holds the level, in lower case.
+    static let levelNames = ["level", "stufe"]
+
+    /// The level of the Character of a run, and `values` with it in the values of the sheet that hold it, so an entry of the
+    /// book's name shows the same. At level 1 a Rule may set a higher one of its own ("set Stufe = 2").
+    static func leveled(_ values: [String: String], of sheet: CharacterRuleSheet, level: Int) -> (values: [String: String], level: Int) {
+        let fields = sheet.fields.filter { $0.expression == nil && levelNames.contains($0.id) }
+        var level = level
+        if level == ValueModel.defaultLevel,
+           let set = fields.lazy.compactMap({ values[$0.id].flatMap { Int($0) } }).first(where: ValueModel.levelRange.contains) {
+            level = set
+        }
+        var values = values
+        for field in fields {
+            values[field.id] = String(level)
+        }
+        return (values, level)
     }
 
     /// - Parameter blueprint: the sheet of the Character a `blueprint` line names, `nil` when it is gone.
@@ -28,16 +45,9 @@ enum CharacterRuleComposer {
             tables.map { ($0.link, CharacterGeneratorModel.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
         let fields = CharacterRuleSheet(actions: actions, tables: rows)
-        var sheet = creationActions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
+        let sheet = creationActions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first
             .flatMap(blueprint)?.adding(missingFieldsOf: fields) ?? fields
-
-        var levelFieldId: String?
-        if level > 1, !sheet.fields.contains(where: { ["level", "stufe"].contains($0.id) }) {
-            let field = CharacterRuleSheet.Field(name: String(localized: "Level", bundle: .module), type: .number)
-            sheet.fields.append(field)
-            levelFieldId = field.id
-        }
-        return Composed(run: CharacterRuleRun(actions: actions, tables: rows), sheet: sheet, levelFieldId: levelFieldId)
+        return Composed(run: CharacterRuleRun(actions: actions, tables: rows), sheet: sheet)
     }
 }
 

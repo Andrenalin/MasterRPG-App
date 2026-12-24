@@ -171,8 +171,8 @@ extension GameController {
     }
 
     /// Cycles through the same pin sizes offered by the full map editor, and rolls the pin's
-    /// height again in the range of the new size. Refused for a pin whose character's Height
-    /// entry decides the height: the size would only disagree with it.
+    /// height again in the range of the new size. Refused for a pin whose character's body
+    /// height decides the height: the size would only disagree with it.
     @MainActor
     func resizePin(itemId: UUID, pinId: UUID) -> Bool {
         // Up to date even where no 3D table has read the entry yet.

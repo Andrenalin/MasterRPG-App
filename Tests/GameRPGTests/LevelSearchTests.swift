@@ -75,39 +75,44 @@ struct LevelSearchTests {
         #expect(root.searchController.model.results[.value, default: []].isEmpty, "an adventure search finds no monsters")
     }
 
-    @Test("Monsters for level 9: level or CR within one, also in a Foundry details group")
+    @Test("Monsters for level 9: only monsters, within one level, the exact one first")
     func findsMonstersByLevel() async throws {
         let root = try await MockRoot.createGameRoot()
         await root.characterRoot.itemController.resetData()
 
-        let exact = addCharacter(root, name: "Troll", category: .monster, entries: [entry("CR", "9")])
-        let near = addCharacter(root, name: "Hydra", category: .monster, entries: [entry("Level", "10")])
-        let far = addCharacter(root, name: "Goblin", category: .monster, entries: [entry("CR", "1/4")])
-        let hero = addCharacter(root, name: "Aria", category: .character, entries: [entry("Level", "9")])
-
-        // Foundry: details → cr
-        let foundry = UUID()
-        let details = UUID()
-        root.characterRoot.itemController.replace(
-            model: ValueModel(id: details, name: "details", entries: [entry("cr", "8")], groupId: foundry),
-            isInsert: true
-        )
-        root.characterRoot.itemController.replace(
-            model: ValueModel(id: foundry, name: "Young Dragon", category: .monster, entries: [
-                ValueEntryModel(id: UUID(), name: "details", type: .text, value: "", valueId: details)
-            ]),
-            isInsert: true
-        )
+        let exact = addCharacter(root, name: "Troll", category: .monster, level: 9)
+        let near = addCharacter(root, name: "Hydra", category: .monster, level: 10)
+        let far = addCharacter(root, name: "Goblin", category: .monster, level: 7)
+        let hero = addCharacter(root, name: "Aria", category: .character, level: 9)
 
         root.showSearchResults(for: "Any monster for level 9 characters")
         await root.searchController.performSearch()
 
-        let results = root.searchController.model.results[.value, default: []]
-        let ids = results.map(\.itemId)
-        #expect(Set(ids) == [exact, near, foundry])
-        #expect(ids.first == exact, "the exact rating comes first")
+        let ids = root.searchController.model.results[.value, default: []].map(\.itemId)
+        #expect(Set(ids) == [exact, near])
+        #expect(ids.first == exact, "the exact level comes first")
         #expect(!ids.contains(far) && !ids.contains(hero))
         #expect(root.searchController.model.results[.adventure, default: []].isEmpty)
+    }
+
+    @Test("A level alone finds Characters of every kind; an item only when it was given a level")
+    func findsCharactersByLevel() async throws {
+        let root = try await MockRoot.createGameRoot()
+        await root.characterRoot.itemController.resetData()
+
+        let hero = addCharacter(root, name: "Aria", category: .character, level: 5)
+        let master = addCharacter(root, name: "Old Marn", category: .gameMaster, level: 4)
+        let monster = addCharacter(root, name: "Troll", category: .monster, level: 6)
+        let levelledItem = addCharacter(root, name: "Mira", category: .item, level: 5)
+        let plainItem = addCharacter(root, name: "Rope", category: .item, level: 1)
+
+        root.showSearchResults(for: "level 5")
+        await root.searchController.performSearch()
+        #expect(Set(root.searchController.model.results[.value, default: []].map(\.itemId)) == [hero, master, monster, levelledItem])
+
+        root.showSearchResults(for: "level 1")
+        await root.searchController.performSearch()
+        #expect(!root.searchController.model.results[.value, default: []].map(\.itemId).contains(plainItem))
     }
 
     @Test("Player mode leaves adventures out of the level search")
@@ -138,16 +143,12 @@ struct LevelSearchTests {
         return itemId
     }
 
-    private func addCharacter(_ root: GameRoot, name: String, category: ItemListCategory, entries: [ValueEntryModel]) -> UUID {
+    private func addCharacter(_ root: GameRoot, name: String, category: ItemListCategory, level: Int) -> UUID {
         let id = UUID()
         root.characterRoot.itemController.replace(
-            model: ValueModel(id: id, name: name, category: category, entries: entries),
+            model: ValueModel(id: id, name: name, category: category, level: level),
             isInsert: true
         )
         return id
-    }
-
-    private func entry(_ name: String, _ value: String) -> ValueEntryModel {
-        ValueEntryModel(id: UUID(), name: name, type: .text, value: value)
     }
 }

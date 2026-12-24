@@ -105,6 +105,11 @@ struct CreateCharacterWithEntriesIntent {
             )
             root.editController.add(entry: entry, itemId: model.id, forceSave: true)
         }
+        // The level or height the entries say.
+        if let added = root.itemController.itemSync(for: model.id, noGame: true)?.copy() {
+            added.takeSheetTraits { _ in nil }
+            root.itemController.replace(model: added, isInsert: false, forceSave: true)
+        }
         try await root.itemController.saveForIntent()
 
         let created = root.itemController.itemSync(for: model.id) ?? model

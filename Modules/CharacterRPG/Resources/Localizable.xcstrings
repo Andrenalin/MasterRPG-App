@@ -595,6 +595,22 @@
         }
       }
     },
+    "Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำไปใช้"
+          }
+        }
+      }
+    },
     "At least: %lld" : {
       "comment" : "stepper",
       "localizations" : {
@@ -625,6 +641,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไม่เกิน: %lld"
+          }
+        }
+      }
+    },
+    "Body Height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Körpergröße"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความสูง"
           }
         }
       }
@@ -726,6 +758,22 @@
         }
       }
     },
+    "Change Body Height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Körpergröße ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนความสูง"
+          }
+        }
+      }
+    },
     "Change Character Value" : {
       "localizations" : {
         "de" : {
@@ -754,6 +802,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยนลูกเต๋าแล้ว"
+          }
+        }
+      }
+    },
+    "Change Level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเลเวล"
           }
         }
       }
@@ -804,6 +868,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยนประเภทค่า"
+          }
+        }
+      }
+    },
+    "Changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การเปลี่ยนแปลง"
           }
         }
       }
@@ -1276,6 +1356,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ระดับ %lld"
+          }
+        }
+      }
+    },
+    "Level %lld → %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe %1$lld → %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลเวล %1$lld → %2$lld"
+          }
+        }
+      }
+    },
+    "Level Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufenaufstieg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลื่อนเลเวล"
+          }
+        }
+      }
+    },
+    "Level Up %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufenaufstieg: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลื่อนเลเวล %@"
           }
         }
       }
@@ -1952,6 +2080,22 @@
         }
       }
     },
+    "The character could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter konnte nicht gespeichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บันทึกตัวละครไม่ได้"
+          }
+        }
+      }
+    },
     "The character to add the entry to." : {
       "localizations" : {
         "de" : {
@@ -2155,6 +2299,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ยังไม่มีกฎการสร้างตัวละคร ใช้ \"กฎใหม่จาก PDF\" เพื่อสร้างจากหนังสือกฎ"
+          }
+        }
+      }
+    },
+    "There is no Rule on raising a level. \"New Rule from PDF\" makes one from a rulebook, or give a Rule the tag level-up." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Regel zum Stufenaufstieg. „Neue Regel aus PDF“ erstellt eine aus einem Regelbuch, oder gib einer Regel das Schlagwort level-up."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยังไม่มีกฎสำหรับเลื่อนเลเวล \"กฎใหม่จาก PDF\" จะสร้างจากคู่มือ หรือใส่แท็ก level-up ให้กฎ"
           }
         }
       }
@@ -3167,6 +3327,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
+          }
+        }
+      }
+    },
+    "Only the level changes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Stufe ändert sich."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเฉพาะเลเวล"
           }
         }
       }
@@ -4224,6 +4400,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวละครนี้ไม่มีรายการให้วิเคราะห์"
+          }
+        }
+      }
+    },
+    "This Rule has no action lines (⚙). Add them with \"Edit Steps…\"." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Regel hat keine Aktionszeilen (⚙). Füge sie mit „Schritte bearbeiten…“ hinzu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กฎนี้ไม่มีบรรทัดคำสั่ง (⚙) เพิ่มได้ด้วย \"แก้ไขขั้นตอน…\""
           }
         }
       }

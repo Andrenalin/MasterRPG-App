@@ -67,7 +67,8 @@ extension CharacterRootModel {
                 } else if !item.isHidden, !item.specialCategory, seen.insert(item.id).inserted {
                     result.append(CreatureCandidate(
                         id: item.id, name: item.name, kind: Self.kindName(of: item.category), tags: item.tags,
-                        summary: Self.summary(of: item.description)
+                        summary: Self.summary(of: item.description),
+                        level: item.level == ValueModel.defaultLevel ? nil : item.level
                     ))
                 }
             }
@@ -106,16 +107,23 @@ extension CharacterRootModel {
     /// A folder named `folderName` with a simple Character (name and description, no values) for every creature of
     /// `creatures`, saved in the library also during a game.
     /// - Returns: the id of every Character by the creature's name.
+    /// - Parameters:
+    ///   - levels: The level of each creature by name; a creature without one gets level 1.
+    ///   - filing: Characters made already (from the Rules) that go into the same folder.
     @MainActor
-    /// - Parameter filing: Characters made already (from the Rules) that go into the same folder.
-    public func addGeneratedCreatures(_ creatures: [String: String], folderName: String, filing: [UUID] = []) -> [String: UUID] {
+    public func addGeneratedCreatures(
+        _ creatures: [String: String], folderName: String, levels: [String: Int] = [:], filing: [UUID] = []
+    ) -> [String: UUID] {
         let names = creatures.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         guard !names.isEmpty || !filing.isEmpty else { return [:] }
         let folder = ValueModel(id: UUID(), name: folderName, category: .folder)
         itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
         var ids: [String: UUID] = [:]
         for name in names {
-            let model = ValueModel(id: UUID(), name: name, description: creatures[name] ?? "", category: .monster)
+            let model = ValueModel(
+                id: UUID(), name: name, description: creatures[name] ?? "", category: .monster,
+                level: levels[name] ?? ValueModel.defaultLevel
+            )
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             editController.addItem(itemId: model.id, parentId: folder.id)
             ids[name] = model.id

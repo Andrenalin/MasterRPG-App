@@ -5,9 +5,10 @@
 import Foundation
 
 // What a Co-Master game asks for besides the questions of the Adventure generator: how long it should take and who plays.
-// Foes get no generated stat values: Characters of the library keep their own, a character generator may come later.
+// Foes get no generated stat values, only a level: Characters of the library keep their own.
 
-/// The players of a Co-Master game: how many there are and their level. The number of players scales how many foes stand in a room.
+/// The players of a Co-Master game: how many there are and their level. The number of players scales how many foes stand in a
+/// room, the level which creatures are offered and how many of a much stronger one.
 struct CoMasterParty: Equatable, Sendable {
     static let playerRange = 1...8
     static let levelRange = 1...20
@@ -62,6 +63,16 @@ enum CoMasterPlan {
         case .deadly: 1.5
         }
         return max(1, Int((players * factor).rounded(.up)))
+    }
+
+    /// The level a creature has above the party to count as two.
+    static let strongCreatureLevels = 3
+
+    /// The most of one creature of `level` in a room: half as many of one that is much stronger than the party. A creature
+    /// without a level of its own (`nil`) keeps the limit of the party's size.
+    static func creatureLimit(_ limit: Int, level: Int?, partyLevel: Int) -> Int {
+        guard limit != .max, let level, level - partyLevel >= strongCreatureLevels else { return limit }
+        return max(1, limit / 2)
     }
 }
 

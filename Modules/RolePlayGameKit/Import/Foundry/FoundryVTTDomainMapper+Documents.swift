@@ -105,6 +105,8 @@ extension FoundryMappingState {
             entries: entries,
             parentId: folderId(for: document, module: .value)
         )
+        // Its level and height stand on the sheet, partly in groups: read after the import saved them.
+        model.markSheetTraitsUnread()
         add(model, module: .value, sourceId: document.id)
     }
 

@@ -70,11 +70,11 @@ struct PinHeightScaleTests {
         #expect(scaled.isHeightFixed)
     }
 
-    @Test("A range in the entry gives a height inside it, at the roll")
+    @Test("A body height range gives a height inside it, at the roll")
     func rangeEntry() {
-        let low = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 0)
-        let high = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 1)
-        let middle = PinHeightScale.resolve(entryValue: "155-210", size: .normal, roll: 0.5)
+        let low = PinHeightScale.resolve(bodyHeight: "155-210", size: .normal, roll: 0)
+        let high = PinHeightScale.resolve(bodyHeight: "155-210", size: .normal, roll: 1)
+        let middle = PinHeightScale.resolve(bodyHeight: "155-210", size: .normal, roll: 0.5)
 
         #expect(abs(low.meters - 1.55) < 1e-9)
         #expect(abs(high.meters - 2.10) < 1e-9)
@@ -83,38 +83,38 @@ struct PinHeightScaleTests {
         #expect(low.isFixed && middle.isFixed && high.isFixed)
     }
 
-    @Test("A single measure in the entry ignores the roll")
+    @Test("A single measure ignores the roll")
     func measureEntry() {
-        let first = PinHeightScale.resolve(entryValue: "1.3 m", size: .normal, roll: 0.1)
-        let second = PinHeightScale.resolve(entryValue: "1.3 m", size: .normal, roll: 0.9)
+        let first = PinHeightScale.resolve(bodyHeight: "1.3 m", size: .normal, roll: 0.1)
+        let second = PinHeightScale.resolve(bodyHeight: "1.3 m", size: .normal, roll: 0.9)
 
         #expect(first == second)
         #expect(first.isFixed)
         #expect(abs(first.scale - 1.3 / 1.75) < 1e-9)
     }
 
-    @Test("A category in the entry gives a height of that category, whatever the pin's own size")
+    @Test("A category gives a height of that category, whatever the pin's own size")
     func categoryEntry() {
-        let reading = PinHeightScale.resolve(entryValue: "Large", size: .normal, roll: 0.5)
+        let reading = PinHeightScale.resolve(bodyHeight: "Large", size: .normal, roll: 0.5)
 
         #expect(PinHeightRange.range(for: .large).contains(reading.meters))
         #expect(reading.scale > 1)
         #expect(reading.isFixed)
     }
 
-    @Test("Without an entry the pin's own category gives the height, and the size changer stays on")
+    @Test("Without a character the pin's own category gives the height, and the size changer stays on")
     func noEntry() {
         for size in MapPinModel.MapPinSize.allCases {
-            let reading = PinHeightScale.resolve(entryValue: nil, size: size, roll: 0.5)
+            let reading = PinHeightScale.resolve(bodyHeight: nil, size: size, roll: 0.5)
 
             #expect(PinHeightRange.range(for: size).contains(reading.meters))
             #expect(!reading.isFixed)
         }
     }
 
-    @Test("An unreadable entry falls back to the pin's category")
+    @Test("An unreadable body height falls back to the pin's category")
     func unreadableEntry() {
-        let reading = PinHeightScale.resolve(entryValue: "tall", size: .huge, roll: 0.5)
+        let reading = PinHeightScale.resolve(bodyHeight: "tall", size: .huge, roll: 0.5)
 
         #expect(PinHeightRange.range(for: .huge).contains(reading.meters))
         #expect(!reading.isFixed)
@@ -122,8 +122,8 @@ struct PinHeightScaleTests {
 
     @Test("Another roll in the same category gives another height, so two goblins differ")
     func rollsDiffer() {
-        let short = PinHeightScale.resolve(entryValue: nil, size: .small, roll: 0.1)
-        let tall = PinHeightScale.resolve(entryValue: nil, size: .small, roll: 0.9)
+        let short = PinHeightScale.resolve(bodyHeight: nil, size: .small, roll: 0.1)
+        let tall = PinHeightScale.resolve(bodyHeight: nil, size: .small, roll: 0.9)
 
         #expect(short.meters < tall.meters)
         #expect(short.scale < tall.scale)
@@ -133,9 +133,20 @@ struct PinHeightScaleTests {
     func largerCategoryIsTaller() {
         let heights = MapPinModel.MapPinSize.allCases
             .sorted { $0.rawValue < $1.rawValue }
-            .map { PinHeightScale.resolve(entryValue: nil, size: $0, roll: 0.5).meters }
+            .map { PinHeightScale.resolve(bodyHeight: nil, size: $0, roll: 0.5).meters }
 
         #expect(heights == heights.sorted())
         #expect(Set(heights).count == heights.count)
+    }
+
+    @Test("A body height left at the default, the normal size, follows the pin's size", arguments: ["140-210", "140 - 210 cm", "1.4-2.1 m"])
+    func defaultBodyHeight(value: String) {
+        let normal = PinHeightScale.resolve(bodyHeight: value, size: .normal, roll: 0.9)
+        let huge = PinHeightScale.resolve(bodyHeight: value, size: .huge, roll: 0.5)
+
+        #expect(PinHeightRange.range(for: .normal).contains(normal.meters))
+        #expect(!normal.isFixed)
+        #expect(PinHeightRange.range(for: .huge).contains(huge.meters))
+        #expect(!huge.isFixed)
     }
 }

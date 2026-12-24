@@ -41,12 +41,15 @@ public struct AdventureEncounterRequest: Sendable, Equatable {
     public var candidates: [CreatureCandidate]
     public var language: String
     public var model: AdventureWriterModel
+    /// The level of the party's characters, so the creatures fit them.
+    public var partyLevel: Int
 
     public init(
         adventureTitle: String, hook: String, type: String, tone: String, danger: String, locationName: String, place: String,
         locationSummary: String, foes: String, clue: String, rooms: [Room], candidates: [CreatureCandidate], language: String,
-        model: AdventureWriterModel
+        model: AdventureWriterModel, partyLevel: Int = 1
     ) {
+        self.partyLevel = partyLevel
         self.adventureTitle = adventureTitle
         self.hook = hook
         self.type = type
@@ -108,11 +111,14 @@ public struct AdventureEncounterResult: Sendable, Equatable {
     public var failedRooms: [Int] = []
     /// Which of the new creatures are people, by name: they are made from the character Rules.
     public var people: [String: AdventurePerson] = [:]
+    /// The level the story needs of a new creature, by name; only those it demands one of.
+    public var newLevels: [String: Int] = [:]
 
     public init(
         rooms: [Int: Room] = [:], newCreatures: [String: String] = [:], failedRooms: [Int] = [],
-        people: [String: AdventurePerson] = [:]
+        people: [String: AdventurePerson] = [:], newLevels: [String: Int] = [:]
     ) {
+        self.newLevels = newLevels
         self.rooms = rooms
         self.newCreatures = newCreatures
         self.failedRooms = failedRooms
@@ -206,6 +212,7 @@ public struct AdventureEncounterWriter: Sendable {
     static func prompt(_ request: AdventureEncounterRequest, chunk: [AdventureEncounterRequest.Room], candidates: [CreatureCandidate]) -> String {
         var lines = [
             "Adventure: \(request.adventureTitle) (\(request.type), tone: \(request.tone), danger for the party: \(request.danger)).",
+            "The party's characters are level \(request.partyLevel). Choose creatures whose level fits them.",
             "Story: \(request.hook)",
             "Place: \(request.locationName), a \(request.place). \(request.locationSummary)"
         ]
@@ -223,7 +230,8 @@ public struct AdventureEncounterWriter: Sendable {
             lines.append("Creatures you may use:")
             var list = candidates.enumerated().map { index, candidate in
                 var line = "#\(index + 1) \(candidate.name)"
-                if !candidate.kind.isEmpty { line += " (\(candidate.kind))" }
+                let traits = [candidate.kind, candidate.level.map { "level \($0)" } ?? ""].filter { !$0.isEmpty }
+                if !traits.isEmpty { line += " (\(traits.joined(separator: ", ")))" }
                 if !candidate.summary.isEmpty { line += ": \(candidate.summary.prefix(70))" }
                 return line
             }.joined(separator: "\n")
@@ -253,6 +261,7 @@ public struct AdventureEncounterWriter: Sendable {
         var result = AdventureEncounterResult()
         var described: [String: String] = [:]
         var people: [String: AdventurePerson] = [:]
+        var levels: [String: Int] = [:]
         var usedNew: Set<String> = []
         var current: Int?
         for rawLine in answer.split(whereSeparator: \.isNewline) {
@@ -264,6 +273,9 @@ public struct AdventureEncounterWriter: Sendable {
                 if let name = parts.first, isCreatureName(name), parts.count >= 2, !parts[1].isEmpty, parts[1].count <= 300 {
                     described[name.lowercased()] = parts[1]
                     if let person = AdventurePerson(fields: parts.dropFirst(2)) { people[name.lowercased()] = person }
+                    if parts.count > 4, let match = parts[4].firstMatch(of: #/\d+/#), let level = Int(match.output) {
+                        levels[name.lowercased()] = min(max(level, 1), AdventurePerson.highestLevel)
+                    }
                 }
                 continue
             }
@@ -293,6 +305,7 @@ public struct AdventureEncounterWriter: Sendable {
             }.first ?? key
             result.newCreatures[name] = described[key] ?? ""
             result.people[name] = people[key]
+            result.newLevels[name] = levels[key]
         }
         return result
     }
@@ -356,6 +369,7 @@ public struct AdventureEncounterWriter: Sendable {
         for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
         for (name, text) in part.newCreatures where result.newCreatures[name] == nil { result.newCreatures[name] = text }
         for (name, person) in part.people where result.people[name] == nil { result.people[name] = person }
+        for (name, level) in part.newLevels where result.newLevels[name] == nil { result.newLevels[name] = level }
     }
 
     /// Halls and stairs are passed through: no creature waits there, whatever the model wrote.

@@ -46,6 +46,20 @@ public struct CRDT<T: Codable> {
         _crdtValue = crdtValue
     }
 
+    /// A field nobody has set yet: its default, stamped at the epoch, so any set value wins a merge. For a property added
+    /// to a model after items were stored without it.
+    public static func unset(_ value: T) -> CRDT<T> {
+        CRDT(crdtValue: LWWRegister(value, actorID: LocalActorId.value, timestamp: 0))
+    }
+
+    /// A value an item was made with, or one read from its other data: newer than `unset`, older than every edit.
+    public static func initial(_ value: T) -> CRDT<T> {
+        CRDT(crdtValue: LWWRegister(value, actorID: LocalActorId.value, timestamp: 1))
+    }
+
+    /// Whether nobody has given the field a value, see `unset`.
+    public var isUnset: Bool { unreadableRawValue == nil && _crdtValue.timestamp == 0 }
+
     /// Whether `string` is the serialized form of some register (any value type), as opposed to
     /// plain text: a JSON object with the register's `_storage` and `selfId` members.
     private static func looksLikeSerializedRegister(_ string: String) -> Bool {
