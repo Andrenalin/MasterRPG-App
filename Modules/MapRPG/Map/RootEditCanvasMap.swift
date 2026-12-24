@@ -10,8 +10,10 @@ struct RootEditCanvasMap: View {
         isTileEditor: Bool = false,
         initialImage: AKImage? = nil,
         initialModel: MapModel? = nil,
-        loadsImage: Bool = true
+        loadsImage: Bool = true,
+        openInEditor: (@MainActor (UUID) -> Void)? = nil
     ) {
+        self.openInEditor = openInEditor
         self.itemId = itemId
         self.isTileEditor = isTileEditor
         self.loadsImage = loadsImage
@@ -22,6 +24,8 @@ struct RootEditCanvasMap: View {
     let itemId: UUID
     let isTileEditor: Bool
     private let loadsImage: Bool
+    /// Shows another map in place of this one, such as the village of a landscape.
+    private let openInEditor: (@MainActor (UUID) -> Void)?
 
     @Environment(MapRootModel.self) private var root
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -46,7 +50,8 @@ struct RootEditCanvasMap: View {
                         mode: .edit,
                         displayMode: .master,
                         isTileEditor: isTileEditor
-                    )
+                    ),
+                    openInEditor: openInEditor
                 )
                 .environment(dropPinModel)
             }

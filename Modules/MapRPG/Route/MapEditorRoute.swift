@@ -34,11 +34,15 @@ struct DestinationMapEditorRoute: View {
     let route: MapEditorRoute
 
     @Environment(MapRootModel.self) private var root
+    /// The map the editor was switched to from its own, such as the village of a landscape.
+    @State private var openedId: UUID?
 
     var body: some View {
         switch route {
         case .mapEditor(let itemId):
-            RootEditCanvasMap(itemId: itemId)
+            // A new editor for every map: the one that goes away saves what was done in it.
+            RootEditCanvasMap(itemId: openedId ?? itemId) { openedId = $0 }
+                .id(openedId ?? itemId)
         case .mapTileEditor(let itemId):
             RootEditCanvasMap(itemId: itemId, isTileEditor: true)
         case .quickEditor(let itemId):

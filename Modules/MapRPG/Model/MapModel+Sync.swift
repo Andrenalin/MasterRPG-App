@@ -118,7 +118,7 @@ extension MapModel: ItemDiffComparable {
         let mergedCategory = category_.merged(other: other.category_)
         // Folders union their members, other categories last-writer-wins. See CODE_AUDIT_Folder §9.8.
         let mergedEntries = FolderEntryMerge.mergedEntries(category: mergedCategory.wrappedValue, local: entries_, remote: other.entries_, id: \.id, name: \.name, childId: \.childId)
-        return MapModel(
+        let merged = MapModel(
             id: id,
             name: name_.merged(other: other.name_),
             description: description_.merged(other: other.description_),
@@ -149,6 +149,9 @@ extension MapModel: ItemDiffComparable {
             terrain: other.terrain ?? terrain,
             flashlight: other.flashlight.map { flashlight?.merged(with: $0) ?? $0 } ?? flashlight
         )
+        // Written once, when the map is made: a copy without it is an older one.
+        merged.generation = other.generation ?? generation
+        return merged
     }
 
     public func isSame(_ other: MapModel) -> Bool {
@@ -180,7 +183,8 @@ extension MapModel: ItemDiffComparable {
             isSceneOnTable == other.isSceneOnTable &&
             pixelsPerMeter == other.pixelsPerMeter &&
             terrain == other.terrain &&
-            flashlight == other.flashlight
+            flashlight == other.flashlight &&
+            generation == other.generation
         )
         guard configMatch else { return false }
 

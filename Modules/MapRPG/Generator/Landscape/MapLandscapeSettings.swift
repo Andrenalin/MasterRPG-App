@@ -4,7 +4,7 @@ import CoreGraphics
 import Foundation
 
 /// What one hex of a landscape stands for. It decides what grows and stands on the ground, and how large it is drawn.
-enum MapLandscapeScale: String, CaseIterable, Identifiable, Sendable {
+enum MapLandscapeScale: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Overland travel: a hex is kilometres. Forests, rivers, settlements.
     case region
     /// An encounter: a hex is a step of 1.5 m. Single trees, boulders, streams.
@@ -23,7 +23,7 @@ enum MapLandscapeScale: String, CaseIterable, Identifiable, Sendable {
     static let battlefieldHexMeters = 1.5
 }
 
-enum MapLandscapeKind: String, CaseIterable, Identifiable, Sendable {
+enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case hills
     case mountains
     case coast
@@ -86,7 +86,7 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// How the map picture is drawn.
-enum MapLandscapeLook: String, CaseIterable, Identifiable, Sendable {
+enum MapLandscapeLook: String, CaseIterable, Identifiable, Codable, Sendable {
     case painted
     case parchment
     case topographic
@@ -102,7 +102,7 @@ enum MapLandscapeLook: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum MapLandscapeSize: String, CaseIterable, Identifiable, Sendable {
+enum MapLandscapeSize: String, CaseIterable, Identifiable, Codable, Sendable {
     case small
     case medium
     case large
@@ -130,7 +130,7 @@ enum MapLandscapeSize: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum MapLandscapeRelief: String, CaseIterable, Identifiable, Sendable {
+enum MapLandscapeRelief: String, CaseIterable, Identifiable, Codable, Sendable {
     case gentle
     case normal
     case dramatic
@@ -155,7 +155,7 @@ enum MapLandscapeRelief: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct MapLandscapeSettings: Equatable, Sendable {
+struct MapLandscapeSettings: Equatable, Codable, Sendable {
     var scale = MapLandscapeScale.region
     var kind = MapLandscapeKind.hills
     var look = MapLandscapeLook.painted

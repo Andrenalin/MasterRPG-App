@@ -3,7 +3,7 @@
 import Foundation
 
 /// What the floor of a room is made of: the picture draws it.
-enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Sendable {
+enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Codable, Sendable {
     case planks, parquet, flagstones, tiles, marble, paving, cobblestone, earth, rock
     // Added later; the raw values are stored as the id of a texture of the app, so never renumber a case.
     case gravel, blueGravel, sand, dirt, stoneBlocks, brick, lightWood, darkWood, ironPlate, copper, steel, carpet
@@ -135,7 +135,7 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
 }
 
 /// The floor the whole place is made of, which the game master picks: the other floors of its rooms follow from it.
-enum MapGeneratorFloorStyle: Hashable, Identifiable, Sendable {
+enum MapGeneratorFloorStyle: Hashable, Identifiable, Codable, Sendable {
     /// By the kind of place and the importance of each room.
     case automatic
     case texture(MapGeneratorFloorTexture)

@@ -33,9 +33,13 @@ final class RoomHitArea {
     /// The name the entity names and accessibility label were made from.
     private var appliedName: String
 
+    /// Whether taps hit the area. A village of a landscape lies under the hexes, which take the taps as on the 2D map.
+    private var isTappable: Bool
+
     /// - Parameter ground: the relief of a landscape map, which the area follows; `nil` for a flat map.
-    init(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil) {
+    init(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil, isTappable: Bool = true) {
         roomId = entry.id
+        self.isTappable = isTappable
         let lift = Self.lift(ground, projection: projection)
         appliedGeometry = (entry.coordinates, projection, Self.heights(of: entry.coordinates, lift: lift))
         appliedName = entry.name
@@ -53,7 +57,7 @@ final class RoomHitArea {
                 opacityFunction: .full
             )
         )))
-        hitEntity.components.set(Self.collision(for: entry.coordinates, projection: projection, lift: lift))
+        hitEntity.components.set(isTappable ? Self.collision(for: entry.coordinates, projection: projection, lift: lift) : CollisionComponent(shapes: []))
         outlineEntity = ModelEntity()
         outlineEntity.name = "RoomOutline-\(entry.name)"
         outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection, lift: ground == nil ? nil : lift)
@@ -95,7 +99,7 @@ final class RoomHitArea {
 
     /// Rebuilds the convex hull only when the room's outline, the map projection or the ground under it changed;
     /// this runs on every pawn sync, and building a hull is comparatively expensive.
-    func update(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil) {
+    func update(entry: MapEntryModel, projection: MapTableProjection, ground: TableTerrain? = nil, isTappable: Bool = true) {
         // A renamed room gets its new label; skipped when unchanged, like the geometry.
         // See CODE_AUDIT_29 §8.4.
         if entry.name != appliedName {
@@ -110,11 +114,12 @@ final class RoomHitArea {
         let lift = Self.lift(ground, projection: projection)
         let heights = Self.heights(of: entry.coordinates, lift: lift)
         guard entry.coordinates != appliedGeometry.coordinates || projection != appliedGeometry.projection
-                || heights != appliedGeometry.heights else {
+                || heights != appliedGeometry.heights || isTappable != self.isTappable else {
             return
         }
         appliedGeometry = (entry.coordinates, projection, heights)
-        entity.components.set(Self.collision(for: entry.coordinates, projection: projection, lift: lift))
+        self.isTappable = isTappable
+        entity.components.set(isTappable ? Self.collision(for: entry.coordinates, projection: projection, lift: lift) : CollisionComponent(shapes: []))
         outlineEntity.model = Self.outlineModel(for: entry.coordinates, projection: projection, lift: ground == nil ? nil : lift)
     }
 

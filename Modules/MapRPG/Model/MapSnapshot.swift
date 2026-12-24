@@ -32,6 +32,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     var pixelsPerMeter: Double = 0
     var terrain: MapTerrain?
     var flashlight: MapFlashlight?
+    var generation: MapGeneratorRecord?
 }
 
 extension MapSnapshot {
@@ -61,11 +62,12 @@ extension MapSnapshot {
         pixelsPerMeter = model.pixelsPerMeter
         terrain = model.terrain
         flashlight = model.flashlight
+        generation = model.generation
     }
 
     @MainActor
     func makeModel() -> MapModel {
-        MapModel(
+        let model = MapModel(
             id: id,
             name: name,
             description: description,
@@ -91,6 +93,8 @@ extension MapSnapshot {
             terrain: terrain,
             flashlight: flashlight
         )
+        model.generation = generation
+        return model
     }
 
     /// Applies authoritative map metadata without replacing the observed model.
@@ -169,6 +173,8 @@ extension MapSnapshot {
         model.pixelsPerMeter = pixelsPerMeter
         model.terrain = terrain
         model.flashlight = flashlight
+        // A live update to a player carries none, and the game master's stays.
+        if let generation { model.generation = generation }
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -235,6 +241,7 @@ extension MapSnapshot {
             // The relief of hidden ground goes along, like the picture does: the players' table keeps it flat.
             terrain: terrain,
             flashlight: flashlight
+            // `generation` is left out: the wizard's answers are the game master's.
         )
     }
 }
@@ -267,6 +274,7 @@ extension MapSnapshot {
         case pixelsPerMeter
         case terrain
         case flashlight
+        case generation
     }
 
     init(from decoder: Decoder) throws {
@@ -297,6 +305,7 @@ extension MapSnapshot {
         let terrain = try container.decodeIfPresent(MapTerrain.self, forKey: .terrain)
         self.terrain = terrain?.isValid == true ? terrain : nil
         flashlight = try container.decodeIfPresent(MapFlashlight.self, forKey: .flashlight)
+        generation = try container.decodeIfPresent(MapGeneratorRecord.self, forKey: .generation)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -330,5 +339,6 @@ extension MapSnapshot {
         }
         try container.encodeIfPresent(terrain, forKey: .terrain)
         try container.encodeIfPresent(flashlight, forKey: .flashlight)
+        try container.encodeIfPresent(generation, forKey: .generation)
     }
 }

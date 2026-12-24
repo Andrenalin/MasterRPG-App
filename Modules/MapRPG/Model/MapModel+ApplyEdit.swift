@@ -23,6 +23,7 @@ extension MapModel {
         if base.pixelsPerMeter != edited.pixelsPerMeter { pixelsPerMeter = edited.pixelsPerMeter }
         if base.terrain != edited.terrain { terrain = edited.terrain }
         if base.flashlight != edited.flashlight { flashlight = edited.flashlight }
+        if base.generation != edited.generation { generation = edited.generation }
     }
 }
 

@@ -69,6 +69,7 @@ public struct GameTableView: View {
                     showsEmbeddedToolbar: showsEmbeddedToolbar,
                     isReadOnly: isExternalDisplay
                 )
+                .mapDrilldown(game.drilldown, map: game.drilldownMap, isGame: true, actions: game.networkActions)
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

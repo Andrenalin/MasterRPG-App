@@ -138,13 +138,16 @@ extension TableGameSetup {
             uniquingKeysWith: { current, _ in current }
         )
         var keptIds: Set<UUID> = []
+        let liesUnderGrid = mapModel.category == .landscape && mapModel.entries.contains(where: \.isHexGrid)
 
         for entry in mapModel.entries where !entry.isStructure && !entry.isFill {
             keptIds.insert(entry.id)
+            // The villages of a landscape lie under its hexes, which take the taps.
+            let isTappable = !(liesUnderGrid && !entry.isHexGrid && entry.roomType == .room)
             if let area = existingAreas[entry.id] {
-                area.update(entry: entry, projection: projection, ground: ground)
+                area.update(entry: entry, projection: projection, ground: ground, isTappable: isTappable)
             } else {
-                let area = RoomHitArea(entry: entry, projection: projection, ground: ground)
+                let area = RoomHitArea(entry: entry, projection: projection, ground: ground, isTappable: isTappable)
                 roomHitAreas.append(area)
                 roomHitContainer.addChild(area.entity)
             }

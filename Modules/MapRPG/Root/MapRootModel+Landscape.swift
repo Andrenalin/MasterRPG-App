@@ -5,6 +5,27 @@ import CoreRPG
 import Foundation
 import PhotoRPG
 
+/// Where a generated landscape belongs, and what it shares with the maps beside it.
+struct MapLandscapePlacement: Sendable {
+    /// A village a map beside this one has already, with its text as the game master left it.
+    struct SharedVillage: Sendable {
+        var anchorId: UUID
+        var name: String
+        var content: String
+    }
+
+    var mapId = UUID()
+    var parentMapId: UUID?
+    /// The first map of the landscape; `nil` when this one is it.
+    var worldId: UUID?
+    var tileX = 0
+    var tileY = 0
+    /// The shared villages, in the order of the first settlements of the landscape.
+    var villages: [SharedVillage] = []
+    /// The hexes of the whole landscape the players have seen already.
+    var shownHexes: Set<MapHexCell> = []
+}
+
 extension MapRootModel {
     /// Saves a generated landscape as a new Map, also during a game: the painted ground as its picture (a Photo, made here),
     /// a hex grid over all of it, every cell still hidden from the players, a room for every village and town, and the relief
@@ -13,14 +34,18 @@ extension MapRootModel {
     /// - Parameters:
     ///   - places: the words of the settlements, numbered like them from 1; a settlement without words gets no room.
     ///   - languageCode: the language of the words that are not in `places`, such as whether it is a town or a village.
+    ///   - placement: the id of the map and what it shares with the maps around it.
     ///   - pictureStore: where the picture goes; `nil` for the library's Photos.
     /// - Returns: the id of the map; `nil` when the picture could not be made or saved.
     @MainActor
     func saveLandscapeMap(
         _ landscape: MapLandscape, name: String, description: String, places: [Int: MapPlaceWords] = [:],
-        languageCode: String? = nil, pictureStore: GeneratedPictureStore? = nil
+        languageCode: String? = nil, placement: MapLandscapePlacement = MapLandscapePlacement(),
+        pictureStore: GeneratedPictureStore? = nil
     ) async -> UUID? {
-        let names = landscape.settlements.indices.map { places[$0 + 1]?.name ?? "" }
+        let names = landscape.settlements.indices.map { index in
+            index < placement.villages.count ? MapDrilldown.unnumbered(placement.villages[index].name) : places[index + 1]?.name ?? ""
+        }
         guard let picture = await MapLandscapeRenderer.png(of: landscape, names: names) else { return nil }
         let addedId = if let pictureStore {
             await pictureStore.add(picture, name)
@@ -31,20 +56,35 @@ extension MapRootModel {
 
         let settings = landscape.settings
         let canvas = landscape.raster.canvas
-        let cells = MapHexGridGeometry.grid(for: MapLandscapeSettings.hexRadius, in: CGRect(origin: .zero, size: canvas))
+        var cells = MapHexGridGeometry.grid(for: MapLandscapeSettings.hexRadius, in: CGRect(origin: .zero, size: canvas))
             .filter { MapHexGridGeometry.hasArea($0.coordinates) }
+        if !placement.shownHexes.isEmpty {
+            let step = MapHexCell.step(for: settings.size)
+            for index in cells.indices {
+                let cell = MapHexCell(of: cells[index].coordinates, radius: MapLandscapeSettings.hexRadius)
+                    .moved(columns: placement.tileX * step.columns, rows: placement.tileY * step.rows)
+                if placement.shownHexes.contains(cell) { cells[index].isShown = true }
+            }
+        }
+
+        var villages: [MapLandscapeRecord.Village] = []
         let rooms = MapGeneratorLanguage.with(code: languageCode) {
             landscape.settlements.enumerated().compactMap { index, settlement -> MapEntryModel? in
-                guard let words = places[index + 1] else { return nil }
+                let entryId = UUID()
+                let shared = index < placement.villages.count ? placement.villages[index] : nil
                 let kind = settlement.isTown ? MapGeneratorLanguage.text("Town") : MapGeneratorLanguage.text("Village")
+                let words = places[index + 1]
+                guard shared != nil || words != nil else { return nil }
+                villages.append(.init(entryId: entryId, anchorId: shared?.anchorId ?? entryId, center: settlement.center, isTown: settlement.isTown))
                 return MapEntryModel(
-                    id: UUID(), name: "\(index + 1). \(words.name)", content: words.content(kind: kind),
+                    id: entryId, name: "\(index + 1). \(names[index])",
+                    content: shared?.content ?? words?.content(kind: kind) ?? "",
                     coordinates: settlement.outline, isShown: true
                 )
             }
         }
         let model = MapModel(
-            id: UUID(),
+            id: placement.mapId,
             name: name,
             description: description,
             category: .landscape,
@@ -56,6 +96,15 @@ extension MapRootModel {
             degrees: 0,
             pixelsPerMeter: settings.pixelsPerMeter,
             terrain: landscape.terrain
+        )
+        model.generation = MapGeneratorRecord(
+            parentMapId: placement.parentMapId,
+            language: languageCode,
+            landscape: MapLandscapeRecord(
+                settings: settings, worldId: placement.worldId ?? placement.mapId, tileX: placement.tileX, tileY: placement.tileY,
+                scaling: landscape.scaling, courses: landscape.courses, roads: landscape.roads, villages: villages,
+                water: landscape.water
+            )
         )
         // The cells are laid out on the canvas of the picture: it is the size of the map before the photo is installed.
         model.width = canvas.width

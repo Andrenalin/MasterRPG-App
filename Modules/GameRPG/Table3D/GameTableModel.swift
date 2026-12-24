@@ -155,6 +155,9 @@ final class GameTableModel: Sendable {
     // References to root models for accessing game controllers.
     let mapRoot: MapRootModel
     let photoRoot: PhotoRootModel
+    /// Opening a village, a house or an area from the shown map, and the next map of a landscape.
+    @ObservationIgnored
+    private(set) lazy var drilldown = MapDrilldownModel(root: mapRoot)
     /// The pictures of the textures of the current map's walls, doors and windows, put on their faces on the board.
     let structureTextures = MapStructureTextureStore()
 

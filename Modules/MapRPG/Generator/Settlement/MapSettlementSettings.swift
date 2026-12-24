@@ -5,7 +5,7 @@ import Foundation
 
 // The questions "New Village or City from Generator…" asks, and the answers it keeps.
 
-enum MapSettlementKind: String, CaseIterable, Identifiable, Sendable {
+enum MapSettlementKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case village
     case city
 
@@ -27,7 +27,7 @@ enum MapSettlementKind: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// How the streets run.
-enum MapSettlementLayout: String, CaseIterable, Identifiable, Sendable {
+enum MapSettlementLayout: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Winding roads with lanes branching off, as a place that grew by itself.
     case grown
     /// A web of narrow, crooked alleys.
@@ -57,7 +57,7 @@ enum MapSettlementLayout: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum MapSettlementLook: String, CaseIterable, Identifiable, Sendable {
+enum MapSettlementLook: String, CaseIterable, Identifiable, Codable, Sendable {
     case painted
     case parchment
     case plan
@@ -73,7 +73,7 @@ enum MapSettlementLook: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum MapSettlementWater: String, CaseIterable, Identifiable, Sendable {
+enum MapSettlementWater: String, CaseIterable, Identifiable, Codable, Sendable {
     case none
     case river
     case coast
@@ -89,7 +89,7 @@ enum MapSettlementWater: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct MapSettlementSettings: Equatable, Sendable {
+struct MapSettlementSettings: Equatable, Codable, Sendable {
     var kind = MapSettlementKind.village
     var size = MapLandscapeSize.medium
     var period = MapPeriod.fantasy

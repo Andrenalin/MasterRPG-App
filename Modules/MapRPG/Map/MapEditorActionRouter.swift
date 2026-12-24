@@ -64,14 +64,18 @@ final class MapEditorActionRouter {
         editController: EditController,
         mapEditController: MapEditController,
         map: MapModel,
-        root: MapRootModel
+        root: MapRootModel,
+        drilldown: MapDrilldownModel? = nil
     ) {
         self.session = session
         self.editController = editController
         self.mapEditController = mapEditController
         self.map = map
         self.root = root
+        self.drilldown = drilldown
     }
+
+    private let drilldown: MapDrilldownModel?
 
     private unowned let session: MapEditorSession
     private let editController: EditController
@@ -254,7 +258,24 @@ final class MapEditorActionRouter {
         session.broadcastMapEdit()
     }
 
+    /// A double tap on a room or hex: a shown village, area or house offers its map, with hiding it in the same dialog;
+    /// everything else is shown or hidden.
     private func toggleRoomVisibility(_ entryId: UUID) {
+        let source: MapModel
+        switch session.mapMode {
+        case .edit:
+            source = session.workingCopy ?? map
+        case .gameMaster where session.actions.coMaster == nil:
+            source = interactionMap
+        case .gameMaster, .player, .viewer:
+            showOrHide(entryId)
+            return
+        }
+        if let drilldown, drilldown.doubleTapped(entryId, of: source, hide: { [self] in showOrHide(entryId) }) { return }
+        showOrHide(entryId)
+    }
+
+    private func showOrHide(_ entryId: UUID) {
         switch session.mapMode {
         case .edit:
             guard mapEditController.toggleRoomVisibility(

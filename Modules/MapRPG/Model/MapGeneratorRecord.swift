@@ -1,0 +1,139 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import CryptoKit
+import Foundation
+
+/// The answers of the wizard that made a map, stored on the map, and what a map opened from it needs to know. It holds no
+/// story: the words of a village or a building are read from the entries of the map, as the game master left them.
+///
+/// A new property of a settings type has to be optional, or older records are no longer read.
+public struct MapGeneratorRecord: Codable, Equatable, Sendable {
+    /// The map this one was opened from; `nil` for a map made from the Map list.
+    var parentMapId: UUID?
+    /// The code of the language the names were written in.
+    var language: String?
+    var landscape: MapLandscapeRecord?
+    var settlement: MapSettlementRecord?
+    var place: MapGeneratorSettings?
+
+    /// The form the database keeps.
+    var storedData: Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try? encoder.encode(self)
+    }
+
+    init(
+        parentMapId: UUID? = nil, language: String? = nil, landscape: MapLandscapeRecord? = nil,
+        settlement: MapSettlementRecord? = nil, place: MapGeneratorSettings? = nil
+    ) {
+        self.parentMapId = parentMapId
+        self.language = language
+        self.landscape = landscape
+        self.settlement = settlement
+        self.place = place
+    }
+
+    /// `nil` for no data and for data that is not a readable record.
+    init?(storedData: Data?) {
+        guard let storedData, !storedData.isEmpty,
+              let record = try? JSONDecoder().decode(MapGeneratorRecord.self, from: storedData) else { return nil }
+        self = record
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        parentMapId = try container.decodeIfPresent(UUID.self, forKey: .parentMapId)
+        language = try container.decodeIfPresent(String.self, forKey: .language)
+        // A part a newer version wrote in a form this one does not know is left out; the rest is still read.
+        landscape = try? container.decodeIfPresent(MapLandscapeRecord.self, forKey: .landscape)
+        settlement = try? container.decodeIfPresent(MapSettlementRecord.self, forKey: .settlement)
+        place = try? container.decodeIfPresent(MapGeneratorSettings.self, forKey: .place)
+    }
+}
+
+/// How the first map of a landscape turned its noise into ground, so that the maps around it rise alike.
+struct MapLandscapeScaling: Codable, Equatable, Sendable {
+    /// The lowest noise value and the span from it to the highest.
+    var lowest: Double
+    var span: Double
+    /// The share of the span below which there is water.
+    var water: Double
+    /// Which way a coast runs, in radians.
+    var coastAngle: Double
+    /// The middle of the volcano, in canvas points of the first map.
+    var crater: CGPoint
+}
+
+/// A landscape map: its answers, where it lies, and what runs over it.
+struct MapLandscapeRecord: Codable, Equatable, Sendable {
+    /// A village or town of the landscape.
+    struct Village: Codable, Equatable, Sendable {
+        /// The entry of its room on this map.
+        var entryId: UUID
+        /// The id it keeps on every map that shows it.
+        var anchorId: UUID
+        /// The middle, in canvas points.
+        var center: CGPoint
+        var isTown: Bool
+    }
+
+    var settings: MapLandscapeSettings
+    /// The first map of the landscape.
+    var worldId: UUID
+    /// Where this map lies, in maps east and south of the first.
+    var tileX = 0
+    var tileY = 0
+    var scaling: MapLandscapeScaling
+    var courses: [MapLandscapeCourse] = []
+    var roads: [[CGPoint]] = []
+    var villages: [Village] = []
+    /// One bit per sample of the terrain that lies under water, row by row.
+    var water: Data?
+}
+
+/// A village or city map: its answers and what its rooms are.
+struct MapSettlementRecord: Codable, Equatable, Sendable {
+    struct Place: Codable, Equatable, Sendable {
+        /// The entry of its room.
+        var entryId: UUID
+        /// The raw value of a `MapSettlementPlaceKind`.
+        var kind: String
+        /// The floors of its house.
+        var floors: Int
+    }
+
+    var settings: MapSettlementSettings
+    var places: [Place] = []
+}
+
+/// The ids of the maps opened from a map. They follow from the spot they are opened at, so nothing has to be written on
+/// the parent: the content of a map is not saved while a game runs.
+enum MapDrilldownId {
+    static func id(_ base: UUID, _ spot: String) -> UUID {
+        var bytes = Array(SHA256.hash(data: Data("\(base.uuidString)|\(spot)".utf8)).prefix(16))
+        // A version 5 UUID of the RFC variant.
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+    }
+
+    /// The battlefield map of a hex of a region, by the column and row of the hex in the whole landscape.
+    static func area(worldId: UUID, column: Int, row: Int) -> UUID {
+        id(worldId, "hex:\(column):\(row)")
+    }
+
+    static func village(anchorId: UUID) -> UUID {
+        id(anchorId, "village")
+    }
+
+    static func building(mapId: UUID, entryId: UUID) -> UUID {
+        id(mapId, "room:\(entryId.uuidString)")
+    }
+
+    /// The map of a landscape lying `x` maps east and `y` maps south of the first one, which is the first one itself.
+    static func tile(worldId: UUID, x: Int, y: Int) -> UUID {
+        x == 0 && y == 0 ? worldId : id(worldId, "tile:\(x):\(y)")
+    }
+}

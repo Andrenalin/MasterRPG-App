@@ -10,8 +10,10 @@ struct MapEditWindow: View {
     var body: some View {
         Group {
             if let itemId = root.editController.editorModel.sheetEditorModel.itemId {
-                RootEditCanvasMap(itemId: itemId, isTileEditor: isTileEditor)
-                    .id(itemId)
+                RootEditCanvasMap(itemId: itemId, isTileEditor: isTileEditor) { [editorModel = root.editController.editorModel] mapId in
+                    editorModel.sheetEditorModel.itemId = mapId
+                }
+                .id(itemId)
             } else {
                 ContentUnavailableView(String(localized: "No map item is selected", bundle: .module), image: root.configurable.module.icon)
             }

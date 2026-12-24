@@ -15,8 +15,10 @@ struct MapEditor: View {
         trailingViewportReservation: CGFloat = 0,
         bottomViewportReservation: CGFloat = 0,
         configuration: MapEditorConfiguration,
-        actions: MapEditorActions = MapEditorActions()
+        actions: MapEditorActions = MapEditorActions(),
+        openInEditor: (@MainActor (UUID) -> Void)? = nil
     ) {
+        self.openInEditor = openInEditor
         self.editController = editController
         self.image = image
         self.video = video
@@ -56,9 +58,21 @@ struct MapEditor: View {
     private let trailingViewportReservation: CGFloat
     private let bottomViewportReservation: CGFloat
     private let configuration: MapEditorConfiguration
+    /// Shows another map in this editor, in place of its own.
+    private let openInEditor: (@MainActor (UUID) -> Void)?
     private let mapEditController: MapEditController
 
     @CoreRPG.LazyState private var session: MapEditorSession
+    /// Opening a village, a house or an area from this map, and the next map of a landscape.
+    @State private var drilldown = MapDrilldownModel()
+
+    /// The map the game master can open others from here; `nil` for a player, the players' view of a Co-Master game, a tile
+    /// editor, and under the 3D preview.
+    private var drilldownMap: MapModel? {
+        guard configuration.mode == .edit || configuration.mode == .gameMaster, !configuration.isTileEditor,
+              session.actions.coMaster == nil, !session.isTablePreview else { return nil }
+        return configuration.mode == .edit ? session.workingCopy ?? map : map
+    }
 
     private var canvasConfiguration: MapCanvasConfiguration {
         MapCanvasConfiguration(
@@ -81,6 +95,7 @@ struct MapEditor: View {
                         map: map,
                         colorScheme: colorScheme
                     )
+                    .mapDrilldown(drilldown, map: drilldownMap, isGame: false, openInEditor: openInEditor)
                     .modifier(
                         EditToolBarViewModifier(
                             mapEditController: mapEditController,
@@ -111,6 +126,7 @@ struct MapEditor: View {
                     map: map,
                     colorScheme: colorScheme
                 )
+                .mapDrilldown(drilldown, map: drilldownMap, isGame: configuration.mode == .gameMaster)
             }
         }
         .onChange(
@@ -279,6 +295,7 @@ private extension MapEditor {
     }
 
     func installActionRouter() {
+        drilldown.attach(root: root)
         session.tableLink.attach(session: session, controller: mapEditController)
         session.installActionRouter(
             MapEditorActionRouter(
@@ -286,7 +303,8 @@ private extension MapEditor {
                 editController: editController,
                 mapEditController: mapEditController,
                 map: map,
-                root: root
+                root: root,
+                drilldown: drilldown
             )
         )
     }

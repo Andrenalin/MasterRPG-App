@@ -15,8 +15,8 @@ enum MapLandscapeGround: UInt8, Sendable {
 }
 
 /// A river, stream, lava flow or dry bed: points of the canvas from its head down, with its width at each.
-struct MapLandscapeCourse: Equatable, Sendable {
-    enum Kind: Sendable {
+struct MapLandscapeCourse: Codable, Equatable, Sendable {
+    enum Kind: String, Codable, Sendable {
         case water
         case ice
         case lava
@@ -55,6 +55,17 @@ struct MapLandscape: Equatable, Sendable {
     var roads: [[CGPoint]]
     var scenery: [MapTerrainScenery]
     var settlements: [MapLandscapeSettlement] = []
+    /// How the noise became ground, for the maps around this one.
+    var scaling: MapLandscapeScaling
+
+    /// One bit per sample that lies under water, row by row.
+    var water: Data {
+        var bits = Data(count: (shore.count + 7) / 8)
+        for index in shore.indices where shore[index] < 0 {
+            bits[index / 8] |= 1 << (index % 8)
+        }
+        return bits
+    }
 
     var terrain: MapTerrain {
         MapTerrain(
@@ -70,62 +81,81 @@ struct MapLandscape: Equatable, Sendable {
 
 /// Makes a landscape from the answers. Pure and seeded: the same settings give the same ground.
 struct MapLandscapeBuilder {
-    private let settings: MapLandscapeSettings
-    private let raster: MapLandscapeRaster
+    // Not private: `MapLandscapeBuilder+Inheritance.swift` works on them too.
+    let settings: MapLandscapeSettings
+    let raster: MapLandscapeRaster
     private let noise: MapLandscapeNoise
-    private var random: MapGeneratorRandom
+    var random: MapGeneratorRandom
+    /// What the map takes over from the maps around or above it.
+    let inheritance: MapLandscapeInheritance
 
-    private var heights: [Float] = []
-    private var shore: [Float] = []
+    var heights: [Float] = []
+    var shore: [Float] = []
     private var ground: [MapLandscapeGround] = []
     private var lava: [Bool] = []
     /// The sample each one drains into; -1 for an outlet (the edge or open water).
     private var downstream: [Int] = []
-    private var courses: [MapLandscapeCourse] = []
-    private var roads: [[CGPoint]] = []
-    private var scenery: [MapTerrainScenery] = []
-    private var settlements: [MapLandscapeSettlement] = []
+    var courses: [MapLandscapeCourse] = []
+    var roads: [[CGPoint]] = []
+    var scenery: [MapTerrainScenery] = []
+    var settlements: [MapLandscapeSettlement] = []
     /// Samples a river or road runs over, which nothing stands on.
-    private var taken: [Bool] = []
-    /// The middle of the volcano, in canvas points.
+    var taken: [Bool] = []
+    /// The middle of the volcano, in canvas points of the first map of the landscape.
     private var crater = CGPoint.zero
+    private var scaling: MapLandscapeScaling
 
-    private init(settings: MapLandscapeSettings) {
+    private init(settings: MapLandscapeSettings, inheritance: MapLandscapeInheritance) {
         self.settings = settings
+        self.inheritance = inheritance
         raster = MapLandscapeRaster(canvas: settings.canvasSize)
         noise = MapLandscapeNoise(seed: settings.seed)
-        random = MapGeneratorRandom(seed: settings.seed ^ 0x4C41_4E44)
+        random = MapGeneratorRandom(seed: inheritance.randomSeed(for: settings))
+        scaling = inheritance.scaling ?? MapLandscapeScaling(lowest: 0, span: 1, water: 0, coastAngle: 0, crater: .zero)
     }
 
-    static func build(_ settings: MapLandscapeSettings) -> MapLandscape {
-        var builder = MapLandscapeBuilder(settings: settings)
+    static func build(_ settings: MapLandscapeSettings, inheritance: MapLandscapeInheritance = .none) -> MapLandscape {
+        var builder = MapLandscapeBuilder(settings: settings, inheritance: inheritance)
         builder.raiseGround()
         builder.drain()
+        builder.takeOverGround()
+        builder.takeOverCourses()
         builder.coverGround()
         builder.layRoads()
         builder.plant()
+        builder.takeOverScenery()
         return MapLandscape(
             settings: settings, raster: builder.raster, heights: builder.heights, shore: builder.shore,
             ground: builder.ground, lava: builder.lava, courses: builder.courses, roads: builder.roads,
-            scenery: builder.scenery, settlements: builder.settlements
+            scenery: builder.scenery, settlements: builder.settlements, scaling: builder.scaling
         )
     }
 
-    /// A point of the canvas counted in hexes, so that a larger map has more hills and not larger ones.
+    /// A point of the canvas counted in hexes, so that a larger map has more hills and not larger ones. A map beside the
+    /// first one goes on where that one ends.
     private func hexPoint(_ point: CGPoint) -> (x: Double, y: Double) {
-        (point.x / MapLandscapeSettings.hexWidth, point.y / MapLandscapeSettings.hexWidth)
+        let offset = inheritance.offset(for: settings)
+        return ((point.x + offset.x) / MapLandscapeSettings.hexWidth, (point.y + offset.y) / MapLandscapeSettings.hexWidth)
     }
 
     // MARK: - Heights
 
     private mutating func raiseGround() {
         let canvas = raster.canvas
-        let coastAngle = random.double(0...(2 * .pi))
+        // Drawn even when the angle and the crater are taken over, so that what follows is drawn the same.
+        var coastAngle = random.double(0...(2 * .pi))
         crater = CGPoint(x: canvas.width * random.double(0.42...0.58), y: canvas.height * random.double(0.42...0.58))
+        if let inherited = inheritance.scaling {
+            coastAngle = inherited.coastAngle
+            crater = inherited.crater
+        }
+        let offset = inheritance.offset(for: settings)
         var elevation = [Double](repeating: 0, count: raster.count)
         for index in elevation.indices {
-            let point = raster.point(index)
-            let (x, y) = hexPoint(point)
+            let local = raster.point(index)
+            // Where the sample lies on the first map of the landscape.
+            let point = CGPoint(x: local.x + offset.x, y: local.y + offset.y)
+            let (x, y) = hexPoint(local)
             let warpX = x + (noise.fractal(x / 6, y / 6, salt: 11, octaves: 3) - 0.5) * 4
             let warpY = y + (noise.fractal(x / 6, y / 6, salt: 12, octaves: 3) - 0.5) * 4
             switch settings.kind {
@@ -136,7 +166,8 @@ struct MapLandscapeBuilder {
                 elevation[index] = noise.fractal(x / 12, y / 12, salt: 1) * 0.45 + pow(range, 1.6) * 0.75
             case .coast:
                 let across = (point.x / canvas.width - 0.5) * cos(coastAngle) + (point.y / canvas.height - 0.5) * sin(coastAngle)
-                elevation[index] = noise.fractal(warpX / 7, warpY / 7, salt: 1) * 0.9 + across * 0.55
+                // Held where the first map ends at most, so that the maps far off do not become all sea or all mountain.
+                elevation[index] = noise.fractal(warpX / 7, warpY / 7, salt: 1) * 0.9 + min(max(across, -0.72), 0.72) * 0.55
             case .desert:
                 let base = noise.fractal(x / 12, y / 12, salt: 1, octaves: 3) * 0.3
                 let table = noise.fractal(warpX / 7, warpY / 7, salt: 3)
@@ -160,20 +191,24 @@ struct MapLandscapeBuilder {
             }
         }
 
-        let lowest = elevation.min() ?? 0
-        let highest = elevation.max() ?? 1
-        let span = max(highest - lowest, 0.000_1)
+        let waterShare = inheritance.waterShare ?? settings.kind.waterShare
+        let lowest = inheritance.scaling?.lowest ?? elevation.min() ?? 0
+        let span = inheritance.scaling?.span ?? max((elevation.max() ?? 1) - lowest, 0.000_1)
         elevation = elevation.map { ($0 - lowest) / span }
         let water: Double
-        if settings.kind.waterShare > 0 {
+        if let inherited = inheritance.scaling {
+            water = inherited.water
+        } else if waterShare > 0 {
             let sorted = elevation.sorted()
-            water = sorted[min(sorted.count - 1, Int(Double(sorted.count) * settings.kind.waterShare))]
+            water = sorted[min(sorted.count - 1, Int(Double(sorted.count) * waterShare))]
         } else {
             water = 0
         }
+        scaling = MapLandscapeScaling(lowest: lowest, span: span, water: water, coastAngle: coastAngle, crater: crater)
         shore = elevation.map { Float($0 - water) }
-        if settings.kind.waterShare == 0 { shore = shore.map { $0 + 0.05 } }
-        heights = elevation.map { Float(max(0, $0 - water) / max(1 - water, 0.000_1)) }
+        if water == 0 { shore = shore.map { $0 + 0.05 } }
+        // A map beside the first one may reach past its highest and lowest ground.
+        heights = elevation.map { Float(min(max(0, $0 - water) / max(1 - water, 0.000_1), 1)) }
     }
 
     private func smoothstep(_ low: Double, _ high: Double, _ value: Double) -> Double {
@@ -229,8 +264,8 @@ struct MapLandscapeBuilder {
         lava = [Bool](repeating: false, count: count)
         fillHollows(level: level, filled: filled)
         taken = [Bool](repeating: false, count: count)
-        if settings.kind == .volcanic { pourLava() }
-        if settings.hasRivers { traceRivers(flow: flow) }
+        if settings.kind == .volcanic, inheritance.patches.isEmpty { pourLava() }
+        if settings.hasRivers, inheritance.courses == nil { traceRivers(flow: flow) }
     }
 
     /// Lakes in the hollows, and the lava lake of a crater.
@@ -307,7 +342,8 @@ struct MapLandscapeBuilder {
                 visited[current] = true
                 current = downstream[current]
             }
-            guard path.count > 2 else { continue }
+            // A river of its own that would run onto ground taken over is not painted: that ground has its rivers.
+            guard path.count > 2, !path.contains(where: { isTakenOver(raster.point($0)) }) else { continue }
             addCourse(kind, path: path) { step in
                 let amount = Double(flow[path[step]]) / Double(threshold)
                 return min(widest, narrowest * max(1, amount.squareRoot()))
@@ -345,7 +381,7 @@ struct MapLandscapeBuilder {
     }
 
     /// Each inner point moved toward its neighbours, which takes the corners of the raster out of a line.
-    private func smoothed(_ points: [CGPoint]) -> [CGPoint] {
+    func smoothed(_ points: [CGPoint]) -> [CGPoint] {
         guard points.count > 2 else { return points }
         var result = points
         for _ in 0..<3 {
@@ -361,7 +397,7 @@ struct MapLandscapeBuilder {
         return result
     }
 
-    private mutating func markTaken(around point: CGPoint, radius: Double) {
+    mutating func markTaken(around point: CGPoint, radius: Double) {
         let spacing = raster.spacing
         let reach = Int((radius / spacing).rounded(.up))
         let center = raster.index(at: point)
@@ -430,12 +466,25 @@ struct MapLandscapeBuilder {
     private mutating func layRoads() {
         guard settings.hasRoads else { return }
         if settings.scale == .battlefield {
+            if let inherited = inheritance.roads {
+                takeOverRoads(inherited)
+                return
+            }
+            // The path of a map beside stored ones goes on from them.
+            guard inheritance.patches.isEmpty else {
+                layRoadsBeside([])
+                return
+            }
             let start = CGPoint(x: 0, y: raster.canvas.height * random.double(0.25...0.75))
             let end = CGPoint(x: raster.canvas.width, y: raster.canvas.height * random.double(0.25...0.75))
             addRoad(from: start, to: end)
             return
         }
         let settlements = settle()
+        if !inheritance.patches.isEmpty {
+            layRoadsBeside(settlements)
+            return
+        }
         var connected = Array(settlements.prefix(1))
         for place in settlements.dropFirst() {
             guard let nearest = connected.min(by: { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }) else { continue }
@@ -467,14 +516,17 @@ struct MapLandscapeBuilder {
             let point = CGPoint(x: canvas.width * random.double(0.08...0.92), y: canvas.height * random.double(0.08...0.92))
             let index = raster.index(at: point)
             guard shore[index] > 0.01, !taken[index], !lava[index], heights[index] < 0.5, slope(index) < 0.45,
-                  places.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > apart }) else { continue }
+                  places.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > apart }),
+                  // Away from the ground taken over, which has its villages already.
+                  inheritance.settlements.allSatisfy({ hypot($0.center.x - point.x, $0.center.y - point.y) > apart }),
+                  !isTakenOver(point, margin: MapLandscapeSettings.hexWidth * 1.5) else { continue }
             places.append(point)
         }
         return places
     }
 
     /// The cheapest way over the ground: around steep slopes, and over water only where it is short.
-    private mutating func addRoad(from start: CGPoint, to end: CGPoint) {
+    mutating func addRoad(from start: CGPoint, to end: CGPoint) {
         let first = raster.index(at: start)
         let last = raster.index(at: end)
         guard first != last else { return }
@@ -490,6 +542,8 @@ struct MapLandscapeBuilder {
                 let climb = Double(abs(heights[neighbor] - heights[index]))
                 var step = distance * (1 + climb * 220)
                 if shore[neighbor] < 0 || lava[neighbor] { step += 25 }
+                // A new road stays off the ground taken over, which shows only the roads it had.
+                if !inheritance.patches.isEmpty, isTakenOver(raster.point(neighbor)) { step += 40 }
                 let total = reached + step
                 guard total < cost[neighbor] else { return }
                 cost[neighbor] = total
@@ -509,7 +563,7 @@ struct MapLandscapeBuilder {
         roads.append(smoothed(smoothed(smoothed(smoothed(path.reversed().map { raster.point($0) })))))
     }
 
-    private mutating func build(at place: CGPoint, isTown: Bool) {
+    mutating func build(at place: CGPoint, isTown: Bool) {
         let width = MapLandscapeSettings.hexWidth
         let count = isTown ? random.int(12...16) : random.int(5...9)
         let spread = isTown ? 1.0 : 0.75

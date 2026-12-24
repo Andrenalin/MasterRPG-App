@@ -103,6 +103,7 @@ public final class MapModel: nonisolated Identifiable {
         let terrain = try container.decodeIfPresent(MapTerrain.self, forKey: MapModel.CodingKeys._terrain)
         self._terrain = terrain?.isValid == true ? terrain : nil
         self._flashlight = try container.decodeIfPresent(MapFlashlight.self, forKey: MapModel.CodingKeys._flashlight)
+        self._generation = try container.decodeIfPresent(MapGeneratorRecord.self, forKey: MapModel.CodingKeys._generation)
     }
 
     // `let`: nonisolated access (Identifiable, hashing) per SE-0434.
@@ -215,6 +216,9 @@ public final class MapModel: nonisolated Identifiable {
         didSet { exploreByLight() }
     }
 
+    /// The answers of the wizard that made the map; `nil` for a map made another way. Only the game master has it.
+    var generation: MapGeneratorRecord? = nil
+
     /// Set while `exploreByLight` writes what it found, which would otherwise call it again.
     @ObservationIgnored var isExploring = false
 }
@@ -249,6 +253,7 @@ extension MapModel: nonisolated Codable {
         case _pixelsPerMeter
         case _terrain
         case _flashlight
+        case _generation
     }
 
     nonisolated public final func encode(to encoder: Encoder) throws {
@@ -286,6 +291,7 @@ extension MapModel: nonisolated Codable {
             // Only for a landscape map, so a flat map encodes as before.
             try container.encodeIfPresent(self._terrain, forKey: MapModel.CodingKeys._terrain)
             try container.encodeIfPresent(self._flashlight, forKey: MapModel.CodingKeys._flashlight)
+            try container.encodeIfPresent(self._generation, forKey: MapModel.CodingKeys._generation)
         }
     }
 }
@@ -307,7 +313,9 @@ extension MapModel: nonisolated ItemDataAccessible {
     nonisolated public static var hasSessionOnlyEntries: Bool { true }
 
     public func copy() -> MapModel {
-        MapModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, entries: entries_, displayConfig: displayConfig_, photoId: photoId_, width: width, height: height, mapPins: mapPins_, walls: walls_, pinScale: pinScale, hexMapScale: hexMapScale_, scale: scale, degrees: degrees, parentId: parentId, hasRecordedDegrees: hasRecordedDegrees, sceneObjectId: sceneObjectId, isSceneOnTable: isSceneOnTable, pixelsPerMeter: pixelsPerMeter, terrain: terrain, flashlight: flashlight)
+        let copy = MapModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, entries: entries_, displayConfig: displayConfig_, photoId: photoId_, width: width, height: height, mapPins: mapPins_, walls: walls_, pinScale: pinScale, hexMapScale: hexMapScale_, scale: scale, degrees: degrees, parentId: parentId, hasRecordedDegrees: hasRecordedDegrees, sceneObjectId: sceneObjectId, isSceneOnTable: isSceneOnTable, pixelsPerMeter: pixelsPerMeter, terrain: terrain, flashlight: flashlight)
+        copy.generation = generation
+        return copy
     }
 
     public func filter(filter: String, includeEntries: Bool) -> Bool {
@@ -359,6 +367,7 @@ extension MapModel: nonisolated ItemDataAccessible {
         pixelsPerMeter <=> model.pixelsPerMeter
         terrain <=> model.terrain
         flashlight <=> model.flashlight
+        generation <=> model.generation
         return true
     }
 

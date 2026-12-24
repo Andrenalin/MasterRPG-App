@@ -1,0 +1,247 @@
+// @copyright André Trettin
+
+import CoreRPG
+import SwiftUI
+
+/// The dialog, the wizards and the edge buttons of opening maps from the map a view shows.
+struct MapDrilldownPresentation: ViewModifier {
+    @Bindable var model: MapDrilldownModel
+    /// The map the view shows.
+    let map: MapModel?
+    /// Whether the view shows a running game: a map is then opened for everyone.
+    let isGame: Bool
+    /// The game's actions where the environment does not carry them.
+    var actions: NetworkActions?
+    /// Whether the view is the volume of the 3D table on visionOS, where the buttons hang in front of it.
+    var isVolume = false
+    /// Shows another map in the map editor the view is; `nil` routes to it in the Map list.
+    var openInEditor: (@MainActor (UUID) -> Void)?
+
+    @Environment(\.networkActions) private var environmentActions
+    @Environment(\.routeActions) private var routeActions
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(MapDrilldownBarPlacement(model: model, map: map, isGame: isGame, isVolume: isVolume))
+            .confirmationDialog(
+                title, isPresented: isOffering, titleVisibility: .visible, presenting: model.offer
+            ) { offer in
+                ForEach(offer.choices) { choice in
+                    MapDrilldownChoiceButton(model: model, choice: choice)
+                }
+                Button {
+                    offer.hide()
+                    model.offer = nil
+                } label: {
+                    Text("Hide from Players", bundle: .module)
+                }
+                Button(role: .cancel) {
+                    model.offer = nil
+                } label: {
+                    Text("Cancel", bundle: .module)
+                }
+            }
+            .modifier(MapDrilldownWizards(model: model))
+            .onChange(of: model.request) { _, request in
+                guard let request else { return }
+                open(request)
+            }
+            .alert(
+                Text("The map could not be opened", bundle: .module),
+                isPresented: isFailed,
+                presenting: model.failure
+            ) { _ in
+                Button {} label: {
+                    Text("OK", bundle: .module)
+                }
+            } message: { failure in
+                switch failure {
+                case .missing: Text("It is no longer in your library.", bundle: .module)
+                case .cannotContinue: Text("This landscape was resized, so no map can be made to fit it.", bundle: .module)
+                }
+            }
+    }
+
+    private func open(_ request: MapDrilldownModel.Request) {
+        model.request = nil
+        if isGame, let actions = actions ?? environmentActions {
+            Task {
+                await model.openInGame(request, share: actions.shareId)
+            }
+        } else if let openInEditor {
+            openInEditor(request.mapId)
+        } else {
+            routeActions.routePage(.map, request.mapId, nil)
+        }
+    }
+
+    private var title: Text {
+        if let title = model.offer?.title, !title.isEmpty {
+            Text(verbatim: title)
+        } else {
+            Text("This Area", bundle: .module)
+        }
+    }
+
+    private var isOffering: Binding<Bool> {
+        Binding(get: { model.offer != nil }, set: { if !$0 { model.offer = nil } })
+    }
+
+    private var isFailed: Binding<Bool> {
+        Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
+    }
+}
+
+private struct MapDrilldownWizards: ViewModifier {
+    let model: MapDrilldownModel
+
+    func body(content: Content) -> some View {
+#if os(tvOS)
+        content
+#else
+        content
+            .modifier(MapSettlementPresentationModifier(model: model.villageWizard, open: model.created))
+            .modifier(MapGeneratorPresentationModifier(model: model.houseWizard, open: model.created))
+            .modifier(MapLandscapePresentationModifier(model: model.landscapeWizard, open: model.created))
+#endif
+    }
+}
+
+private struct MapDrilldownBarPlacement: ViewModifier {
+    let model: MapDrilldownModel
+    let map: MapModel?
+    let isGame: Bool
+    let isVolume: Bool
+
+    func body(content: Content) -> some View {
+#if os(visionOS)
+        if isVolume {
+            content.ornament(attachmentAnchor: .scene(.bottomFront)) {
+                if let map {
+                    MapDrilldownBar(model: model, map: map, isGame: isGame)
+                }
+            }
+        } else {
+            overlaid(content)
+        }
+#else
+        overlaid(content)
+#endif
+    }
+
+    private func overlaid(_ content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let map {
+                MapDrilldownBar(model: model, map: map, isGame: isGame)
+            }
+        }
+    }
+}
+
+private struct MapDrilldownChoiceButton: View {
+    let model: MapDrilldownModel
+    let choice: MapDrilldownModel.Choice
+
+    var body: some View {
+        Button {
+            model.choose(choice)
+        } label: {
+            title
+        }
+    }
+
+    private var title: Text {
+        switch choice.target {
+        case .village:
+            if choice.isTown {
+                choice.exists ? Text("Open Town Map", bundle: .module) : Text("Create Town Map…", bundle: .module)
+            } else {
+                choice.exists ? Text("Open Village Map", bundle: .module) : Text("Create Village Map…", bundle: .module)
+            }
+        case .building:
+            choice.exists ? Text("Open House Map", bundle: .module) : Text("Create House Map…", bundle: .module)
+        case .area:
+            choice.exists ? Text("Open Area Map", bundle: .module) : Text("Create Area Map…", bundle: .module)
+        }
+    }
+}
+
+/// Offers the next map when the party is near an edge of a landscape, and in a menu the other ways from this map.
+private struct MapDrilldownBar: View {
+    let model: MapDrilldownModel
+    let map: MapModel
+    let isGame: Bool
+
+    var body: some View {
+        let canContinue = MapDrilldown.canContinue(map)
+        if canContinue || map.generation?.parentMapId != nil {
+            HStack {
+                if isGame {
+                    ForEach(MapDrilldown.edgesReached(on: map), id: \.self) { direction in
+                        MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+                Menu {
+                    if canContinue {
+                        ForEach(MapDirection.allCases, id: \.self) { direction in
+                            MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
+                        }
+                    }
+                    if map.generation?.parentMapId != nil {
+                        Button {
+                            Task { await model.goBack(from: map) }
+                        } label: {
+                            Label {
+                                Text("Back to the Previous Map", bundle: .module)
+                            } icon: {
+                                Image(systemName: "arrow.uturn.backward")
+                            }
+                        }
+                    }
+                } label: {
+                    Label {
+                        Text("More Maps", bundle: .module)
+                    } icon: {
+                        Image(systemName: "map")
+                    }
+                    .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.bordered)
+            }
+            .background(.regularMaterial, in: .capsule)
+            .padding(.top)
+        }
+    }
+}
+
+private struct MapDrilldownContinueButton: View {
+    let model: MapDrilldownModel
+    let map: MapModel
+    let direction: MapDirection
+    let isGame: Bool
+
+    var body: some View {
+        Button {
+            Task { await model.continueLandscape(toward: direction, from: map, isGame: isGame) }
+        } label: {
+            Label {
+                Text(direction.title)
+            } icon: {
+                Image(systemName: direction.systemImage)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Adds opening maps from `map` to a view that shows it to the game master.
+    public func mapDrilldown(
+        _ model: MapDrilldownModel, map: MapModel?, isGame: Bool, actions: NetworkActions? = nil, isVolume: Bool = false,
+        openInEditor: (@MainActor (UUID) -> Void)? = nil
+    ) -> some View {
+        modifier(MapDrilldownPresentation(
+            model: model, map: map, isGame: isGame, actions: actions, isVolume: isVolume, openInEditor: openInEditor
+        ))
+    }
+}

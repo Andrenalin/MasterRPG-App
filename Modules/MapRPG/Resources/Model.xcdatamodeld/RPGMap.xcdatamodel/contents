@@ -14,6 +14,7 @@
         <attribute name="displayState" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="entriesUpdate" optional="YES" attributeType="String"/>
         <attribute name="flashlightData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
+        <attribute name="generatorData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
         <attribute name="height" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="hexMapScale" attributeType="String" defaultValueString=""/>
         <attribute name="information" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>

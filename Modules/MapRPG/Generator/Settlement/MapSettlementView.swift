@@ -231,6 +231,8 @@ struct MapUnwrittenPlacesAlert: ViewModifier {
 /// tells that it could not be saved.
 struct MapSettlementPresentationModifier: ViewModifier {
     let model: MapSettlementModel
+    /// Opens the new map; `nil` routes to it in the Map list.
+    var open: (@MainActor (UUID) -> Void)?
 
     @Environment(\.routeActions) private var routeActions
 
@@ -241,7 +243,7 @@ struct MapSettlementPresentationModifier: ViewModifier {
             }
             .onChange(of: model.mapIdToOpen) { _, mapId in
                 guard let mapId else { return }
-                routeActions.routePage(.map, mapId, nil)
+                if let open { open(mapId) } else { routeActions.routePage(.map, mapId, nil) }
                 model.dismissResult()
             }
             .alert(

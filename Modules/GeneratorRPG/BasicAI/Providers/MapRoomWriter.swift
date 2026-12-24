@@ -42,6 +42,8 @@ public struct MapRoomWriterRequest: Sendable {
     public var rooms: [Room]
     /// When the game is set ("the present day"); empty says nothing about it.
     public var setting: String
+    /// What is known about the place already, such as who runs the house of a village; the rooms fit it. Untrusted text.
+    public var story = ""
 
     public init(place: String, structure: String, condition: String, idea: String, language: String, rooms: [Room], setting: String = "") {
         self.setting = setting
@@ -232,6 +234,11 @@ public struct MapRoomWriter: Sendable {
         if !idea.isEmpty {
             lines.append("What the game master has in mind for it:")
             lines.append(UntrustedPromptText.fenced(String(idea.prefix(300))))
+        }
+        let story = request.story.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !story.isEmpty {
+            lines.append("The story of the place. The names, descriptions and things of the rooms tell the same story, with the people named in it:")
+            lines.append(UntrustedPromptText.fenced(String(story.prefix(600))))
         }
         lines.append("")
         lines.append("All rooms of the place:")

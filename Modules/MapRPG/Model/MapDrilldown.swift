@@ -1,0 +1,206 @@
+// @copyright André Trettin
+
+import CoreGraphics
+import CoreRPG
+import Foundation
+
+/// A hex of a landscape, by its column and row.
+struct MapHexCell: Hashable, Sendable {
+    var column: Int
+    var row: Int
+
+    init(column: Int, row: Int) {
+        self.column = column
+        self.row = row
+    }
+
+    /// The hex a cell of the grid is. Read from the side of its box that no edge of the map has cut off.
+    init(of corners: [CGPoint], radius: Double) {
+        let box = MapDrilldown.box(of: corners)
+        let width = 3.0.squareRoot() * radius
+        guard radius > 0 else {
+            self.init(column: 0, row: 0)
+            return
+        }
+        // `MapHexGridGeometry` places a cell by its upper left corner: half a radius below its top, a hex above its bottom.
+        let y = box.minY > 0 ? box.minY + radius / 2 : box.maxY - 1.5 * radius
+        let x = box.minX > 0 ? box.minX : box.maxX - width
+        let row = Int((y / (1.5 * radius)).rounded())
+        // Every second row lies half a hex to the left.
+        let shift = row % 2 == 0 ? 0 : width / 2
+        self.init(column: Int(((x + shift) / width).rounded()), row: row)
+    }
+
+    func moved(columns: Int, rows: Int) -> MapHexCell {
+        MapHexCell(column: column + columns, row: row + rows)
+    }
+
+    /// The hexes from one map of a landscape to the next.
+    static func step(for size: MapLandscapeSize) -> (columns: Int, rows: Int) {
+        (size.hexes.columns - MapLandscapeInheritance.sharedHexes, size.hexes.rows - MapLandscapeInheritance.sharedHexes)
+    }
+}
+
+/// What can be opened from a room or a hex of a map.
+enum MapDrilldownTarget: Hashable, Sendable {
+    /// The village or town of a landscape.
+    case village(entryId: UUID)
+    /// An important building of a village or city.
+    case building(entryId: UUID)
+    /// The battlefield of a hex of a region, counted over the whole landscape.
+    case area(entryId: UUID, cell: MapHexCell)
+
+    var entryId: UUID {
+        switch self {
+        case let .village(entryId), let .building(entryId), let .area(entryId, _): entryId
+        }
+    }
+}
+
+/// Where a landscape goes on.
+enum MapDirection: CaseIterable, Hashable, Sendable {
+    case north, east, south, west
+
+    var offset: (x: Int, y: Int) {
+        switch self {
+        case .north: (0, -1)
+        case .east: (1, 0)
+        case .south: (0, 1)
+        case .west: (-1, 0)
+        }
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .north: LocalizedStringResource("Continue North", bundle: .module)
+        case .east: LocalizedStringResource("Continue East", bundle: .module)
+        case .south: LocalizedStringResource("Continue South", bundle: .module)
+        case .west: LocalizedStringResource("Continue West", bundle: .module)
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .north: "arrow.up"
+        case .east: "arrow.right"
+        case .south: "arrow.down"
+        case .west: "arrow.left"
+        }
+    }
+}
+
+/// Which maps are opened from a map, and under which ids.
+enum MapDrilldown {
+    /// How near the edge a player pin has to be for the game master to be offered the next map, in hexes.
+    static let edgeHexes = 2.0
+
+    static func box(of corners: [CGPoint]) -> CGRect {
+        guard let first = corners.first else { return .zero }
+        return corners.dropFirst().reduce(CGRect(origin: first, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
+    }
+
+    /// The name of a place without the number it wears on the picture.
+    static func unnumbered(_ name: String) -> String {
+        guard let dot = name.firstIndex(of: "."), name[name.startIndex..<dot].allSatisfy(\.isNumber), dot != name.startIndex else { return name }
+        return String(name[name.index(after: dot)...]).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// What a double tap on a shown room or hex offers to open; empty for one that is only shown and hidden.
+    @MainActor
+    static func targets(for entryId: UUID, on map: MapModel) -> [MapDrilldownTarget] {
+        guard let entry = map.entries.first(where: { $0.id == entryId }), entry.isShown, !entry.isFill else { return [] }
+        if map.category == .landscape {
+            // A hex of a battlefield is a step: there is nothing closer to see.
+            guard map.pixelsPerMeter == 0 else { return [] }
+            guard entry.isHexGrid else {
+                return entry.roomType == .room ? [.village(entryId: entry.id)] : []
+            }
+            let box = box(of: entry.coordinates)
+            let middle = CGPoint(x: box.midX, y: box.midY)
+            // The villages lie under the hexes.
+            let villages = map.entries
+                .filter { !$0.isHexGrid && $0.roomType == .room && contains($0.coordinates, middle) }
+                .map { MapDrilldownTarget.village(entryId: $0.id) }
+            return villages + [.area(entryId: entry.id, cell: globalCell(of: entry.coordinates, on: map))]
+        }
+        // A village or city: a map of the list with buildings on it.
+        guard map.category == .map, map.terrain?.buildings?.isEmpty == false, !entry.isHexGrid, entry.roomType == .room else { return [] }
+        if let record = map.generation?.settlement {
+            guard let place = record.places.first(where: { $0.entryId == entry.id }),
+                  MapSettlementPlaceKind(rawValue: place.kind)?.isOpen != true else { return [] }
+        }
+        return [.building(entryId: entry.id)]
+    }
+
+    static func contains(_ corners: [CGPoint], _ point: CGPoint) -> Bool {
+        guard corners.count > 2 else { return false }
+        let path = CGMutablePath()
+        path.addLines(between: corners)
+        path.closeSubpath()
+        return path.contains(point)
+    }
+
+    @MainActor
+    static func globalCell(of corners: [CGPoint], on map: MapModel) -> MapHexCell {
+        let radius = map.hexMapScale > 0 ? map.hexMapScale : MapLandscapeSettings.hexRadius
+        let cell = MapHexCell(of: corners, radius: radius)
+        guard let record = map.generation?.landscape else { return cell }
+        let step = MapHexCell.step(for: record.settings.size)
+        return cell.moved(columns: record.tileX * step.columns, rows: record.tileY * step.rows)
+    }
+
+    /// The id of the map a target opens, the same every time.
+    @MainActor
+    static func mapId(of target: MapDrilldownTarget, on map: MapModel) -> UUID {
+        switch target {
+        case let .village(entryId):
+            let anchor = map.generation?.landscape?.villages.first { $0.entryId == entryId }?.anchorId
+            return MapDrilldownId.village(anchorId: anchor ?? entryId)
+        case let .building(entryId):
+            return MapDrilldownId.building(mapId: map.id, entryId: entryId)
+        case let .area(_, cell):
+            return MapDrilldownId.area(worldId: map.generation?.landscape?.worldId ?? map.id, column: cell.column, row: cell.row)
+        }
+    }
+
+    // MARK: - Beside
+
+    /// Whether a map is a landscape that can go on.
+    @MainActor
+    static func canContinue(_ map: MapModel) -> Bool {
+        map.category == .landscape && map.terrain != nil
+    }
+
+    /// Where a landscape lies: its world and the map's place in it.
+    @MainActor
+    static func tile(of map: MapModel) -> (worldId: UUID, x: Int, y: Int) {
+        guard let record = map.generation?.landscape else { return (map.id, 0, 0) }
+        return (record.worldId, record.tileX, record.tileY)
+    }
+
+    @MainActor
+    static func mapId(toward direction: MapDirection, from map: MapModel) -> UUID {
+        let tile = tile(of: map)
+        return MapDrilldownId.tile(worldId: tile.worldId, x: tile.x + direction.offset.x, y: tile.y + direction.offset.y)
+    }
+
+    /// The edges a player is within two hexes of.
+    @MainActor
+    static func edgesReached(on map: MapModel) -> [MapDirection] {
+        guard canContinue(map), map.width > 0, map.height > 0 else { return [] }
+        let radius = map.hexMapScale > 0 ? map.hexMapScale : MapLandscapeSettings.hexRadius
+        let across = edgeHexes * 3.0.squareRoot() * radius
+        let down = edgeHexes * 1.5 * radius
+        let players = map.mapPins.filter(\.isPlayer).map(\.location)
+        return MapDirection.allCases.filter { direction in
+            players.contains { point in
+                switch direction {
+                case .north: point.y <= down
+                case .east: point.x >= map.width - across
+                case .south: point.y >= map.height - down
+                case .west: point.x <= across
+                }
+            }
+        }
+    }
+}

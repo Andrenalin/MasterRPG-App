@@ -36,7 +36,7 @@ extension DataController: CoreDataSnapshotPersistable {
         let mapId = repairedUuid(of: model, at: \.uuid)
         // Before anything is read: entries with a shared uuid lose one of their rows on the next change.
         MapDuplicateIdRepair.repair(entries: model.entryModels)
-        return MapSnapshot(
+        var snapshot = MapSnapshot(
             id: mapId,
             name: CRDT(wrappedValue: model.name ?? ""),
             description: CRDT(wrappedValue: model.information ?? ""),
@@ -62,6 +62,8 @@ extension DataController: CoreDataSnapshotPersistable {
             terrain: MapTerrain(storedData: model.terrainData),
             flashlight: MapFlashlight(storedData: model.flashlightData)
         )
+        snapshot.generation = MapGeneratorRecord(storedData: model.generatorData)
+        return snapshot
     }
 
     // MARK: snapshot -> managed object (context queue)
@@ -119,6 +121,8 @@ extension DataController: CoreDataSnapshotPersistable {
         if model.terrainData != terrainData { model.terrainData = terrainData }
         let flashlightData = snapshot.flashlight?.storedData
         if model.flashlightData != flashlightData { model.flashlightData = flashlightData }
+        let generatorData = snapshot.generation?.storedData
+        if model.generatorData != generatorData { model.generatorData = generatorData }
     }
 
 

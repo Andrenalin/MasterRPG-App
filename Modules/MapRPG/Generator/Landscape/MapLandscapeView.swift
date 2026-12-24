@@ -69,13 +69,15 @@ private struct MapLandscapePreviewSection: View {
             } else {
                 ProgressView()
             }
-            Button {
-                model.shuffle()
-            } label: {
-                Label {
-                    Text("Another Landscape", bundle: .module)
-                } icon: {
-                    Image(systemName: "dice")
+            if model.canShuffle {
+                Button {
+                    model.shuffle()
+                } label: {
+                    Label {
+                        Text("Another Landscape", bundle: .module)
+                    } icon: {
+                        Image(systemName: "dice")
+                    }
                 }
             }
         }
@@ -99,6 +101,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Landscape", bundle: .module)
             }
+            .disabled(model.keepsLand)
             Picker(selection: $model.settings.look) {
                 ForEach(MapLandscapeLook.allCases) { look in
                     Text(look.title).tag(look)
@@ -106,6 +109,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Look", bundle: .module)
             }
+            .disabled(model.keepsLand)
             Picker(selection: $model.settings.scale) {
                 ForEach(MapLandscapeScale.allCases) { scale in
                     Text(scale.title).tag(scale)
@@ -113,6 +117,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Scale", bundle: .module)
             }
+            .disabled(model.origin != nil)
             Picker(selection: $model.settings.size) {
                 ForEach(MapLandscapeSize.allCases) { size in
                     Text("\(Text(size.title)) (\(size.hexes.columns) × \(size.hexes.rows))", bundle: .module).tag(size)
@@ -120,6 +125,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Size", bundle: .module)
             }
+            .disabled(model.keepsSize)
             Picker(selection: $model.settings.relief) {
                 ForEach(MapLandscapeRelief.allCases) { relief in
                     Text(relief.title).tag(relief)
@@ -127,6 +133,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Heights", bundle: .module)
             }
+            .disabled(model.keepsLand)
         } footer: {
             if model.settings.scale == .region {
                 Text("Each hex is a stretch of land: forests, rivers and settlements.", bundle: .module)
@@ -142,6 +149,7 @@ private struct MapLandscapeQuestionsView: View {
                     Text("Rivers", bundle: .module)
                 }
             }
+            .disabled(model.keepsLand)
             Toggle(isOn: $model.settings.hasRoads) {
                 if model.settings.scale == .region {
                     Text("Settlements and Roads", bundle: .module)
@@ -149,6 +157,7 @@ private struct MapLandscapeQuestionsView: View {
                     Text("Path", bundle: .module)
                 }
             }
+            .disabled(model.keepsLand)
             TextField(text: $model.settings.name) {
                 Text("Name", bundle: .module)
             }
@@ -160,6 +169,8 @@ private struct MapLandscapeQuestionsView: View {
 /// that it could not be saved.
 struct MapLandscapePresentationModifier: ViewModifier {
     let model: MapLandscapeModel
+    /// Opens the new map; `nil` routes to it in the Map list.
+    var open: (@MainActor (UUID) -> Void)?
 
     @Environment(\.routeActions) private var routeActions
 
@@ -170,7 +181,7 @@ struct MapLandscapePresentationModifier: ViewModifier {
             }
             .onChange(of: model.mapIdToOpen) { _, mapId in
                 guard let mapId else { return }
-                routeActions.routePage(.map, mapId, nil)
+                if let open { open(mapId) } else { routeActions.routePage(.map, mapId, nil) }
                 model.dismissResult()
             }
             .alert(

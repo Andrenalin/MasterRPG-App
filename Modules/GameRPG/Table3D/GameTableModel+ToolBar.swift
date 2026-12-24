@@ -111,6 +111,12 @@ extension GameTableModel {
         }
     }
 
+    /// The map the game master can open others from at this table; `nil` for a player, a preview and an external display.
+    var drilldownMap: MapModel? {
+        guard isGameMaster, !isPreview else { return nil }
+        return currentMapModel()
+    }
+
     /// Game-master room action used by every tabletop platform.
     func toggleRoomVisibility(_ roomId: UUID) async {
         if let previewLink {
@@ -119,6 +125,18 @@ extension GameTableModel {
             await refreshPreview()
             return
         }
+        guard isGameMaster else { return }
+        // A shown village, area or house offers its map; hiding it stays in the dialog.
+        if let map = currentMapModel(),
+           drilldown.doubleTapped(roomId, of: map, hide: { [weak self] in
+               Task { await self?.showOrHideRoom(roomId) }
+           }) {
+            return
+        }
+        await showOrHideRoom(roomId)
+    }
+
+    private func showOrHideRoom(_ roomId: UUID) async {
         guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoom(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value

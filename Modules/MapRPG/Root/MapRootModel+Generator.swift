@@ -63,7 +63,8 @@ extension MapRootModel {
     /// text in a room's entry, and hidden pins standing in the room.
     @MainActor
     func saveGeneratedPlace(
-        _ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill(), pictureStore: GeneratedPictureStore? = nil
+        _ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill(), pictureStore: GeneratedPictureStore? = nil,
+        mainMapId: UUID? = nil, parentMapId: UUID? = nil
     ) async -> MapPlaceSaved? {
         let store = pictureStore ?? GeneratedPictureStore(
             add: { [photoRoot] data, name in await photoRoot.addPhoto(data: data, name: name) },
@@ -97,7 +98,8 @@ extension MapRootModel {
                 entries.append(MapEntryModel(id: UUID(), name: "", content: "", coordinates: floor.surroundings, roomType: .fill, displayState: DisplayStateMask.groupHidden.rawValue))
             }
             let model = MapModel(
-                id: UUID(),
+                // The first floor is the one that opens.
+                id: models.isEmpty ? mainMapId ?? UUID() : UUID(),
                 name: floor.name,
                 description: result.summary,
                 tags: [],
@@ -111,6 +113,7 @@ extension MapRootModel {
             // installed, so that installing the photo does not stretch them.
             model.width = layout.canvasSize.width
             model.height = layout.canvasSize.height
+            model.generation = MapGeneratorRecord(parentMapId: parentMapId, place: result.settings)
             await editController.resetImageSize(photoId: photoId, updateModel: model)
             if model.photoId == nil { model.photoId = photoId }
             models.append(model)

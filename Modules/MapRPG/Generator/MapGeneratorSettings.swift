@@ -5,7 +5,7 @@ import Foundation
 // The questions "Generate Map" asks, and the answers it keeps.
 
 /// What the place is built like.
-enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Codable, Sendable {
     /// Rooms along halls, one floor on top of the other: a house, an inn, a temple.
     case building
     /// Rooms joined by corridors, dug into the ground.
@@ -46,7 +46,7 @@ enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Sendable {
 
 /// The outline of a building seen from above. Every shape but the rectangle is made of a main building and wings or buildings
 /// beside it.
-enum MapGeneratorBuildingShape: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorBuildingShape: Int, CaseIterable, Identifiable, Codable, Sendable {
     /// The generator chooses by what the place is for and how many rooms it has.
     case automatic
     case rectangle
@@ -88,7 +88,7 @@ enum MapGeneratorBuildingShape: Int, CaseIterable, Identifiable, Sendable {
 }
 
 /// What the place is for. It decides which rooms there are and how they follow each other.
-enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Codable, Sendable {
     case house, manor, tavern, temple, shop, library, fortress
     case crypt, mine, sewer, hideout, lair, shrine, caverns
     // Of the present day.
@@ -232,7 +232,7 @@ enum MapGeneratorPurpose: Int, CaseIterable, Identifiable, Sendable {
 }
 
 /// How the rooms of a dungeon or cave follow each other.
-enum MapGeneratorFlow: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorFlow: Int, CaseIterable, Identifiable, Codable, Sendable {
     /// One way through, from the entrance to the deepest room.
     case linear
     /// A main way with side rooms and dead ends.
@@ -252,7 +252,7 @@ enum MapGeneratorFlow: Int, CaseIterable, Identifiable, Sendable {
 }
 
 /// How many extra connections there are besides the one way every room is reached.
-enum MapGeneratorLoops: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorLoops: Int, CaseIterable, Identifiable, Codable, Sendable {
     case none, some, many
 
     var id: Int { rawValue }
@@ -276,7 +276,7 @@ enum MapGeneratorLoops: Int, CaseIterable, Identifiable, Sendable {
 }
 
 /// What state the place is in. It changes the doors and the wording of the descriptions.
-enum MapGeneratorCondition: Int, CaseIterable, Identifiable, Sendable {
+enum MapGeneratorCondition: Int, CaseIterable, Identifiable, Codable, Sendable {
     case intact, worn, abandoned, ruined
 
     var id: Int { rawValue }
@@ -311,7 +311,7 @@ enum MapGeneratorCondition: Int, CaseIterable, Identifiable, Sendable {
 }
 
 /// The answers to the questions of "Generate Map".
-struct MapGeneratorSettings: Equatable, Sendable {
+struct MapGeneratorSettings: Equatable, Codable, Sendable {
     static let roomCountRange = 3...40
 
     var structure: MapGeneratorStructure = .building

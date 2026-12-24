@@ -14,10 +14,13 @@ extension MapRootModel {
     /// - Parameters:
     ///   - languageCode: the language of the words that are not in `texts`, such as what kind each place is.
     ///   - pictureStore: where the picture goes; `nil` for the library's Photos.
+    ///   - mapId: the id the map gets.
+    ///   - parentMapId: the map it was opened from.
     /// - Returns: the id of the map; `nil` when the picture could not be made or saved.
     @MainActor
     func saveSettlementMap(
-        _ place: MapSettlement, texts: MapPlaceTexts, languageCode: String?, pictureStore: GeneratedPictureStore? = nil
+        _ place: MapSettlement, texts: MapPlaceTexts, languageCode: String?, mapId: UUID = UUID(), parentMapId: UUID? = nil,
+        pictureStore: GeneratedPictureStore? = nil
     ) async -> UUID? {
         guard let picture = await MapSettlementRenderer.png(of: place) else { return nil }
         let addedId = if let pictureStore {
@@ -40,7 +43,7 @@ extension MapRootModel {
         }
         let canvas = place.canvas
         let model = MapModel(
-            id: UUID(),
+            id: mapId,
             name: texts.title,
             description: texts.summary,
             category: .map,
@@ -50,6 +53,17 @@ extension MapRootModel {
             degrees: 0,
             pixelsPerMeter: place.settings.pixelsPerMeter,
             terrain: place.terrain
+        )
+        model.generation = MapGeneratorRecord(
+            parentMapId: parentMapId,
+            language: languageCode,
+            settlement: MapSettlementRecord(
+                settings: place.settings,
+                places: place.places.map { item in
+                    let house = place.buildings.first { $0.placeNumber == item.number }
+                    return .init(entryId: item.id, kind: item.kind.rawValue, floors: house?.parts.map(\.floors).max() ?? 1)
+                }
+            )
         )
         // The rooms are laid out on the canvas of the picture: it is the size of the map before the photo is installed.
         model.width = canvas.width

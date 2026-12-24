@@ -80,6 +80,17 @@ final class MapSettlementModel {
         settingsChanged()
     }
 
+    /// The questions for a village of a landscape, answered as far as the landscape says.
+    func begin(settings: MapSettlementSettings, language: OutputLanguage) {
+        guard phase == .idle else { return }
+        self.settings = settings
+        self.settings.seed = Self.newSeed()
+        self.language = language
+        builtSettings = nil
+        phase = .asking
+        settingsChanged()
+    }
+
     /// Builds the place and its picture again, off the main actor. The name and the idea build nothing.
     func settingsChanged() {
         // A period that does not have the chosen layout shows the winding one as picked.

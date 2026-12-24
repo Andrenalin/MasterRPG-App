@@ -42,6 +42,8 @@ final class MapLandscapeModel {
     var language = OutputLanguage.forCurrentLocale()
     /// What the game master wants the land to be about. Only the writing model reads it.
     var idea = ""
+    /// What the land goes on from or is a detail of; `nil` for one from the Map list.
+    private(set) var origin: MapLandscapeOrigin?
     /// The land of the preview; `nil` until the first one is built.
     private(set) var result: MapLandscape?
     private(set) var preview: CGImage?
@@ -91,6 +93,8 @@ final class MapLandscapeModel {
 
     func begin() {
         guard phase == .idle else { return }
+        origin = nil
+        builtSettings = nil
         settings.seed = Self.newSeed()
         settings.name = ""
         idea = ""
@@ -98,15 +102,50 @@ final class MapLandscapeModel {
         settingsChanged()
     }
 
+    /// The questions for a map opened from another one, answered as far as that one says.
+    func begin(settings: MapLandscapeSettings, origin: MapLandscapeOrigin, language: OutputLanguage) {
+        guard phase == .idle else { return }
+        self.origin = origin
+        builtSettings = nil
+        self.settings = settings
+        self.settings.name = ""
+        self.settings.seed = Self.newSeed()
+        self.language = language
+        idea = ""
+        phase = .asking
+        settingsChanged()
+    }
+
+    /// Whether another arrangement of the answers can be asked for: the next map of a landscape is given.
+    var canShuffle: Bool {
+        if case let .beside(source) = origin { !source.keepsAnswers } else { true }
+    }
+
+    /// Whether the kind of land, its look and its features are taken over.
+    var keepsLand: Bool {
+        !canShuffle
+    }
+
+    /// Whether the scale and size are taken over.
+    var keepsSize: Bool {
+        if case .beside = origin { true } else { false }
+    }
+
     /// Builds the land and its picture again, off the main actor. The name builds nothing.
     func settingsChanged() {
+        if let origin {
+            var decided = settings
+            origin.decide(&decided)
+            if decided != settings { settings = decided }
+        }
+        let origin = origin
         var key = settings
         key.name = ""
         guard key != builtSettings else { return }
         builtSettings = key
         buildTask?.cancel()
         buildTask = Task { [weak self] in
-            let made = await Self.build(key, previewSide: Self.previewSide)
+            let made = await Self.build(key, origin: origin, previewSide: Self.previewSide)
             // A newer answer is being built: this one is already old.
             guard !Task.isCancelled else { return }
             self?.result = made.landscape
@@ -121,9 +160,9 @@ final class MapLandscapeModel {
 
     @concurrent
     nonisolated private static func build(
-        _ settings: MapLandscapeSettings, previewSide: Double
+        _ settings: MapLandscapeSettings, origin: MapLandscapeOrigin?, previewSide: Double
     ) async -> (landscape: MapLandscape, picture: CGImage?) {
-        let landscape = MapLandscapeBuilder.build(settings)
+        let landscape = MapLandscapeBuilder.build(settings, inheritance: origin?.inheritance(for: settings) ?? .none)
         let canvas = landscape.raster.canvas
         let scale = previewSide / max(canvas.width, canvas.height)
         return (landscape, MapLandscapeRenderer.image(of: landscape, scale: scale))
@@ -168,12 +207,13 @@ final class MapLandscapeModel {
 
     /// What the model is asked about the land.
     static func writerRequest(
-        for landscape: MapLandscape, typed: String, idea: String, language: OutputLanguage, model: AdventureWriterModel
+        for landscape: MapLandscape, typed: String, idea: String, language: OutputLanguage, model: AdventureWriterModel,
+        shared: Int = 0
     ) -> MapPlaceWriterRequest {
         MapPlaceWriterRequest(
             place: "landscape of \(landscape.settings.kind.rawValue)", setting: MapPeriod.fantasy.englishName, idea: idea, name: typed,
             language: language.englishName,
-            spots: landscape.settlements.enumerated().map {
+            spots: landscape.settlements.enumerated().dropFirst(shared).map {
                 MapPlaceWriterRequest.Spot(number: $0.offset + 1, kind: $0.element.isTown ? "town" : "village")
             },
             model: model
@@ -194,8 +234,9 @@ final class MapLandscapeModel {
             await buildTask?.value
             guard runId == run, !Task.isCancelled, let landscape = result else { return }
             var texts = Self.tableTexts(for: landscape, typed: typed, code: language.id)
-            if let model, !landscape.settlements.isEmpty {
-                let request = Self.writerRequest(for: landscape, typed: typed, idea: idea, language: language, model: model)
+            let shared = origin?.sharedVillages ?? 0
+            if let model, landscape.settlements.count > shared {
+                let request = Self.writerRequest(for: landscape, typed: typed, idea: idea, language: language, model: model, shared: shared)
                 do {
                     texts = texts.applying(try await write(request), typed: typed)
                 } catch is CancellationError {

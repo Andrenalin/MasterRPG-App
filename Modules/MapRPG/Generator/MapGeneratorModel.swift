@@ -28,6 +28,10 @@ final class MapGeneratorModel {
     var usesWriter = true
     /// The language the writer uses for the names and descriptions; the app's language until another is picked.
     var language = OutputLanguage.forCurrentLocale()
+    /// The story of the house of a village the place is opened from; empty for a place from the Map list.
+    private(set) var story = ""
+    /// The name that house has already, which the place takes.
+    private(set) var title = ""
     /// The place of the preview; `nil` until the first one is built.
     private(set) var result: MapGeneratorResult?
     private(set) var layout: RoomScanLayout?
@@ -90,7 +94,21 @@ final class MapGeneratorModel {
 
     func begin() {
         guard phase == .idle else { return }
+        story = ""
+        title = ""
         settings.seed = Self.newSeed()
+        phase = .asking
+        settingsChanged()
+    }
+
+    /// The questions for a house of a village, answered as far as the house says.
+    func begin(settings: MapGeneratorSettings, title: String, story: String, language: OutputLanguage) {
+        guard phase == .idle else { return }
+        self.settings = settings
+        self.language = language
+        self.story = story
+        self.title = title
+        self.settings.seed = Self.newSeed()
         phase = .asking
         settingsChanged()
     }
@@ -165,6 +183,7 @@ final class MapGeneratorModel {
             if useWriter {
                 var request = final.writerRequest(language: language.englishName)
                 request.idea = settings.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+                request.story = story
                 do {
                     let written = try await write(request)
                     final = final.applying(written)
@@ -179,6 +198,9 @@ final class MapGeneratorModel {
                 // The answer may arrive after Cancel: nothing is saved then.
                 guard runId == run, !Task.isCancelled else { return }
             }
+            // A house keeps its name, and its story stays with the map even when no model wrote the rooms.
+            if !title.isEmpty { final.title = title }
+            if !story.isEmpty { final.summary = final.summary.isEmpty ? story : "\(story)\n\n\(final.summary)" }
             await saveResult(final, missing: missing, failure: failure)
         }
     }
