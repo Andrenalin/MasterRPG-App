@@ -127,7 +127,7 @@ private struct CharacterGeneratorRuleSection: View {
                 }
                 if model.availableModels.isEmpty {
                     if !model.hasActions {
-                        Text("No language model is available to read the Rule. You can write its action lines in the Rule.", bundle: .module)
+                        Text("No language model is available to read the Rule. You can set up its steps with \"Edit Steps…\".", bundle: .module)
                     }
                 } else {
                     Picker(selection: $model.writerModel) {
@@ -158,9 +158,9 @@ private struct CharacterGeneratorRuleSection: View {
             }
         } footer: {
             if model.hasActions {
-                Text("The Rule has action lines (⚙). Change them in the Rule; reading it again replaces them.", bundle: .module)
+                Text("The Rule's steps are run as they are. Change them with \"Edit Steps…\"; reading the Rule again replaces them.", bundle: .module)
             } else if !model.rules.isEmpty {
-                Text("The model reads the Rule once and writes its steps as action lines into it. Check them; after that a character is made without a model.", bundle: .module)
+                Text("The model reads the Rule once and writes what it does as steps into it. Check them; after that a character is made without a model.", bundle: .module)
             }
         }
     }
@@ -196,6 +196,25 @@ private struct CharacterGeneratorLevelSection: View {
                             Text("Edit Level-Up Steps…", bundle: .module)
                         } icon: {
                             Image(systemName: "list.bullet.clipboard")
+                        }
+                    }
+                    if !model.hasLevelUpSteps {
+                        Text("The level-up Rule has no steps yet: only the level changes.", bundle: .module)
+                            .foregroundStyle(.secondary)
+                        if !model.availableModels.isEmpty {
+                            if model.isReading {
+                                LabeledContent {
+                                    ProgressView()
+                                } label: {
+                                    Text("Reading the Rule", bundle: .module)
+                                }
+                            } else {
+                                Button {
+                                    model.readRule(ruleId, isLevelUp: true)
+                                } label: {
+                                    Text("Read the Level-Up Rule", bundle: .module)
+                                }
+                            }
                         }
                     }
                 }
@@ -252,10 +271,16 @@ struct CharacterGeneratorSlotRow: View {
 
     var body: some View {
         let isLocked = run.locked.contains(slot.id)
-        let name = run.actions[slot.id].slotName
+        let action = run.action(of: slot)
+        let name = action?.slotName ?? ""
         VStack(alignment: .leading) {
             HStack {
-                CharacterGeneratorSlotTitle(action: run.actions[slot.id])
+                if let action {
+                    // The choices of several levels stand in one list: each says which level it is made at.
+                    CharacterGeneratorSlotTitle(
+                        action: action, entry: run.entry(of: slot), count: run.count(of: slot), showsLevel: run.level > 1
+                    )
+                }
                 Spacer()
                 Button {
                     model.toggleLock(slot.id)
@@ -279,18 +304,50 @@ struct CharacterGeneratorSlotRow: View {
 
 private struct CharacterGeneratorSlotTitle: View {
     let action: CharacterRuleAction
+    /// The entry a sub-step chooses for.
+    let entry: String?
+    let count: Int
+    let showsLevel: Bool
 
     var body: some View {
-        switch action.kind {
-        case let .pick(name, _), let .choose(name, _, _):
-            Text(verbatim: name).font(.headline)
-        case let .spread(total, _, minimum, maximum):
-            Text("\(total) points, \(minimum) to \(maximum) each", bundle: .module).font(.headline)
-        case let .add(amount, _):
-            Text("Bonus \(amount, format: .number.sign(strategy: .always()))", bundle: .module).font(.headline)
-        case let .pool(total, _):
-            Text("\(total) points", bundle: .module).font(.headline)
-        case .take, .set, .formula, .blueprint:
+        VStack(alignment: .leading) {
+            CharacterGeneratorSlotHeadline(step: action.step, count: count)
+                .font(.headline)
+            if let entry {
+                Text(verbatim: entry)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if showsLevel {
+                Text("Level \(action.level)", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct CharacterGeneratorSlotHeadline: View {
+    let step: RuleStep
+    let count: Int
+
+    var body: some View {
+        switch step.kind {
+        case .choice:
+            if count > 1, !step.sumsToLevel {
+                Text("\(step.name): choose \(count)", bundle: .module)
+            } else {
+                Text(verbatim: step.name)
+            }
+        case .spread:
+            Text("\(step.amount) points, \(step.minimum) to \(step.maximum) each", bundle: .module)
+        case .add:
+            Text("Bonus \(step.amount, format: .number.sign(strategy: .always()))", bundle: .module)
+        case .pool:
+            Text("\(step.amount) points", bundle: .module)
+        case .spend:
+            Text("Spend \(step.name)", bundle: .module)
+        case .take, .set, .formula, .blueprint, .group:
             EmptyView()
         }
     }
@@ -305,11 +362,16 @@ private struct CharacterGeneratorSlotValue: View {
     var body: some View {
         switch run.results[slot.id] {
         case let .choice(chosen):
-            if run.count(of: slot) > 1 {
-                Text(verbatim: chosen.joined(separator: ", "))
-            } else {
+            let step = run.action(of: slot)?.step
+            if step?.isOptional == false, step?.sumsToLevel == false, step?.countFrom.isEmpty == true, run.count(of: slot) <= 1 {
                 CharacterGeneratorOptionPicker(options: run.options(of: slot), chosen: chosen.first ?? "") {
                     model.change(slot.id, to: .choice([$0]))
+                }
+            } else {
+                CharacterGeneratorMultipleChoiceView(
+                    offers: run.offers(of: slot), chosen: chosen, count: run.count(of: slot), levelBudget: run.levelBudget(of: slot)
+                ) {
+                    model.change(slot.id, to: .choice($0))
                 }
             }
         case let .add(name):
@@ -317,12 +379,160 @@ private struct CharacterGeneratorSlotValue: View {
                 model.change(slot.id, to: .add($0))
             }
         case let .spread(values):
-            CharacterGeneratorSpreadView(limits: run.pointLimits(of: slot), values: values) {
-                model.change(slot.id, to: .spread($0))
+            if run.action(of: slot)?.step.kind == .spend {
+                CharacterGeneratorSpendView(limits: run.pointLimits(of: slot), costs: run.costs(of: slot), bought: values) {
+                    model.change(slot.id, to: .spread($0))
+                }
+            } else {
+                CharacterGeneratorSpreadView(limits: run.pointLimits(of: slot), values: values) {
+                    model.change(slot.id, to: .spread($0))
+                }
             }
         case nil:
             Text("Nothing to choose from", bundle: .module)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Several entries of a choice: each with how often it is taken, in a list that opens.
+private struct CharacterGeneratorMultipleChoiceView: View {
+    let offers: [CharacterRuleRun.Offer]
+    let chosen: [String]
+    let count: Int
+    let levelBudget: Int?
+    let onChange: ([String]) -> Void
+
+    var body: some View {
+        DisclosureGroup {
+            ForEach(offers) { offer in
+                if offer.copies > 1 {
+                    Stepper(value: times(of: offer.name), in: 0...maximum(of: offer)) {
+                        LabeledContent {
+                            Text(times(of: offer.name).wrappedValue, format: .number)
+                                .monospacedDigit()
+                        } label: {
+                            CharacterGeneratorOfferLabel(offer: offer)
+                        }
+                    }
+                } else {
+                    Toggle(isOn: Binding { times(of: offer.name).wrappedValue > 0 } set: { times(of: offer.name).wrappedValue = $0 ? 1 : 0 }) {
+                        CharacterGeneratorOfferLabel(offer: offer)
+                    }
+                    .disabled(times(of: offer.name).wrappedValue == 0 && !canTake(offer))
+                }
+            }
+        } label: {
+            if chosen.isEmpty {
+                Text("None", bundle: .module)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(verbatim: chosen.joined(separator: ", "))
+            }
+        }
+        if let levelBudget {
+            Text("\(spentLevels) of \(levelBudget) levels are used.", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(spentLevels > levelBudget ? .orange : .secondary)
+        }
+    }
+
+    private var spentLevels: Int {
+        chosen.reduce(0) { total, name in total + (offers.first { $0.name == name }?.level ?? 1) }
+    }
+
+    private func canTake(_ offer: CharacterRuleRun.Offer) -> Bool {
+        remaining(for: offer) > 0
+    }
+
+    /// How often more the entry can be chosen with what the others leave.
+    private func remaining(for offer: CharacterRuleRun.Offer) -> Int {
+        if let levelBudget { return max(0, levelBudget - spentLevels) / max(1, offer.level ?? 1) }
+        // A choice of one gives up what it has for the new one.
+        return count <= 1 ? 1 : max(0, count - chosen.count)
+    }
+
+    private func maximum(of offer: CharacterRuleRun.Offer) -> Int {
+        let taken = times(of: offer.name).wrappedValue
+        return max(taken, min(offer.copies, taken + remaining(for: offer)))
+    }
+
+    private func times(of name: String) -> Binding<Int> {
+        Binding {
+            chosen.count { $0 == name }
+        } set: { newValue in
+            var changed = chosen.filter { $0 != name }
+            let added = max(0, newValue)
+            // A choice of a fixed number gives up its first entry for a new one.
+            if levelBudget == nil, count == 1, added > 0 { changed = [] }
+            changed += Array(repeating: name, count: added)
+            if levelBudget == nil, changed.count > max(1, count) { return }
+            onChange(changed)
+        }
+    }
+}
+
+private struct CharacterGeneratorOfferLabel: View {
+    let offer: CharacterRuleRun.Offer
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(verbatim: offer.name)
+            if let level = offer.level {
+                Text("Level \(level)", bundle: .module)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// What points buy: each value with its cost and how often it is bought.
+private struct CharacterGeneratorSpendView: View {
+    let limits: (total: Int, names: [(name: String, start: Int, maximum: Int)])
+    let costs: [RuleStepCost]
+    let bought: [String: Int]
+    let onChange: ([String: Int]) -> Void
+
+    var body: some View {
+        ForEach(costs, id: \.name) { cost in
+            Stepper(value: times(of: cost.name), in: 0...max(0, maximum(of: cost))) {
+                LabeledContent {
+                    Text("+\(bought[cost.name, default: 0])", bundle: .module)
+                        .monospacedDigit()
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: cost.name)
+                        Text("Cost: \(cost.cost)", bundle: .module)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        Text("\(spent) of \(limits.total) points are used.", bundle: .module)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+    }
+
+    private var spent: Int {
+        costs.reduce(0) { $0 + $1.cost * bought[$1.name, default: 0] }
+    }
+
+    /// How often the value can be bought with the points the others leave.
+    private func maximum(of cost: RuleStepCost) -> Int {
+        let limit = limits.names.first { $0.name == cost.name }?.maximum ?? 0
+        let own = bought[cost.name, default: 0]
+        return min(limit, own + max(0, limits.total - spent) / max(1, cost.cost))
+    }
+
+    private func times(of name: String) -> Binding<Int> {
+        Binding {
+            bought[name, default: 0]
+        } set: { newValue in
+            var changed = bought
+            changed[name] = newValue > 0 ? newValue : nil
+            onChange(changed)
         }
     }
 }

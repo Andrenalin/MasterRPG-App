@@ -81,9 +81,7 @@ extension ExportController: ExportModelBacked {
 
             var links = LinkReplaceController.links(for: item.description)
             if !item.specialCategory {
-                links.append(contentsOf: item.entries.flatMap { entry in
-                    LinkReplaceController.links(for: entry.content)
-                })
+                links.append(contentsOf: item.entries.flatMap(\.links))
             }
 
             for link in links {

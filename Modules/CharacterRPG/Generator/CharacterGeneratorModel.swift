@@ -15,16 +15,16 @@ struct CharacterGeneratorSteps {
     /// The Tables the steps of a Rule link to.
     var tables: @MainActor (CharacterCreationRule) -> [CharacterRuleTable]
     var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
-    var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel) async throws -> CharacterRuleReading
-    /// Writes the action lines into the steps of the Rule.
-    var saveActions: @MainActor ([UUID: [String]], UUID) -> Void
+    var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel, Bool) async throws -> CharacterRuleReading
+    /// Writes the entries of a Rule.
+    var saveSteps: @MainActor ([CharacterCreationRule.Step], UUID) -> Void
     /// The entries of the blueprint of a Rule, when it has one.
     var blueprint: @MainActor (String) -> CharacterRuleSheet?
     /// Saves the Character and returns its id.
     var create: @MainActor (CharacterGeneratorResult) async -> UUID?
     /// The Rules on raising a level.
     var levelUpRules: @MainActor () -> [CharacterCreationRuleChoice] = { [] }
-    /// The Tables of the library, for the lines the step editor makes.
+    /// The Tables of the library, for the step editor.
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
     /// What a model prefers for a Character of a concept.
     var advise: @MainActor (CharacterAdvisor.Request, AdventureWriterModel) async throws -> CharacterAdvice = {
@@ -40,6 +40,8 @@ struct CharacterGeneratorResult: Equatable {
     var sheet: CharacterRuleSheet
     /// The values by the name of the field in lower case. Calculated ones are not written: the Character calculates them.
     var values: [String: String]
+    /// What spreads and bought points add on top of calculated values, by name in lower case.
+    var additions: [String: Int] = [:]
     /// The link of the blueprint the Rule names, if any.
     var blueprintLink: String?
     var level = ValueModel.defaultLevel
@@ -51,12 +53,12 @@ struct CharacterGeneratorResult: Equatable {
 /// A screen that shows the choices of a run and changes them.
 @MainActor
 protocol CharacterRunEditing: AnyObject {
-    func toggleLock(_ slotId: Int)
-    func roll(_ slotId: Int)
-    func change(_ slotId: Int, to result: CharacterRuleRun.Result)
+    func toggleLock(_ slotId: String)
+    func roll(_ slotId: String)
+    func change(_ slotId: String, to result: CharacterRuleRun.Result)
 }
 
-/// The screen of "New Character from Rule": the Rule, its action lines, and the run that is shown until it is saved.
+/// The screen of "New Character from Rule": the Rule, its steps, and the run that is shown until it is saved.
 @MainActor @Observable
 final class CharacterGeneratorModel: CharacterRunEditing {
     init(steps: CharacterGeneratorSteps) {
@@ -67,12 +69,15 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     private(set) var rules: [CharacterCreationRuleChoice] = []
     private(set) var ruleId: UUID?
     private(set) var run: CharacterRuleRun?
-    /// The entries of the Character: those of the blueprint, else those the actions give.
-    private(set) var sheet = CharacterRuleSheet(actions: [])
+    /// The entries of the blueprint of the Rule.
+    private var blueprintSheet: CharacterRuleSheet?
+    /// The rows of the Tables of the run.
+    private var rows: [String: [CharacterRuleRun.Row]] = [:]
+    private var blueprintLink: String?
     var name = ""
     private(set) var availableModels: [AdventureWriterModel] = []
     private var pickedModel: AdventureWriterModel?
-    /// The Rule is being read into actions.
+    /// The Rule is being read into steps.
     private(set) var isReading = false
     private(set) var isCreating = false
     var failure: String?
@@ -82,6 +87,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     private(set) var levelUpRules: [CharacterCreationRuleChoice] = []
     private(set) var levelUpRuleId: UUID?
     private(set) var level = 1
+    /// The level-up Rule has steps to run.
+    private(set) var hasLevelUpSteps = true
     /// What kind of Character the model is to make.
     var concept = ""
     /// What the model said last about the Character.
@@ -103,18 +110,25 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         set { pickedModel = newValue }
     }
 
-    /// The Rule has been read: there is something to run.
+    /// The Rule has steps: there is something to run.
     var hasActions: Bool {
-        run?.actions.contains { if case .blueprint = $0.kind { false } else { true } } == true
+        run?.actions.contains { $0.step.kind != .blueprint } == true
+    }
+
+    /// The entries of the Character: those of the blueprint, else those the steps give.
+    var sheet: CharacterRuleSheet {
+        guard let run else { return CharacterRuleSheet(actions: []) }
+        return CharacterRuleComposer.sheet(of: run, blueprint: blueprintSheet, rows: rows)
     }
 
     /// The values of the Character as it would be saved, the calculated ones included.
     var values: [String: String] {
-        sheet.values(from: leveled.values)
+        let sheet = sheet
+        return sheet.values(from: leveled(sheet).values, additions: run?.additions ?? [:])
     }
 
     /// The values of the run and the level of the Character they give.
-    private var leveled: (values: [String: String], level: Int) {
+    private func leveled(_ sheet: CharacterRuleSheet) -> (values: [String: String], level: Int) {
         CharacterRuleComposer.leveled(run?.values ?? [:], of: sheet, level: level)
     }
 
@@ -132,7 +146,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
 
-    /// Shows the Rule with the id and rolls a Character, when the Rule has its actions.
+    /// Shows the Rule with the id and rolls a Character, when the Rule has steps.
     func choose(_ id: UUID?) {
         cancelReading()
         ruleId = id
@@ -144,7 +158,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
 
     func editSteps(of ruleId: UUID) {
         cancelReading()
-        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveActions)
+        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveSteps)
     }
 
     /// The level-up Rule that raises the Character above level 1.
@@ -208,22 +222,26 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         cancelAdvice()
         guard let ruleId, let rule = steps.rule(ruleId) else {
             run = nil
-            sheet = CharacterRuleSheet(actions: [])
+            blueprintSheet = nil
+            blueprintLink = nil
             return
         }
         let levelUp = level > 1 ? levelUpRuleId.flatMap(steps.rule) : nil
+        hasLevelUpSteps = levelUp.map(\.hasRunnableSteps) ?? true
         let tables = steps.tables(rule) + (levelUp.map(steps.tables) ?? [])
         var composed = CharacterRuleComposer.compose(
             creation: rule, levelUp: levelUp, level: level, tables: tables, blueprint: steps.blueprint
         )
         composed.run.rollAll(using: &random)
         run = composed.run
-        sheet = composed.sheet
+        blueprintSheet = composed.blueprint
+        blueprintLink = rule.blueprintLink
+        rows = composed.rows
     }
 
-    /// The model reads the Rule into its action lines, which are written into the Rule.
-    func readRule() {
-        guard !isReading, let ruleId, let rule = steps.rule(ruleId) else { return }
+    /// The model reads a Rule into its steps, which are written into the Rule. Without an id, the creation Rule.
+    func readRule(_ id: UUID? = nil, isLevelUp: Bool = false) {
+        guard !isReading, let readRuleId = id ?? ruleId, let rule = steps.rule(readRuleId) else { return }
         isReading = true
         failure = nil
         let tables = steps.tables(rule)
@@ -233,14 +251,14 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         task = Task { [weak self] in
             guard let write = self?.steps.write else { return }
             do {
-                let reading = try await write(rule, tables, writer)
+                let reading = try await write(rule, tables, writer, isLevelUp)
                 guard let self, !Task.isCancelled, readId == id else { return }
-                steps.saveActions(Self.lines(of: reading, for: rule), ruleId)
+                steps.saveSteps(Self.steps(applying: reading, to: rule), readRuleId)
                 isReading = false
                 load()
                 let failed = rule.steps.filter { reading.failedStepIds.contains($0.id) }.map(\.title)
                 if !failed.isEmpty {
-                    failure = String(localized: "These steps could not be read and kept their action lines: \(failed.formatted(.list(type: .and)))", bundle: .module)
+                    failure = String(localized: "These steps could not be read and kept their settings: \(failed.formatted(.list(type: .and)))", bundle: .module)
                 }
             } catch {
                 guard let self, readId == id else { return }
@@ -250,21 +268,35 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         }
     }
 
-    /// The action lines a read gives each step. A step the model failed on is not in them, so it keeps what it has; one
-    /// that has no action lines yet still gets the bonuses the code wrote for it.
-    nonisolated static func lines(of reading: CharacterRuleReading, for rule: CharacterCreationRule) -> [UUID: [String]] {
-        var lines: [UUID: [String]] = [:]
-        for step in rule.steps {
-            let old = CharacterRuleAction.actions(in: step.text)
-            let new = reading.actions[step.id] ?? []
-            if reading.failedStepIds.contains(step.id), new.isEmpty || step.text.split(separator: "\n").contains(where: CharacterRuleAction.isActionLine) {
+    /// The entries of `rule` with what a read gave: an entry gets its step, or, with several, sub-entries with one each. An
+    /// entry the model failed on keeps what it has; one that had no step yet still gets the bonuses the code wrote for it.
+    nonisolated static func steps(
+        applying reading: CharacterRuleReading, to rule: CharacterCreationRule
+    ) -> [CharacterCreationRule.Step] {
+        var result = rule.steps
+        for entry in rule.steps {
+            let new = reading.steps[entry.id] ?? []
+            let below = result.filter { $0.parentId == entry.id }
+            let hasSteps = entry.step != nil || below.contains { $0.step != nil }
+            if new.isEmpty, reading.failedStepIds.contains(entry.id) || !hasSteps { continue }
+            if reading.failedStepIds.contains(entry.id), hasSteps { continue }
+            // Sub-entries without words that a read or a migration made give way to the new ones.
+            let parents = Set(result.compactMap(\.parentId))
+            result.removeAll { $0.parentId == entry.id && $0.step != nil && $0.text.isEmpty && !parents.contains($0.id) }
+            guard let place = result.firstIndex(where: { $0.id == entry.id }) else { continue }
+            // A blueprint stays: the Character it names is the pattern.
+            let keepsStep = entry.step?.kind == .blueprint
+            if new.count == 1, !keepsStep {
+                result[place].step = new[0]
                 continue
             }
-            // A blueprint line is kept: the Character it names stays the pattern.
-            let kept = old.filter { if case .blueprint = $0.kind { true } else { false } }
-            lines[step.id] = (kept + new).map(\.line)
+            if !keepsStep { result[place].step = nil }
+            let added = new.map { step in
+                CharacterCreationRule.Step(id: UUID(), title: step.title, text: "", step: step, parentId: entry.id)
+            }
+            result.insert(contentsOf: added, at: place + 1)
         }
-        return lines
+        return result
     }
 
     // MARK: - Roll and change
@@ -273,16 +305,16 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         run?.rollAll(using: &random)
     }
 
-    func roll(_ slotId: Int) {
+    func roll(_ slotId: String) {
         run?.setLocked(false, slot: slotId)
         run?.roll(slotId, using: &random)
     }
 
-    func change(_ slotId: Int, to result: CharacterRuleRun.Result) {
+    func change(_ slotId: String, to result: CharacterRuleRun.Result) {
         run?.change(slotId, to: result, using: &random)
     }
 
-    func toggleLock(_ slotId: Int) {
+    func toggleLock(_ slotId: String) {
         guard let isLocked = run?.locked.contains(slotId) else { return }
         run?.setLocked(!isLocked, slot: slotId)
     }
@@ -302,14 +334,16 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         guard !isCreating, hasActions, let run, let ruleId, let rule = rules.first(where: { $0.id == ruleId }) else { return }
         isCreating = true
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sheet = sheet
         let result = CharacterGeneratorResult(
             ruleId: ruleId,
             ruleName: rule.name,
             name: !typed.isEmpty ? typed : advice.flatMap { $0.name.isEmpty ? nil : $0.name } ?? suggestedName,
             sheet: sheet,
             values: values,
-            blueprintLink: run.actions.compactMap { if case let .blueprint(link) = $0.kind { link } else { nil } }.first,
-            level: leveled.level,
+            additions: run.additions,
+            blueprintLink: blueprintLink,
+            level: leveled(sheet).level,
             description: advice?.description ?? "",
             tags: advice?.tags ?? []
         )
@@ -332,29 +366,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         guard !isCreating else { return }
         cancelReading()
         isPresented = false
-    }
-
-    /// A dice table's entries are named by their rolls and hold the result; a list's entries are named by what they are.
-    nonisolated static func rows(of table: CharacterRuleTable) -> [CharacterRuleRun.Row] {
-        let rolls = table.rows.map { row in
-            row.name.wholeMatch(of: #/\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*/#).map { match in
-                // A die has no more faces than this; a longer number is not one.
-                let low = min(Int(match.1) ?? 0, CharacterRuleAction.largestNumber)
-                let high = min(match.2.flatMap { Int($0) } ?? low, CharacterRuleAction.largestNumber)
-                return max(1, high - low + 1)
-            }
-        }
-        if !rolls.isEmpty, rolls.allSatisfy({ $0 != nil }) {
-            return zip(table.rows, rolls).map { CharacterRuleRun.Row(value: $0.content, weight: $1 ?? 1) }
-        }
-        return table.rows.map { CharacterRuleRun.Row(value: $0.name, name: $0.name, limits: limits(in: $0.content)) }
-    }
-
-    /// The limits a row of a point pool gives its value: "4-8" anywhere in its text.
-    nonisolated static func limits(in text: String) -> ClosedRange<Int>? {
-        guard let match = text.firstMatch(of: #/(\d+)\s*[-–]\s*(\d+)/#),
-              let low = Int(match.1), let high = Int(match.2), low <= high, high <= CharacterRuleAction.largestNumber else { return nil }
-        return low...high
     }
 }
 

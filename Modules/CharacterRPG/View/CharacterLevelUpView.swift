@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreRPG
+import GeneratorRPG
 import SwiftUI
 
 /// "Level Up" of a Character: the level-up Rule, its choices with re-roll and lock, and the values that change. Nothing is
@@ -114,10 +115,41 @@ private struct CharacterLevelUpRuleSection: View {
                         Image(systemName: "list.bullet.clipboard")
                     }
                 }
+                if !model.hasActions, !model.availableModels.isEmpty {
+                    CharacterLevelUpReadRows(model: model)
+                }
             }
         } footer: {
             if !model.rules.isEmpty, !model.hasActions {
-                Text("This Rule has no action lines (⚙). Add them with \"Edit Steps…\".", bundle: .module)
+                Text("This Rule has no steps that run. Set them up with \"Edit Steps…\" or let a model read the Rule.", bundle: .module)
+            }
+        }
+    }
+}
+
+/// Reading the level-up Rule into its steps with a model.
+private struct CharacterLevelUpReadRows: View {
+    @Bindable var model: CharacterLevelUpModel
+
+    var body: some View {
+        Picker(selection: $model.writerModel) {
+            ForEach(model.availableModels) { writer in
+                Text(writer.title).tag(writer)
+            }
+        } label: {
+            Text("Model", bundle: .module)
+        }
+        if model.isReading {
+            LabeledContent {
+                ProgressView()
+            } label: {
+                Text("Reading the Rule", bundle: .module)
+            }
+        } else {
+            Button {
+                model.readRule()
+            } label: {
+                Text("Read the Rule", bundle: .module)
             }
         }
     }

@@ -1,6 +1,6 @@
 # Rules-driven Characters
 
-Status 2026-12-23. Builds on `Character_Generator_Plan.md`.
+Status 2026-12-24 (typed steps, see below). Builds on `Character_Generator_Plan.md`.
 
 ## Decisions (user)
 
@@ -39,6 +39,57 @@ A Rule tagged `level-up`. Its lines are applied once for every level above 1:
 ## Advice (model tiers)
 
 The model never changes the rules. It only says what it prefers: a weight per attribute, preferred options per choice, and on the richest tier a name and texts. Code spreads the points by the weights within the limits and takes a preferred option only when the rules offer it.
+
+## Typed steps (2026-12-24)
+
+Replaces the ⚙ lines of the sections above ("Lines", "Level-up"), and the decision "no database schema change". The entry text is plain words again; what a step does is `RuleEntryModel.step` (`RuleStep`, CoreRPG).
+
+### Storage
+
+- One entry, one step. Core Data: `RPGRuleEntry.step` (optional String, the CRDT register as JSON). **CloudKit: deploy the field `CD_step` on the record type `CD_RPGRuleEntry` to production.**
+- Packages and game transfers carry `step` only once it was set, so entries without one encode as before. A kind a newer build made is left out of a package and kept untouched in the store.
+- The Table and blueprint links of a step are links of the Rule: link register, export, repair, collect and the import review follow them. Duplicate, merge and search include the step.
+
+### Kinds
+
+| Kind | What it does |
+|---|---|
+| `choice` | `count` of the options and Table rows become the value; `countFrom` takes as many as a point value holds and spends them (talent points); `sumsToLevel` takes entries whose levels add up to the Character's level (new spells); `isOptional` may stay open (hero class) |
+| `take` | every option and row is added |
+| `spread` / `pool` | points over named values, or over the rows of a Table with limits |
+| `add`, `set`, `formula` | bonus to one of the names, fixed value, calculated value |
+| `spend` | points of a value buy one more of a value each at its cost, with a highest value; unspent points are kept |
+| `blueprint`, `group` | the pattern Character; only its sub-steps |
+
+Every step has conditions (all must hold; `=`, `≥`, `≤`) and levels (from, to, every n-th). The entries under a `choice` or `take` are its **sub-steps**: they run once for each entry chosen or taken, `{entry}` stands for its name, and the value `entry` can be used in a condition. The entries under any other entry run once, with its conditions.
+
+Table rows: `Name 4 (III)` in a name, or a first line `KRI 4 (III), SPÄ 1 (III)` (who may take it, from which level, how often), or `Stufe 3` (level of a spell). A short class name stands for the class of the Character it starts, else has its letters in order.
+
+### Older Rules
+
+`RuleStepMigration` reads ⚙ lines once (at launch, when a Rule is shown and when the generator reads it): one line becomes the entry's step, several become sub-entries of a group with ids that are the same on every device. A line that is not understood stays in the text.
+
+### Why level-up did not work
+
+The import only wrote `pick` or `spread` lines for steps that linked a Table: a level-up Rule got nothing for its sentences (+2 LP, +1 TP, costs, talents, spells), or a pick from the experience table. "Level Up" had no "Read the Rule", the model's instructions were about creation only, and the lines could not express costs, talent points or spells by level.
+
+### "New Rule from PDF"
+
+`RulePdfStepDeriver` (GeneratorRPG) reads the steps from the book itself, without a model: choices from short Tables, the class of spell casters, point spreads with their limits, bonus and ability Tables, gains of points, money, start values, formulas, the learning-point cost grid by class with the highest values, talents (from the Table whose rows name classes and ranks), spells by class and level (read from the spell boxes into new Tables), and hero classes (a new Table). The model (or the headings) still gives the words; a derived step goes on the entry that covers its paragraph, several as sub-entries.
+
+Tried on Dungeonslayers 4 (`RulePdfBookTests`): all creation and level-up steps above are found. Known gaps of the reading: a few spell names are lost or joined where the two-column boxes break ("Magie Magisches Schloss"), one hero class is missing, race bonuses to the highest value are not modelled (class bonuses are), buying languages with 1 LP is not a step, the starting kit is a sentence and not taken, spells get no values of their own (add a sub-step with a formula for that), and equipment and talent effects are not applied.
+
+### Editors
+
+- "Edit Steps…" (generator, Level Up and a Rule's own view): the steps as a tree, each with an editor for its kind, conditions, levels and sub-steps.
+- A Rule's view lists its typed steps.
+- Level and body height are shown and changed in the Character's view, with "Level Up…".
+
+### Checked
+
+- iPhone simulator, with a package made by the real import of the book (model off): the steps list and editors, "New Character from Rule…" to level 3, "Level Up…" to level 4, level and height in the Character view.
+- Not tried: "New Rule from PDF" through the app's own screens (the simulator's file picker takes no synthetic taps), "Read the Rule" with a real model, the Adventure generator and Solo Game screens, iPad, Mac and Vision Pro windows.
+- A run at level 30 takes about 2.5 seconds in the simulator, so each change on the screen waits that long there.
 
 ## Built (2026-12-23)
 

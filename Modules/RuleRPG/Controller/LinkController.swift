@@ -149,6 +149,8 @@ extension LinkController: LinkControllable {
             for entry in inspected.entries {
                 var updated = entry
                 updated.content = repairLinks(LinkReplaceController.links(for: entry.content), in: entry.content)
+                let step = entry.step?.mappingLinks { repairLinks(LinkReplaceController.links(for: $0), in: $0) }
+                if step != entry.step { updated.step = step }
                 if updated != entry {
                     replacement[entry.id] = updated
                 }
@@ -173,9 +175,7 @@ extension LinkController: LinkControllable {
     func collectLinks(of module: NetworkModules, from itemId: UUID) -> [UUID] {
         guard let item = itemController.itemSync(for: itemId) else { return [] }
         let descriptionLinks = LinkReplaceController.links(for: item.description)
-        let entryLinks = item.entries.flatMap { entry in
-            LinkReplaceController.links(for: entry.content)
-        }
+        let entryLinks = item.entries.flatMap(\.links)
         return Array(Set((descriptionLinks + entryLinks)
             .filter { $0.module == module }
             .map(\.itemId)))

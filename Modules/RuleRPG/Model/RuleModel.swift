@@ -172,7 +172,7 @@ extension RuleModel: ItemLinkRegistrable {
 
     private func linkRegisterModels(entry: RuleEntryModel) -> [LinkRegisterModel] {
         let source = ItemRowModel(itemId: id, entryId: entry.id, typeId: .rule)
-        return LinkReplaceController.links(for: entry.content).map { link in
+        return entry.links.map { link in
             LinkRegisterModel(link: link, source: source)
         }
     }

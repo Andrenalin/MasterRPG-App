@@ -23,6 +23,7 @@
         <attribute name="kind" attributeType="String" defaultValueString=""/>
         <attribute name="name" attributeType="String" defaultValueString="" spotlightIndexingEnabled="YES"/>
         <attribute name="parentId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="step" optional="YES" attributeType="String"/>
         <attribute name="uuid" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <relationship name="rule" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="RPGRule" inverseName="entries" inverseEntity="RPGRule"/>
     </entity>

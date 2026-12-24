@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 #if canImport(Testing) && !os(tvOS)
+import CoreRPG
 import Foundation
 import PDFKit
 import RPGResourcesDebug
@@ -48,6 +49,41 @@ struct RulePdfBookTests {
         print("RULEPDF tables of pages 11-20 \(probes.filter { (11...20).contains($0.0) }.map { "\($0.1) p\($0.0)" })")
         #expect(!probes.isEmpty)
         #expect(marked.count * 4 >= probes.count * 3)
+    }
+
+    @Test("Code derives the typed steps of creation and level-up from the book")
+    func derivedSteps() async throws {
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
+        let outline = PdfOutlineEntries.entries(of: document)
+        let text = try await AdventurePdfText.read(document, readsImageText: false)
+        let chapters = RulePdfChapterFinder.chapters(outline: outline, text: text)
+        let found = try await TablePdfImport.readAll(document, pageNumbers: Set(11...47), adventureText: text)
+        let content = PdfTableContent(name: "DS4", tables: found.dice, lists: found.lists)
+        let tables = await RuleRootModel.derivationTables(of: content)
+
+        let derivation = RulePdfStepDeriver.derive(chapters: chapters, tables: tables, text: text, language: "de")
+
+        for (name, steps) in [("creation", derivation.creation), ("levelUp", derivation.levelUp)] {
+            for derived in steps {
+                print("RULESTEP \(name) p\(derived.paragraph) \(derived.step.kind) '\(derived.title)' \(derived.step.options) "
+                    + "costs \(derived.step.costs.map { "\($0.name) \($0.cost) max \($0.maximum)" }) "
+                    + "tables \(derived.step.tables.compactMap { RulePdfStepDeriver.tableNumber($0.link) }.map { ($0 < tables.count ? tables[$0].name : derivation.lists[$0 - tables.count].name) }) "
+                    + "amount \(derived.step.amount) \(derived.step.minimum)-\(derived.step.maximum) \(derived.step.expression)")
+            }
+        }
+        for list in derivation.lists {
+            print("RULESTEP list '\(list.name)' \(list.rows.count): \(list.rows.prefix(8).map { "\($0.name) [\($0.content)]" })")
+        }
+        let creation = derivation.creation.map(\.step)
+        #expect(creation.contains { $0.kind == .spread && $0.amount == 20 && $0.minimum == 4 && $0.maximum == 8 })
+        #expect(creation.contains { $0.kind == .spread && $0.amount == 8 && $0.options.count == 6 })
+        #expect(creation.contains { $0.kind == .formula && $0.name == "Lebenskraft" })
+        #expect(creation.contains { $0.kind == .choice && $0.countFrom == "TP" })
+        let levelUp = derivation.levelUp.map(\.step)
+        #expect(levelUp.contains { $0.kind == .add && $0.options == ["LP"] && $0.amount == 2 })
+        #expect(levelUp.contains { $0.kind == .add && $0.options == ["TP"] && $0.amount == 1 })
+        #expect(levelUp.count { $0.kind == .spend } == 3)
     }
 }
 #endif

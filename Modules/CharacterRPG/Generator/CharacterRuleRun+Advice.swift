@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
 /// What a model prefers for a Character. It never changes the rules: code takes a preferred option only when the Rules
@@ -19,36 +20,57 @@ struct CharacterAdvice: Equatable, Sendable {
 extension CharacterRuleRun {
     /// Gives every slot that is not locked what `advice` prefers, where the Rules allow it. What depends on a choice follows.
     mutating func apply(_ advice: CharacterAdvice, using generator: inout some RandomNumberGenerator) {
-        // Choices first: they decide which conditions hold, and with them which points are spread.
-        for slot in slots where !locked.contains(slot.id) {
-            guard let action = actions.indices.contains(slot.id) ? actions[slot.id] : nil else { continue }
-            switch action.kind {
-            case let .pick(name, _), let .choose(name, _, _):
-                let offered = options(of: slot)
-                let wanted = (advice.choices[name.lowercased()] ?? []).compactMap { preferred in
-                    offered.first { $0.localizedCaseInsensitiveCompare(preferred) == .orderedSame }
+        // Choices first: they decide which conditions hold, and with them which points are spread. A choice can bring new
+        // sub-steps, so the slots are looked up again after each.
+        var done: Set<String> = []
+        while let slot = slots.first(where: { !done.contains($0.id) && !locked.contains($0.id) }) {
+            done.insert(slot.id)
+            guard let action = action(of: slot) else { continue }
+            let step = action.step
+            switch step.kind {
+            case .choice:
+                let offers = offers(of: slot)
+                let wanted = (advice.choices[step.name.lowercased()] ?? []).compactMap { preferred in
+                    offers.first { $0.name.localizedCaseInsensitiveCompare(preferred) == .orderedSame }
                 }
                 guard !wanted.isEmpty else { continue }
-                let count = min(count(of: slot), offered.count)
-                var chosen = Array(wanted.prefix(count))
-                for option in offered.shuffled(using: &generator) where chosen.count < count && !chosen.contains(option) {
-                    chosen.append(option)
+                var chosen: [String] = []
+                if let budget = levelBudget(of: slot) {
+                    var left = budget
+                    for offer in wanted + offers.shuffled(using: &generator) where !chosen.contains(offer.name) {
+                        guard (offer.level ?? 1) <= left else { continue }
+                        chosen.append(offer.name)
+                        left -= max(1, offer.level ?? 1)
+                    }
+                } else {
+                    let available = offers.reduce(0) { $0 + $1.copies }
+                    let count = min(count(of: slot), available)
+                    chosen = Array(wanted.map(\.name).prefix(count))
+                    for offer in offers.shuffled(using: &generator) where chosen.count < count && !chosen.contains(offer.name) {
+                        chosen.append(offer.name)
+                    }
                 }
                 set(.choice(chosen), for: slot.id, using: &generator)
-            case let .add(_, names):
-                let weighted = names.max { advice.weights[$0.lowercased(), default: 0] < advice.weights[$1.lowercased(), default: 0] }
+            case .add:
+                let weighted = step.options.max { advice.weights[$0.lowercased(), default: 0] < advice.weights[$1.lowercased(), default: 0] }
                 if let weighted, advice.weights[weighted.lowercased()] != nil {
                     set(.add(weighted), for: slot.id, using: &generator)
                 }
-            case .spread, .pool, .take, .set, .formula, .blueprint:
+            case .spread, .pool, .spend, .take, .set, .formula, .blueprint, .group:
                 break
             }
         }
         for slot in slots where !locked.contains(slot.id) {
+            guard let kind = action(of: slot)?.step.kind else { continue }
             let limits = pointLimits(of: slot)
             guard !limits.names.isEmpty,
                   limits.names.contains(where: { advice.weights[$0.name.lowercased()] != nil }) else { continue }
-            set(.spread(Self.distribute(limits.total, over: limits.names, weights: advice.weights)), for: slot.id, using: &generator)
+            if kind == .spend {
+                set(.spread(Self.purchases(limits.total, of: costs(of: slot), limits: limits.names, weights: advice.weights)),
+                    for: slot.id, using: &generator)
+            } else if kind == .spread || kind == .pool {
+                set(.spread(Self.distribute(limits.total, over: limits.names, weights: advice.weights)), for: slot.id, using: &generator)
+            }
         }
     }
 
@@ -72,6 +94,28 @@ extension CharacterRuleRun {
             left -= 1
         }
         return values
+    }
+
+    /// Points spent on the value with the highest weight per point it costs that can still be paid. Deterministic.
+    static func purchases(
+        _ points: Int, of costs: [RuleStepCost], limits: [(name: String, start: Int, maximum: Int)], weights: [String: Int]
+    ) -> [String: Int] {
+        var bought: [String: Int] = [:]
+        var left = points
+        while left > 0 {
+            var best: (cost: RuleStepCost, share: Double)?
+            for cost in costs where cost.cost <= left {
+                let maximum = limits.first { $0.name == cost.name }?.maximum ?? 0
+                guard bought[cost.name, default: 0] < maximum else { continue }
+                let share = Double(max(1, weights[cost.name.lowercased()] ?? 1)) / Double(max(1, cost.cost))
+                    / Double(bought[cost.name, default: 0] + 1)
+                if share > (best?.share ?? 0) { best = (cost, share) }
+            }
+            guard let best else { break }
+            bought[best.cost.name, default: 0] += 1
+            left -= max(1, best.cost.cost)
+        }
+        return bought
     }
 }
 

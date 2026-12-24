@@ -21,6 +21,13 @@ struct DataController: DataPersistenceControllable {
     let token: String
 }
 
+extension DataController {
+    /// The Rules with a ⚙ line in the text of an entry.
+    func idsWithStepLines() async throws -> [UUID] {
+        try await dataController.fetchIds(anyOf: "entries.content", containing: RuleStepLines.marker)
+    }
+}
+
 extension DataController: CoreDataSnapshotPersistable {
     @Sendable
     func mapSnapshot(_ model: RPGRule, token: String) -> RuleSnapshot {
@@ -89,11 +96,13 @@ extension DataController: CoreDataSnapshotPersistable {
     private func map(_ model: RPGRuleEntry) -> RuleEntryModel {
         RuleEntryModel(
             id: repairedUuid(of: model, at: \.uuid),
-            name: model.name ?? "",
-            content: model.content ?? "",
-            kind: RuleEntryKind(rawValue: model.kind ?? "") ?? .text,
+            name: CRDT(wrappedValue: model.name ?? ""),
+            content: CRDT(wrappedValue: model.content ?? ""),
+            kind: CRDT(wrappedValue: RuleEntryKind(rawValue: model.kind ?? "") ?? .text),
             displayState: Int(model.displayState),
-            parentId: model.parentId
+            parentId: model.parentId,
+            // The whole register: a step a newer build made is kept as it is stored.
+            step: model.step.flatMap { $0.isEmpty ? nil : CRDT<RuleStep?>(string: $0, defaultValue: nil) } ?? .unset(nil)
         )
     }
 
@@ -101,6 +110,7 @@ extension DataController: CoreDataSnapshotPersistable {
         model.uuid = entry.id
         model.name = entry.name
         model.content = entry.content
+        model.step = entry.$step.isUnset ? nil : entry.$step.rawValue
         model.kind = entry.kind.rawValue
         model.displayState = Int32(clamping: entry.displayState)
         model.parentId = entry.parentId

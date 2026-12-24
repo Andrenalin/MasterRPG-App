@@ -48,10 +48,7 @@ struct CharacterLevelUpTests {
     // MARK: - Level-up
 
     private func model(lines: [String], character: CharacterLevelUpCharacter, saved: ResultBox) -> CharacterLevelUpModel {
-        let rule = CharacterCreationRule(
-            id: UUID(), name: "Level up",
-            steps: [CharacterCreationRule.Step(id: UUID(), title: "1", text: lines.joined(separator: "\n"))]
-        )
+        let rule = creationRule(lines, name: "Level up")
         return CharacterLevelUpModel(steps: CharacterLevelUpSteps(
             rules: { [CharacterCreationRuleChoice(id: rule.id, name: rule.name)] },
             rule: { _ in rule },

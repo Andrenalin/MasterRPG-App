@@ -62,6 +62,16 @@ public extension CoreDataController {
         }
     }
 
+    /// The uuids of the rows that have `text` in the attribute of a related row ("entries.content"). For an upgrade of
+    /// stored rows.
+    func fetchIds(anyOf keyPath: String, containing text: String) async throws -> [UUID] {
+        try await context.perform {
+            let request: NSFetchRequest<NSFetchRequestResult> = DataType.fetchRequest()
+            request.predicate = NSPredicate(format: "ANY %K CONTAINS %@", keyPath, text)
+            return try context.fetch(request).compactMap { ($0 as? DataType)?.uuid }
+        }
+    }
+
     /// Changes only what `updater` writes of the stored rows with these uuids. A whole replace writes every value again,
     /// which an upgrade that adds one must not.
     func updateRows(uuids: [UUID], updater: @escaping @Sendable (UUID, DataType) -> Void) async throws {

@@ -13,38 +13,62 @@ struct CharacterRuleSheet: Equatable {
         var type: ValueEntryModel.ValueType
         /// For a calculated value, the names and numbers it is made of.
         var expression: String?
+        /// Made by a sub-step for one chosen entry: this Character has it, the blueprint does not.
+        var isPerEntry = false
 
         var id: String { name.lowercased() }
     }
 
     var fields: [Field]
 
+    /// The fields of steps as they run (see `CharacterRuleRun.items`).
     /// - Parameter tables: the rows of the Tables by a link to them; a point pool's values are named by its rows.
+    init(items: [CharacterRuleRun.Item], tables: [String: [CharacterRuleRun.Row]] = [:]) {
+        self.init(steps: items.map { ($0.action.step, $0.entry != nil) }, tables: tables)
+    }
+
+    /// The fields of steps with the sub-steps left out, which depend on what a run chooses.
     init(actions: [CharacterRuleAction], tables: [String: [CharacterRuleRun.Row]] = [:]) {
+        self.init(steps: actions.map { ($0.step, false) }, tables: tables)
+    }
+
+    private init(steps: [(step: RuleStep, isPerEntry: Bool)], tables: [String: [CharacterRuleRun.Row]]) {
         let pools = CharacterRuleRun(actions: [], tables: tables)
         var fields: [Field] = []
         var places: [String: Int] = [:]
-        var formulas: [(name: String, expression: String)] = []
+        var formulas: [(name: String, expression: String, isPerEntry: Bool)] = []
 
-        func add(_ name: String, _ type: ValueEntryModel.ValueType) {
+        func add(_ name: String, _ type: ValueEntryModel.ValueType, _ isPerEntry: Bool) {
+            guard !name.isEmpty else { return }
             if let place = places[name.lowercased()] {
                 // A name that is chosen or set as words somewhere is words.
                 if type == .text { fields[place].type = .text }
+                if !isPerEntry { fields[place].isPerEntry = false }
                 return
             }
             places[name.lowercased()] = fields.count
-            fields.append(Field(name: name, type: type))
+            fields.append(Field(name: name, type: type, isPerEntry: isPerEntry))
         }
 
-        for action in actions {
-            switch action.kind {
-            case let .pick(name, _), let .choose(name, _, _), let .take(name, _): add(name, .text)
-            case let .spread(_, names, _, _), let .add(_, names): names.forEach { add($0, .number) }
-            case let .pool(_, table): pools.poolEntries(ofTable: table).forEach { add($0.name, .number) }
-            case let .set(name, value): add(name, Int(value) == nil ? .text : .number)
-            case let .formula(name, expression):
-                if !formulas.contains(where: { $0.name.lowercased() == name.lowercased() }) { formulas.append((name, expression)) }
-            case .blueprint: break
+        for (step, isPerEntry) in steps {
+            switch step.kind {
+            case .choice, .take:
+                add(step.name, .text, isPerEntry)
+                add(step.countFrom, .number, isPerEntry)
+            case .spread, .add: step.options.forEach { add($0, .number, isPerEntry) }
+            case .pool:
+                for table in step.tables {
+                    pools.poolEntries(ofTable: table.link).forEach { add($0.name, .number, isPerEntry) }
+                }
+            case .spend:
+                add(step.name, .number, isPerEntry)
+                step.costs.forEach { add($0.name, .number, isPerEntry) }
+            case .set: add(step.name, Int(step.expression) == nil ? .text : .number, isPerEntry)
+            case .formula:
+                if !step.name.isEmpty, !formulas.contains(where: { $0.name.lowercased() == step.name.lowercased() }) {
+                    formulas.append((step.name, step.expression, isPerEntry))
+                }
+            case .blueprint, .group: break
             }
         }
         // A book's formulas write the short forms of the names ("KÖR" for "Körper").
@@ -54,12 +78,17 @@ struct CharacterRuleSheet: Equatable {
                                        among: fields.filter { $0.type == .number }.map(\.name))
         // What only a formula names (an armor value, a weapon bonus) is a number that starts at 0.
         for name in used where !calculated.contains(name.lowercased()) && fullNames[name.lowercased()] == nil {
-            add(name, .number)
+            add(name, .number, false)
         }
-        for formula in formulas where places[formula.name.lowercased()] == nil {
-            places[formula.name.lowercased()] = fields.count
+        for formula in formulas {
             let expression = Self.replacingNames(in: Self.cleaned(formula.expression)) { fullNames[$0.lowercased()] ?? $0 }
-            fields.append(Field(name: formula.name, type: .number, expression: expression))
+            // A value that points are spent on is calculated all the same; what is bought comes on top (LK).
+            if let place = places[formula.name.lowercased()] {
+                if fields[place].type == .number { fields[place].expression = expression }
+                continue
+            }
+            places[formula.name.lowercased()] = fields.count
+            fields.append(Field(name: formula.name, type: .number, expression: expression, isPerEntry: formula.isPerEntry))
         }
         self.fields = fields
     }
@@ -123,8 +152,9 @@ struct CharacterRuleSheet: Equatable {
 
     /// The value of every field for the values of a run: a calculated one is calculated from the others. A value nothing
     /// gave is 0 for a number and empty for words.
+    /// - Parameter additions: what spreads, bonuses and bought points add to a calculated value.
     @MainActor
-    func values(from values: [String: String]) -> [String: String] {
+    func values(from values: [String: String], additions: [String: Int] = [:]) -> [String: String] {
         let expressions = Dictionary(fields.compactMap { field in field.expression.map { (field.id, $0) } }, uniquingKeysWith: { first, _ in first })
         var result: [String: String] = [:]
 
@@ -135,7 +165,8 @@ struct CharacterRuleSheet: Equatable {
             for name in Self.names(in: expression).sorted(by: { $0.count > $1.count }) {
                 text = text.replacing(name, with: number(name.lowercased(), depth: depth + 1))
             }
-            return Calculator.calculate(text).map { String(ValueEntryModel.truncatedInt($0)) } ?? "?"
+            let extra = additions[id] ?? 0
+            return Calculator.calculate(text).map { String(ValueEntryModel.truncatedInt($0) + extra) } ?? "?"
         }
 
         for field in fields {
@@ -149,6 +180,8 @@ struct CharacterRuleSheet: Equatable {
     /// A blueprint Character named `name` with these entries: numbers at 0, words empty, formulas linking their entries.
     @MainActor
     func blueprint(named name: String) -> ValueModel {
+        // What a sub-step made for one entry is that Character's alone.
+        let fields = fields.filter { !$0.isPerEntry }
         let entries = fields.map { field in
             ValueEntryModel(id: UUID(), name: field.name, type: field.type, value: field.type == .text ? "" : "0")
         }

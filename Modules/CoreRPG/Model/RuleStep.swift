@@ -1,0 +1,205 @@
+// @copyright André Trettin
+
+import Foundation
+
+/// One step of creating a Character or of raising its level, as an entry of a Rule holds it: what kind of step it is and its
+/// values. The words of the step stay in the entry's text; the Character generator and "Level Up" run these values.
+///
+/// An entry holds one step. An entry whose step chooses or takes entries can have sub-steps (entries with its id as their
+/// `parentId`): they run once for every entry that was chosen or taken, with `{entry}` standing for its name.
+public struct RuleStep: Codable, Equatable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable, Identifiable {
+        /// `count` of the options and of the rows of the Tables become the value `name`.
+        case choice
+        /// Every option and every row of the Tables is added to the value `name`.
+        case take
+        /// `amount` points over the values `options`, each from `minimum` to `maximum`.
+        case spread
+        /// `amount` points over the rows of a Table: each row names a value and its limits ("4-8").
+        case pool
+        /// `amount` is added to one of `options`.
+        case add
+        /// The value `name` is set to `expression`.
+        case set
+        /// The value `name` is calculated by `expression` from others.
+        case formula
+        /// The points of the value `name` buy one more of a value for what it costs.
+        case spend
+        /// The Character every new Character of the Rule is a copy of: `expression` is the link to it.
+        case blueprint
+        /// Nothing of its own: its conditions and levels hold for its sub-steps.
+        case group
+
+        public var id: String { rawValue }
+
+        /// Chooses or takes entries, so sub-steps run for each of them.
+        public var givesEntries: Bool { self == .choice || self == .take }
+    }
+
+    public init(
+        kind: Kind, name: String = "", options: [String] = [], tables: [RuleStepTable] = [], count: Int = 1,
+        countFrom: String = "", sumsToLevel: Bool = false, isOptional: Bool = false, amount: Int = 0, minimum: Int = 0,
+        maximum: Int = 0, expression: String = "", costs: [RuleStepCost] = [], conditions: [RuleStepCondition] = [],
+        fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0
+    ) {
+        self.kind = kind
+        self.name = name
+        self.options = options
+        self.tables = tables
+        self.count = count
+        self.countFrom = countFrom
+        self.sumsToLevel = sumsToLevel
+        self.isOptional = isOptional
+        self.amount = amount
+        self.minimum = minimum
+        self.maximum = maximum
+        self.expression = expression
+        self.costs = costs
+        self.conditions = conditions
+        self.fromLevel = fromLevel
+        self.toLevel = toLevel
+        self.everyLevels = everyLevels
+    }
+
+    public var kind: Kind
+    /// The value the step is about; for `spend` the value that holds the points.
+    public var name: String
+    /// The options of a choice or take, the values of a spread or bonus.
+    public var options: [String]
+    /// The Tables of a choice, take or pool.
+    public var tables: [RuleStepTable]
+    /// How many a choice takes.
+    public var count: Int
+    /// The value that says how many a choice takes; each one chosen takes a point of it away (talent points).
+    public var countFrom: String
+    /// A choice takes entries whose levels add up to at most the Character's level (new spells).
+    public var sumsToLevel: Bool
+    /// A choice that may be left open (a hero class). It is not offered again once the value has something.
+    public var isOptional: Bool
+    /// The points of a spread or pool, the amount of a bonus.
+    public var amount: Int
+    public var minimum: Int
+    public var maximum: Int
+    /// The value of `set`, the calculation of `formula`, the link of `blueprint`.
+    public var expression: String
+    /// What the values cost that `spend` buys.
+    public var costs: [RuleStepCost]
+    /// All of them must hold.
+    public var conditions: [RuleStepCondition]
+    /// The first level the step counts at; 0 for any.
+    public var fromLevel: Int
+    /// The last level the step counts at; 0 for any.
+    public var toLevel: Int
+    /// The step counts every this many levels from `fromLevel`; 0 and 1 for every level.
+    public var everyLevels: Int
+
+    /// Whether the step counts for a Character that is at, or reaches, `level`.
+    public func applies(atLevel level: Int) -> Bool {
+        if fromLevel > 0, level < fromLevel { return false }
+        if toLevel > 0, level > toLevel { return false }
+        if everyLevels > 1, (level - max(fromLevel, 1)) % everyLevels != 0 { return false }
+        return true
+    }
+
+    private enum CodingKeys: CodingKey {
+        case kind, name, options, tables, count, countFrom, sumsToLevel, isOptional, amount, minimum, maximum, expression
+        case costs, conditions, fromLevel, toLevel, everyLevels
+    }
+
+    /// A missing value is its default, so a step stays readable when values are added.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        options = try container.decodeIfPresent([String].self, forKey: .options) ?? []
+        tables = try container.decodeIfPresent([RuleStepTable].self, forKey: .tables) ?? []
+        count = try container.decodeIfPresent(Int.self, forKey: .count) ?? 1
+        countFrom = try container.decodeIfPresent(String.self, forKey: .countFrom) ?? ""
+        sumsToLevel = try container.decodeIfPresent(Bool.self, forKey: .sumsToLevel) ?? false
+        isOptional = try container.decodeIfPresent(Bool.self, forKey: .isOptional) ?? false
+        amount = try container.decodeIfPresent(Int.self, forKey: .amount) ?? 0
+        minimum = try container.decodeIfPresent(Int.self, forKey: .minimum) ?? 0
+        maximum = try container.decodeIfPresent(Int.self, forKey: .maximum) ?? 0
+        expression = try container.decodeIfPresent(String.self, forKey: .expression) ?? ""
+        costs = try container.decodeIfPresent([RuleStepCost].self, forKey: .costs) ?? []
+        conditions = try container.decodeIfPresent([RuleStepCondition].self, forKey: .conditions) ?? []
+        fromLevel = try container.decodeIfPresent(Int.self, forKey: .fromLevel) ?? 0
+        toLevel = try container.decodeIfPresent(Int.self, forKey: .toLevel) ?? 0
+        everyLevels = try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0
+    }
+
+    // MARK: - Links
+
+    /// The links the step holds: its Tables and its blueprint.
+    public var links: [String] {
+        tables.map(\.link) + (kind == .blueprint ? [expression] : [])
+    }
+
+    /// The step with every link changed by `change`.
+    public func mappingLinks(_ change: (String) -> String) -> RuleStep {
+        var step = self
+        for index in step.tables.indices {
+            step.tables[index].link = change(step.tables[index].link)
+        }
+        if step.kind == .blueprint { step.expression = change(step.expression) }
+        return step
+    }
+}
+
+/// When a step counts: the value `name` compared with `value`.
+public struct RuleStepCondition: Codable, Equatable, Hashable, Sendable {
+    public enum Comparison: String, Codable, CaseIterable, Sendable, Identifiable {
+        /// The value has `value` among its parts.
+        case equals
+        /// The value is a number of at least `value`.
+        case atLeast
+        /// The value is a number of at most `value`.
+        case atMost
+
+        public var id: String { rawValue }
+
+        public var sign: String {
+            switch self {
+            case .equals: "="
+            case .atLeast: "≥"
+            case .atMost: "≤"
+            }
+        }
+    }
+
+    public init(name: String, comparison: Comparison = .equals, value: String) {
+        self.name = name
+        self.comparison = comparison
+        self.value = value
+    }
+
+    public var name: String
+    public var comparison: Comparison
+    public var value: String
+}
+
+/// A Table a step chooses, takes or spreads on, with the case it counts in.
+public struct RuleStepTable: Codable, Equatable, Hashable, Sendable {
+    public init(link: String, condition: RuleStepCondition? = nil) {
+        self.link = link
+        self.condition = condition
+    }
+
+    /// The link to the Table as Markdown.
+    public var link: String
+    public var condition: RuleStepCondition?
+}
+
+/// What one more of a value costs in a `spend` step.
+public struct RuleStepCost: Codable, Equatable, Hashable, Sendable {
+    public init(name: String, cost: Int, maximum: Int = 0) {
+        self.name = name
+        self.cost = cost
+        self.maximum = maximum
+    }
+
+    public var name: String
+    public var cost: Int
+    /// The value cannot be bought above this; 0 for no limit.
+    public var maximum: Int
+}

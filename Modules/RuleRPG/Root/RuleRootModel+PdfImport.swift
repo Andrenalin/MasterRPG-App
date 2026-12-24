@@ -45,25 +45,146 @@ extension RuleRootModel {
         )
     }
 
-    /// "Tables:" in front of the links of a step, in the language of the rules and not of the app.
-    /// The action line code writes for a step that links a Table, so that the Rule makes Characters without any model: a
-    /// point pool when every row has limits ("4-8") and the step says how many points there are, else one entry of the
-    /// Table (rolled, or chosen by the user). "Read the Rule" can put better lines in its place.
+    /// The step of creating a Character that code gives an entry of the creation chapter for a Table it links and no
+    /// derived step uses, so that the Rule makes Characters without any model: a point pool when every row has limits
+    /// ("4-8") and the step says how many points there are, else one entry of a die Table or of a short list of options.
+    /// `nil` for a long list.
     /// - Parameter rows: the texts of a list's entries; empty for a dice table.
-    static func actionLine(tableName: String, link: String, rows: [String], stepText: String) -> String {
+    static func tableStep(tableName: String, link: String, rows: [String], stepText: String) -> RuleStep? {
         let isPool = !rows.isEmpty && rows.allSatisfy { $0.firstMatch(of: #/\d+\s*[-–]\s*\d+/#) != nil }
-        if isPool, let match = stepText.firstMatch(of: #/(\d+)\s*(?i:punkte|punkten|points?|แต้ม)/#) {
-            return "⚙ spread \(match.1) on \(link)"
+        if isPool, let match = stepText.firstMatch(of: #/(\d+)\s*(?i:punkte|punkten|points?|แต้ม)/#), let points = Int(match.1) {
+            return RuleStep(kind: .pool, tables: [RuleStepTable(link: link)], amount: RuleStepLines.clamped(points))
         }
-        return "⚙ pick \(tableName) from \(link)"
+        guard rows.count <= 12 else { return nil }
+        return RuleStep(kind: .choice, name: tableName, tables: [RuleStepTable(link: link)])
+    }
+
+    /// The Tables of a book as the step deriver reads them: the dice tables first, then the lists.
+    static func derivationTables(of tables: PdfTableContent) -> [RulePdfTableContent] {
+        tables.tables.map { table in
+            RulePdfTableContent(name: table.name, page: table.page, rows: table.rows.map { .init(name: $0.key, content: $0.content) })
+        } + tables.lists.map { list in
+            RulePdfTableContent(name: list.name, page: list.page, rows: list.entries.map { .init(name: $0.name, content: $0.content) })
+        }
+    }
+
+    /// `tables` with the lists the deriver read from the text added after its lists.
+    static func adding(_ lists: [RulePdfTableContent], to tables: PdfTableContent) -> PdfTableContent {
+        var result = PdfTableContent(
+            name: tables.name, tables: tables.tables,
+            lists: tables.lists + lists.map { list in
+                PdfExtractedList(name: list.name, entries: list.rows.map { PdfListEntry(name: $0.name, content: $0.content) }, page: list.page)
+            }
+        )
+        result.language = tables.language
+        result.reusesExisting = tables.reusesExisting
+        return result
+    }
+
+    /// The entries of one Rule: the steps of the model with their words, and the steps code derived, each at the entry
+    /// whose paragraphs it comes from (several as its sub-entries), the others as entries of their own where they stand in
+    /// the chapter.
+    /// - Parameters:
+    ///   - links: the link of each Table by its number.
+    ///   - rows: the texts of the entries of each Table by its number; empty for a dice table.
+    static func ruleEntries(
+        of written: RulePdfWrittenChapter, derived: [RulePdfDerivedStep], links: [String], tableNames: [String],
+        rows: [[String]], tablesLabel: String
+    ) -> (entries: [RuleEntryModel], paragraphs: [UUID: [Int]]) {
+        let derived = withConsumersLast(derived).map { item in
+            var item = item
+            item.step = item.step.mappingLinks { link in
+                RulePdfStepDeriver.tableNumber(link).flatMap { links.indices.contains($0) ? links[$0] : nil } ?? link
+            }
+            // A Table that was not made has no link: the step is offered without it.
+            item.step.tables.removeAll { RulePdfStepDeriver.tableNumber($0.link) != nil }
+            return item
+        }
+
+        var attached: [Int: [RulePdfDerivedStep]] = [:]
+        var alone: [RulePdfDerivedStep] = []
+        for item in derived {
+            if let place = written.steps.firstIndex(where: { $0.paragraphs.contains(item.paragraph) }) {
+                attached[place, default: []].append(item)
+            } else {
+                alone.append(item)
+            }
+        }
+        let used = Set(derived.flatMap { $0.step.tables.map(\.link) })
+        let named = Set(derived.map { $0.step.name.lowercased() })
+
+        var parts: [(paragraph: Int, entries: [RuleEntryModel], paragraphs: [Int])] = []
+        for (number, step) in written.steps.enumerated() {
+            let tableLinks = step.tables.compactMap { links.indices.contains($0) ? links[$0] : nil }
+            var texts = [step.text]
+            if !tableLinks.isEmpty {
+                texts.append("\(tablesLabel) \(tableLinks.joined(separator: RulePdfLinks.separator))")
+            }
+            var steps = (attached[number] ?? []).map { (title: $0.title, step: $0.step) }
+            if steps.isEmpty, written.chapter.kind == .creation {
+                steps = step.tables.compactMap { index -> (title: String, step: RuleStep)? in
+                    guard links.indices.contains(index), !used.contains(links[index]),
+                          !named.contains(tableNames[index].lowercased()),
+                          let fallback = tableStep(tableName: tableNames[index], link: links[index], rows: rows[index], stepText: step.text)
+                    else { return nil }
+                    return (tableNames[index], fallback)
+                }
+            }
+            let title = step.title.isEmpty ? written.chapter.title : step.title
+            var entry = RuleEntryModel(
+                id: UUID(),
+                // A heading of the book may have its number already ("1. Volk wählen").
+                name: title.first?.isNumber == true ? title : "\(number + 1). \(title)",
+                content: texts.filter { !$0.isEmpty }.joined(separator: "\n\n")
+            )
+            var entries: [RuleEntryModel] = []
+            if steps.count == 1 {
+                entry.step = steps[0].step
+                entries = [entry]
+            } else if steps.isEmpty {
+                entries = [entry]
+            } else {
+                entry.kind = .group
+                entries = [entry] + steps.map { RuleEntryModel(id: UUID(), name: $0.title, content: "", parentId: entry.id, step: $0.step) }
+            }
+            parts.append((step.paragraphs.min() ?? number, entries, step.paragraphs))
+        }
+        // A step no entry of the model covers stands where its paragraph is.
+        for item in alone.sorted(by: { $0.paragraph < $1.paragraph }) {
+            let entry = RuleEntryModel(id: UUID(), name: item.title, content: "", step: item.step)
+            let place = parts.lastIndex { $0.paragraph <= item.paragraph }.map { $0 + 1 } ?? 0
+            parts.insert((item.paragraph, [entry], [item.paragraph]), at: place)
+        }
+        var paragraphs: [UUID: [Int]] = [:]
+        for part in parts {
+            for entry in part.entries { paragraphs[entry.id] = part.paragraphs }
+        }
+        return (parts.flatMap(\.entries), paragraphs)
+    }
+
+    /// A choice that spends points (talents for talent points) stands after every step that gives them.
+    static func withConsumersLast(_ steps: [RulePdfDerivedStep]) -> [RulePdfDerivedStep] {
+        steps.map { item in
+            guard !item.step.countFrom.isEmpty else { return item }
+            let points = item.step.countFrom.lowercased()
+            var item = item
+            let feeders = steps.filter { other in
+                (other.step.kind == .add && other.step.options.contains { $0.lowercased() == points })
+                    || (other.step.kind == .spend && other.step.costs.contains { $0.name.lowercased() == points })
+            }
+            item.paragraph = max(item.paragraph, feeders.map(\.paragraph).max() ?? item.paragraph)
+            return item
+        }
     }
 
     /// What is made with "Make Tables" off: only the Tables a step links to, so that character creation still has its
-    /// races, classes and points. The steps' table numbers (dice tables first, then lists) are rewritten to fit.
+    /// races, classes and points. The steps' table numbers (dice tables first, then lists) are rewritten to fit, those of
+    /// the derived steps too.
     static func linkedTables(
-        of tables: PdfTableContent, in chapters: [RulePdfWrittenChapter]
-    ) -> (tables: PdfTableContent, chapters: [RulePdfWrittenChapter]) {
-        let linked = Set(chapters.flatMap { $0.steps.flatMap(\.tables) })
+        of tables: PdfTableContent, in chapters: [RulePdfWrittenChapter], derivation: RulePdfDerivation = RulePdfDerivation()
+    ) -> (tables: PdfTableContent, chapters: [RulePdfWrittenChapter], derivation: RulePdfDerivation) {
+        let derived = (derivation.creation + derivation.levelUp).flatMap { $0.step.tables.compactMap { RulePdfStepDeriver.tableNumber($0.link) } }
+        let linked = Set(chapters.flatMap { $0.steps.flatMap(\.tables) } + derived)
         let kept = (0..<tables.count).filter(linked.contains)
         let numbers = Dictionary(uniqueKeysWithValues: kept.enumerated().map { ($0.element, $0.offset) })
         var needed = PdfTableContent(
@@ -82,7 +203,19 @@ extension RuleRootModel {
             }
             return chapter
         }
-        return (needed, renumbered)
+        func renumberedSteps(_ steps: [RulePdfDerivedStep]) -> [RulePdfDerivedStep] {
+            steps.map { derived in
+                var derived = derived
+                derived.step = derived.step.mappingLinks { link in
+                    RulePdfStepDeriver.tableNumber(link).flatMap { numbers[$0] }.map(RulePdfStepDeriver.tableLink) ?? link
+                }
+                return derived
+            }
+        }
+        var changed = derivation
+        changed.creation = renumberedSteps(derivation.creation)
+        changed.levelUp = renumberedSteps(derivation.levelUp)
+        return (needed, renumbered, changed)
     }
 
     private static func tablesLabel(in language: OutputLanguage) -> String {
@@ -112,11 +245,16 @@ extension RuleRootModel {
         // What the import takes from the library: it is not filed, not described and never deleted with the import.
         var reuse = ImportReuse()
 
+        // What code can read of the steps from the book's Tables and sentences.
+        var derivation = RulePdfStepDeriver.derive(
+            chapters: chapters.map(\.chapter), tables: Self.derivationTables(of: content.tables), text: content.text,
+            language: content.language.id
+        )
         // The Tables first, so the steps can link them.
-        var found = content.tables
+        var found = Self.adding(derivation.lists, to: content.tables)
         var chapters = chapters
         if !content.makesTables {
-            (found, chapters) = Self.linkedTables(of: found, in: chapters)
+            (found, chapters, derivation) = Self.linkedTables(of: found, in: chapters, derivation: derivation)
         }
         found.reusesExisting = content.reusesExisting
         let tables = await tableRoot.importPdfTables(found)
@@ -163,32 +301,19 @@ extension RuleRootModel {
 
         var ruleItems: [RuleReviewItem] = []
         var models: [(model: RuleModel, written: RulePdfWrittenChapter)] = []
+        let tableLinks = tableItems.map { $0.link ?? "" }
+        let tableNames = tableItems.map(\.name)
+        let tableRows = (0..<found.count).map { index -> [String] in
+            let list = index - found.tables.count
+            return found.lists.indices.contains(list) ? found.lists[list].entries.map(\.content) : []
+        }
         for written in chapters {
-            var entries: [RuleEntryModel] = []
-            var entryAreas: [UUID: [PdfPageArea]] = [:]
-            for (number, step) in written.steps.enumerated() {
-                let links = step.tables.compactMap { tableItems.indices.contains($0) ? tableItems[$0].link : nil }
-                var parts = [step.text]
-                if !links.isEmpty {
-                    parts.append("\(Self.tablesLabel(in: content.language)) \(links.joined(separator: RulePdfLinks.separator))")
-                }
-                let lines = step.tables.filter(tableItems.indices.contains).compactMap { index -> String? in
-                    guard let link = tableItems[index].link else { return nil }
-                    let list = index - found.tables.count
-                    let rows = found.lists.indices.contains(list) ? found.lists[list].entries.map(\.content) : []
-                    return Self.actionLine(tableName: tableItems[index].name, link: link, rows: rows, stepText: step.text)
-                }
-                parts.append(lines.joined(separator: "\n"))
-                let title = step.title.isEmpty ? written.chapter.title : step.title
-                let entry = RuleEntryModel(
-                    id: UUID(),
-                    // A heading of the book may have its number already ("1. Volk wählen").
-                    name: title.first?.isNumber == true ? title : "\(number + 1). \(title)",
-                    content: parts.filter { !$0.isEmpty }.joined(separator: "\n\n")
-                )
-                entries.append(entry)
-                entryAreas[entry.id] = RulePdfAreas.areas(ofParagraphs: step.paragraphs, in: written.chapter)
-            }
+            let derived = written.chapter.kind == .creation ? derivation.creation : derivation.levelUp
+            let (entries, paragraphs) = Self.ruleEntries(
+                of: written, derived: derived, links: tableLinks, tableNames: tableNames, rows: tableRows,
+                tablesLabel: Self.tablesLabel(in: content.language)
+            )
+            let entryAreas = paragraphs.mapValues { RulePdfAreas.areas(ofParagraphs: $0, in: written.chapter) }
             // Tagged from the start: the tag is how the Rule is found, also when the app is closed before the descriptions.
             let model = RuleModel(
                 id: UUID(),

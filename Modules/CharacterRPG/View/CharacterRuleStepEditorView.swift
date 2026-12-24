@@ -5,23 +5,52 @@
 import CoreRPG
 import SwiftUI
 
-/// The steps of a creation or level-up Rule with their action lines: lines are added with pickers and removed by swiping
-/// or with their button.
+/// The steps of a creation or level-up Rule: each with its kind and values, changed in an editor of its own.
 struct CharacterRuleStepEditorView: View {
-    @Bindable var model: CharacterRuleStepEditorModel
+    let model: CharacterRuleStepEditorModel
+    /// The step to open the editor on.
+    var openStepId: UUID?
 
     @Environment(\.dismiss) private var dismiss
+    @State private var openedId: UUID?
 
     var body: some View {
         ManagedNavigationStack(name: "CharacterRuleStepEditor") {
-            Form {
-                ForEach(model.steps) { step in
-                    CharacterRuleStepSection(model: model, step: step)
+            List {
+                Section {
+                    ForEach(model.rows) { row in
+                        NavigationLink {
+                            CharacterRuleStepDetailView(model: model, stepId: row.id)
+                        } label: {
+                            CharacterRuleStepRowView(row: row)
+                        }
+                    }
+                    .onDelete { offsets in
+                        let rows = model.rows
+                        for offset in offsets where rows.indices.contains(offset) {
+                            model.remove(rows[offset].id)
+                        }
+                    }
+                } footer: {
+                    Text("Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes.", bundle: .module)
+                }
+                Section {
+                    Button {
+                        openedId = model.add()
+                    } label: {
+                        Label {
+                            Text("Add Step", bundle: .module)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
                 }
             }
-            .formStyle(.grouped)
             .navigationTitle(Text(verbatim: model.ruleName))
             .navigationBarTitleDisplayModeAll(.inline)
+            .navigationDestination(item: $openedId) { stepId in
+                CharacterRuleStepDetailView(model: model, stepId: stepId)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -31,191 +60,46 @@ struct CharacterRuleStepEditorView: View {
                     }
                 }
             }
-            .sheet(isPresented: Binding { model.addingStepId != nil } set: { if !$0 { model.addingStepId = nil } }) {
-                CharacterRuleLineFormView(model: model)
+            .onAppear {
+                if let openStepId, model.step(openStepId) != nil { openedId = openStepId }
             }
         }
     }
 }
 
-private struct CharacterRuleStepSection: View {
-    let model: CharacterRuleStepEditorModel
-    let step: CharacterRuleStepEditorModel.Step
+/// A step in the list: its kind, title and what it does.
+struct CharacterRuleStepRowView: View {
+    let row: CharacterRuleStepRow
 
     var body: some View {
-        Section {
-            ForEach(Array(step.lines.enumerated()), id: \.offset) { offset, line in
-                HStack {
-                    Text(verbatim: LinkBuilder.labels(in: line))
-                    Spacer()
-                    Button(role: .destructive) {
-                        model.remove(at: IndexSet(integer: offset), from: step.id)
-                    } label: {
-                        Image(systemName: "trash")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Remove Line", bundle: .module))
+        HStack(alignment: .firstTextBaseline) {
+            if row.depth > 0 {
+                ForEach(0..<row.depth, id: \.self) { _ in
+                    Image(systemName: "arrow.turn.down.right")
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
             }
-            .onDelete { model.remove(at: $0, from: step.id) }
-            Button {
-                model.startAdding(to: step.id)
-            } label: {
-                Label {
-                    Text("Add Line", bundle: .module)
-                } icon: {
-                    Image(systemName: "plus")
-                }
-            }
-        } header: {
-            Text(verbatim: step.title)
-        } footer: {
-            if !step.words.isEmpty {
-                Text(verbatim: LinkBuilder.labels(in: step.words))
-                    .lineLimit(4)
-            }
-        }
-    }
-}
-
-/// The pickers of one new line, with the line as it will be written.
-private struct CharacterRuleLineFormView: View {
-    @Bindable var model: CharacterRuleStepEditorModel
-
-    var body: some View {
-        ManagedNavigationStack(name: "CharacterRuleLine") {
-            Form {
-                Section {
-                    Picker(selection: $model.draft.kind) {
-                        ForEach(CharacterRuleLineDraft.Kind.allCases) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    } label: {
-                        Text("Action", bundle: .module)
-                    }
-                }
-                CharacterRuleLineFields(model: model)
-                Section {
-                    TextField(text: $model.draft.conditionName) {
-                        Text("Only if this value…", bundle: .module)
-                    }
-                    TextField(text: $model.draft.conditionValue) {
-                        Text("…is this", bundle: .module)
-                    }
-                } header: {
-                    Text("Condition", bundle: .module)
-                }
-                if let line = model.draftLine {
-                    Section {
-                        Text(verbatim: LinkBuilder.labels(in: line))
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle(Text("Add Line", bundle: .module))
-            .navigationBarTitleDisplayModeAll(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) {
-                        model.addingStepId = nil
-                    } label: {
-                        Text("Cancel", bundle: .module)
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        model.addDraft()
-                    } label: {
-                        Text("Add", bundle: .module)
-                    }
-                    .disabled(model.draftLine == nil)
-                }
-            }
-        }
-    }
-}
-
-private struct CharacterRuleLineFields: View {
-    @Bindable var model: CharacterRuleStepEditorModel
-
-    var body: some View {
-        let kind = model.draft.kind
-        Section {
-            if kind != .pool, kind != .spread, kind != .add {
-                TextField(text: $model.draft.name) {
-                    Text("Name of the value", bundle: .module)
-                }
-            }
-            if kind.usesTable {
-                if model.tables.isEmpty {
-                    Text("There is no Table in the library.", bundle: .module)
-                        .foregroundStyle(.secondary)
+            Image(systemName: row.step.step?.kind.systemImage ?? "doc.text")
+                .foregroundStyle(row.step.step == nil ? .secondary : .primary)
+                .accessibilityLabel(row.step.step.map { Text($0.kind.displayName) } ?? Text("Text", bundle: .module))
+            VStack(alignment: .leading) {
+                if row.step.title.isEmpty {
+                    Text("Untitled Step", bundle: .module)
                 } else {
-                    Picker(selection: $model.draft.tableId) {
-                        ForEach(model.tables) { table in
-                            Text(verbatim: table.name).tag(Optional(table.id))
-                        }
-                    } label: {
-                        Text("Table", bundle: .module)
-                    }
+                    Text(verbatim: row.step.title)
+                }
+                if let step = row.step.step {
+                    Text(verbatim: step.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if !row.step.text.isEmpty {
+                    Text(verbatim: LinkBuilder.labels(in: row.step.text))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
             }
-            if kind == .choose || kind == .spread || kind == .add {
-                TextField(text: $model.draft.list, axis: .vertical) {
-                    if kind == .choose {
-                        Text("Options, separated by commas", bundle: .module)
-                    } else {
-                        Text("Values, separated by commas", bundle: .module)
-                    }
-                }
-            }
-            if kind == .choose || kind == .spread || kind == .pool || kind == .add {
-                Stepper(value: $model.draft.amount, in: -CharacterRuleAction.largestNumber...CharacterRuleAction.largestNumber) {
-                    if kind == .choose {
-                        Text("How many: \(model.draft.amount)", bundle: .module)
-                    } else if kind == .add {
-                        Text("Amount: \(model.draft.amount)", bundle: .module)
-                    } else {
-                        Text("Points: \(model.draft.amount)", bundle: .module)
-                    }
-                }
-            }
-            if kind == .spread {
-                Stepper(value: $model.draft.minimum, in: 0...CharacterRuleAction.largestNumber) {
-                    Text("At least: \(model.draft.minimum)", bundle: .module)
-                }
-                Stepper(value: $model.draft.maximum, in: 0...CharacterRuleAction.largestNumber) {
-                    Text("At most: \(model.draft.maximum)", bundle: .module)
-                }
-            }
-            if kind == .set || kind == .formula {
-                TextField(text: $model.draft.value) {
-                    if kind == .formula {
-                        Text("Expression, for example Body + Armor", bundle: .module)
-                    } else {
-                        Text("Value", bundle: .module)
-                    }
-                }
-            }
-        } footer: {
-            if kind == .pool {
-                Text("Each row of the Table is one value. Its text gives the limits, for example 4-8.", bundle: .module)
-            }
-        }
-    }
-}
-
-extension CharacterRuleLineDraft.Kind {
-    var title: LocalizedStringResource {
-        switch self {
-        case .pick: LocalizedStringResource("Pick from a Table", bundle: .module)
-        case .take: LocalizedStringResource("Take a whole Table", bundle: .module)
-        case .pool: LocalizedStringResource("Point Pool from a Table", bundle: .module)
-        case .choose: LocalizedStringResource("Choose from a List", bundle: .module)
-        case .spread: LocalizedStringResource("Spread Points", bundle: .module)
-        case .add: LocalizedStringResource("Bonus", bundle: .module)
-        case .set: LocalizedStringResource("Set a Value", bundle: .module)
-        case .formula: LocalizedStringResource("Formula", bundle: .module)
         }
     }
 }

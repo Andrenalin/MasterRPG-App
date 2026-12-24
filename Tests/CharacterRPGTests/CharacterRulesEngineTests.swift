@@ -8,7 +8,7 @@ import Testing
 
 @testable import CharacterRPG
 
-/// Point pools, "take", level-up, advice and the step editor's lines.
+/// Point pools, "take", level-up, advice and the step editor.
 @MainActor
 @Suite("Character rules engine")
 struct CharacterRulesEngineTests {
@@ -26,24 +26,23 @@ struct CharacterRulesEngineTests {
         kitLink: [CharacterRuleRun.Row(value: "Sword"), CharacterRuleRun.Row(value: "Rope")]
     ]
 
-    private func actions(_ lines: [String]) -> [CharacterRuleAction] {
-        lines.compactMap { CharacterRuleAction(line: $0) }
-    }
-
-    @Test("Pool and take lines are read and written back")
-    func newLines() {
+    @Test("Pool and take lines of older Rules are read")
+    func olderLines() {
         let lines = ["⚙ spread 20 on \(Self.attributesLink)", "⚙ take Equipment from \(Self.kitLink) if Class = Warrior"]
 
-        let read = actions(lines)
+        let read = ruleSteps(lines)
 
-        #expect(read.map(\.line) == lines)
-        #expect(read.first?.kind == .pool(total: 20, table: Self.attributesLink))
+        #expect(read.first == RuleStep(kind: .pool, tables: [RuleStepTable(link: Self.attributesLink)], amount: 20))
+        #expect(read.last == RuleStep(
+            kind: .take, name: "Equipment", tables: [RuleStepTable(link: Self.kitLink)],
+            conditions: [RuleStepCondition(name: "Class", value: "Warrior")]
+        ))
     }
 
     @Test("A point pool stays within the limits of its rows and spends all points", arguments: 1...20)
     func pool(seed: Int) {
         var generator = SeededGenerator(seed: UInt64(seed))
-        var run = CharacterRuleRun(actions: actions(["⚙ spread 20 on \(Self.attributesLink)"]), tables: Self.tables)
+        var run = CharacterRuleRun(actions: ruleActions(["⚙ spread 20 on \(Self.attributesLink)"]), tables: Self.tables)
 
         run.rollAll(using: &generator)
 
@@ -58,8 +57,8 @@ struct CharacterRulesEngineTests {
     func levelUp(seed: Int) {
         var generator = SeededGenerator(seed: UInt64(seed))
         let all = CharacterRuleRun.actions(
-            creation: actions(["⚙ spread 20 on \(Self.attributesLink)", "⚙ choose Talent from Aim; Block; Climb", "⚙ set Level = 1"]),
-            levelUp: actions(["⚙ spread 1 on \(Self.attributesLink)", "⚙ choose Talent from Aim; Block; Climb"]),
+            creation: ruleActions(["⚙ spread 20 on \(Self.attributesLink)", "⚙ choose Talent from Aim; Block; Climb", "⚙ set Level = 1"]),
+            levelUp: ruleActions(["⚙ spread 1 on \(Self.attributesLink)", "⚙ choose Talent from Aim; Block; Climb"]),
             level: 3
         )
         var run = CharacterRuleRun(actions: all, tables: Self.tables)
@@ -70,15 +69,14 @@ struct CharacterRulesEngineTests {
         let numbers = ["body", "agility", "mind"].compactMap { values[$0].flatMap { Int($0) } }
         #expect(numbers.reduce(0, +) == 22)
         #expect(numbers.allSatisfy { $0 <= 8 })
-        let talents = values["talent"]?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
-        #expect(Set(talents) == ["Aim", "Block", "Climb"])
+        #expect(Set(CharacterRuleRun.parts(values["talent"])) == ["Aim", "Block", "Climb"])
         #expect(values["level"] == "3")
     }
 
     @Test("Take adds every row of the Table to the value")
     func take() {
         var generator = SeededGenerator(seed: 1)
-        var run = CharacterRuleRun(actions: actions(["⚙ take Equipment from \(Self.kitLink)"]), tables: Self.tables)
+        var run = CharacterRuleRun(actions: ruleActions(["⚙ take Equipment from \(Self.kitLink)"]), tables: Self.tables)
 
         run.rollAll(using: &generator)
 
@@ -90,7 +88,7 @@ struct CharacterRulesEngineTests {
     func advice() {
         var generator = SeededGenerator(seed: 3)
         var run = CharacterRuleRun(
-            actions: actions(["⚙ choose Class from Warrior; Wizard", "⚙ spread 20 on \(Self.attributesLink)"]), tables: Self.tables
+            actions: ruleActions(["⚙ choose Class from Warrior; Wizard", "⚙ spread 20 on \(Self.attributesLink)"]), tables: Self.tables
         )
         run.rollAll(using: &generator)
         let advice = CharacterAdvice(
@@ -108,9 +106,9 @@ struct CharacterRulesEngineTests {
     @Test("A locked choice is not changed by advice")
     func adviceKeepsLocks() {
         var generator = SeededGenerator(seed: 3)
-        var run = CharacterRuleRun(actions: actions(["⚙ choose Class from Warrior; Wizard"]))
+        var run = CharacterRuleRun(actions: ruleActions(["⚙ choose Class from Warrior; Wizard"]))
         run.rollAll(using: &generator)
-        run.change(0, to: .choice(["Warrior"]), using: &generator)
+        run.change("0", to: .choice(["Warrior"]), using: &generator)
 
         run.apply(CharacterAdvice(choices: ["class": ["Wizard"]]), using: &generator)
 
@@ -123,43 +121,83 @@ struct CharacterRulesEngineTests {
             link: Self.attributesLink, name: "Attributes", rows: [("Body", "Strength and health, 4–8"), ("Luck", "as rolled")]
         )
 
-        let rows = CharacterGeneratorModel.rows(of: table)
+        let rows = CharacterRuleRun.rows(of: table)
 
         #expect(rows.map(\.limits) == [4...8, nil])
     }
 
-    @Test("The step editor writes its line into the step and keeps the others")
-    func stepEditor() throws {
-        let step = CharacterCreationRule.Step(id: UUID(), title: "Attributes", text: "Spread your points.\n⚙ oops")
-        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [step])
-        var saved: [UUID: [String]] = [:]
-        let table = CharacterRuleTableChoice(id: UUID(), name: "Attributes")
-        let model = CharacterRuleStepEditorModel(ruleId: rule.id, rule: { _ in rule }, tables: [table]) { lines, _ in saved = lines }
+    @Test("Rows say who may take them; where nearly all do, one that does not is offered to nobody")
+    func classesOfRows() {
+        let link = "[Talents](RPG://TABLES/0/11111111-2222-3333-4444-555555555555)"
+        let table = CharacterRuleTable(link: link, name: "Talents", rows: [
+            ("Aim", "KRI 1 (III)"), ("Block", "KRI 1 (V), ZAW 4 (III) The character learns to block."),
+            ("Climb", "ZAW 1 (III)"), ("Dodge", "KRI 1 (III)"), ("Lost", "text whose first line was lost"),
+        ])
+        var generator = SeededGenerator(seed: 2)
+        var run = CharacterRuleRun(
+            actions: ruleActions(["⚙ choose Class from Krieger", "⚙ choose Talent from x; y"]).prefix(1)
+                + [CharacterRuleAction(RuleStep(
+                    kind: .choice, name: "Talent", tables: [RuleStepTable(link: link)],
+                    conditions: [RuleStepCondition(name: "Class", value: "Krieger")]
+                ))],
+            tables: [link: CharacterRuleRun.rows(of: table)]
+        )
 
-        model.startAdding(to: step.id)
-        #expect(model.draftLine != nil || model.draft.name.isEmpty)
-        model.draft.kind = .pool
-        model.draft.amount = 20
-        model.addDraft()
+        run.rollAll(using: &generator)
 
-        let lines = try #require(saved[step.id])
-        #expect(lines.count == 2)
-        #expect(lines.first == "⚙ oops")
-        #expect(CharacterRuleAction(line: lines[1])?.kind == .pool(
-            total: 20, table: LinkBuilder.markdown(name: "Attributes", module: .table, itemId: table.id)
-        ))
-        #expect(model.steps.first?.words == "Spread your points.")
+        #expect(run.options(of: run.slots[1]) == ["Aim", "Block", "Dodge"])
     }
 
-    @Test("A draft with something missing is no line")
-    func incompleteDraft() {
-        var draft = CharacterRuleLineDraft(kind: .choose, name: "Class")
-        #expect(draft.line(table: nil) == nil)
-        draft.list = "Warrior, Wizard"
-        #expect(draft.line(table: nil) == "⚙ choose Class from Warrior; Wizard")
-        draft.conditionName = "Race"
-        draft.conditionValue = "Elf"
-        #expect(draft.line(table: nil) == "⚙ choose Class from Warrior; Wizard if Race = Elf")
+    @Test("Every entry a step takes gets its sub-steps, with its name in the place of {entry}")
+    func subSteps() {
+        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [
+            .init(id: Self.parentId, title: "Spells", text: "",
+                  step: RuleStep(kind: .choice, name: "Spell", options: ["Light", "Spark"], count: 2)),
+            .init(id: UUID(), title: "Casting", text: "",
+                  step: RuleStep(kind: .formula, name: "{entry}", expression: "Mind + 1"), parentId: Self.parentId),
+            .init(id: UUID(), title: "Spark burns", text: "",
+                  step: RuleStep(kind: .set, name: "Burn", expression: "1",
+                                 conditions: [RuleStepCondition(name: "entry", value: "Spark")]), parentId: Self.parentId),
+        ])
+        var generator = SeededGenerator(seed: 4)
+        var run = CharacterRuleRun(actions: CharacterRuleAction.actions(of: rule))
+
+        run.rollAll(using: &generator)
+
+        let sheet = CharacterRuleSheet(items: run.items)
+        #expect(Set(sheet.fields.filter(\.isPerEntry).map(\.name)) == ["Light", "Spark", "Burn"])
+        #expect(run.values["burn"] == "1")
+
+        run.change(run.slots[0].id, to: .choice(["Light"]), using: &generator)
+        #expect(run.values["burn"] == nil)
+        #expect(CharacterRuleSheet(items: run.items).fields.map(\.name).contains("Spark") == false)
+    }
+
+    private static let parentId = UUID()
+
+    @Test("The step editor writes every change into the Rule, with sub-steps under their step")
+    func stepEditor() throws {
+        let step = CharacterCreationRule.Step(id: UUID(), title: "Attributes", text: "Spread your points.")
+        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [step])
+        var saved: [CharacterCreationRule.Step] = []
+        let model = CharacterRuleStepEditorModel(ruleId: rule.id, rule: { _ in rule }, tables: []) { steps, _ in saved = steps }
+
+        var changed = step
+        changed.step = RuleStep(kind: .take, name: "Kit", tables: [RuleStepTable(link: Self.kitLink)])
+        model.update(changed)
+        #expect(saved == [changed])
+
+        let sub = model.add(to: step.id)
+        let after = model.add()
+        #expect(model.rows.map(\.depth) == [0, 1, 0])
+        #expect(model.rows.map(\.id) == [step.id, sub, after])
+        #expect(model.subSteps(of: step.id).map(\.id) == [sub])
+
+        model.move(after, by: -1)
+        #expect(model.rows.map(\.id) == [after, step.id, sub])
+
+        model.remove(step.id)
+        #expect(saved.map(\.id) == [after])
     }
 
     private func steps(
@@ -168,7 +206,7 @@ struct CharacterRulesEngineTests {
     ) -> CharacterGeneratorSteps {
         CharacterGeneratorSteps(
             rules: { [] }, rule: { _ in rule }, tables: { _ in [] },
-            write: { _, _, _ in CharacterRuleReading(actions: [:]) }, saveActions: { _, _ in }, blueprint: { _ in nil },
+            write: { _, _, _, _ in CharacterRuleReading(steps: [:]) }, saveSteps: { _, _ in }, blueprint: { _ in nil },
             create: { result in
                 created(result)
                 return UUID()
@@ -179,9 +217,7 @@ struct CharacterRulesEngineTests {
 
     @Test("A person of a story is made from the Rules, fitted by the model, at the level asked for")
     func headlessGeneration() async throws {
-        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [
-            .init(id: UUID(), title: "Class", text: "⚙ choose Class from Warrior; Wizard")
-        ])
+        let rule = creationRule(["⚙ choose Class from Warrior; Wizard"])
         var results: [CharacterGeneratorResult] = []
         var requests: [CharacterAdvisor.Request] = []
         let steps = steps(rule: rule, created: { results.append($0) }) { request in
@@ -205,9 +241,7 @@ struct CharacterRulesEngineTests {
     @Test("When the model fails, the dice of the Rules decide")
     func headlessWithoutModel() async throws {
         struct Failed: Error {}
-        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [
-            .init(id: UUID(), title: "Class", text: "⚙ choose Class from Warrior")
-        ])
+        let rule = creationRule(["⚙ choose Class from Warrior"])
         var results: [CharacterGeneratorResult] = []
         let steps = steps(rule: rule, created: { results.append($0) }) { _ in throw Failed() }
 
@@ -216,22 +250,6 @@ struct CharacterRulesEngineTests {
         )
 
         #expect(results.first?.values["class"] == "Warrior")
-    }
-}
-
-private struct SeededGenerator: RandomNumberGenerator {
-    var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed &* 0x9E37_79B9_7F4A_7C15
-    }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var value = state
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
     }
 }
 #endif
