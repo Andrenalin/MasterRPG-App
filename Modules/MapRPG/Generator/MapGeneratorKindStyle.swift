@@ -9,6 +9,8 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
     case gravel, blueGravel, sand, dirt, stoneBlocks, brick, lightWood, darkWood, ironPlate, copper, steel, carpet
     // Of the present day and the future.
     case concrete, linoleum, plastic, rubber, glass, deckPlate, hullPanel, screen, upholstery, greenery
+    // For the houses of villages and cities: roofs, and two walls.
+    case roofTiles, slate, thatch, shingles, corrugated, roofFelt, plaster, timberFrame
 
     var id: Int { rawValue }
 
@@ -45,12 +47,20 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .screen: LocalizedStringResource("Screen", bundle: .module)
         case .upholstery: LocalizedStringResource("Upholstery", bundle: .module)
         case .greenery: LocalizedStringResource("Greenery", bundle: .module)
+        case .roofTiles: LocalizedStringResource("Roof Tiles", bundle: .module)
+        case .slate: LocalizedStringResource("Slate", bundle: .module)
+        case .thatch: LocalizedStringResource("Thatch", bundle: .module)
+        case .shingles: LocalizedStringResource("Wood Shingles", bundle: .module)
+        case .corrugated: LocalizedStringResource("Corrugated Metal", bundle: .module)
+        case .roofFelt: LocalizedStringResource("Roofing Felt", bundle: .module)
+        case .plaster: LocalizedStringResource("Plaster", bundle: .module)
+        case .timberFrame: LocalizedStringResource("Timber Frame", bundle: .module)
         }
     }
 
     /// What the texture is made of, to sort the picker.
     enum Category: CaseIterable, Identifiable {
-        case wood, stone, ground, metal, fabric, synthetic
+        case wood, stone, ground, metal, fabric, synthetic, roof
 
         var id: Self { self }
 
@@ -62,18 +72,20 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
             case .metal: LocalizedStringResource("Metal", bundle: .module)
             case .fabric: LocalizedStringResource("Fabric", bundle: .module)
             case .synthetic: LocalizedStringResource("Modern Materials", bundle: .module)
+            case .roof: LocalizedStringResource("Roofs", bundle: .module)
             }
         }
 
         /// The textures of the category, from light to dark where that makes sense.
         var textures: [MapGeneratorFloorTexture] {
             switch self {
-            case .wood: [.lightWood, .planks, .parquet, .darkWood]
-            case .stone: [.flagstones, .stoneBlocks, .brick, .tiles, .marble, .paving, .cobblestone, .rock, .concrete]
+            case .wood: [.lightWood, .planks, .parquet, .darkWood, .timberFrame]
+            case .stone: [.flagstones, .stoneBlocks, .brick, .tiles, .marble, .paving, .cobblestone, .rock, .concrete, .plaster]
             case .ground: [.sand, .earth, .dirt, .gravel, .blueGravel, .greenery]
             case .metal: [.steel, .ironPlate, .copper, .deckPlate, .hullPanel]
             case .fabric: [.carpet, .upholstery]
             case .synthetic: [.plastic, .linoleum, .rubber, .glass, .screen]
+            case .roof: [.roofTiles, .slate, .thatch, .shingles, .corrugated, .roofFelt]
             }
         }
     }
@@ -110,6 +122,14 @@ enum MapGeneratorFloorTexture: Int, CaseIterable, Identifiable, Equatable, Senda
         case .screen: .rubber
         case .upholstery: .carpet
         case .greenery: .concrete
+        case .roofTiles: .slate
+        case .slate: .roofTiles
+        case .thatch: .shingles
+        case .shingles: .thatch
+        case .corrugated: .roofFelt
+        case .roofFelt: .corrugated
+        case .plaster: .timberFrame
+        case .timberFrame: .plaster
         }
     }
 }

@@ -96,9 +96,16 @@ struct TableTerrain: Sendable, Equatable {
         isHidden(point) ? 0 : relief(at: point)
     }
 
-    /// The highest the ground can stand, in the map's own unit.
+    /// How high a pin stands at a point for this viewer: on the ground, or on the roof of a building there.
+    func surfaceHeight(at point: CGPoint) -> Double {
+        isHidden(point) ? 0 : relief(at: point) + terrain.buildingTop(at: point, canvas: canvas)
+    }
+
+    /// The highest a pin can stand, in the map's own unit.
     var highest: Double {
-        terrain.relief * max(canvas.width, canvas.height)
+        let longer = max(canvas.width, canvas.height)
+        let roofs = (terrain.buildings ?? []).reduce(0) { max($0, $1.top) }
+        return (terrain.relief + roofs) * longer
     }
 
     /// Where a ray from above first meets the ground: it walks down from the highest ground to the flat plane, so that a

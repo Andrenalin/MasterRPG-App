@@ -28,6 +28,18 @@ struct MapLandscapeCourse: Equatable, Sendable {
     var widths: [Double]
 }
 
+/// A village or town of a landscape: it becomes a room of the map.
+struct MapLandscapeSettlement: Equatable, Sendable {
+    var center: CGPoint
+    var isTown: Bool
+
+    /// The outline of its room: around the houses.
+    var outline: [CGPoint] {
+        let radius = MapLandscapeSettings.hexWidth * (isTown ? 1.35 : 1.05)
+        return MapSettlementGeometry.ellipse(center: center, radiusX: radius, radiusY: radius, corners: 8)
+    }
+}
+
 /// A generated landscape: the ground on a raster, and what runs over and stands on it.
 struct MapLandscape: Equatable, Sendable {
     var settings: MapLandscapeSettings
@@ -42,6 +54,7 @@ struct MapLandscape: Equatable, Sendable {
     var courses: [MapLandscapeCourse]
     var roads: [[CGPoint]]
     var scenery: [MapTerrainScenery]
+    var settlements: [MapLandscapeSettlement] = []
 
     var terrain: MapTerrain {
         MapTerrain(
@@ -71,6 +84,7 @@ struct MapLandscapeBuilder {
     private var courses: [MapLandscapeCourse] = []
     private var roads: [[CGPoint]] = []
     private var scenery: [MapTerrainScenery] = []
+    private var settlements: [MapLandscapeSettlement] = []
     /// Samples a river or road runs over, which nothing stands on.
     private var taken: [Bool] = []
     /// The middle of the volcano, in canvas points.
@@ -93,7 +107,7 @@ struct MapLandscapeBuilder {
         return MapLandscape(
             settings: settings, raster: builder.raster, heights: builder.heights, shore: builder.shore,
             ground: builder.ground, lava: builder.lava, courses: builder.courses, roads: builder.roads,
-            scenery: builder.scenery
+            scenery: builder.scenery, settlements: builder.settlements
         )
     }
 
@@ -433,7 +447,9 @@ struct MapLandscapeBuilder {
             let edge = first.x < raster.canvas.width / 2 ? 0 : raster.canvas.width
             addRoad(from: first, to: CGPoint(x: edge, y: first.y))
         }
-        for place in settlements { build(at: place) }
+        // The first settlement is the town the road out of the map starts at; the others are villages.
+        self.settlements = settlements.enumerated().map { MapLandscapeSettlement(center: $0.element, isTown: $0.offset == 0) }
+        for place in self.settlements { build(at: place.center, isTown: place.isTown) }
     }
 
     /// Flat, dry places away from each other and from the edge.
@@ -493,12 +509,13 @@ struct MapLandscapeBuilder {
         roads.append(smoothed(smoothed(smoothed(smoothed(path.reversed().map { raster.point($0) })))))
     }
 
-    private mutating func build(at place: CGPoint) {
+    private mutating func build(at place: CGPoint, isTown: Bool) {
         let width = MapLandscapeSettings.hexWidth
-        let count = random.int(5...9)
+        let count = isTown ? random.int(12...16) : random.int(5...9)
+        let spread = isTown ? 1.0 : 0.75
         var houses: [CGPoint] = []
-        for _ in 0..<80 where houses.count < count {
-            let point = CGPoint(x: place.x + random.double(-0.75...0.75) * width, y: place.y + random.double(-0.75...0.75) * width)
+        for _ in 0..<200 where houses.count < count {
+            let point = CGPoint(x: place.x + random.double(-spread...spread) * width, y: place.y + random.double(-spread...spread) * width)
             guard point.x > 0, point.y > 0, point.x < raster.canvas.width, point.y < raster.canvas.height,
                   shore[raster.index(at: point)] > 0, houses.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > width * 0.3 }) else { continue }
             houses.append(point)

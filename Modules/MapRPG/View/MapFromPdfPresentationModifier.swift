@@ -27,6 +27,8 @@ struct MapFromPdfPresentationModifier: ViewModifier {
     @State private var generator: MapGeneratorModel
     /// "New Landscape from Generator…" makes a map with heights.
     @State private var landscape: MapLandscapeModel
+    /// "New Village or City from Generator…" draws a settlement with its important places.
+    @State private var settlement: MapSettlementModel
 
     init(root: MapRootModel) {
         self.root = root
@@ -37,8 +39,13 @@ struct MapFromPdfPresentationModifier: ViewModifier {
         _generator = State(initialValue: MapGeneratorModel { [weak root] result in
             await root?.saveGeneratedMap(result)
         })
-        _landscape = State(initialValue: MapLandscapeModel { [weak root] result, name, description in
-            await root?.saveLandscapeMap(result, name: name, description: description)
+        _landscape = State(initialValue: MapLandscapeModel { [weak root] made in
+            await root?.saveLandscapeMap(
+                made.landscape, name: made.name, description: made.description, places: made.places, languageCode: made.languageCode
+            )
+        })
+        _settlement = State(initialValue: MapSettlementModel { [weak root] place, texts, languageCode in
+            await root?.saveSettlementMap(place, texts: texts, languageCode: languageCode)
         })
     }
 
@@ -47,6 +54,7 @@ struct MapFromPdfPresentationModifier: ViewModifier {
             .modifier(MapRoomScanPresentationModifier(model: scan))
             .modifier(MapGeneratorPresentationModifier(model: generator))
             .modifier(MapLandscapePresentationModifier(model: landscape))
+            .modifier(MapSettlementPresentationModifier(model: settlement))
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {
@@ -138,13 +146,20 @@ struct MapFromPdfPresentationModifier: ViewModifier {
             title: LocalizedStringResource("New Landscape from Generator…", bundle: .module),
             systemImage: "mountain.2"
         ))
-        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan, weak generator, weak landscape] choiceId in
+        choices.append(NewItemSourceAction.Choice(
+            id: MapSettlementModel.choiceId,
+            title: LocalizedStringResource("New Village or City from Generator…", bundle: .module),
+            systemImage: "building.2"
+        ))
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, weak scan, weak generator, weak landscape, weak settlement] choiceId in
             if choiceId == MapRoomScanModel.choiceId {
                 scan?.begin()
             } else if choiceId == MapGeneratorModel.choiceId {
                 generator?.begin()
             } else if choiceId == MapLandscapeModel.choiceId {
                 landscape?.begin()
+            } else if choiceId == MapSettlementModel.choiceId {
+                settlement?.begin()
             } else {
                 model?.begin()
             }

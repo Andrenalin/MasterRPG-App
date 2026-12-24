@@ -186,6 +186,14 @@ struct MapGeneratorTextureBrush {
         case .screen: drawScreen(&context, box: box, seed: seed, line: line)
         case .upholstery: drawQuilt(&context, box: box, line: line)
         case .greenery: drawLeaves(&context, box: box, seed: seed, line: line)
+        case .roofTiles: drawRows(&context, box: box, seed: seed, line: line, height: 0.2, width: 0.16, isRound: true)
+        case .slate: drawRows(&context, box: box, seed: seed, line: line, height: 0.18, width: 0.22, isRound: false)
+        case .shingles: drawRows(&context, box: box, seed: seed, line: line, height: 0.24, width: 0.13, isRound: false)
+        case .thatch: drawThatch(&context, box: box, seed: seed, line: line)
+        case .corrugated: drawRidges(&context, box: box, line: line)
+        case .roofFelt: drawFelt(&context, box: box, seed: seed, line: line)
+        case .plaster: drawPlaster(&context, box: box, seed: seed)
+        case .timberFrame: drawTimberFrame(&context, box: box, line: line)
         }
     }
 

@@ -96,6 +96,56 @@ struct TableTerrainTests {
         #expect(corners(all).count == corners(shown).count * 2)
     }
 
+    @Test("A village's buildings stand on the table, pins on their roofs, and none on hidden ground")
+    func buildings() {
+        func house(_ x: Double, roof: Double) -> MapTerrainBuilding {
+            MapTerrainBuilding(
+                x: x, y: 0.5, width: 0.1, depth: 0.06, angle: 0, height: 0.05, roof: roof, wallColor: 0xE2D5B8, roofColor: 0xA8503A
+            )
+        }
+        let terrain = MapTerrain.flat(buildings: [house(0.25, roof: 0.02), house(0.75, roof: 0)])
+        let open = TableTerrain(terrain: terrain, canvas: canvas)
+        // The east half is a hidden room.
+        let half = TableTerrain(
+            terrain: terrain, canvas: canvas,
+            hiddenRooms: [TableTerrain.Outline([CGPoint(x: 100, y: 0), CGPoint(x: 200, y: 0), CGPoint(x: 200, y: 100), CGPoint(x: 100, y: 100)])]
+        )
+        let size = SIMD2<Float>(2, 1)
+        func corners(_ ground: TableTerrain) -> [SIMD3<Float>] {
+            TableTerrainSceneryMesh.make(terrain: ground, size: size, metersPerPoint: 0.01).parts.values.flatMap(\.positions)
+        }
+
+        #expect(!corners(half).isEmpty)
+        #expect(corners(half).allSatisfy { $0.x < 0 })
+        #expect(corners(open).count > corners(half).count)
+        // The canvas' longer side is 200: the roof reaches 14 map units, the ground between the houses 0.
+        #expect(abs(open.surfaceHeight(at: CGPoint(x: 50, y: 50)) - 14) < 0.000_1)
+        #expect(open.surfaceHeight(at: CGPoint(x: 100, y: 50)) == 0)
+        #expect(half.surfaceHeight(at: CGPoint(x: 150, y: 50)) == 0)
+        #expect(abs(open.highest - 14) < 0.000_1)
+    }
+
+    @Test("Buildings wear their textures, have windows and take every roof", arguments: MapTerrainBuilding.Roof.allCases, [false, true])
+    func buildingShapes(roof: MapTerrainBuilding.Roof, isRound: Bool) throws {
+        let building = MapTerrainBuilding(
+            x: 0.5, y: 0.5, width: 0.1, depth: 0.08, angle: 0.3, height: 0.06, roof: 0.03, wallColor: 0xE2D5B8, roofColor: 0xA8503A,
+            base: 0.01, roofStyle: roof, isRound: isRound, floors: 2, wallPattern: 1, roofPattern: 2
+        )
+        let terrain = MapTerrain.flat(buildings: [building], meter: 0.004)
+        #expect(terrain.textureIds.count == 2)
+        let mesh = TableTerrainSceneryMesh.make(
+            terrain: TableTerrain(terrain: terrain, canvas: canvas), size: SIMD2<Float>(2, 1), metersPerPoint: 0.01
+        )
+        #expect(Set(mesh.textured.keys.map(\.textureId)) == terrain.textureIds)
+        // The windows are plain colour before the textured walls.
+        #expect(!mesh.parts.isEmpty)
+        #expect(mesh.textured.values.allSatisfy { $0.coordinates.count == $0.positions.count })
+        // Nothing reaches below the raised base or above the roof: 2 map units to the meter of the table's 0.01.
+        let heights = mesh.positions.map(\.y)
+        #expect((heights.min() ?? 0) >= 0.019)
+        #expect((heights.max() ?? 1) <= 0.201)
+    }
+
     @Test("A ray meets the raised ground before the board")
     func rayMeetsTheGround() throws {
         // From the south, looking north and down at 45 degrees onto a block that is 1 high north of z = 0.

@@ -22,14 +22,53 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
     public var scenery: [MapTerrainScenery]
     /// How far the colours of the solids are washed out toward paper (0...1), to go with a drawn picture.
     public var sceneryWash: Double
+    /// The houses, walls and towers of a village or city. Optional, so that maps saved before (and versions of the app
+    /// that do not know it) read the rest.
+    public var buildings: [MapTerrainBuilding]?
+    /// How long a meter is on the canvas, as a fraction of its longer side: sizes the windows and the textures of the buildings.
+    public var meter: Double?
 
-    public init(columns: Int, rows: Int, heights: Data, relief: Double, scenery: [MapTerrainScenery] = [], sceneryWash: Double = 0) {
+    public static let maximumBuildings = 8_000
+
+    /// The textures of the app the buildings wear.
+    public var textureIds: Set<UUID> {
+        var patterns: Set<Int> = []
+        for building in buildings ?? [] {
+            if let wall = building.wallPattern { patterns.insert(wall) }
+            if let roof = building.roofPattern { patterns.insert(roof) }
+        }
+        return Set(patterns.compactMap { MapGeneratorFloorTexture(rawValue: $0).map(MapSystemTexture.id(of:)) })
+    }
+
+    public init(
+        columns: Int, rows: Int, heights: Data, relief: Double, scenery: [MapTerrainScenery] = [], sceneryWash: Double = 0,
+        buildings: [MapTerrainBuilding] = []
+    ) {
         self.columns = columns
         self.rows = rows
         self.heights = heights
         self.relief = relief
         self.scenery = scenery
         self.sceneryWash = sceneryWash
+        self.buildings = buildings.isEmpty ? nil : buildings
+    }
+
+    /// Level ground with buildings on it: the terrain of a village or city.
+    public static func flat(
+        buildings: [MapTerrainBuilding], scenery: [MapTerrainScenery] = [], sceneryWash: Double = 0, meter: Double? = nil
+    ) -> MapTerrain {
+        var terrain = MapTerrain(columns: 2, rows: 2, heights: Data(count: 4), relief: 0, scenery: scenery, sceneryWash: sceneryWash, buildings: buildings)
+        terrain.meter = meter
+        return terrain
+    }
+
+    /// How high the roof of the building over a point of the canvas reaches, in the map's own unit; 0 over open ground.
+    public func buildingTop(at point: CGPoint, canvas: CGSize) -> Double {
+        guard let buildings, canvas.width > 0, canvas.height > 0 else { return 0 }
+        let longer = max(canvas.width, canvas.height)
+        return buildings.reduce(0) { top, building in
+            building.contains(point, canvas: canvas) ? max(top, building.top * longer) : top
+        }
     }
 
     /// Whether the grid can be read: a decoded one may claim any size.
@@ -97,6 +136,9 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
         result.rows = newRows
         result.heights = newHeights
         // The height stays the same share of the longer side.
+        result.buildings = buildings?.map { building in
+            building.transformed(from: oldSize, to: newSize, by: transform)
+        }
         result.scenery = scenery.map { item in
             let point = transform(CGPoint(x: item.x * oldSize.width, y: item.y * oldSize.height))
             var moved = item
@@ -120,6 +162,142 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
               let terrain = try? JSONDecoder().decode(MapTerrain.self, from: storedData), terrain.isValid else { return nil }
         self = terrain
         if scenery.count > Self.maximumScenery { scenery.removeLast(scenery.count - Self.maximumScenery) }
+        if let count = buildings?.count, count > Self.maximumBuildings { buildings?.removeLast(count - Self.maximumBuildings) }
+    }
+}
+
+/// One block of a house, hall, wall or tower standing on the ground, with its roof. A building is one block or several: a
+/// wing, a turret, a column. Positions and lengths are fractions of the canvas, so that it keeps its place when the picture is
+/// resized.
+public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
+    /// What closes the block at the top. Saved in the database, so never renumber a case.
+    public enum Roof: Int, Sendable, CaseIterable {
+        case flat = 0
+        /// Two slopes and a gable at each end.
+        case gable = 1
+        /// Slopes on all four sides.
+        case hip = 2
+        /// Slopes to one point: a pyramid, or a cone on a round block.
+        case spire = 3
+        case dome = 4
+        /// One slope, rising toward the back.
+        case lean = 5
+    }
+
+    /// The centre.
+    public var x: Double
+    public var y: Double
+    /// Along and across, as fractions of the longer side.
+    public var width: Double
+    public var depth: Double
+    /// How far the side `width` runs along is turned from the canvas' x axis, in radians. The front is the side toward
+    /// negative depth.
+    public var angle: Double
+    /// Up to the eaves, and from there to the top of the roof, as fractions of the longer side.
+    public var height: Double
+    public var roof: Double
+    /// How high above the ground the block starts; `nil` stands on it.
+    public var base: Double?
+    /// The raw value of a `Roof`.
+    public var roofStyle: Int
+    /// Whether the footprint is an ellipse: a tower, a column, a dome.
+    public var isRound: Bool?
+    /// The rows of windows on its walls; `nil` has none.
+    public var floors: Int?
+    /// 0xRRGGBB, where there is no texture.
+    public var wallColor: Int
+    public var roofColor: Int
+    /// The textures of the app on its walls and its roof, by their number.
+    public var wallPattern: Int?
+    public var roofPattern: Int?
+
+    public init(
+        x: Double, y: Double, width: Double, depth: Double, angle: Double, height: Double, roof: Double, wallColor: Int, roofColor: Int,
+        base: Double = 0, roofStyle: Roof? = nil, isRound: Bool = false, floors: Int = 0, wallPattern: Int? = nil, roofPattern: Int? = nil
+    ) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.depth = depth
+        self.angle = angle
+        self.height = height
+        self.roof = roof
+        self.wallColor = wallColor
+        self.roofColor = roofColor
+        self.base = base > 0 ? base : nil
+        self.roofStyle = (roofStyle ?? (roof > 0 ? .gable : .flat)).rawValue
+        self.isRound = isRound ? true : nil
+        self.floors = floors > 0 ? floors : nil
+        self.wallPattern = wallPattern
+        self.roofPattern = roofPattern
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case x
+        case y
+        case width = "w"
+        case depth = "d"
+        case angle = "a"
+        case height = "h"
+        case roof = "r"
+        case base = "b"
+        case roofStyle = "s"
+        case isRound = "o"
+        case floors = "n"
+        case wallColor = "c"
+        case roofColor = "t"
+        case wallPattern = "u"
+        case roofPattern = "v"
+    }
+
+    /// The ids of the textures, as the table's picture store knows the textures of the app.
+    public var wallTextureId: UUID? { wallPattern.flatMap(MapGeneratorFloorTexture.init(rawValue:)).map(MapSystemTexture.id(of:)) }
+    public var roofTextureId: UUID? { roofPattern.flatMap(MapGeneratorFloorTexture.init(rawValue:)).map(MapSystemTexture.id(of:)) }
+
+    /// How high its top reaches above the ground, as a fraction of the longer side.
+    public var top: Double { (base ?? 0) + height + roof }
+
+    /// The four corners of its footprint on a canvas.
+    public func footprint(canvas: CGSize) -> [CGPoint] {
+        let longer = max(canvas.width, canvas.height)
+        let center = CGPoint(x: x * canvas.width, y: y * canvas.height)
+        let along = CGPoint(x: cos(angle) * width * longer / 2, y: sin(angle) * width * longer / 2)
+        let across = CGPoint(x: -sin(angle) * depth * longer / 2, y: cos(angle) * depth * longer / 2)
+        return [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map { a, b in
+            CGPoint(x: center.x + along.x * a + across.x * b, y: center.y + along.y * a + across.y * b)
+        }
+    }
+
+    public func contains(_ point: CGPoint, canvas: CGSize) -> Bool {
+        let longer = max(canvas.width, canvas.height)
+        let dx = point.x - x * canvas.width
+        let dy = point.y - y * canvas.height
+        let along = dx * cos(angle) + dy * sin(angle)
+        let across = -dx * sin(angle) + dy * cos(angle)
+        return abs(along) <= width * longer / 2 && abs(across) <= depth * longer / 2
+    }
+
+    /// The building on a canvas that was turned or resized.
+    func transformed(from oldSize: CGSize, to newSize: CGSize, by transform: (CGPoint) -> CGPoint) -> MapTerrainBuilding {
+        let oldLonger = max(oldSize.width, oldSize.height)
+        let newLonger = max(newSize.width, newSize.height)
+        let center = CGPoint(x: x * oldSize.width, y: y * oldSize.height)
+        let movedCenter = transform(center)
+        let alongEnd = transform(CGPoint(x: center.x + cos(angle) * width * oldLonger, y: center.y + sin(angle) * width * oldLonger))
+        let acrossEnd = transform(CGPoint(x: center.x - sin(angle) * depth * oldLonger, y: center.y + cos(angle) * depth * oldLonger))
+        let newWidth = hypot(alongEnd.x - movedCenter.x, alongEnd.y - movedCenter.y)
+        let newDepth = hypot(acrossEnd.x - movedCenter.x, acrossEnd.y - movedCenter.y)
+        let scale = width + depth > 0 ? (newWidth + newDepth) / ((width + depth) * oldLonger) : 1
+        var result = self
+        result.x = movedCenter.x / newSize.width
+        result.y = movedCenter.y / newSize.height
+        result.width = newWidth / newLonger
+        result.depth = newDepth / newLonger
+        result.angle = atan2(alongEnd.y - movedCenter.y, alongEnd.x - movedCenter.x)
+        result.height = height * oldLonger * scale / newLonger
+        result.roof = roof * oldLonger * scale / newLonger
+        result.base = base.map { $0 * oldLonger * scale / newLonger }
+        return result
     }
 }
 

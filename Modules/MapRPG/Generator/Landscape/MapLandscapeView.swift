@@ -14,16 +14,15 @@ struct MapLandscapeView: View {
             Form {
                 MapLandscapePreviewSection(model: model)
                 MapLandscapeQuestionsView(model: model)
+                if model.hasPlaces {
+                    MapWriterSectionView(idea: $model.idea, writer: $model.writer, language: $model.language)
+                }
             }
             .formStyle(.grouped)
-            .disabled(model.phase == .saving)
+            .disabled(model.isBusy)
             .overlay {
-                if model.phase == .saving {
-                    ProgressView {
-                        Text("Creating the map…", bundle: .module)
-                    }
-                    .padding()
-                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                if model.isBusy {
+                    MapPlacesBusyView(isWriting: model.phase == .writing, cancel: model.cancelWriting)
                 }
             }
             .navigationTitle(Text("Generate Landscape", bundle: .module))
@@ -36,7 +35,7 @@ struct MapLandscapeView: View {
                         Image(systemName: "xmark.circle")
                     }
                     .accessibilityLabel(Text("Cancel", bundle: .module))
-                    .disabled(model.phase == .saving)
+                    .disabled(model.isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -44,14 +43,17 @@ struct MapLandscapeView: View {
                     } label: {
                         Text("Create", bundle: .module)
                     }
-                    .disabled(model.phase == .saving || model.result == nil)
+                    .disabled(model.isBusy || model.result == nil)
                 }
             }
         }
         .onChange(of: model.settings) {
             model.settingsChanged()
         }
-        .interactiveDismissDisabled(model.phase == .saving)
+        .interactiveDismissDisabled(model.isBusy)
+        .modifier(MapUnwrittenPlacesAlert(
+            count: model.unwrittenPlaces, failure: model.writerFailure, acknowledge: model.acknowledgeUnwrittenPlaces
+        ))
     }
 }
 
@@ -184,8 +186,12 @@ struct MapLandscapePresentationModifier: ViewModifier {
     }
 
     private var isAsking: Binding<Bool> {
-        // The sheet stays up until the new map is opened behind it, so the navigation does not race its dismissal.
-        Binding(get: { model.isAsking || model.mapIdToOpen != nil }, set: { if !$0 { model.cancelAsking() } })
+        // The sheet stays up until the new map is opened behind it, so the navigation does not race its dismissal. It also stays
+        // while the note about unwritten places is up.
+        Binding(
+            get: { model.isAsking || model.mapIdToOpen != nil || model.unwrittenPlaces > 0 },
+            set: { if !$0 { model.cancelAsking() } }
+        )
     }
 
     private var isFailed: Binding<Bool> {

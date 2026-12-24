@@ -21,12 +21,27 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
 
         static func < (lhs: Color, rhs: Color) -> Bool { lhs.rgb < rhs.rgb }
 
+        /// The same colour on the side away from the light.
+        var shaded: Color {
+            let red = (rgb >> 16) & 0xFF
+            let green = (rgb >> 8) & 0xFF
+            let blue = rgb & 0xFF
+            return Color((red * 3 / 4) << 16 | (green * 3 / 4) << 8 | (blue * 3 / 4))
+        }
+
         var components: SIMD3<Float> {
             SIMD3<Float>(Float((rgb >> 16) & 0xFF), Float((rgb >> 8) & 0xFF), Float(rgb & 0xFF)) / 255
         }
     }
 
     var parts: [Color: TableStructureMesh.Part] = [:]
+    /// The faces of the buildings that wear a texture of the app.
+    var textured: [Surface: TableStructureMesh.Part] = [:]
+
+    /// The corners of everything that stands on the ground.
+    var positions: [SIMD3<Float>] {
+        parts.values.flatMap(\.positions) + textured.values.flatMap(\.positions)
+    }
 
     /// - Parameters:
     ///   - size: the image plane's extents (x and z, meters).
@@ -49,6 +64,11 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
             )
             let turn = Float((item.x * 977 + item.y * 613).truncatingRemainder(dividingBy: 1) * 2 * .pi)
             mesh.add(kind, at: base, radius: radius, turn: turn)
+        }
+        for building in terrain.terrain.buildings ?? [] {
+            let point = CGPoint(x: building.x * canvas.width, y: building.y * canvas.height)
+            guard building.x >= 0, building.x <= 1, building.y >= 0, building.y <= 1, !terrain.isHidden(point) else { continue }
+            mesh.add(building, at: point, terrain: terrain, size: size, metersPerPoint: metersPerPoint)
         }
         return mesh
     }
@@ -108,7 +128,7 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
     }
 
     /// Whether a side facing `outward` (x, z) is toward the light from the north west.
-    private func isLit(_ outward: SIMD2<Float>) -> Bool {
+    func isLit(_ outward: SIMD2<Float>) -> Bool {
         simd_dot(outward, SIMD2<Float>(-0.65, -0.75)) > 0
     }
 

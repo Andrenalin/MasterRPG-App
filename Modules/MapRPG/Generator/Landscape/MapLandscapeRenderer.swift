@@ -2,6 +2,7 @@
 
 import CoreGraphics
 import CoreRPG
+import CoreText
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -15,6 +16,7 @@ struct MapLandscapeRenderer {
     private let landscape: MapLandscape
     /// Pixels per canvas point.
     private let scale: Double
+    private let names: [String]
 
     private var look: MapLandscapeLook { landscape.settings.look }
     private var kind: MapLandscapeKind { landscape.settings.kind }
@@ -25,14 +27,15 @@ struct MapLandscapeRenderer {
     private static let ink = color(82, 58, 40)
 
     /// The picture at `scale` pixels per canvas point; `nil` when it could not be made or the task was cancelled.
-    static func image(of landscape: MapLandscape, scale: Double = 1) -> CGImage? {
-        MapLandscapeRenderer(landscape: landscape, scale: scale).image()
+    /// - Parameter names: the names written under the settlements, in the order of the landscape's settlements.
+    static func image(of landscape: MapLandscape, scale: Double = 1, names: [String] = []) -> CGImage? {
+        MapLandscapeRenderer(landscape: landscape, scale: scale, names: names).image()
     }
 
     /// The picture as a PNG, painted and encoded off the main actor.
     @concurrent
-    static func png(of landscape: MapLandscape) async -> Data? {
-        guard let image = image(of: landscape) else { return nil }
+    static func png(of landscape: MapLandscape, names: [String] = []) async -> Data? {
+        guard let image = image(of: landscape, names: names) else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, nil)
@@ -60,7 +63,38 @@ struct MapLandscapeRenderer {
         if look == .parchment { drawPeaks(in: context) }
         drawScenery(in: context)
         drawHexGrid(in: context)
+        drawNames(in: context)
         return context.makeImage()
+    }
+
+    /// The name of each village and town below its houses, with a light edge so that it reads over woods and hills.
+    private func drawNames(in context: CGContext) {
+        for (settlement, name) in zip(landscape.settlements, names) where !name.isEmpty {
+            let size = MapLandscapeSettings.hexWidth * (settlement.isTown ? 0.55 : 0.42)
+            let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+            let attributes: [NSAttributedString.Key: Any] = [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true
+            ]
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: name, attributes: attributes))
+            let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+            let below = settlement.center.y + MapLandscapeSettings.hexWidth * (settlement.isTown ? 1.5 : 1.15)
+            context.saveGState()
+            // Text is drawn with y up: flip it back around its own middle.
+            context.translateBy(x: settlement.center.x, y: min(below, landscape.raster.canvas.height - size))
+            context.scaleBy(x: 1, y: -1)
+            let position = CGPoint(x: -bounds.midX, y: -bounds.midY)
+            context.setStrokeColor(CGColor(srgbRed: 0.98, green: 0.95, blue: 0.86, alpha: 0.95))
+            context.setLineWidth(size * 0.22)
+            context.setTextDrawingMode(.stroke)
+            context.textPosition = position
+            CTLineDraw(line, context)
+            context.setFillColor(CGColor(srgbRed: 0.18, green: 0.12, blue: 0.07, alpha: 1))
+            context.setTextDrawingMode(.fill)
+            context.textPosition = position
+            CTLineDraw(line, context)
+            context.restoreGState()
+        }
     }
 
     // MARK: - Ground

@@ -71,7 +71,7 @@ extension TableGameSetup {
             if let projection {
                 position = projection.tablePosition(for: pin.location)
                 if let ground {
-                    position.y += Float(ground.height(at: pin.location)) * projection.metersPerPoint
+                    position.y += Float(ground.surfaceHeight(at: pin.location)) * projection.metersPerPoint
                 }
             } else {
                 // No map on the table: line the tokens up outside the map area

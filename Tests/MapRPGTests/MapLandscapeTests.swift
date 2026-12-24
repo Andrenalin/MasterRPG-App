@@ -177,6 +177,42 @@ struct MapLandscapeTests {
         try await MockRoot.resetTestData(for: root)
     }
 
+    @Test("A region has a town and villages, a battlefield has none")
+    func settlements() {
+        let region = MapLandscapeBuilder.build(Self.settings(.hills, size: .medium))
+        #expect(region.settlements.count >= 2)
+        #expect(region.settlements.map(\.isTown) == [true] + Array(repeating: false, count: region.settlements.count - 1))
+        #expect(MapLandscapeBuilder.build(Self.settings(.hills, scale: .battlefield)).settlements.isEmpty)
+        var noRoads = Self.settings(.hills, size: .medium)
+        noRoads.hasRoads = false
+        #expect(MapLandscapeBuilder.build(noRoads).settlements.isEmpty)
+    }
+
+    @Test("Saving a region gives every village and town a shown room with its name, below the hidden cells")
+    @MainActor
+    func savesPlaces() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let landscape = MapLandscapeBuilder.build(Self.settings(.hills, size: .medium))
+        let texts = MapLandscapeModel.tableTexts(for: landscape, typed: "", code: "en")
+        #expect(texts.places.count == landscape.settlements.count)
+        #expect(Set(texts.places.values.map(\.name)).count == texts.places.count)
+        let photoId = UUID()
+
+        let saved = await root.saveLandscapeMap(
+            landscape, name: texts.title, description: texts.summary, places: texts.places, languageCode: "en",
+            pictureStore: MapRootModel.GeneratedPictureStore(add: { _, _ in photoId }, remove: { _ in })
+        )
+
+        let mapId = try #require(saved)
+        let model = try #require(root.itemController.itemSync(for: mapId) as? MapModel)
+        let rooms = model.entries.filter(\.isRoom)
+        #expect(rooms.count == landscape.settlements.count)
+        #expect(rooms.allSatisfy { $0.isShown })
+        #expect(rooms.first?.content.hasPrefix("Town") == true)
+        #expect(model.entries.prefix(rooms.count).allSatisfy { $0.isRoom })
+        #expect(model.entries.dropFirst(rooms.count).allSatisfy { $0.isHexGrid && !$0.isShown })
+    }
+
     // MARK: - Pictures
 
     /// Draws samples into the folder named by `TEST_RUNNER_MAP_LANDSCAPE_PICTURES`, to look at them. Off by default.

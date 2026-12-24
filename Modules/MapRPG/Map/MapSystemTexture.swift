@@ -144,6 +144,14 @@ extension MapGeneratorFloorTexture {
         case .screen: Color(red: 0.06, green: 0.12, blue: 0.18)
         case .upholstery: Color(red: 0.22, green: 0.31, blue: 0.44)
         case .greenery: Color(red: 0.27, green: 0.45, blue: 0.22)
+        case .roofTiles: Color(red: 0.69, green: 0.32, blue: 0.23)
+        case .slate: Color(red: 0.36, green: 0.39, blue: 0.45)
+        case .thatch: Color(red: 0.73, green: 0.61, blue: 0.33)
+        case .shingles: Color(red: 0.49, green: 0.35, blue: 0.23)
+        case .corrugated: Color(red: 0.56, green: 0.60, blue: 0.63)
+        case .roofFelt: Color(red: 0.32, green: 0.33, blue: 0.35)
+        case .plaster: Color(red: 0.89, green: 0.84, blue: 0.72)
+        case .timberFrame: Color(red: 0.87, green: 0.81, blue: 0.69)
         }
     }
 }

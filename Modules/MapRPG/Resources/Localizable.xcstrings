@@ -89,6 +89,22 @@
         }
       }
     },
+    "%@ with %lld important places." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mit %lld wichtigen Orten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ มีสถานที่สำคัญ %lld แห่ง"
+          }
+        }
+      }
+    },
     "%@ with %lld rooms on %lld floors." : {
       "localizations" : {
         "de" : {
@@ -606,6 +622,38 @@
         }
       }
     },
+    "%lld places kept the generator's own names and descriptions, because the model could not write them: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Orte behielten die Namen und Beschreibungen des Generators, weil das Modell sie nicht schreiben konnte: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานที่ %lld แห่งใช้ชื่อและคำอธิบายของตัวสร้างเอง เพราะโมเดลเขียนไม่ได้: %@"
+          }
+        }
+      }
+    },
+    "%lld places kept the generator's own names and descriptions, because the model could not write them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Orte behielten die Namen und Beschreibungen des Generators, weil das Modell sie nicht schreiben konnte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานที่ %lld แห่งใช้ชื่อและคำอธิบายของตัวสร้างเอง เพราะโมเดลเขียนไม่ได้"
+          }
+        }
+      }
+    },
     "%lld rooms kept the generator's own names and descriptions, because the model could not write them." : {
       "comment" : "rooms the writer missed",
       "localizations" : {
@@ -1071,6 +1119,22 @@
         }
       }
     },
+    "A bunk, a locker and a shower by the minute." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Koje, ein Spind und eine Dusche im Minutentakt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงนอนแคบ ตู้ล็อกเกอร์ และฝักบัวคิดค่าบริการเป็นนาที"
+          }
+        }
+      }
+    },
     "A bunk, a steel toilet and scratched walls." : {
       "localizations" : {
         "de" : {
@@ -1083,6 +1147,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เตียงนอนแคบ โถส้วมเหล็ก และผนังที่เต็มไปด้วยรอยขูด"
+          }
+        }
+      }
+    },
+    "A busy town with a market, several inns and a toll gate." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine geschäftige Stadt mit Markt, mehreren Gasthäusern und einem Zolltor."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมืองคึกคักมีตลาด โรงแรมหลายแห่ง และด่านเก็บค่าผ่านทาง"
           }
         }
       }
@@ -1279,6 +1359,22 @@
         }
       }
     },
+    "a colonist of the second generation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Kolonialperson der zweiten Generation"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชาวอาณานิคมรุ่นที่สอง"
+          }
+        }
+      }
+    },
     "A comfortable room with a heavy chair and a map table." : {
       "localizations" : {
         "de" : {
@@ -1451,6 +1547,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ใบเสร็จยับยู่ยี่"
+          }
+        }
+      }
+    },
+    "a cyborg" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Cyborg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไซบอร์ก"
           }
         }
       }
@@ -1679,6 +1791,22 @@
         }
       }
     },
+    "a dwarf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zwergisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คนแคระ"
+          }
+        }
+      }
+    },
     "A faint smell of smoke hangs in the room." : {
       "localizations" : {
         "de" : {
@@ -1823,6 +1951,22 @@
         }
       }
     },
+    "a former soldier" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "früher beim Militär"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อดีตทหาร"
+          }
+        }
+      }
+    },
     "a frayed blanket" : {
       "localizations" : {
         "de" : {
@@ -1835,6 +1979,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ผ้าห่มขาดรุ่ย"
+          }
+        }
+      }
+    },
+    "A front desk, two cells and too many open cases." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Empfangstresen, zwei Zellen und zu viele offene Fälle."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โต๊ะรับแจ้งความ ห้องขังสองห้อง และคดีค้างมากเกินไป"
+          }
+        }
+      }
+    },
+    "a gnome" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gnomisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โนม"
           }
         }
       }
@@ -1935,6 +2111,22 @@
         }
       }
     },
+    "a half-orc" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "halborkisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครึ่งออร์ค"
+          }
+        }
+      }
+    },
     "a half-woven cloth" : {
       "localizations" : {
         "de" : {
@@ -1947,6 +2139,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ผ้าที่ทอค้างไว้ครึ่งผืน"
+          }
+        }
+      }
+    },
+    "a halfling" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "halblingisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฮาล์ฟลิง"
           }
         }
       }
@@ -2139,6 +2347,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ถ้ำขนาดมหึมาที่มีกองที่นอนอยู่ตรงกลาง"
+          }
+        }
+      }
+    },
+    "a human" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menschlich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มนุษย์"
+          }
+        }
+      }
+    },
+    "A humming reactor that keeps the lights and air on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein brummender Reaktor, der Licht und Luft am Laufen hält."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตาปฏิกรณ์ครางหึ่งที่คอยจ่ายไฟและอากาศ"
           }
         }
       }
@@ -2399,6 +2639,22 @@
         }
       }
     },
+    "A lookout who sees trouble long before it arrives." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ausguck, der Ärger lange vor seiner Ankunft sieht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยามเฝ้าหอที่เห็นเรื่องร้ายนานก่อนมันมาถึง"
+          }
+        }
+      }
+    },
     "a mobile phone" : {
       "localizations" : {
         "de" : {
@@ -2491,6 +2747,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อุโมงค์แคบทอดออกสู่ที่โล่ง"
+          }
+        }
+      }
+    },
+    "a newcomer from the city" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "frisch aus der Großstadt zugezogen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คนมาใหม่จากในเมือง"
           }
         }
       }
@@ -2767,6 +3039,38 @@
         }
       }
     },
+    "A quiet farming village with a well and a few stubborn families." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein stilles Bauerndorf mit einem Brunnen und ein paar störrischen Familien."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมู่บ้านเกษตรกรรมเงียบสงบ มีบ่อน้ำและครอบครัวหัวแข็งไม่กี่ครอบครัว"
+          }
+        }
+      }
+    },
+    "A quiet place for travelers, with a bell that warns of danger." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein stiller Ort für Reisende, mit einer Glocke, die vor Gefahr warnt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่สงบสำหรับนักเดินทาง มีระฆังคอยเตือนภัย"
+          }
+        }
+      }
+    },
     "a quill and ink" : {
       "localizations" : {
         "de" : {
@@ -2795,6 +3099,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เตียงจริงๆ โต๊ะทำงาน และของที่ระลึกจากโลกอันไกลโพ้น"
+          }
+        }
+      }
+    },
+    "A regular has been missing since last week." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand aus der Stammkundschaft wird seit letzter Woche vermisst."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกค้าประจำคนหนึ่งหายไปตั้งแต่สัปดาห์ก่อน"
+          }
+        }
+      }
+    },
+    "a retired teacher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "früher im Schuldienst"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครูเกษียณ"
           }
         }
       }
@@ -2975,6 +3311,22 @@
         }
       }
     },
+    "A sealed shipment arrived without a sender." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine versiegelte Lieferung kam ohne Absender an."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีพัสดุปิดผนึกมาถึงโดยไม่มีชื่อผู้ส่ง"
+          }
+        }
+      }
+    },
     "a set of car keys" : {
       "localizations" : {
         "de" : {
@@ -3115,6 +3467,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แหวนเงินวงเล็ก"
+          }
+        }
+      }
+    },
+    "A small village of woodcutters and herders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleines Dorf von Holzfällern und Hirten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมู่บ้านเล็กๆ ของคนตัดไม้และคนเลี้ยงสัตว์"
           }
         }
       }
@@ -3359,6 +3727,22 @@
         }
       }
     },
+    "A stranger paid here in coins nobody knows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand Fremdes hat hier mit Münzen bezahlt, die niemand kennt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คนแปลกหน้าจ่ายเงินที่นี่ด้วยเหรียญที่ไม่มีใครรู้จัก"
+          }
+        }
+      }
+    },
     "a straw mattress" : {
       "localizations" : {
         "de" : {
@@ -3535,6 +3919,22 @@
         }
       }
     },
+    "a trader from another world" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Handelsperson von einer anderen Welt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พ่อค้าจากต่างดาว"
+          }
+        }
+      }
+    },
     "A tub, a basin and a bucket." : {
       "localizations" : {
         "de" : {
@@ -3583,6 +3983,22 @@
         }
       }
     },
+    "A village that lives from what travelers leave behind." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Dorf, das von dem lebt, was Reisende zurücklassen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมู่บ้านที่อยู่ได้ด้วยสิ่งที่นักเดินทางทิ้งไว้"
+          }
+        }
+      }
+    },
     "a visitor book" : {
       "localizations" : {
         "de" : {
@@ -3595,6 +4011,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สมุดเยี่ยม"
+          }
+        }
+      }
+    },
+    "A walled market town where the roads of the land meet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine ummauerte Marktstadt, in der sich die Straßen des Landes treffen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมืองตลาดมีกำแพงล้อม เป็นจุดบรรจบของถนนทั่วดินแดน"
           }
         }
       }
@@ -3643,6 +4075,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ถุงน้ำดื่ม"
+          }
+        }
+      }
+    },
+    "A wealthy household that receives few visitors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein wohlhabender Haushalt, der wenig Besuch empfängt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครอบครัวมั่งคั่งที่ไม่ค่อยรับแขก"
           }
         }
       }
@@ -3935,6 +4383,22 @@
         }
       }
     },
+    "About %lld buildings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwa %lld Gebäude."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารประมาณ %lld หลัง"
+          }
+        }
+      }
+    },
     "Access Shaft" : {
       "localizations" : {
         "de" : {
@@ -3947,6 +4411,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ช่องทางเข้า"
+          }
+        }
+      }
+    },
+    "Accounts, safe deposit boxes and a strong vault." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konten, Schließfächer und ein starker Tresor."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีเงินฝาก ตู้นิรภัย และห้องมั่นคงแข็งแรง"
           }
         }
       }
@@ -4506,6 +4986,54 @@
         }
       }
     },
+    "an android" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Android"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอนดรอยด์"
+          }
+        }
+      }
+    },
+    "an elf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "elfisch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอลฟ์"
+          }
+        }
+      }
+    },
+    "An emergency room that never closes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Notaufnahme, die nie schließt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องฉุกเฉินที่ไม่เคยปิด"
+          }
+        }
+      }
+    },
     "an empty bottle" : {
       "localizations" : {
         "de" : {
@@ -4534,6 +5062,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ซองเสบียงเปล่า"
+          }
+        }
+      }
+    },
+    "an ex-athlete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "früher im Leistungssport"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อดีตนักกีฬา"
           }
         }
       }
@@ -4762,6 +5306,22 @@
         }
       }
     },
+    "Anything from a suit seal to a drive core gets fixed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Anzugventil bis zum Antriebskern wird alles repariert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อมได้ทุกอย่างตั้งแต่ซีลชุดอวกาศไปจนถึงแกนขับเคลื่อน"
+          }
+        }
+      }
+    },
     "Apartment" : {
       "localizations" : {
         "de" : {
@@ -4774,6 +5334,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อพาร์ตเมนต์"
+          }
+        }
+      }
+    },
+    "Apartment Block" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohnblock"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารห้องชุด"
+          }
+        }
+      }
+    },
+    "Apex Building" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apex-Haus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารเอเพ็กซ์"
           }
         }
       }
@@ -4826,6 +5418,22 @@
         }
       }
     },
+    "Armed guards, camera feeds and a holding cell." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaffnete Wachen, Kamerabilder und eine Arrestzelle."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยามติดอาวุธ ภาพจากกล้อง และห้องควบคุมตัว"
+          }
+        }
+      }
+    },
     "Armor Stand" : {
       "localizations" : {
         "de" : {
@@ -4874,6 +5482,22 @@
         }
       }
     },
+    "Ashby" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aschbach"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอชบี"
+          }
+        }
+      }
+    },
     "Asteroid Mine" : {
       "localizations" : {
         "de" : {
@@ -4886,6 +5510,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เหมืองดาวเคราะห์น้อย"
+          }
+        }
+      }
+    },
+    "Aurora Basin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora-Becken"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอ่งออโรรา"
           }
         }
       }
@@ -4922,6 +5562,22 @@
         }
       }
     },
+    "Bakery" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bäckerei"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านเบเกอรี"
+          }
+        }
+      }
+    },
     "bandages" : {
       "localizations" : {
         "de" : {
@@ -4934,6 +5590,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ผ้าพันแผล"
+          }
+        }
+      }
+    },
+    "Bank" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bank"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธนาคาร"
           }
         }
       }
@@ -5034,6 +5706,22 @@
         }
       }
     },
+    "Bathhouse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badehaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงอาบน้ำ"
+          }
+        }
+      }
+    },
     "Bathroom" : {
       "localizations" : {
         "de" : {
@@ -5113,6 +5801,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สนามรบ"
+          }
+        }
+      }
+    },
+    "Bay Four" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock Vier"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่าเทียบยานสี่"
+          }
+        }
+      }
+    },
+    "Bay Nine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock Neun"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่าเทียบยานเก้า"
           }
         }
       }
@@ -5197,6 +5917,22 @@
         }
       }
     },
+    "Berths, tolls and word of every ship." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liegeplätze, Zölle und Nachricht von jedem Schiff."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่าจอด ค่าผ่านท่า และข่าวคราวของเรือทุกลำ"
+          }
+        }
+      }
+    },
     "Black Rubber" : {
       "localizations" : {
         "de" : {
@@ -5225,6 +5961,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "น้ำสีดำท่วมพื้นถึงหัวเข่า"
+          }
+        }
+      }
+    },
+    "Blackwood Manor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herrenhaus Schwarzholz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คฤหาสน์แบล็กวูด"
+          }
+        }
+      }
+    },
+    "Blessings, healing for a donation and a place to rest." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segen, Heilung gegen eine Spende und ein Platz zum Ausruhen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำอวยพร การรักษาแลกกับเงินบริจาค และที่พักพิง"
+          }
+        }
+      }
+    },
+    "Block 14" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block 14"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคาร 14"
           }
         }
       }
@@ -5305,6 +6089,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สีขอบ"
+          }
+        }
+      }
+    },
+    "born and raised here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hier geboren und aufgewachsen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกิดและโตที่นี่"
           }
         }
       }
@@ -5433,6 +6233,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เศษกระจกและโลหะบิดเบี้ยวเกลื่อนพื้น"
+          }
+        }
+      }
+    },
+    "Brookfield" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bachfeld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรูกฟิลด์"
           }
         }
       }
@@ -5661,6 +6477,22 @@
         }
       }
     },
+    "Capsule Hotel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapselhotel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงแรมแคปซูล"
+          }
+        }
+      }
+    },
     "Captain's Quarters" : {
       "localizations" : {
         "de" : {
@@ -5837,6 +6669,22 @@
         }
       }
     },
+    "Cedar Falls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zedernfall"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซีดาร์ฟอลส์"
+          }
+        }
+      }
+    },
     "Ceiling height: %@." : {
       "localizations" : {
         "de" : {
@@ -5881,6 +6729,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องกลาง"
+          }
+        }
+      }
+    },
+    "Ceres Landing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ceres-Landeplatz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่าลงจอดซีรีส"
           }
         }
       }
@@ -6081,6 +6945,38 @@
         }
       }
     },
+    "Chapel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โบสถ์น้อย"
+          }
+        }
+      }
+    },
+    "Chapel of the Wayfarer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapelle des Wanderers"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โบสถ์ของนักเดินทาง"
+          }
+        }
+      }
+    },
     "Character Pins" : {
       "localizations" : {
         "de" : {
@@ -6243,6 +7139,22 @@
         }
       }
     },
+    "Church" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirche"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โบสถ์"
+          }
+        }
+      }
+    },
     "Cistern" : {
       "localizations" : {
         "de" : {
@@ -6259,6 +7171,54 @@
         }
       }
     },
+    "City" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stadt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมืองใหญ่"
+          }
+        }
+      }
+    },
+    "City General" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Städtisches Klinikum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงพยาบาลกลางเมือง"
+          }
+        }
+      }
+    },
+    "Classrooms, a gym and a caretaker who sees everything." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenzimmer, eine Turnhalle und eine Hausmeisterei, der nichts entgeht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องเรียน โรงยิม และภารโรงที่เห็นทุกอย่าง"
+          }
+        }
+      }
+    },
     "clay jars" : {
       "localizations" : {
         "de" : {
@@ -6271,6 +7231,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โอ่งดินเผา"
+          }
+        }
+      }
+    },
+    "Clean beds, a hot supper and a stable for the horses." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saubere Betten, ein warmes Abendessen und ein Stall für die Pferde."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตียงสะอาด อาหารเย็นร้อนๆ และคอกม้า"
+          }
+        }
+      }
+    },
+    "Clean Plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlichter Plan"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผังเรียบง่าย"
           }
         }
       }
@@ -6371,6 +7363,22 @@
         }
       }
     },
+    "Coast with Harbor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küste mit Hafen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชายฝั่งพร้อมท่าเรือ"
+          }
+        }
+      }
+    },
     "Cobblestones" : {
       "localizations" : {
         "de" : {
@@ -6383,6 +7391,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "หินกรวดปูพื้น"
+          }
+        }
+      }
+    },
+    "Coffee at any hour and pie worth the drive." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaffee zu jeder Stunde und Kuchen, für den sich die Fahrt lohnt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กาแฟได้ทุกเวลา และพายที่คุ้มค่าการขับรถมา"
           }
         }
       }
@@ -6415,6 +7439,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เถ้าถ่านเย็น"
+          }
+        }
+      }
+    },
+    "Cold drinks, a pool table and music until late." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalte Getränke, ein Billardtisch und Musik bis spät."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องดื่มเย็นๆ โต๊ะพูล และดนตรีจนดึก"
+          }
+        }
+      }
+    },
+    "Colony Control" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koloniezentrale"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศูนย์ควบคุมอาณานิคม"
           }
         }
       }
@@ -6511,6 +7567,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องสื่อสาร"
+          }
+        }
+      }
+    },
+    "Comms Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funkturm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสาสื่อสาร"
           }
         }
       }
@@ -6677,6 +7749,22 @@
         }
       }
     },
+    "Contracts, permits and the weights every trader must use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verträge, Erlaubnisse und die Gewichte, die alle im Handel nutzen müssen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สัญญา ใบอนุญาต และตุ้มน้ำหนักที่พ่อค้าทุกคนต้องใช้"
+          }
+        }
+      }
+    },
     "Cooker" : {
       "localizations" : {
         "de" : {
@@ -6741,6 +7829,22 @@
         }
       }
     },
+    "Corner Seven" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecke Sieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มุมเจ็ด"
+          }
+        }
+      }
+    },
     "Corridor" : {
       "localizations" : {
         "de" : {
@@ -6753,6 +7857,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ระเบียงทางเดิน"
+          }
+        }
+      }
+    },
+    "Corrugated Metal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wellblech"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สังกะสีลูกฟูก"
           }
         }
       }
@@ -7116,6 +8236,22 @@
         }
       }
     },
+    "Data Archive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenarchiv"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลังข้อมูล"
+          }
+        }
+      }
+    },
     "Deck Plates" : {
       "localizations" : {
         "de" : {
@@ -7144,6 +8280,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ของตกแต่ง"
+          }
+        }
+      }
+    },
+    "Deep Range Supply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fernraum-Bedarf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านเสบียงห้วงลึก"
           }
         }
       }
@@ -7471,6 +8623,22 @@
         }
       }
     },
+    "Diner" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imbiss"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านอาหารริมทาง"
+          }
+        }
+      }
+    },
     "Dining Room" : {
       "localizations" : {
         "de" : {
@@ -7547,6 +8715,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โหมดการแสดงผล"
+          }
+        }
+      }
+    },
+    "Disputes are settled and old stories told here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier werden Streitigkeiten geschlichtet und alte Geschichten erzählt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่ตัดสินข้อพิพาทและเล่าเรื่องเก่า"
+          }
+        }
+      }
+    },
+    "Docking Bay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andockbucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ท่าเทียบยาน"
+          }
+        }
+      }
+    },
+    "Dockside Storage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafenlager"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลังสินค้าริมท่า"
           }
         }
       }
@@ -7659,6 +8875,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ลง"
+          }
+        }
+      }
+    },
+    "Dozens of flats and neighbors who hear everything." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dutzende Wohnungen und Nachbarn, die alles hören."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องพักหลายสิบห้อง กับเพื่อนบ้านที่ได้ยินทุกอย่าง"
           }
         }
       }
@@ -8031,6 +9263,22 @@
         }
       }
     },
+    "Eden Ring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edenring"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วงแหวนอีเดน"
+          }
+        }
+      }
+    },
     "edit" : {
       "localizations" : {
         "de" : {
@@ -8145,6 +9393,38 @@
         }
       }
     },
+    "Elder's House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus der Dorfältesten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้านผู้อาวุโส"
+          }
+        }
+      }
+    },
+    "Elmstead" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulmenstätt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอล์มสเตด"
+          }
+        }
+      }
+    },
     "Embalming Room" : {
       "localizations" : {
         "de" : {
@@ -8205,6 +9485,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เครื่องยนต์"
+          }
+        }
+      }
+    },
+    "Engine Company 9" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschzug 9"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน่วยดับเพลิง 9"
           }
         }
       }
@@ -8290,6 +9586,38 @@
         }
       }
     },
+    "Every message in and out passes through here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Nachricht hinein und hinaus läuft hier durch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกข้อความเข้าออกต้องผ่านที่นี่"
+          }
+        }
+      }
+    },
+    "Everything from batteries to frozen food." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles von Batterien bis Tiefkühlkost."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีทุกอย่างตั้งแต่ถ่านไฟฉายถึงอาหารแช่แข็ง"
+          }
+        }
+      }
+    },
     "Everything here has seen heavy use." : {
       "localizations" : {
         "de" : {
@@ -8354,6 +9682,22 @@
         }
       }
     },
+    "Experiments behind sealed doors and strict access rules." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimente hinter versiegelten Türen und strenge Zutrittsregeln."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การทดลองหลังประตูปิดผนึก และกฎการเข้าออกที่เข้มงวด"
+          }
+        }
+      }
+    },
     "Extra Connections" : {
       "localizations" : {
         "de" : {
@@ -8414,6 +9758,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สถานที่ปฏิบัติการ"
+          }
+        }
+      }
+    },
+    "Fairview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schönblick"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แฟร์วิว"
+          }
+        }
+      }
+    },
+    "Fields Around" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felder ringsum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุ่งนารอบๆ"
           }
         }
       }
@@ -8515,6 +9891,22 @@
         }
       }
     },
+    "Fire Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuerwache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีดับเพลิง"
+          }
+        }
+      }
+    },
     "Fireplace" : {
       "localizations" : {
         "de" : {
@@ -8527,6 +9919,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เตาผิง"
+          }
+        }
+      }
+    },
+    "First Precinct" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstes Revier"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีตำรวจที่หนึ่ง"
           }
         }
       }
@@ -8591,6 +9999,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "จำนวนชั้น: %lld"
+          }
+        }
+      }
+    },
+    "Flour for the whole area and sacks stacked to the roof." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehl für die ganze Gegend und Säcke bis unters Dach."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แป้งเลี้ยงทั้งละแวก และกระสอบซ้อนถึงหลังคา"
           }
         }
       }
@@ -8723,6 +10147,70 @@
         }
       }
     },
+    "Foxhollow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuchsgrund"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟ็อกซ์ฮอลโลว์"
+          }
+        }
+      }
+    },
+    "Fresh bread at dawn and honey cakes on rest days." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frisches Brot im Morgengrauen und Honigkuchen an Ruhetagen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนมปังอบใหม่ยามรุ่ง และเค้กน้ำผึ้งในวันหยุด"
+          }
+        }
+      }
+    },
+    "Fresh greens under lamps, guarded more closely than money." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frisches Grün unter Lampen, besser bewacht als Geld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผักสดใต้หลอดไฟ เฝ้าแน่นหนากว่าเงินทอง"
+          }
+        }
+      }
+    },
+    "FreshWay Market" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FreshWay-Markt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตลาดเฟรชเวย์"
+          }
+        }
+      }
+    },
     "Frosted pods stand in a row, some of them occupied." : {
       "localizations" : {
         "de" : {
@@ -8751,6 +10239,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ถังเชื้อเพลิง"
+          }
+        }
+      }
+    },
+    "Fuel, snacks and a clerk who remembers faces." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprit, Snacks und Personal, das sich Gesichter merkt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำมัน ขนมขบเคี้ยว และพนักงานที่จำหน้าคนแม่น"
           }
         }
       }
@@ -8815,6 +10319,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แคตตาล็อกเฟอร์นิเจอร์"
+          }
+        }
+      }
+    },
+    "Fusion Plant Helios" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionswerk Helios"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงไฟฟ้าฟิวชันเฮลิออส"
           }
         }
       }
@@ -8899,6 +10419,22 @@
         }
       }
     },
+    "Gas Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tankstelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปั๊มน้ำมัน"
+          }
+        }
+      }
+    },
     "Gatehouse" : {
       "localizations" : {
         "de" : {
@@ -8911,6 +10447,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เรือนประตู"
+          }
+        }
+      }
+    },
+    "General Store" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemischtwarenladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านของชำ"
           }
         }
       }
@@ -9011,6 +10563,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้างห้อง…"
+          }
+        }
+      }
+    },
+    "Generate Village or City" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dorf oder Stadt erzeugen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างหมู่บ้านหรือเมือง"
           }
         }
       }
@@ -9159,6 +10727,38 @@
         }
       }
     },
+    "Good dark beer, a hearty stew and a table by the fire." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gutes dunkles Bier, ein kräftiger Eintopf und ein Tisch am Feuer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เบียร์ดำชั้นดี สตูว์เข้มข้น และโต๊ะข้างเตาผิง"
+          }
+        }
+      }
+    },
+    "Goods from everywhere, and some that are not on any list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waren von überall und manche, die auf keiner Liste stehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สินค้าจากทุกที่ และบางอย่างที่ไม่อยู่ในบัญชีใด"
+          }
+        }
+      }
+    },
     "Great Cavern" : {
       "localizations" : {
         "de" : {
@@ -9223,6 +10823,22 @@
         }
       }
     },
+    "Greenmarsh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grünmoor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กรีนมาร์ช"
+          }
+        }
+      }
+    },
     "Grey Gravel" : {
       "localizations" : {
         "de" : {
@@ -9251,6 +10867,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "Grid Station Two" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzstation Zwei"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีไฟฟ้าสอง"
           }
         }
       }
@@ -9319,6 +10951,38 @@
         }
       }
     },
+    "Grown and Winding" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewachsen und verwinkelt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติบโตตามธรรมชาติ คดเคี้ยว"
+          }
+        }
+      }
+    },
+    "Guard House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมยาม"
+          }
+        }
+      }
+    },
     "Guard Room" : {
       "localizations" : {
         "de" : {
@@ -9351,6 +11015,22 @@
         }
       }
     },
+    "Guild Hall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gildenhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สมาคมช่าง"
+          }
+        }
+      }
+    },
     "Hall" : {
       "localizations" : {
         "de" : {
@@ -9363,6 +11043,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โถง"
+          }
+        }
+      }
+    },
+    "Hall of the Merchants' Guild" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus der Kaufmannsgilde"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โถงสมาคมพ่อค้า"
+          }
+        }
+      }
+    },
+    "Hammer and Tongs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hammer und Zange"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้อนกับคีม"
           }
         }
       }
@@ -9395,6 +11107,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โรงเก็บยาน"
+          }
+        }
+      }
+    },
+    "Harbor Office" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafenmeisterei"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำนักงานท่าเรือ"
+          }
+        }
+      }
+    },
+    "Harbor Point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafenspitze"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหลมท่าเรือ"
+          }
+        }
+      }
+    },
+    "Harbor Precinct" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafenrevier"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีตำรวจท่าเรือ"
           }
         }
       }
@@ -9459,6 +11219,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ความสูง"
+          }
+        }
+      }
+    },
+    "Helix Laboratory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helix-Labor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องปฏิบัติการเฮลิกซ์"
+          }
+        }
+      }
+    },
+    "Herbalist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kräuterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านสมุนไพร"
           }
         }
       }
@@ -9722,6 +11514,54 @@
         }
       }
     },
+    "Highwater" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochwasser"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฮวอเตอร์"
+          }
+        }
+      }
+    },
+    "Highway Stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autohof"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุดพักทางหลวง"
+          }
+        }
+      }
+    },
+    "Hillside School" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangschule"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเรียนเชิงเขา"
+          }
+        }
+      }
+    },
     "Hoard Chamber" : {
       "localizations" : {
         "de" : {
@@ -9786,6 +11626,22 @@
         }
       }
     },
+    "Horseshoes, tools and now and then a fine blade." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hufeisen, Werkzeug und hin und wieder eine edle Klinge."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกือกม้า เครื่องมือ และบางครั้งก็มีดาบเนื้อดี"
+          }
+        }
+      }
+    },
     "Hospital" : {
       "localizations" : {
         "de" : {
@@ -9834,6 +11690,54 @@
         }
       }
     },
+    "Hot water, fresh towels and loose tongues." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heißes Wasser, frische Tücher und lockere Zungen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "น้ำร้อน ผ้าเช็ดตัวสะอาด และปากที่พูดพล่อย"
+          }
+        }
+      }
+    },
+    "Hotel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงแรม"
+          }
+        }
+      }
+    },
+    "Hotel Astoria" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotel Astoria"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงแรมแอสโทเรีย"
+          }
+        }
+      }
+    },
     "House" : {
       "localizations" : {
         "de" : {
@@ -9846,6 +11750,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "บ้าน"
+          }
+        }
+      }
+    },
+    "House of the Quiet Mother" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haus der Stillen Mutter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารพระแม่ผู้สงบ"
           }
         }
       }
@@ -9949,6 +11869,22 @@
         }
       }
     },
+    "Hydroponics Dome" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hydroponik-Kuppel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โดมปลูกพืชไร้ดิน"
+          }
+        }
+      }
+    },
     "Hygiene Cell" : {
       "localizations" : {
         "de" : {
@@ -10025,6 +11961,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องพยาบาล"
+          }
+        }
+      }
+    },
+    "Inn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gasthaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเตี๊ยม"
           }
         }
       }
@@ -10141,6 +12093,22 @@
         }
       }
     },
+    "Ironhold" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eisenfeste"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมเหล็ก"
+          }
+        }
+      }
+    },
     "Jailer's Office" : {
       "localizations" : {
         "de" : {
@@ -10185,6 +12153,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ทางแยก"
+          }
+        }
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergfried"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมปราการ"
           }
         }
       }
@@ -10362,6 +12346,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รัง"
+          }
+        }
+      }
+    },
+    "Lakewood" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seewald"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลควูด"
           }
         }
       }
@@ -10575,6 +12575,22 @@
         }
       }
     },
+    "Lifeline Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebensader-Station"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีสายชีวิต"
+          }
+        }
+      }
+    },
     "Light Wood" : {
       "localizations" : {
         "de" : {
@@ -10587,6 +12603,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไม้สีอ่อน"
+          }
+        }
+      }
+    },
+    "Lincoln High" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lincoln-Gymnasium"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเรียนมัธยมลินคอล์น"
+          }
+        }
+      }
+    },
+    "Linden Court" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lindenhof"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลินเดนคอร์ต"
           }
         }
       }
@@ -10976,6 +13024,22 @@
         }
       }
     },
+    "Many floors of companies and a guard at the desk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viele Etagen voller Firmen und ein Wachmann am Empfang."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บริษัทมากมายหลายชั้น และยามประจำโต๊ะหน้า"
+          }
+        }
+      }
+    },
     "Map" : {
       "localizations" : {
         "de" : {
@@ -11069,6 +13133,22 @@
         }
       }
     },
+    "Maple Ridge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahornkamm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สันเขาเมเปิล"
+          }
+        }
+      }
+    },
     "Maps" : {
       "comment" : "Title of the parameter for the maps.",
       "isCommentAutoGenerated" : true,
@@ -11119,6 +13199,22 @@
         }
       }
     },
+    "Maps, chronicles and a scribe who copies for coin." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten, Chroniken und eine Schreibstube, die gegen Münze kopiert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่ พงศาวดาร และอาลักษณ์รับจ้างคัดลอก"
+          }
+        }
+      }
+    },
     "Maps, screens and telephones cover every surface." : {
       "localizations" : {
         "de" : {
@@ -11163,6 +13259,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ทำเครื่องหมายหมุดว่าตาย"
+          }
+        }
+      }
+    },
+    "Market Square" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marktplatz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลานตลาด"
           }
         }
       }
@@ -11267,6 +13379,22 @@
         }
       }
     },
+    "Med Center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medizinzentrum"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศูนย์การแพทย์"
+          }
+        }
+      }
+    },
     "Med Pod" : {
       "localizations" : {
         "de" : {
@@ -11279,6 +13407,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แคปซูลรักษา"
+          }
+        }
+      }
+    },
+    "MedCore Clinic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MedCore-Klinik"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลินิกเมดคอร์"
           }
         }
       }
@@ -11379,6 +13523,22 @@
         }
       }
     },
+    "Meridian Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meridian-Turm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารเมอริเดียน"
+          }
+        }
+      }
+    },
     "Mess Hall" : {
       "localizations" : {
         "de" : {
@@ -11424,6 +13584,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เมตร"
+          }
+        }
+      }
+    },
+    "Mill" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mühle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงโม่"
+          }
+        }
+      }
+    },
+    "Millhaven" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mühlhafen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มิลเฮเวน"
           }
         }
       }
@@ -11536,6 +13728,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องเก็บศพ"
+          }
+        }
+      }
+    },
+    "Mounts to hire and fodder for sale." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reittiere zu mieten und Futter zu kaufen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีพาหนะให้เช่าและอาหารสัตว์ขาย"
           }
         }
       }
@@ -11686,6 +13894,22 @@
         }
       }
     },
+    "Names and descriptions come from the generator's own lists." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen und Beschreibungen stammen aus den Listen des Generators."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อและคำอธิบายมาจากรายการของตัวสร้างเอง"
+          }
+        }
+      }
+    },
     "Narrow bunks and a few hooks for clothes." : {
       "localizations" : {
         "de" : {
@@ -11734,6 +13958,22 @@
         }
       }
     },
+    "Neighbors complain about deliveries in the middle of the night." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Nachbarschaft beschwert sich über Lieferungen mitten in der Nacht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อนบ้านบ่นเรื่องการส่งของกลางดึก"
+          }
+        }
+      }
+    },
     "new" : {
       "localizations" : {
         "de" : {
@@ -11746,6 +13986,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ใหม่"
+          }
+        }
+      }
+    },
+    "New Horizon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Horizont"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอบฟ้าใหม่"
           }
         }
       }
@@ -11830,6 +14086,22 @@
         }
       }
     },
+    "New Village or City from Generator…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Dorf oder neue Stadt aus dem Generator…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมู่บ้านหรือเมืองใหม่จากตัวสร้าง…"
+          }
+        }
+      }
+    },
     "Next Entry" : {
       "localizations" : {
         "de" : {
@@ -11842,6 +14114,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รายการถัดไป"
+          }
+        }
+      }
+    },
+    "No AI" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne KI"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ใช้ AI"
           }
         }
       }
@@ -12008,6 +14296,22 @@
         }
       }
     },
+    "No Water" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Wasser"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีน้ำ"
+          }
+        }
+      }
+    },
     "No Windows" : {
       "localizations" : {
         "de" : {
@@ -12072,6 +14376,38 @@
         }
       }
     },
+    "Northern Trust" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordbank"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธนาคารนอร์เทิร์นทรัสต์"
+          }
+        }
+      }
+    },
+    "Northgate Center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordtor-Center"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศูนย์นอร์ธเกต"
+          }
+        }
+      }
+    },
     "note" : {
       "localizations" : {
         "de" : {
@@ -12100,6 +14436,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มีการเปลี่ยนแปลงใน \"%@\""
+          }
+        }
+      }
+    },
+    "Nova Reach" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova-Weite"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โนวารีช"
+          }
+        }
+      }
+    },
+    "Oakford" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eichenfurt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โอ๊กฟอร์ด"
+          }
+        }
+      }
+    },
+    "Odds and Ends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krimskrams"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ของจิปาถะ"
           }
         }
       }
@@ -12152,6 +14536,22 @@
         }
       }
     },
+    "Office Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Büroturm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาคารสำนักงานสูง"
+          }
+        }
+      }
+    },
     "Officers' Quarters" : {
       "localizations" : {
         "de" : {
@@ -12180,6 +14580,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
+          }
+        }
+      }
+    },
+    "On Device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Gerät"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บนอุปกรณ์"
           }
         }
       }
@@ -12380,6 +14796,22 @@
         }
       }
     },
+    "Ore, spare parts and rations for credits or barter." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erz, Ersatzteile und Rationen gegen Kredits oder Tausch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แร่ อะไหล่ และเสบียง แลกด้วยเครดิตหรือสิ่งของ"
+          }
+        }
+      }
+    },
     "Ossuary" : {
       "localizations" : {
         "de" : {
@@ -12392,6 +14824,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องเก็บอัฐิ"
+          }
+        }
+      }
+    },
+    "Outpost Kepler" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Außenposten Kepler"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ด่านหน้าเคปเลอร์"
           }
         }
       }
@@ -12540,6 +14988,22 @@
         }
       }
     },
+    "Patch and Weld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flicken und Schweißen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปะและเชื่อม"
+          }
+        }
+      }
+    },
     "Path" : {
       "localizations" : {
         "de" : {
@@ -12568,6 +15032,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "พื้นปูหิน"
+          }
+        }
+      }
+    },
+    "People whisper about lights in the old woods." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Man munkelt von Lichtern im alten Wald."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้คนกระซิบกันถึงแสงไฟในป่าเก่า"
+          }
+        }
+      }
+    },
+    "Petitions are heard and the records of the town are kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier werden Anliegen gehört und die Bücher der Stadt geführt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่รับฟังคำร้องและเก็บบันทึกของเมือง"
           }
         }
       }
@@ -12780,6 +15276,38 @@
         }
       }
     },
+    "Planned Grid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geplantes Raster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผังตารางที่วางแผนไว้"
+          }
+        }
+      }
+    },
+    "Plaster" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปูนฉาบ"
+          }
+        }
+      }
+    },
     "Player" : {
       "localizations" : {
         "de" : {
@@ -12860,6 +15388,22 @@
         }
       }
     },
+    "Power Plant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraftwerk"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงไฟฟ้า"
+          }
+        }
+      }
+    },
     "Preview of the landscape" : {
       "localizations" : {
         "de" : {
@@ -12872,6 +15416,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตัวอย่างภูมิประเทศ"
+          }
+        }
+      }
+    },
+    "Preview of the village or city" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau des Dorfes oder der Stadt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวอย่างหมู่บ้านหรือเมือง"
           }
         }
       }
@@ -12904,6 +15464,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องขัง"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private Cloud Compute"
           }
         }
       }
@@ -12968,6 +15544,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ราวอาวุธและชุดเกราะ"
+          }
+        }
+      }
+    },
+    "Ravenbrook" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rabenbach"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรเวนบรูก"
           }
         }
       }
@@ -13100,6 +15692,22 @@
         }
       }
     },
+    "Records, star charts and locked files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akten, Sternenkarten und gesperrte Dateien."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึก แผนที่ดวงดาว และแฟ้มที่ถูกล็อก"
+          }
+        }
+      }
+    },
     "Rectangle" : {
       "localizations" : {
         "de" : {
@@ -13128,6 +15736,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ทำซ้ำ"
+          }
+        }
+      }
+    },
+    "Redrock Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station Rotfels"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีหินแดง"
           }
         }
       }
@@ -13192,6 +15816,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ภูมิภาค"
+          }
+        }
+      }
+    },
+    "Relay One" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relais Eins"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานีถ่ายทอดหนึ่ง"
           }
         }
       }
@@ -13442,6 +16082,22 @@
         }
       }
     },
+    "Repair Shop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparaturwerkstatt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านซ่อม"
+          }
+        }
+      }
+    },
     "Replaces the description. Formatting is kept." : {
       "localizations" : {
         "de" : {
@@ -13586,6 +16242,38 @@
         }
       }
     },
+    "Rings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วงแหวน"
+          }
+        }
+      }
+    },
+    "River" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fluss"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แม่น้ำ"
+          }
+        }
+      }
+    },
     "Rivers" : {
       "localizations" : {
         "de" : {
@@ -13598,6 +16286,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แม่น้ำ"
+          }
+        }
+      }
+    },
+    "Riverside" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flussufer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ริมแม่น้ำ"
           }
         }
       }
@@ -13646,6 +16350,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ม้วนคัมภีร์และสมุดบัญชีบนชั้นสูง"
+          }
+        }
+      }
+    },
+    "Roof Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dachziegel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระเบื้องมุงหลังคา"
+          }
+        }
+      }
+    },
+    "Roofing Felt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dachpappe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นยางมะตอยมุงหลังคา"
+          }
+        }
+      }
+    },
+    "Roofs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dächer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลังคา"
           }
         }
       }
@@ -13766,6 +16518,22 @@
         }
       }
     },
+    "Rooms by the night and a bar in the lobby." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zimmer für die Nacht und eine Bar in der Lobby."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องพักรายคืนและบาร์ในล็อบบี้"
+          }
+        }
+      }
+    },
     "Rooms found: %lld" : {
       "localizations" : {
         "de" : {
@@ -13810,6 +16578,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "จำนวนห้อง: %lld"
+          }
+        }
+      }
+    },
+    "Root and Remedy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wurzel und Heilmittel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รากไม้และยา"
+          }
+        }
+      }
+    },
+    "Rope, lamp oil, salt and almost anything else." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seil, Lampenöl, Salz und fast alles andere."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชือก น้ำมันตะเกียง เกลือ และของแทบทุกอย่าง"
+          }
+        }
+      }
+    },
+    "Rosie's Diner" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosies Imbiss"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านของโรซี"
           }
         }
       }
@@ -14038,6 +16854,22 @@
         }
       }
     },
+    "Run by: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geführt von: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูแลโดย: %@"
+          }
+        }
+      }
+    },
     "Runner" : {
       "localizations" : {
         "de" : {
@@ -14086,6 +16918,38 @@
         }
       }
     },
+    "Saint Anne's Hospital" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "St.-Anna-Krankenhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงพยาบาลเซนต์แอนน์"
+          }
+        }
+      }
+    },
+    "Saint Michael's Church" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "St.-Michaels-Kirche"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โบสถ์เซนต์ไมเคิล"
+          }
+        }
+      }
+    },
     "salted fish" : {
       "localizations" : {
         "de" : {
@@ -14098,6 +16962,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ปลาเค็ม"
+          }
+        }
+      }
+    },
+    "Salves, teas and remedies for most ills." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salben, Tees und Mittel gegen die meisten Leiden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขี้ผึ้ง ชา และยารักษาโรคส่วนใหญ่"
           }
         }
       }
@@ -14178,6 +17058,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "บันทึก"
+          }
+        }
+      }
+    },
+    "Save-a-Lot Corner" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spar-Ecke"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร้านประหยัดหัวมุม"
           }
         }
       }
@@ -14322,6 +17218,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อาคารที่สแกน"
+          }
+        }
+      }
+    },
+    "School" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schule"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงเรียน"
           }
         }
       }
@@ -14552,6 +17464,54 @@
         }
       }
     },
+    "Security Post" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheitsposten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมรักษาความปลอดภัย"
+          }
+        }
+      }
+    },
+    "Security Post Alpha" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheitsposten Alpha"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมรักษาความปลอดภัยอัลฟา"
+          }
+        }
+      }
+    },
+    "Security Post Delta" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheitsposten Delta"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมรักษาความปลอดภัยเดลตา"
+          }
+        }
+      }
+    },
     "Security Room" : {
       "localizations" : {
         "de" : {
@@ -14662,6 +17622,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "หุ่นยนต์บริการรออยู่บนแท่นชาร์จ"
+          }
+        }
+      }
+    },
+    "Services, a parish hall and old records in the vestry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gottesdienste, ein Gemeindesaal und alte Kirchenbücher in der Sakristei."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิธีทางศาสนา หอประชุมตำบล และบันทึกเก่าในห้องเก็บเครื่องนุ่ง"
           }
         }
       }
@@ -15130,6 +18106,38 @@
         }
       }
     },
+    "Shrine of the Morning Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrein des Morgenlichts"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลแสงอรุณ"
+          }
+        }
+      }
+    },
+    "Shuttles land here and cargo changes hands." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier landen Shuttles, und Fracht wechselt den Besitzer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระสวยลงจอดที่นี่และสินค้าเปลี่ยนมือ"
+          }
+        }
+      }
+    },
     "Side Buildings" : {
       "localizations" : {
         "de" : {
@@ -15174,6 +18182,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องข้าง"
+          }
+        }
+      }
+    },
+    "Silver Creek" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silberbach"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลำธารเงิน"
           }
         }
       }
@@ -15226,6 +18250,22 @@
         }
       }
     },
+    "Slate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schiefer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินชนวน"
+          }
+        }
+      }
+    },
     "Sleep Pod" : {
       "localizations" : {
         "de" : {
@@ -15254,6 +18294,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แคปซูลนอน ตู้ล็อกเกอร์ และข้าวของส่วนตัวไม่กี่ชิ้น"
+          }
+        }
+      }
+    },
+    "Sleep Stack 12" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlafstapel 12"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตึกนอน 12"
           }
         }
       }
@@ -15338,6 +18394,22 @@
         }
       }
     },
+    "Smithy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schmiede"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงตีเหล็ก"
+          }
+        }
+      }
+    },
     "Smugglers' Stash" : {
       "localizations" : {
         "de" : {
@@ -15382,6 +18454,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ที่นั่งนุ่มหันหน้าเข้าหาจอใหญ่บนผนัง"
+          }
+        }
+      }
+    },
+    "Someone has not come back from the north road." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der Nordstraße ist jemand nicht zurückgekehrt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีคนไปทางถนนเหนือแล้วไม่กลับมา"
+          }
+        }
+      }
+    },
+    "Someone is buying up the houses on this street." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand kauft die Häuser dieser Straße auf."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีคนกว้านซื้อบ้านบนถนนสายนี้"
           }
         }
       }
@@ -15466,6 +18570,38 @@
         }
       }
     },
+    "Sparks Workshop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funkenwerkstatt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงซ่อมประกายไฟ"
+          }
+        }
+      }
+    },
+    "Spells, strange instruments and a door that opens when it pleases." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zauber, seltsame Instrumente und eine Tür, die aufgeht, wann es ihr passt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวทมนตร์ เครื่องมือประหลาด และประตูที่เปิดเมื่อมันพอใจ"
+          }
+        }
+      }
+    },
     "Spinning Wheel" : {
       "localizations" : {
         "de" : {
@@ -15520,6 +18656,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stall"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอกม้า"
+          }
+        }
+      }
+    },
+    "Stables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stallungen"
           }
         },
         "th" : {
@@ -15622,6 +18774,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คอกที่มีฟางและเครื่องม้าบนผนัง"
+          }
+        }
+      }
+    },
+    "Stalls, a well and the news of the day." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stände, ein Brunnen und die Neuigkeiten des Tages."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผงขายของ บ่อน้ำ และข่าวประจำวัน"
           }
         }
       }
@@ -15771,6 +18939,22 @@
         }
       }
     },
+    "Stonebridge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steinbrück"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สโตนบริดจ์"
+          }
+        }
+      }
+    },
     "Stool" : {
       "localizations" : {
         "de" : {
@@ -15883,6 +19067,22 @@
         }
       }
     },
+    "Strangers have been asking for a certain access code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fremde fragen nach einem bestimmten Zugangscode."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คนแปลกหน้าถามหารหัสผ่านชุดหนึ่ง"
+          }
+        }
+      }
+    },
     "Straw Sack" : {
       "localizations" : {
         "de" : {
@@ -15899,6 +19099,38 @@
         }
       }
     },
+    "Streets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straßen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถนน"
+          }
+        }
+      }
+    },
+    "Strong drinks from six worlds and no questions asked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starke Getränke aus sechs Welten, und niemand stellt Fragen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องดื่มแรงจากหกโลก ไม่มีใครถามอะไร"
+          }
+        }
+      }
+    },
     "Study" : {
       "localizations" : {
         "de" : {
@@ -15911,6 +19143,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ห้องทำงาน"
+          }
+        }
+      }
+    },
+    "Supermarket" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supermarkt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซูเปอร์มาร์เก็ต"
           }
         }
       }
@@ -16284,6 +19532,22 @@
         }
       }
     },
+    "Thatch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reetdach"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หญ้าคามุงหลังคา"
+          }
+        }
+      }
+    },
     "The air is damp and cold." : {
       "localizations" : {
         "de" : {
@@ -16332,6 +19596,86 @@
         }
       }
     },
+    "The Amber House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bernsteinhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรือนอำพัน"
+          }
+        }
+      }
+    },
+    "The Beacon Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Leuchtfeuerturm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอสัญญาณไฟ"
+          }
+        }
+      }
+    },
+    "The Blue Neon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Blaue Neon"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นีออนสีฟ้า"
+          }
+        }
+      }
+    },
+    "The Burnt Nebula" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Verbrannte Nebel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนบิวลาไหม้"
+          }
+        }
+      }
+    },
+    "The cameras here stop working at odd hours." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kameras hier fallen zu seltsamen Zeiten aus."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กล้องที่นี่ดับในเวลาแปลกๆ"
+          }
+        }
+      }
+    },
     "The ceiling has come down in places and cables hang loose." : {
       "localizations" : {
         "de" : {
@@ -16344,6 +19688,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพดานพังลงมาบางส่วนและสายไฟห้อยระโยง"
+          }
+        }
+      }
+    },
+    "The Council House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Ratshaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลาสภา"
+          }
+        }
+      }
+    },
+    "The Crooked Lantern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Schiefen Laterne"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โคมเอียง"
+          }
+        }
+      }
+    },
+    "The Crow's Watch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Krähenwacht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอเฝ้าของอีกา"
+          }
+        }
+      }
+    },
+    "The Drifting Comet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Treibende Komet"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดาวหางล่องลอย"
+          }
+        }
+      }
+    },
+    "The Drunken Goat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Trunkenen Ziege"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แพะเมา"
+          }
+        }
+      }
+    },
+    "The Elder's House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Haus der Dorfältesten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้านของผู้อาวุโส"
+          }
+        }
+      }
+    },
+    "The Exchange" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Börse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตลาดแลกเปลี่ยน"
           }
         }
       }
@@ -16380,6 +19836,22 @@
         }
       }
     },
+    "The Full Sack" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Vollen Sack"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระสอบเต็ม"
+          }
+        }
+      }
+    },
     "The furnishings are old and often mended." : {
       "localizations" : {
         "de" : {
@@ -16392,6 +19864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เครื่องเรือนเก่าและซ่อมมาหลายครั้ง"
+          }
+        }
+      }
+    },
+    "The Gate Watch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Torwache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยามประตูเมือง"
           }
         }
       }
@@ -16412,6 +19900,102 @@
         }
       }
     },
+    "The Glowing Anvil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Glühenden Amboss"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทั่งเรืองแสง"
+          }
+        }
+      }
+    },
+    "The Grand Plaza" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grand Plaza"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แกรนด์พลาซา"
+          }
+        }
+      }
+    },
+    "The Green Dome" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grüne Kuppel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โดมสีเขียว"
+          }
+        }
+      }
+    },
+    "The Hall of Records" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Schriftenhalle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอจดหมายเหตุ"
+          }
+        }
+      }
+    },
+    "The Harbor Master's House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Haus der Hafenmeisterei"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บ้านนายท่าเรือ"
+          }
+        }
+      }
+    },
+    "The Hive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bienenstock"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รังผึ้ง"
+          }
+        }
+      }
+    },
     "The idea is only read when the names and descriptions are written. The layout does not depend on it." : {
       "localizations" : {
         "de" : {
@@ -16424,6 +20008,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แนวคิดจะถูกอ่านเมื่อเขียนชื่อและคำอธิบายเท่านั้น ผังไม่ขึ้นอยู่กับแนวคิด"
+          }
+        }
+      }
+    },
+    "The Last Round" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Letzte Runde"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้วสุดท้าย"
+          }
+        }
+      }
+    },
+    "The Laughing Boar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Lachenden Eber"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมูป่าหัวเราะ"
+          }
+        }
+      }
+    },
+    "The logs of this place have gaps nobody can explain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Protokolle dieses Ortes haben Lücken, die niemand erklären kann."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกของที่นี่มีช่องว่างที่ไม่มีใครอธิบายได้"
+          }
+        }
+      }
+    },
+    "The Long Ear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das lange Ohr"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หูยาว"
+          }
+        }
+      }
+    },
+    "The lord's seat, with thick walls and a cold hall." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sitz der Herrschaft mit dicken Mauern und kalter Halle."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พำนักของเจ้าเมือง กำแพงหนาและโถงเย็นเยียบ"
+          }
+        }
+      }
+    },
+    "The Lucky Devil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Glücklichen Teufel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปีศาจนำโชค"
           }
         }
       }
@@ -16541,6 +20221,38 @@
         }
       }
     },
+    "The Memory Vault" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gedächtnistresor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ห้องนิรภัยความทรงจำ"
+          }
+        }
+      }
+    },
+    "The model names the places, their hosts and what they offer. The idea is only read by the model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell benennt die Orte, ihre Wirtsleute und was sie anbieten. Die Idee liest nur das Modell."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลจะตั้งชื่อสถานที่ เจ้าของ และสิ่งที่มีให้ ไอเดียจะมีเพียงโมเดลที่อ่าน"
+          }
+        }
+      }
+    },
     "The name of the new map." : {
       "localizations" : {
         "de" : {
@@ -16606,6 +20318,22 @@
         }
       }
     },
+    "The Night Owl" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Nachteule"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นกฮูกราตรี"
+          }
+        }
+      }
+    },
     "The notes about the room, such as what is in it. Formatting is kept." : {
       "localizations" : {
         "de" : {
@@ -16618,6 +20346,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "บันทึกเกี่ยวกับห้อง เช่น สิ่งที่อยู่ในห้อง การจัดรูปแบบจะถูกเก็บไว้"
+          }
+        }
+      }
+    },
+    "The Old Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Alte Bergfried"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมเก่า"
+          }
+        }
+      }
+    },
+    "The Old Mill" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Alte Mühle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โรงโม่เก่า"
+          }
+        }
+      }
+    },
+    "The Patient Mule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Geduldigen Maultier"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล่อผู้อดทน"
           }
         }
       }
@@ -16689,6 +20465,22 @@
         }
       }
     },
+    "The Salt Store" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Salzspeicher"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โกดังเกลือ"
+          }
+        }
+      }
+    },
     "The scan could not be saved. Nothing was added to your library." : {
       "localizations" : {
         "de" : {
@@ -16732,6 +20524,134 @@
         }
       }
     },
+    "The seat of the local family, with more windows than money." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sitz der hiesigen Familie, mit mehr Fenstern als Geld."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พำนักของตระกูลในท้องถิ่น มีหน้าต่างมากกว่าเงิน"
+          }
+        }
+      }
+    },
+    "The settlement is run from here, with every sensor on screen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von hier wird die Siedlung geführt, mit jedem Sensor auf dem Schirm."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศูนย์บริหารนิคม เซนเซอร์ทุกตัวขึ้นอยู่บนจอ"
+          }
+        }
+      }
+    },
+    "The Silver Stag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Silbernen Hirsch"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กวางเงิน"
+          }
+        }
+      }
+    },
+    "The Sleeping Giant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Schlafenden Riesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยักษ์หลับ"
+          }
+        }
+      }
+    },
+    "The Star Spire" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sternennadel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยอดหอดารา"
+          }
+        }
+      }
+    },
+    "The station AI avoids questions about last month." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stations-KI weicht Fragen zum letzten Monat aus."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ของสถานีเลี่ยงคำถามเกี่ยวกับเดือนที่แล้ว"
+          }
+        }
+      }
+    },
+    "The Steaming Kettle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Dampfenden Kessel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กาน้ำเดือด"
+          }
+        }
+      }
+    },
+    "The Traveler's Rest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Wandersruh"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่พักคนเดินทาง"
+          }
+        }
+      }
+    },
     "The walls are cold, rough stone." : {
       "localizations" : {
         "de" : {
@@ -16744,6 +20664,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ผนังเป็นหินหยาบเย็นเฉียบ"
+          }
+        }
+      }
+    },
+    "The Warm Loaf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Warmen Laib"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนมปังอุ่น"
+          }
+        }
+      }
+    },
+    "The Watch House" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Wachhaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรือนยาม"
+          }
+        }
+      }
+    },
+    "The watch keeps order and posts its bounties here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wache hält Ordnung und hängt hier ihre Kopfgelder aus."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยามรักษาความสงบและติดประกาศค่าหัวที่นี่"
           }
         }
       }
@@ -16761,6 +20729,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โมเดลเขียนอธิบายห้องนี้ไม่ได้ ห้องจึงได้คำอธิบายของตัวสร้าง"
+          }
+        }
+      }
+    },
+    "There is said to be a door in the cellar that stays locked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Keller soll es eine Tür geben, die stets verschlossen bleibt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ว่ากันว่าในห้องใต้ดินมีประตูที่ล็อกไว้ตลอด"
           }
         }
       }
@@ -16912,6 +20896,22 @@
         }
       }
     },
+    "Timber Frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fachwerk"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผนังโครงไม้"
+          }
+        }
+      }
+    },
     "Timber props frame a tunnel mouth with rails." : {
       "localizations" : {
         "de" : {
@@ -16956,6 +20956,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "จานดีบุก"
+          }
+        }
+      }
+    },
+    "Titan Gate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titanentor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประตูไททัน"
           }
         }
       }
@@ -17104,6 +21120,70 @@
         }
       }
     },
+    "Town" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stadt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมือง"
+          }
+        }
+      }
+    },
+    "Town Hall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rathaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลาว่าการเมือง"
+          }
+        }
+      }
+    },
+    "Town Wall with Gates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stadtmauer mit Toren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำแพงเมืองพร้อมประตู"
+          }
+        }
+      }
+    },
+    "Trade Depot" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handelsdepot"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลังการค้า"
+          }
+        }
+      }
+    },
     "Traffic can be heard faintly outside." : {
       "localizations" : {
         "de" : {
@@ -17184,6 +21264,22 @@
         }
       }
     },
+    "Treatment pods, implants and stims on prescription." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behandlungskapseln, Implantate und Stimulanzien auf Rezept."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคปซูลรักษา อวัยวะฝัง และยากระตุ้นตามใบสั่ง"
+          }
+        }
+      }
+    },
     "Trough" : {
       "localizations" : {
         "de" : {
@@ -17228,6 +21324,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อุโมงค์"
+          }
+        }
+      }
+    },
+    "Two engines and a crew on call day and night." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Löschfahrzeuge und eine Mannschaft, Tag und Nacht bereit."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รถดับเพลิงสองคันและทีมงานพร้อมตลอดวันคืน"
           }
         }
       }
@@ -17292,6 +21404,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลิกทำ"
+          }
+        }
+      }
+    },
+    "Union Savings Bank" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Union-Sparkasse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธนาคารออมทรัพย์ยูเนียน"
           }
         }
       }
@@ -17457,6 +21585,22 @@
         }
       }
     },
+    "Vega Colony" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vega-Kolonie"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาณานิคมเวกา"
+          }
+        }
+      }
+    },
     "Vending Machine" : {
       "localizations" : {
         "de" : {
@@ -17517,6 +21661,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้ชม"
+          }
+        }
+      }
+    },
+    "Villa" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Villa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิลลา"
+          }
+        }
+      }
+    },
+    "Villa Rosewood" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Villa Rosenholz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิลลาโรสวูด"
+          }
+        }
+      }
+    },
+    "Village" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dorf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมู่บ้าน"
           }
         }
       }
@@ -17713,6 +21905,22 @@
         }
       }
     },
+    "Walls, towers and a garrison that guards the land around." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mauern, Türme und eine Garnison, die das Umland bewacht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำแพง หอคอย และกองทหารที่เฝ้าดินแดนโดยรอบ"
+          }
+        }
+      }
+    },
     "War Room" : {
       "localizations" : {
         "de" : {
@@ -17837,6 +22045,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ที่ล้างหน้า"
+          }
+        }
+      }
+    },
+    "Watchtower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachturm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอสังเกตการณ์"
+          }
+        }
+      }
+    },
+    "Water" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wasser"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหล่งน้ำ"
           }
         }
       }
@@ -18201,6 +22441,38 @@
         }
       }
     },
+    "Wizard's Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaubererturm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอคอยพ่อมด"
+          }
+        }
+      }
+    },
+    "Wolfsgate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolfstor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประตูหมาป่า"
+          }
+        }
+      }
+    },
     "Wood" : {
       "localizations" : {
         "de" : {
@@ -18213,6 +22485,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไม้"
+          }
+        }
+      }
+    },
+    "Wood Shingles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holzschindeln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผ่นไม้มุงหลังคา"
           }
         }
       }
@@ -18393,6 +22681,22 @@
         }
       }
     },
+    "Writer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte von"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้เขียน"
+          }
+        }
+      }
+    },
     "Writing Desk" : {
       "localizations" : {
         "de" : {
@@ -18405,6 +22709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โต๊ะเขียนหนังสือ"
+          }
+        }
+      }
+    },
+    "Writing the places…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orte werden geschrieben…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเขียนสถานที่…"
           }
         }
       }
@@ -18475,6 +22795,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ใช่ มีหน้าต่าง"
+          }
+        }
+      }
+    },
+    "Zero-G" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Null-G"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไร้น้ำหนัก"
           }
         }
       }

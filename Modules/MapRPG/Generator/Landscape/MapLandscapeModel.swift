@@ -3,10 +3,23 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
+import GeneratorRPG
 import Observation
 
-/// "Generate Landscape": the questions, a live picture of the land they describe, and the step from "Create" to the saved map.
+/// What "Create" of the landscape wizard saves.
+struct MapLandscapeSave: Sendable {
+    var landscape: MapLandscape
+    var name: String
+    var description: String
+    /// The words of the villages and towns, numbered from 1.
+    var places: [Int: MapPlaceWords]
+    var languageCode: String
+}
+
+/// "Generate Landscape": the questions, a live picture of the land they describe, and the steps from "Create" to the saved
+/// map.
 @MainActor @Observable
 final class MapLandscapeModel {
     static let choiceId = "landscape"
@@ -15,6 +28,8 @@ final class MapLandscapeModel {
         case idle
         /// The questions are open.
         case asking
+        /// The model names the villages and towns.
+        case writing
         case saving
         case finished(UUID)
         case failed
@@ -22,13 +37,23 @@ final class MapLandscapeModel {
 
     private(set) var phase: Phase = .idle
     var settings = MapLandscapeSettings()
+    var writer = MapWriterChoice.preferred
+    /// The language of the names and descriptions; the app's language until another is picked.
+    var language = OutputLanguage.forCurrentLocale()
+    /// What the game master wants the land to be about. Only the writing model reads it.
+    var idea = ""
     /// The land of the preview; `nil` until the first one is built.
     private(set) var result: MapLandscape?
     private(set) var preview: CGImage?
+    /// How many settlements of the saved map the writer could not describe; the map opens once the game master has read it.
+    private(set) var unwrittenPlaces = 0
+    private(set) var writerFailure: String?
 
-    private let save: @MainActor (MapLandscape, String, String) async -> UUID?
-    /// "Create": saving.
+    private let save: @MainActor (MapLandscapeSave) async -> UUID?
+    private let write: @Sendable (MapPlaceWriterRequest) async throws -> MapPlaceWriterResult
+    /// "Create": writing and saving.
     private(set) var task: Task<Void, Never>?
+    private var runId = UUID()
     private var buildTask: Task<Void, Never>?
     /// The answers the preview was built from, without what the land does not depend on.
     private var builtSettings: MapLandscapeSettings?
@@ -36,31 +61,39 @@ final class MapLandscapeModel {
     /// The longer side of the preview picture, in pixels.
     private static let previewSide = 900.0
 
-    /// - Parameter save: saves the land as a map with a name and a description and gives its id; `nil` when that failed.
-    init(save: @escaping @MainActor (MapLandscape, String, String) async -> UUID?) {
+    /// - Parameter save: saves the land as a map and gives its id; `nil` when that failed.
+    init(
+        save: @escaping @MainActor (MapLandscapeSave) async -> UUID?,
+        write: @escaping @Sendable (MapPlaceWriterRequest) async throws -> MapPlaceWriterResult = { try await MapPlaceWriter().write($0) }
+    ) {
         self.save = save
+        self.write = write
+    }
+
+    var isBusy: Bool {
+        phase == .writing || phase == .saving
     }
 
     var isAsking: Bool {
-        phase == .asking || phase == .saving
+        phase == .asking || isBusy
     }
 
-    /// The map to open now.
+    /// Whether the land has villages and towns to write about: a region with its settlements.
+    var hasPlaces: Bool {
+        settings.scale == .region && settings.hasRoads
+    }
+
+    /// The map to open now: the saved one, once there is nothing left to tell about it.
     var mapIdToOpen: UUID? {
-        guard case let .finished(mapId) = phase else { return nil }
+        guard case let .finished(mapId) = phase, unwrittenPlaces == 0 else { return nil }
         return mapId
-    }
-
-    /// The name of the map: the one typed, or the kind of land.
-    var mapName: String {
-        let typed = settings.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return typed.isEmpty ? String(localized: settings.kind.title) : typed
     }
 
     func begin() {
         guard phase == .idle else { return }
         settings.seed = Self.newSeed()
         settings.name = ""
+        idea = ""
         phase = .asking
         settingsChanged()
     }
@@ -113,18 +146,74 @@ final class MapLandscapeModel {
         phase = .idle
     }
 
-    /// Saves the land of the latest answers as a map.
+    /// The words of the generator's own tables for a land, in the language of `code`.
+    static func tableTexts(for landscape: MapLandscape, typed: String, code: String?) -> MapPlaceTexts {
+        MapGeneratorLanguage.with(code: code) {
+            var tables = MapSettlementTexts(period: .fantasy, seed: landscape.settings.seed)
+            var places: [Int: MapPlaceWords] = [:]
+            for (index, settlement) in landscape.settlements.enumerated() {
+                places[index + 1] = tables.words(forSettlement: settlement.isTown)
+            }
+            let settings = landscape.settings
+            let kind = MapGeneratorLanguage.string(settings.kind.title)
+            let scale = MapGeneratorLanguage.string(settings.scale.title)
+            let hexes = settings.size.hexes
+            return MapPlaceTexts(
+                title: typed.isEmpty ? kind : typed,
+                summary: MapGeneratorLanguage.text("\(kind), \(scale), \(hexes.columns) × \(hexes.rows) hexes"),
+                places: places
+            )
+        }
+    }
+
+    /// What the model is asked about the land.
+    static func writerRequest(
+        for landscape: MapLandscape, typed: String, idea: String, language: OutputLanguage, model: AdventureWriterModel
+    ) -> MapPlaceWriterRequest {
+        MapPlaceWriterRequest(
+            place: "landscape of \(landscape.settings.kind.rawValue)", setting: MapPeriod.fantasy.englishName, idea: idea, name: typed,
+            language: language.englishName,
+            spots: landscape.settlements.enumerated().map {
+                MapPlaceWriterRequest.Spot(number: $0.offset + 1, kind: $0.element.isTown ? "town" : "village")
+            },
+            model: model
+        )
+    }
+
+    /// Writes the texts, then saves the land of the latest answers as a map.
     func create() {
         guard phase == .asking else { return }
-        phase = .saving
-        let name = mapName
-        let scale = String(localized: settings.scale.title)
-        let kind = String(localized: settings.kind.title)
-        let hexes = settings.size.hexes
-        let description = String(localized: "\(kind), \(scale), \(hexes.columns) × \(hexes.rows) hexes", bundle: .module)
+        let model = hasPlaces ? writer.model : nil
+        phase = model == nil ? .saving : .writing
+        let run = UUID()
+        runId = run
+        let typed = settings.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let idea = idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        let language = language
         task = Task {
             await buildTask?.value
-            if let result, let mapId = await save(result, name, description) {
+            guard runId == run, !Task.isCancelled, let landscape = result else { return }
+            var texts = Self.tableTexts(for: landscape, typed: typed, code: language.id)
+            if let model, !landscape.settlements.isEmpty {
+                let request = Self.writerRequest(for: landscape, typed: typed, idea: idea, language: language, model: model)
+                do {
+                    texts = texts.applying(try await write(request), typed: typed)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    texts.unwritten = request.spots.count
+                    texts.failure = error.localizedDescription
+                }
+                // The answer may arrive after Cancel: nothing is saved then.
+                guard runId == run, !Task.isCancelled else { return }
+            }
+            phase = .saving
+            let made = MapLandscapeSave(
+                landscape: landscape, name: texts.title, description: texts.summary, places: texts.places, languageCode: language.id
+            )
+            if let mapId = await save(made) {
+                unwrittenPlaces = texts.unwritten
+                writerFailure = texts.failure
                 phase = .finished(mapId)
             } else {
                 phase = .failed
@@ -133,7 +222,22 @@ final class MapLandscapeModel {
         }
     }
 
+    /// Stops writing and goes back to the questions.
+    func cancelWriting() {
+        guard phase == .writing else { return }
+        runId = UUID()
+        task?.cancel()
+        task = nil
+        phase = .asking
+    }
+
+    func acknowledgeUnwrittenPlaces() {
+        unwrittenPlaces = 0
+        writerFailure = nil
+    }
+
     func dismissResult() {
+        acknowledgeUnwrittenPlaces()
         clearPreview()
         phase = .idle
     }

@@ -176,7 +176,7 @@ final class Board {
             planeAspectRatio: input.displaySize.width / input.displaySize.height
         )
         let relief: Relief? = if let ground {
-            await Self.relief(of: ground, plane: plane, material: material)
+            await relief(of: ground, plane: plane, material: material, textures: floorTextures)
         } else {
             nil
         }
@@ -237,26 +237,50 @@ final class Board {
     }
 
     /// `nil` when no mesh could be made; the board then stays flat.
-    private static func relief(of ground: TableTerrain, plane: MapTableProjection, material: UnlitMaterial) async -> Relief? {
-        let board = TableStructureMesh.BoardCoordinates(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: planeTopV)
-        let geometry = await geometry(of: ground, board: board, metersPerPoint: plane.metersPerPoint)
+    private func relief(
+        of ground: TableTerrain, plane: MapTableProjection, material: UnlitMaterial, textures: [UUID: CGImage]
+    ) async -> Relief? {
+        let board = TableStructureMesh.BoardCoordinates(width: plane.imagePlaneWidth, depth: plane.imagePlaneDepth, topV: Self.planeTopV)
+        let geometry = await Self.geometry(of: ground, board: board, metersPerPoint: plane.metersPerPoint)
         guard !geometry.ground.ground.isEmpty else { return nil }
         var top = material
         top.faceCulling = .none
-        var descriptors = [descriptor(of: geometry.ground.ground, name: "Terrain", materialIndex: 0)]
+        var descriptors = [Self.descriptor(of: geometry.ground.ground, name: "Terrain", materialIndex: 0)]
         var materials: [any RealityKit.Material] = [top]
         if !geometry.ground.cliffs.isEmpty {
             // The sides show the picture's own colours along the edge, in shadow.
             var side = top
             side.color = .init(tint: .init(white: 0.55, alpha: 1), texture: material.color.texture)
-            descriptors.append(descriptor(of: geometry.ground.cliffs, name: "TerrainCliffs", materialIndex: 1))
+            descriptors.append(Self.descriptor(of: geometry.ground.cliffs, name: "TerrainCliffs", materialIndex: 1))
             materials.append(side)
         }
         guard let mesh = try? MeshResource.generate(from: descriptors) else { return nil }
-        return Relief(mesh: mesh, materials: materials, scenery: sceneryEntity(geometry.scenery, wash: ground.terrain.sceneryWash))
+        var resources: [UUID: TextureResource] = [:]
+        for textureId in Set(geometry.scenery.textured.keys.map(\.textureId)) {
+            guard let image = textures[textureId] else { continue }
+            resources[textureId] = await textureResource(id: textureId, image: image)
+        }
+        return Relief(
+            mesh: mesh, materials: materials,
+            scenery: Self.sceneryEntity(geometry.scenery, wash: ground.terrain.sceneryWash, textures: resources)
+        )
     }
 
-    private static func sceneryEntity(_ scenery: TableTerrainSceneryMesh, wash: Double) -> ModelEntity? {
+    /// The textures repeat over a face however long it is.
+    private static var repeatingSampler: MaterialParameters.Texture.Sampler {
+        let descriptor = MTLSamplerDescriptor()
+        descriptor.sAddressMode = .repeat
+        descriptor.tAddressMode = .repeat
+        descriptor.minFilter = .linear
+        descriptor.magFilter = .linear
+        descriptor.mipFilter = .linear
+        descriptor.maxAnisotropy = 8
+        return MaterialParameters.Texture.Sampler(descriptor)
+    }
+
+    private static func sceneryEntity(
+        _ scenery: TableTerrainSceneryMesh, wash: Double, textures: [UUID: TextureResource]
+    ) -> ModelEntity? {
         let paper = SIMD3<Float>(0.9, 0.84, 0.68)
         let amount = Float(min(max(wash, 0), 1))
         var descriptors: [MeshDescriptor] = []
@@ -267,6 +291,23 @@ final class Board {
             material.color = .init(tint: .init(red: CGFloat(value.x), green: CGFloat(value.y), blue: CGFloat(value.z), alpha: 1))
             material.faceCulling = .none
             descriptors.append(descriptor(of: part, name: "Scenery-\(color.rgb)", materialIndex: UInt32(materials.count)))
+            materials.append(material)
+        }
+        let sampler = repeatingSampler
+        let surfaces = scenery.textured.sorted { ($0.key.textureId.uuidString, $0.key.isShaded ? 1 : 0) < ($1.key.textureId.uuidString, $1.key.isShaded ? 1 : 0) }
+        for (surface, part) in surfaces where !part.isEmpty {
+            // Without its picture a face stays grey rather than missing.
+            var material = UnlitMaterial()
+            let light: Float = surface.isShaded ? 0.72 : 1
+            let tint = SIMD3<Float>(repeating: light) * (SIMD3<Float>(repeating: 1) + (paper - 1) * amount)
+            let color = AKColor(red: CGFloat(tint.x), green: CGFloat(tint.y), blue: CGFloat(tint.z), alpha: 1)
+            if let resource = textures[surface.textureId] {
+                material.color = .init(tint: color, texture: .init(resource, sampler: sampler))
+            } else {
+                material.color = .init(tint: .init(white: CGFloat(light) * 0.7, alpha: 1))
+            }
+            material.faceCulling = .none
+            descriptors.append(descriptor(of: part, name: "Scenery-texture-\(materials.count)", materialIndex: UInt32(materials.count)))
             materials.append(material)
         }
         guard !descriptors.isEmpty, let mesh = try? MeshResource.generate(from: descriptors) else { return nil }
@@ -441,6 +482,10 @@ final class Board {
     /// The texture of a picked picture, made once per picture.
     private func structureTexture(for structure: BoardStructure, image: CGImage) async -> TextureResource? {
         guard let textureId = structure.textureId else { return nil }
+        return await textureResource(id: textureId, image: image)
+    }
+
+    private func textureResource(id textureId: UUID, image: CGImage) async -> TextureResource? {
         let key = StructureTextureKey(textureId: textureId, width: image.width, height: image.height)
         if let cached = structureTextures[key] { return cached }
         guard let resource = try? await TextureResource(image: image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else {

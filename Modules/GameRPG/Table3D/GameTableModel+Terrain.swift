@@ -22,7 +22,7 @@ extension GameTableModel {
 
     private static func lift(at position: SIMD3<Float>, ground: TableTerrain, projection: MapTableProjection) -> Float {
         guard abs(position.x) <= projection.planeWidth / 2, abs(position.z) <= projection.planeDepth / 2 else { return 0 }
-        return Float(ground.height(at: projection.mapLocation(for: position))) * projection.metersPerPoint
+        return Float(ground.surfaceHeight(at: projection.mapLocation(for: position))) * projection.metersPerPoint
     }
 
     /// The point of the board a ray from the camera meets: the ground of a landscape map, otherwise the pin plane. In the

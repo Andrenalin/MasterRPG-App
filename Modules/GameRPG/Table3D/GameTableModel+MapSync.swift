@@ -37,7 +37,9 @@ extension GameTableModel {
     /// Loads the pictures of the textures the map's walls, doors and windows use, so the board draws them. A texture photo
     /// the player has not received yet is missing; `refreshStructureTextures()` runs when it arrives.
     private func loadStructureTextures(for mapModel: MapModel) async {
-        await structureTextures.load(MapStructureTextureStore.textureIds(of: mapModel.entries), from: photoRoot)
+        // The houses of a village or city wear textures too.
+        let ids = MapStructureTextureStore.textureIds(of: mapModel.entries).union(mapModel.terrain?.textureIds ?? [])
+        await structureTextures.load(ids, from: photoRoot)
     }
 
     /// A texture photo has reached this device: draws the board again when a texture can be loaded now.
