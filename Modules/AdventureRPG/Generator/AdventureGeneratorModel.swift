@@ -6,6 +6,7 @@ import CharacterRPG
 import Foundation
 import GeneratorRPG
 import Observation
+import TableRPG
 
 /// The steps of "New Adventure from Generator". The default steps use the real modules (see
 /// `AdventureRootModel.generatorSteps`); tests replace them.
@@ -14,6 +15,8 @@ struct AdventureGeneratorSteps {
     var availableModels: @MainActor () -> [AdventureWriterModel]
     /// The Character folders the creatures can come from.
     var folders: @MainActor () -> [CharacterFolderChoice]
+    /// The Table folders a Solo Game can take loot from.
+    var tableFolders: @MainActor () -> [TableFolderChoice] = { [] }
     var outline: @MainActor (AdventureOutlineRequest) async throws -> AdventureOutline
     /// A new place for the location at an index of the outline; `nil` when the model gave nothing usable.
     var rewrite: @MainActor (Int, AdventureOutline, AdventureOutlineRequest) async throws -> AdventureOutline.Location?
@@ -56,6 +59,7 @@ final class AdventureGeneratorModel {
     var outline: AdventureOutline?
     private(set) var availableModels: [AdventureWriterModel] = []
     private(set) var folders: [CharacterFolderChoice] = []
+    private(set) var tableFolders: [TableFolderChoice] = []
     private(set) var creationRules: [CharacterCreationRuleChoice] = []
     private(set) var levelUpRules: [CharacterCreationRuleChoice] = []
     /// The name of the chosen template Character; empty without one.
@@ -131,6 +135,7 @@ final class AdventureGeneratorModel {
         settings.coMaster = coMaster
         availableModels = steps.availableModels()
         folders = steps.folders()
+        tableFolders = coMaster == nil ? [] : steps.tableFolders()
         (creationRules, levelUpRules) = steps.characterRules()
         // A Rule that is gone since the last adventure is not kept chosen.
         if !creationRules.contains(where: { $0.id == settings.creationRuleId }) { settings.creationRuleId = nil }
@@ -169,6 +174,10 @@ final class AdventureGeneratorModel {
 
     func toggleFolder(_ id: UUID) {
         if settings.folderIds.contains(id) { settings.folderIds.remove(id) } else { settings.folderIds.insert(id) }
+    }
+
+    func toggleTableFolder(_ id: UUID) {
+        if settings.tableFolderIds.contains(id) { settings.tableFolderIds.remove(id) } else { settings.tableFolderIds.insert(id) }
     }
 
     // MARK: - Outline

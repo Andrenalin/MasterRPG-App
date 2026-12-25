@@ -22,6 +22,7 @@ struct CoMasterController: Sendable {
     func situation(of model: CoMasterGameModel) -> CoMasterSituation {
         var situation = CoMasterSituation(mapIsEntered: model.mapIsEntered, battleIsRunning: maps.battleRoundModel.isRunning)
         situation.isMapMissing = model.isMapMissing
+        situation.visitedIds = model.visitedIds
         guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return situation }
         let map = maps.liveMap(for: mapId)
         let entries = map.entries
@@ -128,10 +129,13 @@ struct CoMasterController: Sendable {
         case .room(let exit):
             await openDoor(exit.doorId, in: model)
         case .act(let action):
-            perform(action, roll: Int.random(in: 1...20), in: model)
-        case .option(let option):
+            perform(action, in: model)
+        case .risk(let label, let isSuccess):
+            perform(.gamble(label: label), isSuccess: isSuccess, in: model)
+        case .option(let option), .check(_, _, let option):
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
             model.moveTo(option.targetId)
+            await stayOnMap(of: model)
         case .finish:
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
             model.isFinished = true
@@ -140,39 +144,54 @@ struct CoMasterController: Sendable {
 
     // MARK: - Rooms
 
-    /// The party searches its room, or the bodies in it, listens at a door or takes the risk of the room (`roll` is the host's d20).
-    /// What it finds is read from the room's entry and shown in the Story View; each thing is done once.
-    func perform(_ action: CoMasterRoomAction, roll: Int, in model: CoMasterGameModel) {
+    /// The party searches its room, or the bodies in it, listens at a door or takes the risk of the room (`isSuccess` is how the
+    /// players' roll went). What it finds is read from the room's entry and shown in the Story View; each thing is done once.
+    func perform(_ action: CoMasterRoomAction, isSuccess: Bool = true, in model: CoMasterGameModel) {
         guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId,
               !model.isDone(action, in: roomId) else { return }
         let entries = maps.liveMap(for: mapId).entries
         guard let room = entries.first(where: { $0.id == roomId }) else { return }
         let actions = CoMasterRoomActions(content: content(of: room, in: model))
         let locale = model.locale
-        let discovery: CoMasterDiscovery
+        var heading: String?
+        let found: String
         switch action {
         case .search:
             guard let text = actions.search else { return }
-            discovery = CoMasterDiscovery(text: text)
+            found = text
         case .bodies:
             guard let text = actions.bodies else { return }
-            discovery = CoMasterDiscovery(text: text)
+            found = text
         case .listen(let doorId, let roomName):
             guard let door = entries.first(where: { $0.id == doorId && $0.roomType == .door }),
                   let behind = MapDoorRules.rooms(touching: door, in: entries).first(where: { $0.id != roomId }),
                   let text = CoMasterRoomActions(content: content(of: behind, in: model)).listen else { return }
-            discovery = CoMasterDiscovery(heading: CoMasterPanelText.listeningTitle(roomName: roomName, locale: locale), text: text)
+            heading = CoMasterPanelText.listeningTitle(roomName: roomName, locale: locale)
+            found = text
         case .gamble:
-            guard let gamble = actions.gamble, let outcome = actions.outcome(ofRoll: roll) else { return }
-            discovery = CoMasterDiscovery(
-                heading: gamble.label,
-                text: CoMasterPanelText.rollResult(roll: roll, isSuccess: outcome.isSuccess, locale: locale) + " " + outcome.text
-            )
+            guard let gamble = actions.gamble, let text = actions.outcome(isSuccess: isSuccess) else { return }
+            heading = gamble.label
+            found = text
         }
+        let discovery = CoMasterDiscovery(
+            heading: heading, text: LinkBuilder.labels(in: found), tables: CoMasterTree.tableLinks(in: found)
+        )
         model.record(action, in: roomId, discovery: discovery)
     }
 
     // MARK: - Maps
+
+    /// A step on the Map the party stands on needs no new entering: the party goes on there, or walks to the room the step
+    /// names.
+    private func stayOnMap(of model: CoMasterGameModel) async {
+        guard let mapId = model.partyMapId, let roomId = model.partyRoomId, model.node.mapIds.contains(mapId) else { return }
+        await show(mapId)
+        if let target = model.node.startRoomId, model.node.mapIds.first == mapId, target != roomId,
+           let room = maps.liveMap(for: mapId).entries.first(where: { $0.id == target }) {
+            await arrive(in: room, of: mapId, model: model)
+        }
+        model.mapIsEntered = true
+    }
 
     /// Shows the first floor of the step to everyone and the party's first room on it: the room the story names, or the first one.
     private func enterMap(of model: CoMasterGameModel) async {
@@ -242,9 +261,12 @@ struct CoMasterController: Sendable {
         await arrive(in: arrival, of: target.mapId, model: model)
     }
 
-    /// The party steps into `room`: it shows, the creatures in it show, the players' view focuses it, and the players get the map
-    /// state.
+    /// The party steps into `room`: it shows, on a hex map the ground around it and on the way there shows, the creatures in it
+    /// show, the players' view focuses it, and the players get the map state.
     private func arrive(in room: MapEntryModel, of mapId: UUID, model: CoMasterGameModel) async {
+        let ground = MapHexTravel.cells(toReveal: maps.liveMap(for: mapId).entries, from: model.lastRoomIds[mapId], to: room.id)
+        if !ground.isEmpty { _ = maps.setRoomsShown(itemId: mapId, roomIds: ground, isShown: true) }
+        model.lastRoomIds[mapId] = room.id
         if !room.isShown { _ = maps.setRoomsShown(itemId: mapId, roomIds: [room.id], isShown: true) }
         let map = maps.liveMap(for: mapId)
         for pin in MapDoorRules.livingCreatures(in: room, pins: map.mapPins) where !pin.isShown {

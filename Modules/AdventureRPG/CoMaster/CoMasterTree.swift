@@ -9,6 +9,9 @@ import Foundation
 /// What an entry says is written in its text, so the Adventure can be read and edited like any other:
 /// - a line `→ [Order food](RPG://ADVENTURES/0/<adventure>/<entry>)` is a choice that leads on to that entry,
 /// - a line `↩ [Run away](…)` is a way out that is offered only while creatures of the room are alive,
+/// - a line `❓ [Ask about the amulet](…)` is a question or a side step: offered until the party has been there,
+/// - a line `🎯 Pick Lock: hard` asks for a check, which the players roll at the table; the lines `✅ [It opens](…)` and
+///   `❌ [The guards hear you](…)` below it say where success and failure lead,
 /// - a line with nothing but a link to a Map (`[The Cellar](RPG://MAPS/0/<map>)`, optionally to a room of it) makes the step a
 ///   place on that Map; the first Map is where the party enters, more Maps are the other floors,
 /// - everything else is the text of the step.
@@ -20,6 +23,8 @@ public struct CoMasterTree: Equatable, Sendable {
             case go
             /// A way out of a fight.
             case retreat
+            /// A question or a side step: offered until the party has been there.
+            case question
         }
 
         public var label: String
@@ -31,6 +36,23 @@ public struct CoMasterTree: Equatable, Sendable {
             self.targetId = targetId
             self.kind = kind
         }
+    }
+
+    /// A check the story asks for: the players roll, the host says how it went.
+    public struct Check: Equatable, Sendable {
+        /// What is rolled and how hard it is ("Pick Lock: hard").
+        public var title: String
+        public var success: Option?
+        public var failure: Option?
+
+        public init(title: String, success: Option?, failure: Option?) {
+            self.title = title
+            self.success = success
+            self.failure = failure
+        }
+
+        /// The steps the check leads to.
+        public var outcomes: [Option] { [success, failure].compactMap { $0 } }
     }
 
     /// A Table a step links to, for example the loot of the ending.
@@ -55,8 +77,12 @@ public struct CoMasterTree: Equatable, Sendable {
         public var startRoomId: UUID?
         /// The Tables the text of the step links to, in the order of the text, each once: the host rolls them in the Story View.
         public var tables: [TableLink]
+        public var checks: [Check]
 
-        public init(id: UUID, name: String, text: String, options: [Option], mapIds: [UUID], startRoomId: UUID?, tables: [TableLink] = []) {
+        public init(
+            id: UUID, name: String, text: String, options: [Option], mapIds: [UUID], startRoomId: UUID?, tables: [TableLink] = [],
+            checks: [Check] = []
+        ) {
             self.id = id
             self.name = name
             self.text = text
@@ -64,16 +90,23 @@ public struct CoMasterTree: Equatable, Sendable {
             self.mapIds = mapIds
             self.startRoomId = startRoomId
             self.tables = tables
+            self.checks = checks
         }
 
         public var hasMap: Bool { !mapIds.isEmpty }
+        /// Every step this one can lead to.
+        public var targetIds: [UUID] { (options + checks.flatMap(\.outcomes)).map(\.targetId) }
         /// No choice leads on from here.
-        public var isEnding: Bool { options.isEmpty }
+        public var isEnding: Bool { targetIds.isEmpty }
     }
 
     /// The marker of a line that is a choice, and of a line that is a way out of a fight.
     public static let goMarker = "→"
     public static let retreatMarker = "↩"
+    public static let questionMarker = "❓"
+    public static let checkMarker = "🎯"
+    public static let successMarker = "✅"
+    public static let failureMarker = "❌"
 
     public var title: String
     /// What the Adventure's entry of a room says, by the id of the room on its Map: its description and actions.
@@ -98,7 +131,7 @@ public struct CoMasterTree: Equatable, Sendable {
         var seen: Set<UUID> = [startId]
         var open = [startId]
         while let id = open.popLast() {
-            for option in nodes[id]?.options ?? [] where seen.insert(option.targetId).inserted { open.append(option.targetId) }
+            for target in nodes[id]?.targetIds ?? [] where seen.insert(target).inserted { open.append(target) }
         }
         return seen
     }
@@ -120,7 +153,13 @@ public struct CoMasterTree: Equatable, Sendable {
         for entry in entries {
             var node = Self.node(from: entry)
             node.options = node.options.filter { ids.contains($0.targetId) }
-            hasChoice = hasChoice || !node.options.isEmpty
+            node.checks = node.checks.compactMap { check in
+                var check = check
+                if let success = check.success, !ids.contains(success.targetId) { check.success = nil }
+                if let failure = check.failure, !ids.contains(failure.targetId) { check.failure = nil }
+                return check.outcomes.isEmpty ? nil : check
+            }
+            hasChoice = hasChoice || !node.isEnding
             nodes[entry.id] = node
         }
         guard hasChoice else { return nil }
@@ -151,10 +190,17 @@ public struct CoMasterTree: Equatable, Sendable {
         var options: [Option] = []
         var mapIds: [UUID] = []
         var startRoomId: UUID?
+        var checks: [Check] = []
         for rawLine in entry.content.components(separatedBy: "\n") {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if let option = option(in: line) {
                 options.append(option)
+            } else if let title = CoMasterRoomActions.rest(of: line, after: checkMarker), !title.isEmpty {
+                checks.append(Check(title: LinkBuilder.labels(in: title), success: nil, failure: nil))
+            } else if !checks.isEmpty, let success = link(in: line, after: successMarker) {
+                checks[checks.count - 1].success = success
+            } else if !checks.isEmpty, let failure = link(in: line, after: failureMarker) {
+                checks[checks.count - 1].failure = failure
             } else if let map = mapLink(in: line) {
                 if mapIds.isEmpty { startRoomId = map.roomId }
                 if !mapIds.contains(map.mapId) { mapIds.append(map.mapId) }
@@ -166,12 +212,12 @@ public struct CoMasterTree: Equatable, Sendable {
         let text = LinkBuilder.labels(in: rawText).trimmingCharacters(in: .whitespacesAndNewlines)
         return Node(
             id: entry.id, name: entry.name, text: text, options: options, mapIds: mapIds, startRoomId: startRoomId,
-            tables: tableLinks(in: rawText)
+            tables: tableLinks(in: rawText), checks: checks
         )
     }
 
     /// The Tables linked in `text` (`[Loot](RPG://TABLES/0/<table>)`), each once.
-    static func tableLinks(in text: String) -> [TableLink] {
+    public static func tableLinks(in text: String) -> [TableLink] {
         var tables: [TableLink] = []
         for match in text.matches(of: LinkBuilder.markdownLinkPattern) {
             guard let parts = addressParts(of: String(match.output.target)), parts.count == 4 || parts.count == 5,
@@ -183,16 +229,15 @@ public struct CoMasterTree: Equatable, Sendable {
     }
 
     private static func option(in line: String) -> Option? {
-        let kind: Option.Kind
-        let rest: String
-        if let after = CoMasterRoomActions.rest(of: line, after: goMarker) {
-            (kind, rest) = (.go, after)
-        } else if let after = CoMasterRoomActions.rest(of: line, after: retreatMarker) {
-            (kind, rest) = (.retreat, after)
-        } else {
-            return nil
-        }
-        guard let match = rest.wholeMatch(of: LinkBuilder.markdownLinkPattern),
+        link(in: line, after: goMarker)
+            ?? link(in: line, after: retreatMarker, kind: .retreat)
+            ?? link(in: line, after: questionMarker, kind: .question)
+    }
+
+    /// The link to an entry behind `marker`; `nil` when the line is no such line.
+    private static func link(in line: String, after marker: String, kind: Option.Kind = .go) -> Option? {
+        guard let rest = CoMasterRoomActions.rest(of: line, after: marker),
+              let match = rest.wholeMatch(of: LinkBuilder.markdownLinkPattern),
               let parts = addressParts(of: String(match.output.target)), parts.count == 5,
               parts[1] == NetworkModules.adventure.token, let targetId = UUID(uuidString: parts[4]) else { return nil }
         return Option(label: LinkBuilder.unescapedLabel(String(match.output.label)), targetId: targetId, kind: kind)

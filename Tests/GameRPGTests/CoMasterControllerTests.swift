@@ -218,7 +218,8 @@ struct CoMasterControllerTests {
         await fixture.settle()
         #expect(fixture.model.node.id == fixture.endId)
         #expect(!fixture.model.mapIsEntered)
-        #expect(fixture.model.partyRoomId == nil)
+        #expect(fixture.model.partyRoomId != nil, "where the party stands is kept for a step on the same Map")
+        #expect(fixture.root.coMasterController.partyRoom(of: fixture.model) == nil)
         #expect(fixture.root.coMasterController.choices(of: fixture.model) == [.finish])
 
         fixture.root.coMasterController.perform(.finish)
@@ -261,18 +262,19 @@ struct CoMasterControllerTests {
         let listen = CoMasterRoomAction.listen(doorId: fixture.doorIds[0], roomName: "Room 2")
         #expect(actions() == [.search, .gamble(label: "Pick the lock"), listen])
         let choices = controller.choices(of: fixture.model)
-        #expect(choices.prefix(3) == [.act(.search), .act(.gamble(label: "Pick the lock")), .act(listen)])
+        #expect(choices.prefix(4) == [
+            .act(.search), .risk(label: "Pick the lock", isSuccess: true), .risk(label: "Pick the lock", isSuccess: false), .act(listen)
+        ])
 
-        controller.perform(.search, roll: 1, in: fixture.model)
-        controller.perform(.search, roll: 1, in: fixture.model)
-        controller.perform(.gamble(label: "Pick the lock"), roll: 14, in: fixture.model)
-        controller.perform(listen, roll: 1, in: fixture.model)
+        controller.perform(.search, in: fixture.model)
+        controller.perform(.search, in: fixture.model)
+        controller.perform(.gamble(label: "Pick the lock"), isSuccess: true, in: fixture.model)
+        controller.perform(listen, in: fixture.model)
         let found = fixture.model.discoveries[fixture.roomIds[0]] ?? []
         #expect(found.map(\.text).count == 3, "a search is done once")
         #expect(found[0].text == "A coin lies in the dust.")
         #expect(found[1].heading == "Pick the lock")
-        #expect(found[1].text.hasSuffix("The lock clicks open."), "a 14 wins")
-        #expect(found[1].text.hasPrefix("Rolled 14"))
+        #expect(found[1].text == "The lock clicks open.", "the host said it worked")
         #expect(found[2].text == "Something growls and scratches.")
         #expect(actions().isEmpty)
 
@@ -283,8 +285,8 @@ struct CoMasterControllerTests {
         failed.map.entries = again
         failed.root.coMasterController.perform(.enterMap)
         await failed.settle()
-        failed.root.coMasterController.perform(.gamble(label: "Climb"), roll: 10, in: failed.model)
-        #expect(failed.model.discoveries[failed.roomIds[0]]?.first?.text.hasSuffix("You slip.") == true, "a 10 fails")
+        failed.root.coMasterController.perform(.gamble(label: "Climb"), isSuccess: false, in: failed.model)
+        #expect(failed.model.discoveries[failed.roomIds[0]]?.first?.text == "You slip.")
     }
 
     @Test("The bodies are offered after the fight, not while creatures hold the room; the door of an opened room is not listened at")
@@ -305,9 +307,48 @@ struct CoMasterControllerTests {
         let situation = controller.situation(of: fixture.model)
         #expect(situation.foesInPartyRoom.isEmpty)
         #expect(situation.roomActions == [.bodies])
-        controller.perform(.bodies, roll: 1, in: fixture.model)
+        controller.perform(.bodies, in: fixture.model)
         #expect(controller.situation(of: fixture.model).roomActions.isEmpty)
         #expect(fixture.model.discoveries[fixture.roomIds[1]]?.first?.text == "A rusted key hangs from a belt.")
+    }
+
+    @Test("A step on the Map the party stands on goes on there: a conversation and back, and a walk to a named room")
+    func stepsOnTheSameMap() async throws {
+        let fixture = try await Self.makeFixture()
+        let controller = fixture.root.coMasterController
+        controller.perform(.enterMap)
+        await fixture.settle()
+        let talkId = UUID(), walkId = UUID(), mapId = fixture.mapId
+        let story = UUID()
+        let link = { (name: String, id: UUID) in LinkBuilder.markdown(name: name, module: .adventure, itemId: story, entryId: id) }
+        let map = LinkBuilder.markdown(name: "Map", module: .map, itemId: mapId)
+        let target = LinkBuilder.markdown(name: "Room 3", module: .map, itemId: mapId, entryId: fixture.roomIds[2])
+        let startId = UUID(), backId = UUID()
+        let tree = try #require(CoMasterTree(title: "T", entries: [
+            AdventureEntryModel(id: startId, name: "Square", content: "\(map)\n❓ \(link("Talk", talkId))"),
+            AdventureEntryModel(id: talkId, name: "Talk", content: "He nods.\n→ \(link("Go on", backId))"),
+            AdventureEntryModel(id: backId, name: "Again", content: "\(map)\n→ \(link("Walk", walkId))"),
+            AdventureEntryModel(id: walkId, name: "Walk", content: target)
+        ]))
+        let model = CoMasterGameModel(tree: tree, adventureId: story)
+        fixture.root.gameModel.coMaster = model
+        model.partyMapId = mapId
+        model.partyRoomId = fixture.roomIds[0]
+        model.mapIsEntered = true
+
+        // The fixture's `settle` waits for its own model.
+        func play(_ choice: CoMasterChoice) async {
+            controller.perform(choice)
+            _ = await awaitCondition { !model.isWorking }
+        }
+        await play(.option(tree.start.options[0]))
+        #expect(!model.mapIsEntered, "a conversation has no Map")
+        await play(try #require(controller.choices(of: model).first))
+        #expect(model.mapIsEntered, "back on the same Map nothing is entered anew")
+        #expect(model.partyRoomId == fixture.roomIds[0])
+        await play(try #require(controller.choices(of: model).last))
+        #expect(model.partyRoomId == fixture.roomIds[2])
+        #expect(model.visitedIds == [startId, talkId, backId, walkId])
     }
 
     @Test("The room the party stands in is read from the live map, with its description")

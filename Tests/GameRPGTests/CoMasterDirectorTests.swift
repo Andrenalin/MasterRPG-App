@@ -84,11 +84,34 @@ struct CoMasterDirectorTests {
         let exit = CoMasterRoomExit(doorId: UUID(), roomName: "Hall")
         let actions: [CoMasterRoomAction] = [.search, .gamble(label: "Pick the lock"), .listen(doorId: exit.doorId, roomName: "Hall")]
         let free = CoMasterSituation(roomActions: actions, mapIsEntered: true, exits: [exit])
-        #expect(CoMasterDirector.choices(for: step, in: free).prefix(4) == [
-            .act(.search), .act(.gamble(label: "Pick the lock")), .act(.listen(doorId: exit.doorId, roomName: "Hall")), .room(exit)
+        #expect(CoMasterDirector.choices(for: step, in: free).prefix(5) == [
+            .act(.search), .risk(label: "Pick the lock", isSuccess: true), .risk(label: "Pick the lock", isSuccess: false),
+            .act(.listen(doorId: exit.doorId, roomName: "Hall")), .room(exit)
         ])
         let held = CoMasterSituation(roomActions: actions, mapIsEntered: true, foesInPartyRoom: ["Goblin"], exits: [exit])
         #expect(CoMasterDirector.choices(for: step, in: held) == [.startBattle])
+    }
+
+    @Test("A question and a check are offered until the party has been where they lead")
+    func questionsAndChecks() {
+        let answer = UUID(), opened = UUID(), caught = UUID()
+        let question = CoMasterTree.Option(label: "Who took it?", targetId: answer, kind: .question)
+        let success = CoMasterTree.Option(label: "It opens", targetId: opened)
+        let failure = CoMasterTree.Option(label: "The guards hear you", targetId: caught)
+        var step = node(map: false, go: 1)
+        step.options.insert(question, at: 0)
+        step.checks = [CoMasterTree.Check(title: "Pick Lock: hard", success: success, failure: failure)]
+
+        var situation = CoMasterSituation()
+        let go = CoMasterChoice.option(step.options[1])
+        #expect(CoMasterDirector.choices(for: step, in: situation) == [
+            .option(question), .check(title: "Pick Lock: hard", isSuccess: true, option: success),
+            .check(title: "Pick Lock: hard", isSuccess: false, option: failure), go
+        ])
+        #expect(CoMasterDirector.choices(for: step, in: situation).compactMap(\.rollTitle) == ["Pick Lock: hard", "Pick Lock: hard"])
+
+        situation.visitedIds = [answer, caught]
+        #expect(CoMasterDirector.choices(for: step, in: situation) == [go])
     }
 
     @Test("Every choice has its own id")

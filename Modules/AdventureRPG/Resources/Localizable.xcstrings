@@ -19,6 +19,262 @@
         }
       }
     },
+    "\"Do not use the front door, and look under the floor.\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Nehmt nicht die Vordertür, und schaut unter den Boden.“"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“อย่าเข้าทางประตูหน้า และลองดูใต้พื้น”"
+          }
+        }
+      }
+    },
+    "\"I have said enough,\" and the talk turns to other things." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Ich habe genug gesagt“, und das Gespräch wendet sich anderen Dingen zu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“ฉันพูดมากพอแล้ว” แล้วบทสนทนาก็เปลี่ยนไปเรื่องอื่น"
+          }
+        }
+      }
+    },
+    "\"Lights at night, and people who go there and come back changed.\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Lichter in der Nacht, und Leute, die hingehen und verändert zurückkommen.“"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“แสงไฟยามค่ำคืน และคนที่ไปที่นั่นแล้วกลับมาเปลี่ยนไป”"
+          }
+        }
+      }
+    },
+    "\"Nobody here will. You are on your own.\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Hier niemand. Ihr seid auf euch allein gestellt.“"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“ที่นี่ไม่มีใครช่วยหรอก พวกคุณต้องพึ่งตัวเอง”"
+          }
+        }
+      }
+    },
+    "\"People keep away from it.\" %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Die Leute meiden den Ort.“ %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“ผู้คนต่างหลีกเลี่ยงที่นั่น” %@"
+          }
+        }
+      }
+    },
+    "\"Whatever was left there belongs to whoever brings it out.\"" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Was dort liegen blieb, gehört denen, die es herausholen.“"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“อะไรที่ถูกทิ้งไว้ที่นั่น ใครเอาออกมาได้ก็เป็นของคนนั้น”"
+          }
+        }
+      }
+    },
+    "%@ looks up and waits for your questions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Blick zu euch: %@ wartet auf eure Fragen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@เงยหน้าขึ้นและรอคำถามของพวกคุณ"
+          }
+        }
+      }
+    },
+    "%@: a trap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: eine Falle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: กับดัก"
+          }
+        }
+      }
+    },
+    "%@: no more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: kein Wort mehr"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ไม่พูดอะไรอีก"
+          }
+        }
+      }
+    },
+    "%@: nothing more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: nichts weiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ไม่มีอะไรอีก"
+          }
+        }
+      }
+    },
+    "%@: noticed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: bemerkt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ถูกพบเห็น"
+          }
+        }
+      }
+    },
+    "%@: quietly in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: lautlos hinein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: เข้าไปอย่างเงียบ ๆ"
+          }
+        }
+      }
+    },
+    "%@: the door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: die Tür"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ประตู"
+          }
+        }
+      }
+    },
+    "%@: the hidden stash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: das Versteck"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ที่ซ่อนของ"
+          }
+        }
+      }
+    },
+    "%@: the trap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: die Falle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: กับดักทำงาน"
+          }
+        }
+      }
+    },
+    "%@: what they keep to themselves" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: das gut gehütete Wissen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: สิ่งที่เก็บไว้กับตัว"
+          }
+        }
+      }
+    },
     "(%lld)" : {
       "localizations" : {
         "de" : {
@@ -184,6 +440,22 @@
         }
       }
     },
+    "A cold fire and trampled grass. Whoever rested here left in a hurry, towards %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kalte Feuerstelle und zertretenes Gras. Wer hier rastete, brach eilig auf, in Richtung %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กองไฟที่มอดแล้วกับหญ้าที่ถูกเหยียบย่ำ ผู้ที่พักตรงนี้รีบจากไปทาง%@"
+          }
+        }
+      }
+    },
     "A game is already running." : {
       "localizations" : {
         "de" : {
@@ -278,6 +550,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ชื่อสั้นๆ ของฉาก สถานที่ หรือการเผชิญหน้า เช่น ศึกตะลุมบอนในโรงเตี๊ยม"
+          }
+        }
+      }
+    },
+    "A trap goes off and catches you. Take the damage your rules give for it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Falle schnappt zu und erwischt euch. Nehmt den Schaden, den eure Regeln dafür vorsehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กับดักทำงานและพวกคุณโดนเข้าเต็ม ๆ รับความเสียหายตามกฎของพวกคุณ"
           }
         }
       }
@@ -500,6 +788,54 @@
         }
       }
     },
+    "After %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Besuch: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หลังจาก%@"
+          }
+        }
+      }
+    },
+    "An abandoned camp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein verlassenes Lager"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค่ายพักร้าง"
+          }
+        }
+      }
+    },
+    "an old traveller" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "einer alten Reiseperson"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นักเดินทางสูงวัย"
+          }
+        }
+      }
+    },
     "Apartment" : {
       "localizations" : {
         "de" : {
@@ -534,6 +870,54 @@
         }
       }
     },
+    "Arrive in %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ ankommen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปถึง%@"
+          }
+        }
+      }
+    },
+    "Ask something else" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas anderes fragen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถามเรื่องอื่น"
+          }
+        }
+      }
+    },
+    "At %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Ziel: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน้า%@"
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "de" : {
@@ -546,6 +930,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กลับ"
+          }
+        }
+      }
+    },
+    "Back to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück nach %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กลับไป%@"
+          }
+        }
+      }
+    },
+    "Back to the road" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück auf den Weg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กลับสู่เส้นทาง"
           }
         }
       }
@@ -566,6 +982,22 @@
         }
       }
     },
+    "Before you leave: there may be more to find." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevor ihr geht: Vielleicht gibt es noch mehr zu finden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ก่อนจากไป อาจยังมีอะไรให้ค้นพบอีก"
+          }
+        }
+      }
+    },
     "Begin the adventure" : {
       "localizations" : {
         "de" : {
@@ -578,6 +1010,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เริ่มการผจญภัย"
+          }
+        }
+      }
+    },
+    "Behind a loose stone you find a hidden stash." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter einem losen Stein findet ihr ein Versteck."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หลังก้อนหินที่หลวม พวกคุณพบของที่ซ่อนไว้"
+          }
+        }
+      }
+    },
+    "Between old notices somebody has scratched a warning about %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischen alten Aushängen hat jemand eine Warnung vor %@ eingeritzt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ท่ามกลางประกาศเก่า มีคนขีดคำเตือนเกี่ยวกับ%@ไว้"
           }
         }
       }
@@ -840,6 +1304,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือก PDF ที่จะอ่าน รูปภาพ แผนที่ ตัวละคร ตาราง และข้อความจะกลายเป็นรายการ"
+          }
+        }
+      }
+    },
+    "Climb" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klettern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปีนป่าย"
           }
         }
       }
@@ -1441,6 +1921,22 @@
         }
       }
     },
+    "easy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ง่าย"
+          }
+        }
+      }
+    },
     "edit" : {
       "localizations" : {
         "de" : {
@@ -1453,6 +1949,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แก้ไข"
+          }
+        }
+      }
+    },
+    "End the talk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespräch beenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จบการสนทนา"
           }
         }
       }
@@ -1489,18 +2001,18 @@
         }
       }
     },
-    "Explore %@" : {
+    "Explore: %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ erkunden"
+            "value" : "Erkunden: %@"
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "สำรวจ %@"
+            "state" : "machine_translated",
+            "value" : "สำรวจ: %@"
           }
         }
       }
@@ -1517,6 +2029,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังดึงรูปภาพ"
+          }
+        }
+      }
+    },
+    "extreme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "extrem schwer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยากสุดขีด"
           }
         }
       }
@@ -1617,22 +2145,6 @@
         }
       }
     },
-    "Follow the trail to %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Spur nach %@ folgen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตามรอยไปยัง %@"
-          }
-        }
-      }
-    },
     "Fortress" : {
       "localizations" : {
         "de" : {
@@ -1729,18 +2241,34 @@
         }
       }
     },
-    "Go on to %@" : {
+    "Go inside" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weiter nach %@"
+            "value" : "Hineingehen"
           }
         },
         "th" : {
           "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เข้าไปข้างใน"
+          }
+        }
+      }
+    },
+    "Go on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
             "state" : "translated",
-            "value" : "เดินทางต่อไปยัง %@"
+            "value" : "Weiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปต่อ"
           }
         }
       }
@@ -1761,6 +2289,22 @@
         }
       }
     },
+    "Go to the door" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Tür gehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ประตู"
+          }
+        }
+      }
+    },
     "Grim" : {
       "localizations" : {
         "de" : {
@@ -1777,6 +2321,22 @@
         }
       }
     },
+    "hard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "schwer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยาก"
+          }
+        }
+      }
+    },
     "Haunting" : {
       "localizations" : {
         "de" : {
@@ -1789,6 +2349,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "หลอกหลอน"
+          }
+        }
+      }
+    },
+    "Have you seen anything strange?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hast du etwas Seltsames gesehen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คุณเคยเห็นอะไรแปลก ๆ ไหม"
           }
         }
       }
@@ -1922,6 +2498,22 @@
         }
       }
     },
+    "Huge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehr viel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มหาศาล"
+          }
+        }
+      }
+    },
     "Idea" : {
       "localizations" : {
         "de" : {
@@ -1955,6 +2547,38 @@
         }
       }
     },
+    "It costs you time and some of your strength, but you go on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es kostet Zeit und Kraft, doch ihr geht weiter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณเสียทั้งเวลาและเรี่ยวแรง แต่ก็ยังเดินทางต่อ"
+          }
+        }
+      }
+    },
+    "It fails" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es misslingt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ล้มเหลว"
+          }
+        }
+      }
+    },
     "It is removed, with its link in the adventure. The text of the PDF it was made from goes back into the adventure." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1962,6 +2586,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es wird samt Link im Abenteuer entfernt. Der Text des PDFs, aus dem es entstand, kommt zurück ins Abenteuer."
+          }
+        }
+      }
+    },
+    "It works" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gelingt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สำเร็จ"
           }
         }
       }
@@ -2046,6 +2686,22 @@
         }
       }
     },
+    "Less" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "น้อย"
+          }
+        }
+      }
+    },
     "Let the Model Choose" : {
       "localizations" : {
         "de" : {
@@ -2123,6 +2779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ดูรอบๆ ก่อน"
+          }
+        }
+      }
+    },
+    "Look into: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansehen: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตรวจดู: %@"
           }
         }
       }
@@ -2808,6 +3480,22 @@
         }
       }
     },
+    "normal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "normal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปกติ"
+          }
+        }
+      }
+    },
     "note" : {
       "localizations" : {
         "de" : {
@@ -3133,6 +3821,22 @@
         }
       }
     },
+    "Parts of the story have plain words." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile der Geschichte haben nur schlichte Texte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บางส่วนของเนื้อเรื่องใช้ข้อความธรรมดา"
+          }
+        }
+      }
+    },
     "Party Level: %lld" : {
       "localizations" : {
         "de" : {
@@ -3182,6 +3886,38 @@
         }
       }
     },
+    "Perception" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wahrnehmung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การสังเกต"
+          }
+        }
+      }
+    },
+    "Persuade" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überreden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โน้มน้าว"
+          }
+        }
+      }
+    },
     "Photo" : {
       "localizations" : {
         "de" : {
@@ -3210,6 +3946,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รูปภาพ"
+          }
+        }
+      }
+    },
+    "Pick Lock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schloss knacken"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สะเดาะกุญแจ"
           }
         }
       }
@@ -3648,6 +4400,54 @@
         }
       }
     },
+    "Road to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg nach %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เส้นทางสู่%@"
+          }
+        }
+      }
+    },
+    "Road to %@: it fails" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg nach %@: es misslingt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เส้นทางสู่%@: ล้มเหลว"
+          }
+        }
+      }
+    },
+    "Road to %@: it works" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg nach %@: es gelingt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เส้นทางสู่%@: สำเร็จ"
+          }
+        }
+      }
+    },
     "Rooms that matter" : {
       "localizations" : {
         "de" : {
@@ -3877,6 +4677,22 @@
         }
       }
     },
+    "Set out for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach %@ aufbrechen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ออกเดินทางไป%@"
+          }
+        }
+      }
+    },
     "Shop" : {
       "localizations" : {
         "de" : {
@@ -4089,6 +4905,22 @@
         }
       }
     },
+    "Stealth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schleichen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลอบเร้น"
+          }
+        }
+      }
+    },
     "story" : {
       "localizations" : {
         "de" : {
@@ -4119,6 +4951,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เรื่องราว"
+          }
+        }
+      }
+    },
+    "Strength" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พละกำลัง"
+          }
+        }
+      }
+    },
+    "Survival" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überleben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การเอาตัวรอด"
           }
         }
       }
@@ -4199,6 +5063,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แท็กที่จะลบออกจากการผจญภัย"
+          }
+        }
+      }
+    },
+    "Talk to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit %@ sprechen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คุยกับ%@"
+          }
+        }
+      }
+    },
+    "Talk with %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespräch mit %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สนทนากับ%@"
           }
         }
       }
@@ -4413,19 +5309,34 @@
         }
       }
     },
-    "The first decision has plain words." : {
-      "comment" : "missing part",
+    "The door groans loudly. Whoever is inside knows you are coming." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die erste Entscheidung hat schlichte Worte."
+            "value" : "Die Tür ächzt laut. Wer drinnen ist, weiß, dass ihr kommt."
           }
         },
         "th" : {
           "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ประตูส่งเสียงดังลั่น ใครก็ตามที่อยู่ข้างในรู้แล้วว่าพวกคุณมา"
+          }
+        }
+      }
+    },
+    "The door is locked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
             "state" : "translated",
-            "value" : "การตัดสินใจแรกใช้ข้อความแบบเรียบง่าย"
+            "value" : "Die Tür ist verschlossen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ประตูถูกล็อก"
           }
         }
       }
@@ -4463,6 +5374,22 @@
         }
       }
     },
+    "The hours decide how many places there are and how big they are. The number of players limits how many creatures stand in a room. A richer story has more conversations, checks and events on the road." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stunden bestimmen, wie viele Orte es gibt und wie groß sie sind. Die Anzahl der Spielenden begrenzt, wie viele Kreaturen in einem Raum stehen. Eine reichere Geschichte hat mehr Gespräche, Proben und Ereignisse unterwegs."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จำนวนชั่วโมงกำหนดว่ามีสถานที่กี่แห่งและใหญ่เพียงใด จำนวนผู้เล่นจำกัดจำนวนสิ่งมีชีวิตในหนึ่งห้อง เนื้อเรื่องที่เข้มข้นขึ้นจะมีบทสนทนา การทอยเช็ก และเหตุการณ์ระหว่างทางมากขึ้น"
+          }
+        }
+      }
+    },
     "The import found nothing to check." : {
       "localizations" : {
         "de" : {
@@ -4475,6 +5402,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การนำเข้าไม่พบสิ่งที่ต้องตรวจสอบ"
+          }
+        }
+      }
+    },
+    "the inn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gasthaus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โรงเตี๊ยม"
+          }
+        }
+      }
+    },
+    "the innkeeper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Wirtsperson"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เจ้าของโรงเตี๊ยม"
+          }
+        }
+      }
+    },
+    "The lands of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lande von %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดินแดนแห่ง%@"
+          }
+        }
+      }
+    },
+    "The lock gives way without a sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schloss gibt lautlos nach."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แม่กุญแจหลุดออกโดยไม่มีเสียง"
           }
         }
       }
@@ -4540,6 +5531,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รายการใหม่ใช้ชื่อของข้อความ ข้อความจะกลายเป็นรายการย่อยของมัน และรายการของการผจญภัยจะลิงก์ไปยังรายการใหม่"
+          }
+        }
+      }
+    },
+    "The notice board" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Anschlagbrett"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กระดานประกาศ"
           }
         }
       }
@@ -4653,6 +5660,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เขียนสถานที่ใหม่ไม่ได้"
+          }
+        }
+      }
+    },
+    "The road to %@ is long, and someone has been here not long before you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Weg nach %@ ist lang, und jemand war kurz vor euch hier."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หนทางไป%@ยาวไกล และมีคนผ่านมาก่อนพวกคุณไม่นาน"
           }
         }
       }
@@ -4817,6 +5840,22 @@
         }
       }
     },
+    "There is more to be heard here, if you can persuade them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gibt es mehr zu erfahren, wenn ihr überzeugen könnt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยังมีเรื่องให้ฟังอีก หากพวกคุณโน้มน้าวได้"
+          }
+        }
+      }
+    },
     "This adventure has no entries to analyze." : {
       "localizations" : {
         "de" : {
@@ -4929,6 +5968,22 @@
         }
       }
     },
+    "Travel to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach %@ reisen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เดินทางไป%@"
+          }
+        }
+      }
+    },
     "Update ${target}" : {
       "localizations" : {
         "de" : {
@@ -4977,6 +6032,22 @@
         }
       }
     },
+    "very hard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sehr schwer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยากมาก"
+          }
+        }
+      }
+    },
     "Warehouse" : {
       "localizations" : {
         "de" : {
@@ -4989,6 +6060,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โกดัง"
+          }
+        }
+      }
+    },
+    "What do you know about %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was weißt du über %@?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คุณรู้อะไรเกี่ยวกับ%@บ้าง"
           }
         }
       }
@@ -5021,6 +6108,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สิ่งที่เกิดขึ้นในตอนนี้และสิ่งที่ผู้คุมเกมต้องใช้ดำเนินเรื่อง เขียนสั้นๆ ไม่กี่ประโยคเป็นข้อความธรรมดา"
+          }
+        }
+      }
+    },
+    "What is in it for us?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was springt für uns dabei heraus?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เราจะได้อะไรตอบแทน"
           }
         }
       }
@@ -5078,6 +6181,22 @@
         }
       }
     },
+    "Where a Table of the folders you tick fits a place, the story links it. For the other places new loot Tables are written." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt eine Tabelle aus den angehakten Ordnern zu einem Ort, verlinkt die Geschichte sie. Für die anderen Orte werden neue Beutetabellen geschrieben."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หากตารางในโฟลเดอร์ที่เลือกเข้ากับสถานที่ใด เนื้อเรื่องจะลิงก์ตารางนั้น ส่วนสถานที่อื่นจะเขียนตารางของรางวัลใหม่"
+          }
+        }
+      }
+    },
     "Which adventure to run?" : {
       "comment" : "The title of the dialog for selecting the adventure to start.",
       "isCommentAutoGenerated" : true,
@@ -5126,6 +6245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การผจญภัยควรมีตอนใดบ้าง"
+          }
+        }
+      }
+    },
+    "Who else can help us?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer kann uns noch helfen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มีใครช่วยเราได้อีกไหม"
           }
         }
       }
@@ -5195,22 +6330,6 @@
         }
       }
     },
-    "Writing the first decision…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die erste Entscheidung wird geschrieben …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กำลังเขียนการตัดสินใจแรก…"
-          }
-        }
-      }
-    },
     "Writing the loot…" : {
       "localizations" : {
         "de" : {
@@ -5239,6 +6358,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กำลังเขียนโครงเรื่อง…"
+          }
+        }
+      }
+    },
+    "Writing the story…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Geschichte wird geschrieben…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังเขียนเนื้อเรื่อง…"
+          }
+        }
+      }
+    },
+    "You arrive in %@. %@ is the place to hear news, and %@ is not far." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr erreicht %1$@. %2$@ ist der Ort für Neuigkeiten, und %3$@ ist nicht weit."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณมาถึง%1$@ %2$@คือที่สำหรับฟังข่าวคราว และ%3$@ก็อยู่ไม่ไกล"
+          }
+        }
+      }
+    },
+    "You discover a trap in time and step around it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr entdeckt rechtzeitig eine Falle und umgeht sie."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณพบกับดักได้ทันและเดินเลี่ยงไป"
+          }
+        }
+      }
+    },
+    "You find nothing more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr findet nichts weiter."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณไม่พบอะไรอีก"
+          }
+        }
+      }
+    },
+    "You leave %@ behind." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr lasst %@ hinter euch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณจาก%@มา"
+          }
+        }
+      }
+    },
+    "You manage it without losing time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr schafft es, ohne Zeit zu verlieren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณผ่านไปได้โดยไม่เสียเวลา"
+          }
+        }
+      }
+    },
+    "You reach %@. The way in lies before you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr erreicht %@. Der Eingang liegt vor euch."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณมาถึง%@ ทางเข้าอยู่ตรงหน้า"
           }
         }
       }
@@ -5288,6 +6519,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คุณค้นห้องแล้วพบ: %@"
+          }
+        }
+      }
+    },
+    "You set out for %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr brecht nach %@ auf."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณออกเดินทางไป%@"
           }
         }
       }

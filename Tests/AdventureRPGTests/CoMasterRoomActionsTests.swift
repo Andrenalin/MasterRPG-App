@@ -50,14 +50,12 @@ struct CoMasterRoomActionsTests {
         #expect(read.listen == "Growling.")
     }
 
-    @Test("A d20 from the success roll on wins")
+    @Test("A risk ends as the host says")
     func outcome() {
         let actions = CoMasterRoomActions(gamble: .init(label: "Climb", success: "Up.", failure: "Down."))
-        #expect(actions.outcome(ofRoll: 10)?.isSuccess == false)
-        #expect(actions.outcome(ofRoll: 10)?.text == "Down.")
-        #expect(actions.outcome(ofRoll: CoMasterRoomActions.successRoll)?.isSuccess == true)
-        #expect(actions.outcome(ofRoll: 20)?.text == "Up.")
-        #expect(CoMasterRoomActions().outcome(ofRoll: 20) == nil)
+        #expect(actions.outcome(isSuccess: false) == "Down.")
+        #expect(actions.outcome(isSuccess: true) == "Up.")
+        #expect(CoMasterRoomActions().outcome(isSuccess: true) == nil)
     }
 }
 #endif

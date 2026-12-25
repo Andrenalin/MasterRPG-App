@@ -24,6 +24,35 @@ struct CoMasterTreeTests {
         AdventureEntryModel(id: id, name: name, content: lines.joined(separator: "\n"))
     }
 
+    @Test("Questions and checks are read, and what leads nowhere is left out")
+    func questionsAndChecks() throws {
+        let answer = UUID(), open = UUID(), guards = UUID()
+        let entries = [
+            entry(UUID(), "Gate", [
+                "A locked gate.",
+                "❓ \(entryLink("Who holds the key?", to: answer))",
+                "🎯 Pick Lock: hard",
+                "✅ \(entryLink("The gate opens", to: open))",
+                "❌ \(entryLink("The guards hear you", to: guards))",
+                "🎯 Perception: extreme",
+                "✅ \(entryLink("Gone", to: UUID()))"
+            ]),
+            entry(answer, "Answer", ["The smith."]),
+            entry(open, "Open", ["You are in."]),
+            entry(guards, "Guards", ["Halt!"])
+        ]
+
+        let tree = try #require(CoMasterTree(title: "Test", entries: entries))
+
+        #expect(tree.start.text == "A locked gate.")
+        #expect(tree.start.options.map(\.kind) == [.question])
+        #expect(tree.start.checks.map(\.title) == ["Pick Lock: hard"])
+        #expect(tree.start.checks.first?.success?.targetId == open)
+        #expect(tree.start.checks.first?.failure?.targetId == guards)
+        #expect(tree.reachableIds.count == 4)
+        #expect(!tree.start.isEnding)
+    }
+
     @Test("The first entry is the start, its text has the links as names and the choices are taken out of it")
     func startAndChoices() throws {
         let food = UUID(), host = UUID(), run = UUID()

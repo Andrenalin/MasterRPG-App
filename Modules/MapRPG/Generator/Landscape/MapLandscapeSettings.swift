@@ -168,6 +168,9 @@ struct MapLandscapeSettings: Equatable, Codable, Sendable {
     var name = ""
     /// Optional, so that records stored without it are still read; see `showsGrid`.
     var hidesGrid: Bool?
+    /// How many settlements a region gets where a story needs a village for each of its places; `nil` is as many as the size
+    /// holds. Optional, like `hidesGrid`.
+    var wantedSettlements: Int?
 
     /// Whether the hex lines are painted into the picture. The map has its hex cells either way.
     var showsGrid: Bool {

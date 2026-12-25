@@ -161,11 +161,12 @@ extension MapRootModel {
         MapGeneratorBuilder.generate(settings)
     }
 
-    /// Saves a drafted place as Maps, one per floor, with what `fill` puts into the rooms.
+    /// Saves a drafted place as Maps, one per floor, with what `fill` puts into the rooms. A place of a world gets the id its
+    /// village's building opens (`MapWorldPlan.Site.placeMapId`) and that village as its parent.
     @MainActor
-    public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill) async -> MapPlaceSaved? {
+    public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill, mainMapId: UUID? = nil, parentMapId: UUID? = nil) async -> MapPlaceSaved? {
         await MapGeneratorLanguage.withAsync(code: draft.languageCode) {
-            await saveGeneratedPlace(draft.result, fill: fill)
+            await saveGeneratedPlace(draft.result, fill: fill, mainMapId: mainMapId, parentMapId: parentMapId)
         }
     }
 

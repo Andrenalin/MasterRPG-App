@@ -503,14 +503,16 @@ struct MapLandscapeBuilder {
 
     /// Flat, dry places away from each other and from the edge.
     private mutating func settle() -> [CGPoint] {
-        let wanted: Int = switch settings.size {
+        let usual: Int = switch settings.size {
         case .small: 2
         case .medium: 3
         case .large: 4
         case .huge: 5
         }
+        let wanted = settings.wantedSettlements ?? usual
         let canvas = raster.canvas
-        let apart = min(canvas.width, canvas.height) * 0.3
+        // More of them than the size holds stand closer.
+        let apart = min(canvas.width, canvas.height) * (wanted > usual ? 0.2 : 0.3)
         var places: [CGPoint] = []
         for _ in 0..<600 where places.count < wanted {
             let point = CGPoint(x: canvas.width * random.double(0.08...0.92), y: canvas.height * random.double(0.08...0.92))

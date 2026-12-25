@@ -7,8 +7,8 @@ import Foundation
 /// - a line `🔍 <text>` is what the party finds when it searches the room,
 /// - a line `💀 <text>` is what it finds on the bodies of the creatures of the room, after the fight,
 /// - a line `👂 <text>` is what it hears when it listens at the door of the room, before it goes in,
-/// - a line `🎲 <label> | <success> | <failure>` is a risk the party may take in the room: the host rolls a d20, from
-///   `successRoll` on it works.
+/// - a line `🎲 <label> | <success> | <failure>` is a risk the party may take in the room: the players roll at the table and
+///   the host says whether it worked.
 /// The first paragraph of an entry stays the description of the room.
 public struct CoMasterRoomActions: Equatable, Sendable {
     public struct Gamble: Equatable, Sendable {
@@ -27,8 +27,6 @@ public struct CoMasterRoomActions: Equatable, Sendable {
     public static let bodiesMarker = "💀"
     public static let listenMarker = "👂"
     public static let gambleMarker = "🎲"
-    /// The lowest roll of the d20 that wins a gamble.
-    public static let successRoll = 11
 
     public var search: String?
     public var bodies: String?
@@ -75,11 +73,9 @@ public struct CoMasterRoomActions: Equatable, Sendable {
         return lines
     }
 
-    /// The text of the outcome of a gamble for the roll of a d20.
-    public func outcome(ofRoll roll: Int) -> (isSuccess: Bool, text: String)? {
-        guard let gamble else { return nil }
-        let isSuccess = roll >= Self.successRoll
-        return (isSuccess, isSuccess ? gamble.success : gamble.failure)
+    /// The text of how a risk ended.
+    public func outcome(isSuccess: Bool) -> String? {
+        gamble.map { isSuccess ? $0.success : $0.failure }
     }
 
     private static func text(of line: String, after marker: String) -> String? {

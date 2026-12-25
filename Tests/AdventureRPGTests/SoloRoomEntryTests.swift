@@ -53,9 +53,8 @@ struct SoloRoomEntryTests {
         #expect(!roomEntries.isEmpty)
         #expect(tree.rooms.count == roomEntries.count)
         let entry = try #require(roomEntries.first)
-        let mapId = try #require(tree.node(tree.startId).flatMap { _ in
-            adventure.entries.lazy.compactMap { tree.node($0.id)?.mapIds.first }.first
-        })
+        // The room entries follow the step of their place, whose first Map is that of the place.
+        let mapId = try #require(tree.allNodes.first { $0.name == "Place 1" }?.mapIds.first)
         let map = try #require(root.mapRoot.itemControllable.itemSync(for: mapId) as? MapModel)
         #expect(map.entries.contains { $0.content.contains(entry.id.uuidString) })
     }

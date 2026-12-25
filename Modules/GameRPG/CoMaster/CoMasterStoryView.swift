@@ -22,6 +22,10 @@ struct CoMasterStoryView: View {
         let phase = CoMasterDirector.phase(of: model.node, in: situation)
         let choices = model.isFinished ? [] : CoMasterDirector.choices(for: model.node, in: situation)
         let room = root.coMasterController.partyRoom(of: model)
+        // Those of the step and those of what the party found in the room, each once.
+        var seen: Set<UUID> = []
+        let found = model.mapIsEntered ? model.partyRoomId.flatMap { model.discoveries[$0] } ?? [] : []
+        let tables = (model.node.tables + found.flatMap(\.tables)).filter { seen.insert($0.id).inserted }
         ScrollView {
             VStack(alignment: .leading) {
                 if model.isFinished {
@@ -58,7 +62,7 @@ struct CoMasterStoryView: View {
                         }
                     }
                     // What the party found and heard here: the search, the bodies, the door it listened at, the risk it took.
-                    if let roomId = model.partyRoomId {
+                    if model.mapIsEntered, let roomId = model.partyRoomId {
                         ForEach(model.discoveries[roomId] ?? []) { discovery in
                             VStack(alignment: .leading) {
                                 if let heading = discovery.heading {
@@ -71,7 +75,8 @@ struct CoMasterStoryView: View {
                             }
                         }
                     }
-                    if let note = CoMasterPanelText.note(of: phase, locale: locale) {
+                    let hasDoors = choices.contains { if case .room = $0 { true } else { false } }
+                    if let note = CoMasterPanelText.note(of: phase, hasDoors: hasDoors, locale: locale) {
                         Text(note)
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -88,7 +93,7 @@ struct CoMasterStoryView: View {
                     .foregroundStyle(.orange)
                 }
                 if !model.isFinished {
-                    ForEach(model.node.tables) { table in
+                    ForEach(tables) { table in
                         Button {
                             root.coMasterController.showTable(table.id)
 #if os(iOS)
@@ -106,7 +111,16 @@ struct CoMasterStoryView: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                ForEach(choices) { choice in
+                ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
+                    // The buttons of one roll stand under what is rolled.
+                    if let roll = choice.rollTitle, index == 0 || choices[index - 1].rollTitle != roll {
+                        Label {
+                            Text(roll)
+                        } icon: {
+                            Image(systemName: "dice")
+                        }
+                        .font(.subheadline.bold())
+                    }
                     Button {
                         root.coMasterController.perform(choice)
                     } label: {

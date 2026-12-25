@@ -26,6 +26,8 @@ struct CoMasterDiscovery: Equatable, Sendable, Identifiable {
     /// What the party did ("Listening at the door to 3. Stable"); `nil` for a search, whose text speaks for itself.
     var heading: String?
     var text: String
+    /// The Tables the text links to, such as what lies in a chest.
+    var tables: [CoMasterTree.TableLink] = []
 }
 
 /// A running Co-Master game on the host's device: the decision tree, the step the party is in, and the room it stands in. The live
@@ -55,6 +57,10 @@ final class CoMasterGameModel {
     private var doneActions: Set<DoneAction> = []
     /// What the party found, by room.
     private(set) var discoveries: [UUID: [CoMasterDiscovery]] = [:]
+    /// The steps the party has been to: a question or a check is offered once.
+    private(set) var visitedIds: Set<UUID> = []
+    /// The room the party was last in on each Map, by Map: travelling on a hex map shows the way from there.
+    var lastRoomIds: [UUID: UUID] = [:]
 
     private struct DoneAction: Hashable {
         var roomId: UUID
@@ -79,17 +85,18 @@ final class CoMasterGameModel {
         self.adventureId = adventureId
         self.locale = locale ?? CoMasterStoryLanguage.locale(of: tree)
         nodeId = tree.startId
+        visitedIds = [tree.startId]
     }
 
     var node: CoMasterTree.Node { tree.node(nodeId) ?? tree.start }
 
-    /// The party goes on to another step: nothing of the last one stays entered.
+    /// The party goes on to another step. The new step is not entered yet, but the Map and the room the party stands in are
+    /// kept: a step on the same Map goes on from there.
     func moveTo(_ id: UUID) {
         guard tree.node(id) != nil else { return }
         nodeId = id
+        visitedIds.insert(id)
         mapIsEntered = false
         isMapMissing = false
-        partyMapId = nil
-        partyRoomId = nil
     }
 }

@@ -8,7 +8,7 @@ import SwiftUI
 /// descriptions are written in the output language of the generator, so the buttons and notes around them follow it.
 enum CoMasterPanelText {
     /// What the co-master is told besides the text of the step.
-    static func note(of phase: CoMasterPhase, locale: Locale) -> String? {
+    static func note(of phase: CoMasterPhase, hasDoors: Bool, locale: Locale) -> String? {
         switch phase {
         case .reading, .arriving: nil
         case .foes(let names): text("Foes in the room: \(names.joined(separator: ", "))", locale)
@@ -16,7 +16,8 @@ enum CoMasterPanelText {
             allDown
                 ? text("The foes are down. The battle ends.", locale)
                 : text("The players roll their attacks and tell you the damage. Enter it in the Battle Round.", locale)
-        case .exploring: text("Where does the party go? Tap a door of the map or choose.", locale)
+        // A region or a village has no door to tap.
+        case .exploring: hasDoors ? text("Where does the party go? Tap a door of the map or choose.", locale) : nil
         }
     }
 
@@ -30,6 +31,8 @@ enum CoMasterPanelText {
         case .option(let option): option.label
         case .room(let exit): text("Go to \(exit.roomName)", locale)
         case .act(let action): title(of: action, locale: locale)
+        case .check(_, let isSuccess, _), .risk(_, let isSuccess):
+            isSuccess ? text("Success", locale) : text("Failure", locale)
         }
     }
 
@@ -45,11 +48,6 @@ enum CoMasterPanelText {
     /// The heading of what the party heard at a door.
     static func listeningTitle(roomName: String, locale: Locale) -> String {
         text("Listening at the door to \(roomName)", locale)
-    }
-
-    /// What the d20 of a risk said.
-    static func rollResult(roll: Int, isSuccess: Bool, locale: Locale) -> String {
-        isSuccess ? text("Rolled \(roll): it works.", locale) : text("Rolled \(roll): it fails.", locale)
     }
 
     static func message(of notice: CoMasterNotice, locale: Locale) -> String {

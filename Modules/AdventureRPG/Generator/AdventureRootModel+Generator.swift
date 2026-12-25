@@ -40,6 +40,11 @@ struct AdventureGeneratorWriters: Sendable {
     /// What the party finds and may do in the rooms of a place of a Co-Master story; tests leave it empty, the rooms then have plain
     /// sentences.
     var roomStories: @Sendable (AdventureRoomStoryRequest) async throws -> AdventureRoomStoryResult = { _ in AdventureRoomStoryResult() }
+    /// The conversations in the villages of a Co-Master story; tests leave it empty, the talks then have plain questions.
+    var talk: @Sendable (AdventureTalkRequest) async throws -> AdventureTalk = { _ in AdventureTalk() }
+    /// The road, the entrance and the side scenes of a place of a Co-Master story; tests leave it empty, the scenes then have
+    /// plain sentences.
+    var scenes: @Sendable (AdventureSceneRequest) async throws -> AdventureScenes = { _ in AdventureScenes() }
     /// Names and describes the rooms of a place's Map with the chosen model; tests leave it empty, the rooms then have the
     /// generator's own words.
     var mapRooms: @Sendable (MapRoomWriterRequest, AdventureWriterModel) async throws -> MapRoomWriterResult = { _, _ in
@@ -59,6 +64,8 @@ struct AdventureGeneratorWriters: Sendable {
         loot: { try await AdventureLootWriter().write($0) },
         choices: { try await AdventureChoiceWriter().write($0) },
         roomStories: { try await AdventureRoomStoryWriter().write($0) },
+        talk: { try await AdventureStoryWriter().talk($0) },
+        scenes: { try await AdventureStoryWriter().scenes($0) },
         mapRooms: { try await MapRoomWriter(only: $1).write($0) },
         person: { characters, request in
             try await characters.generateCharacter(
@@ -108,7 +115,7 @@ struct AdventureGeneratorOutcome: Equatable, Sendable {
             sentences.append(String(localized: "Some rooms were not written in: \(incompletePlaces.formatted(.list(type: .and))).", bundle: .module))
         }
         if isLootMissing { sentences.append(String(localized: "The loot table could not be written.", bundle: .module)) }
-        if isStoryMissing { sentences.append(String(localized: "The first decision has plain words.", bundle: .module)) }
+        if isStoryMissing { sentences.append(String(localized: "Parts of the story have plain words.", bundle: .module)) }
         return sentences.isEmpty ? nil : sentences.joined(separator: " ")
     }
 }
@@ -116,7 +123,7 @@ struct AdventureGeneratorOutcome: Equatable, Sendable {
 /// What a build has saved so far: taken out again when the build does not finish.
 private struct AdventureGeneratorSaved {
     var characterIds: [UUID] = []
-    var tableId: UUID?
+    var tableIds: [UUID] = []
     var mapIds: [UUID] = []
     var photoIds: [UUID] = []
 }
@@ -128,6 +135,7 @@ extension AdventureRootModel {
         AdventureGeneratorSteps(
             availableModels: { AdventureWriterModel.available },
             folders: { [characterRoot] in characterRoot.folderChoices() },
+            tableFolders: { [tableRoot] in tableRoot.folderChoices() },
             outline: { try await AdventureOutlineWriter().write($0) },
             rewrite: { index, outline, request in
                 try await AdventureOutlineWriter().rewrite(location: index, of: outline, request: request)
@@ -243,9 +251,63 @@ extension AdventureRootModel {
             outcome.isLootMissing = true
         }
 
+        // A Solo Game's places lie in a world the party travels through: a region with a village for each of them.
+        var world: MapWorldPlan?
+        var stories: [AdventureStoryPlace] = []
+        if let coMaster = settings.coMaster {
+            progress(AdventureGeneratorProgress(step: .story, completed: 0, total: total))
+            try Task.checkCancellation()
+            world = await mapRoot.planWorld(MapWorldRequest(
+                regionName: AdventureGeneratorLanguage.text("The lands of \(outline.title)", code: settings.language.id),
+                regionSummary: outline.hook,
+                places: placed.map { MapWorldRequest.Place(name: $0.location.name, summary: $0.location.summary) },
+                period: settings.period, seed: settings.seed, languageCode: settings.language.id
+            ))
+            for (index, item) in placed.enumerated() {
+                progress(AdventureGeneratorProgress(step: .story, completed: index, total: total))
+                try Task.checkCancellation()
+                let site = world.flatMap { index < $0.sites.count ? $0.sites[index] : nil }
+                let written = try await story(
+                    of: item.location, site: site, regionMapId: world?.regionMapId, amount: coMaster.story, outline: outline,
+                    settings: settings, writers: writers
+                )
+                stories.append(written.place)
+                if written.isMissing { outcome.isStoryMissing = true }
+            }
+        }
+
+        // What is hidden at each place of a Solo Game: one of the game master's own Tables where one fits, else a new one.
+        var placeLoot: [Int: [String]] = [:]
+        if settings.coMaster != nil {
+            let own = AdventureLootMatcher.matches(
+                for: placed.map { "\($0.location.name) \($0.location.place) \($0.location.summary) \($0.location.foes)" },
+                in: tableRoot.tableCandidates(inFolders: settings.tableFolderIds)
+            )
+            for (index, item) in placed.enumerated() {
+                if let table = own[index] {
+                    stories[index].lootTable = AdventureGeneratorAssembler.LootTable(id: table.id, name: table.name)
+                    continue
+                }
+                progress(AdventureGeneratorProgress(step: .loot, completed: index, total: total))
+                try Task.checkCancellation()
+                do {
+                    let entries = try await writers.loot(AdventureLootRequest(
+                        adventureTitle: outline.title, hook: item.location.summary, tone: settings.toneDescription,
+                        places: [item.location.name], count: 8, language: language, model: settings.model
+                    ))
+                    if !entries.isEmpty { placeLoot[index] = entries }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    let failure = AdventureWriterFailure(error)
+                    if failure.stopsTheRun { throw failure }
+                    outcome.isLootMissing = true
+                }
+            }
+        }
+
         var choiceTexts = AdventureChoiceTexts()
         if settings.coMaster != nil, let first = outline.locations.first {
-            progress(AdventureGeneratorProgress(step: .story, completed: 0, total: 0))
             try Task.checkCancellation()
             do {
                 choiceTexts = try await writers.choices(AdventureChoiceRequest(
@@ -348,12 +410,27 @@ extension AdventureRootModel {
                 created[name] = id
             }
 
+            // The adventure's own Table first, then one for every place that needs one.
+            var drafts: [TableLootDraft] = []
             if !loot.isEmpty {
                 let name = String(localized: "Loot: \(outline.title)", bundle: .module)
-                if let id = tableRoot.addLootTable(named: name, description: outline.hook, entries: loot, folderName: folderName) {
-                    lootTable = AdventureGeneratorAssembler.LootTable(id: id, name: name)
-                    saved.tableId = id
-                }
+                drafts.append(TableLootDraft(name: name, description: outline.hook, entries: loot))
+            }
+            let placeIndices = placeLoot.keys.sorted()
+            for index in placeIndices {
+                let location = placed[index].location
+                let name = String(localized: "Loot: \(location.name)", bundle: .module)
+                drafts.append(TableLootDraft(name: name, description: location.summary, entries: placeLoot[index] ?? []))
+            }
+            saved.tableIds = tableRoot.addLootTables(drafts, folderName: folderName)
+            var tables = zip(drafts, saved.tableIds).map { AdventureGeneratorAssembler.LootTable(id: $1, name: $0.name) }
+            if !loot.isEmpty, !tables.isEmpty { lootTable = tables.removeFirst() }
+            for (index, table) in zip(placeIndices, tables) where index < stories.count { stories[index].lootTable = table }
+
+            if let world {
+                guard let savedWorld = await mapRoot.saveWorld(world) else { throw AdventureGeneratorError.saveFailed }
+                saved.mapIds += savedWorld.mapIds
+                saved.photoIds += savedWorld.photoIds
             }
 
             for (index, item) in placed.enumerated() {
@@ -401,7 +478,11 @@ extension AdventureRootModel {
                     }
                     if !lines.isEmpty { fill.roomText[room.id] = lines.joined(separator: "\n") }
                 }
-                guard let place = await mapRoot.savePlace(item.draft, fill: fill) else { throw AdventureGeneratorError.saveFailed }
+                // The building of the place in its village opens the place's Map.
+                let site = world.flatMap { index < $0.sites.count ? $0.sites[index] : nil }
+                guard let place = await mapRoot.savePlace(
+                    item.draft, fill: fill, mainMapId: site?.placeMapId, parentMapId: site?.villageMapId
+                ) else { throw AdventureGeneratorError.saveFailed }
                 saved.mapIds += place.mapIds
                 saved.photoIds += place.photoIds
                 let roomEntries = roomEntries(
@@ -419,8 +500,9 @@ extension AdventureRootModel {
             throw error
         }
 
-        let mapIds = generated.flatMap(\.saved.mapIds)
-        let photoIds = generated.flatMap(\.saved.photoIds)
+        // The region and the villages first, then the places.
+        let mapIds = saved.mapIds
+        let photoIds = saved.photoIds
         await mapRoot.fileGeneratedMaps(mapIds, photoIds: photoIds, folderName: folderName)
 
         let adventureId = outcome.adventureId
@@ -428,7 +510,10 @@ extension AdventureRootModel {
             ? AdventureGeneratorAssembler.entries(outline: outline, locations: generated, lootTable: lootTable)
             : AdventureGeneratorTree.entries(
                 adventureId: adventureId, outline: outline, locations: generated, lootTable: lootTable,
-                words: AdventureGeneratorTree.Words(texts: choiceTexts)
+                words: AdventureGeneratorTree.Words(texts: choiceTexts, code: settings.language.id), story: stories,
+                telling: AdventureGeneratorTree.Telling(
+                    amount: settings.coMaster?.story ?? .medium, danger: settings.danger, seed: settings.seed
+                )
             )
         let model = AdventureModel(id: adventureId, name: outline.title, description: outline.hook, entries: entries)
         itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
@@ -437,7 +522,7 @@ extension AdventureRootModel {
         // The model describes what was made and gives it tags, in the output language. A best effort: an item the model fails on
         // keeps the text the generator wrote.
         var groups: [ImportedSummaryExtractor.Group] = []
-        if let lootTable { groups.append(tableRoot.summaryGroup(ofTables: [(lootTable.id, nil)])) }
+        if !saved.tableIds.isEmpty { groups.append(tableRoot.summaryGroup(ofTables: saved.tableIds.map { ($0, nil) })) }
         groups.append(ImportedSummaryExtractor.Group(
             extractor: mapRoot.summaryExtractor, items: mapIds.map { ImportedSummaryExtractor.Item(id: $0) }
         ))
@@ -453,6 +538,57 @@ extension AdventureRootModel {
         }
         mapRoot.copyDescriptions(ofMaps: mapIds)
         return outcome
+    }
+
+    /// The conversations and scenes of one place of a Solo Game, and whether a request for them failed.
+    @MainActor
+    private func story(
+        of location: AdventureOutline.Location, site: MapWorldPlan.Site?, regionMapId: UUID?, amount: CoMasterStoryAmount,
+        outline: AdventureOutline, settings: AdventureGeneratorSettings, writers: AdventureGeneratorWriters
+    ) async throws -> (place: AdventureStoryPlace, isMissing: Bool) {
+        var place = AdventureStoryPlace()
+        var isMissing = false
+        if let site, let regionMapId {
+            place.village = AdventureStoryVillage(
+                name: site.villageName, regionMapId: regionMapId, regionRoomId: site.regionRoomId, mapId: site.villageMapId,
+                innRoomId: site.innRoomId, innName: site.innName, placeRoomId: site.placeRoomId
+            )
+        }
+        let villageName = site?.villageName ?? location.name
+        let language = settings.language.englishName
+        /// A request that fails in a way every further one would repeat ends the run; any other leaves its part plain.
+        func request<T>(_ work: () async throws -> T) async throws -> T? {
+            do {
+                return try await work()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let failure = AdventureWriterFailure(error)
+                if failure.stopsTheRun { throw failure }
+                isMissing = true
+                return nil
+            }
+        }
+        place.scenes = try await request {
+            try await writers.scenes(AdventureSceneRequest(
+                adventureTitle: outline.title, hook: outline.hook, tone: settings.toneDescription, villageName: villageName,
+                placeName: location.name, place: location.place, placeSummary: location.summary, foes: location.foes,
+                clue: location.clue, language: language, model: settings.model
+            ))
+        } ?? AdventureScenes()
+        var roles = ["the host of the inn \(site?.innName ?? "")"]
+        if amount == .huge { roles.append("an old traveller who knows the land and is not the host of the inn") }
+        for role in roles {
+            let talk = try await request {
+                try await writers.talk(AdventureTalkRequest(
+                    adventureTitle: outline.title, hook: outline.hook, tone: settings.toneDescription, villageName: villageName,
+                    role: role, placeName: location.name, placeSummary: location.summary, clue: location.clue, language: language,
+                    model: settings.model
+                ))
+            }
+            place.talks.append(talk ?? AdventureTalk())
+        }
+        return (place, isMissing)
     }
 
     /// The entries of the rooms of a Solo Game's place: a link to the room on its Map, what the Map says there and what the
@@ -482,12 +618,12 @@ extension AdventureRootModel {
     private func discard(_ saved: AdventureGeneratorSaved) async {
         let characters = characterRoot.itemControllable
         let characterFolderId = saved.characterIds.first.flatMap { (characters.itemSync(for: $0) as? ValueModel)?.parentId }
-        let tableFolderId = saved.tableId.flatMap { (tableRoot.itemControllable.itemSync(for: $0) as? TableModel)?.parentId }
+        let tableFolderId = saved.tableIds.first.flatMap { (tableRoot.itemControllable.itemSync(for: $0) as? TableModel)?.parentId }
         // A Character made on a template may have groups, which its deletion would leave in the library.
         let groupIds = saved.characterIds.flatMap { characterRoot.groupIds(of: $0) }
         for id in saved.characterIds + groupIds { await characterRoot.editControllable.delete(itemId: id) }
         if let characterFolderId { await characterRoot.editControllable.delete(itemId: characterFolderId) }
-        if let id = saved.tableId { await tableRoot.editControllable.delete(itemId: id) }
+        for id in saved.tableIds { await tableRoot.editControllable.delete(itemId: id) }
         if let tableFolderId { await tableRoot.editControllable.delete(itemId: tableFolderId) }
         for id in saved.mapIds { await mapRoot.editControllable.delete(itemId: id) }
         for id in saved.photoIds { await photoRoot.editControllable.delete(itemId: id) }

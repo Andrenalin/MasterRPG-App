@@ -7,6 +7,7 @@ import CoreRPG
 import GeneratorRPG
 import MapRPG
 import SwiftUI
+import TableRPG
 
 /// "New Adventure from Generator": the questions, then the outline to correct. While the model writes or the places are
 /// made, a progress view covers the screen.
@@ -194,6 +195,9 @@ private struct AdventureQuestionsView: View {
             }
             AdventureModelSection(model: model)
             AdventureFolderSection(model: model)
+            if model.settings.coMaster != nil, !model.tableFolders.isEmpty {
+                AdventureTableFolderSection(model: model)
+            }
             AdventurePeopleSection(model: model, characterRoot: characterRoot)
         }
         .formStyle(.grouped)
@@ -301,8 +305,15 @@ private struct AdventureCoMasterSection: View {
             Stepper(value: $settings.party.level, in: CoMasterParty.levelRange) {
                 Text("Party Level: \(settings.party.level)", bundle: .module)
             }
+            Picker(selection: $settings.story) {
+                ForEach(CoMasterStoryAmount.allCases) { amount in
+                    Text(amount.title).tag(amount)
+                }
+            } label: {
+                Text("Story", bundle: .module)
+            }
         } footer: {
-            Text("The hours decide how many places there are and how big they are. The number of players limits how many creatures stand in a room.", bundle: .module)
+            Text("The hours decide how many places there are and how big they are. The number of players limits how many creatures stand in a room. A richer story has more conversations, checks and events on the road.", bundle: .module)
         }
     }
 }
@@ -353,6 +364,29 @@ private struct AdventureFolderSection: View {
             Text("Creatures and People", bundle: .module)
         } footer: {
             Text("The adventure uses the Characters of the folders you tick, and makes simple new ones where none fits.", bundle: .module)
+        }
+    }
+}
+
+/// The Table folders a Solo Game takes its loot from.
+private struct AdventureTableFolderSection: View {
+    @Bindable var model: AdventureGeneratorModel
+
+    var body: some View {
+        Section {
+            ForEach(model.tableFolders) { folder in
+                Toggle(isOn: Binding(get: { model.settings.tableFolderIds.contains(folder.id) }, set: { _ in model.toggleTableFolder(folder.id) })) {
+                    LabeledContent {
+                        Text(folder.count, format: .number)
+                    } label: {
+                        Text(folder.name)
+                    }
+                }
+            }
+        } header: {
+            Text("Loot", bundle: .module)
+        } footer: {
+            Text("Where a Table of the folders you tick fits a place, the story links it. For the other places new loot Tables are written.", bundle: .module)
         }
     }
 }
@@ -509,7 +543,7 @@ private struct AdventureGeneratorProgressText: View {
         case .loot:
             Text("Writing the loot…", bundle: .module)
         case .story:
-            Text("Writing the first decision…", bundle: .module)
+            Text("Writing the story…", bundle: .module)
         case .saving:
             Text("Saving the adventure…", bundle: .module)
         case .describing:

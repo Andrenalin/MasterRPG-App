@@ -22,6 +22,8 @@ struct MapLandscapePlacement: Sendable {
     var tileY = 0
     /// The shared villages, in the order of the first settlements of the landscape.
     var villages: [SharedVillage] = []
+    /// The ids the rooms of the settlements get, in their order, where something links to them before they are saved.
+    var roomIds: [UUID] = []
     /// The hexes of the whole landscape the players have seen already.
     var shownHexes: Set<MapHexCell> = []
 }
@@ -70,7 +72,7 @@ extension MapRootModel {
         var villages: [MapLandscapeRecord.Village] = []
         let rooms = MapGeneratorLanguage.with(code: languageCode) {
             landscape.settlements.enumerated().compactMap { index, settlement -> MapEntryModel? in
-                let entryId = UUID()
+                let entryId = index < placement.roomIds.count ? placement.roomIds[index] : UUID()
                 let shared = index < placement.villages.count ? placement.villages[index] : nil
                 let kind = settlement.isTown ? MapGeneratorLanguage.text("Town") : MapGeneratorLanguage.text("Village")
                 let words = places[index + 1]

@@ -25,10 +25,26 @@ struct CoMasterParty: Equatable, Sendable {
     }
 }
 
+/// How much story lies between the places: conversations, checks, events on the road.
+enum CoMasterStoryAmount: Int, CaseIterable, Identifiable, Sendable {
+    case less, medium, huge
+
+    var id: Int { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .less: LocalizedStringResource("Less", bundle: .module)
+        case .medium: LocalizedStringResource("Medium", bundle: .module)
+        case .huge: LocalizedStringResource("Huge", bundle: .module)
+        }
+    }
+}
+
 /// The questions only a Co-Master game asks.
 struct CoMasterSettings: Equatable, Sendable {
     var hours = 2
     var party = CoMasterParty()
+    var story = CoMasterStoryAmount.medium
 }
 
 /// How the hours of play become places and rooms.

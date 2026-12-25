@@ -149,6 +149,51 @@ enum AdventureAnswerText {
         text.prefix(1).localizedUppercase + text.dropFirst()
     }
 
+    /// The "label: value" lines of an answer, by label; the on-device model writes "label – value" too. A line without a label
+    /// belongs to the field before it; the first field of a label counts.
+    static func fields(in answer: String, labels: [String]) -> [String: String] {
+        var fields: [String: String] = [:]
+        var current: String?
+        // Longest first, so that "Road success" is not read as "Road".
+        let ordered = labels.sorted { $0.count > $1.count }
+        for rawLine in answer.split(whereSeparator: \.isNewline) {
+            let line = cleanedLine(rawLine)
+            var found: (label: String, value: String)?
+            for label in ordered where line.lowercased().hasPrefix(label.lowercased()) {
+                let rest = line.dropFirst(label.count).drop { $0 == " " }
+                // A label alone on its line has its text below it.
+                guard let separator = rest.first else {
+                    found = (label, "")
+                    break
+                }
+                guard ":–—-".contains(separator) else { continue }
+                found = (label, rest.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines))
+                break
+            }
+            if let found {
+                current = fields[found.label] == nil ? found.label : nil
+                if let current { fields[current] = found.value }
+            } else if let current, !line.isEmpty {
+                fields[current, default: ""] += " " + line
+            }
+        }
+        return fields
+    }
+
+    /// A field as a sentence of the story: `nil` when it says nothing or is longer than `limit`. Only marks around the whole
+    /// field are taken off: what somebody says inside the sentence keeps its quotes.
+    static func sentence(_ value: String?, limit: Int = 700) -> String? {
+        guard let value else { return nil }
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let marks = CharacterSet(charactersIn: "\"“”„<>")
+        func isMark(_ character: Character?) -> Bool { character?.unicodeScalars.allSatisfy(marks.contains) == true }
+        if text.count > 1, isMark(text.first), isMark(text.last), !text.dropFirst().dropLast().contains(where: { isMark($0) }) {
+            text = String(text.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard !isNothing(text), text.count <= limit else { return nil }
+        return capitalizingFirstLetter(text)
+    }
+
     static func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count
     }

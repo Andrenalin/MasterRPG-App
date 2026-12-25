@@ -223,6 +223,8 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
     var language = OutputLanguage.forCurrentLocale()
     /// The Character folders the creatures and people are taken from.
     var folderIds: Set<UUID> = []
+    /// The Table folders a Solo Game takes what is hidden at its places from.
+    var tableFolderIds: Set<UUID> = []
     var seed: UInt64 = 1
     /// Set for a Co-Master game: the hours and the party decide the places, their size and how many creatures stand in a room.
     var coMaster: CoMasterSettings?
