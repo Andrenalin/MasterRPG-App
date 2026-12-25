@@ -248,7 +248,7 @@ struct CharacterGeneratorOptionsTests {
         model.create()
         #expect(await awaitCondition { model.createdId != nil && !model.isPresented })
 
-        let made = try #require(model.createdId.flatMap { root.itemController.itemSync(for: $0) as? ValueModel })
+        let made = try #require(model.createdId.flatMap { root.itemController.itemSync(for: $0) })
         #expect(made.id != blueprint.id)
         #expect(made.name == "Neu")
         #expect(made.entries.map(\.name) == ["KÖR", "Waffe", "Werte", "Leben", "Tempo", "Volk", "Rule"])
@@ -259,7 +259,7 @@ struct CharacterGeneratorOptionsTests {
         #expect(made.entries[5].value == "Zwerg")
         let madeGroupId = try #require(made.entries[2].valueId)
         #expect(madeGroupId != groupId)
-        let madeGroup = try #require(root.itemController.itemSync(for: madeGroupId) as? ValueModel)
+        let madeGroup = try #require(root.itemController.itemSync(for: madeGroupId))
         #expect(madeGroup.entries.map(\.value) == ["2", "99"])
         // The blueprint is left as it was.
         #expect(root.itemController.itemSync(for: groupId)?.entries.map(\.value) == ["7", "99"])
@@ -275,7 +275,7 @@ struct CharacterGeneratorOptionsTests {
 
         #expect(root.blueprintCharacter(ofRule: provider.rule.id) == id)
         #expect(provider.rule.blueprintLink?.contains(id.uuidString) == true)
-        let blueprint = try #require(root.itemController.itemSync(for: id) as? ValueModel)
+        let blueprint = try #require(root.itemController.itemSync(for: id))
         #expect(blueprint.entries.map(\.name) == ["KÖR", "Leben"])
         blueprint.entries[0].value = "5"
         root.itemController.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
@@ -284,7 +284,7 @@ struct CharacterGeneratorOptionsTests {
             ofRule: provider.rule.id, name: "Rat", description: "A large rat.", level: 2
         ))
 
-        let rat = try #require(root.itemController.itemSync(for: ratId) as? ValueModel)
+        let rat = try #require(root.itemController.itemSync(for: ratId))
         #expect(ratId != id)
         #expect(rat.category == .monster)
         #expect(rat.level == 2)

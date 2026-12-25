@@ -123,7 +123,7 @@ struct AdventureGeneratorEvaluationTests {
         let root = try await CharacterGeneratorDS4.root()
         let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
         let blueprintId = try #require(root.characterRoot.blueprintCharacter(ofRule: ruleId))
-        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId) as? ValueModel)
+        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId))
         let sheet = blueprint.entries.map(\.name)
         let blueprintText = blueprint.entries.filter { $0.type == .text && !$0.value.isEmpty }.map(\.name)
         var adventures = EvaluationTally()
@@ -178,7 +178,7 @@ struct AdventureGeneratorEvaluationTests {
                 adventures.check(!outline.ending.isEmpty, "\(label): no ending")
                 adventures.check(outcome.missingParts == nil, "\(label): \(outcome.missingParts ?? "")")
 
-                let adventure = try #require(root.itemController.itemSync(for: outcome.adventureId) as? AdventureModel)
+                let adventure = try #require(root.itemController.itemSync(for: outcome.adventureId))
                 adventures.check(adventure.entries.count > outline.locations.count, "\(label): \(adventure.entries.count) entries")
                 let content = adventure.entries.map(\.content).joined(separator: "\n")
                 let maps = root.mapRoot.itemController.itemDataModel.items.compactMap { root.mapRoot.itemController.itemSync(for: $0) }
@@ -190,7 +190,7 @@ struct AdventureGeneratorEvaluationTests {
 
                 for (id, request) in made.people {
                     personCount += 1
-                    let character = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
+                    let character = try #require(root.characterRoot.itemController.itemSync(for: id))
                     let values = CharacterGeneratorDS4.values(of: character, in: root)
                     let name = "\(label), \(character.name)"
                     let problems = CharacterGeneratorDS4.problems(of: values)
@@ -207,7 +207,7 @@ struct AdventureGeneratorEvaluationTests {
                 }
 
                 for id in pinned.subtracting(made.people.map(\.id)) {
-                    let creature = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
+                    let creature = try #require(root.characterRoot.itemController.itemSync(for: id))
                     let name = "\(label), \(creature.name)"
                     creatures.check(creature.entries.map(\.name) == sheet, "\(name): not on the blueprint's sheet")
                     let filled = creature.entries.filter { $0.type == .text && !$0.value.isEmpty }.map(\.name)

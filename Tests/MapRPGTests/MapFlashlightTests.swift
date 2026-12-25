@@ -186,9 +186,9 @@ struct MapFlashlightTests {
         #expect(decoded.mapPins.first?.lightRadius == 10)
         #expect(MapFlashlight(storedData: map.flashlight?.storedData) == map.flashlight)
         // A copy starts with the mode but knows nothing yet.
-        let copy = map.duplicate() as? MapModel
-        #expect(copy?.flashlight?.isOn == true)
-        #expect(copy?.flashlight?.explored.isEmpty == true)
+        let copy = map.duplicate()
+        #expect(copy.flashlight?.isOn == true)
+        #expect(copy.flashlight?.explored.isEmpty == true)
     }
 
     @Test("The dark is clear at the pin, partly lifted farther out, dim where seen and solid behind a wall")

@@ -50,11 +50,11 @@ struct MapWorldTests {
 
         #expect(saved.mapIds == [plan.regionMapId] + plan.sites.map(\.villageMapId))
         #expect(saved.photoIds.count == 3)
-        let region = try #require(root.itemController.itemSync(for: plan.regionMapId) as? MapModel)
+        let region = try #require(root.itemController.itemSync(for: plan.regionMapId))
         for site in plan.sites {
             let room = try #require(region.entries.first { $0.id == site.regionRoomId })
             #expect(room.content.contains(site.villageMapId.uuidString))
-            let village = try #require(root.itemController.itemSync(for: site.villageMapId) as? MapModel)
+            let village = try #require(root.itemController.itemSync(for: site.villageMapId))
             let building = try #require(village.entries.first { $0.id == site.placeRoomId })
             #expect(building.content.contains(site.placeMapId.uuidString))
             #expect(village.generation?.parentMapId == plan.regionMapId)
@@ -68,7 +68,7 @@ struct MapWorldTests {
         #expect(travelled.count > arrived.count)
         #expect(Set(arrived).isSubset(of: travelled))
         #expect(travelled.count < region.entries.filter(\.isHexGrid).count, "not the whole region")
-        let village = try #require(root.itemController.itemSync(for: plan.sites[0].villageMapId) as? MapModel)
+        let village = try #require(root.itemController.itemSync(for: plan.sites[0].villageMapId))
         let inVillage = MapHexTravel.cells(toReveal: village.entries, from: nil, to: plan.sites[0].innRoomId)
         #expect(inVillage.isEmpty, "a village has no hexes")
     }

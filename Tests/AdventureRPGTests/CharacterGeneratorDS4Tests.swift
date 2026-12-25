@@ -47,7 +47,7 @@ struct CharacterGeneratorDS4Tests {
         let root = try await CharacterGeneratorDS4.root()
         let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
         let blueprintId = try #require(root.characterRoot.blueprintCharacter(ofRule: ruleId))
-        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId) as? ValueModel)
+        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId))
         blueprint.entries.append(ValueEntryModel(id: UUID(), name: "Titel", type: .text, value: "Fährfrau"))
         root.characterRoot.itemController.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
 
@@ -57,7 +57,7 @@ struct CharacterGeneratorDS4Tests {
         )
 
         let id = try #require(madeId)
-        let person = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
+        let person = try #require(root.characterRoot.itemController.itemSync(for: id))
         #expect(person.name == "Alte Marn")
         #expect(person.description == "She runs the ferry.")
         #expect(person.entries.map(\.name).starts(with: blueprint.entries.map(\.name)))

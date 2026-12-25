@@ -352,7 +352,7 @@ struct MapSettlementTests {
             pictureStore: MapRootModel.GeneratedPictureStore(add: { _, _ in photoId }, remove: { _ in })
         )
         let mapId = try #require(saved)
-        let model = try #require(root.itemController.itemSync(for: mapId) as? MapModel)
+        let model = try #require(root.itemController.itemSync(for: mapId))
         #expect(model.entries.count == plain.places.count)
         #expect(!model.entries.contains { $0.name.first?.isNumber == true })
     }
@@ -414,7 +414,7 @@ struct MapSettlementTests {
         )
 
         let mapId = try #require(saved)
-        let model = try #require(root.itemController.itemSync(for: mapId) as? MapModel)
+        let model = try #require(root.itemController.itemSync(for: mapId))
         #expect(model.name == "Oakford")
         #expect(model.category == .map)
         #expect(model.entries.count == place.places.count)

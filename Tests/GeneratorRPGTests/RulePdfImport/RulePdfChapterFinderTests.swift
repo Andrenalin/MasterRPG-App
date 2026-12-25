@@ -205,7 +205,7 @@ struct RulePdfStepWriterTests {
     func pieceTooLong() async throws {
         let draft = try await RulePdfStepWriter.draftInPieces(chapter, tables: tables) { prompt in
             if prompt.contains("[0] Volk"), prompt.contains("[3] Verteile") {
-                throw LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "too long"))
+                throw LanguageModelError.contextSizeExceeded(.init(contextSize: 4096, tokenCount: 5000, debugDescription: "too long"))
             }
             let first = prompt.contains("[0] Volk") ? 0 : 2
             return GeneratedRuleSteps(steps: [GeneratedRuleStep(title: "\(first)", instruction: "Text.", paragraphs: [first], tables: [])])

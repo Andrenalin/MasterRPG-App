@@ -256,7 +256,7 @@ struct MapLandscapeTests {
         )
 
         let mapId = try #require(saved)
-        let model = try #require(root.itemController.itemSync(for: mapId) as? MapModel)
+        let model = try #require(root.itemController.itemSync(for: mapId))
         let rooms = model.entries.filter(\.isRoom)
         #expect(rooms.count == landscape.settlements.count)
         #expect(rooms.allSatisfy { $0.isShown })

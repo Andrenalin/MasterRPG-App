@@ -88,7 +88,7 @@ extension TableRootModel {
 
     @MainActor
     private func libraryTables() -> [TableModel] {
-        itemController.itemDataModel.items.compactMap { itemController.itemSync(for: $0) as? TableModel }
+        itemController.itemDataModel.items.compactMap { itemController.itemSync(for: $0) }
     }
 
     /// The Tables in a folder and in its folders, by name.

@@ -61,7 +61,7 @@ struct AdventurePeopleBuildTests {
         #expect((4...6).contains(request.level))
         #expect(request.concept.contains("foe"))
         let personId = try #require(requests.ids.first)
-        let person = try #require(root.characterRoot.itemController.itemSync(for: personId) as? ValueModel)
+        let person = try #require(root.characterRoot.itemController.itemSync(for: personId))
         #expect(person.parentId != nil)
         let adventure = try #require(root.itemController.itemSync(for: id))
         #expect(adventure.entries.contains { $0.content.contains(personId.uuidString) })
@@ -143,7 +143,7 @@ struct AdventurePeopleBuildTests {
 
         #expect(requests.all.map(\.language) == ["German"])
         let characters = root.characterRoot.itemController
-        let rat = try #require(characters.itemDataModel.items.compactMap { characters.itemSync(for: $0) as? ValueModel }
+        let rat = try #require(characters.itemDataModel.items.compactMap { characters.itemSync(for: $0) }
             .first { $0.name == "Cave rat" })
         #expect(rat.description == "A large rat.")
         #expect(rat.category == .monster)
@@ -155,7 +155,7 @@ struct AdventurePeopleBuildTests {
         #expect(root.characterRoot.linkController.calculate(entry: rat.entries[3]) == "56")
         let groupId = try #require(rat.entries[2].valueId)
         #expect(groupId != blueprint.entries[2].valueId)
-        #expect((characters.itemSync(for: groupId) as? ValueModel)?.entries.map(\.value) == ["50"])
+        #expect(characters.itemSync(for: groupId)?.entries.map(\.value) == ["50"])
         // The blueprint is as it was.
         #expect(blueprint.entries[0].value == "6")
     }

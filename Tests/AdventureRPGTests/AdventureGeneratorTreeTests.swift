@@ -211,7 +211,7 @@ struct AdventureGeneratorTreeTests {
         #expect(tree.endings.count == 3)
         #expect(tree.reachableIds.count == tree.allNodes.count)
         let maps = try Set(tree.allNodes.flatMap(\.mapIds)).map { mapId in
-            try #require(root.mapRoot.itemController.itemSync(for: mapId) as? MapModel)
+            try #require(root.mapRoot.itemController.itemSync(for: mapId))
         }
         let region = try #require(maps.first { $0.category == .landscape })
         let villages = maps.filter { $0.generation?.settlement != nil }
@@ -242,7 +242,7 @@ struct AdventureGeneratorTreeTests {
         #expect(mapIds.count >= 5, "the region, two villages and two places")
         #expect(mapIds.isSubset(of: exported.ids[.map, default: []]))
         #expect(Set(tree.allNodes.flatMap(\.tables).map(\.id)).isSubset(of: exported.ids[.table, default: []]))
-        let pinned = mapIds.compactMap { root.mapRoot.itemController.itemSync(for: $0) as? MapModel }.flatMap(\.mapPins)
+        let pinned = mapIds.compactMap { root.mapRoot.itemController.itemSync(for: $0) }.flatMap(\.mapPins)
             .compactMap(\.characterId)
         #expect(!pinned.isEmpty)
         #expect(Set(pinned).isSubset(of: exported.ids[.value, default: []]))
