@@ -12,6 +12,8 @@ public struct MapDarkness: Equatable, Sendable {
         let center: CGPoint
         let radius: CGFloat
         let outline: [CGPoint]
+        /// A light of the map: only what lies inside `sight` of it is seen.
+        var needsSight = false
     }
 
     let canvas: CGSize
@@ -20,6 +22,8 @@ public struct MapDarkness: Equatable, Sendable {
     let green: Double
     let blue: Double
     let lights: [Light]
+    /// What the players' pins see, for the lights of the map.
+    let sight: [[CGPoint]]
     let isHexMap: Bool
     /// The memory of a room map.
     let memory: MapFlashlight?
@@ -49,8 +53,11 @@ public struct MapDarkness: Equatable, Sendable {
         isHexMap = lighting.isHexMap
         lights = lighting.sources.compactMap { source in
             let outline = lighting.outline(of: source)
-            return outline.count >= 3 ? Light(center: source.position, radius: source.radius, outline: outline) : nil
+            return outline.count >= 3
+                ? Light(center: source.position, radius: source.radius, outline: outline, needsSight: source.needsSight)
+                : nil
         }
+        sight = lighting.sightOutlines()
         memory = lighting.isHexMap ? nil : map.flashlight
         let open = Set(lighting.openCells.map(\.id))
         dimmed = lighting.isHexMap ? entries.filter { $0.isHexGrid && $0.isShown && !open.contains($0.id) }.map(\.coordinates) : []
@@ -110,10 +117,20 @@ public struct MapDarkness: Equatable, Sendable {
         let locations = (0...steps).map { CGFloat($0) / CGFloat(steps) }
         let colors = locations.map { CGColor(srgbRed: 0, green: 0, blue: 0, alpha: MapLighting.brightness(at: Double($0))) }
         guard let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: locations) else { return }
+        // A light of the map that nobody can see stays dark.
+        if light.needsSight, sight.isEmpty { return }
         context.saveGState()
         context.addLines(between: light.outline)
         context.closePath()
         context.clip()
+        if light.needsSight {
+            // All the outlines run the same way round, so the clip is what any one of them covers.
+            for outline in sight {
+                context.addLines(between: outline)
+                context.closePath()
+            }
+            context.clip()
+        }
         context.drawRadialGradient(
             gradient, startCenter: light.center, startRadius: 0, endCenter: light.center, endRadius: light.radius, options: []
         )

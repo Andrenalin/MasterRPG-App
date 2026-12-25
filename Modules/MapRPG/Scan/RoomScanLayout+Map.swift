@@ -129,6 +129,7 @@ extension RoomScanLayout {
                 textureId: MapSystemTexture.id(of: item.texture),
                 standingHeight: Double(item.height),
                 furnitureKind: item.kind,
+                isShown: item.isLit,
                 displayState: DisplayStateMask.groupHidden.rawValue
             )
         }

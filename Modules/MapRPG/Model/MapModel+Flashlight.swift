@@ -37,8 +37,9 @@ extension MapModel {
             entries = updated
         } else {
             let canvas = CGSize(width: width, height: height)
+            let sight = lighting.sightOutlines()
             for source in lighting.sources where source.isRemembered {
-                memory.explore(lighting.outline(of: source), canvas: canvas)
+                memory.explore(lighting.outline(of: source), canvas: canvas, sight: source.needsSight ? sight : nil)
             }
             if memory != flashlight { flashlight = memory }
         }

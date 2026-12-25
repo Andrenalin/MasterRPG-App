@@ -29,6 +29,8 @@ public enum MapFurnitureKind: Int, CaseIterable, Identifiable, Codable, Sendable
     /// Of the future.
     case console, holoTable, commandChair, cryoPod, medPod, sleepPod, reactorCore, fuelTank, cargoContainer, serverRack
     case hydroponicTray, foodDispenser, robot, teleporter, holoDisplay, engine, turret, energyCell, escapePod
+    /// Lights, which came after all of the above: what they shine is in `lightMeters`.
+    case candle, wallTorch, lantern, floorLamp, deskLamp, lightPanel
 
     public var id: Int { rawValue }
 

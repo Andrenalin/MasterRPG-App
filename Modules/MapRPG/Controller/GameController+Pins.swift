@@ -118,6 +118,36 @@ extension GameController {
         return true
     }
 
+    /// Lights or puts out a candle, torch, lamp or fire on the live game map. Burning is the `isShown` of its entry (see
+    /// `MapEntryModel.isBurning`).
+    @MainActor
+    func toggleLight(itemId: UUID, entryId: UUID) -> Bool {
+        let item = gameItem(for: itemId)
+        guard item.entries.contains(where: { $0.id == entryId && $0.isLightSource }) else { return false }
+        item.toggle(entryId)
+        return true
+    }
+
+    /// A player's request to light or put out a light, for the game master.
+    @MainActor
+    func networkLightSwitch(itemId: UUID, entryId: UUID, pinId: UUID) -> NetworkCodableDataType? {
+        guard let data = try? JSONEncoder().encode(MapLightSwitch(entryId: entryId, pinId: pinId)) else { return nil }
+        return Self.mapNetworkData(id: itemId, generation: networkGeneration(for: itemId), data: data)
+    }
+
+    /// The game master's answer to a player's request: the light is switched when the pin is the sender's and can reach it.
+    /// - Returns: whether the map changed.
+    @MainActor
+    func applyLightSwitch(_ data: NetworkCodableDataType, itemId: UUID, playerId: UUID) -> Bool {
+        guard isCurrentGeneration(data, for: itemId), let payload = data.data,
+              let request = try? JSONDecoder().decode(MapLightSwitch.self, from: payload) else { return false }
+        let item = gameItem(for: itemId)
+        guard item.isFlashlightOn,
+              let pin = item.mapPins.first(where: { $0.id == request.pinId }), pin.isControlled(by: playerId),
+              item.lightsInReach(of: [pin]).contains(request.entryId) else { return false }
+        return toggleLight(itemId: itemId, entryId: request.entryId)
+    }
+
     /// Toggles the focused room on the authoritative live game map. Focusing
     /// one room clears every other room's focus through the domain behavior,
     /// and toggling the current room clears focus entirely.

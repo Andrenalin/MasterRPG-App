@@ -87,7 +87,7 @@ struct MapEditorInteractionModelTests {
 
     @Test("A Solo Game's player view still takes the host's door and room taps")
     func soloGameDoorAndRoomTaps() {
-        let actions = MapEditorActions(coMaster: MapCoMasterActions(door: { _ in }, room: { _ in }))
+        let actions = MapEditorActions(coMaster: MapCoMasterActions(door: { _ in }, room: { _ in }, light: { _ in }))
         let soloSession = MapEditorSession(
             map: .previewEmpty,
             image: AKImage(),

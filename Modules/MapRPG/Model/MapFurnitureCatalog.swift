@@ -65,7 +65,15 @@ extension MapFurnitureKind {
              .refrigerator, .kitchenUnit, .hospitalBed, .operatingTable, .coffeeTable, .television, .barStool, .palletRack, .pallet,
              .medicineCabinet, .washingMachine:
             notOld
-        case .filingCabinet, .whiteboard, .cooker, .poolTable, .car, .piano:
+        case .candle, .lantern:
+            notLater
+        case .wallTorch:
+            old
+        case .floorLamp:
+            notOld
+        case .lightPanel:
+            later
+        case .filingCabinet, .whiteboard, .cooker, .poolTable, .car, .piano, .deskLamp:
             now
         case .console, .holoTable, .commandChair, .cryoPod, .medPod, .sleepPod, .reactorCore, .fuelTank, .cargoContainer,
              .hydroponicTray, .foodDispenser, .robot, .teleporter, .holoDisplay, .engine, .turret, .energyCell, .escapePod:
@@ -84,7 +92,8 @@ extension MapFurnitureKind {
         case .strawSack, .hayBale: .sand
         case .fireplace: .brick
         case .anvil, .cage, .brazier, .stove, .cauldron: .ironPlate
-        case .candelabrum: .copper
+        case .candelabrum, .candle, .lantern: .copper
+        case .wallTorch: .ironPlate
         case .washstand, .toilet, .bathtub: .marble
         default: .planks
         }
@@ -113,7 +122,8 @@ extension MapFurnitureKind {
              .engine, .turret, .energyCell, .escapePod:
             .machines
         case .altar, .carpet, .step, .roundCarpet, .runner, .furRug, .ladder, .candelabrum, .statue, .pillar, .hayBale, .armorStand,
-             .cage, .pillory, .woodpile, .brazier, .piano, .pottedPlant:
+             .cage, .pillory, .woodpile, .brazier, .piano, .pottedPlant, .candle, .wallTorch, .lantern, .floorLamp, .deskLamp,
+             .lightPanel:
             .decor
         }
     }

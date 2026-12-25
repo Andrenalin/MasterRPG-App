@@ -48,8 +48,8 @@ public struct MapFlashlight: Codable, Equatable, Hashable, Sendable {
         return isExplored(column: Int(point.x / canvas.width * CGFloat(columns)), row: Int(point.y / canvas.height * CGFloat(rows)))
     }
 
-    /// Remembers every cell whose middle lies inside `outline`.
-    mutating func explore(_ outline: [CGPoint], canvas: CGSize) {
+    /// Remembers every cell whose middle lies inside `outline`, and, with `sight`, inside one of those outlines too.
+    mutating func explore(_ outline: [CGPoint], canvas: CGSize, sight: [[CGPoint]]? = nil) {
         let grid = Self.grid(for: canvas)
         guard grid.columns > 0, grid.rows > 0, outline.count >= 3 else { return }
         if !fits(canvas) {
@@ -73,7 +73,9 @@ public struct MapFlashlight: Codable, Equatable, Hashable, Sendable {
                 let index = row * columns + column
                 guard bytes[index / 8] & (1 << (index % 8)) == 0 else { continue }
                 let middle = CGPoint(x: (CGFloat(column) + 0.5) * cellWidth, y: (CGFloat(row) + 0.5) * cellHeight)
-                if MapLighting.contains(outline, middle) { bytes[index / 8] |= 1 << (index % 8) }
+                guard MapLighting.contains(outline, middle),
+                      sight?.contains(where: { MapLighting.contains($0, middle) }) != false else { continue }
+                bytes[index / 8] |= 1 << (index % 8)
             }
         }
         explored = Data(bytes)

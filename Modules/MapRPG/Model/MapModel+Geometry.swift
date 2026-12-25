@@ -342,7 +342,8 @@ extension MapModel {
         // One write, like `focused(_:)`. See CODE_AUDIT_31 §7.2.
         if isHidden {
             var updated = entries
-            for index in updated.indices where updated[index].isShown {
+            // A light keeps burning, or stays out, as the map has it: that is how a game begins.
+            for index in updated.indices where updated[index].isShown && !updated[index].isLightSource {
                 updated[index].isShown = false
             }
             entries = updated

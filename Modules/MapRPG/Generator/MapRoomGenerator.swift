@@ -175,6 +175,7 @@ enum MapRoomGenerator {
                     textureId: MapSystemTexture.id(of: item.texture),
                     standingHeight: Double(item.height) * scale,
                     furnitureKind: item.kind,
+                    isShown: item.isLit,
                     displayState: DisplayStateMask.groupHidden.rawValue
                 )
             }

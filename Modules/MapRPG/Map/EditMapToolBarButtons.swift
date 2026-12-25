@@ -459,6 +459,14 @@ struct EditToolBarViewModifierStructureMenuView: View {
                 }
             } else {
                 EditToolBarViewModifierTextureMenuView(editorModel: editorModel, entryIds: [entry.id], isRoom: false, textureId: entry.textureId)
+                if entry.isLightSource {
+                    Button(
+                        entry.isBurning ? String(localized: "Put Out", bundle: .module) : String(localized: "Light", bundle: .module),
+                        systemImage: entry.isBurning ? "flame" : "flame.fill"
+                    ) {
+                        editorModel.route(.toggleLight(entry.id))
+                    }
+                }
                 if entry.isFurniture {
                     Button(String(localized: "Rotate Right", bundle: .module), systemImage: "rotate.right") {
                         editorModel.route(.rotateFurniture(entryId: entry.id, radians: .pi / 4))

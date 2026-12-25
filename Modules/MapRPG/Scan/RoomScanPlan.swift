@@ -57,6 +57,8 @@ struct RoomScanPlan: Equatable, Sendable {
         var angle: Float
         var height: Float
         var texture: MapGeneratorFloorTexture
+        /// A candle, torch, lamp or fire that burns when the map is made.
+        var isLit = false
     }
 
     var rooms: [Room]
@@ -126,6 +128,7 @@ struct RoomScanLayout: Equatable, Sendable {
         var angle: CGFloat
         var height: CGFloat
         var texture: MapGeneratorFloorTexture
+        var isLit = false
     }
 
     var canvasSize: CGSize
@@ -193,7 +196,8 @@ struct RoomScanLayout: Equatable, Sendable {
                 center: canvasPoint(item.center, story: item.story),
                 width: CGFloat(item.width) * scale, depth: CGFloat(item.depth) * scale,
                 angle: CGFloat(item.angle), height: CGFloat(item.height) * scale,
-                texture: item.texture
+                texture: item.texture,
+                isLit: item.isLit
             )
         }
         self.pieces = Self.pieces(of: plan, storyOfSurface: storyOfSurface).map { piece in

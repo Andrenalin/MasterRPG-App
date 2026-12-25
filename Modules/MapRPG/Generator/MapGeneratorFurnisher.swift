@@ -102,10 +102,12 @@ enum MapGeneratorFurnisher {
         kind: MapGeneratorKind, room: Set<Sub>, doorFronts: Set<Sub>, windows: Set<Sub>, ceiling: Double, story: Int,
         offset: SIMD2<Float>, settings: MapGeneratorSettings, random: inout MapGeneratorRandom
     ) -> [RoomScanPlan.Furniture]? {
-        let items = settings.period == .fantasy
+        var items = settings.period == .fantasy
             ? withExtras(recipe(for: kind, squares: room.count, random: &random), for: kind)
             : periodRecipe(for: kind, period: settings.period, squares: room.count, random: &random)
         guard !items.isEmpty else { return nil }
+        // First, so that they find their place before the walls are full.
+        items = lights(for: kind, period: settings.period) + items
         var state = RoomState(room: room, doorFronts: doorFronts, windows: windows)
         var placed: [(item: Item, block: Block)] = []
         var tables: [Block] = []
@@ -137,11 +139,18 @@ enum MapGeneratorFurnisher {
             seed: settings.seed ^ 0x6D2B_79F5_A4C1_03E9 ^ UInt64(bitPattern: Int64(corner)) ^ (UInt64(bitPattern: Int64(story)) << 40)
         )
         let materials = MapGeneratorFurnitureMaterials(settings: settings, random: &materialRandom)
+        // Whether anyone lit the room, with a random of its own as well.
+        var lightRandom = MapGeneratorRandom(
+            seed: settings.seed ^ 0x2545_F491_4F6C_DD1D ^ UInt64(bitPattern: Int64(corner)) ^ (UInt64(bitPattern: Int64(story)) << 40)
+        )
+        let isLit = lightRandom.chance(litShare(of: kind, condition: settings.condition))
         return placed.map { item, block in
-            furniture(
+            var made = furniture(
                 of: item, block: block, story: story, offset: offset, ceiling: ceiling, settings: settings, random: &random,
                 materials: materials, materialRandom: &materialRandom
             )
+            made.isLit = isLit && item.kind.lightMeters != nil
+            return made
         }
     }
 

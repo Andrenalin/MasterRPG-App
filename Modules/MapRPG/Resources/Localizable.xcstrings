@@ -6461,6 +6461,22 @@
         }
       }
     },
+    "Burning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brennt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังส่องสว่าง"
+          }
+        }
+      }
+    },
     "burnt-out candles" : {
       "localizations" : {
         "de" : {
@@ -6553,6 +6569,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เชิงเทียนกิ่ง"
+          }
+        }
+      }
+    },
+    "Candle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kerze"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เทียน"
           }
         }
       }
@@ -8991,6 +9023,22 @@
         }
       }
     },
+    "Desk Lamp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtischlampe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โคมไฟตั้งโต๊ะ"
+          }
+        }
+      }
+    },
     "Desks full of case files and ringing telephones." : {
       "localizations" : {
         "de" : {
@@ -10431,6 +10479,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "พื้น"
+          }
+        }
+      }
+    },
+    "Floor Lamp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stehlampe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โคมไฟตั้งพื้น"
           }
         }
       }
@@ -13022,6 +13086,22 @@
         }
       }
     },
+    "Lantern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterne"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตะเกียง"
+          }
+        }
+      }
+    },
     "Lantern (10 m)" : {
       "localizations" : {
         "de" : {
@@ -13227,6 +13307,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สถานีสายชีวิต"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzünden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จุดไฟ"
+          }
+        }
+      }
+    },
+    "Light Panel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leuchtpaneel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผงไฟ"
           }
         }
       }
@@ -15708,6 +15820,22 @@
         }
       }
     },
+    "Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดับอยู่"
+          }
+        }
+      }
+    },
     "Outlines on Buildings" : {
       "localizations" : {
         "de" : {
@@ -16472,6 +16600,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การใช้งาน"
+          }
+        }
+      }
+    },
+    "Put Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดับไฟ"
           }
         }
       }
@@ -20267,6 +20411,22 @@
         }
       }
     },
+    "Switch light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht schalten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปิดปิดไฟ"
+          }
+        }
+      }
+    },
     "Switch to Doors" : {
       "localizations" : {
         "de" : {
@@ -23373,6 +23533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ชั้นติดผนัง"
+          }
+        }
+      }
+    },
+    "Wall Torch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandfackel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คบเพลิงติดผนัง"
           }
         }
       }

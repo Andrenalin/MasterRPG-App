@@ -232,6 +232,53 @@ struct MapMasterMessageFlowTests {
         #expect(fixture.directMasterSpy.sendResponseHistory.isEmpty)
     }
 
+    @Test("A player lights and puts out a fire their pin stands next to; nobody else does, and only in the flashlight mode")
+    func playerSwitchesALight() async throws {
+        let fixture = try await MapMasterRoutingFixture.makeMaster()
+        let mapId = fixture.currentMapId
+        let map = fixture.root.mapRoot.gameController.gameItem(for: mapId)
+        let pinId = fixture.playerId
+        let pin = MapPinModel(id: pinId, name: "Hero", location: CGPoint(x: 20, y: 20), isPlayer: true, timeInterval: 1)
+        map.mapPins.append(pin)
+        let fire = MapEntryModel(
+            id: UUID(), name: "", content: "",
+            coordinates: [CGPoint(x: 25, y: 15), CGPoint(x: 35, y: 15), CGPoint(x: 35, y: 25), CGPoint(x: 25, y: 25)],
+            roomType: .furniture, furnitureKind: .fireplace
+        )
+        map.entries.append(fire)
+        map.width = 200
+        map.height = 200
+        map.pixelsPerMeter = 10
+        _ = await fixture.root.mapRoot.mapGameControllable.shareMap(id: mapId)
+
+        var counter = 0
+        func request(by sender: UUID) throws -> GameNetworkModel {
+            counter += 1
+            let data = try #require(
+                fixture.root.mapRoot.mapGameControllable.networkLightSwitch(itemId: mapId, entryId: fire.id, pinId: pinId)
+            )
+            return GameNetworkModel(
+                counter: counter, proxyCounter: 0, type: .update, subType: .mapState, masterId: fixture.masterId,
+                sender: GameSenderModel(id: sender, role: .player, name: "Device", characterId: nil), data: data
+            )
+        }
+        func isBurning() -> Bool { map.entries.first { $0.id == fire.id }?.isBurning == true }
+
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(!isBurning(), "the flashlight mode is off")
+
+        map.setFlashlight(true)
+        _ = try await fixture.master.handleMap(request(by: UUID()))
+        #expect(!isBurning(), "not the sender's pin")
+
+        let broadcastsBefore = fixture.directMasterSpy.calledSendResponseAll
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(isBurning())
+        #expect(fixture.directMasterSpy.calledSendResponseAll > broadcastsBefore, "everyone gets the map state")
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(!isBurning())
+    }
+
     @Test("A player pin moves for the devices the game master gave it, observers included")
     func delegatedPinControl() async throws {
         // Given: a table player's pin that the connected player and an observer may move.

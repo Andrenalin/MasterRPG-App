@@ -170,6 +170,15 @@ final class MapEditorSession {
         }
     }
 
+    /// Whether taps reach the lights: the game master's, the Solo Game host's and a player's (see `switchableLights`).
+    var lightHitTargetsAreEnabled: Bool {
+        switch mapMode {
+        case .gameMaster: roomHitTargetsAreEnabled
+        case .player: !isPointerInteractionActive && !isPencilDrawing
+        case .edit, .viewer: false
+        }
+    }
+
     var iconDisplayMode: String {
         Self.icon(for: displayMode)
     }

@@ -77,6 +77,13 @@ extension MasterController {
             return nil
         }
 
+        // A player never sends the state of a map: from a player this subtype asks to light or put out a light. No subtype of
+        // its own, so the wire format stays and an older game master just ignores it.
+        if model.type == .update, model.subType == .mapState {
+            await applyPlayerLightSwitch(model)
+            return nil
+        }
+
         guard model.type == .update,
               model.subType == .mapPin,
               model.isPlayerGroupEvent
@@ -150,6 +157,26 @@ extension MasterController {
             itemId: model.data.id,
             isGameMaster: true
         )
+        #if !os(tvOS)
+        root.gameModel.gameTableModel?.syncPawnsWithMapPins()
+        #endif
+        guard mayShareMapState(for: model.data.id) else { return }
+        await send(
+            type: .update,
+            subtype: .mapState,
+            updated: root.mapRoot.mapGameControllable.networkMapUpdate(for: model.data.id),
+            authoritativeMaster: true
+        )
+    }
+
+    /// A player lights or puts out a light their pin stands next to; everyone gets the map state. The size cap and clock check
+    /// are those of a pin move: this too is a small event decoded on the main actor.
+    private func applyPlayerLightSwitch(_ model: GameNetworkModel) async {
+        guard let payload = model.data.data,
+              payload.count <= GameLimits.maximumGroupEventPayloadBytes,
+              GameNetworkModel.acceptsEventTimestamp(model.timestamp),
+              root.mapRoot.mapGameControllable.applyLightSwitch(model.data, itemId: model.data.id, playerId: model.sender.id)
+        else { return }
         #if !os(tvOS)
         root.gameModel.gameTableModel?.syncPawnsWithMapPins()
         #endif

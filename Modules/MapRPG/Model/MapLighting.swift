@@ -50,8 +50,11 @@ public struct MapLighting: Sendable {
         var position: CGPoint
         /// In map units.
         var radius: CGFloat
-        /// Whether its ground is remembered: only what players' lights pass over is.
+        /// Whether its ground is remembered: what players' lights pass over is, and what they see of a light of the map.
         var isRemembered: Bool
+        /// A light of the map, such as a fireplace: it lights for the players only what one of their pins has a clear line to.
+        /// A pin's own light needs none.
+        var needsSight = false
     }
 
     private struct Segment: Sendable {
@@ -61,8 +64,11 @@ public struct MapLighting: Sendable {
         let body: Int?
     }
 
-    public let sources: [Source]
+    public private(set) var sources: [Source]
     public let isHexMap: Bool
+    /// Where the players look from: their pins, with or without a light of their own.
+    private let eyes: [CGPoint]
+    private let canvas: CGSize
     /// The hex cells open now.
     let openCells: [MapEntryModel]
     private let segments: [Segment]
@@ -83,13 +89,17 @@ public struct MapLighting: Sendable {
         self.meter = meter
         let cells = entries.filter(\.isHexGrid)
         isHexMap = !cells.isEmpty
+        self.canvas = canvas
+        func position(of pin: MapPinModel) -> CGPoint {
+            pin.location == .zero ? MapPinPlacement.defaultRoom(in: entries)?.center ?? .zero : pin.location
+        }
+        eyes = pins.filter { $0.isPlayer && $0.isShown }.map(position)
         sources = pins.compactMap { pin in
             guard pin.isShown else { return nil }
             let radius = CGFloat(pin.lightMeters) * meter
             // On a hex map the players' pins open cells, whatever they carry.
             guard radius > 0 || (!cells.isEmpty && pin.isPlayer) else { return nil }
-            let position = pin.location == .zero ? MapPinPlacement.defaultRoom(in: entries)?.center ?? .zero : pin.location
-            return Source(position: position, radius: radius, isRemembered: pin.isPlayer)
+            return Source(position: position(of: pin), radius: radius, isRemembered: pin.isPlayer)
         }
         guard cells.isEmpty else {
             openCells = Self.ring(around: sources.filter(\.isRemembered).map(\.position), cells: cells)
@@ -98,6 +108,12 @@ public struct MapLighting: Sendable {
             return
         }
         openCells = []
+        sources += entries.compactMap { entry in
+            guard entry.isBurning, let shine = entry.furnitureKind?.lightMeters, let bounds = entry.coordinates.bounds else { return nil }
+            return Source(
+                position: CGPoint(x: bounds.midX, y: bounds.midY), radius: CGFloat(shine) * meter, isRemembered: true, needsSight: true
+            )
+        }
 
         let openings = entries
             .filter { $0.roomType == .window || ($0.roomType == .door && $0.isShown) }
@@ -151,35 +167,55 @@ public struct MapLighting: Sendable {
         return (exp(-steepness * along * along) - edge) / (1 - edge)
     }
 
-    /// Whether light falls on a point: inside a radius with nothing in between, or on an open hex cell.
+    /// Whether light falls on a point for the players: inside a radius with nothing in between, or on an open hex cell. What
+    /// only a light of the map reaches counts where a player's pin can see it.
     public func isLit(_ point: CGPoint) -> Bool {
         if isHexMap { return openCells.contains { $0.contains(point) } }
-        return sources.contains { isLit(point, by: $0) }
+        return sources.contains { isLit(point, by: $0) && (!$0.needsSight || isSeen(point)) }
     }
 
-    /// How bright a point is, 0 in the dark.
+    /// How bright a point is for the players, 0 in the dark.
     public func brightness(of point: CGPoint) -> Double {
         if isHexMap { return isLit(point) ? 1 : 0 }
+        let isSeen = isSeen(point)
         return sources.reduce(0) { dark, source in
-            guard isLit(point, by: source) else { return dark }
+            guard isLit(point, by: source), !source.needsSight || isSeen else { return dark }
             let share = hypot(point.x - source.position.x, point.y - source.position.y) / source.radius
             return 1 - (1 - dark) * (1 - Self.brightness(at: share))
         }
     }
 
     private func isLit(_ point: CGPoint, by source: Source) -> Bool {
-        let distance = hypot(point.x - source.position.x, point.y - source.position.y)
-        guard source.radius > 0, distance <= source.radius else { return false }
+        guard source.radius > 0, hypot(point.x - source.position.x, point.y - source.position.y) <= source.radius else { return false }
+        return sees(point, from: source.position)
+    }
+
+    /// Whether nothing stands between two points, however far apart.
+    func sees(_ point: CGPoint, from origin: CGPoint) -> Bool {
+        let distance = hypot(point.x - origin.x, point.y - origin.y)
         guard distance > 0 else { return true }
-        let direction = CGVector(dx: (point.x - source.position.x) / distance, dy: (point.y - source.position.y) / distance)
-        let around = bodies(around: source.position)
+        let direction = CGVector(dx: (point.x - origin.x) / distance, dy: (point.y - origin.y) / distance)
+        let around = bodies(around: origin)
         // Something standing against a wall, or a little inside it, is still seen.
         let slack = meter * Self.wallDepthMeters
         return !segments.contains { segment in
             if let body = segment.body, around.contains(body) { return false }
-            guard let hit = Self.hit(from: source.position, along: direction, segment.start, segment.end) else { return false }
+            guard let hit = Self.hit(from: origin, along: direction, segment.start, segment.end) else { return false }
             return hit < distance - slack
         }
+    }
+
+    /// Whether a player's pin has a clear line to a point.
+    private func isSeen(_ point: CGPoint) -> Bool {
+        eyes.contains { sees(point, from: $0) }
+    }
+
+    /// What the players' pins see, one outline each, however far: a light of the map counts only inside them. Empty when no
+    /// light asks for it.
+    public func sightOutlines() -> [[CGPoint]] {
+        guard sources.contains(where: \.needsSight) else { return [] }
+        let far = hypot(canvas.width, canvas.height)
+        return eyes.map { outline(of: Source(position: $0, radius: far, isRemembered: false)) }.filter { $0.count >= 3 }
     }
 
     /// The wall polygons a source stands in: a pin put a little into a wall still shines.

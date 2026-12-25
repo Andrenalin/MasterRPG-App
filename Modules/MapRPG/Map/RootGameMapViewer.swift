@@ -64,7 +64,8 @@ struct RootGameMapViewer: View {
                 sendMapUpdates: sendMapUpdates,
                 sendPinUpdate: sendPinUpdate,
                 focused: focused,
-                coMaster: coMaster
+                coMaster: coMaster,
+                switchLight: switchLight
             )
         )
         .id(itemId)
@@ -113,6 +114,14 @@ struct RootGameMapViewer: View {
         guard mode == .player,
               let update = root.gameController.networkPin(itemId: itemId, pinId: pinId) else { return }
         networkActions?.game(update, .mapPin, nil)
+    }
+
+    /// The game master decides: the light changes here when the map state comes back.
+    private func switchLight(_ entryId: UUID) {
+        guard mode == .player, let playerPinId,
+              let request = root.gameController.networkLightSwitch(itemId: itemId, entryId: entryId, pinId: playerPinId) else { return }
+        // From a player, `.mapState` is a request to switch a light; see `MasterController+MapMessages.swift`.
+        networkActions?.game(request, .mapState, nil)
     }
 
     private func focused() {

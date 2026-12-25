@@ -116,6 +116,7 @@ struct MapEditorCanvas: View {
             .overlay(alignment: .topLeading) {
                 MapLogicalCanvasHitAndOrdinaryPins(
                     session: session,
+                    map: map,
                     viewportScale: displayedTransform.scale,
                     roomHitCullingRect: MapRoomHitLayer.hitCullingRect(transform: displayedTransform, viewportSize: viewportSize),
                     interactionTransform: $interactionTransform,
@@ -143,6 +144,11 @@ struct MapEditorCanvas: View {
             .overlay(alignment: .topLeading) {
                 // The dark of the flashlight mode, where the fog is: monsters in it are not seen.
                 MapDarknessLayer(session: session, map: map)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
+            }
+            .overlay(alignment: .topLeading) {
+                // Above the dark, so that a light one can reach shows even where no light falls.
+                MapFlameLayer(session: session, map: map)
                     .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {

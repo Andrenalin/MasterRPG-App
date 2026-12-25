@@ -126,7 +126,8 @@ struct GameRootViewer: View {
                 id: mapId,
                 coMaster: MapCoMasterActions(
                     door: { [coMasterController = root.coMasterController] in coMasterController.tapDoor($0) },
-                    room: { [coMasterController = root.coMasterController] in coMasterController.tapRoom($0) }
+                    room: { [coMasterController = root.coMasterController] in coMasterController.tapRoom($0) },
+                    light: { [coMasterController = root.coMasterController] in coMasterController.tapLight($0) }
                 ),
                 trailingViewportReservation: mapTrailingViewportReservation,
                 bottomViewportReservation: mapBottomViewportReservation

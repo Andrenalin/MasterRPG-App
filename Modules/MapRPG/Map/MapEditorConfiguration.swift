@@ -32,16 +32,21 @@ struct MapEditorConfiguration: Equatable, Sendable {
     let registersGameToolbarSession: Bool
 }
 
-/// What a tap on a door or a room does in a Co-Master game, where the host's screen shows the players' view and the story's rules
-/// decide what opens. The closures belong to the game, which MapRPG does not know.
+/// What a tap on a door, a room or a light does in a Co-Master game, where the host's screen shows the players' view and the
+/// story's rules decide what opens. The closures belong to the game, which MapRPG does not know.
 public struct MapCoMasterActions: Sendable {
-    public init(door: @escaping @MainActor @Sendable (UUID) -> Void, room: @escaping @MainActor @Sendable (UUID) -> Void) {
+    public init(
+        door: @escaping @MainActor @Sendable (UUID) -> Void, room: @escaping @MainActor @Sendable (UUID) -> Void,
+        light: @escaping @MainActor @Sendable (UUID) -> Void
+    ) {
         self.door = door
         self.room = room
+        self.light = light
     }
 
     public let door: @MainActor @Sendable (UUID) -> Void
     public let room: @MainActor @Sendable (UUID) -> Void
+    public let light: @MainActor @Sendable (UUID) -> Void
 }
 
 struct MapEditorActions {
@@ -49,20 +54,24 @@ struct MapEditorActions {
         sendMapUpdates: (@MainActor () -> Void)? = nil,
         sendPinUpdate: (@MainActor (UUID) -> Void)? = nil,
         focused: (@MainActor () -> Void)? = nil,
-        coMaster: MapCoMasterActions? = nil
+        coMaster: MapCoMasterActions? = nil,
+        switchLight: (@MainActor (UUID) -> Void)? = nil
     ) {
         self.sendMapUpdates = sendMapUpdates
         self.sendPinUpdate = sendPinUpdate
         self.focused = focused
         self.coMaster = coMaster
+        self.switchLight = switchLight
     }
 
-    /// Set in a Co-Master game: door and room taps go here instead of changing the map.
+    /// Set in a Co-Master game: door, room and light taps go here instead of changing the map.
     let coMaster: MapCoMasterActions?
 
     let sendMapUpdates: (@MainActor () -> Void)?
     let sendPinUpdate: (@MainActor (UUID) -> Void)?
     let focused: (@MainActor () -> Void)?
+    /// A player asks the game master to light or put out a light.
+    let switchLight: (@MainActor (UUID) -> Void)?
 }
 
 @MainActor @Observable

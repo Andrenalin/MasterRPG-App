@@ -64,6 +64,8 @@ extension MapEditController {
         entry.standingHeight = size.height * scale
         entry.textureId = MapSystemTexture.id(of: kind.texture(in: period))
         entry.displayState = DisplayStateMask.groupHidden.rawValue
+        // A light placed by hand burns.
+        entry.isShown = kind.lightMeters != nil
         addPiece(entry, to: copy, editorModel: editorModel)
         recordMutation(String(localized: "Add furniture", bundle: .module), editorModel: editorModel)
         return entry.id
@@ -126,9 +128,22 @@ extension MapEditController {
         entry.standingBase = original.standingBase
         entry.textureId = original.textureId
         entry.displayState = original.displayState
+        entry.isShown = original.isShown
         addPiece(entry, to: copy, editorModel: editorModel)
         recordMutation(String(localized: "Add furniture", bundle: .module), editorModel: editorModel)
         return entry.id
+    }
+
+    /// Lights a light of the map that is out, or puts out one that burns: how the map begins in a game.
+    @MainActor
+    @discardableResult
+    func toggleLight(entryId: UUID, editorModel: MapEditorSession) -> Bool {
+        let title = String(localized: "Switch light", bundle: .module)
+        return changePiece(entryId, editorModel: editorModel, title: title) { entry, _, _ in
+            guard entry.isLightSource else { return false }
+            entry.isShown.toggle()
+            return true
+        }
     }
 
     @MainActor

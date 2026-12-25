@@ -94,6 +94,39 @@ extension MapFurnitureKind {
         case .console, .holoTable, .commandChair, .cryoPod, .medPod, .sleepPod, .reactorCore, .fuelTank, .cargoContainer, .serverRack,
              .hydroponicTray, .foodDispenser, .robot, .teleporter, .holoDisplay, .engine, .turret, .energyCell, .escapePod:
             futureSpec
+        case .candle, .wallTorch, .lantern, .floorLamp, .deskLamp, .lightPanel:
+            lightSpec
+        }
+    }
+
+    private var lightSpec: MapFurnitureSpec? {
+        switch self {
+        case .candle:
+            MapFurnitureSpec(LocalizedStringResource("Candle", bundle: .module), "candle", "flame", 0.3, 0.3, 1.1, isRound: true) { s in
+                [s.disc(0, 0.04), s.post(0, 0, radius: 0.025, 0.04, 0.95), s.post(0, 0, radius: 0.045, 0.95, s.h)]
+            }
+        case .wallTorch:
+            MapFurnitureSpec(LocalizedStringResource("Wall Torch", bundle: .module), "wall torch", "flame", 0.3, 0.3, 1.9) { s in
+                [s.back(0.05, 1.2, 1.5), s.box(-0.03, -s.d + 0.05, 0.03, 0, 1.3, 1.65), s.post(0, 0, radius: 0.07, 1.65, s.h)]
+            }
+        case .lantern:
+            MapFurnitureSpec(LocalizedStringResource("Lantern", bundle: .module), "lantern", "lamp.table", 0.35, 0.35, 0.45, isRound: true) { s in
+                [s.disc(0, 0.05), s.disc(0.05, 0.35, inset: 0.05), s.disc(0.35, 0.4), s.post(0, 0, radius: 0.03, 0.4, s.h)]
+            }
+        case .floorLamp:
+            MapFurnitureSpec(LocalizedStringResource("Floor Lamp", bundle: .module), "floor lamp", "lamp.floor", 0.45, 0.45, 1.7, isRound: true) { s in
+                [s.disc(0, 0.04, inset: 0.06), s.post(0, 0, radius: 0.02, 0.04, 1.4), s.disc(1.4, s.h)]
+            }
+        case .deskLamp:
+            MapFurnitureSpec(LocalizedStringResource("Desk Lamp", bundle: .module), "desk lamp", "lamp.desk", 0.3, 0.3, 0.5, isRound: true) { s in
+                [s.disc(0, 0.03, inset: 0.05), s.post(0, 0, radius: 0.015, 0.03, 0.38), s.disc(0.38, s.h)]
+            }
+        case .lightPanel:
+            MapFurnitureSpec(LocalizedStringResource("Light Panel", bundle: .module), "light panel", "lightbulb", 1.0, 0.15, 2.2) { s in
+                [s.slab(1.5, s.h)]
+            }
+        default:
+            nil
         }
     }
 

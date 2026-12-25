@@ -65,6 +65,7 @@ struct MapLogicalCanvasBaseLayer: View {
 /// fog can hide an ordinary pin whose room is unrevealed.
 struct MapLogicalCanvasHitAndOrdinaryPins: View {
     let session: MapEditorSession
+    let map: MapModel
     let viewportScale: CGFloat
     /// See `MapRoomHitLayer.hitCullingRect`.
     var roomHitCullingRect: CGRect = .infinite
@@ -89,6 +90,12 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
                 MapDoorHitLayer(
                     session: session,
                     isEnabled: session.mapMode == .gameMaster && session.roomHitTargetsAreEnabled,
+                    interactionTransform: interactionTransform
+                )
+                MapLightHitLayer(
+                    session: session,
+                    map: map,
+                    isEnabled: session.lightHitTargetsAreEnabled,
                     interactionTransform: interactionTransform
                 )
 

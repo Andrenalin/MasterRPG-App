@@ -105,6 +105,19 @@ struct CoMasterController: Sendable {
         }
     }
 
+    /// The co-master taps a light the party stands next to (the map offers only those): it is lit or put out.
+    func tapLight(_ entryId: UUID) {
+        guard let model = root.gameModel.coMaster, !model.isWorking, let mapId = model.partyMapId else { return }
+        model.isWorking = true
+        model.notice = nil
+        root.scheduleNetworkAction {
+            if maps.toggleLight(itemId: mapId, entryId: entryId) {
+                await root.gameModel.masterController?.sendMapFollowUps(for: mapId)
+            }
+            model.isWorking = false
+        }
+    }
+
     /// The co-master taps a room: the staircase the party stands in leads to the next floor, any other room is reached by a door.
     func tapRoom(_ roomId: UUID) {
         guard let model = root.gameModel.coMaster, !model.isWorking else { return }

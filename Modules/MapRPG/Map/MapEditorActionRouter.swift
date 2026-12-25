@@ -9,6 +9,8 @@ enum MapEditorEvent {
     case toggleRoomFocus(UUID)
     /// The game master opens or closes a door.
     case toggleDoor(UUID)
+    /// A candle, torch, lamp or fire is lit or put out.
+    case toggleLight(UUID)
     case toggleHexGrid
     case canvasTap(CGPoint)
     /// The user confirmed a wall found by `+` (a double tap on it): it becomes a wall of the map.
@@ -106,6 +108,8 @@ final class MapEditorActionRouter {
             toggleRoomFocus(entryId)
         case let .toggleDoor(entryId):
             toggleDoor(entryId)
+        case let .toggleLight(entryId):
+            toggleLight(entryId)
         case .toggleHexGrid:
             toggleHexGrid()
         case let .canvasTap(location):
@@ -317,6 +321,27 @@ final class MapEditorActionRouter {
               root.gameController.toggleDoor(itemId: session.mapId, doorId: entryId) else { return }
         session.updateStructures(from: root.gameController.gameItem(for: session.mapId).entries)
         session.broadcastMapEdit()
+    }
+
+    /// Lights or puts out a light: in the editor as a change of the map, in a game at once for the game master and by asking
+    /// them for a player.
+    private func toggleLight(_ entryId: UUID) {
+        switch session.mapMode {
+        case .edit:
+            mapEditController.toggleLight(entryId: entryId, editorModel: session)
+        case .gameMaster:
+            if let coMaster = session.actions.coMaster {
+                coMaster.light(entryId)
+                return
+            }
+            guard root.gameController.toggleLight(itemId: session.mapId, entryId: entryId) else { return }
+            session.updateStructures(from: root.gameController.gameItem(for: session.mapId).entries)
+            session.broadcastMapEdit()
+        case .player:
+            session.actions.switchLight?(entryId)
+        case .viewer:
+            break
+        }
     }
 
     private func synchronizeRooms(from source: MapModel) {

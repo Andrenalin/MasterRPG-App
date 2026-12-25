@@ -135,6 +135,11 @@ public protocol MapGameStorable: Sendable {
     @MainActor func toggleRoomFocus(itemId: UUID, roomId: UUID) -> Bool
     /// Opens the door if it is closed and closes it if it is open. `false` when the map has no such door.
     @MainActor func toggleDoor(itemId: UUID, doorId: UUID) -> Bool
+    /// Lights a candle, torch, lamp or fire that is out, and puts out one that burns. `false` when the map has no such light.
+    @MainActor func toggleLight(itemId: UUID, entryId: UUID) -> Bool
+    @MainActor func networkLightSwitch(itemId: UUID, entryId: UUID, pinId: UUID) -> NetworkCodableDataType?
+    /// Switches a light for a player whose pin can reach it; see `GameController.applyLightSwitch`.
+    @MainActor func applyLightSwitch(_ data: NetworkCodableDataType, itemId: UUID, playerId: UUID) -> Bool
     @MainActor func setRoomsShown(itemId: UUID, roomIds: [UUID], isShown: Bool) -> Bool
     @MainActor func movePointer(itemId: UUID, location: CGPoint) -> Bool
     @MainActor func togglePointer(itemId: UUID) -> Bool
