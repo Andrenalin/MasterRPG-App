@@ -42,7 +42,7 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .creaturesFromPdfPresentation(root: root, model: creatureModel)
-            .characterGeneratorPresentation(model: generator)
+            .characterGeneratorPresentation(model: generator, root: root)
             .characterLevelUpPresentation(model: levelUp)
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)

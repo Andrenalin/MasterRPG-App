@@ -102,6 +102,19 @@ struct CharacterRuleSheet: Equatable {
         return sheet
     }
 
+    /// This sheet (a template's) for a run of a Rule: what the Rule calculates is calculated where the template has a plain
+    /// entry, and what it names that the template lacks is added. The template's own formulas stay.
+    func taking(rulesOf other: CharacterRuleSheet) -> CharacterRuleSheet {
+        var sheet = adding(missingFieldsOf: other)
+        let formulas = Dictionary(
+            other.fields.compactMap { field in field.expression.map { (field.id, $0) } }, uniquingKeysWith: { first, _ in first }
+        )
+        for index in sheet.fields.indices where sheet.fields[index].expression == nil && sheet.fields[index].type != .text {
+            sheet.fields[index].expression = formulas[sheet.fields[index].id]
+        }
+        return sheet
+    }
+
     /// `expression` with each whole name changed by `change`; signs, numbers and spaces stay.
     static func replacingNames(in expression: String, with change: (String) -> String) -> String {
         var result = ""
@@ -196,14 +209,23 @@ struct CharacterRuleSheet: Equatable {
     /// `expression` with each name of an entry of `model` written as a link to that entry, which is how a value calculates.
     @MainActor
     static func linked(_ expression: String, in model: ValueModel) -> String {
+        linked(expression, in: [model])
+    }
+
+    /// The same for a Character whose entries are spread over its groups: the first model that has the name holds the target.
+    @MainActor
+    static func linked(_ expression: String, in models: [ValueModel]) -> String {
         var text = expression
         var links: [String: String] = [:]
         // Longest first, over placeholders, so no name is replaced inside a link already written.
         for (number, name) in Set(names(in: expression)).sorted(by: { $0.count > $1.count }).enumerated() {
-            guard let target = model.entries.first(where: { $0.name.lowercased() == name.lowercased() }) else { continue }
+            let target = models.lazy.compactMap { model in
+                model.entries.first { $0.name.lowercased() == name.lowercased() }.map { model.url(linkNumber: 0, entryId: $0.id) }
+            }.first
+            guard let target else { continue }
             let placeholder = "\u{1}\(number)\u{1}"
             text = text.replacing(name, with: placeholder)
-            links[placeholder] = model.url(linkNumber: 0, entryId: target.id)
+            links[placeholder] = target
         }
         for (placeholder, link) in links {
             text = text.replacing(placeholder, with: link)

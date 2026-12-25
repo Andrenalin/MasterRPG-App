@@ -8,8 +8,7 @@ import FoundationModels
 import GeneratorRPG
 
 /// Asks a model what would make a fitting Character of a concept: which options of the choices, and which values matter.
-/// The on-device model balances the Character; Private Cloud Compute also gives it a name, a story and tags. The rules stay
-/// with `CharacterRuleRun.apply`.
+/// The rules stay with `CharacterRuleRun.apply`; name and story are `CharacterStoryWriter`'s.
 enum CharacterAdvisor {
     struct Request: Sendable, Equatable {
         /// What kind of Character: typed by the user, or what a story says about a person. May be empty.
@@ -35,113 +34,80 @@ enum CharacterAdvisor {
     /// What the request asks of the run: its active choices and every value that gets points.
     static func request(for run: CharacterRuleRun, ruleName: String, concept: String) -> Request {
         var choices: [Request.Choice] = []
-        var values: [String] = []
-        var seen = Set<String>()
-        for slot in run.activeSlots {
-            guard let step = run.action(of: slot)?.step else { continue }
-            switch step.kind {
-            case .choice:
-                let options = run.options(of: slot)
-                guard options.count > 1, choices.count < maximumChoices else { continue }
-                choices.append(Request.Choice(name: step.name, options: options.prefix(maximumOptions).map { String($0.prefix(60)) }))
-            case .spread, .pool, .spend:
-                for entry in run.pointLimits(of: slot).names where seen.insert(entry.name.lowercased()).inserted {
-                    values.append(entry.name)
-                }
-            case .add:
-                for name in step.options where seen.insert(name.lowercased()).inserted { values.append(name) }
-            case .take, .set, .formula, .blueprint, .group:
-                break
+        // A choice below another one (the kind of spell caster) is offered with it: "Caster / Healer". On its own it is
+        // only there once the dice chose its parent, so a concept could not ask for it.
+        for slot in run.activeSlots where run.entry(of: slot) == nil {
+            guard let action = run.action(of: slot), action.step.kind == .choice else { continue }
+            let options = run.options(of: slot).flatMap { option in
+                let below = subOptions(of: option, in: action)
+                return below.isEmpty ? [option] : below.map { option + optionSeparator + $0 }
             }
+            guard options.count > 1, choices.count < maximumChoices else { continue }
+            choices.append(
+                Request.Choice(name: action.step.name, options: options.prefix(maximumOptions).map { String($0.prefix(60)) })
+            )
         }
         return Request(
             concept: String(concept.prefix(600)), ruleName: ruleName, level: run.level, choices: choices,
-            values: Array(values.prefix(maximumValues))
+            values: Array(run.pointValueNames.prefix(maximumValues))
         )
     }
 
-    static func advise(_ request: Request, model: AdventureWriterModel) async throws -> CharacterAdvice {
-        guard model.isAvailable else { throw CharacterRuleWriterError.unavailable }
-        let session: LanguageModelSession
-        switch model {
-        case .privateCloud:
-            guard #available(anyAppleOS 27.0, *) else { throw CharacterRuleWriterError.unavailable }
-            session = LanguageModelSession(model: AdventureWriterModel.PrivateCloud.model, instructions: instructions(model))
-        case .onDevice:
-            session = LanguageModelSession(instructions: instructions(model))
-        }
-        let answer = try await session.respond(
-            to: prompt(request), generating: GeneratedCharacterAdvice.self, options: GenerationOptions(temperature: 0.8)
-        ).content
-        return advice(from: answer, model: model)
+    static let optionSeparator = " / "
+
+    /// What can be chosen for `option` itself by a sub-step that chooses for the same value.
+    private static func subOptions(of option: String, in action: CharacterRuleAction) -> [String] {
+        action.substeps.filter { substep in
+            let step = substep.step
+            return step.kind == .choice && step.name.lowercased() == action.step.name.lowercased() && !step.conditions.isEmpty
+                && step.conditions.allSatisfy {
+                    $0.name.lowercased() == "entry" && $0.value.localizedCaseInsensitiveCompare(option) == .orderedSame
+                }
+        }.flatMap(\.step.options)
     }
 
-    static func advice(from answer: GeneratedCharacterAdvice, model: AdventureWriterModel) -> CharacterAdvice {
+    static func advise(_ request: Request, model: AdventureWriterModel) async throws -> CharacterAdvice {
+        let text = try await CharacterModelText.answer(
+            instructions: instructions, prompt: prompt(request), model: model, temperature: 0.8
+        )
+        let advice = advice(from: text, request: request)
+        // A refusal is a plain answer too: it names nothing that was asked for.
+        guard !advice.choices.isEmpty || !advice.weights.isEmpty else { throw CharacterModelTextError.unreadable }
+        return advice
+    }
+
+    /// The "Name: value" lines of an answer. A line that names nothing that was asked for is left out, and so is an option
+    /// the choice does not offer.
+    static func advice(from text: String, request: Request) -> CharacterAdvice {
         var advice = CharacterAdvice()
-        for weight in answer.weights where advice.weights[weight.name.lowercased()] == nil {
-            advice.weights[weight.name.lowercased()] = min(max(weight.weight, 1), 10)
-        }
-        for choice in answer.choices {
-            let option = choice.option.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !option.isEmpty else { continue }
-            advice.choices[choice.name.lowercased(), default: []].append(option)
-        }
-        advice.name = answer.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Texts are the rich tier: the small model's stories are thin and the on-device tier only balances.
-        if model == .privateCloud {
-            advice.description = answer.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            advice.tags = answer.tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        for (name, value) in CharacterModelText.lines(of: text) {
+            let key = name.lowercased()
+            let offering = request.choices.filter { $0.name.lowercased() == key }
+            if !offering.isEmpty {
+                let option = offering.lazy.flatMap(\.options).first { $0.localizedCaseInsensitiveCompare(value) == .orderedSame }
+                // "Caster / Healer" picks both.
+                if let option { advice.choices[key, default: []] += option.components(separatedBy: optionSeparator) }
+            } else if advice.weights[key] == nil, request.values.contains(where: { $0.lowercased() == key }),
+                      let weight = Int(value.prefix { $0.isNumber }) {
+                advice.weights[key] = min(max(weight, 1), 10)
+            }
         }
         return advice
     }
 
-    static func instructions(_ model: AdventureWriterModel) -> String {
-        let texts = model == .privateCloud
-            ? "Give a fitting name, a vivid description of five to eight sentences with looks, manner, past and a goal, and up to five tags."
-            : "Give a fitting name; leave the description and the tags empty."
-        return """
-        You are a tabletop role-playing game expert. You make a character that fits its concept and plays well. \
-        For every choice name one option, copied exactly from its list, that fits the concept and the other choices. \
-        For every value give a weight from 1 to 10: how much this character needs it. \
-        \(texts) Write in the language of the rules.
-        """
-    }
+    static let instructions = """
+    You are a tabletop role-playing game expert. You build a character that fits its concept and plays well. \
+    Answer only with the lines asked for, one "Name: value" on each.
+    """
 
     static func prompt(_ request: Request) -> String {
         var lines = ["Rules: \(request.ruleName)", "Level: \(request.level)"]
         lines.append("Concept: \(request.concept.isEmpty ? "any; make an interesting character" : request.concept)")
-        if !request.choices.isEmpty {
-            lines.append("Choices:")
-            lines += request.choices.map { "- \($0.name): \($0.options.joined(separator: "; "))" }
-        }
-        if !request.values.isEmpty { lines.append("Values: \(request.values.joined(separator: ", "))") }
+        lines.append("")
+        lines.append("Answer with exactly these lines:")
+        lines += request.choices.map { "\($0.name): <one of: \($0.options.joined(separator: "; "))>" }
+        lines += request.values.map { "\($0): <1 to 10, how much this character needs it>" }
         return lines.joined(separator: "\n")
-    }
-}
-
-@Generable
-struct GeneratedCharacterAdvice {
-    @Guide(description: "The character's name")
-    var name: String
-    var description: String
-    @Guide(description: "Short words for the character", .maximumCount(5))
-    var tags: [String]
-    @Guide(description: "One entry for every choice")
-    var choices: [Choice]
-    @Guide(description: "One entry for every value")
-    var weights: [Weight]
-
-    @Generable
-    struct Choice {
-        var name: String
-        var option: String
-    }
-
-    @Generable
-    struct Weight {
-        var name: String
-        @Guide(description: "1 to 10", .range(1...10))
-        var weight: Int
     }
 }
 

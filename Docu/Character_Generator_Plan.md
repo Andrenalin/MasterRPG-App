@@ -31,7 +31,16 @@ Seen in real runs; the model's lines differ from run to run.
 
 ### Not built
 
-Level-up, AI name, backstory and tags, starter packs, spells with their values, statistics from example Characters, class and race modules.
+Level-up, starter packs, spells with their values, statistics from example Characters, class and race modules.
+
+### Models, "No AI" and templates (2026-12-25)
+
+- **Writer:** "No AI", on device or Private Cloud Compute. A model runs on open and on Roll All. With a concept it picks the choices; without one the dice do.
+- **Points:** code weights them toward the values a class or race bonus names (`CharacterRuleRun+Balance`); bonuses that can go to more than three values are ignored.
+- **Story:** name, tags and background story are written last, from the choices made. Both models write them. Answers are plain "Name: value" lines under the permissive guardrails: guided generation refused ordinary concepts and gave unreadable choice names.
+- **No AI:** random values and a name from `CharacterFantasyNames`.
+- **Template:** a Character whose entries, groups, formulas and dice the new one gets. Its values, story, tags and photos are not copied.
+- **Checks:** `CharacterGeneratorDS4Tests` (no model, always runs) and `CharacterGeneratorEvaluationTests` (on device, `TEST_RUNNER_CHARACTER_GENERATOR_EVAL=1`), both in `AdventureRPGTests` on `DS4-CharacterCreation.gmz`.
 
 ## Goal
 

@@ -174,7 +174,7 @@ struct CharacterRuleCreateTests {
         let root = try await MockRoot.importTestData()
         let provider = TestRuleProvider(rule: creationRule(lines))
         root.ruleProvider = provider
-        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps))
+        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps).withoutModel)
         model.begin()
         #expect(model.hasActions)
         #expect(model.values["lebenskraft"] == "20")
@@ -215,7 +215,7 @@ struct CharacterRuleCreateTests {
         root.ruleProvider = TestRuleProvider(rule: CharacterCreationRule(id: UUID(), name: "Rule", steps: [
             .init(id: UUID(), title: "Volk", text: "Wähle.", step: RuleStep(kind: .choice, name: "Volk", tables: [RuleStepTable(link: link)])),
         ]))
-        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps))
+        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps).withoutModel)
 
         model.begin()
 
@@ -231,6 +231,7 @@ struct CharacterRuleCreateTests {
         root.ruleProvider = provider
         var steps = try #require(root.generatorSteps)
         steps.availableModels = { [.onDevice] }
+        steps.tell = { _, _ in CharacterStory() }
         steps.write = { rule, _, _, _ in
             CharacterRuleReading(steps: [rule.steps[0].id: [RuleStep(kind: .set, name: "Stufe", expression: "1")]])
         }

@@ -767,7 +767,7 @@ struct CharacterRuleRun: Equatable {
 
     /// Every condition holds. `equals`: the value has the wanted one among its parts. A book writes one word in two ways: a
     /// short form in a table ("Zauberw.") stands for the whole word, and a plural ("Elfen", "Zwerge") for the singular.
-    private func isMet(_ conditions: [RuleStepCondition], values: [String: String], entry: String?) -> Bool {
+    func isMet(_ conditions: [RuleStepCondition], values: [String: String], entry: String?) -> Bool {
         conditions.allSatisfy { condition in
             let name = condition.name.lowercased()
             let value = values[name] ?? (name == "entry" ? entry : nil)

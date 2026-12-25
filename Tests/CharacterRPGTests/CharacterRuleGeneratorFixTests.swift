@@ -150,7 +150,7 @@ struct CharacterRuleCreateFixTests {
         let root = try await MockRoot.importTestData()
         let provider = TestRuleProvider(rule: creationRule(["⚙ spread 8 on KÖR (8-8)"]))
         root.ruleProvider = provider
-        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps))
+        let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps).withoutModel)
         model.begin()
         model.create()
         #expect(await awaitCondition { model.createdId != nil && !model.isPresented })

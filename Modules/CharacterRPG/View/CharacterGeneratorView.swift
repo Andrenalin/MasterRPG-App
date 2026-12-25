@@ -10,31 +10,26 @@ import SwiftUI
 /// Nothing is saved before "Create".
 struct CharacterGeneratorView: View {
     @Bindable var model: CharacterGeneratorModel
+    /// Where the Character to use as a template is chosen from.
+    let root: CharacterRootModel
 
     var body: some View {
         ManagedNavigationStack(name: "CharacterGenerator") {
             Form {
                 CharacterGeneratorRuleSection(model: model)
                 if model.hasActions, let run = model.run {
+                    CharacterGeneratorTemplateSection(model: model, root: root)
                     if !model.levelUpRules.isEmpty {
                         CharacterGeneratorLevelSection(model: model)
                     }
-                    if !model.availableModels.isEmpty {
+                    if model.writerModel != nil {
                         CharacterGeneratorConceptSection(model: model)
                     }
-                    Section {
-                        TextField(text: $model.name, prompt: Text(model.suggestedName)) {
-                            Text("Name", bundle: .module)
-                        }
-                    } header: {
-                        Text("Name", bundle: .module)
-                    }
-                    Section {
-                        ForEach(run.activeSlots) { slot in
-                            CharacterGeneratorSlotRow(model: model, run: run, slot: slot)
-                        }
-                    } header: {
-                        Text("Choices", bundle: .module)
+                    CharacterGeneratorNameSection(model: model)
+                    ForEach(run.activeSlots) { slot in
+                        CharacterGeneratorSlotSection(model: model, run: run, slot: slot)
+                            // What is changed while the model writes would be overwritten by it.
+                            .disabled(model.isAdvising)
                     }
                     CharacterGeneratorValuesSection(model: model)
                 }
@@ -69,7 +64,7 @@ struct CharacterGeneratorView: View {
                         } label: {
                             Text("Create", bundle: .module)
                         }
-                        .disabled(model.isCreating || model.isReading)
+                        .disabled(model.isCreating || model.isReading || model.isAdvising)
                     }
                 }
             }
@@ -131,13 +126,18 @@ private struct CharacterGeneratorRuleSection: View {
                     }
                 } else {
                     Picker(selection: $model.writerModel) {
+                        Text("No AI", bundle: .module).tag(AdventureWriterModel?.none)
                         ForEach(model.availableModels) { writer in
-                            Text(writer.title).tag(writer)
+                            Text(writer.title).tag(Optional(writer))
                         }
                     } label: {
                         Text("Model", bundle: .module)
                     }
-                    if model.isReading {
+                    if model.writerModel == nil {
+                        if !model.hasActions {
+                            Text("Pick a model to read the Rule, or set up its steps with \"Edit Steps…\".", bundle: .module)
+                        }
+                    } else if model.isReading {
                         LabeledContent {
                             ProgressView()
                         } label: {
@@ -201,7 +201,7 @@ private struct CharacterGeneratorLevelSection: View {
                     if !model.hasLevelUpSteps {
                         Text("The level-up Rule has no steps yet: only the level changes.", bundle: .module)
                             .foregroundStyle(.secondary)
-                        if !model.availableModels.isEmpty {
+                        if model.writerModel != nil {
                             if model.isReading {
                                 LabeledContent {
                                     ProgressView()
@@ -238,7 +238,7 @@ private struct CharacterGeneratorConceptSection: View {
                 LabeledContent {
                     ProgressView()
                 } label: {
-                    Text("Fitting the Character", bundle: .module)
+                    Text("Writing the Character", bundle: .module)
                 }
             } else {
                 Button {
@@ -251,20 +251,61 @@ private struct CharacterGeneratorConceptSection: View {
                     }
                 }
             }
-            if let description = model.advice?.description, !description.isEmpty {
-                Text(verbatim: description)
+            if let note = model.writingNote {
+                Text(verbatim: note)
                     .foregroundStyle(.secondary)
             }
         } header: {
             Text("Concept", bundle: .module)
         } footer: {
-            Text("The model chooses among what the Rules offer and spreads the points to fit. Locked choices stay. Private Cloud Compute also writes a name, a story and tags.", bundle: .module)
+            Text("With a concept the model chooses what fits it, else the dice decide. It spreads the points to suit and writes a name, a story and tags. Locked choices stay.", bundle: .module)
         }
     }
 }
 
-/// One choice: what it is about, what it gave, re-roll, lock, and the options to change it.
-struct CharacterGeneratorSlotRow: View {
+/// The Character whose entries the new one gets.
+private struct CharacterGeneratorTemplateSection: View {
+    let model: CharacterGeneratorModel
+    let root: CharacterRootModel
+
+    var body: some View {
+        Section {
+            CharacterTemplateChoiceView(
+                root: root,
+                name: model.template?.name ?? "",
+                note: Text("The new Character gets the entries, groups, formulas and dice of the template, not its values, story or photos.", bundle: .module)
+            ) {
+                model.chooseTemplate($0)
+            }
+        }
+    }
+}
+
+/// The name and the background story, which can be changed before "Create".
+private struct CharacterGeneratorNameSection: View {
+    @Bindable var model: CharacterGeneratorModel
+
+    var body: some View {
+        Section {
+            TextField(text: $model.name, prompt: Text(model.suggestedName)) {
+                Text("Name", bundle: .module)
+            }
+        } header: {
+            Text("Name", bundle: .module)
+        }
+        Section {
+            TextField(text: $model.story, axis: .vertical) {
+                Text("Background Story", bundle: .module)
+            }
+        } header: {
+            Text("Background Story", bundle: .module)
+        }
+    }
+}
+
+/// One choice: what it is about, what it gave, re-roll, lock, and the options to change it. Each control is a row of the
+/// form: stacked in one row, the steppers of a point spread overlap.
+struct CharacterGeneratorSlotSection: View {
     let model: any CharacterRunEditing
     let run: CharacterRuleRun
     let slot: CharacterRuleRun.Slot
@@ -273,10 +314,10 @@ struct CharacterGeneratorSlotRow: View {
         let isLocked = run.locked.contains(slot.id)
         let action = run.action(of: slot)
         let name = action?.slotName ?? ""
-        VStack(alignment: .leading) {
+        Section {
             HStack {
                 if let action {
-                    // The choices of several levels stand in one list: each says which level it is made at.
+                    // The choices of several levels follow each other: each says which level it is made at.
                     CharacterGeneratorSlotTitle(
                         action: action, entry: run.entry(of: slot), count: run.count(of: slot), showsLevel: run.level > 1
                     )

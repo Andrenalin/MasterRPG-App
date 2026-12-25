@@ -30,6 +30,18 @@ struct CharacterGeneratorSteps {
     var advise: @MainActor (CharacterAdvisor.Request, AdventureWriterModel) async throws -> CharacterAdvice = {
         try await CharacterAdvisor.advise($0, model: $1)
     }
+    /// The name, story and tags a model gives a finished Character.
+    var tell: @MainActor (CharacterStoryWriter.Request, AdventureWriterModel) async throws -> CharacterStory = {
+        try await CharacterStoryWriter.write($0, model: $1)
+    }
+    /// The layout of a Character to use as a template; `nil` when it is gone or is no single Character.
+    var template: @MainActor (UUID) -> CharacterRuleTemplate? = { _ in nil }
+}
+
+/// The Character a new one takes its entries from, and nothing else.
+struct CharacterRuleTemplate: Equatable {
+    var name: String
+    var sheet: CharacterRuleSheet
 }
 
 /// What "Create" saves: the Character's name and values, and what it needs to make the blueprint of the Rule.
@@ -48,6 +60,8 @@ struct CharacterGeneratorResult: Equatable {
     /// What a model wrote about the Character; empty without one.
     var description = ""
     var tags: [String] = []
+    /// The Character whose entries the new one gets, instead of those of the blueprint.
+    var templateId: UUID?
 }
 
 /// A screen that shows the choices of a run and changes them.
@@ -75,8 +89,21 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     private var rows: [String: [CharacterRuleRun.Row]] = [:]
     private var blueprintLink: String?
     var name = ""
+    /// The background story, the model's or typed.
+    var story = ""
+    /// The Character whose entries the new one gets; see `chooseTemplate`.
+    private(set) var templateId: UUID?
+    private(set) var template: CharacterRuleTemplate?
+    /// Why the last run of the model on its own gave nothing; the dice's Character stays.
+    private(set) var writingNote: String?
     private(set) var availableModels: [AdventureWriterModel] = []
     private var pickedModel: AdventureWriterModel?
+    /// "No AI" was picked.
+    private var usesNoModel = false
+    /// The names without a model, rolled anew with every roll of everything.
+    private var rolledNames: [CharacterFantasyNames.Gender: String] = [:]
+    /// The language of the Rule, for what the model writes.
+    private var ruleLanguage: String?
     /// The Rule is being read into steps.
     private(set) var isReading = false
     private(set) var isCreating = false
@@ -102,12 +129,19 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     private var readId = UUID()
     private var random = SystemRandomNumberGenerator()
 
-    var writerModel: AdventureWriterModel {
+    /// The model that writes; `nil` for "No AI" and where there is none: the dice and the name lists alone.
+    var writerModel: AdventureWriterModel? {
         get {
+            guard !usesNoModel else { return nil }
             if let pickedModel, availableModels.contains(pickedModel) { return pickedModel }
-            return availableModels.contains(.privateCloud) ? .privateCloud : .onDevice
+            return availableModels.contains(.privateCloud) ? .privateCloud : availableModels.first
         }
-        set { pickedModel = newValue }
+        set {
+            guard newValue != writerModel else { return }
+            usesNoModel = newValue == nil
+            if let newValue { pickedModel = newValue }
+            write(showsFailure: false)
+        }
     }
 
     /// The Rule has steps: there is something to run.
@@ -118,6 +152,9 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     /// The entries of the Character: those of the blueprint, else those the steps give.
     var sheet: CharacterRuleSheet {
         guard let run else { return CharacterRuleSheet(actions: []) }
+        if let template {
+            return template.sheet.taking(rulesOf: CharacterRuleSheet(items: run.items, tables: rows))
+        }
         return CharacterRuleComposer.sheet(of: run, blueprint: blueprintSheet, rows: rows)
     }
 
@@ -142,6 +179,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         failure = nil
         name = ""
         concept = ""
+        // The template may have been changed or deleted since it was chosen.
+        chooseTemplate(templateId)
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
@@ -174,27 +213,73 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         load()
     }
 
-    /// Asks the model what fits the concept and takes it over where the Rules allow it. What is locked stays.
+    /// The model's turn on the Character the dice made, on request. What is locked stays.
     func fitToConcept() {
-        guard !isAdvising, hasActions, let run, let ruleId, let rule = rules.first(where: { $0.id == ruleId }) else { return }
+        guard !isAdvising else { return }
+        write(showsFailure: true)
+    }
+
+    /// With a concept the model picks what fits it. The points are then spread toward what the choices need, and the model
+    /// writes name, story and tags of the Character as it stands. Without a concept the dice have decided who it is.
+    /// - Parameter showsFailure: `true` when the user asked for it; else a failure is only noted on the screen.
+    private func write(showsFailure: Bool) {
+        cancelAdvice()
+        guard let model = writerModel, hasActions, let run, let ruleId,
+              let rule = rules.first(where: { $0.id == ruleId }) else { return }
         isAdvising = true
         failure = nil
+        let concept = concept.trimmingCharacters(in: .whitespacesAndNewlines)
+        let advise = steps.advise
+        let tell = steps.tell
         let request = CharacterAdvisor.request(for: run, ruleName: rule.name, concept: concept)
-        let model = writerModel
         adviceTask = Task { [weak self] in
-            guard let advise = self?.steps.advise else { return }
-            do {
-                let advice = try await advise(request, model)
-                // A cancel means the run it was asked for is gone.
-                guard let self, !Task.isCancelled else { return }
-                self.run?.apply(advice, using: &random)
-                self.advice = advice
-                isAdvising = false
-            } catch {
-                guard let self, !Task.isCancelled else { return }
-                isAdvising = false
-                if !(error is CancellationError) { failure = error.localizedDescription }
+            var advice = CharacterAdvice()
+            var problem: String?
+            if !concept.isEmpty {
+                do {
+                    advice = try await advise(request, model)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    problem = error.localizedDescription
+                }
             }
+            // A cancel means the run it was asked for is gone.
+            guard !Task.isCancelled, let storyRequest = self?.balance(advice, concept: concept) else { return }
+            do {
+                let story = try await tell(storyRequest, model)
+                advice.name = story.name
+                advice.description = story.description
+                advice.tags = story.tags
+            } catch is CancellationError {
+                return
+            } catch {
+                problem = error.localizedDescription
+            }
+            guard !Task.isCancelled else { return }
+            self?.finishWriting(advice, problem: problem, showsFailure: showsFailure)
+        }
+    }
+
+    /// Spreads the points as the choices and the model's weights ask, and says what is to be told about the result.
+    private func balance(_ advice: CharacterAdvice, concept: String) -> CharacterStoryWriter.Request? {
+        guard var run else { return nil }
+        run.applyBalanced(advice, sheet: sheet, using: &random)
+        self.run = run
+        return CharacterStoryWriter.request(
+            for: run, values: values, concept: concept, name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            language: ruleLanguage, using: &random
+        )
+    }
+
+    private func finishWriting(_ advice: CharacterAdvice, problem: String?, showsFailure: Bool) {
+        self.advice = advice
+        story = advice.description
+        isAdvising = false
+        if showsFailure {
+            failure = problem
+        } else {
+            writingNote = problem
         }
     }
 
@@ -208,6 +293,14 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         adviceTask = nil
         isAdvising = false
         advice = nil
+        writingNote = nil
+        story = ""
+    }
+
+    /// Takes the Character with the id as the template, or none. It gives its entries, not its values.
+    func chooseTemplate(_ id: UUID?) {
+        template = id.flatMap(steps.template)
+        templateId = template == nil ? nil : id
     }
 
     private func cancelReading() {
@@ -237,6 +330,9 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         blueprintSheet = composed.blueprint
         blueprintLink = rule.blueprintLink
         rows = composed.rows
+        ruleLanguage = CharacterStoryWriter.language(of: rule)
+        rollNames()
+        write(showsFailure: false)
     }
 
     /// The model reads a Rule into its steps, which are written into the Rule. Without an id, the creation Rule.
@@ -245,7 +341,10 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         isReading = true
         failure = nil
         let tables = steps.tables(rule)
-        let writer = writerModel
+        guard let writer = writerModel else {
+            isReading = false
+            return
+        }
         let id = UUID()
         readId = id
         task = Task { [weak self] in
@@ -302,7 +401,10 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     // MARK: - Roll and change
 
     func rollAll() {
+        cancelAdvice()
         run?.rollAll(using: &random)
+        rollNames()
+        write(showsFailure: false)
     }
 
     func roll(_ slotId: String) {
@@ -319,13 +421,18 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         run?.setLocked(!isLocked, slot: slotId)
     }
 
-    /// The name until the user types one: what was chosen first ("Elf Zauberwirker").
+    /// The name until the user types one: the model's, else one from the name lists that fits the chosen gender.
     var suggestedName: String {
         guard let run else { return "" }
-        let chosen = run.activeSlots.compactMap { slot in
-            if case let .choice(options) = run.results[slot.id] { options.first } else { nil }
+        if let name = advice?.name, !name.isEmpty { return name }
+        return rolledNames[.init(values: run.values)] ?? ""
+    }
+
+    /// A name for each gender, so that changing the gender shows another one and changing it back the first.
+    private func rollNames() {
+        for gender in CharacterFantasyNames.Gender.allCases {
+            rolledNames[gender] = CharacterFantasyNames.random(gender, using: &random)
         }
-        return chosen.prefix(2).joined(separator: " ")
     }
 
     // MARK: - Save
@@ -338,14 +445,15 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         let result = CharacterGeneratorResult(
             ruleId: ruleId,
             ruleName: rule.name,
-            name: !typed.isEmpty ? typed : advice.flatMap { $0.name.isEmpty ? nil : $0.name } ?? suggestedName,
+            name: typed.isEmpty ? suggestedName : typed,
             sheet: sheet,
             values: values,
             additions: run.additions,
             blueprintLink: blueprintLink,
             level: leveled(sheet).level,
-            description: advice?.description ?? "",
-            tags: advice?.tags ?? []
+            description: story.trimmingCharacters(in: .whitespacesAndNewlines),
+            tags: advice?.tags ?? [],
+            templateId: templateId
         )
         Task { [weak self] in
             guard let create = self?.steps.create else { return }
@@ -365,6 +473,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     func close() {
         guard !isCreating else { return }
         cancelReading()
+        cancelAdvice()
         isPresented = false
     }
 }

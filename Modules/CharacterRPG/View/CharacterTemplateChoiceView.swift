@@ -10,15 +10,21 @@ import SwiftUI
 public struct CharacterTemplateChoiceView: View {
     /// - Parameters:
     ///   - name: the name of the chosen Character, empty when none is chosen.
+    ///   - note: what the template is used for, in place of the words about an import from a PDF.
     ///   - onChoose: the chosen Character, or `nil` when the choice is taken back.
-    public init(root: CharacterRootModel, name: String, onChoose: @escaping (UUID?) -> Void) {
+    public init(root: CharacterRootModel, name: String, note: Text? = nil, onChoose: @escaping (UUID?) -> Void) {
         self.root = root
         self.name = name
+        self.note = note ?? Text(
+            "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF.",
+            bundle: .module
+        )
         self.onChoose = onChoose
     }
 
     private let root: CharacterRootModel
     private let name: String
+    private let note: Text
     private let onChoose: (UUID?) -> Void
 
     @State private var isChoosing = false
@@ -27,13 +33,10 @@ public struct CharacterTemplateChoiceView: View {
     public var body: some View {
         VStack {
             CharacterTemplateRow(name: name, onChoose: { isChoosing = true }, onClear: { onChoose(nil) })
-            Text(
-                "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF.",
-                bundle: .module
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            note
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .sizedSheet(isPresented: $isChoosing, idealSize: .pickerSheet) {
             CharacterTemplatePickerView(root: root, selection: selection) { isChoosing = false }

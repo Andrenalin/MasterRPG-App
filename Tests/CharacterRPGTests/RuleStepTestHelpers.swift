@@ -39,6 +39,15 @@ final class TestRuleProvider: CharacterCreationRuleProviding {
     }
 }
 
+extension CharacterGeneratorSteps {
+    /// The steps without a model: a run on screen asks one on its own, and Private Cloud Compute ends a test process.
+    var withoutModel: CharacterGeneratorSteps {
+        var steps = self
+        steps.availableModels = { [] }
+        return steps
+    }
+}
+
 struct SeededGenerator: RandomNumberGenerator {
     var state: UInt64
 

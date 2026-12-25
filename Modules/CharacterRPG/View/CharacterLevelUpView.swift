@@ -16,14 +16,8 @@ struct CharacterLevelUpView: View {
             Form {
                 CharacterLevelUpRuleSection(model: model)
                 if model.hasActions, let run = model.run {
-                    if !run.activeSlots.isEmpty {
-                        Section {
-                            ForEach(run.activeSlots) { slot in
-                                CharacterGeneratorSlotRow(model: model, run: run, slot: slot)
-                            }
-                        } header: {
-                            Text("Choices", bundle: .module)
-                        }
+                    ForEach(run.activeSlots) { slot in
+                        CharacterGeneratorSlotSection(model: model, run: run, slot: slot)
                     }
                     CharacterLevelUpChangesSection(changes: model.changes)
                 }

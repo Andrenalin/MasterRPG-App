@@ -211,7 +211,8 @@ struct CharacterRulesEngineTests {
                 created(result)
                 return UUID()
             },
-            advise: { request, _ in try advise(request) }
+            advise: { request, _ in try advise(request) },
+            tell: { _, _ in CharacterStory() }
         )
     }
 
