@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// How far the light of a pin reaches, in meters.
@@ -65,6 +66,15 @@ public struct MapLighting: Sendable {
     }
 
     public private(set) var sources: [Source]
+    /// A pin of the party that sees in the dark now: with darkvision always, with night vision while a light is in sight.
+    struct Seer: Equatable, Sendable {
+        let pinId: UUID
+        let position: CGPoint
+        /// In map units.
+        let range: CGFloat
+    }
+
+    private(set) var seers: [Seer] = []
     public let isHexMap: Bool
     /// Where the players look from: their pins, with or without a light of their own.
     private let eyes: [CGPoint]
@@ -152,6 +162,45 @@ public struct MapLighting: Sendable {
         }
         self.segments = segments
         self.bodies = bodies
+
+        // Who sees in the dark. This needs the walls, so it comes last.
+        let range = CGFloat(CharacterVision.rangeMeters) * meter
+        seers = pins.compactMap { pin in
+            guard pin.isPlayer, pin.isShown, pin.sight != .normal else { return nil }
+            let eye = position(of: pin)
+            let isAnyLightInSight = sources.contains { source in
+                source.radius > 0 && hypot(source.position.x - eye.x, source.position.y - eye.y) <= range
+                    && sees(source.position, from: eye)
+            }
+            guard pin.sight == .dark || isAnyLightInSight else { return nil }
+            return Seer(pinId: pin.id, position: eye, range: range)
+        }
+    }
+
+    // MARK: - Sight in the dark
+
+    /// Whether a point can be seen: lit, or in the dark sight of one of the party pins `viewers`; `nil` for any of them.
+    public func isVisible(_ point: CGPoint, to viewers: Set<UUID>? = nil) -> Bool {
+        isLit(point) || isSeenInDark(point, by: viewers)
+    }
+
+    /// Whether one of the party pins `viewers` (any of them for `nil`) sees a point in the dark, lit or not.
+    public func isSeenInDark(_ point: CGPoint, by viewers: Set<UUID>? = nil) -> Bool {
+        seers(of: viewers).contains { seer in
+            hypot(point.x - seer.position.x, point.y - seer.position.y) <= seer.range && sees(point, from: seer.position)
+        }
+    }
+
+    private func seers(of viewers: Set<UUID>?) -> [Seer] {
+        guard let viewers else { return seers }
+        return seers.filter { viewers.contains($0.pinId) }
+    }
+
+    /// The ground the dark sight of the pins `viewers` covers, one outline each; `nil` for every pin of the party.
+    public func sightInDark(of viewers: Set<UUID>? = nil) -> [[CGPoint]] {
+        seers(of: viewers)
+            .map { outline(of: Source(position: $0.position, radius: $0.range, isRemembered: false)) }
+            .filter { $0.count >= 3 }
     }
 
     // MARK: - Light

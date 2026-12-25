@@ -18,10 +18,13 @@ enum TablePinVisibility {
 
     /// The master sees every pin (hidden ones dimmed); players see a pin when it is shown and,
     /// for monsters, not covered by fog. A pin id listed twice is shown once.
-    static func visiblePins(allPins: [MapPinModel], mapModel: MapModel?, isGameMaster: Bool) -> [MapPinModel] {
+    /// - Parameter deviceId: the player's device, whose pins' night vision and darkvision count.
+    static func visiblePins(allPins: [MapPinModel], mapModel: MapModel?, isGameMaster: Bool, deviceId: UUID? = nil) -> [MapPinModel] {
         var seenPinIds: Set<UUID> = []
         // In the flashlight mode the light decides: asked once for all pins.
-        let unlit = !isGameMaster && mapModel?.isFlashlightOn == true ? mapModel?.hiddenPinIds : nil
+        let unlit = !isGameMaster && mapModel?.isFlashlightOn == true
+            ? mapModel?.hiddenPinIds(seenBy: mapModel?.viewersInDark(controlledBy: deviceId))
+            : nil
         return allPins.filter { seenPinIds.insert($0.id).inserted }.filter { pin in
             if isGameMaster { return true }
             guard pin.isShown else { return false }

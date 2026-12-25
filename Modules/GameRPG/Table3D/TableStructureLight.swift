@@ -16,13 +16,19 @@ struct TableStructureLight: Sendable {
     let canvas: CGSize
     /// A meter in map units.
     let meter: CGFloat
+    /// Whose night vision and darkvision count; `nil` for every pin of the party.
+    var viewers: Set<UUID>? = nil
 
     /// How bright seen ground is while no light is on it; the board's dim is as dark.
     static let rememberedBrightness = 0.28
+    /// How bright what is seen in the dark is.
+    static let darkSightBrightness = 0.5
 
     func brightness(at point: CGPoint) -> Double {
         let remembered = memory?.isExplored(point, canvas: canvas) == true ? Self.rememberedBrightness : 0
-        return max(lighting.brightness(of: point), remembered)
+        let light = max(lighting.brightness(of: point), remembered)
+        guard light < Self.darkSightBrightness, lighting.isSeenInDark(point, by: viewers) else { return light }
+        return Self.darkSightBrightness
     }
 
     /// Whether any of a structure is seen.

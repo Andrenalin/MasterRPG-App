@@ -26,7 +26,8 @@ struct MapPinActionMenuStack: View {
             pinId: model.pin.id,
             on: root.gameController.gameModel.currentItemId
         )
-        return context.actions.filter { $0 != .battle || canJoinBattle }
+        // Only the party's sight counts for what is shown.
+        return context.actions.filter { ($0 != .battle || canJoinBattle) && ($0 != .sight || model.pin.isPlayer) }
     }
 
     var body: some View {
@@ -78,7 +79,7 @@ struct MapPinGameActionMenu: View {
 
     var body: some View {
         layout {
-            ForEach(actions, id: \.self) { type in
+            ForEach(actions.filter { $0 != .sight || pin.isPlayer }, id: \.self) { type in
                 MapPinActionMenuButton(pin: pin, type: type) {
                     perform(type)
                 }

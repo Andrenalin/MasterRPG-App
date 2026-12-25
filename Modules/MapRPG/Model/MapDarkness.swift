@@ -29,17 +29,22 @@ public struct MapDarkness: Equatable, Sendable {
     let memory: MapFlashlight?
     /// The revealed hex cells the lights have left.
     let dimmed: [[CGPoint]]
+    /// The ground seen in the dark, by night vision or darkvision: shown in grey where no light falls on it.
+    let seenInDark: [[CGPoint]]
 
     /// How dark ground is that was seen before.
     static let rememberedDarkness = 0.72
+    /// How dark ground is that is seen in the dark.
+    static let darkSightDarkness = 0.3
     static let longSide: CGFloat = 1024
 
     /// `nil` while the flashlight mode is off.
     /// - Parameters:
     ///   - entries: the rooms and walls shown, when they are not the map's own yet (the editor's working copy).
     ///   - pins: the pins shown, likewise.
+    ///   - viewers: the party pins whose sight in the dark this shows; `nil` for all of them.
     @MainActor
-    public init?(map: MapModel, entries: [MapEntryModel]? = nil, pins: [MapPinModel]? = nil) {
+    public init?(map: MapModel, entries: [MapEntryModel]? = nil, pins: [MapPinModel]? = nil, viewers: Set<UUID>? = nil) {
         guard map.isFlashlightOn, map.width > 0, map.height > 0 else { return nil }
         let entries = entries ?? map.entries
         canvas = CGSize(width: map.width, height: map.height)
@@ -58,6 +63,7 @@ public struct MapDarkness: Equatable, Sendable {
                 : nil
         }
         sight = lighting.sightOutlines()
+        seenInDark = lighting.sightInDark(of: viewers)
         memory = lighting.isHexMap ? nil : map.flashlight
         let open = Set(lighting.openCells.map(\.id))
         dimmed = lighting.isHexMap ? entries.filter { $0.isHexGrid && $0.isShown && !open.contains($0.id) }.map(\.coordinates) : []
@@ -69,17 +75,7 @@ public struct MapDarkness: Equatable, Sendable {
 
     /// The picture, its top row the top of the canvas; `strength` scales how dark it is, for the game master's faint view.
     public func image(strength: Double = 1) -> CGImage? {
-        let scale = Self.longSide / max(canvas.width, canvas.height)
-        let width = max(1, Int((canvas.width * scale).rounded()))
-        let height = max(1, Int((canvas.height * scale).rounded()))
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-              ) else { return nil }
-        // Canvas points with the origin at the top left, like the rooms.
-        context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: scale, y: -scale)
+        guard let (context, space) = canvasContext() else { return nil }
         context.setAlpha(min(max(strength, 0), 1))
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         context.setAlpha(1)
@@ -104,11 +100,54 @@ public struct MapDarkness: Equatable, Sendable {
                 context.draw(seen, in: CGRect(origin: .zero, size: canvas))
                 context.restoreGState()
             }
+            // What is seen in the dark is only a little dark, remembered or not: replaced, not taken off, so that the grid of
+            // what was seen before does not show through. The lights come after and clear it.
+            context.setBlendMode(.copy)
+            context.setFillColor(color(Self.darkSightDarkness))
+            fillSeenInDark(in: context)
+            context.setBlendMode(.destinationOut)
             for light in lights { cut(light, out: context, space: space) }
             context.setBlendMode(.normal)
         }
         context.endTransparencyLayer()
         return context.makeImage()
+    }
+
+    /// Where the picture below is shown in grey: what is seen in the dark, without what a light falls on, which keeps its color.
+    /// The picture is to be laid over the map so that it takes the color away (`saturation`). `nil` when nobody sees in the
+    /// dark. It has the size and the orientation of `image`.
+    public func greyImage() -> CGImage? {
+        guard !seenInDark.isEmpty, let (context, space) = canvasContext() else { return nil }
+        context.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1))
+        fillSeenInDark(in: context)
+        context.setBlendMode(.destinationOut)
+        for light in lights { cut(light, out: context, space: space) }
+        return context.makeImage()
+    }
+
+    private func fillSeenInDark(in context: CGContext) {
+        guard !seenInDark.isEmpty else { return }
+        // All the outlines run the same way round, so filling them as one covers what any of them covers.
+        for outline in seenInDark {
+            context.addLines(between: outline)
+            context.closePath()
+        }
+        context.fillPath()
+    }
+
+    /// An empty picture of the whole canvas to draw into, in canvas points with the origin at the top left, like the rooms.
+    private func canvasContext() -> (context: CGContext, space: CGColorSpace)? {
+        let scale = Self.longSide / max(canvas.width, canvas.height)
+        let width = max(1, Int((canvas.width * scale).rounded()))
+        let height = max(1, Int((canvas.height * scale).rounded()))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else { return nil }
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: scale, y: -scale)
+        return (context, space)
     }
 
     /// Takes the dark away where one light falls: all of it near the source, then less along the exponential curve.

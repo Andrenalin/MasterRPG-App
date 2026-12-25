@@ -130,6 +130,10 @@ extension MapSnapshot {
             if incomingPin.heightRoll == nil {
                 incomingPin.heightRoll = localPin.heightRoll
             }
+            // Read from the Character by the game master, like the height.
+            if incomingPin.characterVision == nil {
+                incomingPin.characterVision = localPin.characterVision
+            }
             if !incomingPin.isHeightFixed {
                 incomingPin.isHeightFixed = localPin.isHeightFixed
             }

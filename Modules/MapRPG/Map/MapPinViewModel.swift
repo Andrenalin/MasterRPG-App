@@ -259,6 +259,13 @@ final class MapPinViewModel {
         node.update(pin: updatedPin)
     }
 
+    func cycleSight(id: UUID) {
+        guard let node = pinNode(for: id) else { return }
+        var updatedPin = node.pin
+        updatedPin.vision = updatedPin.nextVision
+        node.update(pin: updatedPin)
+    }
+
     func toggleDeadPin(id: UUID) {
         guard let node = pinNode(for: id) else { return }
         var updatedPin = node.pin
@@ -343,6 +350,8 @@ final class MapPinViewModel {
             resizePin(id: node.id)
         case (.editor, .light):
             cycleLight(id: node.id)
+        case (.editor, .sight):
+            cycleSight(id: node.id)
         case (.editor, .dead):
             toggleDeadPin(id: node.id)
         case (.editor, .visibility), (.editor, .highlight), (.editor, .battle),

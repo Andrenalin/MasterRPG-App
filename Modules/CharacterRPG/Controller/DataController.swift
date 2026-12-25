@@ -36,7 +36,9 @@ extension DataController: CoreDataSnapshotPersistable {
             level: model.level.flatMap { $0.isEmpty ? nil : CRDT(string: $0, defaultValue: ValueModel.defaultLevel) }
                 ?? .unset(ValueModel.defaultLevel),
             bodyHeight: model.bodyHeight.flatMap { $0.isEmpty ? nil : CRDT(string: $0, defaultValue: ValueModel.defaultBodyHeight) }
-                ?? .unset(ValueModel.defaultBodyHeight)
+                ?? .unset(ValueModel.defaultBodyHeight),
+            vision: model.vision.flatMap { $0.isEmpty ? nil : CRDT(string: $0, defaultValue: CharacterVision.normal.rawValue) }
+                ?? .unset(CharacterVision.normal.rawValue)
         )
     }
     
@@ -76,6 +78,7 @@ extension DataController: CoreDataSnapshotPersistable {
         // Empty for a value nobody has set: the row is still to be read from its sheet, see `idsWithoutTraits`.
         model.level <=> (snapshot.level.isUnset ? "" : snapshot.level.rawValue)
         model.bodyHeight <=> (snapshot.bodyHeight.isUnset ? "" : snapshot.bodyHeight.rawValue)
+        model.vision <=> (snapshot.vision.isUnset ? "" : snapshot.vision.rawValue)
     }
 
     /// The items stored without a level or body height: from before Characters had them, from an older package or from a

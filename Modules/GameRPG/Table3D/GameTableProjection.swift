@@ -24,10 +24,13 @@ extension TableGameSetup {
         degrees: Double,
         isGameMaster: Bool,
         activeAttackerPinId: UUID?,
+        deviceId: UUID? = nil,
         healthPercent: (MapPinModel) -> Double?
     ) -> [UUID: UUID] {
         let allPins = TablePinVisibility.allPins(of: mapModel)
-        let targetPins = TablePinVisibility.visiblePins(allPins: allPins, mapModel: mapModel, isGameMaster: isGameMaster)
+        let targetPins = TablePinVisibility.visiblePins(
+            allPins: allPins, mapModel: mapModel, isGameMaster: isGameMaster, deviceId: deviceId
+        )
 
         let projection = projection(mapModel: mapModel, mapImage: mapImage, degrees: degrees)
         // Diagnostics loop every pin/room and build strings regardless of log level, so they are
@@ -265,6 +268,7 @@ extension GameTableModel {
             // (no hidden pins, no fogged monsters). See CODE_AUDIT_26 §5.79.
             isGameMaster: renderIsGameMaster,
             activeAttackerPinId: activeAttackerPinId,
+            deviceId: playerPinId,
             healthPercent: healthPercent(for:)
         )
         setup.syncRooms(

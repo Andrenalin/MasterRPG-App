@@ -561,6 +561,10 @@ final class MapEditorActionRouter {
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.setPinLight(itemId: session.mapId, pinId: pin.id, meters: pin.nextLight.meters)
             }
+        case .sight:
+            performGameMasterMutation(pinId: pin.id) {
+                root.gameController.setPinVision(itemId: session.mapId, pinId: pin.id, vision: pin.nextVision)
+            }
         case .battle:
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.joinBattle(

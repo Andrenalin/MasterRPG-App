@@ -14,18 +14,20 @@ extension GameController {
     @MainActor
     func setPlayerPin(for playerId: UUID, name: String, characterId: UUID) {
         let photoId = root.characterRoot.valueGameControllable.playerPinPhoto(for: characterId)
+        let vision = root.characterRoot.valueGameControllable.gameVision(characterId: characterId)
 
         if let index = mapGameModel.playerPins.firstIndex(where: { $0.id == playerId }) {
             mapGameModel.playerPins[index].name = name
             mapGameModel.playerPins[index].photoId = photoId
             mapGameModel.playerPins[index].characterId = characterId
+            mapGameModel.playerPins[index].characterVision = vision
             mapGameModel.playerPins[index].isPlayer = true
             // Keeps the devices the game master gave control of this pin;
             // `setPlayerPinControllers` is the only writer of that list.
             let controllers = mapGameModel.playerPins[index].players.filter { $0 != playerId }
             mapGameModel.playerPins[index].players = [playerId] + controllers
         } else {
-            let pin = MapPinModel(id: playerId, name: name, color: Color.random, photoId: photoId, characterId: characterId, size: .normal, isPlayer: true, players: [playerId])
+            let pin = MapPinModel(id: playerId, name: name, color: Color.random, photoId: photoId, characterId: characterId, size: .normal, isPlayer: true, players: [playerId], characterVision: vision)
             mapGameModel.playerPins.append(pin)
         }
 

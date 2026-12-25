@@ -28,6 +28,13 @@ public struct ItemHeaderEditorTraitsSection: View {
             }
 #endif
             ItemHeaderEditorBodyHeight(bodyHeight: $traits.bodyHeight)
+            Picker(selection: $traits.vision) {
+                ForEach(CharacterVision.allCases) { vision in
+                    Text(vision.title).tag(vision)
+                }
+            } label: {
+                Text("Sight", bundle: .module)
+            }
         }
     }
 }

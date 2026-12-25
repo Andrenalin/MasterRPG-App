@@ -208,7 +208,8 @@ extension DataController: CoreDataSnapshotPersistable {
             size: MapPinModel.MapPinSize(rawValue: Int(model.size)) ?? .normal,
             isShown: model.isShown,
             isDead: model.isDead,
-            lightRadius: model.lightRadius?.doubleValue
+            lightRadius: model.lightRadius?.doubleValue,
+            vision: model.vision.flatMap { CharacterVision(rawValue: $0.intValue) }
             // healthPercent is deliberately never restored from CoreData — it's
             // game-session-only data (see the matching comment on the save side).
         )
@@ -291,6 +292,9 @@ extension DataController: CoreDataSnapshotPersistable {
         model.isDead = viewModel.isDead
         if model.lightRadius?.doubleValue != viewModel.lightRadius {
             model.lightRadius = viewModel.lightRadius.map(NSNumber.init(value:))
+        }
+        if model.vision?.intValue != viewModel.vision?.rawValue {
+            model.vision = viewModel.vision.map { NSNumber(value: $0.rawValue) }
         }
         // healthPercent is battle-round, game-session-only data — a computed
         // reading of a linked Character's current hit points, meaningless

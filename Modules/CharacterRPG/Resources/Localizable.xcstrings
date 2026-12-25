@@ -241,6 +241,22 @@
         }
       }
     },
+    "Change Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนการมองเห็น"
+          }
+        }
+      }
+    },
     "Choice" : {
       "localizations" : {
         "de" : {
@@ -2403,6 +2419,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeigt den neuen Charakter nach dem Erstellen in der App."
+          }
+        }
+      }
+    },
+    "Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็น"
           }
         }
       }

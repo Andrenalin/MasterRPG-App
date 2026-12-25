@@ -8,6 +8,7 @@
         <attribute name="bodyHeight" optional="YES" attributeType="String" defaultValueString=""/>
         <attribute name="information" optional="YES" attributeType="String" spotlightIndexingEnabled="YES"/>
         <attribute name="level" optional="YES" attributeType="String" defaultValueString=""/>
+        <attribute name="vision" optional="YES" attributeType="String" defaultValueString=""/>
         <attribute name="name" optional="YES" attributeType="String" spotlightIndexingEnabled="YES"/>
         <attribute name="parentUUID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="photosUpdate" attributeType="String" defaultValueString=""/>

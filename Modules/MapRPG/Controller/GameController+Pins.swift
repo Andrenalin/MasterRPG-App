@@ -99,7 +99,15 @@ extension GameController {
     func toggleFlashlight(itemId: UUID) -> Bool {
         let item = gameItem(for: itemId)
         item.setFlashlight(!item.isFlashlightOn)
+        // The pins take the sight of their Characters as it is now.
+        if item.isFlashlightOn { refreshPinHeights(for: itemId) }
         return true
+    }
+
+    /// The sight a pin of the live game map has, `nil` for its Character's own. It travels with the pin in the map state.
+    @MainActor
+    func setPinVision(itemId: UUID, pinId: UUID, vision: CharacterVision?) -> Bool {
+        updatePinState(itemId: itemId, pinId: pinId) { $0.vision = vision }
     }
 
     /// The light a pin of the live game map carries, `nil` for the default. It travels with the pin in the map state.

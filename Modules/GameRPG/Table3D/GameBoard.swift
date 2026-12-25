@@ -127,6 +127,7 @@ final class Board {
         degrees: Double,
         mapModel: MapModel,
         isGameMaster: Bool,
+        viewers: Set<UUID>? = nil,
         structures: [BoardStructure] = [],
         floorTextures: [UUID: CGImage] = [:],
         shouldApply: @MainActor () -> Bool = { true }
@@ -136,6 +137,7 @@ final class Board {
             degrees: degrees,
             mapModel: mapModel,
             isGameMaster: isGameMaster,
+            viewers: viewers,
             floorTextures: floorTextures
         ) else {
             Logger.gameTable.error("Failed to snapshot the current photo for the board texture")
@@ -695,7 +697,10 @@ struct BoardTextureInput: Sendable {
     let focusStroke: CGColor
 
     @MainActor
-    init?(image: AKImage, degrees: Double, mapModel: MapModel, isGameMaster: Bool, floorTextures: [UUID: CGImage] = [:]) {
+    init?(
+        image: AKImage, degrees: Double, mapModel: MapModel, isGameMaster: Bool, viewers: Set<UUID>? = nil,
+        floorTextures: [UUID: CGImage] = [:]
+    ) {
         // `image.size` — not the CGImage's pixel size — matches the unit `MapModel.resetImage`
         // measured the stored width/height in; mixing the two rendered the photo at a fraction of
         // its size on Retina `NSImage`s.
@@ -723,7 +728,7 @@ struct BoardTextureInput: Sendable {
         self.isGameMaster = isGameMaster
         // In the flashlight mode of a room map the dark takes the place of the fog, and no room counts as hidden.
         let isLightOnly = mapModel.isFlashlightOn && !mapModel.entries.contains(where: \.isHexGrid)
-        self.darkness = MapDarkness(map: mapModel)
+        self.darkness = MapDarkness(map: mapModel, viewers: viewers)
         self.rooms = mapModel.entries
             .filter { !$0.isStructure && (isGameMaster || !$0.isShown && !isLightOnly) }
             .map { Room(coordinates: $0.coordinates, isShown: $0.isShown || isLightOnly, isFocused: $0.focused, isFill: $0.isFill) }
@@ -889,6 +894,15 @@ enum BoardTextureRenderer {
             }
         }
         context.restoreGState()
+
+        // What is seen in the dark loses its color, under the dark itself.
+        if let grey = input.darkness?.greyImage() {
+            context.saveGState()
+            context.setBlendMode(.saturation)
+            context.setAlpha(input.isGameMaster ? 0.55 : 1)
+            context.draw(grey, in: CGRect(origin: .zero, size: canvas))
+            context.restoreGState()
+        }
 
         // The game master sees the dark faintly, to know what the players see.
         if let dark = input.darkness?.image(strength: input.isGameMaster ? 0.55 : 1) {

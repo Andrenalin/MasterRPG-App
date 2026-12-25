@@ -4,8 +4,10 @@ import CoreRPG
 import SwiftUI
 
 public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
-    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, heightRoll: Double? = nil, isHeightFixed: Bool = false, mapId: UUID? = nil, lightRadius: Double? = nil) {
+    public init(id: UUID, name: String, color: Color = .red, photoId: UUID? = nil, characterId: UUID? = nil, location: CGPoint = .zero, size: MapPinSize = .normal, isShown: Bool = true, isPlayer: Bool = false, players: [UUID] = [], timeInterval: TimeInterval = 0, isPhotoShared: Bool = false, isDead: Bool = false, isHighlighted: Bool = false, healthPercent: Double? = nil, heightScale: Double? = nil, heightRoll: Double? = nil, isHeightFixed: Bool = false, mapId: UUID? = nil, lightRadius: Double? = nil, vision: CharacterVision? = nil, characterVision: CharacterVision? = nil) {
         self.id = id
+        self.vision = vision
+        self.characterVision = characterVision
         self.name = name
         self.color = color
         self.photoId = photoId
@@ -107,6 +109,22 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
     public var mapId: UUID?
     /// How far the pin's light reaches in the flashlight mode, in meters; `nil` for the default (`lightMeters`).
     public var lightRadius: Double?
+    /// The sight picked on this pin, for example for a spell or a potion; `nil` is the Character's own.
+    public var vision: CharacterVision?
+    /// The sight of the linked Character. The game master reads it, because a player has no access to the Character. Live like
+    /// `heightScale`: networked, never persisted.
+    public var characterVision: CharacterVision?
+}
+
+public extension MapPinModel {
+    /// How the pin sees in the dark.
+    var sight: CharacterVision { vision ?? characterVision ?? .normal }
+
+    /// What the pin's menu picks next as `vision`: the sight after the one it has, or `nil` when that is the Character's own.
+    var nextVision: CharacterVision? {
+        let next = CharacterVision(rawValue: (sight.rawValue + 1) % CharacterVision.allCases.count) ?? .normal
+        return next == (characterVision ?? .normal) ? nil : next
+    }
 }
 
 public extension MapPinModel {
@@ -141,6 +159,8 @@ extension MapPinModel: Codable {
         case heightRoll
         case isHeightFixed
         case lightRadius
+        case vision
+        case characterVision
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -164,6 +184,8 @@ extension MapPinModel: Codable {
         try container.encodeIfPresent(heightRoll, forKey: .heightRoll)
         if isHeightFixed { try container.encode(true, forKey: .isHeightFixed) }
         try container.encodeIfPresent(lightRadius, forKey: .lightRadius)
+        try container.encodeIfPresent(vision?.rawValue, forKey: .vision)
+        try container.encodeIfPresent(characterVision?.rawValue, forKey: .characterVision)
     }
 
     public init(from decoder: Decoder) throws {
@@ -189,6 +211,8 @@ extension MapPinModel: Codable {
         isHeightFixed = try values.decodeIfPresent(Bool.self, forKey: .isHeightFixed) ?? false
         // A peer could send any number: a light never counts for more than a few hundred meters.
         lightRadius = try values.decodeIfPresent(Double.self, forKey: .lightRadius).map { min(max($0, 0), 300) }
+        vision = try values.decodeIfPresent(Int.self, forKey: .vision).flatMap(CharacterVision.init(rawValue:))
+        characterVision = try values.decodeIfPresent(Int.self, forKey: .characterVision).flatMap(CharacterVision.init(rawValue:))
     }
 }
 

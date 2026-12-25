@@ -207,6 +207,7 @@ extension GameController {
         destination.color = source.color
         destination.photoId = source.photoId
         destination.characterId = source.characterId
+        destination.characterVision = source.characterVision
         destination.isPlayer = true
         destination.players = source.players
     }

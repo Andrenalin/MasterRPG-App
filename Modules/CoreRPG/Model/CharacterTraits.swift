@@ -2,21 +2,23 @@
 
 import Foundation
 
-/// The level and body height of a Character, as its header editor shows and changes them.
+/// The level, body height and sight of a Character, as its header editor shows and changes them.
 public struct CharacterTraits: Equatable, Sendable {
     public static let levelRange = 1...AdventurePartyFacts.maximumLevel
 
-    public init(level: Int, bodyHeight: String) {
+    public init(level: Int, bodyHeight: String, vision: CharacterVision = .normal) {
         self.level = level
         self.bodyHeight = bodyHeight
+        self.vision = vision
     }
 
     public var level: Int
     /// Centimeters ("175"), a range ("155-200") or a size word ("Large").
     public var bodyHeight: String
+    public var vision: CharacterVision
 }
 
-/// An item that has a level and a body height: a Character.
+/// An item that has a level, a body height and a sight: a Character.
 @MainActor
 public protocol CharacterTraitsModel: AnyObject {
     var traits: CharacterTraits { get }

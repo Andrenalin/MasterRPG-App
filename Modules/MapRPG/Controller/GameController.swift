@@ -150,6 +150,7 @@ public protocol MapGameStorable: Sendable {
     @MainActor func photoAnchor(for itemId: UUID) -> CGPoint
     @MainActor func togglePin(itemId: UUID, pinId: UUID) -> Bool
     @MainActor func setPinLight(itemId: UUID, pinId: UUID, meters: Double?) -> Bool
+    @MainActor func setPinVision(itemId: UUID, pinId: UUID, vision: CharacterVision?) -> Bool
     /// Ends every shared pin photo, on all live maps. See `GameController.clearSharedPinPhotos()`.
     @MainActor @discardableResult func clearSharedPinPhotos() -> Bool
     @MainActor func setPinPhotoShown(itemId: UUID, pinId: UUID, shown: Bool) -> Bool

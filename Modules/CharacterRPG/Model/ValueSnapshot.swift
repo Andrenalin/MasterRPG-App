@@ -21,6 +21,7 @@ struct ValueSnapshot: Sendable, Identifiable {
     let groupId: UUID?
     let level: CRDT<Int>
     let bodyHeight: CRDT<String>
+    let vision: CRDT<Int>
 }
 
 extension ValueSnapshot {
@@ -40,6 +41,7 @@ extension ValueSnapshot {
         groupId = model.groupId
         level = model.level_
         bodyHeight = model.bodyHeight_
+        vision = model.vision_
     }
 
     @MainActor
@@ -58,7 +60,8 @@ extension ValueSnapshot {
             diceId: diceId,
             groupId: groupId,
             level: level,
-            bodyHeight: bodyHeight
+            bodyHeight: bodyHeight,
+            vision: vision
         )
     }
 }

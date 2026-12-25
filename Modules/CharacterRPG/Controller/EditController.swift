@@ -77,6 +77,10 @@ extension EditController: CharacterTraitsEditable {
             itemId: itemId, \.bodyHeight, to: typed.isEmpty ? ValueModel.defaultBodyHeight : typed,
             message: String(localized: "Change Body Height", bundle: .module), forceSave: forceSave
         )
+        saveField(
+            itemId: itemId, \.vision, to: traits.vision,
+            message: String(localized: "Change Sight", bundle: .module), forceSave: forceSave
+        )
     }
 }
 

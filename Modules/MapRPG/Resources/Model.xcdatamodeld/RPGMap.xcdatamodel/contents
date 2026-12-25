@@ -64,6 +64,7 @@
         <attribute name="isDead" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="isShown" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES"/>
         <attribute name="lightRadius" optional="YES" attributeType="Double" usesScalarValueType="NO"/>
+        <attribute name="vision" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String" defaultValueString=""/>
         <attribute name="photoUUID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="size" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>

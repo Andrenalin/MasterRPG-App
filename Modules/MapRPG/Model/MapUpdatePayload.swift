@@ -116,6 +116,9 @@ private struct CanonicalMapContent: Codable, Sendable {
                 canonicalPin.isHighlighted = false
                 // A light picked during a game travels with the live map state.
                 canonicalPin.lightRadius = nil
+                // Likewise a sight picked for a spell or potion, and the Character's own.
+                canonicalPin.vision = nil
+                canonicalPin.characterVision = nil
                 // healthPercent is session-only battle-round state, recomputed
                 // every attacker/round advance — it must not perturb the
                 // structural fingerprint any more than the other runtime

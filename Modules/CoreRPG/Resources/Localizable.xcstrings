@@ -17,6 +17,22 @@
         }
       }
     },
+    "Dark Vision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkelsicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นในความมืด"
+          }
+        }
+      }
+    },
     "Giant" : {
       "localizations" : {
         "de" : {
@@ -65,6 +81,22 @@
         }
       }
     },
+    "Night Vision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtsicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นกลางคืน"
+          }
+        }
+      }
+    },
     "Normal" : {
       "localizations" : {
         "de" : {
@@ -81,6 +113,22 @@
         }
       }
     },
+    "Normal Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normale Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นปกติ"
+          }
+        }
+      }
+    },
     "One height or a range. Map figures use it." : {
       "localizations" : {
         "de" : {
@@ -93,6 +141,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ความสูงค่าเดียวหรือเป็นช่วง ใช้กับตัวหมากบนแผนที่"
+          }
+        }
+      }
+    },
+    "Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็น"
           }
         }
       }

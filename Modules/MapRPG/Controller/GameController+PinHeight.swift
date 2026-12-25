@@ -32,6 +32,12 @@ extension GameController {
         let valueGameControllable = root.characterRoot.valueGameControllable
         var changed = false
         for pin in map.mapPins {
+            // The sight travels with the pin the same way: only the game master has the Character.
+            if let characterId = pin.characterId, let vision = valueGameControllable.gameVision(characterId: characterId),
+               vision != (pin.characterVision ?? .normal),
+               updatePinState(itemId: itemId, pinId: pin.id, mutation: { $0.characterVision = vision }) {
+                changed = true
+            }
             var bodyHeight: String?
             if let characterId = pin.characterId {
                 bodyHeight = valueGameControllable.gameBodyHeight(characterId: characterId)

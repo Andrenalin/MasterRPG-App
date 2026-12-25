@@ -29,6 +29,7 @@ private struct CanonicalValueContent: Codable, Sendable {
     /// Left out at their defaults, so the Characters of before keep their digest.
     let level: Int?
     let bodyHeight: String?
+    let vision: Int?
 
     @MainActor
     init(_ model: ValueModel) {
@@ -49,6 +50,7 @@ private struct CanonicalValueContent: Codable, Sendable {
         diceId = model.diceId
         level = model.level == ValueModel.defaultLevel ? nil : model.level
         bodyHeight = model.bodyHeight == ValueModel.defaultBodyHeight ? nil : model.bodyHeight
+        vision = model.vision == .normal ? nil : model.vision.rawValue
     }
 
     /// Every package category with its titles in every language, built once: the digest runs

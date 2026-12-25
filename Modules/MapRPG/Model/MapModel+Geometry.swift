@@ -44,9 +44,19 @@ public extension MapModel {
 public extension MapModel {
     /// The pins the players cannot see: hidden themselves or standing in a room that is not
     /// revealed. Read live from the map, so a reveal or a hide changes it at once.
-    var hiddenPinIds: Set<UUID> {
+    var hiddenPinIds: Set<UUID> { hiddenPinIds(seenBy: nil) }
+
+    /// The pins hidden from a device that sees in the dark with the party pins `viewers` (any of them for `nil`).
+    func hiddenPinIds(seenBy viewers: Set<UUID>?) -> Set<UUID> {
         let lighting = isFlashlightOn ? lighting : nil
-        return Set(mapPins.filter { !$0.isVisibleToPlayers(hiddenBy: entries, lighting: lighting) }.map(\.id))
+        return Set(mapPins.filter { !$0.isVisibleToPlayers(hiddenBy: entries, lighting: lighting, viewers: viewers) }.map(\.id))
+    }
+
+    /// Whose night vision and darkvision a device shows: the pins it controls. `nil`, for every pin of the party, where it
+    /// controls none, as the game master's screen or a second screen at the table.
+    func viewersInDark(controlledBy deviceId: UUID?) -> Set<UUID>? {
+        let own = mapPins.filter { $0.isControlled(by: deviceId) }
+        return own.isEmpty ? nil : Set(own.map(\.id))
     }
 
     /// Whether the game master's full-screen photo of `pin` may go to the players. The
@@ -63,13 +73,14 @@ public extension MapModel {
 
 public extension MapPinModel {
     /// `isShown` and, for a non-player pin, not covered by an unrevealed room in `entries`. In the flashlight mode the light
-    /// decides instead of the rooms: a monster is seen while light falls on it.
-    func isVisibleToPlayers(hiddenBy entries: [MapEntryModel], lighting: MapLighting? = nil) -> Bool {
+    /// decides instead of the rooms: a monster is seen while light falls on it, or while one of the party pins `viewers` (any
+    /// of them for `nil`) sees it in the dark.
+    func isVisibleToPlayers(hiddenBy entries: [MapEntryModel], lighting: MapLighting? = nil, viewers: Set<UUID>? = nil) -> Bool {
         guard isShown else { return false }
         if isPlayer { return true }
         if let lighting {
             let position = location == .zero ? MapPinPlacement.defaultRoom(in: entries)?.center ?? location : location
-            return lighting.isLit(position)
+            return lighting.isVisible(position, to: viewers)
         }
         // A pin without a location is drawn in `MapPinPlacement.defaultRoom`, so that room
         // decides. See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.

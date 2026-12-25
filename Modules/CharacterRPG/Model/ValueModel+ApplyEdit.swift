@@ -13,6 +13,7 @@ extension ValueModel {
         if base.groupId != edited.groupId { groupId = edited.groupId }
         if base.level != edited.level { level = edited.level }
         if base.bodyHeight != edited.bodyHeight { bodyHeight = edited.bodyHeight }
+        if base.vision != edited.vision { vision = edited.vision }
     }
 }
 

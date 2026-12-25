@@ -7134,6 +7134,22 @@
         }
       }
     },
+    "Change Sight: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht wechseln: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนการมองเห็น: %@"
+          }
+        }
+      }
+    },
     "Change structure height" : {
       "localizations" : {
         "de" : {

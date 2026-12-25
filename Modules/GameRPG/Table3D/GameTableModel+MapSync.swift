@@ -279,6 +279,7 @@ extension GameTableModel {
             degrees: degrees,
             mapModel: mapModel,
             isGameMaster: renderIsGameMaster,
+            viewers: renderViewers(of: mapModel),
             structures: boardStructures(for: mapModel),
             floorTextures: structureTextures.images,
             shouldApply: { [weak self] in self?.boardRenderGeneration == generation }
@@ -301,7 +302,8 @@ extension GameTableModel {
         let light: TableStructureLight? = !renderIsGameMaster && mapModel.isFlashlightOn && !mapModel.entries.contains(where: \.isHexGrid)
             ? TableStructureLight(
                 lighting: mapModel.lighting, memory: mapModel.flashlight, canvas: canvas,
-                meter: MapLighting.meter(pixelsPerMeter: mapModel.pixelsPerMeter, canvas: canvas)
+                meter: MapLighting.meter(pixelsPerMeter: mapModel.pixelsPerMeter, canvas: canvas),
+                viewers: renderViewers(of: mapModel)
             )
             : nil
         let allShown = renderIsGameMaster || light != nil
@@ -384,6 +386,11 @@ extension GameTableModel {
         isGameMaster && displayMode != .player
     }
 
+    /// Whose night vision and darkvision the board shows.
+    private func renderViewers(of mapModel: MapModel) -> Set<UUID>? {
+        renderIsGameMaster ? nil : mapModel.viewersInDark(controlledBy: playerPinId)
+    }
+
     /// Includes all board inputs, not merely room visibility, so edits to room geometry, map
     /// dimensions, display configuration, photo, and role render.
     private func renderSignature(
@@ -410,6 +417,8 @@ extension GameTableModel {
                 hasher.combine(pin.location.y)
                 hasher.combine(pin.isShown)
                 hasher.combine(pin.lightMeters)
+                hasher.combine(pin.sight)
+                hasher.combine(pin.isControlled(by: playerPinId))
             }
         }
         for entry in mapModel.entries {
