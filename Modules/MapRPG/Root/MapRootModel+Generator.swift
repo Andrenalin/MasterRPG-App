@@ -142,6 +142,8 @@ extension MapRootModel {
         for model in models {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
         }
+        // Written now, like their pictures: see `saveLandscapeMap`.
+        await itemController.save()
         guard let first = models.first else { return nil }
         return MapPlaceSaved(
             mapIds: models.map(\.id), mapOfRoom: mapOfRoom.mapValues(\.id), mainMapId: first.id,

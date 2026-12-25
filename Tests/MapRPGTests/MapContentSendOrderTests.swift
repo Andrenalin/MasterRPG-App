@@ -14,15 +14,20 @@ struct MapContentSendOrderTests {
         let sut = RootModel()
         var delivered: [String] = []
 
-        sut.enqueueMapContentSend {
-            try? await Task.sleep(for: .milliseconds(150))
-            delivered.append("first")
-        }
-        sut.enqueueMapContentSend {
-            delivered.append("second")
+        // Waits on the chain itself, through a third send: in a full run the wait for a thread can outlast any timeout.
+        await withCheckedContinuation { continuation in
+            sut.enqueueMapContentSend {
+                try? await Task.sleep(for: .milliseconds(150))
+                delivered.append("first")
+            }
+            sut.enqueueMapContentSend {
+                delivered.append("second")
+            }
+            sut.enqueueMapContentSend {
+                continuation.resume()
+            }
         }
 
-        #expect(await awaitCondition { delivered.count == 2 })
         #expect(delivered == ["first", "second"])
     }
 }

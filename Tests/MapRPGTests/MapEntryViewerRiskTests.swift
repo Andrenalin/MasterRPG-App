@@ -104,7 +104,9 @@ struct MapEntryViewerRiskTests {
 
     // MARK: - Thousands of cells
 
-    @Test("Resetting thousands of cells completes and keeps every lookup", .timeLimit(.minutes(1)))
+    /// Only the resets are timed: a `.timeLimit` also counts the wait for a thread, which takes minutes in a full run, where
+    /// the generator tests hold every one.
+    @Test("Resetting thousands of cells completes and keeps every lookup")
     func resetWithThousandsOfCells() {
         let cells = (0..<4_000).map { index in
             MapEntryModel(
@@ -117,9 +119,12 @@ struct MapEntryViewerRiskTests {
         }
         let viewer = MapEntryViewerModel(mapId: UUID(), tracksNeedles: false)
 
-        viewer.resetEntries(mapId: UUID(), entries: cells)
-        viewer.resetEntries(mapId: UUID(), entries: cells)
+        let elapsed = ContinuousClock().measure {
+            viewer.resetEntries(mapId: UUID(), entries: cells)
+            viewer.resetEntries(mapId: UUID(), entries: cells)
+        }
 
+        #expect(elapsed < .seconds(30))
         #expect(viewer.entries.count == 4_000)
         #expect(viewer.roomNodes.count == 4_000)
         #expect(viewer.entry(cells[3_999].id).name == "Cell 3999")

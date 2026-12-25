@@ -112,6 +112,8 @@ extension MapRootModel {
         await editController.resetImageSize(photoId: photoId, updateModel: model)
         if model.photoId == nil { model.photoId = photoId }
         itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        // The picture is written already: without this the map waits for the next autosave, and a crash loses it.
+        await itemController.save()
         return model.id
     }
 }

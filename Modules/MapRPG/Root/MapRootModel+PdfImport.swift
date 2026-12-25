@@ -110,6 +110,8 @@ extension MapRootModel {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
+        // Written now, like their pictures: see `saveLandscapeMap`.
+        await itemController.save()
         if filesPhotos {
             await photoRoot.fileImportedPhotos(imported.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: pdfName)
         }

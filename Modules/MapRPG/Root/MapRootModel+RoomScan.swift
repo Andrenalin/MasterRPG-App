@@ -41,6 +41,8 @@ extension MapRootModel {
         if model.photoId == nil { model.photoId = photoId }
 
         itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        // Written now, like its picture: see `saveLandscapeMap`.
+        await itemController.save()
         return model.id
     }
 }

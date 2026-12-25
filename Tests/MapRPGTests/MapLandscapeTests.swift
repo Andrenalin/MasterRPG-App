@@ -209,6 +209,26 @@ struct MapLandscapeTests {
         try await MockRoot.resetTestData(for: root)
     }
 
+    /// The picture is in the store at once: a map that waits for the next autosave is lost by a crash, and leaves it alone.
+    @MainActor
+    @Test("A saved landscape is written at once, not with the next autosave")
+    func writesTheMapAtOnce() async throws {
+        let store = try PersistentTestStore(bundles: [CoreRPG.Resources.bundle, MapRPG.Resources.bundle])
+        let root = MapRootModel.previewFixture(models: [])
+        let dataController = DataController(context: store.context, token: NetworkModules.map.token)
+        root.itemController.itemDataModel.dataController = dataController
+        let photoId = UUID()
+
+        let saved = await root.saveLandscapeMap(
+            MapLandscapeBuilder.build(Self.settings(.coast, scale: .battlefield)), name: "Shore", description: "",
+            pictureStore: MapRootModel.GeneratedPictureStore(add: { _, _ in photoId }, remove: { _ in })
+        )
+
+        let mapId = try #require(saved)
+        #expect(await !dataController.hasPendingOperation(for: mapId))
+        #expect(try await dataController.fetch(id: mapId) != nil)
+    }
+
     @Test("A region has a town and villages, a battlefield has none")
     func settlements() {
         let region = MapLandscapeBuilder.build(Self.settings(.hills, size: .medium))
