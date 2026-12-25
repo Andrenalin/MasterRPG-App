@@ -34,14 +34,6 @@ struct CharacterGeneratorSteps {
     var tell: @MainActor (CharacterStoryWriter.Request, AdventureWriterModel) async throws -> CharacterStory = {
         try await CharacterStoryWriter.write($0, model: $1)
     }
-    /// The layout of a Character to use as a template; `nil` when it is gone or is no single Character.
-    var template: @MainActor (UUID) -> CharacterRuleTemplate? = { _ in nil }
-}
-
-/// The Character a new one takes its entries from, and nothing else.
-struct CharacterRuleTemplate: Equatable {
-    var name: String
-    var sheet: CharacterRuleSheet
 }
 
 /// What "Create" saves: the Character's name and values, and what it needs to make the blueprint of the Rule.
@@ -60,8 +52,6 @@ struct CharacterGeneratorResult: Equatable {
     /// What a model wrote about the Character; empty without one.
     var description = ""
     var tags: [String] = []
-    /// The Character whose entries the new one gets, instead of those of the blueprint.
-    var templateId: UUID?
 }
 
 /// A screen that shows the choices of a run and changes them.
@@ -91,9 +81,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     var name = ""
     /// The background story, the model's or typed.
     var story = ""
-    /// The Character whose entries the new one gets; see `chooseTemplate`.
-    private(set) var templateId: UUID?
-    private(set) var template: CharacterRuleTemplate?
     /// Why the last run of the model on its own gave nothing; the dice's Character stays.
     private(set) var writingNote: String?
     private(set) var availableModels: [AdventureWriterModel] = []
@@ -152,9 +139,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     /// The entries of the Character: those of the blueprint, else those the steps give.
     var sheet: CharacterRuleSheet {
         guard let run else { return CharacterRuleSheet(actions: []) }
-        if let template {
-            return template.sheet.taking(rulesOf: CharacterRuleSheet(items: run.items, tables: rows))
-        }
         return CharacterRuleComposer.sheet(of: run, blueprint: blueprintSheet, rows: rows)
     }
 
@@ -179,8 +163,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         failure = nil
         name = ""
         concept = ""
-        // The template may have been changed or deleted since it was chosen.
-        chooseTemplate(templateId)
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
@@ -295,12 +277,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         advice = nil
         writingNote = nil
         story = ""
-    }
-
-    /// Takes the Character with the id as the template, or none. It gives its entries, not its values.
-    func chooseTemplate(_ id: UUID?) {
-        template = id.flatMap(steps.template)
-        templateId = template == nil ? nil : id
     }
 
     private func cancelReading() {
@@ -452,8 +428,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
             blueprintLink: blueprintLink,
             level: leveled(sheet).level,
             description: story.trimmingCharacters(in: .whitespacesAndNewlines),
-            tags: advice?.tags ?? [],
-            templateId: templateId
+            tags: advice?.tags ?? []
         )
         Task { [weak self] in
             guard let create = self?.steps.create else { return }

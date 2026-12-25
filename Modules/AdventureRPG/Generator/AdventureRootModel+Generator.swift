@@ -71,7 +71,7 @@ struct AdventureGeneratorWriters: Sendable {
             try await characters.generateCharacter(
                 ruleId: request.ruleId, levelUpRuleId: request.levelUpRuleId, level: request.level, name: request.name,
                 concept: request.concept, description: request.description, model: request.model,
-                templateId: request.templateId, language: request.language
+                language: request.language
             )
         },
         describe: { groups, language, progress in
@@ -90,7 +90,6 @@ struct AdventurePersonRequest: Sendable, Equatable {
     var concept: String
     var description: String
     var model: AdventureWriterModel
-    var templateId: UUID?
     /// The language of the story in English: that of the Adventure, not of the Rule.
     var language: String
 }
@@ -143,8 +142,7 @@ extension AdventureRootModel {
             build: { [weak self] outline, settings, progress in
                 try await self?.generateAdventure(outline: outline, settings: settings, progress: progress)
             },
-            characterRules: { [characterRoot] in characterRoot.characterRuleChoices() },
-            templateName: { [characterRoot] in characterRoot.templateName(of: $0) }
+            characterRules: { [characterRoot] in characterRoot.characterRuleChoices() }
         )
     }
 
@@ -202,7 +200,7 @@ extension AdventureRootModel {
                     partyLevel: settings.effectivePartyLevel
                 ),
                 language: language, model: settings.model, partyLevel: settings.effectivePartyLevel,
-                addsStoryPeople: settings.creationRuleId != nil || settings.templateId != nil
+                addsStoryPeople: settings.creationRuleId != nil
             ))
             var roomStories = AdventureRoomStoryResult()
             if settings.coMaster != nil {
@@ -372,7 +370,7 @@ extension AdventureRootModel {
                     let request = AdventurePersonRequest(
                         ruleId: ruleId, levelUpRuleId: settings.levelUpRuleId, level: level, name: name,
                         concept: "\(name), \(role). \(description) Story: \(outline.title). \(outline.hook)",
-                        description: description, model: settings.model, templateId: settings.templateId, language: language
+                        description: description, model: settings.model, language: language
                     )
                     guard let id = try await writers.person(characterRoot, request) else { continue }
                     saved.characterIds.append(id)
@@ -383,17 +381,17 @@ extension AdventureRootModel {
                     newDescriptions[name] = nil
                 }
             }
-            // Monsters, animals and people no Rule made get the template's sheet, when one is chosen.
-            var madeFromTemplate: [UUID] = []
-            if let templateId = settings.templateId {
+            // Monsters, animals and people no Rule made get the blueprint of the creation Rule, when one is chosen.
+            var madeFromBlueprint: [UUID] = []
+            if let ruleId = settings.creationRuleId {
                 for name in newDescriptions.keys.sorted() {
                     try Task.checkCancellation()
                     guard let id = await characterRoot.addCreature(
-                        fromTemplate: templateId, name: name, description: newDescriptions[name] ?? "",
+                        ofRule: ruleId, name: name, description: newDescriptions[name] ?? "",
                         level: newLevels[name] ?? ValueModel.defaultLevel
                     ) else { continue }
                     saved.characterIds.append(id)
-                    madeFromTemplate.append(id)
+                    madeFromBlueprint.append(id)
                     names[id] = name
                     levels[id] = newLevels[name]
                     created[name] = id
@@ -401,7 +399,7 @@ extension AdventureRootModel {
                 }
             }
             let added = characterRoot.addGeneratedCreatures(
-                newDescriptions, folderName: folderName, levels: newLevels, filing: madeFromRules + madeFromTemplate
+                newDescriptions, folderName: folderName, levels: newLevels, filing: madeFromRules + madeFromBlueprint
             )
             saved.characterIds += Array(added.values)
             for (name, id) in added {

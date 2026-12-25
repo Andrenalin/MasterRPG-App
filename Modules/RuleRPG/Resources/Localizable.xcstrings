@@ -33,6 +33,22 @@
         }
       }
     },
+    "Edit Blueprint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage bearbeiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไขแม่แบบ"
+          }
+        }
+      }
+    },
     "Edit Steps…" : {
       "localizations" : {
         "de" : {
@@ -45,6 +61,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แก้ไขขั้นตอน…"
+          }
+        }
+      }
+    },
+    "Every Character made with this Rule is a copy of its blueprint. Change its entries, groups, formulas, dice and values to change the Characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder mit dieser Regel erschaffene Charakter ist eine Kopie ihrer Vorlage. Ändere ihre Einträge, Gruppen, Formeln, Würfel und Werte, um die Charaktere zu ändern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครทุกตัวที่สร้างด้วยกฎนี้เป็นสำเนาของแม่แบบ เปลี่ยนรายการ กลุ่ม สูตร ลูกเต๋า และค่าของแม่แบบเพื่อเปลี่ยนตัวละคร"
           }
         }
       }

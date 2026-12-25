@@ -9,7 +9,7 @@ import Testing
 
 @testable import CharacterRPG
 
-/// "No AI", the model that runs on its own, its answers, the weights of the points and the template.
+/// "No AI", the model that runs on its own, its answers, the weights of the points and the blueprint.
 @Suite("Character generator options")
 @MainActor
 struct CharacterGeneratorOptionsTests {
@@ -209,52 +209,89 @@ struct CharacterGeneratorOptionsTests {
         #expect(CharacterStoryWriter.story(from: "I cannot help with that.") == nil)
     }
 
-    @Test("A template gives its entries, groups and formulas, and none of its values")
-    func template() async throws {
+    @Test("The blueprint the user changed is the template: its entries, groups, formulas, dice and values")
+    func changedBlueprint() async throws {
         let root = try await MockRoot.importTestData()
-        root.ruleProvider = TestRuleProvider(rule: creationRule(["⚙ spread 8 on KÖR (8-8)", "⚙ spread 2 on HÄ (2-2)"]))
         let groupId = UUID()
         let group = ValueModel(id: groupId, name: "Werte", entries: [
             ValueEntryModel(id: UUID(), name: "HÄ", type: .number, value: "7"),
             ValueEntryModel(id: UUID(), name: "Gold", type: .number, value: "99"),
         ])
-        let character = ValueModel(id: UUID(), name: "Vorlage", description: "An old story", tags: ["old"], entries: [
+        let blueprint = ValueModel(id: UUID(), name: "Vorlage", entries: [
             ValueEntryModel(id: UUID(), name: "KÖR", type: .number, value: "3"),
             ValueEntryModel(id: UUID(), name: "Waffe", type: .text, value: "Axt"),
             ValueEntryModel(id: UUID(), name: "Werte", type: .text, value: "", valueId: groupId),
             ValueEntryModel(id: UUID(), name: "Leben", type: .number, value: "0"),
+            ValueEntryModel(id: UUID(), name: "Tempo", type: .number, value: "8|2"),
+            ValueEntryModel(id: UUID(), name: "Volk", type: .text, value: "Elf"),
         ])
-        group.groupId = character.id
-        character.entries[3].value = CharacterRuleSheet.linked("KÖR + HÄ", in: [character, group])
+        group.groupId = blueprint.id
+        blueprint.entries[3].value = CharacterRuleSheet.linked("KÖR + HÄ", in: [blueprint, group])
         root.itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
-        root.itemController.replaceImportedModel(model: character, isInsert: true, forceSave: true)
+        root.itemController.replaceImportedModel(model: blueprint, isInsert: true, forceSave: true)
+        let link = LinkBuilder.markdown(name: blueprint.name, module: .value, itemId: blueprint.id)
+        root.ruleProvider = TestRuleProvider(rule: creationRule([
+            "⚙ spread 8 on KÖR (8-8)", "⚙ spread 2 on HÄ (2-2)", "⚙ add 1 to Tempo", "⚙ choose Volk from Zwerg",
+            "⚙ blueprint \(link)",
+        ]))
         let model = CharacterGeneratorModel(steps: try #require(root.generatorSteps).withoutModel)
         model.begin()
 
-        model.chooseTemplate(character.id)
-        #expect(model.template?.name == "Vorlage")
-        #expect(model.sheet.fields.map(\.name) == ["KÖR", "Waffe", "Leben", "HÄ", "Gold"])
+        #expect(model.sheet.fields.map(\.name) == ["KÖR", "Waffe", "Leben", "Tempo", "Volk", "HÄ", "Gold"])
         #expect(model.values["leben"] == "10")
-        #expect(model.values["gold"] == "0")
+        // What the Rule leaves alone is the blueprint's; a bonus comes on top of it; a choice replaces it.
+        #expect(model.values["gold"] == "99")
+        #expect(model.values["waffe"] == "Axt")
+        #expect(model.values["tempo"] == "9")
+        #expect(model.values["volk"] == "Zwerg")
         model.name = "Neu"
         model.create()
         #expect(await awaitCondition { model.createdId != nil && !model.isPresented })
 
         let made = try #require(model.createdId.flatMap { root.itemController.itemSync(for: $0) as? ValueModel })
-        #expect(made.id != character.id)
+        #expect(made.id != blueprint.id)
         #expect(made.name == "Neu")
-        #expect(made.description.isEmpty)
-        #expect(made.tags.isEmpty)
-        #expect(made.entries.map(\.name) == ["KÖR", "Waffe", "Werte", "Leben", "Rule"])
+        #expect(made.entries.map(\.name) == ["KÖR", "Waffe", "Werte", "Leben", "Tempo", "Volk", "Rule"])
         #expect(made.entries[0].value == "8")
-        #expect(made.entries[1].value == "")
+        #expect(made.entries[1].value == "Axt")
         #expect(root.linkController.calculate(entry: made.entries[3]) == "10")
+        #expect(made.entries[4].value == "9|2")
+        #expect(made.entries[5].value == "Zwerg")
         let madeGroupId = try #require(made.entries[2].valueId)
         #expect(madeGroupId != groupId)
         let madeGroup = try #require(root.itemController.itemSync(for: madeGroupId) as? ValueModel)
-        #expect(madeGroup.entries.map(\.value) == ["2", "0"])
-        // The template is left as it was.
+        #expect(madeGroup.entries.map(\.value) == ["2", "99"])
+        // The blueprint is left as it was.
         #expect(root.itemController.itemSync(for: groupId)?.entries.map(\.value) == ["7", "99"])
+    }
+
+    @Test("\"Edit Blueprint\" makes the blueprint once and the Rule names it; monsters get its values")
+    func blueprintFromRule() async throws {
+        let root = try await MockRoot.importTestData()
+        let provider = TestRuleProvider(rule: creationRule(["⚙ spread 8 on KÖR (8-8)", "⚙ formula Leben = KÖR + 10"]))
+        root.ruleProvider = provider
+
+        let id = try #require(root.blueprintCharacter(ofRule: provider.rule.id))
+
+        #expect(root.blueprintCharacter(ofRule: provider.rule.id) == id)
+        #expect(provider.rule.blueprintLink?.contains(id.uuidString) == true)
+        let blueprint = try #require(root.itemController.itemSync(for: id) as? ValueModel)
+        #expect(blueprint.entries.map(\.name) == ["KÖR", "Leben"])
+        blueprint.entries[0].value = "5"
+        root.itemController.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
+
+        let ratId = try #require(await root.addCreature(
+            ofRule: provider.rule.id, name: "Rat", description: "A large rat.", level: 2
+        ))
+
+        let rat = try #require(root.itemController.itemSync(for: ratId) as? ValueModel)
+        #expect(ratId != id)
+        #expect(rat.category == .monster)
+        #expect(rat.level == 2)
+        #expect(rat.entries.map(\.name) == ["KÖR", "Leben"])
+        #expect(rat.entries[0].value == "5")
+        #expect(root.linkController.calculate(entry: rat.entries[1]) == "15")
+        #expect(root.blueprintCharacter(ofRule: UUID()) == nil)
     }
 }
 

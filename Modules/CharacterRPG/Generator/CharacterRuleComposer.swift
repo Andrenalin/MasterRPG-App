@@ -61,8 +61,34 @@ enum CharacterRuleComposer {
         let rows = Dictionary(
             tables.map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
-        let link = creation.blueprintLink
-        return Composed(run: CharacterRuleRun(actions: actions, tables: rows), blueprint: link.flatMap(blueprint), rows: rows)
+        let sheet = creation.blueprintLink.flatMap(blueprint)
+        let run = CharacterRuleRun(actions: actions, tables: rows, base: base(of: sheet, creation: creationActions))
+        return Composed(run: run, blueprint: sheet, rows: rows)
+    }
+
+    /// The values a run starts from: those of the blueprint, so that bonuses and bought points come on top of them and
+    /// conditions see them. What the creation Rule chooses, takes or spreads points on starts empty: there the Rule decides.
+    private static func base(of blueprint: CharacterRuleSheet?, creation: [CharacterRuleAction]) -> [String: String] {
+        guard let blueprint else { return [:] }
+        var decided: Set<String> = []
+        func collect(_ actions: [CharacterRuleAction]) {
+            for action in actions {
+                switch action.step.kind {
+                case .choice, .take: decided.insert(action.step.name.lowercased())
+                case .spread: decided.formUnion(action.step.options.map { $0.lowercased() })
+                case .pool, .spend, .add, .set, .formula, .blueprint, .group: break
+                }
+                collect(action.substeps)
+            }
+        }
+        collect(creation)
+        return Dictionary(
+            blueprint.fields.compactMap { field in
+                guard !decided.contains(field.id), let start = field.start else { return nil }
+                return (field.id, start)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 }
 

@@ -231,8 +231,6 @@ struct AdventureGeneratorSettings: Equatable, Sendable {
     /// The character Rules new people are made with; `nil` makes them simple Characters like the creatures.
     var creationRuleId: UUID?
     var levelUpRuleId: UUID?
-    /// The Character whose entries every new person, monster and animal gets; `nil` for none.
-    var templateId: UUID?
     /// The party's level outside a Co-Master game, whose party has its own.
     var partyLevel = 1
 

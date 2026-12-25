@@ -19,6 +19,12 @@ struct RuleStepsSection: View {
         model.entries.contains { $0.step != nil } || RulePdfChapterKind.allCases.contains { $0.isTagged(in: model.tags) }
     }
 
+    /// A Rule Characters are created with, with steps a blueprint can be made from.
+    static func hasBlueprint(_ model: RuleModel) -> Bool {
+        RulePdfChapterKind.creation.isTagged(in: model.tags)
+            && model.entries.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group } == true }
+    }
+
     var body: some View {
         if let characterRoot = root.characterRoot, Self.isShown(for: model) {
             Section {
@@ -39,6 +45,9 @@ struct RuleStepsSection: View {
                         Image(systemName: "list.bullet.clipboard")
                     }
                 }
+                if Self.hasBlueprint(model) {
+                    RuleBlueprintButton(characterRoot: characterRoot, ruleId: model.id)
+                }
             } header: {
                 Text("Steps", bundle: .ruleModule)
                     .font(.headline)
@@ -56,6 +65,32 @@ struct RuleStepsSection: View {
 
 private struct RuleStepEditing: Equatable {
     var stepId: UUID?
+}
+
+/// Opens the blueprint Character of a creation Rule, which is made first when the Rule has none yet.
+private struct RuleBlueprintButton: View {
+    let characterRoot: CharacterRootModel
+    let ruleId: UUID
+
+    @Environment(\.routeActions) private var routeActions
+
+    var body: some View {
+        VStack {
+            Button {
+                if let id = characterRoot.blueprintCharacter(ofRule: ruleId) { routeActions.routePage(.value, id, nil) }
+            } label: {
+                Label {
+                    Text("Edit Blueprint", bundle: .ruleModule)
+                } icon: {
+                    Image(systemName: "person.crop.square")
+                }
+            }
+            Text("Every Character made with this Rule is a copy of its blueprint. Change its entries, groups, formulas, dice and values to change the Characters.", bundle: .ruleModule)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
 }
 
 private struct RuleStepSummaryRow: View {

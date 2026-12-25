@@ -15,6 +15,8 @@ struct CharacterRuleSheet: Equatable {
         var expression: String?
         /// Made by a sub-step for one chosen entry: this Character has it, the blueprint does not.
         var isPerEntry = false
+        /// What the blueprint holds here, a number without its dice and modifiers: the value when the steps give none.
+        var start: String?
 
         var id: String { name.lowercased() }
     }
@@ -102,19 +104,6 @@ struct CharacterRuleSheet: Equatable {
         return sheet
     }
 
-    /// This sheet (a template's) for a run of a Rule: what the Rule calculates is calculated where the template has a plain
-    /// entry, and what it names that the template lacks is added. The template's own formulas stay.
-    func taking(rulesOf other: CharacterRuleSheet) -> CharacterRuleSheet {
-        var sheet = adding(missingFieldsOf: other)
-        let formulas = Dictionary(
-            other.fields.compactMap { field in field.expression.map { (field.id, $0) } }, uniquingKeysWith: { first, _ in first }
-        )
-        for index in sheet.fields.indices where sheet.fields[index].expression == nil && sheet.fields[index].type != .text {
-            sheet.fields[index].expression = formulas[sheet.fields[index].id]
-        }
-        return sheet
-    }
-
     /// `expression` with each whole name changed by `change`; signs, numbers and spaces stay.
     static func replacingNames(in expression: String, with change: (String) -> String) -> String {
         var result = ""
@@ -163,11 +152,15 @@ struct CharacterRuleSheet: Equatable {
             .filter { !$0.isEmpty && Double($0) == nil }
     }
 
-    /// The value of every field for the values of a run: a calculated one is calculated from the others. A value nothing
-    /// gave is 0 for a number and empty for words.
+    /// The value of every field for the values of a run: a calculated one is calculated from the others. A value the run
+    /// did not give is the blueprint's, else 0 for a number and empty for words.
     /// - Parameter additions: what spreads, bonuses and bought points add to a calculated value.
     @MainActor
-    func values(from values: [String: String], additions: [String: Int] = [:]) -> [String: String] {
+    func values(from run: [String: String], additions: [String: Int] = [:]) -> [String: String] {
+        var values = run
+        for field in fields where (values[field.id] ?? "").isEmpty {
+            if let start = field.start { values[field.id] = start }
+        }
         let expressions = Dictionary(fields.compactMap { field in field.expression.map { (field.id, $0) } }, uniquingKeysWith: { first, _ in first })
         var result: [String: String] = [:]
 

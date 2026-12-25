@@ -3333,36 +3333,19 @@
         }
       }
     },
-    "New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders." : {
+    "New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders; new ones get the blueprint of the Creation Rule." : {
       "comment" : "footer",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Personen der Geschichte werden mit diesen Regeln vom gewählten Modell erschaffen. Gegner sind etwa so stark wie die Gruppe, andere so stark, wie sie wichtig sind, außer die Geschichte verlangt mehr. Monster und Tiere kommen aus den Ordnern."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "โมเดลที่เลือกจะสร้างผู้คนใหม่ของเรื่องจากกฎเหล่านี้ ศัตรูแข็งแกร่งใกล้เคียงกับปาร์ตี้ คนอื่นแข็งแกร่งตามความสำคัญ เว้นแต่เรื่องจะกำหนดไว้สูงกว่า มอนสเตอร์และสัตว์มาจากโฟลเดอร์"
-          }
-        }
-      }
-    },
-    "New people, monsters and animals get the entries, groups, formulas and dice of the template. A Creation Rule fills in the values of people; all other values stay empty." : {
-      "comment" : "footer",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Personen, Monster und Tiere erhalten die Einträge, Gruppen, Formeln und Würfel der Vorlage. Eine Erschaffungsregel füllt die Werte der Personen aus; alle anderen Werte bleiben leer."
+            "value" : "Neue Personen der Geschichte werden mit diesen Regeln vom gewählten Modell erschaffen. Gegner sind etwa so stark wie die Gruppe, andere so stark, wie sie wichtig sind, außer die Geschichte verlangt mehr. Monster und Tiere kommen aus den Ordnern; neue erhalten die Vorlage der Erschaffungsregel."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "บุคคล มอนสเตอร์ และสัตว์ใหม่จะได้รายการ กลุ่ม สูตร และลูกเต๋าของแม่แบบ กฎการสร้างจะเติมค่าให้บุคคล ค่าอื่นทั้งหมดจะเว้นว่าง"
+            "value" : "โมเดลที่เลือกจะสร้างผู้คนใหม่ของเรื่องจากกฎเหล่านี้ ศัตรูแข็งแกร่งใกล้เคียงกับปาร์ตี้ คนอื่นแข็งแกร่งตามความสำคัญ เว้นแต่เรื่องจะกำหนดไว้สูงกว่า มอนสเตอร์และสัตว์มาจากโฟลเดอร์ ตัวใหม่จะได้แม่แบบของกฎการสร้าง"
           }
         }
       }

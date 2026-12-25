@@ -10,15 +10,12 @@ import SwiftUI
 /// Nothing is saved before "Create".
 struct CharacterGeneratorView: View {
     @Bindable var model: CharacterGeneratorModel
-    /// Where the Character to use as a template is chosen from.
-    let root: CharacterRootModel
 
     var body: some View {
         ManagedNavigationStack(name: "CharacterGenerator") {
             Form {
                 CharacterGeneratorRuleSection(model: model)
                 if model.hasActions, let run = model.run {
-                    CharacterGeneratorTemplateSection(model: model, root: root)
                     if !model.levelUpRules.isEmpty {
                         CharacterGeneratorLevelSection(model: model)
                     }
@@ -259,24 +256,6 @@ private struct CharacterGeneratorConceptSection: View {
             Text("Concept", bundle: .module)
         } footer: {
             Text("With a concept the model chooses what fits it, else the dice decide. It spreads the points to suit and writes a name, a story and tags. Locked choices stay.", bundle: .module)
-        }
-    }
-}
-
-/// The Character whose entries the new one gets.
-private struct CharacterGeneratorTemplateSection: View {
-    let model: CharacterGeneratorModel
-    let root: CharacterRootModel
-
-    var body: some View {
-        Section {
-            CharacterTemplateChoiceView(
-                root: root,
-                name: model.template?.name ?? "",
-                note: Text("The new Character gets the entries, groups, formulas and dice of the template, not its values, story or photos.", bundle: .module)
-            ) {
-                model.chooseTemplate($0)
-            }
         }
     }
 }
@@ -641,7 +620,8 @@ private struct CharacterGeneratorValuesSection: View {
         Section {
             ForEach(model.sheet.fields) { field in
                 LabeledContent {
-                    Text(verbatim: values[field.id] ?? "")
+                    // A blueprint may hold a link: the preview shows its words.
+                    Text(verbatim: values[field.id]?.withoutLink() ?? "")
                         .monospacedDigit()
                 } label: {
                     Text(verbatim: field.name)

@@ -88,8 +88,24 @@ struct AdventurePeopleBuildTests {
         #expect(names == ["diebin": "Diebin Kora"])
     }
 
+    /// A creation Rule whose only step names its blueprint.
+    private final class BlueprintRule: CharacterCreationRuleProviding {
+        init(blueprint: ValueModel) {
+            let link = LinkBuilder.markdown(name: blueprint.name, module: .value, itemId: blueprint.id)
+            rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [
+                .init(id: UUID(), title: "Blueprint", text: "", step: RuleStep(kind: .blueprint, expression: link)),
+            ])
+        }
+
+        let rule: CharacterCreationRule
+
+        func creationRules() -> [CharacterCreationRuleChoice] { [CharacterCreationRuleChoice(id: rule.id, name: rule.name)] }
+        func creationRule(_ ruleId: UUID) -> CharacterCreationRule? { ruleId == rule.id ? rule : nil }
+        func saveSteps(_ steps: [CharacterCreationRule.Step], ruleId: UUID) {}
+    }
+
     /// A Character with a plain entry, a calculated one and a group, for the new Characters to take over.
-    private func template(in root: AdventureRootModel) -> ValueModel {
+    private func blueprint(in root: AdventureRootModel) -> ValueModel {
         let controller = root.characterRoot.itemController
         let group = ValueModel(id: UUID(), name: "Gear", entries: [ValueEntryModel(id: UUID(), name: "Gold", type: .number, value: "50")])
         let template = ValueModel(id: UUID(), name: "Sheet", description: "An old story", entries: [
@@ -105,10 +121,12 @@ struct AdventurePeopleBuildTests {
         return template
     }
 
-    @Test("With a template the person is asked for on it, and monsters get its entries without its values")
-    func templateForPeopleAndMonsters() async throws {
+    @Test("Monsters get the blueprint of the creation Rule with its values")
+    func blueprintForMonsters() async throws {
         let root = try await MockRoot.importTestData()
-        let template = template(in: root)
+        let blueprint = blueprint(in: root)
+        let provider = BlueprintRule(blueprint: blueprint)
+        root.characterRoot.ruleProvider = provider
         let requests = Requests()
         var writers = writers(requests: requests)
         let people = writers.encounters
@@ -118,12 +136,11 @@ struct AdventurePeopleBuildTests {
             return result
         }
         var settings = settings()
-        settings.templateId = template.id
+        settings.creationRuleId = provider.rule.id
         settings.language = try #require(OutputLanguage.supported.first { $0.id == "de" })
 
         _ = try await root.generateAdventure(outline: AdventureGeneratorTests.outline(), settings: settings, writers: writers) { _ in }
 
-        #expect(requests.all.map(\.templateId) == [template.id])
         #expect(requests.all.map(\.language) == ["German"])
         let characters = root.characterRoot.itemController
         let rat = try #require(characters.itemDataModel.items.compactMap { characters.itemSync(for: $0) as? ValueModel }
@@ -132,24 +149,24 @@ struct AdventurePeopleBuildTests {
         #expect(rat.category == .monster)
         #expect(rat.parentId != nil)
         #expect(rat.entries.map(\.name) == ["Body", "Weapon", "Gear", "Life"])
-        #expect(rat.entries[0].value == "0")
-        #expect(rat.entries[1].value == "")
-        // The formula is the rat's own and counts its own empty values.
-        #expect(root.characterRoot.linkController.calculate(entry: rat.entries[3]) == "0")
+        #expect(rat.entries[0].value == "6")
+        #expect(rat.entries[1].value == "Axe")
+        // The formula is the rat's own and counts its own values.
+        #expect(root.characterRoot.linkController.calculate(entry: rat.entries[3]) == "56")
         let groupId = try #require(rat.entries[2].valueId)
-        #expect(groupId != template.entries[2].valueId)
-        #expect((characters.itemSync(for: groupId) as? ValueModel)?.entries.map(\.value) == ["0"])
-        // The template is as it was.
-        #expect(template.entries[0].value == "6")
+        #expect(groupId != blueprint.entries[2].valueId)
+        #expect((characters.itemSync(for: groupId) as? ValueModel)?.entries.map(\.value) == ["50"])
+        // The blueprint is as it was.
+        #expect(blueprint.entries[0].value == "6")
     }
 
-    @Test("A cancelled build takes back the Characters of a template with their groups")
+    @Test("A cancelled build takes back the Characters of a blueprint with their groups")
     func cancelledBuildKeepsNoGroups() async throws {
         let root = try await MockRoot.importTestData()
-        let template = template(in: root)
+        let provider = BlueprintRule(blueprint: blueprint(in: root))
+        root.characterRoot.ruleProvider = provider
         var settings = settings()
-        settings.creationRuleId = nil
-        settings.templateId = template.id
+        settings.creationRuleId = provider.rule.id
         let characters = root.characterRoot.itemController
         let before = characters.itemDataModel.items.count
 

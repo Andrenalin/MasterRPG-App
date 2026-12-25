@@ -2995,22 +2995,6 @@
         }
       }
     },
-    "The new Character gets the entries, groups, formulas and dice of the template, not its values, story or photos." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der neue Charakter erhält die Einträge, Gruppen, Formeln und Würfel der Vorlage, nicht ihre Werte, Geschichte oder Fotos."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครใหม่จะได้รายการ กลุ่ม สูตร และลูกเต๋าของแม่แบบ แต่ไม่ได้ค่า เรื่องราว หรือรูปภาพ"
-          }
-        }
-      }
-    },
     "The Rule's steps are run as they are. Change them with \"Edit Steps…\"; reading the Rule again replaces them." : {
       "localizations" : {
         "de" : {

@@ -42,23 +42,26 @@ struct CharacterGeneratorDS4Tests {
         #expect(names.count > 40)
     }
 
-    @Test("A person of a story made on a template keeps the book's limits and the template's sheet")
-    func personOnATemplate() async throws {
+    @Test("A person of a story made on a changed blueprint keeps the book's limits and the blueprint's sheet")
+    func personOnAChangedBlueprint() async throws {
         let root = try await CharacterGeneratorDS4.root()
-        let templateId = try await CharacterGeneratorDS4.sheetCharacter(named: "DS4 Bogen")
         let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
+        let blueprintId = try #require(root.characterRoot.blueprintCharacter(ofRule: ruleId))
+        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId) as? ValueModel)
+        blueprint.entries.append(ValueEntryModel(id: UUID(), name: "Titel", type: .text, value: "Fährfrau"))
+        root.characterRoot.itemController.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
 
         let madeId = try await root.characterRoot.generateCharacter(
             ruleId: ruleId, levelUpRuleId: nil, level: 1, name: "Alte Marn", concept: "a ferry woman",
-            description: "She runs the ferry.", model: nil, templateId: templateId
+            description: "She runs the ferry.", model: nil
         )
 
         let id = try #require(madeId)
         let person = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
-        let template = try #require(root.characterRoot.itemController.itemSync(for: templateId) as? ValueModel)
         #expect(person.name == "Alte Marn")
         #expect(person.description == "She runs the ferry.")
-        #expect(person.entries.map(\.name) == template.entries.map(\.name))
+        #expect(person.entries.map(\.name).starts(with: blueprint.entries.map(\.name)))
+        #expect(person.entries.first { $0.name == "Titel" }?.value == "Fährfrau")
         let values = CharacterGeneratorDS4.values(of: person, in: root)
         #expect(CharacterGeneratorDS4.problems(of: values) == [], "\(values)")
     }

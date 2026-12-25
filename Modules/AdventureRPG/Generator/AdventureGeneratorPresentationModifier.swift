@@ -10,7 +10,6 @@ import SwiftUI
 /// alert tells what went wrong.
 struct AdventureGeneratorPresentationModifier: ViewModifier {
     let model: AdventureGeneratorModel
-    let characterRoot: CharacterRootModel
     /// Called with the new Adventure instead of opening it in the list.
     var onFinished: ((UUID) -> Void)?
 
@@ -19,7 +18,7 @@ struct AdventureGeneratorPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sizedSheet(isPresented: isActive, idealSize: .pickerSheet) {
-                AdventureGeneratorView(model: model, characterRoot: characterRoot)
+                AdventureGeneratorView(model: model)
             }
             .onChange(of: openableAdventureId) { _, adventureId in
                 guard let adventureId else { return }

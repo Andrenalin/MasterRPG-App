@@ -121,10 +121,11 @@ struct AdventureGeneratorEvaluationTests {
     )
     func adventureQuality() async throws {
         let root = try await CharacterGeneratorDS4.root()
-        let templateId = try await CharacterGeneratorDS4.sheetCharacter(named: "DS4 Bogen")
         let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
-        let template = try #require(root.characterRoot.itemController.itemSync(for: templateId) as? ValueModel)
-        let sheet = template.entries.map(\.name)
+        let blueprintId = try #require(root.characterRoot.blueprintCharacter(ofRule: ruleId))
+        let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId) as? ValueModel)
+        let sheet = blueprint.entries.map(\.name)
+        let blueprintText = blueprint.entries.filter { $0.type == .text && !$0.value.isEmpty }.map(\.name)
         var adventures = EvaluationTally()
         var people = EvaluationTally()
         var creatures = EvaluationTally()
@@ -141,7 +142,6 @@ struct AdventureGeneratorEvaluationTests {
                 settings.model = .onDevice
                 settings.language = try #require(OutputLanguage.supported.first { $0.id == "de" })
                 settings.creationRuleId = ruleId
-                settings.templateId = templateId
                 settings.seed = UInt64(run)
 
                 let made = Made()
@@ -197,7 +197,7 @@ struct AdventureGeneratorEvaluationTests {
                     people.check(problems.isEmpty, "\(name): \(problems.joined(separator: ", "))")
                     people.check(character.name == request.name, "\(name): named unlike in the story, \(request.name)")
                     people.check(!isNamedLikeACreature(request.name), "\(name): a creature was made as a person")
-                    people.check(character.entries.map(\.name) == sheet, "\(name): not on the template's sheet")
+                    people.check(character.entries.map(\.name).starts(with: sheet), "\(name): not on the blueprint's sheet")
                     people.check((3...14).contains(sentences(character.description)), "\(name): story of \(sentences(character.description)) sentences")
                     people.check(isGerman(character.description), "\(name): story not German")
                     people.check(!character.description.contains(where: \.isNumber), "\(name): numbers in the story")
@@ -209,9 +209,9 @@ struct AdventureGeneratorEvaluationTests {
                 for id in pinned.subtracting(made.people.map(\.id)) {
                     let creature = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
                     let name = "\(label), \(creature.name)"
-                    creatures.check(creature.entries.map(\.name) == sheet, "\(name): not on the template's sheet")
+                    creatures.check(creature.entries.map(\.name) == sheet, "\(name): not on the blueprint's sheet")
                     let filled = creature.entries.filter { $0.type == .text && !$0.value.isEmpty }.map(\.name)
-                    creatures.check(filled.isEmpty, "\(name): text in \(filled.joined(separator: ", "))")
+                    creatures.check(filled == blueprintText, "\(name): text in \(filled.joined(separator: ", "))")
                 }
             }
         }

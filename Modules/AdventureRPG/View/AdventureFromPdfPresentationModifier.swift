@@ -26,7 +26,7 @@ struct AdventureFromPdfPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         let model = root.pdfImport
         content
-            .modifier(AdventureGeneratorPresentationModifier(model: generator, characterRoot: root.characterRoot))
+            .modifier(AdventureGeneratorPresentationModifier(model: generator))
             .environment(\.newItemSourceAction, action(for: model))
             .focusedValue(\.newItemSourceAction, action(for: model))
             .onAppear { connectRoute(of: model) }

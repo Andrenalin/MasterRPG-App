@@ -10,7 +10,7 @@ Decided: player characters at level 1; generate the whole Character, then adjust
 
 1. **Read the Rule** (once, Private Cloud Compute or on device): the model turns the steps into action lines that start with ⚙ and are stored in the Rule. Reading again replaces them, except the blueprint line.
 2. **Generate:** code only. Each choice can be rolled again, changed or locked.
-3. **Create:** a blueprint Character is made once from the value names and formulas; every Character is a duplicate of it, so its formulas point to its own entries. Edit the blueprint to change what new Characters look like.
+3. **Create:** a blueprint Character is made once from the value names and formulas; every Character is a duplicate of it, so its formulas point to its own entries. The blueprint is the template (see below).
 
 Action lines: `pick X from [Table]`, `choose [n] X from a; b`, `spread N on A, B (min-max)`, `add N to A, B`, `set X = v`, `formula X = expression`, `blueprint [link]`, each optionally with `if Name = Value`.
 
@@ -33,13 +33,22 @@ Seen in real runs; the model's lines differ from run to run.
 
 Level-up, starter packs, spells with their values, statistics from example Characters, class and race modules.
 
-### Models, "No AI" and templates (2026-12-25)
+### The blueprint is the template (2026-12-25)
+
+The separate template Character of both generators is gone.
+
+- **Edit Blueprint** in a creation Rule makes the blueprint if the Rule has none (`blueprintCharacter(ofRule:)`) and opens it. The generator still makes it on first use.
+- **Structure:** entries, groups, formulas and dice of the blueprint are what a new Character has. What the Rule calculates or names and the blueprint lacks is added.
+- **Values:** what the Rule leaves alone keeps the blueprint's value. Bonuses and bought points come on top of it, and conditions see it; a choice, a taken entry or a point spread replaces it.
+- **Adventure generator:** monsters and animals are copies of the blueprint of the chosen creation Rule, with its values.
+- PDF imports keep their own reference Character: it reads stat blocks and has no Rule.
+
+### Models and "No AI" (2026-12-25)
 
 - **Writer:** "No AI", on device or Private Cloud Compute. A model runs on open and on Roll All. With a concept it picks the choices; without one the dice do.
 - **Points:** code weights them toward the values a class or race bonus names (`CharacterRuleRun+Balance`); bonuses that can go to more than three values are ignored.
 - **Story:** name, tags and background story are written last, from the choices made. Both models write them. Answers are plain "Name: value" lines under the permissive guardrails: guided generation refused ordinary concepts and gave unreadable choice names.
 - **No AI:** random values and a name from `CharacterFantasyNames`.
-- **Template:** a Character whose entries, groups, formulas and dice the new one gets. Its values, story, tags and photos are not copied.
 - **Checks:** `CharacterGeneratorDS4Tests` (no model, always runs) and `CharacterGeneratorEvaluationTests` (on device, `TEST_RUNNER_CHARACTER_GENERATOR_EVAL=1`), both in `AdventureRPGTests` on `DS4-CharacterCreation.gmz`.
 
 ## Goal

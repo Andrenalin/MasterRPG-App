@@ -24,25 +24,46 @@ extension CharacterRootModel {
             blueprint: { [weak self] link in self?.blueprintSheet(of: link) },
             create: { [weak self] result in await self?.createCharacter(from: result) },
             levelUpRules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
-            allTables: { [weak self] in self?.tableChoices() ?? [] },
-            template: { [weak self] id in self?.ruleTemplate(of: id) }
+            allTables: { [weak self] in self?.tableChoices() ?? [] }
         )
     }
 
-    /// The entries of the Character `id` as a template, those of its groups with them; `nil` for a folder, a collection and
-    /// a Character that is gone.
+    /// The blueprint Character `link` names; `nil` when it is gone or is no single Character.
     @MainActor
-    func ruleTemplate(of id: UUID) -> CharacterRuleTemplate? {
-        guard let model = itemController.itemSync(for: id, noGame: true), !model.isHidden,
+    private func blueprintModel(of link: String) -> ValueModel? {
+        guard let id = LinkReplaceController.links(for: link).first(where: { $0.module == .value })?.itemId,
+              let model = itemController.itemSync(for: id, noGame: true), !model.isHidden,
               !model.isFolder, !model.category.isCollection else { return nil }
+        return model
+    }
+
+    /// The entries of the blueprint `link` names, those of its groups with them, with the values it holds.
+    @MainActor
+    func blueprintSheet(of link: String) -> CharacterRuleSheet? {
+        guard let model = blueprintModel(of: link) else { return nil }
         let models = withGroups(model) { itemController.itemSync(for: $0, noGame: true) }
         var sheet = CharacterRuleSheet(actions: [])
         var known = Set<String>()
         sheet.fields = models.flatMap(\.entries).filter { $0.valueId == nil && !$0.name.isEmpty }.compactMap { entry in
             guard known.insert(entry.name.lowercased()).inserted else { return nil }
-            return CharacterRuleSheet.Field(name: entry.name, type: entry.type, expression: Self.expression(of: entry, in: models))
+            let expression = Self.expression(of: entry, in: models)
+            return CharacterRuleSheet.Field(
+                name: entry.name, type: entry.type, expression: expression,
+                start: expression == nil ? Self.startValue(of: entry) : nil
+            )
         }
-        return CharacterRuleTemplate(name: model.name, sheet: sheet)
+        return sheet
+    }
+
+    /// What a blueprint's entry gives a new Character before its Rule runs: nothing for an empty one, a 0 or a mark.
+    private static func startValue(of entry: ValueEntryModel) -> String? {
+        switch entry.type {
+        case .text: return entry.value.isEmpty ? nil : entry.value
+        case .number, .decimal:
+            let base = ValueEntryModel.baseText(of: entry.value)
+            return base.isEmpty || base == "0" ? nil : base
+        case .selection: return nil
+        }
     }
 
     /// `model` and the sub-Characters its group entries stand for, all the way down.
@@ -94,24 +115,23 @@ extension CharacterRootModel {
     /// - Returns: its id; `nil` when the Rule is gone, has no action lines or the Character could not be saved.
     /// - Parameters:
     ///   - description: what the Character is described as when the model writes nothing.
-    ///   - templateId: the Character whose entries the new one gets, as on the screen.
     ///   - language: the language of the story in English ("German"); `nil` writes in that of the Rule.
     @MainActor
     public func generateCharacter(
         ruleId: UUID, levelUpRuleId: UUID?, level: Int, name: String, concept: String, description: String = "",
-        model: AdventureWriterModel?, templateId: UUID? = nil, language: String? = nil
+        model: AdventureWriterModel?, language: String? = nil
     ) async throws -> UUID? {
         guard let steps = generatorSteps else { return nil }
         return try await Self.generateCharacter(
             steps: steps, ruleId: ruleId, levelUpRuleId: levelUpRuleId, level: level, name: name, concept: concept,
-            description: description, model: model, templateId: templateId, language: language
+            description: description, model: model, language: language
         )
     }
 
     @MainActor
     static func generateCharacter(
         steps: CharacterGeneratorSteps, ruleId: UUID, levelUpRuleId: UUID?, level: Int, name: String, concept: String,
-        description: String = "", model: AdventureWriterModel?, templateId: UUID? = nil, language: String? = nil
+        description: String = "", model: AdventureWriterModel?, language: String? = nil
     ) async throws -> UUID? {
         guard let rule = steps.rule(ruleId) else { return nil }
         let level = min(max(level, 1), CharacterRuleAction.largestLevel)
@@ -142,10 +162,7 @@ extension CharacterRootModel {
         }
         try Task.checkCancellation()
 
-        // A template that is gone leaves the Rule's own sheet.
-        let template = templateId.flatMap(steps.template)
-        let sheet = template.map { $0.sheet.taking(rulesOf: CharacterRuleSheet(items: composed.run.items, tables: composed.rows)) }
-            ?? composed.sheet
+        let sheet = composed.sheet
         let leveled = CharacterRuleComposer.leveled(composed.run.values, of: sheet, level: level)
         let additions = composed.run.additions
         let values = sheet.values(from: leveled.values, additions: additions)
@@ -184,8 +201,7 @@ extension CharacterRootModel {
             blueprintLink: rule.blueprintLink,
             level: leveled.level,
             description: advice.description.isEmpty ? description : advice.description,
-            tags: advice.tags,
-            templateId: template == nil ? nil : templateId
+            tags: advice.tags
         ))
     }
 
@@ -203,65 +219,51 @@ extension CharacterRootModel {
         }
     }
 
-    /// The blueprint Character `link` names, `nil` when it is gone.
+    /// The blueprint Character of a creation Rule: the one the Rule names, else a new one made from its steps, which the
+    /// Rule names from then on. Its entries, groups, formulas, dice and values are the user's to change: every Character
+    /// made with the Rule is a copy of it.
+    /// - Returns: its id; `nil` when the Rule is gone or has no steps to make one from.
     @MainActor
-    private func blueprintModel(of link: String) -> ValueModel? {
-        guard let id = LinkReplaceController.links(for: link).first(where: { $0.module == .value })?.itemId,
-              let model = itemController.itemSync(for: id, noGame: true), !model.isHidden else { return nil }
-        return model
+    public func blueprintCharacter(ofRule ruleId: UUID) -> UUID? {
+        guard let steps = generatorSteps, let rule = steps.rule(ruleId) else { return nil }
+        if let link = rule.blueprintLink, let model = blueprintModel(of: link) { return model.id }
+        guard rule.hasRunnableSteps else { return nil }
+        let composed = CharacterRuleComposer.compose(
+            creation: rule, levelUp: nil, level: 1, tables: steps.tables(rule), blueprint: { _ in nil }
+        )
+        return makeBlueprint(from: composed.sheet, ruleName: rule.name, ruleId: rule.id)
     }
 
-    /// The entries of the blueprint as the preview needs them: a formula is its links written as the names they stand for.
+    /// Saves a new blueprint with the entries of `sheet` and names it in the Rule.
     @MainActor
-    func blueprintSheet(of link: String) -> CharacterRuleSheet? {
-        guard let model = blueprintModel(of: link) else { return nil }
-        var sheet = CharacterRuleSheet(actions: [])
-        sheet.fields = model.entries.filter { $0.valueId == nil }.map { entry in
-            let links = LinkReplaceController.links(for: entry.value)
-            var expression: String?
-            if entry.type == .number, !links.isEmpty {
-                var text = ValueEntryModel.baseText(of: entry.value)
-                for link in links {
-                    let target = model.entries.first { $0.id == link.entryId }
-                    text = text.replacing(link.originalMarkDown, with: target?.name ?? "0")
-                }
-                expression = text
-            }
-            return CharacterRuleSheet.Field(name: entry.name, type: entry.type, expression: expression)
-        }
-        return sheet
+    private func makeBlueprint(from sheet: CharacterRuleSheet, ruleName: String, ruleId: UUID) -> UUID {
+        let model = sheet.blueprint(named: String(localized: "\(ruleName) – Blueprint", bundle: .module))
+        itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        saveBlueprintLink(to: model, ruleId: ruleId)
+        return model.id
     }
 
-    /// The Character of a run: a copy of the Rule's blueprint with its values, so its formulas are its own. A Rule without a
-    /// blueprint gets one first, and a line that names it. With a template it is a copy of that Character instead, which
-    /// keeps its entries, groups, formulas and dice, and none of its values, story or photos. Saved in the library also
-    /// during a game.
+    /// A saved copy of a blueprint, its formulas linking its own entries. `models` are the copy and its groups, to be saved
+    /// again once they are changed.
+    @MainActor
+    private func copy(ofBlueprint id: UUID) async -> (character: ValueModel, models: [ValueModel])? {
+        let copyId = await editController.duplicate(itemId: id, withCopy: true)
+        guard copyId != id, let character = itemController.copy(of: copyId) else { return nil }
+        character.parentId = nil
+        return (character, withGroups(character) { itemController.copy(of: $0) })
+    }
+
+    /// The Character of a run: a copy of the Rule's blueprint, with the values of the run where they differ from the
+    /// blueprint's. A Rule without a blueprint gets one first. Saved in the library also during a game.
     @MainActor
     func createCharacter(from result: CharacterGeneratorResult) async -> UUID? {
-        let isTemplate = result.templateId != nil
-        let character: ValueModel
-        let models: [ValueModel]
-        if let templateId = result.templateId {
-            // A template may keep its values in groups.
-            guard let copy = await emptyCopy(of: templateId) else { return nil }
-            (character, models) = copy
+        let blueprintId: UUID
+        if let link = result.blueprintLink, let model = blueprintModel(of: link) {
+            blueprintId = model.id
         } else {
-            let blueprintId: UUID
-            if let link = result.blueprintLink, let model = blueprintModel(of: link) {
-                blueprintId = model.id
-            } else {
-                let name = String(localized: "\(result.ruleName) – Blueprint", bundle: .module)
-                let model = result.sheet.blueprint(named: name)
-                itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
-                blueprintId = model.id
-                saveBlueprintLink(to: model, ruleId: result.ruleId)
-            }
-            let copyId = await editController.duplicate(itemId: blueprintId, withCopy: true)
-            guard copyId != blueprintId, let copy = itemController.copy(of: copyId) else { return nil }
-            // A blueprint is the sheet itself.
-            (character, models) = (copy, [copy])
-            character.parentId = nil
+            blueprintId = makeBlueprint(from: result.sheet, ruleName: result.ruleName, ruleId: result.ruleId)
         }
+        guard let (character, models) = await copy(ofBlueprint: blueprintId) else { return nil }
         character.name = result.name
         character.level = result.level
         if !result.description.isEmpty { character.description = result.description }
@@ -270,22 +272,12 @@ extension CharacterRootModel {
         for model in models {
             for index in model.entries.indices {
                 let entry = model.entries[index]
-                let id = entry.name.lowercased()
-                let place = missing.firstIndex { $0.id == id }
-                let field = place.map { missing.remove(at: $0) } ?? (isTemplate ? result.sheet.fields.first { $0.id == id } : nil)
-                guard entry.valueId == nil else { continue }
-                if isTemplate {
-                    // The template's own formulas stay.
-                    if Self.expression(of: entry, in: models) != nil { continue }
-                    if let expression = field?.expression {
-                        model.entries[index].value = CharacterRuleSheet.linked(expression, in: models)
-                    } else {
-                        model.entries[index].value = Self.templateValue(result.values[id], type: entry.type)
-                    }
-                } else if let field, field.expression == nil, let value = result.values[field.id] {
-                    // A formula calculates itself.
-                    model.entries[index].value = value
-                }
+                guard let place = missing.firstIndex(where: { $0.id == entry.name.lowercased() }) else { continue }
+                let field = missing.remove(at: place)
+                // A formula calculates itself, and a value that is the blueprint's stays as it is written there.
+                guard entry.valueId == nil, field.expression == nil,
+                      let value = result.values[field.id], !value.isEmpty, value != field.start else { continue }
+                model.entries[index].value = Self.filled(entry, with: value)
             }
         }
         // A value the blueprint has no entry for (a line added later) is not lost. What a new formula names gets its entry
@@ -315,7 +307,7 @@ extension CharacterRootModel {
         if let height = CharacterSheetTraits(of: character, group: { itemController.itemSync(for: $0) }).bodyHeight {
             character.bodyHeight = height
         }
-        // The Rule it was made with, for a later level-up. A template that was generated before has the entry already.
+        // The Rule it was made with, for a later level-up. A blueprint may have the entry already.
         let ruleEntry = String(localized: "Rule", bundle: .module)
         let ruleLink = LinkBuilder.markdown(name: result.ruleName, module: .rule, itemId: result.ruleId)
         if let index = character.entries.firstIndex(where: { $0.name == ruleEntry && $0.valueId == nil }) {
@@ -329,29 +321,16 @@ extension CharacterRootModel {
         return character.id
     }
 
-    /// A saved copy of the Character `templateId`, emptied: it keeps its entries, groups, formulas and dice, and has none of
-    /// its values, story, tags or photos. `models` are the copy and its groups, to be saved again once they are filled.
-    @MainActor
-    private func emptyCopy(of templateId: UUID) async -> (character: ValueModel, models: [ValueModel])? {
-        guard ruleTemplate(of: templateId) != nil else { return nil }
-        let copyId = await editController.duplicate(itemId: templateId, withCopy: true)
-        guard copyId != templateId, let character = itemController.copy(of: copyId) else { return nil }
-        character.parentId = nil
-        character.description = ""
-        character.tags = []
-        character.photoId = nil
-        character.photos = []
-        character.bodyHeight = ValueModel.defaultBodyHeight
-        let models = withGroups(character) { itemController.copy(of: $0) }
-        for model in models {
-            for index in model.entries.indices where model.entries[index].valueId == nil {
-                let entry = model.entries[index]
-                // A formula stays, without what was added to its result.
-                model.entries[index].value = Self.expression(of: entry, in: models) != nil
-                    ? ValueEntryModel.baseText(of: entry.value) : Self.templateValue(nil, type: entry.type)
-            }
+    /// `entry`'s value with `value` in it: a number keeps its dice and modifiers, a selection is marked.
+    private static func filled(_ entry: ValueEntryModel, with value: String) -> String {
+        switch entry.type {
+        case .text: return value
+        case .number, .decimal:
+            var parts = ValueEntryModel.topLevelComponents(of: entry.value)
+            parts[0] = value
+            return parts.joined(separator: "|")
+        case .selection: return value == "0" ? entry.value : "I"
         }
-        return (character, models)
     }
 
     /// The ids of the groups of the Character `id`, all the way down. Deleting a Character keeps them, so who takes a
@@ -362,34 +341,32 @@ extension CharacterRootModel {
         return withGroups(model) { itemController.itemSync(for: $0, noGame: true) }.dropFirst().map(\.id)
     }
 
-    /// The name of the Character `id` when it can be a template.
+    /// A monster or animal on the blueprint of a creation Rule: its entries with the values the blueprint holds; no step of
+    /// the Rule runs for it.
+    /// - Returns: its id; `nil` when the Rule has no blueprint and no steps to make one from.
     @MainActor
-    public func templateName(of id: UUID) -> String? {
-        ruleTemplate(of: id)?.name
-    }
-
-    /// A monster or animal on the sheet of a template: no Rule fills it, so its values are empty.
-    /// - Returns: its id; `nil` when the template is gone.
-    @MainActor
-    public func addCreature(fromTemplate templateId: UUID, name: String, description: String, level: Int) async -> UUID? {
-        guard let (character, models) = await emptyCopy(of: templateId) else { return nil }
+    public func addCreature(ofRule ruleId: UUID, name: String, description: String, level: Int) async -> UUID? {
+        guard let blueprintId = blueprintCharacter(ofRule: ruleId),
+              let (character, models) = await copy(ofBlueprint: blueprintId) else { return nil }
         character.name = name
         character.description = description
         character.category = .monster
         character.level = level
+        character.tags = []
+        character.photoId = nil
+        character.photos = []
+        for model in models {
+            for index in model.entries.indices {
+                let entry = model.entries[index]
+                guard entry.valueId == nil, entry.type == .number, Self.expression(of: entry, in: models) == nil,
+                      CharacterRuleComposer.levelNames.contains(entry.name.lowercased()) else { continue }
+                model.entries[index].value = Self.filled(entry, with: String(level))
+            }
+        }
         for model in models.reversed() {
             itemController.replaceImportedModel(model: model, isInsert: false, forceSave: true)
         }
         return character.id
-    }
-
-    /// The value of an entry of a template: what the Rule gave, else empty.
-    private static func templateValue(_ value: String?, type: ValueEntryModel.ValueType) -> String {
-        switch type {
-        case .text: value ?? ""
-        case .number, .decimal: value.flatMap { $0.isEmpty ? nil : $0 } ?? "0"
-        case .selection: value.map { $0.isEmpty || $0 == "0" } ?? true ? "" : "I"
-        }
     }
 
     /// Writes the step that names the blueprint into the Rule: into the blueprint step it has, else as a new one.
