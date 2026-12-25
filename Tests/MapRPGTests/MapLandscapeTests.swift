@@ -65,6 +65,38 @@ struct MapLandscapeTests {
         #expect(!landscape.scenery.contains { $0.kind == MapTerrainScenery.Kind.house.rawValue })
     }
 
+    @Test("Without the grid the picture has no hex lines, and the land stays the same")
+    func gridCanBeLeftOut() throws {
+        var settings = Self.settings(.hills)
+        #expect(settings.showsGrid)
+        let lined = MapLandscapeBuilder.build(settings)
+        settings.showsGrid = false
+        let plain = MapLandscapeBuilder.build(settings)
+
+        #expect(plain.heights == lined.heights)
+        #expect(plain.scenery == lined.scenery)
+        let linedPicture = try #require(MapLandscapeRenderer.image(of: lined, scale: 0.5)?.dataProvider?.data as Data?)
+        let plainPicture = try #require(MapLandscapeRenderer.image(of: plain, scale: 0.5)?.dataProvider?.data as Data?)
+        #expect(linedPicture != plainPicture)
+        let stored = try JSONDecoder().decode(MapLandscapeSettings.self, from: JSONEncoder().encode(settings))
+        #expect(!stored.showsGrid)
+    }
+
+    @Test("The next map of a landscape starts from its answers and keeps the grid choice of its own", arguments: [true, false])
+    func gridChoiceOfTheNextMap(showsGrid: Bool) {
+        var stored = Self.settings(.coast)
+        stored.showsGrid = !showsGrid
+        let source = MapBesideSource(inheritance: .none, settings: stored, keepsAnswers: true)
+        var asked = stored
+        asked.kind = .desert
+        asked.showsGrid = showsGrid
+
+        source.decide(&asked)
+
+        #expect(asked.kind == .coast)
+        #expect(asked.showsGrid == showsGrid)
+    }
+
     @Test("The hex cells cover the whole map", arguments: MapLandscapeSize.allCases)
     func hexesCoverTheMap(size: MapLandscapeSize) {
         var settings = MapLandscapeSettings()

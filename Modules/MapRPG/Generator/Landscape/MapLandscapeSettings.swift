@@ -166,6 +166,14 @@ struct MapLandscapeSettings: Equatable, Codable, Sendable {
     var hasRoads = true
     var seed: UInt64 = 1
     var name = ""
+    /// Optional, so that records stored without it are still read; see `showsGrid`.
+    var hidesGrid: Bool?
+
+    /// Whether the hex lines are painted into the picture. The map has its hex cells either way.
+    var showsGrid: Bool {
+        get { hidesGrid != true }
+        set { hidesGrid = newValue ? nil : true }
+    }
 
     /// The corner radius of a hex in canvas points, which is also the map's hex scale.
     static let hexRadius = 48.0

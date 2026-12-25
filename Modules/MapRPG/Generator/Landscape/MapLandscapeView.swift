@@ -158,6 +158,9 @@ private struct MapLandscapeQuestionsView: View {
                 }
             }
             .disabled(model.keepsLand)
+            Toggle(isOn: $model.settings.showsGrid) {
+                Text("Grid", bundle: .module)
+            }
             TextField(text: $model.settings.name) {
                 Text("Name", bundle: .module)
             }

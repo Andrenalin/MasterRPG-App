@@ -147,6 +147,7 @@ enum MapDrilldownSources {
             settings.kind = region.kind
             settings.look = region.look
             settings.relief = region.relief
+            settings.hidesGrid = region.hidesGrid
         }
         settings.scale = .battlefield
         settings.size = .small

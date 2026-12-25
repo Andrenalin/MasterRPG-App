@@ -153,9 +153,11 @@ struct MapBesideSource: Sendable {
 
     func decide(_ settings: inout MapLandscapeSettings) {
         if keepsAnswers {
-            let name = settings.name
+            // The name and whether the hex lines are painted stay the game master's to choose.
+            let asked = settings
             settings = self.settings
-            settings.name = name
+            settings.name = asked.name
+            settings.hidesGrid = asked.hidesGrid
         } else {
             settings.scale = self.settings.scale
             settings.size = self.settings.size

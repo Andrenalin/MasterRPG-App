@@ -62,7 +62,7 @@ struct MapLandscapeRenderer {
         drawRoads(in: context)
         if look == .parchment { drawPeaks(in: context) }
         drawScenery(in: context)
-        drawHexGrid(in: context)
+        if landscape.settings.showsGrid { drawHexGrid(in: context) }
         drawNames(in: context)
         return context.makeImage()
     }
