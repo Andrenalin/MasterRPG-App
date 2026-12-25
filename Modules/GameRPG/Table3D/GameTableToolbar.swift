@@ -26,7 +26,7 @@ struct GameTableToolbar: View {
             if game.currentMapId != nil {
                 game.mapRoot.viewController.gameToolBarView(
                     root: game.mapRoot,
-                    isMaster: game.isGameMaster,
+                    isMaster: game.showsMasterTools,
                     session: game
                 ) {
                     GameTableToolbarActions(root: root, game: game)
@@ -43,7 +43,7 @@ struct GameTableToolbar: View {
                 if game.currentMapId != nil {
                     game.mapRoot.viewController.gameToolBarView(
                         root: game.mapRoot,
-                        isMaster: game.isGameMaster,
+                        isMaster: game.showsMasterTools,
                         session: game
                     )
                 }
@@ -67,7 +67,7 @@ private struct GameTableToolbarActions: View {
             GameTableWindowButton(root: root)
 #endif
 
-            if game.isGameMaster,
+            if game.showsMasterTools,
                root.gameModel.playerController?.gameModel.tableWeather.shownWeatherId != nil {
                 GameTableClearWeatherButton(root: root)
             }

@@ -75,6 +75,15 @@ struct CoMasterController: Sendable {
 
     // MARK: - Actions
 
+    /// What the door, room and light taps of the host's map do, 2D and on the 3D table.
+    var mapActions: MapCoMasterActions {
+        MapCoMasterActions(
+            door: { tapDoor($0) },
+            room: { tapRoom($0) },
+            light: { tapLight($0) }
+        )
+    }
+
     /// A button of the panel.
     func perform(_ choice: CoMasterChoice) {
         guard let model = root.gameModel.coMaster, !model.isWorking else { return }

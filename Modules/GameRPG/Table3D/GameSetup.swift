@@ -17,6 +17,7 @@ final class GameSetup {
     let board: Board
     var pinPawns: [PinPawn] = []
     var roomHitAreas: [RoomHitArea] = []
+    var fixtureAreas: [TableFixtureArea] = []
     /// The relief of the landscape map the pins were last placed on, as this viewer sees it.
     var ground: TableTerrain?
     var seats: [PlayerSeat] = []
@@ -62,6 +63,8 @@ final class GameSetup {
     let pinContainer: Entity
     /// Container for invisible room fog hit-test volumes, parallel to `pinContainer`.
     let roomHitContainer: Entity
+    /// The touch volumes of the doors and lights.
+    let fixtureContainer: Entity
 
     // This is an incrementing counter to generate unique IDs for each piece of equipment.
     struct IdentifierGenerator {
@@ -117,6 +120,7 @@ final class GameSetup {
         PinComponent.registerComponent()
         RoomComponent.registerComponent()
         DoorComponent.registerComponent()
+        LightSwitchComponent.registerComponent()
         BoardSurfaceComponent.registerComponent()
         pinContainer = Entity()
         pinContainer.name = "PinContainer"
@@ -124,6 +128,9 @@ final class GameSetup {
         roomHitContainer = Entity()
         roomHitContainer.name = "RoomHitContainer"
         root.addChild(roomHitContainer)
+        fixtureContainer = Entity()
+        fixtureContainer.name = "FixtureContainer"
+        root.addChild(fixtureContainer)
         setup = TableSetup(tabletop: Table())
 
         for (index, pose) in PlayerSeat.seatPoses.enumerated() {

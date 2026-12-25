@@ -111,18 +111,24 @@ extension GameTableModel {
         }
     }
 
-    /// The map the game master can open others from at this table; `nil` for a player, a preview and an external display.
+    /// The map the game master can open others from at this table; `nil` for a player, a Solo Game's host, a preview and an
+    /// external display.
     var drilldownMap: MapModel? {
-        guard isGameMaster, !isPreview else { return nil }
+        guard showsMasterTools, !isPreview else { return nil }
         return currentMapModel()
     }
 
     /// Game-master room action used by every tabletop platform.
     func toggleRoomVisibility(_ roomId: UUID) async {
         if let previewLink {
-            // The editor shows or hides the room; the table draws the result.
-            guard previewLink.toggleEntry(roomId) else { return }
+            // The editor shows or hides the room, or offers the place's map; the table draws the result.
+            guard previewLink.doubleTapEntry(roomId) else { return }
             await refreshPreview()
+            return
+        }
+        // A Solo Game decides what opens: the story's rules, not a free toggle.
+        if let solo {
+            solo.room(roomId)
             return
         }
         guard isGameMaster else { return }
@@ -156,9 +162,15 @@ extension GameTableModel {
             await refreshPreview()
             return
         }
+        if let solo {
+            solo.door(doorId)
+            return
+        }
         guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleDoor(itemId: mapId, doorId: doorId) else { return }
         await replaceFogOfWarTask().value
+        // The door's touch volume follows its leaf, and light now passes or stops.
+        syncPawnsWithMapPins()
         broadcastMapEdit(for: mapId)
     }
 
@@ -174,7 +186,8 @@ extension GameTableModel {
             await refreshPreview()
             return
         }
-        guard isGameMaster, let mapId = currentMapId,
+        // In a Solo Game the party's room is focused by the story.
+        guard solo == nil, isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoomFocus(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
         // Not skipped when cancelled: the view cancels a pending request when it disappears,

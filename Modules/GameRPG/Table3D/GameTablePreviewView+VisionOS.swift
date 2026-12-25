@@ -60,11 +60,22 @@ private struct GameTablePreviewVolume: View {
                     if let menu = attachments.entity(for: TablePopoverKind.pinMenu.attachmentId) {
                         game.registerAttachment(menu, for: .pinMenu)
                     }
-                } update: { content, _ in
+                } update: { content, attachments in
                     // Keeps the table on the floor of the volume when the person resizes it.
                     placeTable(of: game, in: content, proxy: proxy)
                     game.updateAttachmentPositions()
+                    for callout in game.callouts {
+                        if let label = attachments.entity(for: GameTableCalloutAttachment.attachmentId(for: callout.id)) {
+                            game.registerCallout(label, for: callout.id)
+                        }
+                    }
+                    game.updateCalloutAnchors()
                 } attachments: {
+                    ForEach(game.callouts) { callout in
+                        Attachment(id: GameTableCalloutAttachment.attachmentId(for: callout.id)) {
+                            GameTableCalloutAttachment(game: game, callout: callout)
+                        }
+                    }
                     Attachment(id: TablePopoverKind.pinMenu.attachmentId) {
                         GamePinActionMenu(game: game)
                     }
@@ -79,7 +90,17 @@ private struct GameTablePreviewVolume: View {
                             roomActionCoordinator.perform { await game.toggleDoor(doorId) }
                         }
                 )
-                .simultaneousGesture(pinAndRoomTapGesture(of: game))
+                .simultaneousGesture(
+                    TapGesture()
+                        .targetedToEntity(where: .has(LightSwitchComponent.self))
+                        .onEnded { value in
+                            guard let entryId = value.entity.components[LightSwitchComponent.self]?.entryId else { return }
+                            roomActionCoordinator.perform { await game.lightTapped(entryId) }
+                        }
+                )
+                .simultaneousGesture(pinTapGesture(of: game))
+                .simultaneousGesture(roomDoubleTapGesture(of: game))
+                .simultaneousGesture(roomLongPressGesture(of: game))
             }
         }
         .task {
@@ -96,6 +117,7 @@ private struct GameTablePreviewVolume: View {
             roomActionCoordinator.cancel()
             // The pin menu's attachment does not outlive the window; see `TablePopoverAnchor.register(_:in:)`.
             game?.detachAttachments()
+            game?.detachCallouts()
         }
     }
 
@@ -118,38 +140,42 @@ private struct GameTablePreviewVolume: View {
             }
     }
 
-    /// Double tap and tap on a pin, long press and double tap on a room. A pin standing over a
-    /// room's fog wins the tap: its predicate never matches a touch that lands only on the fog.
-    private func pinAndRoomTapGesture(of game: GameTableModel) -> some Gesture {
+    /// Double tap and tap on a pin. A tap hits one entity, so a pin standing over a room's fog
+    /// keeps it from the room.
+    private func pinTapGesture(of game: GameTableModel) -> some Gesture {
         TapGesture(count: 2)
             .targetedToEntity(where: .has(PinComponent.self))
             .exclusively(
                 before: TapGesture()
                     .targetedToEntity(where: .has(PinComponent.self))
             )
-            .exclusively(
-                before: LongPressGesture(minimumDuration: 0.45, maximumDistance: 5)
-                    .targetedToEntity(where: .has(RoomComponent.self))
-                    .exclusively(
-                        before: TapGesture(count: 2)
-                            .targetedToEntity(where: .has(RoomComponent.self))
-                    )
-            )
             .onEnded { value in
                 switch value {
-                case .first(.first(let doubleTap)):
+                case .first(let doubleTap):
                     guard let pinId = doubleTap.entity.components[PinComponent.self]?.pinId else { return }
                     game.pinDoubleTapped(pinId: pinId)
-                case .first(.second(let tap)):
+                case .second(let tap):
                     guard let pinId = tap.entity.components[PinComponent.self]?.pinId else { return }
                     game.pinTapped(pinId: pinId)
-                case .second(.first(let roomLongPress)):
-                    guard let roomId = roomLongPress.entity.components[RoomComponent.self]?.roomId else { return }
-                    roomActionCoordinator.perform { await game.toggleRoomFocus(roomId) }
-                case .second(.second(let roomDoubleTap)):
-                    guard let roomId = roomDoubleTap.entity.components[RoomComponent.self]?.roomId else { return }
-                    roomActionCoordinator.perform { await game.toggleRoomVisibility(roomId) }
                 }
+            }
+    }
+
+    private func roomDoubleTapGesture(of game: GameTableModel) -> some Gesture {
+        TapGesture(count: 2)
+            .targetedToEntity(where: .has(RoomComponent.self))
+            .onEnded { value in
+                guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                roomActionCoordinator.perform { await game.toggleRoomVisibility(roomId) }
+            }
+    }
+
+    private func roomLongPressGesture(of game: GameTableModel) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.45, maximumDistance: 5)
+            .targetedToEntity(where: .has(RoomComponent.self))
+            .onEnded { value in
+                guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                roomActionCoordinator.perform { await game.toggleRoomFocus(roomId) }
             }
     }
 

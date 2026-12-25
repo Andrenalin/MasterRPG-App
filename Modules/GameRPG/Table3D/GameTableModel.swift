@@ -180,6 +180,21 @@ final class GameTableModel: Sendable {
     var currentMapDegrees: Double = 0
     var networkActions: NetworkActions?
     var isGameMaster = false
+    /// What door, room and light taps do in a Solo Game, whose host plays and sees what the players see; `nil` otherwise.
+    @ObservationIgnored
+    var solo: MapCoMasterActions?
+    /// The names of places standing over the table. See `GameTableModel+Fixtures.swift`.
+    var callouts: [TableCallout] = []
+    /// Where the arrow of each callout ends, in the pin container's space.
+    var calloutPositions: [UUID: SIMD3<Float>] = [:]
+#if os(visionOS)
+    /// One anchor per callout, which stands its attachment on the table.
+    @ObservationIgnored
+    var calloutAnchors: [UUID: TablePopoverAnchor] = [:]
+#else
+    /// Where each callout points in the table view. Recomputed every rendered frame.
+    var calloutPoints: [UUID: CGPoint] = [:]
+#endif
 
     // MARK: - Shared toolbar state (`GameToolBarSession`)
 
@@ -200,7 +215,8 @@ final class GameTableModel: Sendable {
     var displayMode: MapDisplayMode = .master {
         didSet {
             guard oldValue != displayMode else { return }
-            if isGameMaster, !isPreview {
+            // A Solo Game's players' view is not the game master's own choice.
+            if isGameMaster, !isPreview, solo == nil {
                 // Kept on the map root so a 2D↔3D toggle keeps it. See CODE_AUDIT_19 §5.17.
                 mapRoot.rootModel.gameDisplayMode = displayMode
             }

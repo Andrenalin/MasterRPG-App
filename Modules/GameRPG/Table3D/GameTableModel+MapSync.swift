@@ -286,7 +286,7 @@ extension GameTableModel {
         )
         if applied {
             setup.board.updateAccessibility(
-                gameMasterSummary: isGameMaster
+                gameMasterSummary: showsMasterTools
                     ? (mapModel.name, mapModel.entries.filter { !$0.isStructure && !$0.isFill && !$0.isShown }.count, mapModel.entries.count { !$0.isStructure && !$0.isFill })
                     : nil
             )
@@ -298,36 +298,15 @@ extension GameTableModel {
     private func boardStructures(for mapModel: MapModel) -> [BoardStructure] {
         let canvas = CGSize(width: mapModel.width, height: mapModel.height)
         let infills = MapStructureShape.infills(of: mapModel.entries, forCanvas: canvas)
-        // In the flashlight mode of a room map the players' view follows the light instead of the revealed rooms.
-        let light: TableStructureLight? = !renderIsGameMaster && mapModel.isFlashlightOn && !mapModel.entries.contains(where: \.isHexGrid)
-            ? TableStructureLight(
-                lighting: mapModel.lighting, memory: mapModel.flashlight, canvas: canvas,
-                meter: MapLighting.meter(pixelsPerMeter: mapModel.pixelsPerMeter, canvas: canvas),
-                viewers: renderViewers(of: mapModel)
-            )
-            : nil
-        let allShown = renderIsGameMaster || light != nil
-        // The players do not see what stands in a room that is still hidden.
-        let hiddenRooms = allShown ? [] : mapModel.entries.filter { $0.isRoom && !$0.isShown }
-        // The players do not see the walls, doors and windows of ground they cannot see either: a wall standing alone in the dark
-        // would show where the rooms are. A wall between a hidden and a shown room is the shown room's, and stays.
-        let hiddenGround = allShown ? [] : mapModel.entries.filter { $0.isFill || ($0.isRoom && !$0.isShown) }
-        let shownRooms = mapModel.entries.filter { $0.isRoom && $0.isShown }
+        let visibility = TableStructureVisibility(
+            mapModel: mapModel, isGameMaster: renderIsGameMaster, viewers: renderViewers(of: mapModel)
+        )
         // The two halves of a double door turn on their outer ends.
         let doorHinges = MapDoorShape.hinges(of: mapModel.entries)
-        let groundTolerance = MapStructureShape.defaultThickness(forCanvas: canvas) * 1.5
-        let step = (light?.meter ?? 1) * 0.5
         let structures = mapModel.entries.filter(\.isStructure).flatMap { entry -> [BoardStructure] in
             let texture = entry.textureId.flatMap { structureTextures.images[$0] }
-            if !hiddenGround.isEmpty, TableHiddenStructures.isInHiddenGround(
-                entry.coordinates, hidden: hiddenGround, shown: shownRooms, tolerance: groundTolerance
-            ) {
-                return []
-            }
+            guard visibility.isRevealed(entry) else { return [] }
             if entry.isFurniture {
-                if let middle = MapFurnitureShape.center(of: entry), hiddenRooms.contains(where: { $0.contains(middle) }) {
-                    return []
-                }
                 // A piece is a few simple solids: the top of a table on its legs, the seat and back of a chair.
                 return MapFurnitureShape.parts(of: entry, forCanvas: canvas).map { part in
                     BoardStructure(
@@ -344,7 +323,6 @@ extension GameTableModel {
                 base: MapStructureShape.base(of: entry, forCanvas: canvas),
                 textureId: entry.textureId,
                 texture: texture,
-                doorId: entry.roomType == .door ? entry.id : nil,
                 isCutaway: true,
                 faceTextureSide: MapStructureShape.textureSide(of: entry.textureId, forCanvas: canvas),
                 isGlass: entry.roomType == .window
@@ -369,9 +347,9 @@ extension GameTableModel {
             }
             return [own] + closing
         }
-        guard let light else { return structures }
+        guard let light = visibility.light else { return structures }
         return structures.compactMap { structure in
-            guard light.isSeen(structure.coordinates, step: step) else { return nil }
+            guard visibility.isLit(structure.coordinates) else { return nil }
             var lit = structure
             lit.light = light
             return lit
@@ -387,7 +365,7 @@ extension GameTableModel {
     }
 
     /// Whose night vision and darkvision the board shows.
-    private func renderViewers(of mapModel: MapModel) -> Set<UUID>? {
+    func renderViewers(of mapModel: MapModel) -> Set<UUID>? {
         renderIsGameMaster ? nil : mapModel.viewersInDark(controlledBy: playerPinId)
     }
 

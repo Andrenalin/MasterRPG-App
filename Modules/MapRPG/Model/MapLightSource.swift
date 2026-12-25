@@ -31,6 +31,18 @@ public extension MapEntryModel {
     var isBurning: Bool { isLightSource && isShown }
 }
 
+/// Who may switch the lights of a map in a running game, on the 2D map and on the 3D table.
+public enum MapLightViewer: Equatable, Sendable {
+    /// The game master, who switches every light.
+    case gameMaster
+    /// The host of a Solo Game, who plays: the lights next to a pin of the party.
+    case party
+    /// A player: the lights their own pin stands next to.
+    case player(pinId: UUID?)
+    /// Nobody, such as a shared screen.
+    case nobody
+}
+
 /// What a player sends to the game master to light or put out a light: which one, and with which pin.
 struct MapLightSwitch: Codable, Sendable {
     var entryId: UUID
@@ -57,5 +69,21 @@ public extension MapModel {
                 hypot(pin.location.x - center.x, pin.location.y - center.y) <= reach && lighting.sees(center, from: pin.location)
             }
         }.map(\.id)
+    }
+
+    /// The lights `viewer` may light or put out. Lights are only switched in the flashlight mode. `entries` and `pins` are
+    /// the ones the screen shows, which may be ahead of the map's.
+    func switchableLights(for viewer: MapLightViewer, entries: [MapEntryModel], pins: [MapPinModel]) -> [MapEntryModel] {
+        guard isFlashlightOn else { return [] }
+        let lights = entries.filter(\.isLightSource)
+        let party: [MapPinModel]
+        switch viewer {
+        case .gameMaster: return lights
+        case .party: party = pins.filter { $0.isPlayer && $0.isShown }
+        case let .player(pinId): party = pins.filter { $0.isControlled(by: pinId) }
+        case .nobody: return []
+        }
+        let reached = Set(lightsInReach(of: party, entries: entries))
+        return lights.filter { reached.contains($0.id) }
     }
 }

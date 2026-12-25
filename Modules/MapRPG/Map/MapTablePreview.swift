@@ -62,6 +62,21 @@ public final class MapTablePreviewLink {
         return controller.toggleRoomVisibility(entryId: entryId, editorModel: session)
     }
 
+    /// A double tap on a room, as on the 2D canvas: a shown village or house offers its map, everything else is shown or
+    /// hidden.
+    public func doubleTapEntry(_ entryId: UUID) -> Bool {
+        guard let session, controller != nil else { return false }
+        session.route(.toggleRoomVisibility(entryId))
+        return true
+    }
+
+    /// Lights a candle, torch, lamp or fire of the map, or puts it out.
+    @discardableResult
+    public func toggleLight(_ entryId: UUID) -> Bool {
+        guard let session, let controller else { return false }
+        return controller.toggleLight(entryId: entryId, editorModel: session)
+    }
+
     /// Focuses a room, or ends its focus when it is focused already.
     @discardableResult
     public func toggleRoomFocus(_ roomId: UUID) -> Bool {

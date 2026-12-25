@@ -59,6 +59,8 @@ public struct GameTableView: View {
                                 coordinator.perform { await loadedGame.toggleRoomVisibility(roomId) }
                             } else if let doorId = event.entity.components[DoorComponent.self]?.doorId {
                                 coordinator.perform { await loadedGame.toggleDoor(doorId) }
+                            } else if let entryId = event.entity.components[LightSwitchComponent.self]?.entryId {
+                                coordinator.perform { await loadedGame.lightTapped(entryId) }
                             } else if let dice = event.entity.components[DiceComponent.self] {
                                 loadedGame.tossDieForAccessibility(dieId: dice.dieId, sides: dice.sides)
                             }
@@ -115,13 +117,25 @@ public struct GameTableView: View {
                         }
                     }
 
-                } update: { content, _ in
+                } update: { content, attachments in
                     // Re-anchor to the volume floor when the user resizes the volume.
                     let volumeBounds = content.convert(proxy.frame(in: .local), from: .local, to: .scene)
                     loadedGame.renderer.placeTable(bottomY: volumeBounds.min.y)
                     loadedGame.updateAttachmentPositions()
                     loadedGame.updateSeatPanelPositions()
+                    // The places change with the shown map.
+                    for callout in loadedGame.callouts {
+                        if let label = attachments.entity(for: GameTableCalloutAttachment.attachmentId(for: callout.id)) {
+                            loadedGame.registerCallout(label, for: callout.id)
+                        }
+                    }
+                    loadedGame.updateCalloutAnchors()
                 } attachments: {
+                    ForEach(loadedGame.callouts) { callout in
+                        Attachment(id: GameTableCalloutAttachment.attachmentId(for: callout.id)) {
+                            GameTableCalloutAttachment(game: loadedGame, callout: callout)
+                        }
+                    }
                     Attachment(id: TableSeatPanel.dock.attachmentId) {
                         GameSeatDockPanel(game: loadedGame)
                             .environment(gameScreenModel)
@@ -241,35 +255,45 @@ public struct GameTableView: View {
                         }
                 )
                 .simultaneousGesture(
+                    TapGesture()
+                        .targetedToEntity(where: .has(LightSwitchComponent.self))
+                        .onEnded { value in
+                            guard let entryId = value.entity.components[LightSwitchComponent.self]?.entryId else { return }
+                            roomActionCoordinator.perform { await loadedGame.lightTapped(entryId) }
+                        }
+                )
+                .simultaneousGesture(
                     TapGesture(count: 2)
                         .targetedToEntity(where: .has(PinComponent.self))
                         .exclusively(
                             before: TapGesture()
                                 .targetedToEntity(where: .has(PinComponent.self))
                         )
-                        .exclusively(
-                            before: LongPressGesture(minimumDuration: 0.45, maximumDistance: 5)
-                                .targetedToEntity(where: .has(RoomComponent.self))
-                                .exclusively(
-                                    before: TapGesture(count: 2)
-                                        .targetedToEntity(where: .has(RoomComponent.self))
-                                )
-                        )
                         .onEnded { value in
                             switch value {
-                            case .first(.first(let doubleTap)):
+                            case .first(let doubleTap):
                                 guard let pinId = doubleTap.entity.components[PinComponent.self]?.pinId else { return }
                                 loadedGame.pinDoubleTapped(pinId: pinId)
-                            case .first(.second(let tap)):
+                            case .second(let tap):
                                 guard let pinId = tap.entity.components[PinComponent.self]?.pinId else { return }
                                 loadedGame.pinTapped(pinId: pinId)
-                            case .second(.first(let roomLongPress)):
-                                guard let roomId = roomLongPress.entity.components[RoomComponent.self]?.roomId else { return }
-                                roomActionCoordinator.perform { await loadedGame.toggleRoomFocus(roomId) }
-                            case .second(.second(let roomDoubleTap)):
-                                guard let roomId = roomDoubleTap.entity.components[RoomComponent.self]?.roomId else { return }
-                                roomActionCoordinator.perform { await loadedGame.toggleRoomVisibility(roomId) }
                             }
+                        }
+                )
+                .simultaneousGesture(
+                    TapGesture(count: 2)
+                        .targetedToEntity(where: .has(RoomComponent.self))
+                        .onEnded { value in
+                            guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                            roomActionCoordinator.perform { await loadedGame.toggleRoomVisibility(roomId) }
+                        }
+                )
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.45, maximumDistance: 5)
+                        .targetedToEntity(where: .has(RoomComponent.self))
+                        .onEnded { value in
+                            guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                            roomActionCoordinator.perform { await loadedGame.toggleRoomFocus(roomId) }
                         }
                 )
                 .mapDrilldown(
@@ -336,6 +360,7 @@ public struct GameTableView: View {
             // `RealityView` mount's `content.add(renderer.root)` to walk back
             // over. See `TablePopoverAnchor.register(_:in:)`'s doc.
             game?.detachAttachments()
+            game?.detachCallouts()
             game?.detachSeatPanels()
             game?.detachDiceEditing()
             game?.detachDiceResultAttachments()

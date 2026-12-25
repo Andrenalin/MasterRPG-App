@@ -99,8 +99,8 @@ struct GameRootViewer: View {
     @ViewBuilder
     private func mapView(for mapId: UUID) -> some View {
 #if os(iOS) || os(macOS)
-        // The 3D table is the game master's view; a Co-Master game's host plays on the map.
-        if appSettingsModel.showGameTableVolume && root.gameModel.coMaster == nil {
+        // In a Solo Game the table draws the players' view and takes the host's taps like the map.
+        if appSettingsModel.showGameTableVolume {
             // Deliberately not keyed by `mapId`: the table switches maps itself
             // (`GameTableView`'s `.task(id: currentItemId)`). Rebuilding it per map
             // created the new RealityView while the old one was still live, and
@@ -124,11 +124,7 @@ struct GameRootViewer: View {
             root.mapRoot.viewController.gameCoMasterMapView(
                 root: root.mapRoot,
                 id: mapId,
-                coMaster: MapCoMasterActions(
-                    door: { [coMasterController = root.coMasterController] in coMasterController.tapDoor($0) },
-                    room: { [coMasterController = root.coMasterController] in coMasterController.tapRoom($0) },
-                    light: { [coMasterController = root.coMasterController] in coMasterController.tapLight($0) }
-                ),
+                coMaster: root.coMasterController.mapActions,
                 trailingViewportReservation: mapTrailingViewportReservation,
                 bottomViewportReservation: mapBottomViewportReservation
             )

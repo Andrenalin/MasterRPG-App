@@ -54,11 +54,11 @@ struct MapPopover<Content: View>: View {
     }
 }
 
-#if os(visionOS)
-/// The popover panel as a RealityKit attachment standing above its source, for a map surface
-/// in a volume (GameRPG's 3D table). A volume has no viewport to place the panel in, so the
-/// arrow stays at the center of the bottom edge and the owner positions the attachment with
-/// the arrow's tip at the source.
+#if !os(tvOS)
+/// The popover panel standing above its source, for GameRPG's 3D table: a RealityKit
+/// attachment in the visionOS volume, and a callout over the camera-based table. There is no
+/// viewport to place the panel in, so the arrow stays at the center of the bottom edge and the
+/// owner positions the panel with the arrow's tip at the source.
 struct MapPopoverAttachment<Content: View>: View {
     /// Closes the panel from the keyboard. `nil` for a panel that is not dismissed: it does
     /// not take the focus.
@@ -74,9 +74,13 @@ struct MapPopoverAttachment<Content: View>: View {
             .fixedSize()
             .padding(.bottom, MapPopoverGeometry.arrowLength)
             .contentShape(shape)
-            // The system glass, unlike in `MapPopoverPanelBackground`: nothing clips an
-            // attachment, and a material without a window behind it is all but invisible.
+            // The system glass, unlike in `MapPopoverPanelBackground`: nothing clips this
+            // panel, and a material without a window behind it is all but invisible.
+#if os(visionOS)
             .glassBackgroundEffect(in: shape)
+#else
+            .glassEffect(.regular, in: shape)
+#endif
 
         if let onDismiss {
             panel.modifier(MapPopoverDismissal(onDismiss: onDismiss))

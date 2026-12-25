@@ -993,6 +993,22 @@
         }
       }
     },
+    "Burning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brennt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังส่องสว่าง"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "de" : {
@@ -2827,6 +2843,22 @@
         }
       }
     },
+    "Furniture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möbel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฟอร์นิเจอร์"
+          }
+        }
+      }
+    },
     "Game" : {
       "localizations" : {
         "de" : {
@@ -3256,6 +3288,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ช่องหกเหลี่ยม"
+          }
+        }
+      }
+    },
+    "Hidden from Players" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Spieler ausgeblendet"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อนจากผู้เล่น"
           }
         }
       }
@@ -5115,6 +5163,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "มุมมองอื่น"
+          }
+        }
+      }
+    },
+    "Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดับอยู่"
           }
         }
       }

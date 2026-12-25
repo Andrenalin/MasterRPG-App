@@ -120,7 +120,7 @@ extension TableGameSetup {
     /// volumes at all. Clears every hit area when there's no map or image to
     /// project coordinates against — the room menu still works then, only the
     /// on-table gesture is unavailable.
-    func syncRooms(mapModel: MapModel?, mapImage: AKImage?, degrees: Double, isGameMaster: Bool) {
+    func syncRooms(mapModel: MapModel?, mapImage: AKImage?, degrees: Double, isGameMaster: Bool, onlyShown: Bool = false) {
         guard isGameMaster,
               let mapModel,
               let projection = projection(mapModel: mapModel, mapImage: mapImage, degrees: degrees) else {
@@ -143,7 +143,8 @@ extension TableGameSetup {
         var keptIds: Set<UUID> = []
         let liesUnderGrid = mapModel.category == .landscape && mapModel.entries.contains(where: \.isHexGrid)
 
-        for entry in mapModel.entries where !entry.isStructure && !entry.isFill {
+        // In a Solo Game a room that is not shown has no volume: its outline would show where it is.
+        for entry in mapModel.entries where !entry.isStructure && !entry.isFill && (!onlyShown || entry.isShown) {
             keptIds.insert(entry.id)
             // The villages of a landscape lie under its hexes, which take the taps.
             let isTappable = !(liesUnderGrid && !entry.isHexGrid && entry.roomType == .room)
@@ -275,8 +276,10 @@ extension GameTableModel {
             mapModel: mapModel,
             mapImage: currentMapImage,
             degrees: currentMapDegrees,
-            isGameMaster: isGameMaster
+            isGameMaster: isGameMaster,
+            onlyShown: solo != nil
         )
+        syncFixturesAndCallouts(mapModel: mapModel)
         updateSelectedPinState(mapModel: mapModel)
         updatePinPhotoState(mapModel: mapModel)
         updateMapPhotoAnchor()

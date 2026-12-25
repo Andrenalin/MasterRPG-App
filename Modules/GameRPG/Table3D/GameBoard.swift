@@ -453,17 +453,6 @@ final class Board {
             )
             entity.position.y = Float(ground.height(at: middle)) * plane.metersPerPoint
         }
-        if let doorId = structure.doorId {
-            // The leaf can be tapped: the game master opens and closes the door with it.
-            entity.components.set(DoorComponent(doorId: doorId))
-            entity.components.set(InputTargetComponent())
-            entity.generateCollisionShapes(recursive: false)
-            var accessibility = AccessibilityComponent()
-            accessibility.isAccessibilityElement = true
-            accessibility.label = LocalizedStringResource("Door", bundle: .module)
-            accessibility.systemActions = .activate
-            entity.components.set(accessibility)
-        }
         return entity
     }
 
@@ -624,8 +613,6 @@ struct BoardStructure {
     var base: Double = 0
     let textureId: UUID?
     let texture: CGImage?
-    /// The door this solid is the leaf of, so that a tap on it opens or closes the door. `nil` for everything else.
-    var doorId: UUID? = nil
     /// Whether the cutaway may lower it: a wall, door or window, not a piece of furniture.
     var isCutaway = false
     /// The one spot of the map whose colour the whole piece takes, when not its own place: the wall next to a door or window.

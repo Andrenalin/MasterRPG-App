@@ -87,7 +87,7 @@ public struct GameTableView: View {
         // What the game master and the network change on the map reaches no controller of this
         // table, so it follows the map itself.
         .task(id: game.map { ObjectIdentifier($0) }) {
-            guard isExternalDisplay, let game else { return }
+            guard let game, isExternalDisplay || game.solo != nil else { return }
             await game.followGameMap()
         }
         // The editor's display mode is the table's lens.
@@ -243,12 +243,13 @@ private struct GameTableRealityContent: View {
         //     same touch. On macOS it is left out so a mouse drag on the background orbits the
         //     camera through `.realityViewCameraControls(.orbit)` instead of being swallowed.
         .highPriorityGesture(dragGestureChain, including: gestureMask)
-        // A pin sitting over a room's fog always wins the tap — pinTapGesture
-        // is listed first, and exclusively(before:) gives it precedence; its
-        // targetedToEntity predicate simply never matches when the touch
-        // lands only on the fog, letting roomTapGesture win instead.
-        .simultaneousGesture(pinTapGesture.exclusively(before: roomTapGesture), including: gestureMask)
+        // A tap hits one entity, the nearest under the finger, so each of these answers only
+        // for its own: a pin standing over a room's fog keeps the tap from the room.
+        .simultaneousGesture(pinTapGesture, including: gestureMask)
+        .simultaneousGesture(roomDoubleTapGesture, including: gestureMask)
+        .simultaneousGesture(roomLongPressGesture, including: gestureMask)
         .simultaneousGesture(doorTapGesture, including: gestureMask)
+        .simultaneousGesture(lightTapGesture, including: gestureMask)
         .simultaneousGesture(tableRotateGesture, including: gestureMask)
         // A character or photo dragged from a list becomes a pin where it is released.
         .dropDestination(for: MapPinDropTransferable.self) { links, point in
@@ -260,6 +261,11 @@ private struct GameTableRealityContent: View {
                 GameTableToolbar(root: root, game: game)
                     .padding()
             }
+        }
+        // The names of the places, below the popovers.
+        .overlay(alignment: .topLeading) {
+            GameTableCalloutLayer(game: game, viewport: viewport)
+                .allowsHitTesting(!isReadOnly)
         }
         // Above the gestures and the toolbar: the popover is drawn in this view's coordinate
         // space, next to the selected pin.
@@ -434,7 +440,7 @@ private struct GameTableRealityContent: View {
             }
     }
 
-    /// A tap on the leaf of a door opens or closes it (the game master only: the model ignores it for a player).
+    /// A tap on a door opens or closes it (the game master only: a player's table has no door volumes).
     private var doorTapGesture: some Gesture {
         TapGesture()
             .targetedToEntity(where: .has(DoorComponent.self))
@@ -444,25 +450,34 @@ private struct GameTableRealityContent: View {
             }
     }
 
-    /// Long press toggles room focus, double tap toggles room visibility —
-    /// mirroring the 2D map's room gestures. No single-tap: an accidental tap
+    /// A tap on a light lights it or puts it out.
+    private var lightTapGesture: some Gesture {
+        TapGesture()
+            .targetedToEntity(where: .has(LightSwitchComponent.self))
+            .onEnded { value in
+                guard let entryId = value.entity.components[LightSwitchComponent.self]?.entryId else { return }
+                roomActionCoordinator.perform { await game.lightTapped(entryId) }
+            }
+    }
+
+    /// Double tap toggles room visibility, like the 2D map. No single tap: an accidental tap
     /// on the fog shouldn't do anything by itself.
-    private var roomTapGesture: some Gesture {
+    private var roomDoubleTapGesture: some Gesture {
+        TapGesture(count: 2)
+            .targetedToEntity(where: .has(RoomComponent.self))
+            .onEnded { value in
+                guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                roomActionCoordinator.perform { await game.toggleRoomVisibility(roomId) }
+            }
+    }
+
+    /// Long press toggles room focus, like the 2D map.
+    private var roomLongPressGesture: some Gesture {
         LongPressGesture(minimumDuration: 0.45, maximumDistance: 5)
             .targetedToEntity(where: .has(RoomComponent.self))
-            .exclusively(
-                before: TapGesture(count: 2)
-                    .targetedToEntity(where: .has(RoomComponent.self))
-            )
             .onEnded { value in
-                switch value {
-                case .first(let longPress):
-                    guard let roomId = longPress.entity.components[RoomComponent.self]?.roomId else { return }
-                    roomActionCoordinator.perform { await game.toggleRoomFocus(roomId) }
-                case .second(let doubleTap):
-                    guard let roomId = doubleTap.entity.components[RoomComponent.self]?.roomId else { return }
-                    roomActionCoordinator.perform { await game.toggleRoomVisibility(roomId) }
-                }
+                guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
+                roomActionCoordinator.perform { await game.toggleRoomFocus(roomId) }
             }
     }
 
@@ -491,6 +506,9 @@ private struct GameTableRealityContent: View {
             game.updatePopoverSources { position in
                 content.project(point: position, to: .local)
             }
+            game.updateCalloutPoints { position in
+                content.project(point: position, to: .local)
+            }
             // The walls between the camera and the rooms are lowered, so that the camera sees into the building. The camera
             // sits where a ray through the middle of the view starts.
             if let size = projector?.viewSize, size.width > 0, size.height > 0 {
@@ -517,6 +535,8 @@ private struct GameTableRealityContent: View {
                     coordinator.perform { await game.toggleRoomVisibility(roomId) }
                 } else if let doorId = event.entity.components[DoorComponent.self]?.doorId {
                     coordinator.perform { await game.toggleDoor(doorId) }
+                } else if let entryId = event.entity.components[LightSwitchComponent.self]?.entryId {
+                    coordinator.perform { await game.lightTapped(entryId) }
                 }
             }
         }

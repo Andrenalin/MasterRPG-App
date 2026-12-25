@@ -9,22 +9,14 @@ extension MapEditorSession {
     /// The lights this viewer may switch now, in the flashlight mode: the game master all of them, a player those their pin
     /// stands next to, and the host of a Solo Game, who plays, those next to a pin of the party.
     func switchableLights(of map: MapModel) -> [MapEntryModel] {
-        guard map.isFlashlightOn, !configuration.isTileEditor else { return [] }
-        let entries = shownEntries(of: map)
-        let lights = entries.filter(\.isLightSource)
-        let party: [MapPinModel]
-        switch mapMode {
-        case .gameMaster where actions.coMaster == nil:
-            return displayMode == .master ? lights : []
-        case .gameMaster:
-            party = pins.mapPins.filter { $0.isPlayer && $0.isShown }
-        case .player:
-            party = pins.mapPins.filter { $0.isControlled(by: playerPinId) }
-        case .edit, .viewer:
-            return []
+        guard !configuration.isTileEditor else { return [] }
+        let viewer: MapLightViewer = switch mapMode {
+        case .gameMaster where actions.coMaster == nil: displayMode == .master ? .gameMaster : .nobody
+        case .gameMaster: .party
+        case .player: .player(pinId: playerPinId)
+        case .edit, .viewer: .nobody
         }
-        let reached = Set(map.lightsInReach(of: party, entries: entries))
-        return lights.filter { reached.contains($0.id) }
+        return map.switchableLights(for: viewer, entries: shownEntries(of: map), pins: pins.mapPins)
     }
 
     /// The lights that show a flame: in a game those that burn where the viewer sees them, and every one the viewer may switch;

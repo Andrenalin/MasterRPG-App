@@ -373,11 +373,13 @@ public extension ViewController {
             )
         }
     }
+#endif
 
-    /// The popover panel as a RealityKit attachment around `content`, for the dice results on
-    /// the visionOS table. It is never dismissed; `isInteractive` decides whether `content`
-    /// takes taps or lets them through to the table. Like `gamePinActionAttachment`, the
-    /// arrow's tip is at the center of the view's bottom edge.
+#if !os(tvOS)
+    /// The popover panel around `content`, for the dice results and the names of places on the
+    /// 3D table. It is never dismissed; `isInteractive` decides whether `content` takes taps or
+    /// lets them through to the table. Like `gamePinActionAttachment`, the arrow's tip is at
+    /// the center of the view's bottom edge.
     @MainActor
     func tablePopoverLabel<Content: View>(
         isInteractive: Bool,

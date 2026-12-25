@@ -17,6 +17,9 @@ final class PortableGameSetup {
     let roomHitContainer: Entity
     var pinPawns: [PinPawn] = []
     var roomHitAreas: [RoomHitArea] = []
+    /// The touch volumes of the doors and lights.
+    let fixtureContainer: Entity
+    var fixtureAreas: [TableFixtureArea] = []
     /// The relief of the landscape map the pins were last placed on, as this viewer sees it.
     var ground: TableTerrain?
 
@@ -25,6 +28,7 @@ final class PortableGameSetup {
         PinComponent.registerComponent()
         RoomComponent.registerComponent()
         DoorComponent.registerComponent()
+        LightSwitchComponent.registerComponent()
         BoardSurfaceComponent.registerComponent()
 
         board = Board()
@@ -37,6 +41,10 @@ final class PortableGameSetup {
         roomHitContainer = Entity()
         roomHitContainer.name = "RoomHitContainer"
         root.addChild(roomHitContainer)
+
+        fixtureContainer = Entity()
+        fixtureContainer.name = "FixtureContainer"
+        root.addChild(fixtureContainer)
     }
 }
 #endif

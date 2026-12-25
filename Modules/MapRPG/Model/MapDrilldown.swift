@@ -89,6 +89,19 @@ enum MapDirection: CaseIterable, Hashable, Sendable {
     }
 }
 
+public extension MapModel {
+    /// Whether the shown room `entryId` offers to open or make a map, such as a village or a numbered building.
+    func opensMap(from entryId: UUID) -> Bool {
+        !MapDrilldown.targets(for: entryId, on: self).isEmpty
+    }
+
+    /// The name a place is called by on the map. A landscape's picture has no numbers, so its names lose theirs.
+    func placeTitle(of entry: MapEntryModel) -> String {
+        let name = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return category == .landscape ? MapDrilldown.unnumbered(name) : name
+    }
+}
+
 /// Which maps are opened from a map, and under which ids.
 enum MapDrilldown {
     /// How near the edge a player pin has to be for the game master to be offered the next map, in hexes.

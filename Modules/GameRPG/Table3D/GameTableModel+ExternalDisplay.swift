@@ -10,7 +10,8 @@ import MapRPG
 // that nobody operates: it never registers with the game (`GameRootModel.gameTableModel` is the
 // game master's table), has no network actions and takes no gestures. The game master changes the
 // map on the other table and through the network, and this model follows through what the map
-// model says, because no controller refreshes it.
+// model says, because no controller refreshes it. A Solo Game's table follows the map the same
+// way: the story changes it, not the table.
 
 extension GameTableModel {
     /// Everything of the current map the table draws: when one of these changes, the table is
@@ -34,6 +35,8 @@ extension GameTableModel {
             var photoDegrees: Double?
             var entries: [MapEntryModel]
             var displayConfig: DisplayConfigModel
+            /// The flashlight mode and the ground seen in it.
+            var flashlight: MapFlashlight?
         }
     }
 
@@ -60,7 +63,8 @@ extension GameTableModel {
                 photoVersion: photo?.version,
                 photoDegrees: photo?.degrees,
                 entries: mapModel.entries,
-                displayConfig: mapModel.displayConfig
+                displayConfig: mapModel.displayConfig,
+                flashlight: mapModel.flashlight
             ),
             pins: pins,
             pointer: mapModel.pointer,
@@ -81,7 +85,7 @@ extension GameTableModel {
             defer { drawn = state }
             guard let previous = drawn else { continue }
             if previous.mapId != state.mapId || previous.board != state.board {
-                await handleMapChange(isGameMaster: false)
+                await handleMapChange(isGameMaster: isGameMaster)
             } else if previous != state {
                 syncPawnsWithMapPins()
             }
