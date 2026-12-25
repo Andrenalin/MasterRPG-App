@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import SwiftUI
 
 /// The wizard of a Co-Master game: the questions of the Adventure generator with the hours and the party instead of the places
@@ -11,16 +12,18 @@ struct CoMasterWizardModifier: ViewModifier {
     let onFinished: (UUID) -> Void
 
     @State private var model: AdventureGeneratorModel
+    private let characterRoot: CharacterRootModel
 
     init(isPresented: Binding<Bool>, root: AdventureRootModel, onFinished: @escaping (UUID) -> Void) {
         _isPresented = isPresented
         self.onFinished = onFinished
+        characterRoot = root.characterRoot
         _model = State(initialValue: AdventureGeneratorModel(steps: root.generatorSteps))
     }
 
     func body(content: Content) -> some View {
         content
-            .modifier(AdventureGeneratorPresentationModifier(model: model, onFinished: { id in
+            .modifier(AdventureGeneratorPresentationModifier(model: model, characterRoot: characterRoot, onFinished: { id in
                 isPresented = false
                 onFinished(id)
             }))

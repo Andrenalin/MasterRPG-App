@@ -110,7 +110,7 @@ public struct AdventureOutlineWriter: Sendable {
                 let answer = try await request.model.respond(
                     instructions: Self.instructions(request), prompt: Self.prompt(request)
                 )
-                if let outline = Self.parse(answer, request: request) { return outline }
+                if let outline = Self.parse(answer, request: request) { return try await completed(outline, request: request) }
             } catch is CancellationError {
                 throw CancellationError()
             } catch AdventureWriterError.unavailable {
@@ -122,6 +122,51 @@ public struct AdventureOutlineWriter: Sendable {
             }
         }
         throw AdventureWriterError.nothingUsable
+    }
+
+    /// The outline with the places it lacks, asked for one by one: the small model often writes one line for two places.
+    private func completed(_ outline: AdventureOutline, request: AdventureOutlineRequest) async throws -> AdventureOutline {
+        var outline = outline
+        var changed = request
+        changed.startPlace = ""
+        while outline.locations.count < request.locationCount {
+            let prompt = Self.prompt(request, following: outline)
+            var following: AdventureOutline.Location?
+            for _ in 0..<Self.attempts where following == nil {
+                do {
+                    let answer = try await request.model.respond(instructions: Self.instructions(request), prompt: prompt, temperature: 1.0)
+                    following = Self.parse(answer, request: changed, allowsMissingStory: true)?.locations.first
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    let failure = AdventureWriterFailure(error)
+                    if failure.stopsTheRun { throw failure }
+                }
+            }
+            // The game master can still work with fewer places.
+            guard let following else { break }
+            outline.locations.append(following)
+        }
+        return outline
+    }
+
+    static func prompt(_ request: AdventureOutlineRequest, following outline: AdventureOutline) -> String {
+        var lines = [
+            "An adventure of this type is planned: \(request.type). Tone: \(request.tone). Danger for the party: \(request.danger).",
+            "Title: \(outline.title)",
+            "Hook: \(outline.hook)",
+            "Its places so far:"
+        ]
+        for (position, location) in outline.locations.enumerated() {
+            lines.append("\(position + 1) | \(location.place) | \(location.name) | \(location.summary)")
+        }
+        if !outline.ending.isEmpty { lines.append("Ending: \(outline.ending)") }
+        lines.append(contentsOf: placeLines(request))
+        lines.append("")
+        lines.append("Write place \(outline.locations.count + 1): a different place that follows the last one and leads to the ending.")
+        lines.append("Answer with exactly one line and nothing else:")
+        lines.append("<number> | <kind of place> | <name of the place> | <what happens here> | <foes and people met here> | <clue or item that leads on>")
+        return lines.joined(separator: "\n")
     }
 
     /// A new location for the place `index` of `outline`, in the same story. `nil` when the model gave nothing usable.
@@ -245,11 +290,15 @@ public struct AdventureOutlineWriter: Sendable {
                 if !text.isEmpty, text.count <= 600, ending == nil { ending = text }
                 continue
             }
-            let parts = line.split(separator: "|", omittingEmptySubsequences: false).map {
+            var parts = line.split(separator: "|", omittingEmptySubsequences: false).map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            guard parts.count >= 4, parts.count <= 6, Int(parts[0].trimmingCharacters(in: .punctuationCharacters)) != nil,
-                  let place = allowedPlace(parts[1], in: request.places) else { continue }
+            // The small model often closes a line with a bar.
+            while parts.count > 4, parts.last?.isEmpty == true { parts.removeLast() }
+            guard parts.count >= 4, parts.count <= 6,
+                  let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)),
+                  let place = allowedPlace(parts[1], in: request.places)
+                    ?? placeOfStructure(parts[1], isStart: number == 1, request: request) else { continue }
             let name = AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(parts[2]))
             let summary = AdventureAnswerText.field(parts[3])
             guard (1...8).contains(AdventureAnswerText.wordCount(name)), name.count <= 64,
@@ -267,6 +316,17 @@ public struct AdventureOutlineWriter: Sendable {
         return AdventureOutline(
             title: title ?? "", hook: hook ?? "", locations: Array(locations.prefix(request.locationCount)), ending: ending ?? ""
         )
+    }
+
+    /// A place for a field that only says how a place is built ("building", the word the list gives beside every place): the
+    /// one the party was to start in, else the first one built so.
+    static func placeOfStructure(_ field: String, isStart: Bool, request: AdventureOutlineRequest) -> String? {
+        var structure = AdventureAnswerText.field(field).lowercased()
+        // The word is at times written in the language of the story, though it is to stay English.
+        structure = ["gebäude": "building", "höhle": "cave", "verlies": "dungeon"][structure] ?? structure
+        let built = request.places.filter { $0.blurb.lowercased() == "a \(structure)" }
+        if isStart, built.contains(where: { $0.name == request.startPlace }) { return request.startPlace }
+        return built.first?.name
     }
 
     /// The allowed place a field names: the same words, or a field that has the place's name in it.

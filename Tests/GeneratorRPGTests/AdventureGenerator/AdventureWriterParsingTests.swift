@@ -60,6 +60,31 @@ struct AdventureWriterParsingTests {
         #expect(outline.locations[0].place == "manor house")
     }
 
+    @Test("A line closed by a bar is read, and \"building\" is the place the party starts in or the first one built so")
+    func readsWhatTheSmallModelWrites() throws {
+        let built = [
+            AdventurePlaceChoice(name: "house", blurb: "a building"),
+            AdventurePlaceChoice(name: "tavern with an inn", blurb: "a building"),
+            AdventurePlaceChoice(name: "crypt", blurb: "a dungeon"),
+        ]
+        let asked = AdventureOutlineRequest(
+            type: "haunting", tone: "grim", danger: "moderate", locationCount: 3, startPlace: "tavern with an inn",
+            places: built, idea: "", language: "German", model: .onDevice
+        )
+        let answer = """
+        Title: Die Geister des Herrenhauses
+        Hook: Ein Fluch sucht das Haus heim.
+        1 | building | Herrenhaus | Der Verwalter schweigt. | Verwalter, Heilerin | Ein zerbrochener Spiegel |
+        2 | building | Der Turm | Schritte in der Nacht. | Geist | -
+        3 | Verlies | Der Keller | Hier endet es. | Schatten | - | |
+        """
+
+        let outline = try #require(AdventureOutlineWriter.parse(answer, request: asked))
+
+        #expect(outline.locations.map(\.place) == ["tavern with an inn", "house", "crypt"])
+        #expect(outline.locations[0].clue == "Ein zerbrochener Spiegel")
+    }
+
     @Test("More places than asked for are cut, bullets and bold marks are ignored")
     func cutsToTheCount() throws {
         let answer = """

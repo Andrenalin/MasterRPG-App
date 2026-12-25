@@ -12,6 +12,8 @@ import SwiftUI
 /// made, a progress view covers the screen.
 struct AdventureGeneratorView: View {
     @Bindable var model: AdventureGeneratorModel
+    /// Where the template Character is chosen from.
+    let characterRoot: CharacterRootModel
 
     var body: some View {
         ManagedNavigationStack(name: "AdventureGenerator") {
@@ -19,7 +21,7 @@ struct AdventureGeneratorView: View {
                 if model.showsOutline {
                     AdventureOutlineView(model: model)
                 } else {
-                    AdventureQuestionsView(model: model)
+                    AdventureQuestionsView(model: model, characterRoot: characterRoot)
                 }
             }
             .disabled(model.isBusy)
@@ -99,6 +101,7 @@ private struct AdventureGeneratorAlerts: ViewModifier {
 
 private struct AdventureQuestionsView: View {
     @Bindable var model: AdventureGeneratorModel
+    let characterRoot: CharacterRootModel
     /// Asked before changes to the outline are dropped.
     @State private var confirmsNewOutline = false
     @State private var confirmsCancel = false
@@ -191,9 +194,7 @@ private struct AdventureQuestionsView: View {
             }
             AdventureModelSection(model: model)
             AdventureFolderSection(model: model)
-            if !model.creationRules.isEmpty {
-                AdventurePeopleSection(model: model)
-            }
+            AdventurePeopleSection(model: model, characterRoot: characterRoot)
         }
         .formStyle(.grouped)
         .navigationTitle(model.settings.coMaster == nil ? Text("New Adventure", bundle: .module) : Text("New Solo Game", bundle: .module))
@@ -234,19 +235,29 @@ private struct AdventureQuestionsView: View {
 }
 
 /// The questions only a Co-Master game asks: how long it should take and who plays.
-/// The character Rules the new people of the story are made with.
+/// The character Rules the new people of the story are made with, and the template of the new Characters.
 private struct AdventurePeopleSection: View {
     @Bindable var model: AdventureGeneratorModel
+    let characterRoot: CharacterRootModel
 
     var body: some View {
         Section {
-            Picker(selection: $model.settings.creationRuleId) {
-                Text("None", bundle: .module).tag(UUID?.none)
-                ForEach(model.creationRules) { rule in
-                    Text(rule.name).tag(Optional(rule.id))
+            CharacterTemplateChoiceView(
+                root: characterRoot,
+                name: model.templateName,
+                note: Text("New people, monsters and animals get the entries, groups, formulas and dice of the template. A Creation Rule fills in the values of people; all other values stay empty.", bundle: .module)
+            ) {
+                model.chooseTemplate($0)
+            }
+            if !model.creationRules.isEmpty {
+                Picker(selection: $model.settings.creationRuleId) {
+                    Text("None", bundle: .module).tag(UUID?.none)
+                    ForEach(model.creationRules) { rule in
+                        Text(rule.name).tag(Optional(rule.id))
+                    }
+                } label: {
+                    Text("Creation Rule", bundle: .module)
                 }
-            } label: {
-                Text("Creation Rule", bundle: .module)
             }
             if model.settings.creationRuleId != nil {
                 if !model.levelUpRules.isEmpty {
@@ -269,7 +280,9 @@ private struct AdventurePeopleSection: View {
         } header: {
             Text("People", bundle: .module)
         } footer: {
-            Text("New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders.", bundle: .module)
+            if !model.creationRules.isEmpty {
+                Text("New people of the story are made from these Rules by the chosen model. Foes are about as strong as the party, others as strong as they matter, unless the story says more. Monsters and animals come from the folders.", bundle: .module)
+            }
         }
     }
 }

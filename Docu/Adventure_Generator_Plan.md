@@ -10,6 +10,15 @@ Requested 2026-12-21. Adventure list "+" menu → wizard → new Adventure + Map
 - **Model choice**: On-Device or Private Cloud Compute, picked by the user in the questions (no silent escalation). Feature is disabled when neither is available. Output language = app language.
 - Monsters/NPCs only from the Character folders the user picks (the folder picker lists Character folders with counts).
 
+## People, template and quality (2026-12-25)
+
+- **Template** (user): one Character whose entries, groups, formulas and dice every new person, monster and animal gets. A Creation Rule fills the values of people; all other values stay empty.
+- **AI** (user): no "No AI" here. The adventure's model also makes the people: it spreads the points and writes their story, in the adventure's language.
+- **Story people:** with a Rule or template, the names in a place's "Foes and People" line stand in a room even when the encounter answer left them out.
+- **Person or creature:** the model is asked about every new one it called a person, mixed or left open. Its own "New:" field is not reliable.
+- **Places:** when the outline has fewer than asked for, the missing ones are requested one by one.
+- **Checks:** `AdventureGeneratorEvaluationTests` (on device, `TEST_RUNNER_ADVENTURE_GENERATOR_EVAL=1`, `_RUNS`) in `AdventureRPGTests`, on the DS4 Rule with a template.
+
 ## Design
 Modules keep their direction: GeneratorRPG (models, no Map/Character knowledge) ← MapRPG, CharacterRPG, TableRPG ← AdventureRPG (orchestration, UI).
 

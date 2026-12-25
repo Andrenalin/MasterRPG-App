@@ -43,12 +43,16 @@ public struct AdventureEncounterRequest: Sendable, Equatable {
     public var model: AdventureWriterModel
     /// The level of the party's characters, so the creatures fit them.
     public var partyLevel: Int
+    /// The people named in `foes` stand in a room even when the answer left them out: they are made from the character
+    /// Rules or a template.
+    public var addsStoryPeople: Bool
 
     public init(
         adventureTitle: String, hook: String, type: String, tone: String, danger: String, locationName: String, place: String,
         locationSummary: String, foes: String, clue: String, rooms: [Room], candidates: [CreatureCandidate], language: String,
-        model: AdventureWriterModel, partyLevel: Int = 1
+        model: AdventureWriterModel, partyLevel: Int = 1, addsStoryPeople: Bool = false
     ) {
+        self.addsStoryPeople = addsStoryPeople
         self.partyLevel = partyLevel
         self.adventureTitle = adventureTitle
         self.hook = hook
@@ -113,6 +117,8 @@ public struct AdventureEncounterResult: Sendable, Equatable {
     public var people: [String: AdventurePerson] = [:]
     /// The level the story needs of a new creature, by name; only those it demands one of.
     public var newLevels: [String: Int] = [:]
+    /// New ones the answer called both a person and a monster, or neither: the writer asks which they are.
+    var unclearPeople: [String: AdventurePerson] = [:]
 
     public init(
         rooms: [Int: Room] = [:], newCreatures: [String: String] = [:], failedRooms: [Int] = [],
@@ -191,6 +197,7 @@ public struct AdventureEncounterWriter: Sendable {
         } failed: { chunk in
             result.failedRooms += chunk.map(\.number)
         }
+        try await Self.settlePeople(request, in: &result)
         Self.emptyPassages(request, in: &result)
         Self.ensureClue(request, in: &result)
         return result
@@ -261,6 +268,7 @@ public struct AdventureEncounterWriter: Sendable {
         var result = AdventureEncounterResult()
         var described: [String: String] = [:]
         var people: [String: AdventurePerson] = [:]
+        var unclear: [String: AdventurePerson] = [:]
         var levels: [String: Int] = [:]
         var usedNew: Set<String> = []
         var current: Int?
@@ -270,10 +278,14 @@ public struct AdventureEncounterWriter: Sendable {
                 let parts = value.split(separator: "|", omittingEmptySubsequences: false).map {
                     AdventureAnswerText.field(String($0))
                 }
-                if let name = parts.first, isCreatureName(name), parts.count >= 2, !parts[1].isEmpty, parts[1].count <= 300 {
-                    described[name.lowercased()] = parts[1]
-                    if let person = AdventurePerson(fields: parts.dropFirst(2)) { people[name.lowercased()] = person }
-                    if parts.count > 4, let match = parts[4].firstMatch(of: #/\d+/#), let level = Int(match.output) {
+                if let name = parts.first.map(bareName), isCreatureName(name), parts.count >= 2, !parts[1].isEmpty, parts[1].count <= 300 {
+                    let (description, role) = descriptionAndRole(parts[1], rest: Array(parts.dropFirst(2)))
+                    let kind = kindOfPerson(role)
+                    described[name.lowercased()] = description
+                    if let person = AdventurePerson(fields: kind.fields) {
+                        if kind.isUnclear { unclear[name.lowercased()] = person } else { people[name.lowercased()] = person }
+                    }
+                    if kind.fields.count > 2, let match = kind.fields[2].firstMatch(of: #/\d+/#), let level = Int(match.output) {
                         levels[name.lowercased()] = min(max(level, 1), AdventurePerson.highestLevel)
                     }
                 }
@@ -305,9 +317,159 @@ public struct AdventureEncounterWriter: Sendable {
             }.first ?? key
             result.newCreatures[name] = described[key] ?? ""
             result.people[name] = people[key]
+            result.unclearPeople[name] = unclear[key]
             result.newLevels[name] = levels[key]
         }
         return result
+    }
+
+    private static let kinds: Set<String> = ["monster", "animal", "person"]
+    private static let importances: Set<String> = ["minor", "notable", "key"]
+
+    private static func words(of text: String) -> [String] {
+        text.lowercased().split { !$0.isLetter }.map(String.init)
+    }
+
+    /// The description of a "New:" line and the fields that say what it is, how it stands to the party and its level. The
+    /// small model often writes those into the description ("A monk …; person | notable | 1").
+    static func descriptionAndRole(_ description: String, rest: [String]) -> (description: String, role: [String]) {
+        var pieces = description.components(separatedBy: ";")
+        var role: [String] = []
+        while pieces.count > 1, let last = pieces.last,
+              words(of: last).allSatisfy({ kinds.contains($0) || importances.contains($0) || $0 == "foe" }) {
+            pieces.removeLast()
+            if !words(of: last).isEmpty { role.insert(last.trimmingCharacters(in: .whitespaces), at: 0) }
+        }
+        return (pieces.joined(separator: ";").trimmingCharacters(in: .whitespaces), role + rest)
+    }
+
+    /// The fields to read a person from, and whether it is open that this is one: the small model writes "monster, person",
+    /// or leaves the kind out and says only how much someone matters, for a zealot and for a bone crawler alike.
+    static func kindOfPerson(_ role: [String]) -> (fields: [String], isUnclear: Bool) {
+        let named = Set(role.flatMap { words(of: $0) }).intersection(kinds)
+        if named.isEmpty, let first = role.first, words(of: first).contains(where: importances.contains) {
+            return (["person"] + role, true)
+        }
+        return (role, named.contains("person") && named.count > 1)
+    }
+
+    /// Asks which of the new ones are people: those the answer left open, those it called people (a gutter rat too), and the
+    /// names the story gives the place that the answer left out, who stand in a room then. A claimed person goes only when
+    /// called a monster; when the question fails, the claimed ones stay, the unclear ones stay monsters, nobody is added.
+    private static func settlePeople(_ request: AdventureEncounterRequest, in result: inout AdventureEncounterResult) async throws {
+        let claimed = result.people.keys.sorted()
+        let unclear = result.unclearPeople.keys.filter { result.people[$0] == nil }.sorted()
+        let missing = request.addsStoryPeople ? missingPeople(request, in: result) : []
+        let names = claimed + unclear + missing
+        guard !names.isEmpty else { return }
+        do {
+            let answer = try await request.model.respond(
+                instructions: sortingInstructions,
+                prompt: sortingPrompt(names.map { ($0, result.newCreatures[$0] ?? "") }, story: request.locationSummary),
+                temperature: 0.1
+            )
+            let people = peopleAreFoes(in: answer)
+            let monsters = monsterNumbers(in: answer)
+            for (index, name) in names.enumerated() {
+                let number = index + 1
+                if index < claimed.count {
+                    if monsters.contains(number) { result.people[name] = nil }
+                } else if let isFoe = people[number] {
+                    if index < claimed.count + unclear.count {
+                        result.people[name] = result.unclearPeople[name]
+                    } else {
+                        add(name, isFoe: isFoe, request: request, to: &result)
+                    }
+                }
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            let failure = AdventureWriterFailure(error)
+            if failure.stopsTheRun { throw failure }
+        }
+    }
+
+    /// Measured: with "friend, foe or creature" a wraith was a "foe", 24 of 32 right; with these words 36 of 36.
+    private static let sortingInstructions = """
+    You sort the characters of a role-playing story. A monster is an animal, a beast, a ghost, a spirit, an undead thing or \
+    a swarm, whether it attacks or not. A friend or an enemy is a human, elf or dwarf with a job or a name. \
+    Answer only with the lines asked for.
+    """
+
+    private static func sortingPrompt(_ named: [(name: String, description: String)], story: String) -> String {
+        let list = named.enumerated().map { offset, one in
+            one.description.isEmpty ? "\(offset + 1). \(one.name)" : "\(offset + 1). \(one.name): \(one.description.prefix(120))"
+        }
+        return """
+        What happens here: \(story)
+        For each of these write one line "<number>: monster", "<number>: friend" or "<number>: enemy".
+        \(UntrustedPromptText.fenced(list.joined(separator: "\n")))
+        """
+    }
+
+    /// The numbers an answer calls persons, and whether each is a foe.
+    static func peopleAreFoes(in answer: String) -> [Int: Bool] {
+        // The model often copies the brackets of the layout: "<1>: friend".
+        let lines = answer.matches(of: #/(\d{1,2})>?\s*[:.)\-–]\s*\**\s*<?(friend|enemy|foe|person)/#.ignoresCase())
+        return Dictionary(
+            lines.compactMap { line in
+                Int(line.output.1).map { ($0, ["enemy", "foe"].contains(line.output.2.lowercased())) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// The numbers an answer calls monsters.
+    static func monsterNumbers(in answer: String) -> Set<Int> {
+        let lines = answer.matches(of: #/(\d{1,2})>?\s*[:.)\-–]\s*\**\s*<?(monster|creature)/#.ignoresCase())
+        return Set(lines.compactMap { Int($0.output.1) })
+    }
+
+    /// The names a "foes and people" field lists, without "the", "his" and the like.
+    static func namedPeople(in field: String) -> [String] {
+        let fillers: Set<String> = [
+            "a", "an", "the", "some", "two", "three", "his", "her", "their", "and",
+            "der", "die", "das", "den", "ein", "eine", "einen", "ihr", "ihre", "sein", "seine", "zwei", "drei", "einige",
+        ]
+        let parts = field.replacing(" und ", with: ",").replacing(" and ", with: ",").split { ",;/&+".contains($0) }
+        return parts.compactMap { part in
+            var words = part.split(separator: " ").map(String.init)
+            while let first = words.first, fillers.contains(first.lowercased()) { words.removeFirst() }
+            let name = bareName(AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(words.joined(separator: " "))))
+            // More than one later word in lower case is a sentence ("Hehler sind bereits tot"), no name.
+            guard (1...4).contains(words.count), words.dropFirst().count(where: { $0.first?.isLowercase == true }) <= 1,
+                  isCreatureName(name), !AdventureAnswerText.isNothing(name) else { return nil }
+            return name
+        }.prefix(maximumNamedPeople).map { $0 }
+    }
+
+    private static let maximumNamedPeople = 4
+
+    /// The names of `foes` that are neither in the answer nor in the library.
+    private static func missingPeople(_ request: AdventureEncounterRequest, in result: AdventureEncounterResult) -> [String] {
+        let known = (Array(result.newCreatures.keys) + request.candidates.map(\.name)).map { $0.lowercased() }
+        return namedPeople(in: request.foes).filter { name in
+            let name = name.lowercased()
+            return !known.contains { $0.contains(name) || name.contains($0) }
+        }
+    }
+
+    /// Puts a person of the story into the emptiest room that is no passage.
+    private static func add(
+        _ name: String, isFoe: Bool, request: AdventureEncounterRequest, to result: inout AdventureEncounterResult
+    ) {
+        let numbers = request.rooms.filter { !$0.isPassage }.map(\.number).sorted()
+        guard let number = numbers.min(by: { (result.rooms[$0]?.creatures.count ?? 0) < (result.rooms[$1]?.creatures.count ?? 0) })
+        else { return }
+        result.newCreatures[name] = request.locationSummary
+        result.people[name] = AdventurePerson(isFoe: isFoe, importance: .notable)
+        result.rooms[number, default: AdventureEncounterResult.Room()].creatures.append(.init(source: .new(name), count: 1))
+    }
+
+    /// A new name without the count or note the model puts in brackets after it ("Heilerin (eins)").
+    static func bareName(_ name: String) -> String {
+        name.replacing(#/\s*\([^()]*\)\s*$/#, with: "")
     }
 
     /// The creatures of the second field: `#3 x2; +Cult acolyte x3`.
@@ -329,7 +491,7 @@ public struct AdventureEncounterWriter: Sendable {
                 guard let number = Int(digits), candidates.indices.contains(number - 1) else { continue }
                 result.append(.init(source: .library(candidates[number - 1].id), count: count))
             } else if text.hasPrefix("+") {
-                let name = AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(String(text.dropFirst())))
+                let name = bareName(AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(String(text.dropFirst()))))
                 if let known = candidate(named: name, among: candidates) {
                     result.append(.init(source: .library(known.id), count: count))
                 } else if isCreatureName(name) {
@@ -369,6 +531,7 @@ public struct AdventureEncounterWriter: Sendable {
         for (number, room) in part.rooms where result.rooms[number] == nil { result.rooms[number] = room }
         for (name, text) in part.newCreatures where result.newCreatures[name] == nil { result.newCreatures[name] = text }
         for (name, person) in part.people where result.people[name] == nil { result.people[name] = person }
+        for (name, person) in part.unclearPeople where result.unclearPeople[name] == nil { result.unclearPeople[name] = person }
         for (name, level) in part.newLevels where result.newLevels[name] == nil { result.newLevels[name] = level }
     }
 

@@ -43,6 +43,29 @@ enum CharacterGeneratorDS4 {
         return try #require(try await loaded?.value)
     }
 
+    /// A new Character of the Rule rolled without a model, to stand for a sheet the game master made.
+    static func sheetCharacter(named name: String) async throws -> UUID {
+        var steps = try await steps()
+        steps.availableModels = { [] }
+        let model = CharacterGeneratorModel(steps: steps)
+        model.begin()
+        model.name = name
+        model.create()
+        _ = await awaitCondition { model.createdId != nil }
+        return try #require(model.createdId)
+    }
+
+    /// The values a saved Character shows, by name in lower case: numbers calculated.
+    static func values(of character: ValueModel, in root: AdventureRootModel) -> [String: String] {
+        var values: [String: String] = [:]
+        for entry in character.entries where entry.valueId == nil {
+            values[entry.name.lowercased()] = entry.type == .number
+                ? root.characterRoot.linkController.calculate(entry: entry)
+                : ValueEntryModel.baseText(of: entry.value)
+        }
+        return values
+    }
+
     /// What the book does not allow in the values of a Character, by name in lower case.
     static func problems(of values: [String: String]) -> [String] {
         func text(_ name: String) -> String { values[name.lowercased()] ?? "" }

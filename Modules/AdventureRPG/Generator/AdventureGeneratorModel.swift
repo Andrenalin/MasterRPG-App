@@ -21,6 +21,8 @@ struct AdventureGeneratorSteps {
     var build: @MainActor (AdventureOutline, AdventureGeneratorSettings, @escaping AdventureGeneratorProgressHandler) async throws -> AdventureGeneratorOutcome?
     /// The Rules new people can be made with.
     var characterRules: @MainActor () -> (creation: [CharacterCreationRuleChoice], levelUp: [CharacterCreationRuleChoice]) = { ([], []) }
+    /// The name of a Character that can be a template; `nil` when it is gone.
+    var templateName: @MainActor (UUID) -> String? = { _ in nil }
 }
 
 /// "New Adventure from Generator": the questions, the outline for the game master to correct, and the steps to the saved
@@ -56,6 +58,8 @@ final class AdventureGeneratorModel {
     private(set) var folders: [CharacterFolderChoice] = []
     private(set) var creationRules: [CharacterCreationRuleChoice] = []
     private(set) var levelUpRules: [CharacterCreationRuleChoice] = []
+    /// The name of the chosen template Character; empty without one.
+    private(set) var templateName = ""
     /// The location being written again, by index.
     private(set) var rewritingIndex: Int?
     /// Why the last run failed, when the model said why.
@@ -131,6 +135,7 @@ final class AdventureGeneratorModel {
         // A Rule that is gone since the last adventure is not kept chosen.
         if !creationRules.contains(where: { $0.id == settings.creationRuleId }) { settings.creationRuleId = nil }
         if !levelUpRules.contains(where: { $0.id == settings.levelUpRuleId }) { settings.levelUpRuleId = nil }
+        chooseTemplate(settings.templateId)
         if !availableModels.contains(settings.model), let first = availableModels.first { settings.model = first }
         settings.seed = Self.newSeed()
         outline = nil
@@ -153,6 +158,13 @@ final class AdventureGeneratorModel {
 
     private static func newSeed() -> UInt64 {
         UInt64.random(in: 1...UInt64(Int32.max))
+    }
+
+    /// Takes the Character with the id as the template of the new Characters, or none.
+    func chooseTemplate(_ id: UUID?) {
+        let name = id.flatMap(steps.templateName)
+        settings.templateId = name == nil ? nil : id
+        templateName = name ?? ""
     }
 
     func toggleFolder(_ id: UUID) {

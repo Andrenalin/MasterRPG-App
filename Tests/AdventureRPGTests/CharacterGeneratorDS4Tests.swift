@@ -42,6 +42,27 @@ struct CharacterGeneratorDS4Tests {
         #expect(names.count > 40)
     }
 
+    @Test("A person of a story made on a template keeps the book's limits and the template's sheet")
+    func personOnATemplate() async throws {
+        let root = try await CharacterGeneratorDS4.root()
+        let templateId = try await CharacterGeneratorDS4.sheetCharacter(named: "DS4 Bogen")
+        let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
+
+        let madeId = try await root.characterRoot.generateCharacter(
+            ruleId: ruleId, levelUpRuleId: nil, level: 1, name: "Alte Marn", concept: "a ferry woman",
+            description: "She runs the ferry.", model: nil, templateId: templateId
+        )
+
+        let id = try #require(madeId)
+        let person = try #require(root.characterRoot.itemController.itemSync(for: id) as? ValueModel)
+        let template = try #require(root.characterRoot.itemController.itemSync(for: templateId) as? ValueModel)
+        #expect(person.name == "Alte Marn")
+        #expect(person.description == "She runs the ferry.")
+        #expect(person.entries.map(\.name) == template.entries.map(\.name))
+        let values = CharacterGeneratorDS4.values(of: person, in: root)
+        #expect(CharacterGeneratorDS4.problems(of: values) == [], "\(values)")
+    }
+
     @Test("Create saves the rolled Character with calculating formulas")
     func create() async throws {
         let model = try await generator()

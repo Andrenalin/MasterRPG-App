@@ -2678,6 +2678,23 @@
         }
       }
     },
+    "New people, monsters and animals get the entries, groups, formulas and dice of the template. A Creation Rule fills in the values of people; all other values stay empty." : {
+      "comment" : "footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Personen, Monster und Tiere erhalten die Einträge, Gruppen, Formeln und Würfel der Vorlage. Eine Erschaffungsregel füllt die Werte der Personen aus; alle anderen Werte bleiben leer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บุคคล มอนสเตอร์ และสัตว์ใหม่จะได้รายการ กลุ่ม สูตร และลูกเต๋าของแม่แบบ กฎการสร้างจะเติมค่าให้บุคคล ค่าอื่นทั้งหมดจะเว้นว่าง"
+          }
+        }
+      }
+    },
     "New Solo Game" : {
       "localizations" : {
         "de" : {

@@ -42,6 +42,19 @@ enum AdventureGeneratorAssembler {
         var name: String
     }
 
+    /// The names of people that are a shorter form of another one ("Diebin" of "Diebin Kora"), in lower case, with the
+    /// fuller name: two places that name a person so mean the same one.
+    static func shortNames(among names: Set<String>) -> [String: String] {
+        let words = names.map { (name: $0, words: Set($0.lowercased().split(separator: " "))) }
+        var result: [String: String] = [:]
+        for short in words {
+            // With two fuller names it could be either: it stays somebody of its own.
+            let fuller = words.filter { short.words.isStrictSubset(of: $0.words) }
+            if fuller.count == 1 { result[short.name.lowercased()] = fuller[0].name }
+        }
+        return result
+    }
+
     /// The lines added to the entry of a room: its creatures as links with their number, the loot, and what the story needs.
     /// The outline with its names on one line each. A line break typed into a name would break the link built from it, and
     /// the story is read line by line.

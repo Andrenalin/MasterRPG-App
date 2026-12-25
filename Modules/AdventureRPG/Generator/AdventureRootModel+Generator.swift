@@ -63,7 +63,8 @@ struct AdventureGeneratorWriters: Sendable {
         person: { characters, request in
             try await characters.generateCharacter(
                 ruleId: request.ruleId, levelUpRuleId: request.levelUpRuleId, level: request.level, name: request.name,
-                concept: request.concept, description: request.description, model: request.model
+                concept: request.concept, description: request.description, model: request.model,
+                templateId: request.templateId, language: request.language
             )
         },
         describe: { groups, language, progress in
@@ -82,6 +83,9 @@ struct AdventurePersonRequest: Sendable, Equatable {
     var concept: String
     var description: String
     var model: AdventureWriterModel
+    var templateId: UUID?
+    /// The language of the story in English: that of the Adventure, not of the Rule.
+    var language: String
 }
 
 enum AdventureGeneratorError: Error, Equatable {
@@ -131,7 +135,8 @@ extension AdventureRootModel {
             build: { [weak self] outline, settings, progress in
                 try await self?.generateAdventure(outline: outline, settings: settings, progress: progress)
             },
-            characterRules: { [characterRoot] in characterRoot.characterRuleChoices() }
+            characterRules: { [characterRoot] in characterRoot.characterRuleChoices() },
+            templateName: { [characterRoot] in characterRoot.templateName(of: $0) }
         )
     }
 
@@ -188,7 +193,8 @@ extension AdventureRootModel {
                     library, theme: theme, limit: settings.model.candidatesPerRequest, seed: settings.seed &+ UInt64(index),
                     partyLevel: settings.effectivePartyLevel
                 ),
-                language: language, model: settings.model, partyLevel: settings.effectivePartyLevel
+                language: language, model: settings.model, partyLevel: settings.effectivePartyLevel,
+                addsStoryPeople: settings.creationRuleId != nil || settings.templateId != nil
             ))
             var roomStories = AdventureRoomStoryResult()
             if settings.coMaster != nil {
@@ -262,10 +268,11 @@ extension AdventureRootModel {
         var newDescriptions: [String: String] = [:]
         var newLevels: [String: Int] = [:]
         var canonical: [String: String] = [:]
+        let shortNames = AdventureGeneratorAssembler.shortNames(among: Set(placed.flatMap { $0.encounters.people.keys }))
         for item in placed {
             for (name, text) in item.encounters.newCreatures.sorted(by: { $0.key < $1.key }) {
                 let key = name.lowercased()
-                if canonical[key] == nil {
+                if canonical[key] == nil, shortNames[key] == nil {
                     canonical[key] = name
                     newDescriptions[name] = text
                     // What the story demands, else about as strong as the party.
@@ -276,6 +283,7 @@ extension AdventureRootModel {
                 }
             }
         }
+        for (short, full) in shortNames { canonical[short] = canonical[full.lowercased()] }
         // Everything the run makes stands in a folder named like the Adventure: Characters, Tables, Maps and their Photos.
         let folderName = outline.title.trimmingCharacters(in: .whitespacesAndNewlines)
         // A "new" creature the library already has, outside the chosen folders or beyond those offered, is that one.
@@ -302,7 +310,7 @@ extension AdventureRootModel {
                     let request = AdventurePersonRequest(
                         ruleId: ruleId, levelUpRuleId: settings.levelUpRuleId, level: level, name: name,
                         concept: "\(name), \(role). \(description) Story: \(outline.title). \(outline.hook)",
-                        description: description, model: settings.model
+                        description: description, model: settings.model, templateId: settings.templateId, language: language
                     )
                     guard let id = try await writers.person(characterRoot, request) else { continue }
                     saved.characterIds.append(id)
@@ -313,8 +321,25 @@ extension AdventureRootModel {
                     newDescriptions[name] = nil
                 }
             }
+            // Monsters, animals and people no Rule made get the template's sheet, when one is chosen.
+            var madeFromTemplate: [UUID] = []
+            if let templateId = settings.templateId {
+                for name in newDescriptions.keys.sorted() {
+                    try Task.checkCancellation()
+                    guard let id = await characterRoot.addCreature(
+                        fromTemplate: templateId, name: name, description: newDescriptions[name] ?? "",
+                        level: newLevels[name] ?? ValueModel.defaultLevel
+                    ) else { continue }
+                    saved.characterIds.append(id)
+                    madeFromTemplate.append(id)
+                    names[id] = name
+                    levels[id] = newLevels[name]
+                    created[name] = id
+                    newDescriptions[name] = nil
+                }
+            }
             let added = characterRoot.addGeneratedCreatures(
-                newDescriptions, folderName: folderName, levels: newLevels, filing: madeFromRules
+                newDescriptions, folderName: folderName, levels: newLevels, filing: madeFromRules + madeFromTemplate
             )
             saved.characterIds += Array(added.values)
             for (name, id) in added {
@@ -458,7 +483,9 @@ extension AdventureRootModel {
         let characters = characterRoot.itemControllable
         let characterFolderId = saved.characterIds.first.flatMap { (characters.itemSync(for: $0) as? ValueModel)?.parentId }
         let tableFolderId = saved.tableId.flatMap { (tableRoot.itemControllable.itemSync(for: $0) as? TableModel)?.parentId }
-        for id in saved.characterIds { await characterRoot.editControllable.delete(itemId: id) }
+        // A Character made on a template may have groups, which its deletion would leave in the library.
+        let groupIds = saved.characterIds.flatMap { characterRoot.groupIds(of: $0) }
+        for id in saved.characterIds + groupIds { await characterRoot.editControllable.delete(itemId: id) }
         if let characterFolderId { await characterRoot.editControllable.delete(itemId: characterFolderId) }
         if let id = saved.tableId { await tableRoot.editControllable.delete(itemId: id) }
         if let tableFolderId { await tableRoot.editControllable.delete(itemId: tableFolderId) }
