@@ -89,7 +89,7 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
                 )
                 MapDoorHitLayer(
                     session: session,
-                    isEnabled: session.mapMode == .gameMaster && session.roomHitTargetsAreEnabled,
+                    isEnabled: session.doorHitTargetsAreEnabled,
                     interactionTransform: interactionTransform
                 )
                 MapLightHitLayer(

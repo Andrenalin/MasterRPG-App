@@ -171,6 +171,9 @@ final class MapEditorSession {
     }
 
     /// Whether taps reach the lights: the game master's, the Solo Game host's and a player's (see `switchableLights`).
+    /// Whether a tap opens and closes the doors, which are highlighted while it does.
+    var doorHitTargetsAreEnabled: Bool { mapMode == .gameMaster && roomHitTargetsAreEnabled }
+
     var lightHitTargetsAreEnabled: Bool {
         switch mapMode {
         case .gameMaster: roomHitTargetsAreEnabled

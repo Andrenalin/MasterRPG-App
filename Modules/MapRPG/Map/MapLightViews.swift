@@ -52,17 +52,21 @@ private enum MapLightMark {
 }
 
 /// The flames over the dark, in the map's own coordinates: filled where a light burns, an outline where one that is out can be
-/// lit. Drawn only; the taps are `MapLightHitLayer`'s.
+/// lit, with a yellow ring around those a tap switches. Drawn only; the taps are `MapLightHitLayer`'s.
 struct MapFlameLayer: View {
     let session: MapEditorSession
     let map: MapModel
 
     var body: some View {
         let lights = session.flames(of: map)
+        let switchable = session.lightHitTargetsAreEnabled ? Set(session.switchableLights(of: map).map(\.id)) : []
         ZStack(alignment: .topLeading) {
             ForEach(lights, id: \.id) { light in
                 if let bounds = light.coordinates.bounds {
-                    MapFlameView(isBurning: light.isBurning, side: MapLightMark.side(of: light, map: map))
+                    MapFlameView(
+                        isBurning: light.isBurning, isSwitchable: switchable.contains(light.id),
+                        side: MapLightMark.side(of: light, map: map)
+                    )
                         .position(x: bounds.midX, y: bounds.midY)
                 }
             }
@@ -75,6 +79,7 @@ struct MapFlameLayer: View {
 
 private struct MapFlameView: View {
     let isBurning: Bool
+    let isSwitchable: Bool
     let side: CGFloat
 
     var body: some View {
@@ -85,6 +90,11 @@ private struct MapFlameView: View {
             .frame(width: side * 0.6, height: side * 0.6)
             .frame(width: side, height: side)
             .background(.black.opacity(0.55), in: .circle)
+            .overlay {
+                if isSwitchable {
+                    Circle().stroke(.yellow, lineWidth: side * 0.12)
+                }
+            }
     }
 }
 

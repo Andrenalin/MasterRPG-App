@@ -20,7 +20,7 @@ extension GameTableModel {
         return .player(pinId: playerPinId)
     }
 
-    /// Stands the touch volumes of the doors and lights and the names of the places where the map has them now. Runs with every
+    /// Stands the touch volumes and buttons of the doors and lights and the names of the places where the map has them now. Runs with every
     /// pawn sync; unchanged ones are left as they are.
     func syncFixturesAndCallouts(mapModel: MapModel?) {
         let projection = MapTableProjection.make(mapModel: mapModel, mapImage: currentMapImage, degrees: currentMapDegrees)
@@ -37,7 +37,9 @@ extension GameTableModel {
                 of: mapModel, viewer: lightViewer, isGameMaster: renderIsGameMaster, isEditor: isPreview,
                 visibility: visibility
             )
-            newCallouts = TableCallouts.make(of: mapModel, isGameMaster: renderIsGameMaster, canAct: showsMasterTools)
+            // The names last, so that they are drawn over the buttons.
+            newCallouts = TableCallouts.buttons(for: fixtures)
+                + TableCallouts.make(of: mapModel, isGameMaster: renderIsGameMaster, canAct: showsMasterTools)
         }
         setup.syncFixtures(fixtures, projection: projection)
 
@@ -45,10 +47,18 @@ extension GameTableModel {
         if let projection {
             for callout in newCallouts {
                 var position = projection.tablePosition(for: callout.point)
-                if let ground = setup.ground {
-                    position.y += Float(ground.surfaceHeight(at: callout.point)) * projection.metersPerPoint
+                if callout.kind == .place {
+                    if let ground = setup.ground {
+                        position.y += Float(ground.surfaceHeight(at: callout.point)) * projection.metersPerPoint
+                    }
+                    position.y += Self.calloutClearance
+                } else {
+                    // Like the fixture's volume, on the ground under it.
+                    if let ground = setup.ground {
+                        position.y += Float(ground.height(at: callout.point)) * projection.metersPerPoint
+                    }
+                    position.y += Float(callout.height) * projection.metersPerPoint + Self.buttonClearance
                 }
-                position.y += Self.calloutClearance
                 positions[callout.id] = position
             }
         }
@@ -63,6 +73,8 @@ extension GameTableModel {
 
     /// How far above the ground or roof the arrow of a callout ends, in meters.
     private static let calloutClearance: Float = 0.022
+    /// How far above the door or flame its button stands, in meters.
+    private static let buttonClearance: Float = 0.006
 
     /// A tap on a light lights one that is out and puts out one that burns: at once for the game master, by asking them for a
     /// player.
@@ -91,10 +103,15 @@ extension GameTableModel {
         }
     }
 
-    /// A tap on the name of a place does what a double tap on the place does.
+    /// A tap on the name of a place does what a double tap on the place does; the button of a door or light does what a tap
+    /// on it does.
     func calloutTapped(_ entryId: UUID) async {
-        guard callouts.first(where: { $0.id == entryId })?.isTappable == true else { return }
-        await toggleRoomVisibility(entryId)
+        guard let callout = callouts.first(where: { $0.id == entryId }), callout.isTappable else { return }
+        switch callout.kind {
+        case .place: await toggleRoomVisibility(entryId)
+        case .door: await toggleDoor(entryId)
+        case .light: await lightTapped(entryId)
+        }
     }
 
 #if !os(visionOS)

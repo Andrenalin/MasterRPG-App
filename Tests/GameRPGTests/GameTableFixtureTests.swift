@@ -125,6 +125,39 @@ struct GameTableFixtureTests {
         #expect(live.entries.first { $0.id == candle.id }?.isBurning == !candle.isBurning)
     }
 
+    @Test("Doors and switchable lights get a button, which works like a tap on them")
+    func fixtureButtons() async throws {
+        let candle = Self.candle(at: CGPoint(x: 100, y: 100))
+        let door = Self.door(isOpen: false)
+        let (game, live) = try Self.makeTable([Self.room(), door, candle])
+
+        // Out of the flashlight mode no light can be switched.
+        game.syncPawnsWithMapPins()
+        #expect(game.callouts.map(\.id) == [door.id])
+
+        live.setFlashlight(true)
+        game.syncPawnsWithMapPins()
+        #expect(Set(game.callouts.map(\.id)) == [door.id, candle.id])
+        #expect(Set(game.calloutPositions.keys) == [door.id, candle.id])
+
+        await game.calloutTapped(candle.id)
+
+        #expect(live.entries.first { $0.id == candle.id }?.isBurning == !candle.isBurning)
+    }
+
+    @Test("A light that only shows its flame gets no button")
+    func unswitchableLightHasNoButton() {
+        let candle = Self.candle(at: CGPoint(x: 100, y: 100), isBurning: true)
+        let map = Self.map([Self.room(), candle])
+        map.setFlashlight(true)
+        let lights = TableFixtures.lights(
+            of: map, viewer: .nobody, isGameMaster: true, isEditor: false, visibility: Self.visibility(map)
+        )
+
+        #expect(lights.count == 1)
+        #expect(TableCallouts.buttons(for: lights).isEmpty)
+    }
+
     // MARK: - Fixtures
 
     private static func makeTable(_ entries: [MapEntryModel]) throws -> (GameTableModel, MapModel) {
@@ -165,10 +198,10 @@ struct GameTableFixtureTests {
         )
     }
 
-    private static func candle(at point: CGPoint) -> MapEntryModel {
+    private static func candle(at point: CGPoint, isBurning: Bool = false) -> MapEntryModel {
         MapEntryModel(
             id: UUID(), name: "Candle", content: "", coordinates: square(point.x, point.y, 8), roomType: .furniture,
-            furnitureKind: .candle
+            furnitureKind: .candle, isShown: isBurning
         )
     }
 }

@@ -18,6 +18,8 @@ struct MapDoorLayer: View {
         let doors = session.structures.filter { $0.roomType == .door }
         // The two halves of a double door turn on their outer ends.
         let hinges = MapDoorShape.hinges(of: doors)
+        // Under the fog and the dark like the doors, so that a highlight never gives a hidden door away.
+        let isHighlighted = session.doorHitTargetsAreEnabled
         Canvas(opaque: false, colorMode: .nonLinear, rendersAsynchronously: false) { context, _ in
             guard !doors.isEmpty else { return }
             context.translateBy(x: transform.offset.x, y: transform.offset.y)
@@ -25,6 +27,7 @@ struct MapDoorLayer: View {
             let lineWidth = 1.5 / max(transform.scale, 0.0001)
             for door in doors {
                 guard let shape = MapDoorShape(coordinates: door.coordinates, hinge: hinges[door.id] ?? .natural) else { continue }
+                if isHighlighted { Self.highlight(shape, isOpen: door.isOpenDoor, lineWidth: lineWidth, in: &context) }
                 Self.draw(shape, isOpen: door.isOpenDoor, lineWidth: lineWidth, in: &context)
             }
         }
@@ -42,6 +45,16 @@ struct MapDoorLayer: View {
     /// How thick the drawn slab or leaf is: as much as the door is wide, in a third.
     private static func drawnThickness(of shape: MapDoorShape) -> CGFloat {
         max(shape.thickness, shape.length * 0.3)
+    }
+
+    /// A yellow glow around a door that takes a tap, around the doorway and the leaf of an open one. The door is drawn over
+    /// it, so that only the rim shows.
+    private static func highlight(_ shape: MapDoorShape, isOpen: Bool, lineWidth: CGFloat, in context: inout GraphicsContext) {
+        var outline = path(of: shape.closedOutline(thickness: drawnThickness(of: shape)))
+        if isOpen { outline.addPath(path(of: shape.openOutline(thickness: shape.thickness * 1.2))) }
+        context.stroke(outline, with: .color(.black.opacity(0.5)), style: StrokeStyle(lineWidth: lineWidth * 6, lineJoin: .round))
+        context.stroke(outline, with: .color(.yellow), style: StrokeStyle(lineWidth: lineWidth * 4, lineJoin: .round))
+        context.fill(outline, with: .color(.yellow.opacity(0.25)))
     }
 
     static func draw(_ shape: MapDoorShape, isOpen: Bool, lineWidth: CGFloat, in context: inout GraphicsContext) {
