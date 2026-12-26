@@ -151,6 +151,7 @@ extension MapModel: ItemDiffComparable {
         )
         // Written once, when the map is made: a copy without it is an older one.
         merged.generation = other.generation ?? generation
+        merged.groupsPlayerPins = other.groupsPlayerPins ?? groupsPlayerPins
         return merged
     }
 
@@ -184,7 +185,8 @@ extension MapModel: ItemDiffComparable {
             pixelsPerMeter == other.pixelsPerMeter &&
             terrain == other.terrain &&
             flashlight == other.flashlight &&
-            generation == other.generation
+            generation == other.generation &&
+            groupsPlayerPins == other.groupsPlayerPins
         )
         guard configMatch else { return false }
 

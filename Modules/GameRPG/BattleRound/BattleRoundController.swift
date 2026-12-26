@@ -58,9 +58,16 @@ struct BattleRoundController: Sendable {
         // the saved initiative order; this is the only start path.
         guard root.gameModel.gameConfig.isMaster,
               root.gameModel.masterController != nil,
-              let mapId = root.mapRoot.gameControllable.gameModel.currentItemId,
-              root.mapRoot.mapGameControllable.startBattle(itemId: mapId) else {
+              let mapId = root.mapRoot.gameControllable.gameModel.currentItemId else {
             return false
+        }
+        let wasGrouped = root.mapRoot.mapGameControllable.liveMap(for: mapId).isPartyGrouped
+        guard root.mapRoot.mapGameControllable.startBattle(itemId: mapId) else {
+            return false
+        }
+        // The battle split the party pin into the players' pins, a choice that travels with the map's content.
+        if wasGrouped {
+            sendMapContent(mapId: mapId)
         }
         broadcast(mapId: mapId)
         return true
@@ -500,6 +507,20 @@ struct BattleRoundController: Sendable {
     /// values often changes nothing at all — sending both messages for every
     /// action doubled the traffic, and each one is a relay round trip over
     /// SharePlay.
+    /// Sends the map's content, behind any content already on its way; while "Share Map" is paused it goes with the resume.
+    private func sendMapContent(mapId: UUID) {
+        let mapRoot = root.mapRoot
+        let networkActions = root.networkActions
+        guard mapRoot.rootModel.isMapStreaming else {
+            mapRoot.rootModel.mapsWithUnsharedStructure.insert(mapId)
+            return
+        }
+        mapRoot.rootModel.enqueueMapContentSend {
+            let content = await mapRoot.mapGameControllable.networkMapContentUpdate(for: mapId)
+            networkActions.game(content, .generic, nil)
+        }
+    }
+
     private func broadcast(mapId: UUID) {
         // Every public entry point above already guards on
         // `root.gameModel.gameConfig.isMaster` before reaching here.

@@ -252,7 +252,15 @@ extension GameController {
             }
         }
 
+        // Where the party already stands on this map: a player who comes late joins it there.
+        let standing = reconciled.filter { $0.isPlayer && $0.location != .zero && $0.mapId == map.id }
+            .max { $0.timeInterval < $1.timeInterval }
+
         placePlayerPinsInFirstRoom(&reconciled, indices: indices, on: map)
+
+        if map.isPartyGrouped, let leader = standing ?? reconciled.first(where: { $0.isPlayer && $0.location != .zero }) {
+            MapModel.gather(&reconciled, at: leader, mapId: map.id)
+        }
 
         guard reconciled != map.mapPins else { return false }
         map.mapPins = reconciled

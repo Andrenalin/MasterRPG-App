@@ -33,6 +33,7 @@ struct MapSnapshot: Codable, Sendable, Identifiable {
     var terrain: MapTerrain?
     var flashlight: MapFlashlight?
     var generation: MapGeneratorRecord?
+    var groupsPlayerPins: Bool?
 }
 
 extension MapSnapshot {
@@ -63,6 +64,7 @@ extension MapSnapshot {
         terrain = model.terrain
         flashlight = model.flashlight
         generation = model.generation
+        groupsPlayerPins = model.groupsPlayerPins
     }
 
     @MainActor
@@ -94,6 +96,7 @@ extension MapSnapshot {
             flashlight: flashlight
         )
         model.generation = generation
+        model.groupsPlayerPins = groupsPlayerPins
         return model
     }
 
@@ -179,6 +182,8 @@ extension MapSnapshot {
         model.flashlight = flashlight
         // A live update to a player carries none, and the game master's stays.
         if let generation { model.generation = generation }
+        // Before the parties of this device could be moved: the game master's choice, `nil` for the map's own default.
+        model.groupsPlayerPins = groupsPlayerPins
         model.parentId = parentId
         model.pointer = pointer
     }
@@ -244,8 +249,9 @@ extension MapSnapshot {
             pixelsPerMeter: pixelsPerMeter,
             // The relief of hidden ground goes along, like the picture does: the players' table keeps it flat.
             terrain: terrain,
-            flashlight: flashlight
+            flashlight: flashlight,
             // `generation` is left out: the wizard's answers are the game master's.
+            groupsPlayerPins: groupsPlayerPins
         )
     }
 }
@@ -279,6 +285,7 @@ extension MapSnapshot {
         case terrain
         case flashlight
         case generation
+        case groupsPlayerPins
     }
 
     init(from decoder: Decoder) throws {
@@ -310,6 +317,7 @@ extension MapSnapshot {
         self.terrain = terrain?.isValid == true ? terrain : nil
         flashlight = try container.decodeIfPresent(MapFlashlight.self, forKey: .flashlight)
         generation = try container.decodeIfPresent(MapGeneratorRecord.self, forKey: .generation)
+        groupsPlayerPins = try container.decodeIfPresent(Bool.self, forKey: .groupsPlayerPins)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -344,5 +352,6 @@ extension MapSnapshot {
         try container.encodeIfPresent(terrain, forKey: .terrain)
         try container.encodeIfPresent(flashlight, forKey: .flashlight)
         try container.encodeIfPresent(generation, forKey: .generation)
+        try container.encodeIfPresent(groupsPlayerPins, forKey: .groupsPlayerPins)
     }
 }

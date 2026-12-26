@@ -21,7 +21,7 @@ extension GameTableModel {
         guard isGameMaster,
               let selectedPinId,
               let pin = mapModel?.mapPins.first(where: { $0.id == selectedPinId }),
-              setup.pinPawns.contains(where: { $0.pinId == selectedPinId }) else {
+              setup.pinPawns.contains(where: { $0.pinId == selectedPinId && !$0.isParty }) else {
             clearPinSelection()
             return
         }
@@ -149,7 +149,8 @@ extension GameTableModel {
         guard let mapId = currentMapId,
               let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
-              setup.pinPawns.contains(where: { $0.pinId == pinId }) else { return }
+              // The party's needle is only moved.
+              setup.pinPawns.contains(where: { $0.pinId == pinId && !$0.isParty }) else { return }
         if isPreview {
             // No battle in the editor: a tap only opens or closes the pin's menu.
             toggleSelectedPin(pinId: pinId, mapModel: mapModel)

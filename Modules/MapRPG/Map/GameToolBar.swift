@@ -237,6 +237,8 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
 
         GameToolBarFlashlightButton(model: model, iconSize: iconSize)
 
+        GameToolBarPartyPinButton(model: model, iconSize: iconSize)
+
         Button {
             // Like every other edit, it reaches the players only while sharing is on; the game
             // master's own screen is always cleared.
@@ -301,6 +303,43 @@ private struct GameToolBarFlashlightButton<Session: GameToolBarSession>: View {
     private func toggle() {
         guard let mapId = model.currentMapId, root.gameController.toggleFlashlight(itemId: mapId) else { return }
         // The mode travels with the map's content, not with its live state.
+        root.rootModel.mapsWithUnsharedStructure.insert(mapId)
+        model.lightingChanged()
+        if model.isStreaming { model.sendMapUpdates() }
+    }
+}
+
+/// Groups the players' pins of the shown map to one party pin, or splits it into them again.
+private struct GameToolBarPartyPinButton<Session: GameToolBarSession>: View {
+    let model: Session
+    let iconSize: CGFloat
+
+    @Environment(MapRootModel.self) private var root
+
+    private var isOn: Bool {
+        model.currentMapId.map { root.gameController.liveMap(for: $0).isPartyGrouped } ?? false
+    }
+
+    var body: some View {
+        Button {
+            toggle()
+        } label: {
+            Image(systemName: isOn ? "person.3.fill" : "person.3")
+                .frame(height: iconSize)
+                .accessibilityValue(isOn ? Text("Enabled", bundle: .module) : Text("Disabled", bundle: .module))
+        }
+        .selectedRoundButton(
+            title: String(localized: "Party Pin", bundle: .module),
+            module: .map,
+            isSelected: isOn
+        )
+        .disabled(model.currentMapId == nil)
+    }
+
+    private func toggle() {
+        guard let mapId = model.currentMapId,
+              root.gameController.setPartyGrouped(itemId: mapId, isGrouped: !isOn) else { return }
+        // The choice travels with the map's content, the pins' spots with its live state.
         root.rootModel.mapsWithUnsharedStructure.insert(mapId)
         model.lightingChanged()
         if model.isStreaming { model.sendMapUpdates() }

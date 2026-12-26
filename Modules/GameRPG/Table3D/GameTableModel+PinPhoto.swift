@@ -24,7 +24,7 @@ extension GameTableModel {
         guard let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
               let pin = mapModel.mapPins.first(where: { $0.id == pinId }),
-              setup.pinPawns.contains(where: { $0.pinId == pinId }),
+              setup.pinPawns.contains(where: { $0.pinId == pinId && !$0.isParty }),
               let tap = MapPinPhotoSharing.doubleTap(
                   on: pin,
                   isGameMaster: isGameMaster,

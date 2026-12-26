@@ -104,6 +104,7 @@ public final class MapModel: nonisolated Identifiable {
         self._terrain = terrain?.isValid == true ? terrain : nil
         self._flashlight = try container.decodeIfPresent(MapFlashlight.self, forKey: MapModel.CodingKeys._flashlight)
         self._generation = try container.decodeIfPresent(MapGeneratorRecord.self, forKey: MapModel.CodingKeys._generation)
+        self._groupsPlayerPins = try container.decodeIfPresent(Bool.self, forKey: MapModel.CodingKeys._groupsPlayerPins)
     }
 
     // `let`: nonisolated access (Identifiable, hashing) per SE-0434.
@@ -219,6 +220,10 @@ public final class MapModel: nonisolated Identifiable {
     /// The answers of the wizard that made the map; `nil` for a map made another way. Only the game master has it.
     var generation: MapGeneratorRecord? = nil
 
+    /// Whether the game master has the player pins stand together as one party pin; `nil` while they have not chosen, see
+    /// `isPartyGrouped`. A choice of the running game: it travels with the map, the library does not keep it.
+    public var groupsPlayerPins: Bool? = nil
+
     /// Set while `exploreByLight` writes what it found, which would otherwise call it again.
     @ObservationIgnored var isExploring = false
 }
@@ -254,6 +259,7 @@ extension MapModel: nonisolated Codable {
         case _terrain
         case _flashlight
         case _generation
+        case _groupsPlayerPins
     }
 
     nonisolated public final func encode(to encoder: Encoder) throws {
@@ -292,6 +298,7 @@ extension MapModel: nonisolated Codable {
             try container.encodeIfPresent(self._terrain, forKey: MapModel.CodingKeys._terrain)
             try container.encodeIfPresent(self._flashlight, forKey: MapModel.CodingKeys._flashlight)
             try container.encodeIfPresent(self._generation, forKey: MapModel.CodingKeys._generation)
+            try container.encodeIfPresent(self._groupsPlayerPins, forKey: MapModel.CodingKeys._groupsPlayerPins)
         }
     }
 }
@@ -315,6 +322,7 @@ extension MapModel: nonisolated ItemDataAccessible {
     public func copy() -> MapModel {
         let copy = MapModel(id: id, name: name_, description: description_, tags: tags_, category: category_, displayState: displayState, entries: entries_, displayConfig: displayConfig_, photoId: photoId_, width: width, height: height, mapPins: mapPins_, walls: walls_, pinScale: pinScale, hexMapScale: hexMapScale_, scale: scale, degrees: degrees, parentId: parentId, hasRecordedDegrees: hasRecordedDegrees, sceneObjectId: sceneObjectId, isSceneOnTable: isSceneOnTable, pixelsPerMeter: pixelsPerMeter, terrain: terrain, flashlight: flashlight)
         copy.generation = generation
+        copy.groupsPlayerPins = groupsPlayerPins
         return copy
     }
 
@@ -368,6 +376,8 @@ extension MapModel: nonisolated ItemDataAccessible {
         terrain <=> model.terrain
         flashlight <=> model.flashlight
         generation <=> model.generation
+        // A stored copy carries no choice; the running game's stays.
+        if let choice = model.groupsPlayerPins { groupsPlayerPins = choice }
         return true
     }
 

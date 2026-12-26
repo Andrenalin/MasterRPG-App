@@ -25,12 +25,20 @@ extension TableGameSetup {
         isGameMaster: Bool,
         activeAttackerPinId: UUID?,
         deviceId: UUID? = nil,
+        groupsParty: Bool = true,
         healthPercent: (MapPinModel) -> Double?
     ) -> [UUID: UUID] {
         let allPins = TablePinVisibility.allPins(of: mapModel)
-        let targetPins = TablePinVisibility.visiblePins(
+        var targetPins = TablePinVisibility.visiblePins(
             allPins: allPins, mapModel: mapModel, isGameMaster: isGameMaster, deviceId: deviceId
         )
+        // A grouped party stands as one needle, on the pin this device may move.
+        var partyPinId: UUID?
+        if groupsParty, mapModel?.isPartyGrouped == true,
+           let party = MapPinModel.partyPin(of: targetPins, controlledBy: deviceId, includesHidden: true) {
+            partyPinId = party.id
+            targetPins.removeAll { $0.isPlayer && $0.id != party.id }
+        }
 
         let projection = projection(mapModel: mapModel, mapImage: mapImage, degrees: degrees)
         // Diagnostics loop every pin/room and build strings regardless of log level, so they are
@@ -90,12 +98,15 @@ extension TableGameSetup {
                 hiddenForMaster: hiddenForMaster,
                 activeAttackerPinId: activeAttackerPinId,
                 healthPercent: healthPercent(pin),
-                pointsToMeters: pointsToMeters
+                pointsToMeters: pointsToMeters,
+                isParty: pin.id == partyPinId
             )
             if existingPawns[pin.id] == nil {
                 pinPawns.append(pawn)
                 pinContainer.addChild(pawn.entity)
             }
+            // A needle shows no photo; the token loads it again when the party splits.
+            if pin.id == partyPinId { continue }
             if let photoId = pin.photoId {
                 if pawn.loadedPhotoId != photoId {
                     photoLoads[pin.id] = photoId
@@ -270,6 +281,8 @@ extension GameTableModel {
             isGameMaster: renderIsGameMaster,
             activeAttackerPinId: activeAttackerPinId,
             deviceId: playerPinId,
+            // The editor's table keeps the pins apart, so that each can be edited.
+            groupsParty: !isPreview,
             healthPercent: healthPercent(for:)
         )
         setup.syncRooms(

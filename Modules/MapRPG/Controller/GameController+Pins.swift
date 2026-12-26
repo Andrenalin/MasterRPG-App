@@ -104,6 +104,35 @@ extension GameController {
         return true
     }
 
+    /// Groups the player pins of the live game map to one party pin, or splits the party pin into them again. The players get
+    /// the choice with the map's content and where the pins stand with the map state.
+    /// - Returns: whether the map changed.
+    @MainActor
+    @discardableResult
+    func setPartyGrouped(itemId: UUID, isGrouped: Bool) -> Bool {
+        let map = gameItem(for: itemId)
+        guard map.isPartyGrouped != isGrouped else { return false }
+        var pins = map.mapPins
+        let spot = MapModel.gatheringPin(of: pins)?.location
+        map.groupsPlayerPins = isGrouped
+        guard let spot else { return true }
+        let party = pins.indices.filter { pins[$0].isPlayer }
+        // Split, the pins stand side by side where the party stood.
+        let locations = isGrouped
+            ? party.map { _ in spot }
+            : MapPinPlacement.spread(party.map { pins[$0] }, around: spot, pinScale: map.pinScale).map(\.location)
+        for (index, location) in zip(party, locations) {
+            pins[index].location = location
+            pins[index].mapId = map.id
+            pins[index].timeInterval = Self.bumpedTimeInterval(from: pins[index].timeInterval)
+            if let cached = mapGameModel.playerPins.firstIndex(where: { $0.id == pins[index].id }) {
+                mapGameModel.playerPins[cached] = pins[index]
+            }
+        }
+        map.mapPins = pins
+        return true
+    }
+
     /// The sight a pin of the live game map has, `nil` for its Character's own. It travels with the pin in the map state.
     @MainActor
     func setPinVision(itemId: UUID, pinId: UUID, vision: CharacterVision?) -> Bool {

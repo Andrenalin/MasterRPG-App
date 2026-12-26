@@ -23,10 +23,12 @@ struct MapEditorCanvas: View {
 
     /// In the flashlight mode the players' pins are drawn above the dark instead, and a player's view leaves out what no
     /// light falls on: seen ground is dim, not dark enough to hide a monster.
+    /// On a grouped map the party pin stands for the players' pins.
     private var skippedOrdinaryPinIds: Set<UUID> {
-        guard map.isFlashlightOn else { return [] }
+        let isPartyShown = session.showsPartyPin(of: map)
+        guard map.isFlashlightOn || isPartyShown else { return [] }
         let players = Set(session.pins.mapPins.filter(\.isPlayer).map(\.id))
-        return session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
+        return map.isFlashlightOn && session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
     }
 
     private var displayedTransform: ViewportTransform {
@@ -152,7 +154,7 @@ struct MapEditorCanvas: View {
                     .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
-                if map.isFlashlightOn, !session.configuration.isTileEditor {
+                if map.isFlashlightOn, !session.configuration.isTileEditor, !session.showsPartyPin(of: map) {
                     MapLogicalCanvasPlayerPins(
                         session: session,
                         viewportScale: displayedTransform.scale,
@@ -160,6 +162,11 @@ struct MapEditorCanvas: View {
                     )
                     .modifier(MapLogicalTransformModifier(transform: displayedTransform))
                 }
+            }
+            .overlay(alignment: .topLeading) {
+                // Above the dark like the players' pins it stands for.
+                MapPartyPinLayer(session: session, map: map, viewportScale: displayedTransform.scale)
+                    .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
                 MapLogicalCanvasPointerAndPhotoSharedPins(

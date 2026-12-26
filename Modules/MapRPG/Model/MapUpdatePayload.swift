@@ -90,6 +90,8 @@ private struct CanonicalMapContent: Codable, Sendable {
     /// Whether the flashlight mode is on; `nil` when off. What it has seen follows from the pins, so it is no part of the
     /// structure.
     let flashlight: Bool?
+    /// The game master's party pin choice; `nil` while there is none, which leaves the fingerprint as it was.
+    let groupsPlayerPins: Bool?
 
     init(schemaVersion: Int, snapshot: MapSnapshot) {
         self.schemaVersion = schemaVersion
@@ -143,6 +145,7 @@ private struct CanonicalMapContent: Codable, Sendable {
         isSceneOnTable = snapshot.isSceneOnTable ? true : nil
         terrain = snapshot.terrain
         flashlight = snapshot.flashlight?.isOn == true ? true : nil
+        groupsPlayerPins = snapshot.groupsPlayerPins
     }
 }
 

@@ -16060,6 +16060,22 @@
         }
       }
     },
+    "Party Pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen-Pin"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมุดกลุ่ม"
+          }
+        }
+      }
+    },
     "Patch and Weld" : {
       "localizations" : {
         "de" : {

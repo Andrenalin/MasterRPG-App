@@ -24,6 +24,7 @@ extension MapModel {
         if base.terrain != edited.terrain { terrain = edited.terrain }
         if base.flashlight != edited.flashlight { flashlight = edited.flashlight }
         if base.generation != edited.generation { generation = edited.generation }
+        if base.groupsPlayerPins != edited.groupsPlayerPins { groupsPlayerPins = edited.groupsPlayerPins }
     }
 }
 

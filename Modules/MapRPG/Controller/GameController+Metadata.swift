@@ -462,6 +462,10 @@ extension GameController {
            let index = mapGameModel.playerPins.firstIndex(where: { $0.id == pinId }) {
             mapGameModel.playerPins[index] = pin
         }
+        // A party pin moves as one: the other player pins come along.
+        if pin.location != previousLocation {
+            item.gatherParty(at: pin)
+        }
         return pin
     }
 

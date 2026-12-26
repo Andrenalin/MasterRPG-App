@@ -81,6 +81,10 @@ final class PinPawn {
         let hasStandee: Bool
     }
     private var appliedVisual: AppliedVisual?
+    /// Whether the pawn is the needle of a grouped party instead of a token.
+    private(set) var isParty = false
+    /// The needle, built at a head diameter of one and scaled to the token's; made when first needed.
+    private var partyNeedle: Entity?
 
     init(pin: MapPinModel, pointsToMeters: Float) {
         pinId = pin.id
@@ -268,9 +272,15 @@ final class PinPawn {
         hiddenForMaster: Bool,
         activeAttackerPinId: UUID? = nil,
         healthPercent: Double? = nil,
-        pointsToMeters: Float
+        pointsToMeters: Float,
+        isParty: Bool = false
     ) {
         entity.position = position
+        if isParty {
+            showPartyNeedle(pin: pin, pointsToMeters: pointsToMeters)
+            return
+        }
+        if self.isParty { removePartyNeedle() }
         let heightScale = pin.heightScale.map { Float($0) }
         if pin.size != currentSize || pointsToMeters != currentPointsToMeters {
             currentSize = pin.size
@@ -380,6 +390,13 @@ final class PinPawn {
     /// A hidden pin always shows the flat face, so the game master tells it apart at a glance;
     /// without a photo its colour is half transparent over the open token, showing the map.
     private func applyFace() {
+        // A photo that arrives late must not show under the needle.
+        guard !isParty else {
+            standeeRoot.isEnabled = false
+            photoPlane.isEnabled = false
+            refreshCollision()
+            return
+        }
         let standing = showsStandee
         let translucentColor = !standing && photoMaterial == nil && isHiddenForMaster
         standeeRoot.isEnabled = standing
@@ -423,6 +440,7 @@ final class PinPawn {
     /// The height of the pawn's top above its origin: the head of an upright standee, otherwise
     /// the death-mark bars on the flat token. Popovers over the pin start above it.
     var topHeight: Float {
+        if isParty { return diameter * PartyNeedle.height }
         if let aspect = standeeAspect, showsStandee, !isStandeeFallen {
             return PinStandeeLayout.bottomY + PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale).height
         }
@@ -464,7 +482,10 @@ final class PinPawn {
     private func refreshCollision() {
         let diameter = diameter
         let shape: ShapeResource
-        if let aspect = standeeAspect, showsStandee, !isStandeeFallen, !isMenuOpen {
+        if isParty {
+            let height = diameter * PartyNeedle.height
+            shape = .generateBox(width: diameter, height: height, depth: diameter).offsetBy(translation: SIMD3(0, height / 2, 0))
+        } else if let aspect = standeeAspect, showsStandee, !isStandeeFallen, !isMenuOpen {
             let layout = PinStandeeLayout(aspect: aspect, diameter: diameter, heightScale: currentHeightScale)
             let size = layout.collisionSize(diameter: diameter)
             shape = .generateBox(size: size).offsetBy(translation: SIMD3(0, layout.collisionCenterY(), 0))
@@ -472,6 +493,73 @@ final class PinPawn {
             shape = .generateBox(width: diameter, height: PinStandeeLayout.flatCollisionHeight, depth: diameter)
         }
         entity.components.set(CollisionComponent(shapes: [shape]))
+    }
+
+    /// The needle's measures in head diameters.
+    private enum PartyNeedle {
+        static let headRadius: Float = 0.45
+        static let stickRadius: Float = 0.05
+        static let stickLength: Float = 1.2
+        static let height = stickLength + 2 * headRadius
+    }
+
+    /// Replaces the token by the party's needle, its tip on the spot the party stands on.
+    private func showPartyNeedle(pin: MapPinModel, pointsToMeters: Float) {
+        let needle = partyNeedle ?? Self.makePartyNeedle()
+        if partyNeedle == nil {
+            partyNeedle = needle
+            entity.addChild(needle)
+        }
+        let changed = !isParty || pointsToMeters != currentPointsToMeters
+        isParty = true
+        currentPointsToMeters = pointsToMeters
+        currentSize = .normal
+        needle.scale = SIMD3<Float>(repeating: diameter)
+        guard changed else { return }
+        needle.isEnabled = true
+        baseModel.isEnabled = false
+        highlightModel.isEnabled = false
+        deathMarkModels.forEach { $0.isEnabled = false }
+        hoverOutline.model?.mesh = Self.hoverOutlineMesh(radius: Self.radius(for: .normal, pointsToMeters: pointsToMeters))
+        applyFace()
+        if var accessibility = entity.components[AccessibilityComponent.self] {
+            accessibility.label = LocalizedStringResource("Party Pin", bundle: .module)
+            accessibility.value = nil
+            accessibility.customActions = []
+            entity.components.set(accessibility)
+        }
+    }
+
+    /// Back to the token, which the following `update` draws anew.
+    private func removePartyNeedle() {
+        isParty = false
+        partyNeedle?.isEnabled = false
+        baseModel.isEnabled = true
+        appliedVisual = nil
+        applySize(currentSize, pointsToMeters: currentPointsToMeters)
+        if var accessibility = entity.components[AccessibilityComponent.self] {
+            accessibility.customActions = [LocalizedStringResource("Show Pin Photo", bundle: .module)]
+            entity.components.set(accessibility)
+        }
+    }
+
+    private static func makePartyNeedle() -> Entity {
+        var stickMaterial = UnlitMaterial()
+        stickMaterial.color = .init(tint: .systemGray)
+        let stick = ModelEntity(
+            mesh: .generateCylinder(height: PartyNeedle.stickLength, radius: PartyNeedle.stickRadius),
+            materials: [stickMaterial]
+        )
+        stick.position.y = PartyNeedle.stickLength / 2
+        var headMaterial = UnlitMaterial()
+        headMaterial.color = .init(tint: .systemRed)
+        let head = ModelEntity(mesh: .generateSphere(radius: PartyNeedle.headRadius), materials: [headMaterial])
+        head.position.y = PartyNeedle.stickLength + PartyNeedle.headRadius
+        let needle = Entity()
+        needle.name = "PinPartyNeedle"
+        needle.addChild(stick)
+        needle.addChild(head)
+        return needle
     }
 
     private func applySize(_ size: MapPinModel.MapPinSize, pointsToMeters: Float) {

@@ -67,6 +67,9 @@ extension GameController {
 
     @MainActor
     func startBattle(itemId: UUID) -> Bool {
+        guard battleStartPins(itemId: itemId) != nil else { return false }
+        // A battle is fought by each player, not by the party as one.
+        setPartyGrouped(itemId: itemId, isGrouped: false)
         guard let pins = battleStartPins(itemId: itemId) else { return false }
 
         let playerCombatants = pins.playerPins.map { pin in

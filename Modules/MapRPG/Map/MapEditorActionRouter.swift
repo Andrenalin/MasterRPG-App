@@ -594,8 +594,14 @@ final class MapEditorActionRouter {
     }
 
     private func synchronizePinFromMap(pinId: UUID) {
-        guard let updatedPin = interactionMap.mapPins.first(where: { $0.id == pinId }) else { return }
+        let map = interactionMap
+        guard let updatedPin = map.mapPins.first(where: { $0.id == pinId }) else { return }
         session.pins.setPinPointer(updatedPin: updatedPin)
+        // A party pin moved every player pin.
+        guard updatedPin.isPlayer, map.isPartyGrouped else { return }
+        for pin in map.mapPins where pin.isPlayer && pin.id != pinId {
+            session.pins.setPinPointer(updatedPin: pin)
+        }
     }
 
     private func togglePointerVisibility(pinId: UUID) {

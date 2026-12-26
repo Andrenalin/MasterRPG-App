@@ -116,6 +116,8 @@ public protocol MapGameStorable: Sendable {
     /// Who may move each player pin besides its own player (pin id to device ids).
     @MainActor @discardableResult func setPlayerPinControllers(_ controllers: [UUID: [UUID]]) -> Bool
     @MainActor @discardableResult func synchronizePlayerPins(for itemId: UUID) -> Bool
+    /// Groups the player pins of the game map to one party pin, or splits it again.
+    @MainActor @discardableResult func setPartyGrouped(itemId: UUID, isGrouped: Bool) -> Bool
     @MainActor func updatePin(itemId: UUID, data: Data?, playerId: UUID) -> Bool
     @MainActor func updatePinIfCurrentGeneration(
         itemId: UUID,

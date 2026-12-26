@@ -79,6 +79,10 @@ extension GameController {
            let playerPinIndex = mapGameModel.playerPins.firstIndex(where: { $0.id == authorizedPin.id }) {
             mapGameModel.playerPins[playerPinIndex] = authorizedPin
         }
+        // A player who moves their pin of a grouped party takes the party along, here as on every other device.
+        if authorizedPin.location != currentPin.location {
+            item.gatherParty(at: authorizedPin)
+        }
         return true
     }
 

@@ -5199,6 +5199,22 @@
         }
       }
     },
+    "Party Pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen-Pin"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หมุดกลุ่ม"
+          }
+        }
+      }
+    },
     "Pin on the map" : {
       "comment" : "Status of a Character at the table that has a player pin.",
       "localizations" : {
