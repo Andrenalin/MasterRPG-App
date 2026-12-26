@@ -9,7 +9,7 @@ import Testing
 
 @testable import GeneratorRPG
 
-/// The on-device model answers the Rule steps as labelled text lines, because permissive guardrails do not apply to guided
+/// The on-device model answers the Rule steps as text lines of fields, because permissive guardrails do not apply to guided
 /// generation.
 @Suite("Rule PDF step answers")
 struct RulePdfStepAnswerTests {
@@ -26,41 +26,31 @@ struct RulePdfStepAnswerTests {
         ])
     }
 
-    @Test("Labelled blocks become steps, a line without a label goes on with the text before it")
-    func labelledBlocks() throws {
+    @Test("Each line with fields is a step, talk around the lines is left out")
+    func rows() throws {
         let answer = try #require(RulePdfStepWriter.answer(fromLines: """
         Here are the steps.
-        STEP
-        TITLE: Volk
-        DO: Würfle auf der Tabelle.
-        Dann trage das Volk ein.
-        PARAGRAPHS: 1, 3
-        TABLES: 0
-        **STEP 2**
-        **TITLE:** Attribute
-        DO: Verteile 20 Punkte.
-        PARAGRAPHS: 5
-        TABLES: -
+        name of the step | what to do | numbers of its paragraphs | numbers of its tables, or -
+        --- | --- | --- | ---
+        Volk | Würfle auf der Tabelle. | 1, 3 | 0
+        2. **Attribute** | Verteile 20 Punkte. | [5] | -
+        | [Talente] | Wähle eins | oder zwei. | 7 | NONE |
         """))
 
-        #expect(answer.steps.map(\.title) == ["Volk", "Attribute"])
-        #expect(answer.steps.map(\.instruction) == ["Würfle auf der Tabelle. Dann trage das Volk ein.", "Verteile 20 Punkte."])
-        #expect(answer.steps.map(\.paragraphs) == [[1, 3], [5]])
-        #expect(answer.steps.map(\.tables) == [[0], []])
+        #expect(answer.steps.map(\.title) == ["Volk", "Attribute", "Talente"])
+        #expect(answer.steps.map(\.instruction) == ["Würfle auf der Tabelle.", "Verteile 20 Punkte.", "Wähle eins | oder zwei."])
+        #expect(answer.steps.map(\.paragraphs) == [[1, 3], [5], [7]])
+        #expect(answer.steps.map(\.tables) == [[0], [], []])
     }
 
-    @Test("Numbered labels and blocks without STEP lines are read")
-    func numberedLabels() throws {
-        let answer = try #require(RulePdfStepWriter.answer(fromLines: """
-        1. TITLE: Volk
-        DO: Wähle.
-        2. TITLE: Attribute
-        DO: Verteile.
-        """))
+    @Test("A line with fewer fields still is a step")
+    func shortRows() throws {
+        let answer = try #require(RulePdfStepWriter.answer(fromLines: "Volk | Wähle.\nAttribute | Verteile. | 5"))
         #expect(answer.steps.map(\.title) == ["Volk", "Attribute"])
+        #expect(answer.steps.map(\.paragraphs) == [[], [5]])
     }
 
-    @Test("NONE says there are no steps, another form is no answer", arguments: ["NONE", " none. ", "**NONE**"])
+    @Test("NONE says there are no steps, another form is no answer", arguments: ["NONE", " none. ", "**NONE**", "NONE | - | - | -"])
     func none(text: String) {
         #expect(RulePdfStepWriter.answer(fromLines: text)?.steps.isEmpty == true)
         #expect(RulePdfStepWriter.answer(fromLines: "I cannot help with that.") == nil)
@@ -84,6 +74,19 @@ struct RulePdfStepAnswerTests {
         }
         #expect(draft.isPartlyPlain)
         #expect(draft.steps.map(\.title) == ["Volk", "Attribute"])
+    }
+
+    @Test("A short section whose numbers the step lost keeps the words of the book, and names its table")
+    func lostNumbers() async throws {
+        let place = RulePdfPlace(page: 13, bounds: .zero)
+        let chapter = RulePdfChapter(kind: .creation, title: "Erschaffung", paragraphs: [
+            RulePdfParagraph(text: "Volk", isTitle: true, places: [place]),
+            RulePdfParagraph(text: "Würfle mit 1W20 auf die Tabelle Völker.", places: [place]),
+        ])
+        let draft = try await RulePdfStepWriter.draftInPieces(chapter, tables: tables) { _ in
+            GeneratedRuleSteps(steps: [GeneratedRuleStep(title: "Volk", instruction: "Würfle.", paragraphs: [], tables: [])])
+        }
+        #expect(draft.steps == [RulePdfStep(title: "Volk", text: "Würfle mit 1W20 auf die Tabelle Völker.", paragraphs: [0, 1], tables: [0])])
     }
 
     @Test("A piece the model says has no step adds nothing")

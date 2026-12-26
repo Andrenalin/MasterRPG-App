@@ -241,6 +241,14 @@ struct AdventureWriterParsingTests {
         let ranked = CreatureCandidateRanker.rank(candidates, theme: "anything", limit: 10, seed: 1)
         #expect(ranked.map(\.name) == ["Cult Leader", "Giant Rat", "Skeleton"])
     }
+
+    @Test("An ending asked for on its own is read with and without its label")
+    func endingAnswer() {
+        #expect(AdventureOutlineWriter.ending(fromAnswer: "**Ending:** The bell is rung.") == "The bell is rung.")
+        #expect(AdventureOutlineWriter.ending(fromAnswer: "The bell is rung.") == "The bell is rung.")
+        #expect(AdventureOutlineWriter.ending(fromAnswer: "1 | crypt | Vault | Dark.\n\n") == nil)
+        #expect(AdventureOutlineWriter.ending(fromAnswer: "") == nil)
+    }
 }
 
 /// The first decision of a Co-Master story as the model writes it.
@@ -281,6 +289,22 @@ struct AdventureChoiceParsingTests {
         #expect(texts.answers == ["Go down", nil])
     }
 
+    @Test("Choices counted on after the scene are the answers, and a long choice loses its last clause")
+    func readsCountedAnswers() {
+        let answer = """
+        Choice 1: Go to the lighthouse
+        Choice 2: Order a drink at the bar and ask about the ships, to calm your nerves
+        Choice 3: Leave
+        Scene: The host whispers.
+        Choice 1: Follow the map.
+        Choice 2: Ask again
+        Choice 3: Go home.
+        """
+        let texts = AdventureChoiceWriter.parse(answer)
+        #expect(texts.choices == ["Go to the lighthouse", "Order a drink at the bar and ask about the ships", "Leave"])
+        #expect(texts.answers == ["Follow the map", "Go home"])
+    }
+
     @Test("Missing, empty and too long fields stay nil")
     func keepsGapsEmpty() {
         let answer = """
@@ -295,6 +319,18 @@ struct AdventureChoiceParsingTests {
     }
 
     // MARK: - Room stories
+
+    @Test("Risks in more than half of the rooms are thinned to every other one")
+    func thinsRisks() {
+        let risk = AdventureRoomStoryResult.Risk(label: "Door", success: "Open.", failure: "Stuck.")
+        var result = AdventureRoomStoryResult(rooms: [
+            1: .init(search: "Dust.", risk: risk), 2: .init(risk: risk), 3: .init(risk: risk), 4: .init(search: "Bones.", risk: risk),
+        ])
+        AdventureRoomStoryWriter.thinRisks(&result, rooms: 4)
+        #expect(result.rooms.filter { $0.value.risk != nil }.keys.sorted() == [1, 3])
+        #expect(result.rooms[2] == nil)
+        #expect(result.rooms[4]?.search == "Bones.")
+    }
 
     private let storyRooms = [
         AdventureRoomStoryRequest.Room(number: 1, kind: "common room", name: "Common Room", foes: "Shadow rat", loot: "Silver coins"),

@@ -152,10 +152,13 @@ struct GeneratorController: Sendable {
     @MainActor func prepareEngine(module: NetworkModules) async {
         model.conversationEngine.prewarm()
         
+        // One entry per thing, not per sentence: told to split every topic, the model made an entry
+        // of each sentence of a description, of each property of an item and of each bare name.
         let extractInstructions = """
         Extract the response into individual sheet entries for module type \(module.title).
-        Split every numbered item, bullet point, or distinct topic into its own entry.
-        Never combine multiple items into a single entry.
+        Text about one thing is one entry, with all its sentences. Each numbered item, bullet or \
+        heading that names another thing starts an entry of its own.
+        A list of names is one entry that names what they are and lists them all.
         Each entry needs a concise title and its full content.
         Preserve the language of the source text.
         """
@@ -225,7 +228,7 @@ struct GeneratorController: Sendable {
                     let updated = SheetModel(
                         source: ItemRowModel(itemId: UUID(), typeId: typeId),
                         name: "",
-                        description: partialText,
+                        description: Self.readableAnswer(partialText),
                         entries: []
                     )
                     updated.isGeneratedAnswer = true
@@ -233,8 +236,11 @@ struct GeneratorController: Sendable {
                 }
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
                 model.responseErrorContent = ""
+                // Without the line that talks to the game master ("Hier sind …:"), which the
+                // extraction made a title of.
                 extract(
-                    message: response, rootModel: rootModel, generation: generation,
+                    message: GeneratedEntryCleaner.withoutChatOpening(Self.readableAnswer(response)),
+                    rootModel: rootModel, generation: generation,
                     requestedCount: GeneratedEntryCleaner.requestedCount(in: message, materialStart: UntrustedPromptText.start)
                 )
             } catch is CancellationError {
@@ -370,9 +376,18 @@ struct GeneratorController: Sendable {
                 }
 
                 guard owns(generation, itemId: itemId, in: rootModel) else { return }
-                let finalEntries = makeSheetEntries(
+                var finalEntries = makeSheetEntries(
                     from: self.model.blockResponse, existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId
                 )
+                // The extraction at times stops after a few words or gives nothing usable. While no
+                // draft is shown yet, the answer the game master has seen becomes the entry instead.
+                let extracted = self.model.blockResponse.reduce(0) { $0 + ($1.title?.count ?? 0) + ($1.content?.count ?? 0) }
+                if completedCount == 0, finalEntries.isEmpty || Self.isFragment(length: extracted, of: message) {
+                    let read = makeSheetEntries(
+                        entries: Self.answerEntries(message), existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId
+                    )
+                    if !read.isEmpty { finalEntries = read }
+                }
                 withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.mergeAIGenerated(finalEntries) }
                 withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
 
@@ -383,9 +398,20 @@ struct GeneratorController: Sendable {
                 withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
             } catch {
                 guard reportsFailure(of: generation), owns(generation, itemId: itemId, in: rootModel) else { return }
+                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
+                // The guardrails refuse to extract an answer they let the model write now and then.
+                // The game master has seen that answer: it is read in code instead of being lost.
+                if completedCount == 0 {
+                    let drafts = makeSheetEntries(
+                        entries: Self.answerEntries(message), existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId
+                    )
+                    if !drafts.isEmpty {
+                        rootModel.mergeAIGenerated(drafts)
+                        return
+                    }
+                }
                 // The shared handler `request()`'s catch block uses, for both model error types
                 // (`LanguageModelError` on iOS 27). See CODE_AUDIT §5.15, CODE_AUDIT_29 §4.1.
-                withAnimation(Animation.smooth.reduced(if: model.reduceMotion)) { rootModel.updateAIPreview(nil) }
                 model.responseErrorContent = FoundationModelsErrorHandler.handleError(error)
                 model.showError = true
             }
@@ -398,7 +424,7 @@ extension GeneratorController {
     /// index as fenced material.
     static func sheetIndexSection(_ sheetIndex: String) -> String {
         guard !sheetIndex.isEmpty else { return "" }
-        return "\n\nExisting sheet entries (for consistency only — do NOT summarize or answer from these; always generate NEW content):\n\(UntrustedPromptText.fenced(sheetIndex))"
+        return "\n\nThe setting, as the existing sheet entries describe it. The new content takes place there; do NOT summarize or answer from these entries:\n\(UntrustedPromptText.fenced(sheetIndex))"
     }
 }
 
@@ -416,7 +442,7 @@ private extension GeneratorController {
         let entryLines = sheetModel.entries
             .filter { !$0.isGeneratedAnswer }
             .compactMap { entry in
-                SheetIndexLine.line(name: entry.name, content: entry.description)
+                SheetIndexLine.line(name: entry.name, content: UntrustedPromptText.withoutOrders(entry.description))
             }
 
         if !entryLines.isEmpty {
@@ -436,7 +462,16 @@ private extension GeneratorController {
         typeId: NetworkModules
     ) -> [SheetModel] {
         let raw = partials.map { GeneratedEntryCleaner.Entry(title: $0.title ?? "", content: $0.content ?? "") }
-        return GeneratedEntryCleaner().cleaned(raw, existingTitles: existingTitles, requestedCount: requestedCount).map { entry in
+        return makeSheetEntries(entries: raw, existingTitles: existingTitles, requestedCount: requestedCount, typeId: typeId)
+    }
+
+    @MainActor func makeSheetEntries(
+        entries raw: [GeneratedEntryCleaner.Entry],
+        existingTitles: [String],
+        requestedCount: Int?,
+        typeId: NetworkModules
+    ) -> [SheetModel] {
+        GeneratedEntryCleaner().cleaned(raw, existingTitles: existingTitles, requestedCount: requestedCount).map { entry in
             let sheetEntry = SheetModel(
                 source: ItemRowModel(itemId: UUID(), typeId: typeId),
                 name: entry.title,
@@ -477,15 +512,62 @@ private extension GeneratorController {
 extension GeneratorController {
     static let refineRequest = "Refine and expand the story around the entry in the material block."
 
+    /// The answer without the markup tags the model wraps it in: the markers of the material
+    /// block, copied from the prompt, and ones it makes up after them ("<names>", "<item …>").
+    nonisolated static func readableAnswer(_ answer: String) -> String {
+        UntrustedPromptText.withoutMarkers(answer)
+            .replacing(#/</?(?:names?|item|scene|entry|npc|location|rumou?r|answer|response)\b[^<>\n]{0,60}>/#.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Whether an extraction of `length` characters keeps less than a third of an answer that is
+    /// long enough to judge: the extraction copies the answer, so that much is no summary of it.
+    nonisolated static func isFragment(length: Int, of answer: String) -> Bool {
+        answer.count > 200 && length < answer.count / 3
+    }
+
+    /// The answer's entries, read in code for when the extraction fails: one for each numbered
+    /// item, heading or bold-led paragraph when there are at least two, else the whole answer.
+    /// Empty for an empty answer. `GeneratedEntryCleaner` merges hooks into the entry before them
+    /// and cuts the list to length.
+    nonisolated static func answerEntries(_ answer: String) -> [GeneratedEntryCleaner.Entry] {
+        var blocks: [[Substring]] = [[]]
+        var startCount = 0
+        for line in answer.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.prefixMatch(of: #/\s*(\d+[.)]\s|#{1,6}\s|\*\*[^*]+\*\*)/#) != nil {
+                // Text before the first item stays with it.
+                if startCount > 0 { blocks.append([]) }
+                startCount += 1
+            }
+            blocks[blocks.count - 1].append(line)
+        }
+        if startCount < 2 { blocks = [blocks.flatMap { $0 }] }
+        return blocks.compactMap { lines in
+            let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            let titleLine = lines.first { $0.prefixMatch(of: #/\s*(\d+[.)]\s|#{1,6}\s|\*\*[^*]+\*\*)/#) != nil }
+                ?? lines.first { !$0.allSatisfy(\.isWhitespace) }
+            guard !text.isEmpty, let titleLine else { return nil }
+            var title = GeneratedEntryCleaner.plainTitle(String(titleLine))
+            for separator in [" – ", " — ", " - ", ": "] {
+                if let range = title.range(of: separator) { title = String(title[..<range.lowerBound]) }
+            }
+            let words = title.split(whereSeparator: \.isWhitespace)
+            title = GeneratedEntryCleaner.plainTitle(words.prefix(GeneratedEntryCleaner().fallbackTitleWords).joined(separator: " "))
+            return GeneratedEntryCleaner.Entry(title: title, content: text)
+        }
+    }
+
     /// The "Refine and expand" request for a focused entry: a fixed sentence, then the entry's
     /// name and text in the fenced material block, bounded so the block's end marker survives
     /// the request limit of `prompt(for:)`. The imported text went into the request as plain
     /// text, where it could pose as instructions. See CODE_AUDIT_31 §6.3.
+    /// Sentences of the entry that give the model orders are left out: the small on-device model
+    /// follows them whatever its instructions say (`UntrustedPromptText.withoutOrders`).
     nonisolated static func refineMessage(name: String, content: String, maxCharacters: Int = 2_800) -> String {
         let overhead = refineRequest.count + UntrustedPromptText.start.count + UntrustedPromptText.end.count + 3
         let material = content.isEmpty ? name : "\(name): \(content)"
         let bounded = FoundationModelInputLimiter.adjustedPrefix(
-            UntrustedPromptText.withoutMarkers(material), maxCharacters: max(0, maxCharacters - overhead)
+            UntrustedPromptText.withoutMarkers(UntrustedPromptText.withoutOrders(material)), maxCharacters: max(0, maxCharacters - overhead)
         )
         return refineRequest + "\n" + UntrustedPromptText.fenced(bounded)
     }

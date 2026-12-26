@@ -6,9 +6,9 @@ import FoundationModels
 import NaturalLanguage
 import os.log
 
-/// The language an adventure's text is written in, told to the model when it is not the output
-/// language: without it, the model copies common words of the input language (compound nouns
-/// above all) into the title, the summary and the tags of the output language.
+/// The language an adventure's or a map's text is written in, told to the model when it is not the
+/// output language: without it, the model copies common words of the input language (compound
+/// nouns above all) into the title, the summary and the tags of the output language.
 enum AdventureInputLanguage {
 
     /// Least probability of the dominant language before the text counts as written in it.
@@ -35,9 +35,9 @@ enum AdventureInputLanguage {
 
     /// The rule for the instructions when the text is in `inputLanguage`, the output in
     /// `outputLanguage`.
-    static func instruction(inputLanguage: String, outputLanguage: String) -> String {
+    static func instruction(inputLanguage: String, outputLanguage: String, text: String = "adventure") -> String {
         """
-        The adventure text is written in \(inputLanguage), but all output is in \(outputLanguage). \
+        The \(text) text is written in \(inputLanguage), but all output is in \(outputLanguage). \
         Translate every \(inputLanguage) common word of the summary, the title and the tags into \
         \(outputLanguage), compound nouns too. Only the names of persons, families and named \
         places stay as they are; a \(inputLanguage) word for a thing, a creature, a group of people \
@@ -47,9 +47,9 @@ enum AdventureInputLanguage {
     }
 
     /// The line for the prompt, before the list of what to provide.
-    static func promptNote(inputLanguage: String, outputLanguage: String) -> String {
+    static func promptNote(inputLanguage: String, outputLanguage: String, text: String = "adventure") -> String {
         """
-        The adventure is written in \(inputLanguage). Translate every \(inputLanguage) common word \
+        The \(text) is written in \(inputLanguage). Translate every \(inputLanguage) common word \
         into \(outputLanguage), compound nouns too, also when it starts with a capital letter or is \
         a link; only the names of persons and named places stay.
         """
@@ -71,28 +71,30 @@ enum AdventureInputLanguage {
         _ tags: [String],
         summary: String,
         inputLanguage: String,
-        outputLanguage: String
+        outputLanguage: String,
+        text: String = "adventure",
+        subject: FoundationModelsErrorHandler.Subject = .adventure
     ) async throws -> [String]? {
         guard !tags.isEmpty else { return nil }
-        let session = LanguageModelSession(instructions: translationInstructions(inputLanguage: inputLanguage, outputLanguage: outputLanguage))
+        let session = LanguageModelSession(instructions: translationInstructions(inputLanguage: inputLanguage, outputLanguage: outputLanguage, text: text))
         let prompt = """
-        Summary of the adventure:
+        Summary of the \(text):
         \(UntrustedPromptText.fenced(summary))
 
         Tags:
         \(UntrustedPromptText.fenced(tags.joined(separator: "\n")))
 
         Translate these \(tags.count) tags into \(outputLanguage) with the meaning they have in this \
-        adventure, one translated tag for each tag, in the same order.
+        \(text), one translated tag for each tag, in the same order.
         """
         do {
-            let translated = try await AnalyzerRunner.run(subject: .adventure, retriesGuardrailOnce: true) {
+            let translated = try await AnalyzerRunner.run(subject: subject, retriesGuardrailOnce: true) {
                 try await session.respond(to: prompt, generating: AdventureTagTranslation.self, options: translationOptions).content.tags
             }
             return accepted(translated, for: tags)
         } catch {
             try Task.checkCancellation()
-            Logger.generatorRPG.notice("Adventure tag translation failed, keeping the tags: \(error.localizedDescription, privacy: .private)")
+            Logger.generatorRPG.notice("Tag translation failed, keeping the tags: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }
@@ -104,9 +106,9 @@ enum AdventureInputLanguage {
         return trimmed
     }
 
-    static func translationInstructions(inputLanguage: String, outputLanguage: String) -> String {
+    static func translationInstructions(inputLanguage: String, outputLanguage: String, text: String = "adventure") -> String {
         """
-        Translate the tags of a tabletop role-playing game adventure from \(inputLanguage) into \
+        Translate the tags of a tabletop role-playing game \(text) from \(inputLanguage) into \
         \(outputLanguage). Translate every word. A compound word is translated by its parts into \
         the \(outputLanguage) words with the same meaning, also when it starts with a capital letter. \
         Only the names of persons and families stay as they are. A tag that is already in \

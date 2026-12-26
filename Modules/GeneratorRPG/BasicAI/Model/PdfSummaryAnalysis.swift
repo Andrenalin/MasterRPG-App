@@ -93,7 +93,11 @@ extension PdfSummaryAnalysis {
     static let maximumSections = 12
 
     /// The stored tags: the kind, the genre, then the free tags, without title repeats, generic
-    /// tags and duplicates, at most `GeneratedTagRules.countRange.upperBound`.
+    /// tags and duplicates, at most `GeneratedTagRules.countRange.upperBound`. An adventure also
+    /// gets its category's name after the kind: the model's kind word for one ("Kultanlage",
+    /// "Dungeon") does not say that it is played through, and adventures are searched by that.
+    /// - Parameter contents: what `PdfContents` named for the document. The first one no free tag
+    ///   says is put after the first free tag.
     /// - Parameter outputLanguage: the English name of the output language; `nil` while streaming,
     ///   then a missing or invalid kind is left out instead of replaced by the category's name.
     static func tags(
@@ -101,6 +105,7 @@ extension PdfSummaryAnalysis {
         documentKind: String?,
         genre: String?,
         tags: [String]?,
+        contents: [String] = [],
         title: String,
         outputLanguage: String?
     ) -> [String] {
@@ -111,7 +116,29 @@ extension PdfSummaryAnalysis {
             title: title,
             outputLanguage: outputLanguage
         )
-        return GeneratedTagRules.cleaned([kind, genre].compactMap { $0 } + (tags ?? []), title: title)
+        let adventure = category == .adventure ? outputLanguage.map { PdfDocumentCategory.adventure.name(in: $0) } : nil
+        var genre = genre
+        if let outputLanguage, outputLanguage != "English", let known = genre.flatMap(TableGenre.init(english:)) {
+            genre = known.name(in: outputLanguage)
+        }
+        let lead = [kind, adventure, genre].compactMap { $0 }
+        var free = tags ?? []
+        if let content = newContent(in: contents, saidBy: lead + free, title: title) {
+            let first = free.firstIndex { !GeneratedTagRules.cleaned([$0], title: title).isEmpty }
+            free.insert(content, at: first.map { $0 + 1 } ?? 0)
+        }
+        return GeneratedTagRules.cleaned(lead + free, title: title)
+    }
+
+    /// The first of `contents` that is a usable tag and that no tag of `tags` says already, also
+    /// not in the singular or plural.
+    private static func newContent(in contents: [String], saidBy tags: [String], title: String) -> String? {
+        let said = tags.map(GeneratedTagRules.comparisonKey).filter { !$0.isEmpty }
+        return contents.first { content in
+            let key = GeneratedTagRules.comparisonKey(content)
+            return !GeneratedTagRules.cleaned([content], title: title).isEmpty
+                && !said.contains { key.hasPrefix($0) || $0.hasPrefix(key) }
+        }
     }
 
     /// The model's own kind word ("Stadtbeschreibung", "Gasthaus" are more exact than a category),

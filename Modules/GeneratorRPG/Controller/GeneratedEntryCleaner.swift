@@ -45,7 +45,7 @@ struct GeneratedEntryCleaner: Sendable {
     /// instructions ask for: those belong to the entry before them, they are not entries.
     static let sideWords: Set<String> = [
         "hook", "hooks", "thread", "threads", "outcome", "outcomes", "follow", "followup", "followups",
-        "handlungsstrang", "handlungsstrange", "handlungsfaden"
+        "handlungsstrang", "handlungsstrange", "handlungsfaden", "drawback", "drawbacks", "nachteil", "nachteile"
     ]
 
     /// Cleans `raw` in order. `existingTitles` are the titles the sheet already has; `requestedCount`

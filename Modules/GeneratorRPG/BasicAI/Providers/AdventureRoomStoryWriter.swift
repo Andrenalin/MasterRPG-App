@@ -125,7 +125,19 @@ public struct AdventureRoomStoryWriter: Sendable {
         } failed: { chunk in
             result.failedRooms += chunk.map(\.number)
         }
+        Self.thinRisks(&result, rooms: request.rooms.count)
         return result
+    }
+
+    /// The small model gives every room a risk, although asked for every second one: when more than half of the rooms have
+    /// one, every other risk goes.
+    static func thinRisks(_ result: inout AdventureRoomStoryResult, rooms: Int) {
+        let risky = result.rooms.filter { $0.value.risk != nil }.keys.sorted()
+        guard risky.count > (rooms + 1) / 2 else { return }
+        for (index, number) in risky.enumerated() where index % 2 == 1 {
+            result.rooms[number]?.risk = nil
+            if result.rooms[number]?.isEmpty == true { result.rooms[number] = nil }
+        }
     }
 
     // MARK: - Wording

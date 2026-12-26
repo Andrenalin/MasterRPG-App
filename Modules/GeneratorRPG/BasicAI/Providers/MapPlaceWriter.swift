@@ -143,7 +143,7 @@ public struct MapPlaceWriter: Sendable {
     ) -> String {
         var lines = ["The map shows a \(request.place). The game is set in \(request.setting)."]
         let name = request.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let idea = request.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        let idea = UntrustedPromptText.withoutOrders(request.idea).trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty || !idea.isEmpty {
             lines.append("What the game master says about it:")
             lines.append(UntrustedPromptText.fenced(String([name, idea].filter { !$0.isEmpty }.joined(separator: ". ").prefix(300))))

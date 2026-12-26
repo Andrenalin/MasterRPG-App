@@ -1,7 +1,9 @@
 // @copyright André Trettin
 
 import Foundation
+import CoreRPG
 import FoundationModels
+import os.log
 import PDFKit
 
 /// Foundation Models-based PDF summary analyzer for RPG documents
@@ -91,6 +93,14 @@ struct PdfSummaryAnalyzer: Sendable {
                 )
             }
 
+            var contents: [String] = []
+            if partial.category == .adventure || partial.category == .inn {
+                contents = try await self.contents(
+                    of: FoundationModelInputLimiter.limitedCombinedText(pages: pageTexts, maxPages: maxPages, maxCharacters: Self.contentCharacters),
+                    outputLanguage: outputLanguage
+                )
+            }
+
             return PdfSummaryAnalysis(
                 title: title,
                 summary: summary,
@@ -102,6 +112,7 @@ struct PdfSummaryAnalyzer: Sendable {
                     documentKind: partial.documentKind,
                     genre: partial.genre,
                     tags: tags,
+                    contents: contents,
                     title: title,
                     outputLanguage: outputLanguage
                 ),
@@ -112,6 +123,33 @@ struct PdfSummaryAnalyzer: Sendable {
     }
 
     // MARK: - Private Methods
+
+    /// What is offered at an inn or fought in an adventure, asked on its own: the free tags of the
+    /// main generation name the places and people, and rewording their guide to get these changed
+    /// the kind and genre of other documents. Empty when the model gives none.
+    private func contents(of text: String, outputLanguage: String) async throws -> [String] {
+        let session = LanguageModelSession(instructions: """
+        You list what is in a role-playing game document.
+        All output must be written in \(outputLanguage).
+        \(UntrustedPromptText.instruction)
+        """)
+        let prompt = """
+        What is offered or fought in this document?
+
+        \(UntrustedPromptText.fenced(text))
+        """
+        do {
+            return try await session.respond(
+                to: prompt,
+                generating: PdfContents.self,
+                options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 100)
+            ).content.things
+        } catch {
+            try Task.checkCancellation()
+            Logger.generatorRPG.notice("PDF contents failed, keeping the generated tags: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
 
     private func buildPrompt(with text: String, characters: Int, pageCount: Int, outputLanguage: String) -> String {
         """
@@ -134,6 +172,9 @@ struct PdfSummaryAnalyzer: Sendable {
 
     // MARK: - Constants
 
+    /// The text the request for the contents reads: the start of a document says what it is about.
+    private static let contentCharacters = 4000
+
     private static let defaultInstructions = """
     Analyze and summarize RPG documents (rulebooks, adventures, supplements).
     Provide clear titles, concise summaries, tags, and major sections.
@@ -144,4 +185,18 @@ struct PdfSummaryAnalyzer: Sendable {
     \(GeneratedTagRules.rules(extraGenericTags: ["Role-playing game"]))
     Be precise and factual.
     """
+}
+
+/// The answer of `PdfSummaryAnalyzer`'s request for what a document holds.
+@Generable
+private struct PdfContents {
+    @Guide(
+        description: """
+        What is offered or fought in the document, as plain plural nouns in the output language, \
+        the most frequent first: the goods or dishes of a place, the enemies and creatures of an \
+        adventure. Not names, not places, not the kind of document, not the genre.
+        """,
+        .count(3)
+    )
+    var things: [String]
 }

@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "…is this" : {
+      "comment" : "condition value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…dies ist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…เป็นแบบนี้"
+          }
+        }
+      }
+    },
     "%@" : {
       "localizations" : {
         "de" : {
@@ -17,18 +34,18 @@
         }
       }
     },
-    "%@: choose %lld" : {
+    "%@ – Blueprint" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$lld wählen"
+            "value" : "%@ – Vorlage"
           }
         },
         "th" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: เลือก %2$lld"
+            "state" : "machine_translated",
+            "value" : "%@ – แม่แบบ"
           }
         }
       }
@@ -65,22 +82,6 @@
         }
       }
     },
-    "%@ – Blueprint" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ – Vorlage"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%@ – แม่แบบ"
-          }
-        }
-      }
-    },
     "%@: %@" : {
       "localizations" : {
         "de" : {
@@ -97,530 +98,18 @@
         }
       }
     },
-    "0 means no limit. Creation is level 1." : {
+    "%@: choose %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "0 bedeutet keine Grenze. Die Erschaffung ist Stufe 1."
+            "value" : "%1$@: %2$lld wählen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "0 หมายถึงไม่จำกัด การสร้างตัวละครคือเลเวล 1"
-          }
-        }
-      }
-    },
-    "Add Condition" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bedingung hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มเงื่อนไข"
-          }
-        }
-      }
-    },
-    "Add Step" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritt hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มขั้นตอน"
-          }
-        }
-      }
-    },
-    "Add Sub-Step" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterschritt hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มขั้นตอนย่อย"
-          }
-        }
-      }
-    },
-    "Add Table" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tabelle hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มตาราง"
-          }
-        }
-      }
-    },
-    "As many as points of this value (optional)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "So viele wie Punkte dieses Werts (optional)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "จำนวนเท่ากับแต้มของค่านี้ (ไม่บังคับ)"
-          }
-        }
-      }
-    },
-    "Background Story" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hintergrundgeschichte"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เรื่องราวความเป็นมา"
-          }
-        }
-      }
-    },
-    "Blueprint %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แม่แบบ %@"
-          }
-        }
-      }
-    },
-    "Blueprint Character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage-Charakter"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตัวละครแม่แบบ"
-          }
-        }
-      }
-    },
-    "Change Sight" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sicht ändern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนการมองเห็น"
-          }
-        }
-      }
-    },
-    "Choice" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auswahl"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตัวเลือก"
-          }
-        }
-      }
-    },
-    "Choose %@ for each point of %@ from %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ für jeden Punkt %2$@ wählen aus %3$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือก %1$@ หนึ่งอย่างต่อแต้ม %2$@ จาก %3$@"
-          }
-        }
-      }
-    },
-    "Choose %@ up to the level from %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ bis zur Stufe wählen aus %2$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือก %1$@ รวมไม่เกินเลเวล จาก %2$@"
-          }
-        }
-      }
-    },
-    "Choose %lld %@ from %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld × %2$@ wählen aus %3$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือก %2$@ %1$lld อย่างจาก %3$@"
-          }
-        }
-      }
-    },
-    "Comparison" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vergleich"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การเปรียบเทียบ"
-          }
-        }
-      }
-    },
-    "Cost: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kosten: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ค่าใช้จ่าย: %lld"
-          }
-        }
-      }
-    },
-    "Costs" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kosten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ค่าใช้จ่าย"
-          }
-        }
-      }
-    },
-    "Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Erschaffen eines Charakters und ein Stufenaufstieg führen diese Schritte von oben nach unten aus. Ein untergeordneter Schritt läuft für jeden Eintrag, den der übergeordnete wählt oder nimmt."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การสร้างตัวละครและการเลื่อนเลเวลจะทำขั้นตอนเหล่านี้จากบนลงล่าง ขั้นตอนย่อยจะทำงานหนึ่งครั้งต่อรายการที่ขั้นตอนหลักเลือกหรือรับมา"
-          }
-        }
-      }
-    },
-    "Delete Step" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritt löschen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลบขั้นตอน"
-          }
-        }
-      }
-    },
-    "Each purchase raises the value by one. A limit of 0 means no limit." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeder Kauf erhöht den Wert um eins. Eine Grenze von 0 bedeutet keine Grenze."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การซื้อแต่ละครั้งเพิ่มค่าขึ้นหนึ่ง ขีดจำกัด 0 หมายถึงไม่จำกัด"
-          }
-        }
-      }
-    },
-    "Every levels: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Stufen: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ทุกกี่เลเวล: %lld"
-          }
-        }
-      }
-    },
-    "every %lld levels from level %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "alle %1$lld Stufen ab Stufe %2$lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ทุก %1$lld เลเวลตั้งแต่เลเวล %2$lld"
-          }
-        }
-      }
-    },
-    "Every new character of this Rule is a copy of it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeder neue Charakter dieser Regel ist eine Kopie davon."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตัวละครใหม่ทุกตัวของกฎนี้จะเป็นสำเนาของตัวนี้"
-          }
-        }
-      }
-    },
-    "from level %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ab Stufe %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตั้งแต่เลเวล %lld"
-          }
-        }
-      }
-    },
-    "From level: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ab Stufe: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตั้งแต่เลเวล: %lld"
-          }
-        }
-      }
-    },
-    "Group of Steps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruppe von Schritten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กลุ่มขั้นตอน"
-          }
-        }
-      }
-    },
-    "if %@ %@ %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "wenn %1$@ %2$@ %3$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ถ้า %1$@ %2$@ %3$@"
-          }
-        }
-      }
-    },
-    "Level Up…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufe aufsteigen …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลื่อนเลเวล…"
-          }
-        }
-      }
-    },
-    "Levels" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลเวล"
-          }
-        }
-      }
-    },
-    "Levels add up to the character's level" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufen ergeben zusammen höchstens die Charakterstufe"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ผลรวมเลเวลไม่เกินเลเวลของตัวละคร"
-          }
-        }
-      }
-    },
-    "levels %lld to %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufen %1$lld bis %2$lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลเวล %1$lld ถึง %2$lld"
-          }
-        }
-      }
-    },
-    "Limit: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grenze: %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ขีดจำกัด: %lld"
-          }
-        }
-      }
-    },
-    "+%lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld"
+            "value" : "%1$@: เลือก %2$lld"
           }
         }
       }
@@ -711,6 +200,38 @@
         }
       }
     },
+    "%lld of %lld characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Charakteren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld ตัวละคร"
+          }
+        }
+      }
+    },
+    "%lld of %lld items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Elementen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รายการ"
+          }
+        }
+      }
+    },
     "%lld of %lld levels are used." : {
       "localizations" : {
         "de" : {
@@ -723,6 +244,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ใช้ไปแล้ว %1$lld จาก %2$lld เลเวล"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Seiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld หน้า"
+          }
+        }
+      }
+    },
+    "%lld of %lld pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Bildern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld จาก %2$lld รูปภาพ"
           }
         }
       }
@@ -772,6 +325,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$lld แต้ม ค่าละ %2$lld ถึง %3$lld"
+          }
+        }
+      }
+    },
+    "+%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld"
+          }
+        }
+      }
+    },
+    "0 means no limit. Creation is level 1." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 bedeutet keine Grenze. Die Erschaffung ist Stufe 1."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 หมายถึงไม่จำกัด การสร้างตัวละครคือเลเวล 1"
           }
         }
       }
@@ -896,6 +481,22 @@
         }
       }
     },
+    "Add Condition" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedingung hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มเงื่อนไข"
+          }
+        }
+      }
+    },
     "Add Dice" : {
       "localizations" : {
         "de" : {
@@ -985,6 +586,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เพิ่มลิงก์"
+          }
+        }
+      }
+    },
+    "Add Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มขั้นตอน"
+          }
+        }
+      }
+    },
+    "Add Sub-Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterschritt hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มขั้นตอนย่อย"
+          }
+        }
+      }
+    },
+    "Add Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มตาราง"
           }
         }
       }
@@ -1137,6 +786,22 @@
         }
       }
     },
+    "As many as points of this value (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viele wie Punkte dieses Werts (optional)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนเท่ากับแต้มของค่านี้ (ไม่บังคับ)"
+          }
+        }
+      }
+    },
     "At least: %lld" : {
       "comment" : "stepper",
       "localizations" : {
@@ -1167,6 +832,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไม่เกิน: %lld"
+          }
+        }
+      }
+    },
+    "Background Story" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundgeschichte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เรื่องราวความเป็นมา"
+          }
+        }
+      }
+    },
+    "Blueprint %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แม่แบบ %@"
+          }
+        }
+      }
+    },
+    "Blueprint Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage-Charakter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละครแม่แบบ"
           }
         }
       }
@@ -1366,6 +1079,22 @@
         }
       }
     },
+    "Change Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนการมองเห็น"
+          }
+        }
+      }
+    },
     "Change To" : {
       "localizations" : {
         "de" : {
@@ -1490,6 +1219,22 @@
         }
       }
     },
+    "Choice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวเลือก"
+          }
+        }
+      }
+    },
     "Choose %@" : {
       "comment" : "A button that allows the user to select an item from a list. The button text is the name of the module it belongs to.",
       "isCommentAutoGenerated" : true,
@@ -1508,6 +1253,86 @@
         }
       }
     },
+    "Choose %@ for each point of %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ für jeden Punkt %2$@ wählen aus %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %1$@ หนึ่งอย่างต่อแต้ม %2$@ จาก %3$@"
+          }
+        }
+      }
+    },
+    "Choose %@ up to the level from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bis zur Stufe wählen aus %2$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %1$@ รวมไม่เกินเลเวล จาก %2$@"
+          }
+        }
+      }
+    },
+    "Choose %lld %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$@ wählen aus %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก %2$@ %1$lld อย่างจาก %3$@"
+          }
+        }
+      }
+    },
+    "Choose a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือก PDF"
+          }
+        }
+      }
+    },
+    "Choose a Reference Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlagen-Charakter auswählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลือกตัวละครต้นแบบ"
+          }
+        }
+      }
+    },
     "Choose a Template" : {
       "localizations" : {
         "de" : {
@@ -1520,6 +1345,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือกแม่แบบ"
+          }
+        }
+      }
+    },
+    "Comparison" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergleich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเปรียบเทียบ"
           }
         }
       }
@@ -1541,6 +1382,56 @@
         }
       }
     },
+    "Content" : {
+      "comment" : "Label for the content parameter of an Add Character Entry intent.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เนื้อหา"
+          }
+        }
+      }
+    },
+    "Cost: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosten: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าใช้จ่าย: %lld"
+          }
+        }
+      }
+    },
+    "Costs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าใช้จ่าย"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "de" : {
@@ -1557,12 +1448,46 @@
         }
       }
     },
+    "Create Character" : {
+      "comment" : "Title of an intent that creates a new character.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter erstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร"
+          }
+        }
+      }
+    },
     "Create character ${name} with ${entries}" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charakter ${name} mit ${entries} erstellen"
+          }
+        }
+      }
+    },
+    "Create character named ${name}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter mit dem Namen ${name} erstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละครชื่อ ${name}"
           }
         }
       }
@@ -1577,12 +1502,318 @@
         }
       }
     },
+    "Created \"%@\"." : {
+      "comment" : "A confirmation message that is displayed in a dialog when a character is created. The argument is the name of the character.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ erstellt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้าง “%@” แล้ว"
+          }
+        }
+      }
+    },
+    "Creates a character with a name and, optionally, a description." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt einen Charakter mit einem Namen und optional einer Beschreibung."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละครด้วยชื่อ และคำอธิบาย (ไม่บังคับ)"
+          }
+        }
+      }
+    },
     "Creates a character, such as a non-player character, with a name, a description and text entries like personality, appearance or secrets. The character is saved in the library and can be edited in the app." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstellt einen Charakter, etwa einen Nichtspielercharakter, mit Namen, Beschreibung und Texteinträgen wie Persönlichkeit, Aussehen oder Geheimnissen. Der Charakter wird in der Bibliothek gespeichert und kann in der App bearbeitet werden."
+          }
+        }
+      }
+    },
+    "Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Erschaffen eines Charakters und ein Stufenaufstieg führen diese Schritte von oben nach unten aus. Ein untergeordneter Schritt läuft für jeden Eintrag, den der übergeordnete wählt oder nimmt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสร้างตัวละครและการเลื่อนเลเวลจะทำขั้นตอนเหล่านี้จากบนลงล่าง ขั้นตอนย่อยจะทำงานหนึ่งครั้งต่อรายการที่ขั้นตอนหลักเลือกหรือรับมา"
+          }
+        }
+      }
+    },
+    "Creature on page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreatur auf Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สิ่งมีชีวิตในหน้า %lld"
+          }
+        }
+      }
+    },
+    "damage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความเสียหาย"
+          }
+        }
+      }
+    },
+    "Damage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความเสียหาย"
+          }
+        }
+      }
+    },
+    "Decimal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dezimal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทศนิยม"
+          }
+        }
+      }
+    },
+    "Decrease" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verringern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลดลง"
+          }
+        }
+      }
+    },
+    "Delete Character" : {
+      "comment" : "Title of an intent that deletes a character.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบตัวละคร"
+          }
+        }
+      }
+    },
+    "Delete Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt löschen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบขั้นตอน"
+          }
+        }
+      }
+    },
+    "Deleted ^[%lld character](inflect: true)." : {
+      "comment" : "A confirmation dialog message that includes the number of deleted items.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Charakter gelöscht."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Charakter gelöscht."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Charakter gelöscht."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Deleted %lld character."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Deleted %lld characters."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Deleted %lld characters."
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "ลบตัวละคร %lld รายการแล้ว"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "ลบตัวละคร %lld รายการแล้ว"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Describing the character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter wird beschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอธิบายตัวละคร"
+          }
+        }
+      }
+    },
+    "Describing the characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere werden beschrieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอธิบายตัวละคร"
+          }
+        }
+      }
+    },
+    "Description" : {
+      "comment" : "Label for the description field in the character creation form.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschreibung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำอธิบาย"
+          }
+        }
+      }
+    },
+    "Dice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel"
+          }
+        }
+      }
+    },
+    "Don't Link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verknüpfen"
           }
         }
       }
@@ -1604,6 +1835,56 @@
         }
       }
     },
+    "Drop %@" : {
+      "comment" : "A label at the top of the checkout view providing medication instructions. The argument is the instructions for taking the primary medication in the cart.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ablegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "วาง %@"
+          }
+        }
+      }
+    },
+    "Duplicate child" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kind duplizieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทำซ้ำรายการย่อย"
+          }
+        }
+      }
+    },
+    "Each purchase raises the value by one. A limit of 0 means no limit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Kauf erhöht den Wert um eins. Eine Grenze von 0 bedeutet keine Grenze."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การซื้อแต่ละครั้งเพิ่มค่าขึ้นหนึ่ง ขีดจำกัด 0 หมายถึงไม่จำกัด"
+          }
+        }
+      }
+    },
     "Each row of the Table is one value. Its text gives the limits, for example 4-8." : {
       "comment" : "footer",
       "localizations" : {
@@ -1617,6 +1898,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แต่ละแถวของตารางคือหนึ่งค่า ข้อความในแถวบอกขอบเขต เช่น 4-8"
+          }
+        }
+      }
+    },
+    "edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bearbeiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไข"
           }
         }
       }
@@ -1665,12 +1962,78 @@
         }
       }
     },
+    "Entry Name" : {
+      "comment" : "Label for the name of the character entry.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintragsname"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชื่อรายการ"
+          }
+        }
+      }
+    },
     "Entry Text" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eintragstext"
+          }
+        }
+      }
+    },
+    "every %lld levels from level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle %1$lld Stufen ab Stufe %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุก %1$lld เลเวลตั้งแต่เลเวล %2$lld"
+          }
+        }
+      }
+    },
+    "Every levels: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stufen: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกกี่เลเวล: %lld"
+          }
+        }
+      }
+    },
+    "Every new character of this Rule is a copy of it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder neue Charakter dieser Regel ist eine Kopie davon."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวละครใหม่ทุกตัวของกฎนี้จะเป็นสำเนาของตัวนี้"
           }
         }
       }
@@ -1692,6 +2055,70 @@
         }
       }
     },
+    "Extracting the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden herausgelöst"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดึงรูปภาพ"
+          }
+        }
+      }
+    },
+    "find" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "Find characters by name, description or tag." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere nach Name, Beschreibung oder Tag finden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาตัวละครตามชื่อ คำอธิบาย หรือแท็ก"
+          }
+        }
+      }
+    },
+    "Finding the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหารูปภาพ"
+          }
+        }
+      }
+    },
     "Fit to Concept" : {
       "comment" : "button",
       "localizations" : {
@@ -1709,6 +2136,22 @@
         }
       }
     },
+    "Fix collection entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlungseinträge reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไขรายการคอลเลกชัน"
+          }
+        }
+      }
+    },
     "Formula" : {
       "comment" : "line kind",
       "localizations" : {
@@ -1722,6 +2165,87 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สูตร"
+          }
+        }
+      }
+    },
+    "from level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ab Stufe %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่เลเวล %lld"
+          }
+        }
+      }
+    },
+    "From level: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab Stufe: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งแต่เลเวล: %lld"
+          }
+        }
+      }
+    },
+    "General" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทั่วไป"
+          }
+        }
+      }
+    },
+    "Go to Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Charakter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตัวละคร"
+          }
+        }
+      }
+    },
+    "Go to Characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu den Charakteren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปที่ตัวละครทั้งหมด"
           }
         }
       }
@@ -1758,6 +2282,86 @@
         }
       }
     },
+    "Group of Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe von Schritten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลุ่มขั้นตอน"
+          }
+        }
+      }
+    },
+    "heal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heilen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รักษา"
+          }
+        }
+      }
+    },
+    "Heal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heilen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รักษา"
+          }
+        }
+      }
+    },
+    "Hide Add Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen ausblenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนการเพิ่มรายการ"
+          }
+        }
+      }
+    },
+    "hit points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trefferpunkte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ฮิตพอยต์"
+          }
+        }
+      }
+    },
     "How many: %lld" : {
       "comment" : "stepper",
       "localizations" : {
@@ -1771,6 +2375,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "จำนวน: %lld"
+          }
+        }
+      }
+    },
+    "HP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TP"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "HP"
+          }
+        }
+      }
+    },
+    "if %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wenn %1$@ %2$@ %3$@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้า %1$@ %2$@ %3$@"
+          }
+        }
+      }
+    },
+    "Increase" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhöhen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มขึ้น"
           }
         }
       }
@@ -1867,6 +2519,22 @@
         }
       }
     },
+    "Level Up…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe aufsteigen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลื่อนเลเวล…"
+          }
+        }
+      }
+    },
     "Level-Up Rule" : {
       "comment" : "picker",
       "localizations" : {
@@ -1884,7 +2552,98 @@
         }
       }
     },
+    "Levels" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลเวล"
+          }
+        }
+      }
+    },
+    "levels %lld to %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen %1$lld bis %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลเวล %1$lld ถึง %2$lld"
+          }
+        }
+      }
+    },
+    "Levels add up to the character's level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufen ergeben zusammen höchstens die Charakterstufe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผลรวมเลเวลไม่เกินเลเวลของตัวละคร"
+          }
+        }
+      }
+    },
+    "Limit: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenze: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขีดจำกัด: %lld"
+          }
+        }
+      }
+    },
+    "Link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลิงก์"
+          }
+        }
+      }
+    },
+    "Linking table entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelleneinträge werden verknüpft"
+          }
+        }
+      }
+    },
     "Lock" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1917,6 +2676,48 @@
         }
       }
     },
+    "Looking at the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder werden angesehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "Lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senken"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลดค่า"
+          }
+        }
+      }
+    },
+    "Matching entries: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passende Einträge: %lld"
+          }
+        }
+      }
+    },
     "May be left open" : {
       "localizations" : {
         "de" : {
@@ -1945,6 +2746,105 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โมเดล"
+          }
+        }
+      }
+    },
+    "monster" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์"
+          }
+        }
+      }
+    },
+    "Monster" : {
+      "comment" : "Another name users say for this kind of item, so Siri finds it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์"
+          }
+        }
+      }
+    },
+    "Monsters & NPCs Created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSC erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างมอนสเตอร์และ NPC แล้ว"
+          }
+        }
+      }
+    },
+    "Monsters & NPCs from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster & NSC aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์และ NPC จาก PDF"
+          }
+        }
+      }
+    },
+    "Moves characters to the trash. They can be restored in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschiebt Charaktere in den Papierkorb. Sie lassen sich in der App wiederherstellen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ย้ายตัวละครไปที่ถังขยะ กู้คืนได้ในแอป"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "comment" : "Label for the character's name.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชื่อ"
           }
         }
       }
@@ -1982,6 +2882,54 @@
         }
       }
     },
+    "Name: content" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name: Inhalt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อ: เนื้อหา"
+          }
+        }
+      }
+    },
+    "new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neu"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใหม่"
+          }
+        }
+      }
+    },
+    "New Character from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Charakter aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครใหม่จาก PDF…"
+          }
+        }
+      }
+    },
     "New Character from Rule" : {
       "localizations" : {
         "de" : {
@@ -2014,6 +2962,38 @@
         }
       }
     },
+    "New Monsters & NPCs from PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Monster & NSC aus PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มอนสเตอร์และ NPC ใหม่จาก PDF…"
+          }
+        }
+      }
+    },
+    "New Name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Name"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชื่อใหม่"
+          }
+        }
+      }
+    },
     "No AI" : {
       "localizations" : {
         "de" : {
@@ -2026,6 +3006,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่ใช้ AI"
+          }
+        }
+      }
+    },
+    "No Entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Einträge"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีรายการ"
           }
         }
       }
@@ -2062,6 +3058,25 @@
         }
       }
     },
+    "No stat blocks were found in the PDF. A stat block is a run of values like “KÖR: 8 AGI: 7” under the name of a creature or person." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden keine Wertekästen gefunden. Ein Wertekasten ist eine Reihe von Werten wie „KÖR: 8 AGI: 7“ unter dem Namen einer Kreatur oder Person."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบบล็อกค่าสถานะใน PDF บล็อกค่าสถานะคือชุดค่าต่างๆ เช่น “KÖR: 8 AGI: 7” ใต้ชื่อของสิ่งมีชีวิตหรือบุคคล"
+          }
+        }
+      }
+    },
+    "No written values were found on the PDF. A handwritten sheet is not supported." : {
+
+    },
     "None" : {
       "localizations" : {
         "de" : {
@@ -2074,6 +3089,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่มี"
+          }
+        }
+      }
+    },
+    "note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โน้ต"
+          }
+        }
+      }
+    },
+    "Nothing changed in \"%@\"." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An „%@“ wurde nichts geändert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีการเปลี่ยนแปลงใน \"%@\""
           }
         }
       }
@@ -2094,7 +3141,73 @@
         }
       }
     },
+    "npc" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NSC"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NPC"
+          }
+        }
+      }
+    },
+    "NPC" : {
+      "comment" : "Another name users say for this kind of item, so Siri finds it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NSC"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NPC"
+          }
+        }
+      }
+    },
+    "Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nummer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวเลข"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตกลง"
+          }
+        }
+      }
+    },
     "On Device" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2143,6 +3256,88 @@
         }
       }
     },
+    "Only the level changes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Stufe ändert sich."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเฉพาะเลเวล"
+          }
+        }
+      }
+    },
+    "Open %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปิด %@"
+          }
+        }
+      }
+    },
+    "Open Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปิดตัวละคร"
+          }
+        }
+      }
+    },
+    "Open When Created" : {
+      "comment" : "Whether the intent should open when the action is performed.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Erstellen öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปิดเมื่อสร้าง"
+          }
+        }
+      }
+    },
+    "Opens a character in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet einen Charakter in der App."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปิดตัวละครในแอป"
+          }
+        }
+      }
+    },
     "Option" : {
       "localizations" : {
         "de" : {
@@ -2185,6 +3380,26 @@
         }
       }
     },
+    "Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto"
+          }
+        }
+      }
+    },
+    "Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
+          }
+        }
+      }
+    },
     "Pick a model to read the Rule, or set up its steps with \"Edit Steps…\"." : {
       "localizations" : {
         "de" : {
@@ -2197,6 +3412,39 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือกโมเดลเพื่ออ่านกฎ หรือตั้งค่าขั้นตอนด้วย \"แก้ไขขั้นตอน…\""
+          }
+        }
+      }
+    },
+    "player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieler"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ผู้เล่น"
+          }
+        }
+      }
+    },
+    "Player" : {
+      "comment" : "Another name users say for this kind of item, so Siri finds it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieler"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ผู้เล่น"
           }
         }
       }
@@ -2235,7 +3483,25 @@
         }
       }
     },
+    "prepare group" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe vorbereiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เตรียมกลุ่ม"
+          }
+        }
+      }
+    },
     "Private Cloud Compute" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2247,6 +3513,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Private Cloud Compute"
+          }
+        }
+      }
+    },
+    "Raise" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anheben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ยกขึ้น"
           }
         }
       }
@@ -2299,6 +3581,22 @@
         }
       }
     },
+    "Reading the PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่าน PDF"
+          }
+        }
+      }
+    },
     "Reading the Rule" : {
       "localizations" : {
         "de" : {
@@ -2315,6 +3613,151 @@
         }
       }
     },
+    "Reading the text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text wird gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านข้อความ"
+          }
+        }
+      }
+    },
+    "Reading the values" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werte werden gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังอ่านค่า"
+          }
+        }
+      }
+    },
+    "Recognizing text in pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in Bildern wird erkannt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังจดจำข้อความในรูปภาพ"
+          }
+        }
+      }
+    },
+    "remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบ"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำออก"
+          }
+        }
+      }
+    },
+    "Remove Dice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบลูกเต๋า"
+          }
+        }
+      }
+    },
+    "Remove from Quick Dice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Schnellwürfeln entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำออกจากลูกเต๋าด่วน"
+          }
+        }
+      }
+    },
+    "remove photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "นำรูปภาพออก"
+          }
+        }
+      }
+    },
+    "Remove Tags" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแท็ก"
+          }
+        }
+      }
+    },
     "Remove Template" : {
       "localizations" : {
         "de" : {
@@ -2327,6 +3770,150 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบแม่แบบ"
+          }
+        }
+      }
+    },
+    "rename" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "umbenennen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนชื่อ"
+          }
+        }
+      }
+    },
+    "Renames a character, replaces its description, or adds and removes tags. Fields left empty stay as they are." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benennt einen Charakter um, ersetzt seine Beschreibung oder fügt Tags hinzu und entfernt sie. Leere Felder bleiben unverändert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนชื่อตัวละคร แทนที่คำอธิบาย หรือเพิ่มและลบแท็ก ช่องที่เว้นว่างไว้จะคงเดิม"
+          }
+        }
+      }
+    },
+    "Repair character item" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktereintrag reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมรายการตัวละคร"
+          }
+        }
+      }
+    },
+    "Repair collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlung reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมคอลเลกชัน"
+          }
+        }
+      }
+    },
+    "Repair folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมโฟลเดอร์"
+          }
+        }
+      }
+    },
+    "Repair group item" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppeneinträge reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมรายการกลุ่ม"
+          }
+        }
+      }
+    },
+    "Repaired Subvalues" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterwerte repariert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมค่าย่อยแล้ว"
+          }
+        }
+      }
+    },
+    "Repairing group item" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppeneintrag reparieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซ่อมแซมรายการกลุ่ม"
+          }
+        }
+      }
+    },
+    "Replaces the description. Formatting is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzt die Beschreibung. Die Formatierung bleibt erhalten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่คำอธิบาย การจัดรูปแบบจะยังคงอยู่"
           }
         }
       }
@@ -2349,6 +3936,7 @@
       }
     },
     "Roll Again" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2396,6 +3984,104 @@
         }
       }
     },
+    "Saving the character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakter wird gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังบันทึกตัวละคร"
+          }
+        }
+      }
+    },
+    "Saving the characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere werden gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังบันทึกตัวละคร"
+          }
+        }
+      }
+    },
+    "Search Characters" : {
+      "comment" : "Title of the search characters intent.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charaktere durchsuchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาตัวละคร"
+          }
+        }
+      }
+    },
+    "Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การเลือก"
+          }
+        }
+      }
+    },
+    "Set" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งค่า"
+          }
+        }
+      }
+    },
+    "Set ${valueName} of ${target} to ${amount}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${valueName} von ${target} auf ${amount} setzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้ง ${valueName} ของ ${target} เป็น ${amount}"
+          }
+        }
+      }
+    },
     "Set a Value" : {
       "comment" : "line kind",
       "localizations" : {
@@ -2409,6 +4095,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กำหนดค่า"
+          }
+        }
+      }
+    },
+    "Several tables have these entries. Choose the one to link." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Tabellen haben diese Einträge. Wähle die Tabelle für die Verknüpfung."
+          }
+        }
+      }
+    },
+    "show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดง"
+          }
+        }
+      }
+    },
+    "Shows the characters that match a search term in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Charaktere in der App, die zu einem Suchbegriff passen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดงตัวละครที่ตรงกับคำค้นหาในแอป"
           }
         }
       }
@@ -2435,6 +4163,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "การมองเห็น"
+          }
+        }
+      }
+    },
+    "Slot %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platz %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ช่อง %lld"
           }
         }
       }
@@ -2616,8 +4360,41 @@
         }
       }
     },
+    "Subtract" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abziehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบ"
+          }
+        }
+      }
+    },
+    "Subtract ${amount} from ${valueName} of ${target}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von ${valueName} von ${target} ${amount} abziehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบ ${amount} จาก ${valueName} ของ ${target}"
+          }
+        }
+      }
+    },
     "Table" : {
       "comment" : "picker",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2645,6 +4422,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "tag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แท็ก"
           }
         }
       }
@@ -2717,6 +4510,22 @@
         }
       }
     },
+    "Text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ข้อความ"
+          }
+        }
+      }
+    },
     "Text only" : {
       "localizations" : {
         "de" : {
@@ -2755,6 +4564,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das sind zu viele Einträge. Welche %lld Einträge sind am wichtigsten?"
+          }
+        }
+      }
+    },
+    "That number is too large. By how much?" : {
+      "comment" : "Siri asks again for the amount when the result cannot be stored as a number.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Zahl ist zu groß. Um wie viel?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวเลขนี้ใหญ่เกินไป เปลี่ยนเท่าไร"
           }
         }
       }
@@ -2803,6 +4629,39 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สร้างตัวละคร %@ จาก PDF แล้ว"
+          }
+        }
+      }
+    },
+    "The character %@ was created from the PDF. %@ Go to the character?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter %1$@ wurde aus dem PDF erstellt. %2$@ Zum Charakter wechseln?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร %1$@ จาก PDF แล้ว %2$@ ไปที่ตัวละครหรือไม่?"
+          }
+        }
+      }
+    },
+    "The character %@ was created from the PDF. Go to the character?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Charakter %@ wurde aus dem PDF erstellt. Zum Charakter wechseln?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตัวละคร %@ จาก PDF แล้ว ไปที่ตัวละครหรือไม่?"
           }
         }
       }
@@ -2875,6 +4734,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der neue Name des Charakters. Leer lassen, um den Namen zu behalten."
+          }
+        }
+      }
+    },
+    "The characters could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Charaktere konnten nicht gespeichert werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถบันทึกตัวละครได้"
           }
         }
       }
@@ -2985,12 +4860,44 @@
         }
       }
     },
+    "The name of a number on the sheet, such as Hit Points." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Name einer Zahl auf dem Bogen, etwa Trefferpunkte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชื่อของตัวเลขบนชีท เช่น ฮิตพอยต์"
+          }
+        }
+      }
+    },
     "The name of the new character." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Name des neuen Charakters."
+          }
+        }
+      }
+    },
+    "The PDF could not be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF konnte nicht gelesen werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่าน PDF ได้"
           }
         }
       }
@@ -3111,6 +5018,7 @@
     },
     "There is no Table in the library." : {
       "comment" : "empty state",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3122,6 +5030,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไม่มีตารางในคลัง"
+          }
+        }
+      }
+    },
+    "These parts could not be read: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Teile konnten nicht gelesen werden: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่านส่วนเหล่านี้ได้: %@"
           }
         }
       }
@@ -3138,6 +5063,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่านขั้นตอนเหล่านี้ไม่ได้ จึงคงการตั้งค่าเดิมไว้: %@"
+          }
+        }
+      }
+    },
+    "This can take a few minutes. The values are read on your device." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das kann einige Minuten dauern. Die Werte werden auf deinem Gerät gelesen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อาจใช้เวลาสองสามนาที ค่าต่างๆ จะถูกอ่านบนอุปกรณ์ของคุณ"
+          }
+        }
+      }
+    },
+    "This character has no entries to analyze." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Charakter hat keine Einträge zum Analysieren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครนี้ไม่มีรายการให้วิเคราะห์"
           }
         }
       }
@@ -3174,7 +5132,24 @@
         }
       }
     },
+    "trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierkorb"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ถังขยะ"
+          }
+        }
+      }
+    },
     "Unlock" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3251,2056 +5226,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ถึงเลเวล: %lld"
-          }
-        }
-      }
-    },
-    "villain" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bösewicht"
-          }
-        }
-      }
-    },
-    "What the entry is about, in a word or two, such as Personality, Appearance, Secret or Goal." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worum es im Eintrag geht, in ein oder zwei Wörtern, zum Beispiel Persönlichkeit, Aussehen, Geheimnis oder Ziel."
-          }
-        }
-      }
-    },
-    "Whether to add to the number, such as healing, subtract from it, such as damage, or set it to the amount." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ob die Zahl erhöht (zum Beispiel Heilung), verringert (zum Beispiel Schaden) oder auf den Betrag gesetzt wird."
-          }
-        }
-      }
-    },
-    "Which entries should the character have?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welche Einträge soll der Charakter haben?"
-          }
-        }
-      }
-    },
-    "With a concept the model chooses what fits it, else the dice decide. It spreads the points to suit and writes a name, a story and tags. Locked choices stay." : {
-      "comment" : "footer",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einem Konzept wählt das Modell, was dazu passt, sonst entscheiden die Würfel. Es verteilt die Punkte passend und schreibt Name, Geschichte und Tags. Gesperrte Entscheidungen bleiben."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "หากมีแนวคิด โมเดลจะเลือกสิ่งที่เหมาะสม หากไม่มี ลูกเต๋าจะตัดสิน โมเดลกระจายแต้มให้เหมาะและเขียนชื่อ เรื่องราว และแท็ก ตัวเลือกที่ล็อกไว้จะคงเดิม"
-          }
-        }
-      }
-    },
-    "With several values, one of them gets the amount." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei mehreren Werten erhält einer davon den Betrag."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หากมีหลายค่า จะมีหนึ่งค่าได้รับจำนวนนี้"
-          }
-        }
-      }
-    },
-    "Without Reference Character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ohne Vorlagen-Charakter"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่ใช้ตัวละครต้นแบบ"
-          }
-        }
-      }
-    },
-    "Choose a PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF auswählen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลือก PDF"
-          }
-        }
-      }
-    },
-    "Choose a Reference Character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlagen-Charakter auswählen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลือกตัวละครต้นแบบ"
-          }
-        }
-      }
-    },
-    "Content" : {
-      "comment" : "Label for the content parameter of an Add Character Entry intent.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inhalt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เนื้อหา"
-          }
-        }
-      }
-    },
-    "Create Character" : {
-      "comment" : "Title of an intent that creates a new character.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter erstellen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละคร"
-          }
-        }
-      }
-    },
-    "Create character named ${name}" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter mit dem Namen ${name} erstellen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละครชื่อ ${name}"
-          }
-        }
-      }
-    },
-    "Created \"%@\"." : {
-      "comment" : "A confirmation message that is displayed in a dialog when a character is created. The argument is the name of the character.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ erstellt."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้าง “%@” แล้ว"
-          }
-        }
-      }
-    },
-    "Creates a character with a name and, optionally, a description." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstellt einen Charakter mit einem Namen und optional einer Beschreibung."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละครด้วยชื่อ และคำอธิบาย (ไม่บังคับ)"
-          }
-        }
-      }
-    },
-    "damage" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schaden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ความเสียหาย"
-          }
-        }
-      }
-    },
-    "Damage" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schaden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ความเสียหาย"
-          }
-        }
-      }
-    },
-    "Decimal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dezimal"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทศนิยม"
-          }
-        }
-      }
-    },
-    "Decrease" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verringern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลดลง"
-          }
-        }
-      }
-    },
-    "Delete Character" : {
-      "comment" : "Title of an intent that deletes a character.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter löschen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบตัวละคร"
-          }
-        }
-      }
-    },
-    "Deleted ^[%lld character](inflect: true)." : {
-      "comment" : "A confirmation dialog message that includes the number of deleted items.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Charakter gelöscht."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Charakter gelöscht."
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Charakter gelöscht."
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "machine_translated",
-                  "value" : "Deleted %lld character."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "machine_translated",
-                  "value" : "Deleted %lld characters."
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "machine_translated",
-                  "value" : "Deleted %lld characters."
-                }
-              }
-            }
-          }
-        },
-        "th" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "machine_translated",
-                  "value" : "ลบตัวละคร %lld รายการแล้ว"
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "machine_translated",
-                  "value" : "ลบตัวละคร %lld รายการแล้ว"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Looking at the pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder werden angesehen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังดูรูปภาพ"
-          }
-        }
-      }
-    },
-    "Describing the character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter wird beschrieben"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอธิบายตัวละคร"
-          }
-        }
-      }
-    },
-    "Describing the characters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charaktere werden beschrieben"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอธิบายตัวละคร"
-          }
-        }
-      }
-    },
-    "Description" : {
-      "comment" : "Label for the description field in the character creation form.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beschreibung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "คำอธิบาย"
-          }
-        }
-      }
-    },
-    "Dice" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Würfel"
-          }
-        }
-      }
-    },
-    "Drop %@" : {
-      "comment" : "A label at the top of the checkout view providing medication instructions. The argument is the instructions for taking the primary medication in the cart.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ablegen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "วาง %@"
-          }
-        }
-      }
-    },
-    "Duplicate child" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kind duplizieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทำซ้ำรายการย่อย"
-          }
-        }
-      }
-    },
-    "edit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bearbeiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แก้ไข"
-          }
-        }
-      }
-    },
-    "Entry Name" : {
-      "comment" : "Label for the name of the character entry.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eintragsname"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ชื่อรายการ"
-          }
-        }
-      }
-    },
-    "find" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "finden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ค้นหา"
-          }
-        }
-      }
-    },
-    "Find characters by name, description or tag." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charaktere nach Name, Beschreibung oder Tag finden."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ค้นหาตัวละครตามชื่อ คำอธิบาย หรือแท็ก"
-          }
-        }
-      }
-    },
-    "Fix collection entries" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammlungseinträge reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แก้ไขรายการคอลเลกชัน"
-          }
-        }
-      }
-    },
-    "General" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allgemein"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทั่วไป"
-          }
-        }
-      }
-    },
-    "Go to Character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Charakter"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไปที่ตัวละคร"
-          }
-        }
-      }
-    },
-    "heal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "heilen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "รักษา"
-          }
-        }
-      }
-    },
-    "Heal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heilen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "รักษา"
-          }
-        }
-      }
-    },
-    "Hide Add Entry" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hinzufügen ausblenden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซ่อนการเพิ่มรายการ"
-          }
-        }
-      }
-    },
-    "hit points" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trefferpunkte"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ฮิตพอยต์"
-          }
-        }
-      }
-    },
-    "HP" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TP"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "HP"
-          }
-        }
-      }
-    },
-    "Increase" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erhöhen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เพิ่มขึ้น"
-          }
-        }
-      }
-    },
-    "Link" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลิงก์"
-          }
-        }
-      }
-    },
-    "Lower" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senken"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลดค่า"
-          }
-        }
-      }
-    },
-    "monster" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monster"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มอนสเตอร์"
-          }
-        }
-      }
-    },
-    "Monster" : {
-      "comment" : "Another name users say for this kind of item, so Siri finds it.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monster"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มอนสเตอร์"
-          }
-        }
-      }
-    },
-    "Moves characters to the trash. They can be restored in the app." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verschiebt Charaktere in den Papierkorb. Sie lassen sich in der App wiederherstellen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ย้ายตัวละครไปที่ถังขยะ กู้คืนได้ในแอป"
-          }
-        }
-      }
-    },
-    "Name" : {
-      "comment" : "Label for the character's name.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ชื่อ"
-          }
-        }
-      }
-    },
-    "Name: content" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name: Inhalt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ชื่อ: เนื้อหา"
-          }
-        }
-      }
-    },
-    "new" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neu"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ใหม่"
-          }
-        }
-      }
-    },
-    "New Character from PDF…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuer Charakter aus PDF …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครใหม่จาก PDF…"
-          }
-        }
-      }
-    },
-    "New Name" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuer Name"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ชื่อใหม่"
-          }
-        }
-      }
-    },
-    "No Entries" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Einträge"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่มีรายการ"
-          }
-        }
-      }
-    },
-    "No written values were found on the PDF. A handwritten sheet is not supported." : {
-
-    },
-    "note" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notiz"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "โน้ต"
-          }
-        }
-      }
-    },
-    "Nothing changed in \"%@\"." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An „%@“ wurde nichts geändert."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่มีการเปลี่ยนแปลงใน \"%@\""
-          }
-        }
-      }
-    },
-    "npc" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NSC"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "NPC"
-          }
-        }
-      }
-    },
-    "NPC" : {
-      "comment" : "Another name users say for this kind of item, so Siri finds it.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NSC"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "NPC"
-          }
-        }
-      }
-    },
-    "Number" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nummer"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวเลข"
-          }
-        }
-      }
-    },
-    "OK" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตกลง"
-          }
-        }
-      }
-    },
-    "Only the level changes." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur die Stufe ändert sich."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนเฉพาะเลเวล"
-          }
-        }
-      }
-    },
-    "Open %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ öffnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปิด %@"
-          }
-        }
-      }
-    },
-    "Open Character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter öffnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปิดตัวละคร"
-          }
-        }
-      }
-    },
-    "Open When Created" : {
-      "comment" : "Whether the intent should open when the action is performed.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach dem Erstellen öffnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปิดเมื่อสร้าง"
-          }
-        }
-      }
-    },
-    "Opens a character in the app." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet einen Charakter in der App."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปิดตัวละครในแอป"
-          }
-        }
-      }
-    },
-    "Photo" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto"
-          }
-        }
-      }
-    },
-    "Photos" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotos"
-          }
-        }
-      }
-    },
-    "player" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spieler"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ผู้เล่น"
-          }
-        }
-      }
-    },
-    "Player" : {
-      "comment" : "Another name users say for this kind of item, so Siri finds it.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spieler"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ผู้เล่น"
-          }
-        }
-      }
-    },
-    "prepare group" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruppe vorbereiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เตรียมกลุ่ม"
-          }
-        }
-      }
-    },
-    "Raise" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anheben"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ยกขึ้น"
-          }
-        }
-      }
-    },
-    "Linking table entries" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tabelleneinträge werden verknüpft"
-          }
-        }
-      }
-    },
-    "Matching entries: %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passende Einträge: %lld"
-          }
-        }
-      }
-    },
-    "Don't Link" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht verknüpfen"
-          }
-        }
-      }
-    },
-    "Which table holds “%@”?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welche Tabelle enthält „%@“?"
-          }
-        }
-      }
-    },
-    "Several tables have these entries. Choose the one to link." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mehrere Tabellen haben diese Einträge. Wähle die Tabelle für die Verknüpfung."
-          }
-        }
-      }
-    },
-    "Reading the PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF wird gelesen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอ่าน PDF"
-          }
-        }
-      }
-    },
-    "Reading the values" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Werte werden gelesen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอ่านค่า"
-          }
-        }
-      }
-    },
-    "New Monsters & NPCs from PDF…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Monster & NSC aus PDF …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มอนสเตอร์และ NPC ใหม่จาก PDF…"
-          }
-        }
-      }
-    },
-    "Monsters & NPCs from PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monster & NSC aus PDF"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มอนสเตอร์และ NPC จาก PDF"
-          }
-        }
-      }
-    },
-    "Monsters & NPCs Created" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monster & NSC erstellt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างมอนสเตอร์และ NPC แล้ว"
-          }
-        }
-      }
-    },
-    "Go to Characters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu den Charakteren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไปที่ตัวละครทั้งหมด"
-          }
-        }
-      }
-    },
-    "Reading the text" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text wird gelesen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอ่านข้อความ"
-          }
-        }
-      }
-    },
-    "Recognizing text in pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text in Bildern wird erkannt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังจดจำข้อความในรูปภาพ"
-          }
-        }
-      }
-    },
-    "Finding the pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder werden gesucht"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังค้นหารูปภาพ"
-          }
-        }
-      }
-    },
-    "Extracting the pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilder werden herausgelöst"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังดึงรูปภาพ"
-          }
-        }
-      }
-    },
-    "Saving the characters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charaktere werden gespeichert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังบันทึกตัวละคร"
-          }
-        }
-      }
-    },
-    "%lld of %lld items" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$lld Elementen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$lld จาก %2$lld รายการ"
-          }
-        }
-      }
-    },
-    "%lld of %lld pages" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$lld Seiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$lld จาก %2$lld หน้า"
-          }
-        }
-      }
-    },
-    "%lld of %lld pictures" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$lld Bildern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$lld จาก %2$lld รูปภาพ"
-          }
-        }
-      }
-    },
-    "%lld of %lld characters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$lld Charakteren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$lld จาก %2$lld ตัวละคร"
-          }
-        }
-      }
-    },
-    "No stat blocks were found in the PDF. A stat block is a run of values like “KÖR: 8 AGI: 7” under the name of a creature or person." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im PDF wurden keine Wertekästen gefunden. Ein Wertekasten ist eine Reihe von Werten wie „KÖR: 8 AGI: 7“ unter dem Namen einer Kreatur oder Person."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่พบบล็อกค่าสถานะใน PDF บล็อกค่าสถานะคือชุดค่าต่างๆ เช่น “KÖR: 8 AGI: 7” ใต้ชื่อของสิ่งมีชีวิตหรือบุคคล"
-          }
-        }
-      }
-    },
-    "The characters could not be saved." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Charaktere konnten nicht gespeichert werden."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่สามารถบันทึกตัวละครได้"
-          }
-        }
-      }
-    },
-    "Creature on page %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kreatur auf Seite %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สิ่งมีชีวิตในหน้า %lld"
-          }
-        }
-      }
-    },
-    "remove" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบ"
-          }
-        }
-      }
-    },
-    "Remove" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "นำออก"
-          }
-        }
-      }
-    },
-    "Remove Dice" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Würfel entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบลูกเต๋า"
-          }
-        }
-      }
-    },
-    "Remove from Quick Dice" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Schnellwürfeln entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "นำออกจากลูกเต๋าด่วน"
-          }
-        }
-      }
-    },
-    "remove photos" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotos entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "นำรูปภาพออก"
-          }
-        }
-      }
-    },
-    "Remove Tags" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tags entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบแท็ก"
-          }
-        }
-      }
-    },
-    "rename" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "umbenennen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนชื่อ"
-          }
-        }
-      }
-    },
-    "Renames a character, replaces its description, or adds and removes tags. Fields left empty stay as they are." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benennt einen Charakter um, ersetzt seine Beschreibung oder fügt Tags hinzu und entfernt sie. Leere Felder bleiben unverändert."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนชื่อตัวละคร แทนที่คำอธิบาย หรือเพิ่มและลบแท็ก ช่องที่เว้นว่างไว้จะคงเดิม"
-          }
-        }
-      }
-    },
-    "Repair character item" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charaktereintrag reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมรายการตัวละคร"
-          }
-        }
-      }
-    },
-    "Repair collection" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sammlung reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมคอลเลกชัน"
-          }
-        }
-      }
-    },
-    "Repair folder" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมโฟลเดอร์"
-          }
-        }
-      }
-    },
-    "Repair group item" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruppeneinträge reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมรายการกลุ่ม"
-          }
-        }
-      }
-    },
-    "Repaired Subvalues" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterwerte repariert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมค่าย่อยแล้ว"
-          }
-        }
-      }
-    },
-    "Repairing group item" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruppeneintrag reparieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อมแซมรายการกลุ่ม"
-          }
-        }
-      }
-    },
-    "Replaces the description. Formatting is kept." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ersetzt die Beschreibung. Die Formatierung bleibt erhalten."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แทนที่คำอธิบาย การจัดรูปแบบจะยังคงอยู่"
-          }
-        }
-      }
-    },
-    "Saving the character" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charakter wird gespeichert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังบันทึกตัวละคร"
-          }
-        }
-      }
-    },
-    "Search Characters" : {
-      "comment" : "Title of the search characters intent.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charaktere durchsuchen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ค้นหาตัวละคร"
-          }
-        }
-      }
-    },
-    "Selection" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auswahl"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การเลือก"
-          }
-        }
-      }
-    },
-    "Set" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setzen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตั้งค่า"
-          }
-        }
-      }
-    },
-    "Set ${valueName} of ${target} to ${amount}" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "${valueName} von ${target} auf ${amount} setzen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตั้ง ${valueName} ของ ${target} เป็น ${amount}"
-          }
-        }
-      }
-    },
-    "show" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zeigen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แสดง"
-          }
-        }
-      }
-    },
-    "Shows the characters that match a search term in the app." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeigt die Charaktere in der App, die zu einem Suchbegriff passen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แสดงตัวละครที่ตรงกับคำค้นหาในแอป"
-          }
-        }
-      }
-    },
-    "Slot %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Platz %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ช่อง %lld"
-          }
-        }
-      }
-    },
-    "Subtract" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abziehen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบ"
-          }
-        }
-      }
-    },
-    "Subtract ${amount} from ${valueName} of ${target}" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von ${valueName} von ${target} ${amount} abziehen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบ ${amount} จาก ${valueName} ของ ${target}"
-          }
-        }
-      }
-    },
-    "tag" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แท็ก"
-          }
-        }
-      }
-    },
-    "Text" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ข้อความ"
-          }
-        }
-      }
-    },
-    "That number is too large. By how much?" : {
-      "comment" : "Siri asks again for the amount when the result cannot be stored as a number.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Zahl ist zu groß. Um wie viel?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวเลขนี้ใหญ่เกินไป เปลี่ยนเท่าไร"
-          }
-        }
-      }
-    },
-    "The character %@ was created from the PDF. %@ Go to the character?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Charakter %1$@ wurde aus dem PDF erstellt. %2$@ Zum Charakter wechseln?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละคร %1$@ จาก PDF แล้ว %2$@ ไปที่ตัวละครหรือไม่?"
-          }
-        }
-      }
-    },
-    "The character %@ was created from the PDF. Go to the character?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Charakter %@ wurde aus dem PDF erstellt. Zum Charakter wechseln?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละคร %@ จาก PDF แล้ว ไปที่ตัวละครหรือไม่?"
-          }
-        }
-      }
-    },
-    "The name of a number on the sheet, such as Hit Points." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Name einer Zahl auf dem Bogen, etwa Trefferpunkte."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ชื่อของตัวเลขบนชีท เช่น ฮิตพอยต์"
-          }
-        }
-      }
-    },
-    "The PDF could not be read" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PDF konnte nicht gelesen werden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่สามารถอ่าน PDF ได้"
-          }
-        }
-      }
-    },
-    "These parts could not be read: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Teile konnten nicht gelesen werden: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่สามารถอ่านส่วนเหล่านี้ได้: %@"
-          }
-        }
-      }
-    },
-    "This can take a few minutes. The values are read on your device." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das kann einige Minuten dauern. Die Werte werden auf deinem Gerät gelesen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อาจใช้เวลาสองสามนาที ค่าต่างๆ จะถูกอ่านบนอุปกรณ์ของคุณ"
-          }
-        }
-      }
-    },
-    "This character has no entries to analyze." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Charakter hat keine Einträge zum Analysieren."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครนี้ไม่มีรายการให้วิเคราะห์"
-          }
-        }
-      }
-    },
-    "trash" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Papierkorb"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถังขยะ"
           }
         }
       }
@@ -5524,6 +5449,16 @@
         }
       }
     },
+    "villain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bösewicht"
+          }
+        }
+      }
+    },
     "What should the character be called?" : {
       "comment" : "Request value dialog for the name parameter in the Create Character intent.",
       "isCommentAutoGenerated" : true,
@@ -5556,6 +5491,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ควรตั้งชื่อรายการว่าอะไร?"
+          }
+        }
+      }
+    },
+    "What the entry is about, in a word or two, such as Personality, Appearance, Secret or Goal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worum es im Eintrag geht, in ein oder zwei Wörtern, zum Beispiel Persönlichkeit, Aussehen, Geheimnis oder Ziel."
+          }
+        }
+      }
+    },
+    "Whether to add to the number, such as healing, subtract from it, such as damage, or set it to the amount." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob die Zahl erhöht (zum Beispiel Heilung), verringert (zum Beispiel Schaden) oder auf den Betrag gesetzt wird."
           }
         }
       }
@@ -5610,6 +5565,26 @@
         }
       }
     },
+    "Which entries should the character have?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Einträge soll der Charakter haben?"
+          }
+        }
+      }
+    },
+    "Which table holds “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Tabelle enthält „%@“?"
+          }
+        }
+      }
+    },
     "Which value should change?" : {
       "localizations" : {
         "de" : {
@@ -5622,6 +5597,55 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ค่าใดที่ควรเปลี่ยน?"
+          }
+        }
+      }
+    },
+    "With a concept the model chooses what fits it, else the dice decide. It spreads the points to suit and writes a name, a story and tags. Locked choices stay." : {
+      "comment" : "footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem Konzept wählt das Modell, was dazu passt, sonst entscheiden die Würfel. Es verteilt die Punkte passend und schreibt Name, Geschichte und Tags. Gesperrte Entscheidungen bleiben."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หากมีแนวคิด โมเดลจะเลือกสิ่งที่เหมาะสม หากไม่มี ลูกเต๋าจะตัดสิน โมเดลกระจายแต้มให้เหมาะและเขียนชื่อ เรื่องราว และแท็ก ตัวเลือกที่ล็อกไว้จะคงเดิม"
+          }
+        }
+      }
+    },
+    "With several values, one of them gets the amount." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei mehreren Werten erhält einer davon den Betrag."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากมีหลายค่า จะมีหนึ่งค่าได้รับจำนวนนี้"
+          }
+        }
+      }
+    },
+    "Without Reference Character" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Vorlagen-Charakter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่ใช้ตัวละครต้นแบบ"
           }
         }
       }
@@ -5672,23 +5696,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังเขียนคำอธิบาย"
-          }
-        }
-      }
-    },
-    "…is this" : {
-      "comment" : "condition value",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "…dies ist"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "…เป็นแบบนี้"
           }
         }
       }

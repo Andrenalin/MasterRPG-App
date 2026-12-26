@@ -1,12 +1,18 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 import FoundationModels
+import os.log
 
 /// Analyzes a map (its rooms and the description and tags of its photo) and extracts a title, a
 /// description, the kind of place and tags with on-device AI. The kind is the first tag, written
 /// in the output language (`MapPlaceKind.name(in:)`); "Map" and the like are removed from the title and
 /// the tags in code, because the model keeps writing "Dungeon Map" whatever the prompt says.
+///
+/// When the text is in another language than the output, the model is told so and a second, small
+/// generation translates the content tags, as for adventures (`AdventureInputLanguage`): it
+/// otherwise copies the photo's tags.
 struct MapSummaryAnalyzer: Sendable {
 
     private let maxCharacters: Int
@@ -26,14 +32,19 @@ struct MapSummaryAnalyzer: Sendable {
 
         let truncated = FoundationModelInputLimiter.limitedText(mapText, maxCharacters: maxCharacters)
 
-        let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + UntrustedPromptText.instruction
+        let inputLanguage = await AdventureInputLanguage.differingLanguage(of: truncated, outputLanguage: outputLanguage)
+        let languageInstruction = inputLanguage.map {
+            AdventureInputLanguage.instruction(inputLanguage: $0, outputLanguage: outputLanguage, text: "map") + "\n"
+        } ?? ""
+
+        let activeInstructions = instructions + "\nIMPORTANT: All output must be written in \(outputLanguage), regardless of the input language.\n" + languageInstruction + UntrustedPromptText.instruction
 
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
         let latestContent = try await AnalyzerRunner.run(subject: .map, retriesGuardrailOnce: true) {
             try await AnalyzerRunner.streamed(
                 instructions: activeInstructions,
-                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage),
+                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
                 generating: MapSummaryGeneration.self
             ) { content in
                 await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, outputLanguage: outputLanguage))
@@ -52,23 +63,59 @@ struct MapSummaryAnalyzer: Sendable {
             )
         }
 
+        let genre = try await genre(of: truncated)
+        var contentTags = partial.tags
+        if let inputLanguage, let tags = contentTags,
+           let translated = try await AdventureInputLanguage.translatedTags(
+               tags, summary: description, inputLanguage: inputLanguage, outputLanguage: outputLanguage, text: "map", subject: .map
+           ) {
+            contentTags = translated
+        }
+
         let finalTitle = MapSummaryGeneration.cleanedTitle(title, kind: kind, outputLanguage: outputLanguage)
         return TableSummaryAnalysis(
             title: finalTitle,
             description: description,
-            tags: MapSummaryGeneration.tags(kind: kind, contentTags: partial.tags, title: finalTitle, outputLanguage: outputLanguage)
+            tags: MapSummaryGeneration.tags(
+                kind: kind, contentTags: contentTags, genre: genre, title: finalTitle, outputLanguage: outputLanguage
+            )
         )
     }
 
-    private func buildPrompt(with text: String, outputLanguage: String) -> String {
+    /// The genre of the map, asked in a second, small generation as for tables
+    /// (`TableUseContext`): asked for free tags, the model lists rooms and items and seldom says
+    /// that a castle or an inn is fantasy. `nil` when the model fails or declines, which never
+    /// fails the analysis; only a cancellation is thrown.
+    private func genre(of text: String) async throws -> TableGenre? {
+        let session = LanguageModelSession(instructions: UntrustedPromptText.instruction)
+        let prompt = """
+        \(UntrustedPromptText.fenced(text))
+
+        What is the genre of the role-playing game this place belongs to?
         """
+        do {
+            return try await session.respond(
+                to: prompt, generating: TableGenre.self, options: GenerationOptions(samplingMode: .greedy)
+            ).content
+        } catch {
+            try Task.checkCancellation()
+            Logger.generatorRPG.notice("Map genre failed, keeping the generated tags: \(error.localizedDescription, privacy: .private)")
+            return nil
+        }
+    }
+
+    private func buildPrompt(with text: String, outputLanguage: String, inputLanguage: String?) -> String {
+        let languageNote = inputLanguage.map {
+            AdventureInputLanguage.promptNote(inputLanguage: $0, outputLanguage: outputLanguage, text: "map") + "\n"
+        } ?? ""
+        return """
         Analyze this role-playing game map and extract a title, a description, the kind of place and tags.
         Output language: \(outputLanguage)
 
         Map:
         \(UntrustedPromptText.fenced(text))
 
-        Provide in \(outputLanguage), in this order:
+        \(languageNote)Provide in \(outputLanguage), in this order:
         - A title of 2 to 6 words that names the place, without the word map
         - A description of one or two sentences about the place: what kind of place it is and what is special about it
         - The kind of place, decided by the map photo's description and tags first, then by the rooms

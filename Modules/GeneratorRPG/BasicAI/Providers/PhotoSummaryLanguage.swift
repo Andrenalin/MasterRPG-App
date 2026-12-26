@@ -64,6 +64,26 @@ enum PhotoSummaryLanguage {
         }
     }
 
+    /// The kinds of picture the instructions name as examples. The model copies one of them as the
+    /// first tag now and then, in a German answer too, where one English word among German ones
+    /// passes `areTitleAndTagsWritten`.
+    private static let kindWords: [String: [String]] = [
+        "portrait": ["Porträt", "Portrait", "Retrato", "Ritratto", "Retrato", "Portret", "Portret", "肖像"],
+        "character": ["Charakter", "Personnage", "Personaje", "Personaggio", "Personagem", "Personage", "Postać", "キャラクター"],
+        "landscape": ["Landschaft", "Paysage", "Paisaje", "Paesaggio", "Paisagem", "Landschap", "Krajobraz", "風景"],
+        "map": ["Karte", "Carte", "Mapa", "Mappa", "Mapa", "Kaart", "Mapa", "地図"],
+        "creature": ["Kreatur", "Créature", "Criatura", "Creatura", "Criatura", "Wezen", "Stworzenie", "生き物"],
+        "item": ["Gegenstand", "Objet", "Objeto", "Oggetto", "Objeto", "Voorwerp", "Przedmiot", "アイテム"]
+    ]
+
+    /// `tags` with an English kind of picture written in `language`, the English name of it.
+    static func withLocalKindWords(_ tags: [String], language: String) -> [String] {
+        // The order of the words in `kindWords`, the languages after English.
+        let languages = ["German", "French", "Spanish", "Italian", "Portuguese", "Dutch", "Polish", "Japanese"]
+        guard let index = languages.firstIndex(of: language) else { return tags }
+        return GeneratedTagRules.cleaned(tags.map { kindWords[$0.lowercased()]?[index] ?? $0 })
+    }
+
     // MARK: - Prompts
 
     static func summaryPrompt(_ summary: String, language: String) -> String {

@@ -173,7 +173,8 @@ struct AdventureAssistantEvaluation: Evaluation {
 
     static func rationale(_ verdict: AssistantPromptVerdict) -> String {
         let entries = verdict.result.entries.map { "\($0.name): \($0.content)" }.joined(separator: " | ")
-        return "\(entries); " + verdict.violations.joined(separator: "; ")
+        // The broken rules first: the report cuts a long rationale at its end.
+        return verdict.violations.joined(separator: "; ") + "; entries: \(entries)"
     }
 }
 

@@ -66,6 +66,18 @@ enum TableGenre: String, CaseIterable, Sendable, Equatable {
         return names.indices.contains(index) ? names[index] : (names.first ?? rawValue)
     }
 
+    /// The genre `text` names in English. The model copies the English words of a guide into tags
+    /// of other languages ("post-apocalypse" in a German analysis).
+    init?(english text: String) {
+        switch text.lowercased().filter(\.isLetter) {
+        case "postapocalypse", "postapocalyptic": self = .postApocalyptic
+        case "sciencefiction", "scifi": self = .scienceFiction
+        case "superhero", "superheroes": self = .superhero
+        case "historical": self = .historical
+        default: return nil
+        }
+    }
+
     /// In the order of `MapPlaceKind.languages`.
     private static let names: [TableGenre: [String]] = [
         .fantasy: ["Fantasy", "Fantasy", "Fantasy", "Fantasía", "Fantasy", "Fantasia", "Fantasy", "Fantasy", "ファンタジー"],

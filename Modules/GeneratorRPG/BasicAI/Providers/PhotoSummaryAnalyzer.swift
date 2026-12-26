@@ -38,7 +38,12 @@ public struct PhotoSummaryAnalyzer: Sendable {
                 outputLanguage: outputLanguage
             )
             // The model answers in English now and then whatever it is told: checked in code, translated when it did.
-            return await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
+            let written = await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
+            return PhotoSummaryAnalysis(
+                title: written.title,
+                summary: written.summary,
+                tags: PhotoSummaryLanguage.withLocalKindWords(written.tags, language: outputLanguage)
+            )
         } catch {
             throw Self.mapped(error)
         }
@@ -46,7 +51,7 @@ public struct PhotoSummaryAnalyzer: Sendable {
 
     // MARK: - Private
 
-    /// The on-device answer as three text lines under `.permissiveContentTransformations`.
+    /// The on-device answer as four text lines under `.permissiveContentTransformations`.
     ///
     /// The default guardrails block ordinary RPG portraits (a pirate with a sabre, a bearded man
     /// with glasses) for every prompt, and the permissive mode only covers `String` responses, so
@@ -88,13 +93,13 @@ public struct PhotoSummaryAnalyzer: Sendable {
         return remaining.count >= GeneratedTagRules.countRange.lowerBound ? remaining : tags
     }
 
-    /// The prompt: three labelled lines.
+    /// The prompt: four labelled lines.
     static func textPrompt(outputLanguage: String) -> String {
         """
-        Write a catalogue entry for this picture. Answer in exactly three lines:
+        Write a catalogue entry for this picture. Answer in exactly four lines:
         \(PhotoSummaryTextFormat.layout)
-        Keep the labels Title, Description and Tags in English, but write the title, the \
-        description and every tag in \(outputLanguage).
+        Keep the labels Title, Description, Tags and Subject in English, but write the title, the \
+        description, every tag and the subject in \(outputLanguage).
         """
     }
 
@@ -113,12 +118,14 @@ public struct PhotoSummaryAnalyzer: Sendable {
     Provide a title of 2 to 5 words, a concise description and tags. Describe only what is visible, \
     neutrally and without judging. Do not invent names.
     When the picture shows a figure, describe it as a fictional character: its fantasy folk (for \
-    example human, dwarf, elf, halfling, orc), its apparent role or profession, its clothing, \
-    equipment and notable features, and the setting.
+    example human, dwarf, elf, halfling, orc), its apparent age, its hair or beard, its apparent \
+    role or profession, its clothing, equipment and notable features, and the setting.
     Tags are \(GeneratedTagRules.countText) short keywords that tell this picture apart from other \
     pictures. The first tag says what kind of picture it is (for example Portrait, Character, \
-    Landscape, Map, Creature, Item). The others name the main subject and specific things you can \
-    see such as the folk, role, equipment, creatures, places or mood. \(GeneratedTagRules.rules(extraGenericTags: PhotoSummaryAnalysis.genericTags))
+    Landscape, Map, Creature, Item); a wide view of a place is a Landscape even when small \
+    figures stand in it. The others name the main subject and specific things you can see: for a \
+    figure its role, its age or beard and what it wears or holds; otherwise creatures, places or \
+    mood. \(GeneratedTagRules.rules(extraGenericTags: PhotoSummaryAnalysis.genericTags))
     """
 }
 

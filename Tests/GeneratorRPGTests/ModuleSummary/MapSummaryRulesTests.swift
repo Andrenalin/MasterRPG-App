@@ -143,6 +143,16 @@ struct MapSummaryRulesTests {
         #expect(ModuleSummaryFixture.maps.allSatisfy { !$0.mapKinds.isEmpty })
         #expect(ModuleSummaryFixture.adventures.allSatisfy { $0.mapKinds.isEmpty })
     }
+
+    @Test("The genre takes the last place")
+    func genreTag() {
+        let tags = MapSummaryGeneration.tags(
+            kind: .building, contentTags: ["Keller", "Stall", "Fantasy", "Eber", "Handel"], genre: .fantasy,
+            title: "", outputLanguage: "German"
+        )
+        #expect(tags == ["Gebäude", "Keller", "Stall", "Eber", "Fantasy"])
+        #expect(MapSummaryGeneration.tags(kind: .cave, contentTags: nil, genre: .horror, title: "", outputLanguage: "English") == ["Cave", "Horror"])
+    }
 }
 
 #endif

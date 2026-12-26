@@ -95,12 +95,12 @@ public struct AdventureOutline: Sendable, Equatable {
     }
 }
 
-/// Writes the outline of an adventure with the model the game master chose. It asks twice at most; when the model gives no
-/// usable location, it throws `AdventureWriterError.nothingUsable`.
+/// Writes the outline of an adventure with the model the game master chose. It asks three times at most; when the model
+/// gives no usable location, it throws `AdventureWriterError.nothingUsable`.
 public struct AdventureOutlineWriter: Sendable {
     public init() {}
 
-    private static let attempts = 2
+    private static let attempts = 3
 
     public func write(_ request: AdventureOutlineRequest) async throws -> AdventureOutline {
         // Before the first request: a model that does not write the language would fail every one of them.
@@ -147,7 +147,53 @@ public struct AdventureOutlineWriter: Sendable {
             guard let following else { break }
             outline.locations.append(following)
         }
+        if outline.ending.isEmpty {
+            outline.ending = try await ending(of: outline, request: request)
+        }
         return outline
+    }
+
+    /// The ending the answer lacked, asked for on its own; empty when the model gives none again.
+    private func ending(of outline: AdventureOutline, request: AdventureOutlineRequest) async throws -> String {
+        for _ in 0..<Self.attempts {
+            do {
+                let answer = try await request.model.respond(
+                    instructions: Self.instructions(request), prompt: Self.endingPrompt(request, of: outline)
+                )
+                if let ending = Self.ending(fromAnswer: answer) { return ending }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let failure = AdventureWriterFailure(error)
+                if failure.stopsTheRun { throw failure }
+            }
+        }
+        return ""
+    }
+
+    static func endingPrompt(_ request: AdventureOutlineRequest, of outline: AdventureOutline) -> String {
+        var lines = [
+            "An adventure of this type is planned: \(request.type). Tone: \(request.tone). Danger for the party: \(request.danger).",
+            "Title: \(outline.title)",
+            "Hook: \(outline.hook)",
+            "Its places:"
+        ]
+        for (position, location) in outline.locations.enumerated() {
+            lines.append("\(position + 1) | \(location.place) | \(location.name) | \(location.summary)")
+        }
+        lines.append("")
+        lines.append("Write how the adventure is solved. Answer with exactly one line and nothing else:")
+        lines.append("Ending: <one or two sentences>")
+        return lines.joined(separator: "\n")
+    }
+
+    /// The first line that is an ending: the text after "Ending:", or the line itself when the model left the label out.
+    static func ending(fromAnswer answer: String) -> String? {
+        let lines = answer.split(whereSeparator: \.isNewline).map { AdventureAnswerText.cleanedLine($0) }.filter { !$0.isEmpty }
+        let labelled = lines.lazy.compactMap { AdventureAnswerText.value(of: $0, label: "ending") }.first
+        guard let line = labelled ?? lines.first(where: { !$0.contains("|") }) else { return nil }
+        let text = AdventureAnswerText.field(line)
+        return text.isEmpty || text.count > 600 || AdventureAnswerText.isNothing(text) ? nil : text
     }
 
     static func prompt(_ request: AdventureOutlineRequest, following outline: AdventureOutline) -> String {

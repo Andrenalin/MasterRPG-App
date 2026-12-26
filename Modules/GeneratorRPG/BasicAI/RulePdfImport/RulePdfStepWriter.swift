@@ -77,11 +77,12 @@ public enum RulePdfStepWriter {
             let instructions = instructions(language: language) + "\n" + lineFormat
             return try await draftInPieces(chapter, tables: tables) { prompt in
                 // Permissive: a rulebook speaks of fights and death, which reads as "sensitive" to the default guardrails. The
-                // mode only works for a text answer, not for guided generation: the steps come as labelled lines.
+                // mode only works for a text answer, not for guided generation: the steps come as lines.
                 let session = LanguageModelSession(
                     model: SystemLanguageModel(guardrails: .permissiveContentTransformations), instructions: instructions
                 )
-                let text = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3)).content
+                let reminder = "\nWrite in \(language.englishName), one line for each step: name | what to do | paragraphs | tables"
+                let text = try await session.respond(to: prompt + reminder, options: GenerationOptions(temperature: 0.3)).content
                 guard let answer = answer(fromLines: text) else { throw RulePdfStepError.nothingUsable }
                 return answer
             }
@@ -106,12 +107,11 @@ public enum RulePdfStepWriter {
             part.paragraphs = numbers.map { chapter.paragraphs[$0] }
             do {
                 let answer = try await respond(prompt(part, tables: tables, numbers: numbers, maximumTables: onDeviceTables))
-                let new = steps(
-                    from: answer, paragraphs: Set(numbers), tables: Set(listedTables(tables, in: part, maximum: onDeviceTables))
-                )
+                let listed = listedTables(tables, in: part, maximum: onDeviceTables)
+                let new = steps(from: answer, paragraphs: Set(numbers), tables: Set(listed))
                 // Steps that all came out empty are a failed answer; no steps at all says the piece has none.
                 guard !new.isEmpty || answer.steps.isEmpty else { throw RulePdfStepError.nothingUsable }
-                written += new
+                written += grounded(new, in: part, numbers: numbers, tables: tables, listed: listed)
                 answered += 1
             } catch is CancellationError {
                 throw CancellationError()
@@ -133,7 +133,31 @@ public enum RulePdfStepWriter {
         return RulePdfDraft(steps: written, isPartlyPlain: isPartlyPlain)
     }
 
-    /// The numbers of the paragraphs in pieces of at most `length` letters, cut before a heading where that is possible.
+    /// What the small model gets wrong about where a step comes from is taken from the piece itself: a piece with one step is
+    /// its source, and a table the words name is one the step uses. It also drops limits and sums ("no value under 4"): a
+    /// short text keeps its own words then.
+    private static func grounded(
+        _ steps: [RulePdfStep], in part: RulePdfChapter, numbers: [Int], tables: [RulePdfTableName], listed: [Int]
+    ) -> [RulePdfStep] {
+        func found(in text: String) -> Set<Substring> { Set(text.matches(of: #/\d+/#).map(\.output)) }
+        let body = part.paragraphs.filter { !$0.isTitle }.map(\.text).joined(separator: " ")
+        return steps.map { step in
+            var step = step
+            if steps.count == 1, body.count <= 300, !found(in: body).isSubset(of: found(in: step.title + " " + step.text)) {
+                step.text = body
+            }
+            var words = step.title + "\n" + step.text
+            if steps.count == 1 {
+                step.paragraphs = numbers
+                words += "\n" + part.paragraphs.map(\.text).joined(separator: "\n")
+            }
+            step.tables += listed.filter { !step.tables.contains($0) && isNamed(tables[$0].name, in: words) }
+            return step
+        }
+    }
+
+    /// The numbers of the paragraphs in pieces: each heading with its text, cut further where that is longer than `length`
+    /// letters. The small model writes only the first step or two of a text with several headings, so each gets its own request.
     static func pieces(of paragraphs: [RulePdfParagraph], length: Int) -> [[Int]] {
         // A heading (or several in a row) with the text under it.
         var sections: [[Int]] = []
@@ -145,24 +169,14 @@ public enum RulePdfStepWriter {
             }
         }
         func letters(_ numbers: [Int]) -> Int { numbers.reduce(0) { $0 + paragraphs[$1].text.count } }
-        var pieces: [[Int]] = []
-        var piece: [Int] = []
-        func add(_ numbers: [Int]) {
-            if !piece.isEmpty, letters(piece) + letters(numbers) > length {
-                pieces.append(piece)
-                piece = []
+        return sections.flatMap { section in
+            var pieces: [[Int]] = [[]]
+            for number in section {
+                if let piece = pieces.last, !piece.isEmpty, letters(piece + [number]) > length { pieces.append([]) }
+                pieces[pieces.count - 1].append(number)
             }
-            piece += numbers
+            return pieces
         }
-        for section in sections {
-            if letters(section) > length {
-                for number in section { add([number]) }
-            } else {
-                add(section)
-            }
-        }
-        if !piece.isEmpty { pieces.append(piece) }
-        return pieces
     }
 
     private static func privateCloudDraft(
@@ -212,59 +226,47 @@ public enum RulePdfStepWriter {
 
     // MARK: - Text answer
 
-    /// The form of the on-device answer, added to the instructions.
+    /// The form of the on-device answer, added to the instructions. One line for each step: asked for labelled blocks, the
+    /// small model leaves out the labels.
     static let lineFormat = """
-    Answer with one block for each step, in exactly this form, keeping these labels in English:
-    STEP
-    TITLE: a short name of two to five words
-    DO: what to do
-    PARAGRAPHS: the numbers of the paragraphs the step is taken from, separated by commas
-    TABLES: the numbers of the tables the step rolls or chooses on, or -
+    Answer with one line for each step and nothing else, in exactly this form, with four fields separated by |
+    name of the step | what to do | numbers of its paragraphs | numbers of its tables, or -
     If the paragraphs describe no step at all, answer only NONE.
     """
 
     /// The steps of a text answer in the form of `lineFormat`: no steps for "NONE", `nil` for an answer that is in another
-    /// form. A line without a label goes on with the text before it.
+    /// form.
     static func answer(fromLines text: String) -> GeneratedRuleSteps? {
-        let whole = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        if whole.caseInsensitiveCompare("none") == .orderedSame { return GeneratedRuleSteps(steps: []) }
-
-        var steps: [GeneratedRuleStep] = []
-        var step = GeneratedRuleStep(title: "", instruction: "", paragraphs: [], tables: [])
-        var isInInstruction = false
-        func finish() {
-            if !step.title.isEmpty || !step.instruction.isEmpty { steps.append(step) }
-            step = GeneratedRuleStep(title: "", instruction: "", paragraphs: [], tables: [])
-            isInInstruction = false
-        }
         func numbers(_ value: String) -> [Int] {
             value.matches(of: #/\d+/#).compactMap { Int($0.output) }
         }
+        var steps: [GeneratedRuleStep] = []
+        var isNone = false
         for rawLine in text.split(whereSeparator: \.isNewline) {
-            var line = AdventureAnswerText.cleanedLine(rawLine)
-            // "1. TITLE: …" and "STEP 2" are the labels with a number.
-            line = String(line.trimmingPrefix(#/\d+[.)]\s*/#))
-            guard !line.isEmpty else { continue }
-            if line.wholeMatch(of: #/(?i)step(\s*\d+)?\s*:?/#) != nil {
-                finish()
-            } else if let title = AdventureAnswerText.value(of: line, label: "title") {
-                if !step.title.isEmpty || !step.instruction.isEmpty { finish() }
-                step.title = title
-            } else if let instruction = AdventureAnswerText.value(of: line, label: "do") {
-                step.instruction = instruction
-                isInInstruction = true
-            } else if let value = AdventureAnswerText.value(of: line, label: "paragraphs") {
-                step.paragraphs = numbers(value)
-                isInInstruction = false
-            } else if let value = AdventureAnswerText.value(of: line, label: "tables") {
-                step.tables = numbers(value)
-                isInInstruction = false
-            } else if isInInstruction {
-                step.instruction = [step.instruction, line].filter { !$0.isEmpty }.joined(separator: " ")
+            // "1. Volk | …" and "| Volk | … |" are the same line.
+            let line = AdventureAnswerText.cleanedLine(rawLine).trimmingPrefix(#/\d+[.)]\s*/#)
+            let fields = line.trimmingCharacters(in: CharacterSet(charactersIn: "| "))
+                .split(separator: "|", omittingEmptySubsequences: false)
+                .map { AdventureAnswerText.field(String($0)) }
+            let title = (fields.first ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            if title.trimmingCharacters(in: .punctuationCharacters).caseInsensitiveCompare("none") == .orderedSame {
+                isNone = true
+                continue
             }
+            // A line without fields is talk around the answer; the layout and a table separator are no steps either.
+            guard fields.count > 1, fields[1].caseInsensitiveCompare("what to do") != .orderedSame,
+                  !title.allSatisfy({ "-: ".contains($0) }) else { continue }
+            // The last two of four fields are numbers; a "|" inside the words stays with the words.
+            let textEnd = fields.count >= 4 ? fields.count - 2 : 2
+            steps.append(GeneratedRuleStep(
+                title: title,
+                instruction: fields[1..<textEnd].joined(separator: " | "),
+                paragraphs: fields.count > textEnd ? numbers(fields[textEnd]) : [],
+                tables: fields.count > textEnd + 1 ? numbers(fields[textEnd + 1]) : []
+            ))
         }
-        finish()
-        return steps.isEmpty ? nil : GeneratedRuleSteps(steps: steps)
+        guard steps.isEmpty else { return GeneratedRuleSteps(steps: steps) }
+        return isNone ? GeneratedRuleSteps(steps: []) : nil
     }
 
     // MARK: - Wording

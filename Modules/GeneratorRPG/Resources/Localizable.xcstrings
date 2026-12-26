@@ -1,23 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ (not supported by the model)" : {
-      "comment" : "Language picker entry; %@ is the language",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (vom Modell nicht unterstützt)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (โมเดลไม่รองรับ)"
-          }
-        }
-      }
-    },
     "... and %lld more" : {
       "localizations" : {
         "de" : {
@@ -100,6 +83,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%@"
+          }
+        }
+      }
+    },
+    "%@ (not supported by the model)" : {
+      "comment" : "Language picker entry; %@ is the language",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (vom Modell nicht unterstützt)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (โมเดลไม่รองรับ)"
           }
         }
       }
@@ -2469,6 +2469,7 @@
       }
     },
     "Select which extracted values to apply on the %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3142,6 +3143,7 @@
       }
     },
     "Title unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

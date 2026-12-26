@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "(%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "(%lld)"
+          }
+        }
+      }
+    },
     "%@" : {
       "localizations" : {
         "de" : {
@@ -13,70 +29,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@"
-          }
-        }
-      }
-    },
-    "Change Rule Steps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritte der Regel ändern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปลี่ยนขั้นตอนของกฎ"
-          }
-        }
-      }
-    },
-    "Edit Blueprint" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorlage bearbeiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แก้ไขแม่แบบ"
-          }
-        }
-      }
-    },
-    "Edit Steps…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritte bearbeiten …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แก้ไขขั้นตอน…"
-          }
-        }
-      }
-    },
-    "Every Character made with this Rule is a copy of its blueprint. Change its entries, groups, formulas, dice and values to change the Characters." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeder mit dieser Regel erschaffene Charakter ist eine Kopie ihrer Vorlage. Ändere ihre Einträge, Gruppen, Formeln, Würfel und Werte, um die Charaktere zu ändern."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวละครทุกตัวที่สร้างด้วยกฎนี้เป็นสำเนาของแม่แบบ เปลี่ยนรายการ กลุ่ม สูตร ลูกเต๋า และค่าของแม่แบบเพื่อเปลี่ยนตัวละคร"
           }
         }
       }
@@ -211,22 +163,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "(%lld)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(%lld)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "(%lld)"
           }
         }
       }
@@ -461,6 +397,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปลี่ยน"
+          }
+        }
+      }
+    },
+    "Change Rule Steps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte der Regel ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยนขั้นตอนของกฎ"
           }
         }
       }
@@ -920,6 +872,38 @@
         }
       }
     },
+    "Edit Blueprint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage bearbeiten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แก้ไขแม่แบบ"
+          }
+        }
+      }
+    },
+    "Edit Steps…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte bearbeiten …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขขั้นตอน…"
+          }
+        }
+      }
+    },
     "Editing source labels does not alter the retained normalized Foundry payload." : {
       "localizations" : {
         "de" : {
@@ -964,6 +948,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กฎที่ฝังอยู่"
+          }
+        }
+      }
+    },
+    "Every Character made with this Rule is a copy of its blueprint. Change its entries, groups, formulas, dice and values to change the Characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder mit dieser Regel erschaffene Charakter ist eine Kopie ihrer Vorlage. Ändere ihre Einträge, Gruppen, Formeln, Würfel und Werte, um die Charaktere zu ändern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครทุกตัวที่สร้างด้วยกฎนี้เป็นสำเนาของแม่แบบ เปลี่ยนรายการ กลุ่ม สูตร ลูกเต๋า และค่าของแม่แบบเพื่อเปลี่ยนตัวละคร"
           }
         }
       }
@@ -1451,6 +1451,7 @@
       }
     },
     "On Device" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1611,6 +1612,7 @@
       }
     },
     "Private Cloud Compute" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

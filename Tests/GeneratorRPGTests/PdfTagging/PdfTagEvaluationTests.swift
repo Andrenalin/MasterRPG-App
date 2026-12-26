@@ -34,6 +34,13 @@ enum PdfTagEvaluationConfiguration {
         ProcessInfo.processInfo.environment["PDF_TAG_EVAL"] == "1"
     }
 
+    /// Only the fixtures whose name contains this, to look at one without the whole run.
+    /// `PDF_TAG_EVAL_ONLY`
+    static func isSelected(_ fixture: PdfTagFixture) -> Bool {
+        guard let only = ProcessInfo.processInfo.environment["PDF_TAG_EVAL_ONLY"], !only.isEmpty else { return true }
+        return only.split(separator: ",").contains { fixture.name.localizedStandardContains($0) }
+    }
+
     static var isModelAvailable: Bool {
         SystemLanguageModel.default.availability == .available
     }
@@ -61,12 +68,12 @@ enum PdfTagEvaluationConfiguration {
 struct PdfTagEvaluationTests {
     private let evaluator = PdfTagEvaluator()
 
-    @Test("Generated fixture gets fitting tags", arguments: PdfTagFixture.generated)
+    @Test("Generated fixture gets fitting tags", arguments: PdfTagFixture.generated.filter(PdfTagEvaluationConfiguration.isSelected))
     func generatedFixture(_ fixture: PdfTagFixture) async throws {
         try await evaluate(fixture)
     }
 
-    @Test("Bundled real PDF gets fitting tags", arguments: PdfTagFixture.bundled)
+    @Test("Bundled real PDF gets fitting tags", arguments: PdfTagFixture.bundled.filter(PdfTagEvaluationConfiguration.isSelected))
     func bundledFixture(_ fixture: PdfTagFixture) async throws {
         try await evaluate(fixture)
     }

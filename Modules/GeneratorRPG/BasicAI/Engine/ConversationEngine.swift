@@ -140,6 +140,39 @@ public final class ConversationEngine {
             )
         }
     }
+
+    /// The summary of a conversation, which carries it into a new session after an overflow. Takes the transcript so the
+    /// evaluation can summarise one without overflowing a session first.
+    func summary(of transcript: Transcript) async throws -> ConversationSummary {
+        // Permissive: a summary only rewrites what was already said, and the default guardrails refuse the plans of a
+        // game, such as a heist. That mode only works for a text answer, so the summary comes in labelled lines.
+        let summarySession = LanguageModelSession(
+            model: SystemLanguageModel(
+                useCase: configuration.modelUseCase.foundationModelsValue,
+                guardrails: .permissiveContentTransformations
+            ),
+            instructions: Instructions(configuration.summaryInstructions + "\n" + ConversationSummary.layout)
+        )
+
+        // The newest part only. This runs because the transcript overflowed the context window;
+        // sent whole to the summary session it overflowed that one as well, and the
+        // conversation was then dropped instead of summarised. See CODE_AUDIT_21 §5.28.
+        let conversationText = FoundationModelInputLimiter.adjustedSuffix(
+            ConversationContextBuilder.conversationText(
+                from: transcript,
+                userLabel: configuration.conversationUserLabel,
+                assistantLabel: configuration.conversationAssistantLabel
+            ),
+            maxCharacters: Self.maximumSummaryInputCharacters
+        )
+        let summaryPrompt = """
+        \(configuration.summaryPromptPreamble)
+
+        \(conversationText)
+        """
+
+        return ConversationSummary(answer: try await summarySession.respond(to: Prompt(summaryPrompt)).content)
+    }
 }
 
 private extension ConversationEngine {
@@ -322,34 +355,7 @@ private extension ConversationEngine {
         if let summarize = hooks.summarize {
             return try await summarize()
         }
-        let summarySession = LanguageModelSession(
-            model: model,
-            instructions: Instructions(configuration.summaryInstructions)
-        )
-
-        // The newest part only. This runs because the transcript overflowed the context window;
-        // sent whole to the summary session it overflowed that one as well, and the
-        // conversation was then dropped instead of summarised. See CODE_AUDIT_21 §5.28.
-        let conversationText = FoundationModelInputLimiter.adjustedSuffix(
-            ConversationContextBuilder.conversationText(
-                from: session.transcript,
-                userLabel: configuration.conversationUserLabel,
-                assistantLabel: configuration.conversationAssistantLabel
-            ),
-            maxCharacters: Self.maximumSummaryInputCharacters
-        )
-        let summaryPrompt = """
-        \(configuration.summaryPromptPreamble)
-
-        \(conversationText)
-        """
-
-        let summaryResponse = try await summarySession.respond(
-            to: Prompt(summaryPrompt),
-            generating: ConversationSummary.self
-        )
-
-        return summaryResponse.content
+        return try await summary(of: session.transcript)
     }
 
     /// Recreates the session with only the static, developer-authored base instructions —

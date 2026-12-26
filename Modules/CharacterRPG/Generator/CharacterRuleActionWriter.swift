@@ -61,8 +61,8 @@ enum CharacterRuleActionWriter {
     static let onDeviceTableBudget = 3_600
     static let privateCloudTableBudget = 40_000
 
-    /// The steps of each entry, by its id. The on-device model has a small context, so it reads one entry at a time; Private
-    /// Cloud Compute reads the whole Rule.
+    /// The steps of each entry, by its id. The on-device model has a small context, so it reads one entry at a time, see
+    /// `CharacterRuleOnDeviceReader`; Private Cloud Compute reads the whole Rule.
     static func write(
         _ rule: CharacterCreationRule, tables: [CharacterRuleTable], model: AdventureWriterModel, isLevelUp: Bool = false
     ) async throws -> CharacterRuleReading {
@@ -75,7 +75,7 @@ enum CharacterRuleActionWriter {
             guard !AdventureWriterFailure.isQuotaReached(for: model) else { throw AdventureWriterFailure.privateCloud }
             let session = LanguageModelSession(model: AdventureWriterModel.PrivateCloud.model, instructions: instructions)
             let prompt = prompt(
-                rule.steps, numbers: Array(rule.steps.indices), tables: tables, names: [], tableBudget: privateCloudTableBudget
+                rule.steps, numbers: Array(rule.steps.indices), tables: tables, tableBudget: privateCloudTableBudget
             )
             do {
                 merge(try await respond(session, prompt: prompt), into: &reading.steps, rule: rule, tables: tables)
@@ -87,31 +87,36 @@ enum CharacterRuleActionWriter {
                 throw error
             }
         case .onDevice:
-            var names: [String] = []
             for (number, step) in rule.steps.enumerated() where !step.text.isEmpty {
                 try Task.checkCancellation()
                 let linked = tables.filter { CharacterRuleTable.isLinked($0, in: step.text) }
-                // The default guardrails: the permissive ones only work for plain text, not for a generated type.
-                let session = LanguageModelSession(instructions: instructions)
-                do {
-                    let answer = try await respond(session, prompt: prompt(
-                        [step], numbers: [number], tables: linked, names: names, tableBudget: onDeviceTableBudget
-                    ))
-                    merge(answer, into: &reading.steps, rule: rule, tables: linked, onlyStep: number)
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    // A step the small model fails on keeps what it has; the game master is told which.
-                    let failure = AdventureWriterFailure(error)
-                    if failure.stopsTheRun { throw failure }
-                    reading.failedStepIds.append(step.id)
-                }
-                names = reading.steps.values.flatMap { $0 }.compactMap(\.definedName)
+                let named = rule.steps[..<number].flatMap { reading.steps[$0.id] ?? [] }
+                let answer = try await CharacterRuleOnDeviceReader(
+                    entry: step, number: number, tables: linked, choices: choices(in: named, tables: tables),
+                    names: named.filter { $0.kind != .choice }.compactMap(\.definedName), isLevelUp: isLevelUp
+                ).read()
+                merge(GeneratedCharacterActions(actions: answer.actions), into: &reading.steps, rule: rule, tables: linked, onlyStep: number)
+                // A step the small model fails on keeps what it has; the game master is told which.
+                if answer.hasFailed { reading.failedStepIds.append(step.id) }
             }
         }
         reading.steps = CharacterRuleCleanup.cleaned(reading.steps, rule: rule, tables: tables)
         guard reading.steps.values.contains(where: { !$0.isEmpty }) else { throw CharacterRuleWriterError.nothingUsable }
         return reading
+    }
+
+    /// The values `steps` choose, each with its options: those listed, and the rows of the Table it is picked from.
+    private static func choices(in steps: [RuleStep], tables: [CharacterRuleTable]) -> [CharacterRuleOnDeviceReader.Choice] {
+        steps.filter { $0.kind == .choice }.map { step in
+            var options = step.options
+            for link in step.tables.map(\.link) {
+                let key = CharacterRuleTable.key(of: link)
+                if let table = tables.first(where: { CharacterRuleTable.key(of: $0.link) == key }) {
+                    options += CharacterRuleRun.rows(of: table).map(\.value)
+                }
+            }
+            return CharacterRuleOnDeviceReader.Choice(name: step.name, options: options)
+        }
     }
 
     private static func respond(_ session: LanguageModelSession, prompt: String) async throws -> GeneratedCharacterActions {
@@ -178,7 +183,7 @@ enum CharacterRuleActionWriter {
     }
 
     static func prompt(
-        _ steps: [CharacterCreationRule.Step], numbers: [Int], tables: [CharacterRuleTable], names: [String], tableBudget: Int
+        _ steps: [CharacterCreationRule.Step], numbers: [Int], tables: [CharacterRuleTable], tableBudget: Int
     ) -> String {
         var lines: [String] = []
         if !tables.isEmpty {
@@ -190,9 +195,6 @@ enum CharacterRuleActionWriter {
                 }.joined(separator: "\n")
             }
             lines.append(UntrustedPromptText.fenced(text.joined(separator: "\n")))
-        }
-        if !names.isEmpty {
-            lines.append("Values named so far: \(names.joined(separator: ", ")).")
         }
         lines.append("The steps, each with its number:")
         lines.append(UntrustedPromptText.fenced(

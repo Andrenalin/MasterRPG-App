@@ -230,12 +230,12 @@ public struct MapRoomWriter: Sendable {
         if !request.setting.isEmpty {
             lines.append("The game is set in \(request.setting). Names, descriptions and things fit that time.")
         }
-        let idea = request.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        let idea = UntrustedPromptText.withoutOrders(request.idea).trimmingCharacters(in: .whitespacesAndNewlines)
         if !idea.isEmpty {
             lines.append("What the game master has in mind for it:")
             lines.append(UntrustedPromptText.fenced(String(idea.prefix(300))))
         }
-        let story = request.story.trimmingCharacters(in: .whitespacesAndNewlines)
+        let story = UntrustedPromptText.withoutOrders(request.story).trimmingCharacters(in: .whitespacesAndNewlines)
         if !story.isEmpty {
             lines.append("The story of the place. The names, descriptions and things of the rooms tell the same story, with the people named in it:")
             lines.append(UntrustedPromptText.fenced(String(story.prefix(600))))
@@ -257,6 +257,8 @@ public struct MapRoomWriter: Sendable {
             lines.append("Summary: <one sentence about the place>")
         }
         lines.append("<number> | <short name of the room> | <one or two sentences about the room> | <inventory>")
+        // Without an example the small model often leaves the inventory in the sentence. The number is no room's.
+        lines.append("Like this: 99 | Old Stable | The straw is fresh, although no horse lives here. | horseshoe, brush, leather strap")
         lines.append("One line per room. The name has two to five words. The inventory is three to six small things, separated by commas, with no sentence; write a dash when the room has no furniture.")
         return lines.joined(separator: "\n")
     }

@@ -123,15 +123,33 @@ public struct AdventureChoiceWriter: Sendable {
             return AdventureAnswerText.capitalizingFirstLetter(text)
         }
         func choice(_ label: String) -> String? {
-            text(label, limit: 90)?.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            text(label, limit: 90).map(short)?.trimmingCharacters(in: CharacterSet(charactersIn: "."))
         }
         var texts = AdventureChoiceTexts()
         texts.choices = [choice("Choice 1"), choice("Choice 2"), choice("Choice 3")]
         texts.answers = [choice("Answer 1"), choice("Answer 2")]
+        // The small model often goes on counting "Choice" after the scene instead of writing the two answers: the first
+        // of those leads on, the last gives up.
+        let afterScene = fields.drop { $0.label != "Scene" }.filter { $0.label.hasPrefix("Choice") }
+        if texts.answers.allSatisfy({ $0 == nil }), afterScene.count >= 2 {
+            texts.answers = [afterScene.first, afterScene.last].map { field in
+                let text = AdventureAnswerText.field(field?.value.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+                guard !AdventureAnswerText.isNothing(text), text.count <= 90 else { return nil }
+                return AdventureAnswerText.capitalizingFirstLetter(short(text)).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            }
+        }
         texts.scene = text("Scene", limit: 700)
         texts.walkAway = text("Walk away", limit: 700)
         texts.flee = text("Flee", limit: 700)
         return texts
+    }
+
+    /// A choice of more than ten words without what follows its first clause ("…, to calm down").
+    private static func short(_ choice: String) -> String {
+        guard AdventureAnswerText.wordCount(choice) > 10,
+              let clause = choice.firstMatch(of: #/,\s|;\s|\s[–-]\s|\s?—/#) else { return choice }
+        let head = String(choice[..<clause.range.lowerBound])
+        return AdventureAnswerText.wordCount(head) >= 3 ? head : choice
     }
 }
 

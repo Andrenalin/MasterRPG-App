@@ -106,6 +106,52 @@ struct PdfSummaryTagsTests {
         #expect(tags == ["Abenteuer", "Fantasy", "Kobolde", "Ratten", "Kult"])
     }
 
+    @Test("An adventure with a narrower kind word is also tagged as an adventure")
+    func adventureCategoryTag() {
+        let tags = PdfSummaryAnalysis.tags(
+            category: .adventure,
+            documentKind: "Kultanlage",
+            genre: "Horror",
+            tags: ["Vestrach", "Kobolde", "Wurzeln"],
+            title: "Wurzelnest",
+            outputLanguage: "German"
+        )
+
+        #expect(tags == ["Kultanlage", "Abenteuer", "Horror", "Vestrach", "Kobolde"])
+    }
+
+    @Test("The first content no tag says is put after the first free tag")
+    func contents() {
+        let tags = PdfSummaryAnalysis.tags(
+            category: .inn,
+            documentKind: "Inn",
+            genre: "Fantasy",
+            tags: ["The Gilded Ladle", "Marrowby", "Halfling"],
+            contents: ["Halflings", "Dishes", "Rumors"],
+            title: "The Gilded Ladle",
+            outputLanguage: "English"
+        )
+
+        #expect(tags == ["Inn", "Fantasy", "Marrowby", "Dishes", "Halfling"])
+    }
+
+    @Test("An English genre word is written in the output language")
+    func englishGenre() {
+        func tags(_ outputLanguage: String) -> [String] {
+            PdfSummaryAnalysis.tags(
+                category: .rulebook,
+                documentKind: "Regelwerk",
+                genre: "post-apocalypse",
+                tags: ["Mutanten"],
+                title: "Gammaslayers",
+                outputLanguage: outputLanguage
+            )
+        }
+
+        #expect(tags("German") == ["Regelwerk", "Endzeit", "Mutanten"])
+        #expect(tags("English") == ["Regelwerk", "post-apocalypse", "Mutanten"])
+    }
+
     @Test("Every category has a name in every output language")
     func everyCategoryHasNames() {
         for category in PdfDocumentCategory.allCases {

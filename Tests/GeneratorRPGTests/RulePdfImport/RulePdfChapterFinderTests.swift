@@ -181,9 +181,9 @@ struct RulePdfStepWriterTests {
         return chapter
     }
 
-    @Test("A long chapter goes to the small model in pieces cut before a heading")
+    @Test("A chapter goes to the small model in pieces of one heading each")
     func pieces() {
-        #expect(RulePdfStepWriter.pieces(of: chapter.paragraphs, length: 3_000) == [[0, 1, 2, 3]])
+        #expect(RulePdfStepWriter.pieces(of: chapter.paragraphs, length: 3_000) == [[0, 1], [2, 3]])
         #expect(RulePdfStepWriter.pieces(of: longChapter.paragraphs, length: 3_000) == [[0, 1], [2, 3]])
         #expect(RulePdfStepWriter.pieces(of: chapter.paragraphs, length: 1) == [[0], [1], [2], [3]])
     }
@@ -198,20 +198,20 @@ struct RulePdfStepWriterTests {
         }
         #expect(draft.isPartlyPlain)
         #expect(draft.steps.map(\.title) == ["Volk", "Attribute"])
-        #expect(draft.steps.map(\.paragraphs) == [[1], [2, 3]])
+        #expect(draft.steps.map(\.paragraphs) == [[0, 1], [2, 3]])
     }
 
     @Test("A piece that is too long for the model is halved")
     func pieceTooLong() async throws {
         let draft = try await RulePdfStepWriter.draftInPieces(chapter, tables: tables) { prompt in
-            if prompt.contains("[0] Volk"), prompt.contains("[3] Verteile") {
+            if prompt.contains("[0] Volk"), prompt.contains("[1] ") {
                 throw LanguageModelError.contextSizeExceeded(.init(contextSize: 4096, tokenCount: 5000, debugDescription: "too long"))
             }
-            let first = prompt.contains("[0] Volk") ? 0 : 2
+            let first = prompt.contains("[0] Volk") ? 0 : prompt.contains("[2] Attribute") ? 2 : 1
             return GeneratedRuleSteps(steps: [GeneratedRuleStep(title: "\(first)", instruction: "Text.", paragraphs: [first], tables: [])])
         }
         #expect(!draft.isPartlyPlain)
-        #expect(draft.steps.map(\.title) == ["0", "2"])
+        #expect(draft.steps.map(\.title) == ["0", "1", "2"])
     }
 
     @Test("A model that answers no piece writes nothing")

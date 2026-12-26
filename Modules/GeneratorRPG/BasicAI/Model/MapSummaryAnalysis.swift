@@ -216,8 +216,15 @@ struct MapSummaryGeneration: Equatable, Sendable {
     }
 
     /// The kind's tag first, then the content tags without form words, the title and the kind in
-    /// another language, cleaned like every generated tag list.
-    static func tags(kind: MapPlaceKind?, contentTags: [String]?, title: String, outputLanguage: String) -> [String] {
+    /// another language, cleaned like every generated tag list. The genre takes the last place:
+    /// the maps of one genre are found by it, and the model names it only when the photo does.
+    static func tags(
+        kind: MapPlaceKind?,
+        contentTags: [String]?,
+        genre: TableGenre? = nil,
+        title: String,
+        outputLanguage: String
+    ) -> [String] {
         let titleKey = normalized(title)
         // The kind in any language: a photo tag "Wald" copied next to the kind "Forest".
         let kindKeys = Set((kind.map { kind in MapPlaceKind.languages.map { kind.name(in: $0) } } ?? []).map(normalized))
@@ -225,7 +232,14 @@ struct MapSummaryGeneration: Equatable, Sendable {
             .map { withoutFormWords(GeneratedTagRules.withoutLabel($0), keepInnerFormWords: false) }
             .filter { !$0.isEmpty && normalized($0) != titleKey && !kindKeys.contains(normalized($0)) }
         // The code-enforced rules of every generated tag list. See CODE_AUDIT_30 §5.42.
-        return GeneratedTagRules.cleaned((kind.map { [$0.name(in: outputLanguage)] } ?? []) + content, title: title)
+        let kindTag = kind.map { [$0.name(in: outputLanguage)] } ?? []
+        guard let genre else {
+            return GeneratedTagRules.cleaned(kindTag + content, title: title)
+        }
+        let genreTag = genre.name(in: outputLanguage)
+        let others = content.filter { normalized($0) != normalized(genreTag) }
+        let leading = GeneratedTagRules.cleaned(kindTag + others, title: title)
+        return GeneratedTagRules.cleaned(Array(leading.prefix(GeneratedTagRules.countRange.upperBound - 1)) + [genreTag], title: title)
     }
 
     private static func isFormWord(_ word: String) -> Bool {

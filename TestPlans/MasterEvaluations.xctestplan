@@ -107,6 +107,102 @@
           }
         ]
       }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D1",
+      "name": "Map Rooms",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "MAP_ROOM_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D2",
+      "name": "Map Places",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "MAP_PLACE_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D3",
+      "name": "Adventure Texts",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "ADVENTURE_TEXT_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D4",
+      "name": "Rule Steps",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "RULE_STEP_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D5",
+      "name": "PDF Text",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "PDF_TEXT_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D6",
+      "name": "Picture Kinds",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "PICTURE_KIND_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D7",
+      "name": "Generator Intent",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "GENERATOR_INTENT_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D8",
+      "name": "Conversation Summary",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "CONVERSATION_SUMMARY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
     }
   ],
   "defaultOptions": {
