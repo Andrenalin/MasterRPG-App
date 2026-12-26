@@ -78,6 +78,10 @@ public final class RootModel: Sendable {
 
 @MainActor @Observable
 public final class MapRootModel {
+#if !os(tvOS)
+    /// "Create 3D Landscape" of the maps.
+    let pictureTerrainModel = MapPictureTerrainModel()
+#endif
 
     @MainActor
     init(tagController: TagController, audioRoot: AudioRootModel, diceRoot: DiceRootModel, generatorRoot: GeneratorRootModel? = nil, pdfRoot: PdfRootModel, photoRoot: PhotoRootModel, tableRoot: TableRootModel, characterRoot: CharacterRootModel, weatherRoot: WeatherRootModel) {

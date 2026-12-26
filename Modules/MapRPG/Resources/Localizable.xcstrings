@@ -15393,6 +15393,86 @@
         }
       }
     },
+    "Create 3D Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Landschaft erstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างภูมิประเทศ 3 มิติ"
+          }
+        }
+      }
+    },
+    "Creating 3D Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Landschaft wird erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังสร้างภูมิประเทศ 3 มิติ"
+          }
+        }
+      }
+    },
+    "Remove 3D Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Landschaft entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบภูมิประเทศ 3 มิติ"
+          }
+        }
+      }
+    },
+    "The 3D landscape could not be created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die 3D-Landschaft konnte nicht erstellt werden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างภูมิประเทศ 3 มิติไม่ได้"
+          }
+        }
+      }
+    },
+    "The picture of this map could not be read. A video has no 3D landscape." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild dieser Karte konnte nicht gelesen werden. Ein Video hat keine 3D-Landschaft."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อ่านรูปภาพของแผนที่นี้ไม่ได้ วิดีโอไม่มีภูมิประเทศ 3 มิติ"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {

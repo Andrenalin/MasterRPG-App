@@ -27,6 +27,9 @@ struct DetailListView: View {
             }
             .themedSurface()
             .moduleTint(root.configurable.module)
+#if !os(tvOS)
+            .modifier(MapPictureTerrainAlertModifier(model: root.pictureTerrainModel))
+#endif
             .userActivity(UserActivity.bundleIdentifierType, isActive: true) { activity in
                 UserActivity.addPayLoad(for: activity, title: model.name, module: root.config.module, itemId: model.id)
 #if !os(tvOS)
@@ -58,6 +61,9 @@ struct DetailListView: View {
                     MapExtractToolBarButton(model: model)
 #endif
                 }
+#if !os(tvOS)
+                MapPictureTerrainButton(root: root, model: model)
+#endif
             }
         }
 #if os(iOS)

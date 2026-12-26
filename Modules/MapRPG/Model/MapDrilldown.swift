@@ -136,8 +136,10 @@ enum MapDrilldown {
                 .map { MapDrilldownTarget.village(entryId: $0.id) }
             return villages + [.area(entryId: entry.id, cell: globalCell(of: entry.coordinates, on: map))]
         }
-        // A village or city: a map of the list with buildings on it.
-        guard map.category == .map, map.terrain?.buildings?.isEmpty == false, !entry.isHexGrid, entry.roomType == .room else { return [] }
+        // A village or city: a map of the list with buildings on it. The buildings read out of a picture are no village of
+        // their own.
+        guard map.category == .map, map.terrain?.buildings?.isEmpty == false, map.terrain?.isFromPicture != true,
+              !entry.isHexGrid, entry.roomType == .room else { return [] }
         if let record = map.generation?.settlement {
             guard let place = record.places.first(where: { $0.entryId == entry.id }),
                   MapSettlementPlaceKind(rawValue: place.kind)?.isOpen != true else { return [] }

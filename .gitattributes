@@ -17,3 +17,5 @@ Resources/RPGResourcesDebug/Resources/TestMapPhotos/Cor[[:space:]]Tempel[[:space
 *.gmz filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/TestMapPhotos/MapScannedBuilding.gmz filter=lfs diff=lfs merge=lfs -text
 Resources/RPGResourcesDebug/Resources/TestPdfs/Dungeonslayers[[:space:]]4.pdf filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/TestMapPhotos/*.jpg filter=lfs diff=lfs merge=lfs -text
+Resources/RPGResourcesDebug/Resources/TestMapPhotos/*.png filter=lfs diff=lfs merge=lfs -text

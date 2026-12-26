@@ -27,6 +27,9 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
     public var buildings: [MapTerrainBuilding]?
     /// How long a meter is on the canvas, as a fraction of its longer side: sizes the windows and the textures of the buildings.
     public var meter: Double?
+    /// Whether the terrain was read out of the picture of the map, so that it can be read again or taken away. Optional, so
+    /// that maps saved before read the rest.
+    public var isFromPicture: Bool?
 
     public static let maximumBuildings = 8_000
 
@@ -64,6 +67,7 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
         sceneryWash = try container.decode(Double.self, forKey: .sceneryWash)
         buildings = try container.decodeIfPresent([MapTerrainBuilding].self, forKey: .buildings).map { Array($0.prefix(Self.maximumBuildings)) }
         meter = try container.decodeIfPresent(Double.self, forKey: .meter)
+        isFromPicture = try container.decodeIfPresent(Bool.self, forKey: .isFromPicture)
     }
 
     /// Level ground with buildings on it: the terrain of a village or city.
@@ -72,6 +76,14 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
     ) -> MapTerrain {
         var terrain = MapTerrain(columns: 2, rows: 2, heights: Data(count: 4), relief: 0, scenery: scenery, sceneryWash: sceneryWash, buildings: buildings)
         terrain.meter = meter
+        return terrain
+    }
+
+    /// What a map keeps once the terrain read out of its picture is taken away: level, empty ground. Not `nil`, which a
+    /// merge with another copy of the map takes for "nothing known" and fills with the old terrain again.
+    public static var removedFromPicture: MapTerrain {
+        var terrain = flat(buildings: [])
+        terrain.isFromPicture = true
         return terrain
     }
 
