@@ -62,11 +62,13 @@ struct TableOutcomeEvaluationTests {
     func outcomeQuality() {
         let result = EvaluationContext.current.result
         let sampleCount = Double(TableOutcomeSample.dataset(runs: Self.evaluation.runs).count)
-        let passRate = result.aggregateValue(.mean(of: Self.evaluation.passed))
+        let answeredPassRate = result.aggregateValue(.mean(of: Self.evaluation.passed))
         let ruleRate = result.aggregateValue(.mean(of: Self.evaluation.rules))
         let recall = result.aggregateValue(.mean(of: Self.evaluation.concepts))
         let preferred = result.aggregateValue(.mean(of: Self.evaluation.preferred))
         let failedRuns = Double(result.errors.inferenceFailureCount)
+        // A run that gave no answer did not pass.
+        let passRate = answeredPassRate * (sampleCount - failedRuns) / sampleCount
 
         print(result.groupedSummary)
         let verdicts = result.detailed[metric: Self.evaluation.passed]
@@ -90,6 +92,9 @@ struct TableOutcomeEvaluationTests {
             passRate >= TableOutcomeEvaluationConfiguration.passRateThreshold,
             "\(passRate.formatted(.percent)) of runs passed (rules \(ruleRate.formatted(.percent)), concept recall \(recall.formatted(.percent)), preferred wording \(preferred.formatted(.percent))), needs \(TableOutcomeEvaluationConfiguration.passRateThreshold.formatted(.percent))"
         )
+        let fixtures = Set(TableOutcomeSample.dataset(runs: 1).map(\.fixture.name)).sorted()
+        let failing = Self.evaluation.tally.fixtures(fixtures, under: 0.3, runs: Self.evaluation.runs)
+        #expect(failing.isEmpty, "Fixtures that failed (nearly) every run: \(failing)")
     }
 }
 

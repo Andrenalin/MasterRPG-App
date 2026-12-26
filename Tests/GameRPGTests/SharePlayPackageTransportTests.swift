@@ -672,28 +672,26 @@ struct SharePlayPackageTransportTests {
     func receiverSchedulesAbandonedStreamExpiry() async {
         // Given
         var now = ContinuousClock().now
-        let sleepGate = ReceiverExpirationSleepGate()
+        let sleepGate = AsyncGate()
         let receiver = SharePlayPackageReceiver(
             expirationInterval: .seconds(30),
             now: { now },
-            sleep: { duration in
-                await sleepGate.sleep(for: duration)
+            sleep: { _ in
+                await sleepGate.wait()
             }
         )
         _ = receiver.received(
             package: Self.incompletePackage(id: UUID(), count: 1),
             from: Self.packageSourceParticipantId
         )
-        await sleepGate.waitUntilSleeping()
+        await sleepGate.arrival()
 
         // When
         now = now.advanced(by: .seconds(30))
-        await sleepGate.resume()
-        await Task.yield()
-        await Task.yield()
+        await sleepGate.release()
 
         // Then
-        #expect(receiver.receivedPackages.isEmpty)
+        #expect(await awaitCondition { receiver.receivedPackages.isEmpty })
         #expect(receiver.cumulativeIncompleteByteCount == 0)
     }
 
@@ -971,7 +969,7 @@ struct SharePlayPackageTransportTests {
     @Test("journal attachment load does not start when already cancelled")
     func journalAttachmentLoadDoesNotStartWhenAlreadyCancelled() async {
         let probe = AttachmentLoadRetryProbe(failuresRemaining: 0)
-        let startGate = AttachmentRetryStartGate()
+        let startGate = AsyncGate()
         let task = Task {
             await startGate.wait()
             return try await SharePlayAttachmentLoadRetry.load(
@@ -994,21 +992,21 @@ struct SharePlayPackageTransportTests {
     @Test("journal attachment load stops when cancelled during retry delay")
     func journalAttachmentLoadStopsWhenCancelledDuringRetryDelay() async {
         let probe = AttachmentLoadRetryProbe(failuresRemaining: 10)
-        let sleepGate = AttachmentRetrySleepGate()
+        let sleepGate = AsyncGate()
         let task = Task {
             try await SharePlayAttachmentLoadRetry.load(
                 retryDelays: [.milliseconds(1), .milliseconds(2)],
-                sleep: { delay in
-                    await sleepGate.sleep(for: delay)
+                sleep: { _ in
+                    await sleepGate.wait()
                 },
                 operation: {
                     try await probe.load()
                 }
             )
         }
-        await sleepGate.waitUntilSleeping()
+        await sleepGate.arrival()
         task.cancel()
-        await sleepGate.resume()
+        await sleepGate.release()
 
         await #expect(throws: CancellationError.self) {
             try await task.value
@@ -1424,14 +1422,14 @@ struct SharePlayPackageTransportTests {
         // Given
         let limiter = SharePlayJournalAddLimiter<NetworkModules, TestJournalAttachment>()
         let addGate = JournalAddGate<TestJournalAttachment>()
-        let timeoutGate = JournalTimeoutGate()
+        let timeoutGate = AsyncGate()
         let discardRecorder = JournalDiscardRecorder()
         let lateAttachment = TestJournalAttachment(id: UUID())
         let first = Task { @MainActor in
             await limiter.run(
                 for: .photo,
                 timeout: .seconds(30),
-                sleep: { _ in await timeoutGate.sleep() }
+                sleep: { _ in await timeoutGate.wait() }
             ) {
                 await addGate.value()
             } discardLateValue: { attachment in
@@ -1440,10 +1438,10 @@ struct SharePlayPackageTransportTests {
             }
         }
         await addGate.waitUntilStarted()
-        await timeoutGate.waitUntilStarted()
+        await timeoutGate.arrival()
 
         // When
-        await timeoutGate.fire()
+        await timeoutGate.release()
         let firstOutcome = await first.value
         let sameModuleOutcome = await limiter.run(
             for: .photo,
@@ -1544,7 +1542,7 @@ struct SharePlayPackageTransportTests {
         // Given
         let limiter = SharePlayJournalAddLimiter<NetworkModules, TestJournalAttachment>()
         let addGate = JournalAddGate<TestJournalAttachment>()
-        let timeoutGate = JournalTimeoutGate()
+        let timeoutGate = AsyncGate()
         let retryProbe = JournalLateCleanupRetryProbe()
         let lateAttachment = TestJournalAttachment(id: UUID())
         let attempt = Task { @MainActor in
@@ -1552,7 +1550,7 @@ struct SharePlayPackageTransportTests {
                 for: .photo,
                 scope: UUID(),
                 timeout: .seconds(30),
-                sleep: { _ in await timeoutGate.sleep() },
+                sleep: { _ in await timeoutGate.wait() },
                 lateCleanupSleep: { duration in
                     try await retryProbe.sleep(for: duration)
                 }
@@ -1563,8 +1561,8 @@ struct SharePlayPackageTransportTests {
             }
         }
         await addGate.waitUntilStarted()
-        await timeoutGate.waitUntilStarted()
-        await timeoutGate.fire()
+        await timeoutGate.arrival()
+        await timeoutGate.release()
         let outcome = await attempt.value
         if case .timedOut = outcome {} else {
             Issue.record("Expected the Journal add to time out")
@@ -1593,7 +1591,7 @@ struct SharePlayPackageTransportTests {
         // Given
         let limiter = SharePlayJournalAddLimiter<NetworkModules, TestJournalAttachment>()
         let addGate = JournalAddGate<TestJournalAttachment>()
-        let timeoutGate = JournalTimeoutGate()
+        let timeoutGate = AsyncGate()
         let discardGate = JournalLateCleanupDiscardGate()
         let lateAttachment = TestJournalAttachment(id: UUID())
         let attempt = Task { @MainActor in
@@ -1601,7 +1599,7 @@ struct SharePlayPackageTransportTests {
                 for: .photo,
                 scope: UUID(),
                 timeout: .seconds(30),
-                sleep: { _ in await timeoutGate.sleep() },
+                sleep: { _ in await timeoutGate.wait() },
                 lateCleanupSleep: { duration in
                     try await discardGate.sleep(for: duration)
                 }
@@ -1612,8 +1610,8 @@ struct SharePlayPackageTransportTests {
             }
         }
         await addGate.waitUntilStarted()
-        await timeoutGate.waitUntilStarted()
-        await timeoutGate.fire()
+        await timeoutGate.arrival()
+        await timeoutGate.release()
         let outcome = await attempt.value
         if case .timedOut = outcome {} else {
             Issue.record("Expected the Journal add to time out")
@@ -1946,8 +1944,6 @@ struct SharePlayPackageTransportTests {
 }
 
 private extension SharePlayPackageTransportTests {
-    static let fileBackedModules: [NetworkModules] = [.pdf, .audio, .space, .photo, .map, .weather]
-    static let journaledMessageTypes: [RPGMessageType] = [.reveal, .store]
     static let packageSourceParticipantId = UUID()
 
     static func streamKey(_ packageId: UUID) -> SharePlayPackageStreamKey {
@@ -1978,35 +1974,6 @@ private extension SharePlayPackageTransportTests {
             subType: type == .store ? .store : .show,
             gameConfig: GameConfigModel(id: UUID(), state: .started, master: .empty),
             data: NetworkCodableDataType(id: UUID(), type: module, version: 1, data: data)
-        )
-    }
-
-    static func masterPhotoRepair(
-        counter: Int,
-        photoId: UUID,
-        version: Int = 1,
-        targetId: UUID
-    ) -> GameNetworkModel {
-        let masterId = UUID()
-        return GameNetworkModel(
-            counter: counter,
-            proxyCounter: 0,
-            type: .store,
-            subType: .store,
-            masterId: masterId,
-            sender: GameSenderModel(
-                id: masterId,
-                role: .master,
-                name: "Master",
-                characterId: nil
-            ),
-            targetId: targetId,
-            data: NetworkCodableDataType(
-                id: photoId,
-                type: .photo,
-                version: version,
-                data: Data("photo-\(version)".utf8)
-            )
         )
     }
 
@@ -2262,34 +2229,6 @@ private actor PackageSendGate {
     }
 }
 
-private actor ReceiverExpirationSleepGate {
-    private var isSleeping = false
-    private var sleepContinuation: CheckedContinuation<Void, Never>?
-    private var startWaiters: [CheckedContinuation<Void, Never>] = []
-
-    func sleep(for _: Duration) async {
-        isSleeping = true
-        let waiters = startWaiters
-        startWaiters = []
-        waiters.forEach { $0.resume() }
-        await withCheckedContinuation { continuation in
-            sleepContinuation = continuation
-        }
-    }
-
-    func waitUntilSleeping() async {
-        guard !isSleeping else { return }
-        await withCheckedContinuation { continuation in
-            startWaiters.append(continuation)
-        }
-    }
-
-    func resume() {
-        sleepContinuation?.resume()
-        sleepContinuation = nil
-    }
-}
-
 private actor PackageCollector {
     private var storage: [PackageMessage] = []
 
@@ -2370,53 +2309,6 @@ private actor AttachmentLoadRetryProbe {
     }
 }
 
-private actor AttachmentRetryStartGate {
-    private var isOpen = false
-    private var waiters: [CheckedContinuation<Void, Never>] = []
-
-    func wait() async {
-        guard !isOpen else { return }
-        await withCheckedContinuation { continuation in
-            waiters.append(continuation)
-        }
-    }
-
-    func open() {
-        isOpen = true
-        let currentWaiters = waiters
-        waiters = []
-        currentWaiters.forEach { $0.resume() }
-    }
-}
-
-private actor AttachmentRetrySleepGate {
-    private var isSleeping = false
-    private var startWaiters: [CheckedContinuation<Void, Never>] = []
-    private var sleepWaiter: CheckedContinuation<Void, Never>?
-
-    func sleep(for _: Duration) async {
-        isSleeping = true
-        let currentStartWaiters = startWaiters
-        startWaiters = []
-        currentStartWaiters.forEach { $0.resume() }
-        await withCheckedContinuation { continuation in
-            sleepWaiter = continuation
-        }
-    }
-
-    func waitUntilSleeping() async {
-        guard !isSleeping else { return }
-        await withCheckedContinuation { continuation in
-            startWaiters.append(continuation)
-        }
-    }
-
-    func resume() {
-        sleepWaiter?.resume()
-        sleepWaiter = nil
-    }
-}
-
 private enum AttachmentLoadProbeError: Error {
     case uploadInProgress
 }
@@ -2446,34 +2338,6 @@ private actor JournalAddGate<Value: Sendable> {
     func resume(returning value: Value) {
         valueContinuation?.resume(returning: value)
         valueContinuation = nil
-    }
-}
-
-private actor JournalTimeoutGate {
-    private var timeoutContinuation: CheckedContinuation<Void, Never>?
-    private var startWaiters: [CheckedContinuation<Void, Never>] = []
-    private var didStart = false
-
-    func sleep() async {
-        didStart = true
-        let waiters = startWaiters
-        startWaiters = []
-        waiters.forEach { $0.resume() }
-        await withCheckedContinuation { continuation in
-            timeoutContinuation = continuation
-        }
-    }
-
-    func waitUntilStarted() async {
-        guard !didStart else { return }
-        await withCheckedContinuation { continuation in
-            startWaiters.append(continuation)
-        }
-    }
-
-    func fire() {
-        timeoutContinuation?.resume()
-        timeoutContinuation = nil
     }
 }
 
@@ -2579,11 +2443,6 @@ private actor JournalLateCleanupDiscardGate {
 
 private struct TestJournalAttachment: Identifiable, Sendable {
     let id: UUID
-}
-
-private struct JournalMetadataFixture {
-    let attachmentId: UUID
-    let metadata: GameNetworkModel
 }
 
 @MainActor

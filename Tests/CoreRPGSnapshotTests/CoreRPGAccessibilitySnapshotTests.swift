@@ -134,12 +134,15 @@ struct CoreRPGAccessibilitySnapshotTests {
                 root: fixture.root,
                 editController: fixture.editController,
                 itemId: .fixture1,
-                entry: FakeEntryModel.empty,
+                entry: FakeEntryModel(
+                    id: .fixture2, name: "Background", content: "A wandering ranger from the northern forests."
+                ),
                 cacheItemListModel: CacheItemListModel(),
                 listDisplayModel: ListDisplayModel(),
                 searchModel: fixture.searchController.searchModel
             )
             .padding()
+            .contrastSnapshotBackground()
         }
     }
 
@@ -176,11 +179,7 @@ struct CoreRPGAccessibilitySnapshotTests {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                precision: 0.98,
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

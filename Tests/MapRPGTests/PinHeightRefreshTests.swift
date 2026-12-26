@@ -16,8 +16,7 @@ struct PinHeightRefreshTests {
         pins: [MapPinModel],
         characters: [(id: UUID, bodyHeight: String)] = []
     ) async throws -> (sut: MapRPG.GameController, mapId: UUID) {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         for character in characters {
             root.characterRoot.itemController.replace(
                 model: ValueModel(id: character.id, name: "Monster", bodyHeight: character.bodyHeight),

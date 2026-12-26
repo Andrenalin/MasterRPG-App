@@ -38,7 +38,7 @@ struct EditControllerTests {
         let entry = MapEntryModel(id: entryId, name: "Name Eingang", content: "Was ist in 7a", coordinates: [])
         sut.add(entry: entry, into: item.id, forceSave: false)
 
-        #expect(item.entries.count == 14)
+        try #require(item.entries.count == 14)
         #expect(item.entries[13].id == entryId)
         #expect(item.entries[13].name == "Name Eingang")
         #expect(item.entries[13].content == "Was ist in 7a")
@@ -46,8 +46,7 @@ struct EditControllerTests {
 
     /// A map with two rooms that have outlines, as the quick editor merges them.
     private func mapWithRooms() async throws -> (root: MapRootModel, itemId: UUID, rooms: [MapEntryModel]) {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let itemId = await root.itemController.addNew(type: .item)
         root.editController.setCurrentItem(to: ItemRowTreeModel(itemId: itemId, typeId: .map))
         let rooms = [
@@ -104,8 +103,7 @@ struct EditControllerTests {
     }
 
     @Test func editControllerRoutesAndLinkRules() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let itemId = await root.itemController.addNew(type: .item)
         let entryId = UUID()
         let sut = root.editController
@@ -146,8 +144,7 @@ struct EditControllerTests {
     }
 
     @Test func addingATableEntryLinkStoresItInTheRoom() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let itemId = await root.itemController.addNew(type: .item)
         let roomId = UUID()
         let map = root.itemController.itemOrEmpty(for: itemId).copy()
@@ -164,8 +161,7 @@ struct EditControllerTests {
     }
 
     @Test func resetDisplayPropertiesAndPhoto() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let itemId = await root.itemController.addNew(type: .item)
         let item = root.itemController.itemOrEmpty(for: itemId)
         let sut = root.editController
@@ -189,8 +185,7 @@ struct EditControllerTests {
     }
 
     @Test func pinsAndMonsterPlacementUseValidatedLocations() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let model = MapModel(id: UUID(), name: "Arena")
         let firstPin = MapPinModel(id: UUID(), name: "First")
@@ -233,8 +228,7 @@ struct EditControllerTests {
     }
 
     @Test func addPhotoPinsAddsPinsWithoutCharacter() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let room = MapEntryModel(
             id: UUID(),
@@ -256,8 +250,7 @@ struct EditControllerTests {
     }
 
     @Test func mergeAndReplaceEntriesUpdateExistingMapData() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let keepId = UUID()
         let removeId = UUID()
@@ -294,8 +287,7 @@ struct EditControllerTests {
     /// — matching MapRPG's live-game invariant that map changes never persist
     /// until the game ends.
     @Test func mapMergeStaysMemoryOnlyDuringGameEvenWithForceSave() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let keepId = UUID()
         let map = MapModel(
@@ -320,8 +312,7 @@ struct EditControllerTests {
     /// mutations — so it persists like any other module when the standalone
     /// item editor requests it, even while a game is running.
     @Test func mapMetadataPersistsDuringGameWhenForceSaved() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let itemId = await root.itemController.addNew(type: .item)
 
@@ -340,8 +331,7 @@ struct EditControllerTests {
     /// the stale game-memory copy even though the edit was "successfully"
     /// persisted underneath.
     @Test func mapMetadataSyncsGameMemoryWhenItemAlreadyLoadedInGame() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let itemId = await root.itemController.addNew(type: .item)
 
@@ -357,8 +347,7 @@ struct EditControllerTests {
     }
 
     @Test func addLinkAppendsSimpleModuleMarkdownToDestinationEntry() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.editController
         let sourceItemId = UUID()
         let destinationEntryId = UUID()

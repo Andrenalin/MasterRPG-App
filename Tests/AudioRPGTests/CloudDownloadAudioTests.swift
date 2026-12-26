@@ -143,7 +143,7 @@ struct CloudDownloadAudioTests {
         let controller = CloudDownloadController(itemController: root.itemController, editController: root.editController)
         let plan = CloudDownloadPlan(urlFiles: [.init(id: id, name: "Clip", detail: fileUrl.rawUrl.absoluteString)])
 
-        let outcome = await controller.apply(plan, actions: [id: .download]) { _ in }
+        let outcome = await apply(plan, actions: [id: .download], with: controller)
 
         // The file is cached already, so nothing is fetched: it is skipped.
         #expect(outcome == .finished(CloudDownloadSummary(skipped: 1)))
@@ -164,11 +164,60 @@ struct CloudDownloadAudioTests {
         let controller = CloudDownloadController(itemController: root.itemController, editController: root.editController)
         let plan = CloudDownloadPlan(urlFiles: [.init(id: id, name: "Clip", detail: fileUrl.rawUrl.absoluteString, isOnDevice: true)])
 
-        let outcome = await controller.apply(plan, actions: [id: .removeCache]) { _ in }
+        let outcome = await apply(plan, actions: [id: .removeCache], with: controller)
 
         #expect(outcome == .finished(CloudDownloadSummary(cacheRemoved: 1)))
         #expect(!FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)))
         #expect(root.itemController.itemSync(for: id, noGame: true)?.fileUrl == fileUrl)
+    }
+
+    @Test("A download that fails names the item and leaves its URL")
+    func failedDownloadIsReported() async throws {
+        let root = AudioRootModel.testRoot()
+        await root.itemController.resetData()
+        let id = UUID()
+        // Nothing listens on port 1: the request is refused at once, without leaving the device.
+        let address = try #require(URL(string: "https://localhost:1/clip-\(id.uuidString).mp3"))
+        let fileUrl = FileUrl(fileId: id, url: address, location: .url, module: module, relativeUrl: nil)
+        root.itemController.replace(model: AudioModel(id: id, name: "Unreachable", fileUrl: fileUrl), isInsert: true)
+        let controller = CloudDownloadController(itemController: root.itemController, editController: root.editController)
+        let plan = CloudDownloadPlan(urlFiles: [.init(id: id, name: "Unreachable", detail: address.absoluteString)])
+
+        let outcome = await apply(plan, actions: [id: .download], with: controller)
+
+        #expect(outcome == .finished(CloudDownloadSummary(failed: ["Unreachable"])))
+        #expect(root.itemController.itemSync(for: id, noGame: true)?.fileUrl == fileUrl)
+    }
+
+    @Test("An item that gets another file while its copy is made keeps it; the copy is removed")
+    func itemChangedWhileCopying() async throws {
+        let root = AudioRootModel.testRoot()
+        await root.itemController.resetData()
+        let files = try #require(root.itemController.fileUrlDataController)
+        let (id, fileUrl) = try insertUrlItem(in: root)
+        let cache = files.remoteCacheURL(for: fileUrl)
+        try FileManager.default.createDirectory(at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("sound".utf8).write(to: cache)
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let other = FileUrl(
+            fileId: id, url: try #require(URL(string: "https://example.com/other-\(id.uuidString).mp3")), location: .url, module: module, relativeUrl: nil
+        )
+        let name = "Clip \(id.uuidString)"
+        let copy = try #require(URL(string: "/")).appending(component: "\(name).mp3")
+
+        var copyExisted = false
+        let replaced = try await root.editController.replaceRemoteFileWithCloudFile(itemId: id, forceSave: true) {
+            copyExisted = files.cloudDocumentController.fullUrl(fileUrl: copy)
+                .map { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) } ?? false
+            root.itemController.replace(model: AudioModel(id: id, name: name, fileUrl: other), isInsert: false)
+        }
+
+        #expect(!replaced)
+        #expect(copyExisted, "the copy had been made")
+        let diskUrl = try #require(files.cloudDocumentController.fullUrl(fileUrl: copy))
+        #expect(await awaitCondition { !FileManager.default.fileExists(atPath: diskUrl.path(percentEncoded: false)) })
+        #expect(root.itemController.itemSync(for: id, noGame: true)?.fileUrl == other)
+        #expect(FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)), "the cached file stays")
     }
 
     @Test("Each item gets its own action")
@@ -192,7 +241,7 @@ struct CloudDownloadAudioTests {
             .init(id: removed.id, name: "Removed", detail: "", isOnDevice: true)
         ])
 
-        let outcome = await controller.apply(plan, actions: [kept.id: .download, removed.id: .removeCache]) { _ in }
+        let outcome = await apply(plan, actions: [kept.id: .download, removed.id: .removeCache], with: controller)
 
         #expect(outcome == .finished(CloudDownloadSummary(cacheRemoved: 1, skipped: 1)))
         #expect(FileManager.default.fileExists(atPath: caches[0].path(percentEncoded: false)))

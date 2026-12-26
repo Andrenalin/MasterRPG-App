@@ -2,6 +2,7 @@
 
 import CoreRPG
 import Foundation
+import RolePlayGameKit
 import SwiftUI
 
 @Observable @MainActor

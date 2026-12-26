@@ -20,8 +20,7 @@ struct PinHandoverTests {
     }
 
     private func makeFixture(inBattle: Bool = false) async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let characterId = UUID()
         let tablePlayerId = UUID()

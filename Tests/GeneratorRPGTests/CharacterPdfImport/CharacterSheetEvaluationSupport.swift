@@ -41,10 +41,11 @@ enum CharacterSheetLibrary {
     static var hasSheets: Bool { !sheets.isEmpty }
 }
 
-/// The evaluations run on request: `TEST_RUNNER_CHARACTER_PDF_IMPORT_EVAL=1`, and only with sheets.
+/// The evaluations run on request: `TEST_RUNNER_CHARACTER_PDF_IMPORT_EVAL=1`. Each fails without sheets, so a requested
+/// one cannot end green without having read any.
 enum CharacterSheetEvaluationConfiguration {
     static var isEnabled: Bool {
-        ProcessInfo.processInfo.environment["CHARACTER_PDF_IMPORT_EVAL"] == "1" && CharacterSheetLibrary.hasSheets
+        ProcessInfo.processInfo.environment["CHARACTER_PDF_IMPORT_EVAL"] == "1"
     }
 }
 

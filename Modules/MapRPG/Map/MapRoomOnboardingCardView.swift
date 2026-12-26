@@ -120,7 +120,7 @@ private struct MapRoomOnboardingMessageView: View {
                 }
                 if type != .wall, wallCount < 2 {
                     Text("The map needs at least two walls for that.", bundle: .module)
-                        .fontWeight(.semibold)
+                        .bold()
                 }
             }
         case .scan(let type):

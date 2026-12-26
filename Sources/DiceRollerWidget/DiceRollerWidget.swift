@@ -124,22 +124,6 @@ struct ConfigureDiceWidgetIntent: WidgetConfigurationIntent {
     init() {}
 }
 
-// MARK: - Widget Bundle
-
-@main
-struct DiceRollerWidgetBundle: WidgetBundle {
-    var body: some Widget {
-        DiceRollerWidget()
-        CharacterContentWidget()
-        AdventureContentWidget()
-        #if os(iOS)
-        DiceRollerAccessoryWidget()
-        DiceRollerControl()
-        NextTurnControl()
-        #endif
-    }
-}
-
 // MARK: - Preview
 
 #Preview(as: .systemSmall) {

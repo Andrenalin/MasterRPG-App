@@ -80,6 +80,26 @@ struct PendingOperationLedgerTests {
         #expect(await first.unsavedInsertIds().isEmpty)
     }
 
+    /// A failed batch delete leaves the items where they were and keeps the other unsaved edits.
+    @Test func failedBatchDeleteLosesNothing() async throws {
+        let store = try makeStore()
+        let sut = DataController(context: store.context, token: NetworkModules.dice.token)
+        let savedId = UUID()
+        let editedId = UUID()
+        try sut.replaceSync(id: savedId, with: dice(savedId, name: "Saved"))
+        try await sut.save()
+        try sut.replaceSync(id: editedId, with: dice(editedId, name: "Unsaved"))
+        try await sut.flushPendingOperations()
+
+        let persistentStore = try #require(store.container.persistentStoreCoordinator.persistentStores.first)
+        persistentStore.isReadOnly = true
+        await #expect(throws: (any Error).self) { try await sut.batchDelete(ids: [savedId]) }
+        persistentStore.isReadOnly = false
+
+        try await sut.save()
+        #expect(Set(try await sut.fetchIds()) == [savedId, editedId])
+    }
+
     // MARK: - CODE_AUDIT_19
 
     /// §5.4: a delete used to go straight into the context, so another module's failed save

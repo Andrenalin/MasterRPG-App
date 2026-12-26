@@ -24,11 +24,23 @@ final class GameSettingsAndSearchUITests: MasterRPGUITestCase {
         let dashboard = app.buttons["Dashboard"].firstMatch
         XCTAssertTrue(dashboard.waitForExistence(timeout: 10))
         dashboard.tap()
-        XCTAssertTrue(app.staticTexts["Your Adventures, Visualized"].firstMatch.waitForExistence(timeout: 10))
+        // Back on the dashboard of a library without games: the default six months say that the
+        // range holds none, "All Time" would show the sample.
+        let emptyDashboard = app.staticTexts
+            .matching(NSPredicate(format: "label IN %@", ["No Games in This Range", "Your Adventures, Visualized"]))
+            .firstMatch
+        XCTAssertTrue(emptyDashboard.waitForExistence(timeout: 10))
 
+        // A narrow screen shows the sheet without a Done button, there it is swiped away.
         let done = app.buttons["Done"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 10))
-        done.tap()
+        if done.exists {
+            done.tap()
+        } else {
+            let sheetTop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.11))
+            let screenBottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+            sheetTop.press(forDuration: 0.1, thenDragTo: screenBottom)
+        }
+        XCTAssertTrue(customize.waitForNonExistence(timeout: 10), "The statistics sheet did not close.")
         XCTAssertTrue(statistics.waitForExistence(timeout: 10))
     }
 

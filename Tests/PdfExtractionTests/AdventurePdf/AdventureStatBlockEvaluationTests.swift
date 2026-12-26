@@ -87,7 +87,9 @@ struct AdventureStatBlockEvaluationTests {
 
     @Test("The names of the Characters are names: no chapter, no values")
     func ruleBookNamesAreClean() async throws {
-        for name in try await Self.ruleBook.characters().compactMap(\.name) {
+        let names = try await Self.ruleBook.characters().compactMap(\.name)
+        try #require(names.count >= 70, "\(names.count) names")
+        for name in names {
             #expect(!name.contains("Bestiarium"), "\(name)")
             #expect(!name.contains("KÖR"), "\(name)")
             #expect(name.first(where: \.isLetter) != nil && !(name.first?.isNumber ?? false) || name.hasPrefix("4."), "\(name)")
@@ -121,8 +123,12 @@ struct AdventureStatBlockEvaluationTests {
 
     @Test("The table reader makes no table of the bestiary: creatures are Characters")
     func bestiaryIsNoTable() async throws {
-        guard let url = ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"), let document = PDFDocument(url: url) else { return }
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
         // Page 114 is the end of the magic items (two tables); the bestiary starts on page 115.
+        // The page before shows that the reader does read tables here.
+        let before = try await TablePdfImport.readAll(document, pages: 114...114, readsImageText: false)
+        try #require(!before.lists.isEmpty || !before.dice.isEmpty, "No table on page 114")
         let tables = try await TablePdfImport.readAll(document, pages: 115...135, readsImageText: false)
         #expect(tables.lists.isEmpty, "Lists on the bestiary pages: \(tables.lists.map { "\($0.name) p\($0.page)" })")
         #expect(tables.dice.isEmpty, "Tables on the bestiary pages: \(tables.dice.map { "\($0.name) p\($0.page)" })")
@@ -130,8 +136,11 @@ struct AdventureStatBlockEvaluationTests {
 
     @Test("No list or table of the whole rule book holds a stat block")
     func noStatBlockInTables() async throws {
-        guard let url = ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"), let document = PDFDocument(url: url) else { return }
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
         let tables = try await TablePdfImport.readAll(document, readsImageText: false)
+        try #require(!tables.lists.isEmpty)
+        try #require(!tables.dice.isEmpty)
         for list in tables.lists {
             #expect(!TablePdfListValidator.isStatBlockList(list.entries), "\(list.name) p\(list.page)")
             #expect(!list.entries.contains { AdventureStatBlockRules.labels(in: $0.content).count >= AdventureStatBlockRules.minimumLabels }, "\(list.name) p\(list.page)")

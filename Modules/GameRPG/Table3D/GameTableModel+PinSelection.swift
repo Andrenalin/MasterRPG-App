@@ -106,7 +106,7 @@ extension GameTableModel {
             location: location
         ) else { return }
         if isGameMaster {
-            broadcastMapEdit(for: mapId)
+            syncPawnsAndBroadcastMapEdit(for: mapId)
         } else {
             sendPlayerPinUpdate(mapId: mapId, pinId: pinId)
         }
@@ -135,8 +135,7 @@ extension GameTableModel {
             return true
         }
         mapRoot.addDroppedPins(items, itemId: mapId, location: location)
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
         return true
     }
 
@@ -204,8 +203,7 @@ extension GameTableModel {
     func toggleSelectedPinDead() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.toggleDeadPin(itemId: mapId, pinId: selectedPinId) else { return }
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     var canAddSelectedPinToBattleRound: Bool {
@@ -226,8 +224,7 @@ extension GameTableModel {
     func toggleSelectedPinVisibility() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.togglePin(itemId: mapId, pinId: selectedPinId) else { return }
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     /// Highlights (red border) the selected pin — the master's local pin
@@ -236,8 +233,7 @@ extension GameTableModel {
     func toggleSelectedPinHighlight() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.toggleHighlightPin(itemId: mapId, pinId: selectedPinId, isGameMaster: isGameMaster) else { return }
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     /// Gives the selected pin the next light of the list.
@@ -245,23 +241,22 @@ extension GameTableModel {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               let pin = currentMapModel()?.mapPins.first(where: { $0.id == selectedPinId }),
               mapRoot.mapGameControllable.setPinLight(itemId: mapId, pinId: selectedPinId, meters: pin.nextLight.meters) else { return }
-        lightingChanged()
-        broadcastMapEdit(for: mapId)
+        replaceFogOfWarTask()
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     func cycleSelectedPinSight() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               let pin = currentMapModel()?.mapPins.first(where: { $0.id == selectedPinId }),
               mapRoot.mapGameControllable.setPinVision(itemId: mapId, pinId: selectedPinId, vision: pin.nextVision) else { return }
-        lightingChanged()
-        broadcastMapEdit(for: mapId)
+        replaceFogOfWarTask()
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     func resizeSelectedPin() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.resizePin(itemId: mapId, pinId: selectedPinId) else { return }
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     @discardableResult
@@ -276,8 +271,7 @@ extension GameTableModel {
         // The same defender and health step as `BattleRoundController.broadcast(mapId:)`.
         // See CODE_AUDIT_29 §5.6.
         _ = mapRoot.mapGameControllable.synchronizeBattleDefenders(itemId: mapId, isGameMaster: true)
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
         broadcastBattleRoundState(for: mapId)
         return true
     }

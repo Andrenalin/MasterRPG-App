@@ -117,11 +117,16 @@ struct ImportMutationSessionTests {
                 probe.events.append("apply end")
             }
         }
-        while resumeApply == nil { await Task.yield() }
+        #expect(await awaitCondition { resumeApply != nil })
 
-        let releasing = Task { @MainActor in await session.release(cancelImport: true) }
-        for _ in 0..<20 { await Task.yield() }
-        #expect(!probe.events.contains("end"), "the lock is held while the apply runs")
+        var releaseStarted = false
+        let releasing = Task { @MainActor in
+            releaseStarted = true
+            await session.release(cancelImport: true)
+        }
+        #expect(await awaitCondition { releaseStarted })
+        // Its cleanup gets time to end the mutation too early, which it must not.
+        #expect(await conditionHolds { !probe.events.contains("end") }, "the lock is held while the apply runs")
 
         resumeApply?.resume()
         await applying.value

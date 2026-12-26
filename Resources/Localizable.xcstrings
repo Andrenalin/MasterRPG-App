@@ -255,23 +255,6 @@
         }
       }
     },
-    "Logs" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Protokolle"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ล็อก"
-          }
-        }
-      }
-    },
     "Many thanks to my long-running test party: Karsten, Roman, and Timo." : {
       "localizations" : {
         "de" : {
@@ -377,7 +360,20 @@
       }
     },
     "New Adventure from PDF" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Abenteuer aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การผจญภัยใหม่จาก PDF"
+          }
+        }
+      }
     },
     "New Rule from PDF" : {
       "localizations" : {
@@ -513,17 +509,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หน้าจอเกมของผู้เล่น"
-          }
-        }
-      }
-    },
-    "Recover" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wiederherstellen"
           }
         }
       }

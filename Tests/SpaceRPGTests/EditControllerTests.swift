@@ -518,11 +518,8 @@ struct EditControllerTests {
         // Delete the item
         await sut.delete(itemId: item.id)
 
-        // Verify item is removed (no longer in items list or displayState remains 0 for soft delete)
-        // The new behavior doesn't set displayState = 2 immediately
-        let deletedItem = root.itemController.itemOrEmpty(for: item.id)
-        // Item should either be gone or have displayState 0 (soft delete requires explicit markForDeletion)
-        #expect(deletedItem.displayState == 0)
+        #expect(root.itemController.itemSync(for: item.id) == nil)
+        #expect(!root.itemController.itemDataModel.items.contains(item.id))
     }
 
     @Test func deleteItemWithChildren() async throws {
@@ -552,13 +549,12 @@ struct EditControllerTests {
         // Delete the parent
         await sut.delete(itemId: parent.id)
 
-        // Verify parent displayState (new behavior: doesn't set to 2 immediately)
-        let deletedParent = root.itemController.itemOrEmpty(for: parent.id)
-        #expect(deletedParent.displayState == 0)
+        #expect(root.itemController.itemSync(for: parent.id) == nil)
+        #expect(!root.itemController.itemDataModel.items.contains(parent.id))
 
-        // Verify children's displayState is reset to 0 (removed from group)
-        #expect(root.itemController.itemOrEmpty(for: child1).displayState == 0)
-        #expect(root.itemController.itemOrEmpty(for: child2).displayState == 0)
+        // The children stay, and are no longer hidden in a group.
+        #expect(try #require(root.itemController.itemSync(for: child1)).displayState == 0)
+        #expect(try #require(root.itemController.itemSync(for: child2)).displayState == 0)
     }
 
     @Test func deleteFolderWithChildren() async throws {
@@ -585,17 +581,14 @@ struct EditControllerTests {
         // Delete the folder
         await sut.delete(itemId: folderModel.id)
 
-        // Verify folder displayState (new behavior: doesn't set to 2 immediately)
-        let deletedFolder = root.itemController.itemOrEmpty(for: folderModel.id)
-        #expect(deletedFolder.displayState == 0)
+        #expect(root.itemController.itemSync(for: folderModel.id) == nil)
+        #expect(!root.itemController.itemDataModel.items.contains(folderModel.id))
 
-        // Verify children are moved to root (parentId = nil) and remain visible (displayState = 0)
-        #expect(root.itemController.itemOrEmpty(for: child1).displayState == 0)
-        #expect(root.itemController.itemOrEmpty(for: child2).displayState == 0)
-
-        // Verify children's parentId is reset to nil (moved to parent's parent, which is nil)
-        #expect(root.itemController.itemOrEmpty(for: child1).parentId == nil)
-        #expect(root.itemController.itemOrEmpty(for: child2).parentId == nil)
+        // A folder's members are part of it and go with it; keeping them is the delete panel's choice.
+        #expect(root.itemController.itemSync(for: child1) == nil)
+        #expect(root.itemController.itemSync(for: child2) == nil)
+        #expect(!root.itemController.itemDataModel.items.contains(child1))
+        #expect(!root.itemController.itemDataModel.items.contains(child2))
     }
 
     @Test func collectItemsForRemovalWithFolder() async throws {
@@ -702,13 +695,12 @@ struct EditControllerTests {
         // Delete the collection
         await sut.delete(itemId: collectionModel.id)
 
-        // Verify collection displayState (new behavior: doesn't set to 2 immediately)
-        let deletedCollection = root.itemController.itemOrEmpty(for: collectionModel.id)
-        #expect(deletedCollection.displayState == 0)
+        #expect(root.itemController.itemSync(for: collectionModel.id) == nil)
+        #expect(!root.itemController.itemDataModel.items.contains(collectionModel.id))
 
         // Verify items remain visible (displayState = 0), not deleted
-        #expect(root.itemController.itemOrEmpty(for: item1).displayState == 0)
-        #expect(root.itemController.itemOrEmpty(for: item2).displayState == 0)
+        #expect(try #require(root.itemController.itemSync(for: item1)).displayState == 0)
+        #expect(try #require(root.itemController.itemSync(for: item2)).displayState == 0)
 
         // Verify items' parentId remains nil (collections don't set parentId)
         #expect(root.itemController.itemOrEmpty(for: item1).parentId == nil)

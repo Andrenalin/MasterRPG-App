@@ -15,13 +15,7 @@ SwiftUI pixels can differ between Xcode releases. The wrapper reads `DTXcode` fr
 
 Every framework has separate `<Module>Tests` and `<Module>SnapshotTests` targets. Source-directory ownership performs the split, so unit plans cannot discover snapshot suites accidentally.
 
-Most cases are generated directly from their view's same-file `#Preview`, keeping the preview and snapshot fixture identical. Regenerate committed cases after editing previews:
-
-```bash
-ruby Scripts/generate_snapshot_tests.rb
-```
-
-The generator's handled/skipped inventory is written to `Docu/SNAPSHOT_GENERATION_REPORT.md`. Previews with `@Previewable` local state use small hand-written snapshot cases instead.
+Most cases render the same fixture as their view's same-file `#Preview`, so keep the preview and the test in step. All suites are maintained by hand: a new or changed view needs its case added or updated in the module's snapshot target.
 
 ## Run and record snapshots
 
@@ -54,9 +48,11 @@ Xcode 27 CI should call `verify`, which prevents writes and fails when a referen
 ./Scripts/run_snapshot_tests.sh verify 27
 ```
 
-Use an iPhone 18 Pro running iOS 27.0. Xcode 27 is the only supported snapshot toolchain; a test bundle built with another Xcode major version looks for its own `Snapshots/Xcode<major>` tree and fails because no reference exists.
+Use an iPhone 18 Pro running the runtime the references were recorded on, `BASELINE_RUNTIME` in `Scripts/run_snapshot_tests.sh`. Xcode 27 is the only supported snapshot toolchain; a test bundle built with another Xcode major version looks for its own `Snapshots/Xcode<major>` tree and fails because no reference exists.
 
-The default uses `/Applications/Xcode27-RC.app`. Override it with `XCODE27_APP`, or override the destination with `SNAPSHOT_DESTINATION_27`.
+The default is the Xcode selected with `xcode-select`. Override it with `XCODE27_APP`, or override the destination with `SNAPSHOT_DESTINATION_27`.
+
+`record` refuses test filters (`-only-testing`, `-skip-testing`, ...): the staging tree replaces every reference, so a filtered recording would delete the others. To replace a single stale reference, copy `failure.png` out of the result bundle of a `verify` run (`xcrun xcresulttool export attachments --path X.xcresult --output-path <folder>`) over the reference file.
 
 Default DerivedData is created below `TMPDIR` and deleted after the run. Set `SNAPSHOT_DERIVED_DATA_27` to opt into a persistent caller-owned cache; an explicit override path is never deleted by the script.
 

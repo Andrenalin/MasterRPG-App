@@ -67,8 +67,12 @@ struct AdventureGeneratorTests {
     }
 
     /// Lets the model's task run.
-    static func settle(_ model: AdventureGeneratorModel, until done: (AdventureGeneratorModel.Phase) -> Bool) async {
-        for _ in 0..<200 where !done(model.phase) { try? await Task.sleep(for: .milliseconds(10)) }
+    static func settle(
+        _ model: AdventureGeneratorModel, sourceLocation: SourceLocation = #_sourceLocation,
+        until done: (AdventureGeneratorModel.Phase) -> Bool
+    ) async {
+        let isSettled = await awaitCondition { done(model.phase) }
+        #expect(isSettled, "the model stayed in \(model.phase)", sourceLocation: sourceLocation)
     }
 
     // MARK: - Model
@@ -121,7 +125,7 @@ struct AdventureGeneratorTests {
         await Self.settle(model) { $0 == .reviewing }
         let id = model.outline?.locations[1].id
         model.rewriteLocation(at: 1)
-        for _ in 0..<200 where model.rewritingIndex != nil || model.outline?.locations[1].name != "New Place" { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(await awaitCondition { model.rewritingIndex == nil && model.outline?.locations[1].name == "New Place" })
         #expect(model.outline?.locations[1].name == "New Place")
         #expect(model.outline?.locations[1].id == id)
     }

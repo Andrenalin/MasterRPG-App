@@ -10,8 +10,22 @@ import Testing
 
 @MainActor
 struct SheetControllerTests {
-    func linkRegisterController(for root: TableRootModel) -> LinkRegisterController {
-        LinkRegisterController(root: RootManager.init(anyRoot: root))
+    /// A table with dice and two results, the first of which links to a second table without dice.
+    private func makeLinkedTable(in root: TableRootModel) throws -> (tableId: UUID, linkedId: UUID, diceId: UUID, firstId: UUID, secondId: UUID) {
+        let ids = (tableId: UUID(), linkedId: UUID(), diceId: UUID(), firstId: UUID(), secondId: UUID())
+        root.itemController.replace(model: TableModel(id: ids.linkedId, name: "Gems", entries: []), isInsert: true)
+        let link = root.linkController.generateLink(itemId: ids.linkedId)
+        let entries = [
+            TableEntryModel.fixture(id: ids.firstId, name: "Loot", content: "Roll on \(link)"),
+            TableEntryModel.fixture(id: ids.secondId, name: "Nothing", content: "Empty pockets")
+        ]
+        root.itemController.replace(
+            model: TableModel(id: ids.tableId, name: "Pockets", description: "", entries: entries),
+            isInsert: true
+        )
+        root.linkController.validateLinks(on: ids.tableId)
+        try #require(root.itemController.itemSync(for: ids.tableId)?.entries.count == 2)
+        return ids
     }
 
     @Test func tableSheetBasic() async throws {
@@ -32,79 +46,55 @@ struct SheetControllerTests {
         #expect(!model.name.isEmpty)
     }
 
-    @Test func tableSheetWithDice() async throws {
+    @Test("A table with dice shows them inline; one without shows none")
+    func tableSheetWithDice() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedTable(in: root)
+        // Set after the link validation, which clears dice that are not in the library.
+        root.itemController.itemOrEmpty(for: fixture.tableId).diceId = fixture.diceId
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-        let item = root.itemController.itemOrEmpty(for: itemId!)
-
         let rootManager = RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root)
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let model = sut.sheet(root: rootManager, itemId: fixture.tableId, destination: nil, level: 0, isShown: true, isEditor: false)
+        let linked = sut.sheet(root: rootManager, itemId: fixture.linkedId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        if item.diceId != nil {
-            #expect(model.inlineEntries.count == 1)
-            #expect(model.inlineEntries.first?.sheetType == SheetModelType.dice)
-        }
+        let dice = try #require(model.inlineEntries.first)
+        #expect(model.inlineEntries.count == 1)
+        #expect(dice.sheetType == SheetModelType.dice)
+        #expect(dice.source.itemId == fixture.diceId)
+        #expect(linked.inlineEntries.isEmpty)
     }
 
-    @Test func tableSheetEntries() async throws {
+    @Test("The sheet has one row per result, in order")
+    func tableSheetEntries() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedTable(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
 
-        let rootManager = RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root)
+        let model = sut.sheet(root: RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root), itemId: fixture.tableId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
-
-        #expect(model.entries.count >= 0)
-        for entry in model.entries {
-            #expect(entry.source.entryId != nil)
-            #expect(entry.level == 0)
-        }
+        #expect(model.entries.map(\.source.entryId) == [fixture.firstId, fixture.secondId])
+        #expect(model.entries.map(\.name) == ["Loot", "Nothing"])
+        #expect(model.entries.allSatisfy { $0.level == 0 })
     }
 
-    @Test func tableSheetWithLinks() async throws {
+    @Test("A linked table is one hidden, folded sheet a level down")
+    func tableSheetWithLinks() async throws {
         let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        let rootManager = RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root)
-
-        let entries = sut.sheetEntries(root: rootManager, itemId: itemId!, level: 0, moduleDepth: 0, isEditor: false)
-
-        // Find entry with links
-        let entryWithLinks = entries.first(where: { !$0.entries.isEmpty })
-        if let entryWithLinks {
-            for linkedSheet in entryWithLinks.entries {
-                #expect(linkedSheet.isShown == false) // Links default to hidden
-                #expect(linkedSheet.level == 1)
-            }
-        }
-    }
-
-    @Test func tableSheetLinkToTableModule() async throws {
-        let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedTable(in: root)
         let sut = SheetController(itemController: root.itemController)
 
-        let rootManager = RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root)
+        let entries = sut.sheetEntries(root: RootManager(diceRoot: root.diceRoot, generatorRoot: root, pdfRoot: root.pdfRoot, tableRoot: root), itemId: fixture.tableId, level: 0, moduleDepth: 0, isEditor: false)
 
-        // Create a test item with link to another table
-        let entries = sut.sheetEntries(root: rootManager, itemId: root.itemController.itemDataModel.items.first!, level: 0, moduleDepth: 0, isEditor: false)
-
-        for entry in entries {
-            for link in entry.entries where link.source.typeId == NetworkModules.table {
-                #expect(link.level == 1)
-                #expect(link.isShown == false)
-            }
-        }
+        try #require(entries.count == 2)
+        #expect(entries[0].entries.count == 1)
+        let link = try #require(entries[0].entries.first)
+        #expect(link.source.itemId == fixture.linkedId)
+        #expect(link.source.typeId == NetworkModules.table)
+        #expect(link.isShown == false) // Links default to hidden
+        #expect(link.level == 1)
+        #expect(link.isFolded)
+        #expect(entries[1].entries.isEmpty)
     }
 
     @Test func tableSheetIsShownPropagation() async throws {

@@ -44,9 +44,12 @@ struct SharedWorkCoalescerTests {
         let firstGate = WorkGate()
         let secondGate = WorkGate()
         let runs = RunCounter()
-        let firstWork: @Sendable () async throws -> String = {
+        let firstReturned = Flag()
+        // On the main actor, so the run is finished in the same turn in which the flag is set.
+        let firstWork: @Sendable () async throws -> String = { @MainActor in
             await runs.increment()
             await firstGate.wait()
+            firstReturned.isSet = true
             return "first"
         }
         let secondWork: @Sendable () async throws -> String = {
@@ -63,9 +66,8 @@ struct SharedWorkCoalescerTests {
 
         // When - the first run finishes now, then a further caller asks.
         await firstGate.open()
-        for _ in 0 ..< 10 { await Task.yield() }
-        let joiner = Task { try await coalescer.value(for: 1, work: secondWork) }
-        for _ in 0 ..< 10 { await Task.yield() }
+        #expect(await Self.eventually { firstReturned.isSet })
+        let joiner = await Self.joined(coalescer, work: secondWork)
         await secondGate.open()
 
         // Then - the joiner shared the second run instead of starting a third.
@@ -108,10 +110,9 @@ struct SharedWorkCoalescerTests {
             await gate.wait()
             return Task.isCancelled ? "cancelled" : "package"
         }
-        let leaving = Task { try await coalescer.value(for: 1, work: work) }
-        let staying = Task { try await coalescer.value(for: 1, work: work) }
+        let leaving = await Self.joined(coalescer, work: work)
+        let staying = await Self.joined(coalescer, work: work)
         #expect(await Self.eventually { await gate.entered == 1 })
-        for _ in 0 ..< 10 { await Task.yield() }
 
         leaving.cancel()
         _ = await leaving.result
@@ -129,10 +130,9 @@ struct SharedWorkCoalescerTests {
             await gate.wait()
             throw Failure()
         }
-        let first = Task { try await coalescer.value(for: 1, work: failing) }
-        let second = Task { try await coalescer.value(for: 1, work: failing) }
+        let first = await Self.joined(coalescer, work: failing)
+        let second = await Self.joined(coalescer, work: failing)
         #expect(await Self.eventually { await gate.entered == 1 })
-        for _ in 0 ..< 10 { await Task.yield() }
         await gate.open()
 
         #expect((await first.result).isFailure)
@@ -144,6 +144,26 @@ struct SharedWorkCoalescerTests {
     private static func eventually(_ condition: @escaping @MainActor () async -> Bool) async -> Bool {
         await awaitCondition(pollInterval: .milliseconds(10)) { await condition() }
     }
+
+    /// A caller that has joined the run for key 1 when this returns: `value(for:)` registers it
+    /// in the same turn in which its task starts.
+    private static func joined(
+        _ coalescer: SharedWorkCoalescer<Int, String>,
+        work: @escaping @Sendable () async throws -> String
+    ) async -> Task<String, any Error> {
+        let started = Flag()
+        let caller = Task {
+            started.isSet = true
+            return try await coalescer.value(for: 1, work: work)
+        }
+        #expect(await eventually { started.isSet })
+        return caller
+    }
+}
+
+@MainActor
+private final class Flag {
+    var isSet = false
 }
 
 private extension Result {

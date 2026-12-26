@@ -526,23 +526,6 @@
         }
       }
     },
-    "Be careful, this removes all data from the database, all files in local and appCloud storage associated with the database. Files in other or iCloud will not be touched." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sei vorsichtig! Dies löscht alle Daten aus der Datenbank, alle Dateien im Lokalen und AppCloud Ordner. Dateien in iCloud und Anderen Ordnern werden nicht gelöscht.."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ระวัง! การดำเนินการนี้จะลบข้อมูลทั้งหมดในฐานข้อมูล รวมถึงไฟล์ทั้งหมดในพื้นที่จัดเก็บ Local และ appCloud ที่เกี่ยวข้องกับฐานข้อมูล ไฟล์ใน iCloud หรือที่อื่น ๆ จะไม่ถูกลบ"
-          }
-        }
-      }
-    },
     "Be careful, this removes all items, links and tags from the database. The files themselves in local, appCloud and iCloud storage are not deleted." : {
       "localizations" : {
         "de" : {
@@ -2437,10 +2420,22 @@
     },
     "Packaged resources %@ and %@ have the same path and only the first was imported." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die mitgelieferten Ressourcen %1$@ und %2$@ haben denselben Pfad; nur die erste wurde importiert."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Packaged resources %1$@ and %2$@ have the same path and only the first was imported."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทรัพยากรที่มาพร้อมแอป %1$@ และ %2$@ มีพาธเดียวกัน จึงนำเข้าเฉพาะรายการแรก"
           }
         }
       }

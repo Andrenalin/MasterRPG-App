@@ -28,8 +28,7 @@ struct PlayerPinControllersTests {
     }
 
     @Test func controllersReachEveryMapAndSurviveTheCharacterHandshake() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let map = MapModel(id: mapId, name: "Dungeon")

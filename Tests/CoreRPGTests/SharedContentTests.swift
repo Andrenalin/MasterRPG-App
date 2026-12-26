@@ -111,7 +111,10 @@ struct ContentWidgetSnapshotTests {
           .enabled(if: UserDefaults.appGroupDefaults != nil))
     func publishFiltersAndCaps() {
         let module = NetworkModules.map
-        defer { UserDefaults.appGroupDefaults?.removeObject(forKey: "contentWidgetSnapshot.\(module.token)") }
+        // Put back what the app on this device had published, instead of removing it.
+        let key = "contentWidgetSnapshot.\(module.token)"
+        let previous = UserDefaults.appGroupDefaults?.object(forKey: key)
+        defer { UserDefaults.appGroupDefaults?.set(previous, forKey: key) }
         let dataModel = ItemDataModel()
         var ids: [UUID] = []
         for index in 0..<6 {

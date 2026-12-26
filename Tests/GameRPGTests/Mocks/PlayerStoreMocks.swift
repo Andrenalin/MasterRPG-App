@@ -49,21 +49,3 @@ final class PlayerStoreAbstractionMock: PlayerNetworkControllable, @unchecked Se
         }
     }
 }
-
-final class PlayerStoreDelegateMock: PlayerNetworkControllerDelegate, @unchecked Sendable {
-    var calledLostMaster = 0
-    var calledReady = 0
-    var calledReceived = 0
-
-    func playerLostMaster() {
-        calledLostMaster += 1
-    }
-
-    func playerReceived(data _: Data?) {
-        calledReceived += 1
-    }
-
-    func playerReady() {
-        calledReady += 1
-    }
-}

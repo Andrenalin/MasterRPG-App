@@ -55,6 +55,12 @@ struct NetworkStoreTests {
         case journal
     }
 
+    enum BeforeDiscovery: Sendable {
+        case senderIsNotTheMaster
+        case noMasterState
+        case fromAPlayer
+    }
+
     enum DeferredPeerGroupEventKind: CaseIterable, Sendable {
         case mapPin
         case spaceTransform
@@ -327,9 +333,9 @@ struct NetworkStoreTests {
 
     @Test("SharePlay spoofed master is neither applied nor bridged to LAN")
     func sharePlaySpoofedMasterIsNotAppliedOrBridged() async throws {
-        // Given - establish the real master before the attacker broadcasts.
+        // Given - establish the real master before the attacker broadcasts. Not set up as the
+        // game-master device: that would drop every master message before its sender is checked.
         let env = try await PlayerControllerTestEnvironment.create()
-        env.networkController.setupLocal()
         let masterId = UUID()
         let attackerId = UUID()
         let bootstrap = Self.masterBroadcast(
@@ -357,6 +363,56 @@ struct NetworkStoreTests {
         #expect(env.root.gameModel.gameConfig.master.adventureTitle == "Real game")
         #expect(!env.root.gameModel.gameRoster.players.contains { $0.id == attackerId })
         #expect(env.masterNetworkSpy.calledSendResponseAll == 0)
+    }
+
+    @Test("A player cannot send the game master's state")
+    func playerWithMasterStateIsRejected() async throws {
+        let env = try await PlayerControllerTestEnvironment.create()
+        let masterId = UUID()
+        let playerId = UUID()
+        await env.playerController.receivedSharePlay(
+            Self.masterBroadcast(counter: 1, masterId: masterId, playerId: env.gameConfig.id, title: "Real game"),
+            participantId: UUID()
+        )
+
+        // The master's state from a player's envelope, under the player's own id and under the master's.
+        for senderId in [playerId, masterId] {
+            await env.playerController.receivedSharePlay(
+                Self.masterBroadcast(counter: 2, masterId: masterId, senderId: senderId, role: .player, playerId: playerId, title: "Spoofed game"),
+                participantId: UUID()
+            )
+        }
+
+        #expect(env.root.gameModel.gameConfig.master.adventureTitle == "Real game")
+        #expect(!env.root.gameModel.gameRoster.players.contains { $0.id == playerId })
+    }
+
+    @Test("Before a game master is known, only its own complete broadcast is taken", arguments: [
+        BeforeDiscovery.senderIsNotTheMaster, .noMasterState, .fromAPlayer
+    ])
+    func onlyACompleteBroadcastNamesTheMaster(kind: BeforeDiscovery) async throws {
+        let env = try await PlayerControllerTestEnvironment.create()
+        let masterId = UUID()
+        let spoofed = Self.masterBroadcast(
+            counter: 1, masterId: masterId,
+            senderId: kind == .senderIsNotTheMaster ? UUID() : masterId,
+            role: kind == .fromAPlayer ? .player : .master,
+            hasMasterState: kind != .noMasterState,
+            playerId: env.gameConfig.id, title: "Spoofed game"
+        )
+
+        await env.playerController.receivedSharePlay(spoofed, participantId: UUID())
+
+        #expect(env.root.gameModel.gameConfig.master.type != .master)
+        #expect(env.root.gameModel.gameConfig.master.id != masterId)
+
+        // The real one is still taken afterwards.
+        let realId = UUID()
+        await env.playerController.receivedSharePlay(
+            Self.masterBroadcast(counter: 2, masterId: realId, playerId: env.gameConfig.id, title: "Real game"),
+            participantId: UUID()
+        )
+        #expect(env.root.gameModel.gameConfig.master.id == realId)
     }
 
     @Test(
@@ -496,6 +552,8 @@ struct NetworkStoreTests {
         counter: Int,
         masterId: UUID,
         senderId: UUID? = nil,
+        role: GameType = .master,
+        hasMasterState: Bool = true,
         playerId: UUID,
         title: String
     ) -> GameNetworkModel {
@@ -507,18 +565,18 @@ struct NetworkStoreTests {
             masterId: masterId,
             sender: GameSenderModel(
                 id: senderId ?? masterId,
-                role: .master,
+                role: role,
                 name: "Master",
                 characterId: nil
             ),
-            masterState: GameMasterStateModel(
+            masterState: hasMasterState ? GameMasterStateModel(
                 state: .started,
                 adventureId: nil,
                 adventureTitle: title,
                 players: [PlayerGameModel(id: playerId, type: .player, name: "Player")],
                 controls: [],
                 features: GameFeatureModel()
-            ),
+            ) : nil,
             data: NetworkCodableDataType(id: UUID(), type: .setting, version: 0)
         )
     }

@@ -44,16 +44,19 @@ struct PolygonTriangulationTests {
         #expect(abs(total - 75) < 0.0001)
     }
 
-    @Test("Fewer than three distinct points and a self-crossing outline give nil")
+    @Test("Fewer than three distinct points give nil")
     func degenerateInput() {
         #expect(PolygonTriangulation.triangles(of: [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)]) == nil)
+        #expect(PolygonTriangulation.triangles(of: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)]) == nil)
+    }
+
+    @Test("A self-crossing outline claims no more than its bounding box")
+    func crossingOutline() throws {
         let bowTie = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 10), CGPoint(x: 10, y: 0), CGPoint(x: 0, y: 10)]
-        let result = PolygonTriangulation.triangles(of: bowTie)
-        if let result {
-            // A crossing outline must not claim more than its bounding box.
-            let total = result.triangles.reduce(0) { $0 + Self.area(result.points, $1) }
-            #expect(total <= 100)
-        }
+        let result = try #require(PolygonTriangulation.triangles(of: bowTie))
+        let total = result.triangles.reduce(0) { $0 + Self.area(result.points, $1) }
+        #expect(result.triangles.count == 2)
+        #expect(total <= 100)
     }
 }
 #endif

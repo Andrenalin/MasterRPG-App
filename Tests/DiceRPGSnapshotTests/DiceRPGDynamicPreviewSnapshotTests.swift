@@ -14,10 +14,13 @@ struct DiceRPGDynamicPreviewSnapshotTests {
     // snapshot-root: DiceRPG::DicePlayer
     @Test("DicePlayer")
     func dicePlayer() async throws {
-        try await assertPreviewSnapshot("DicePlayer") { _ in
-            DicePlayer(alignment: .leading)
+        try await assertPreviewSnapshot("DicePlayer") { root in
+            // It shows the dice the players share: without one it is empty.
+            root.gameController.diceGameModel.playerDice = [DiceModel.previewFixtures[0]]
+            return DicePlayer(alignment: .leading)
                 .environment(DiceDisplayModel())
                 .padding()
+                .contrastSnapshotBackground()
         }
     }
 
@@ -212,29 +215,6 @@ struct DiceRPGDynamicPreviewSnapshotTests {
         }
     }
 
-#if os(visionOS)
-    // snapshot-root: DiceRPG::DiceSpace
-    @Test("DiceSpace")
-    func diceSpace() async throws {
-        try await assertPreviewSnapshot("DiceSpace") { root in
-            DiceSpace(root: root)
-        }
-    }
-
-    // snapshot-root: DiceRPG::ShowDiceSpace
-    @Test("ShowDiceSpace")
-    func showDiceSpace() async throws {
-        try await assertPreviewSnapshot("ShowDiceSpace") { root in
-            ShowDiceSpace(
-                root: root,
-                itemId: DiceModel.previewId,
-                viewModel: DiceSpaceModel()
-            )
-            .padding()
-        }
-    }
-#endif
-
     private func assertPreviewSnapshot<Content: View>(
         _ name: String,
         @ViewBuilder content: (DiceRootModel) -> Content
@@ -256,10 +236,7 @@ struct DiceRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

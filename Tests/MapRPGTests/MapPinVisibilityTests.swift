@@ -174,8 +174,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func movePinUpdatesGameItemAndPlayerPins() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -195,8 +194,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func togglePinFlipsVisibilityAndStampsTime() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -215,8 +213,7 @@ struct MapPinVisibilityTests {
 
     @Test func deadResizeHighlightAndZoomUpdateGameAndSessionState() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -257,8 +254,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func showingOnePinPhotoClearsEveryOtherSharedPhoto() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let firstId = UUID()
@@ -284,8 +280,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func networkPinEncodesCurrentPinState() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -310,8 +305,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func authoritativeMapGenerationIsUsedAndResetWithGameState() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -360,8 +354,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func movePinUnknownPinReturnsFalse() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let map = MapModel(id: mapId, name: "Dungeon")
@@ -372,8 +365,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func roomCommandsUseMapToggleRulesAndReportActualChanges() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let roomId = UUID()
@@ -415,8 +407,7 @@ struct MapPinVisibilityTests {
     }
 
     @Test func pointerCommandsMoveToggleAndEncodeTheSharedPointer() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let map = MapModel(id: mapId, name: "Dungeon")

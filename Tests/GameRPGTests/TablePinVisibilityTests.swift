@@ -5,6 +5,9 @@ import CoreGraphics
 import CoreRPG
 import Foundation
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @testable import GameRPG
 @testable import MapRPG
@@ -141,18 +144,77 @@ struct TablePinVisibilityTests {
         #expect(game.currentPhotoId == nil, "a failed load is not recorded as the shown photo")
     }
 
-    @Test("Overlapping map changes end on the newest map")
-    func newestMapChangeWins() async {
-        let (game, mapRoot, first, second) = tableOnTwoMaps()
+    #if canImport(UIKit)
+    private static func picture(width: CGFloat) -> AKImage {
+        UIGraphicsImageRenderer(size: CGSize(width: width, height: 40)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: 40))
+        }
+    }
 
-        mapRoot.gameController.setGame(item: first.copy(), itemId: first.id)
+    @Test("A slow load of the old photo does not replace the one that was swapped in meanwhile")
+    func newestPhotoWins() async throws {
+        let oldPhoto = UUID()
+        let newPhoto = UUID()
+        let (game, mapRoot, _, second) = tableOnTwoMaps(secondPhotoId: oldPhoto)
+        let gate = AsyncGate()
+        let oldImage = Self.picture(width: 40)
+        let newImage = Self.picture(width: 80)
+        game.mapPhotoLoader = { id in
+            if id == oldPhoto {
+                await gate.wait()
+                return (oldImage, 0)
+            }
+            return (newImage, 0)
+        }
+        mapRoot.gameController.setGame(item: second.copy(), itemId: second.id)
+        let liveMap = try #require(mapRoot.mapGameControllable.gameModel.itemData[second.id] as? MapModel)
+
         let older = Task { @MainActor in await game.handleMapChange(isGameMaster: true) }
+        await gate.arrival()
+        liveMap.photoId = newPhoto
+        await game.handleMapChange(isGameMaster: true)
+        await gate.open()
+        await older.value
+
+        #expect(game.currentPhotoId == newPhoto)
+        #expect(game.currentMapImage === newImage)
+    }
+
+    @Test("Switching maps while a photo loads ends on the newest map, its photo and its pins")
+    func newestMapChangeWins() async throws {
+        let firstPhoto = UUID()
+        let secondPhoto = UUID()
+        let (game, mapRoot, first, second) = tableOnTwoMaps(secondPhotoId: secondPhoto)
+        first.photoId = firstPhoto
+        first.mapPins = [MapPinModel(id: UUID(), name: "Old pin")]
+        let newPin = MapPinModel(id: UUID(), name: "New pin")
+        second.mapPins = [newPin]
+        let gate = AsyncGate()
+        let firstImage = Self.picture(width: 40)
+        let secondImage = Self.picture(width: 80)
+        game.mapPhotoLoader = { id in
+            if id == firstPhoto {
+                await gate.wait()
+                return (firstImage, 0)
+            }
+            return (secondImage, 0)
+        }
+        mapRoot.gameController.setGame(item: first.copy(), itemId: first.id)
+
+        let older = Task { @MainActor in await game.handleMapChange(isGameMaster: true) }
+        await gate.arrival()
         mapRoot.gameController.setGame(item: second.copy(), itemId: second.id)
         await game.handleMapChange(isGameMaster: true)
+        await gate.open()
         await older.value
 
         #expect(game.currentMapId == second.id)
+        #expect(game.currentPhotoId == secondPhoto)
+        #expect(game.currentMapImage === secondImage)
+        #expect(game.setup.pinPawns.map(\.pinId) == [newPin.id])
     }
+    #endif
 
     @Test("No current map clears the table's map state")
     func noCurrentMapClearsState() async {

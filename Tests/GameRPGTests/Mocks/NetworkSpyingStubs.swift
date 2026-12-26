@@ -3,6 +3,7 @@
 import CoreRPG
 import Foundation
 @testable import GameRPG
+import Synchronization
 
 // Test doubles that used to live in the GameRPG module behind `#if DEBUG`.
 // See CODE_AUDIT_15 §9.8.
@@ -18,36 +19,47 @@ import Foundation
 /// #expect(spy.calledReady == 1)
 /// ```
 ///
-/// - Warning: `@unchecked Sendable` because this is a test-only spy that
-///   is not actually thread-safe. Safe because tests run sequentially.
-final class PlayerNetworkControllerDelegateSpyingStub: PlayerNetworkControllerDelegate, @unchecked Sendable {
+/// The controller calls it from its own actor while a test polls it, so what it records is
+/// behind a `Mutex`.
+final class PlayerNetworkControllerDelegateSpyingStub: PlayerNetworkControllerDelegate, Sendable {
+    private struct Calls {
+        var lostMaster = 0
+        var ready = 0
+        var received = 0
+        var lastReceivedData: Data?
+    }
+
+    private let calls = Mutex(Calls())
+
     // MARK: - Spy: Call Recording
 
     /// Number of times `playerLostMaster()` was called
-    public private(set) var calledLostMaster = 0
+    var calledLostMaster: Int { calls.withLock(\.lostMaster) }
     /// Number of times `playerReady()` was called
-    public private(set) var calledReady = 0
+    var calledReady: Int { calls.withLock(\.ready) }
     /// Number of times `playerReceived(data:)` was called
-    public private(set) var calledReceived = 0
+    var calledReceived: Int { calls.withLock(\.received) }
 
     // MARK: - Spy: Captured Arguments
 
     /// Last data received in `playerReceived(data:)`
-    public private(set) var lastReceivedData: Data?
+    var lastReceivedData: Data? { calls.withLock(\.lastReceivedData) }
 
     // MARK: - Protocol Methods
 
     func playerLostMaster() async {
-        calledLostMaster += 1
+        calls.withLock { $0.lostMaster += 1 }
     }
 
     func playerReceived(data: Data?) async {
-        calledReceived += 1
-        lastReceivedData = data
+        calls.withLock {
+            $0.received += 1
+            $0.lastReceivedData = data
+        }
     }
 
     func playerReady() async {
-        calledReady += 1
+        calls.withLock { $0.ready += 1 }
     }
 }
 

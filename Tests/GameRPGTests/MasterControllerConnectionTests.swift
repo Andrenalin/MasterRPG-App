@@ -29,14 +29,6 @@ struct PlayerFallbackServiceTests {
     }
 }
 
-// MARK: - MasterControllerModel unit tests
-
-@Suite("MasterControllerModel connection mapping")
-@MainActor
-struct MasterControllerModelConnectionTests {
-
-}
-
 // MARK: - GameMessagePipeline unit tests
 
 @Suite("GameMessagePipeline")

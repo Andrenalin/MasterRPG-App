@@ -47,7 +47,7 @@ struct TablePdfImportTests {
     private let outcome = TablePdfImportOutcome(folderId: UUID(), firstTableId: UUID(), folderName: "Regeln", tableCount: 2, hasWarnings: false)
 
     private func waitUntilDone(_ model: TablePdfImportModel) async {
-        for _ in 0..<500 where model.isRunning { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(await awaitCondition { !model.isRunning })
     }
 
     @Test("The PDF is chosen first; the import starts when the choice sheet has closed")
@@ -159,8 +159,7 @@ struct TablePdfImportTests {
         }
         let model = TablePdfImportModel(steps: custom)
         model.start(pdfId: UUID())
-        for _ in 0..<500 where !model.isDescribing { try? await Task.sleep(for: .milliseconds(10)) }
-        #expect(model.isDescribing)
+        #expect(await awaitCondition { model.isDescribing })
         model.cancel()
         #expect(model.phase == .finished(made))
         try? await Task.sleep(for: .milliseconds(50))

@@ -60,16 +60,6 @@ struct GeneratorRPGViewSnapshotTests {
         )
     }
 
-    // snapshot-root: GeneratorRPG::SheetAIAssistantOverlayView
-    @Test("Sheet AI assistant")
-    func sheetAIAssistant() {
-        assertViewSnapshot(
-            SheetAIAssistantOverlayView(generatorController: GeneratorController(), rootModel: .fake),
-            name: "SheetAIAssistant",
-            height: 720
-        )
-    }
-
     private func assertMockSnapshot<Content: View>(
         _ content: Content,
         name: String,
@@ -97,10 +87,7 @@ struct GeneratorRPGViewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: height)
-            ),
+            as: .screen(height: height),
             named: name
         )
     }

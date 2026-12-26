@@ -138,6 +138,7 @@ struct CharacterSheetPairsEvaluationTests {
         var failures: [String] = []
         var totalRight = 0
         var totalExpected = 0
+        try #require(CharacterSheetLibrary.hasSheets, "No sheets to evaluate")
         for file in CharacterSheetLibrary.sheets {
             let pairs = try await readCharacterSheetPairs(file)
             if let dumpDirectory {
@@ -160,6 +161,7 @@ struct CharacterSheetPairsEvaluationTests {
             if !score.isPassing { failures.append(file.name) }
         }
         print("EVAL pairs total: \(totalRight)/\(totalExpected) right")
+        #expect(totalExpected > 0, "No sheet has a ground truth")
         #expect(failures.isEmpty, "Sheets whose pairs differ from the ground truth: \(failures)")
     }
 
@@ -200,6 +202,7 @@ struct CharacterSheetGroupingEvaluationTests {
         let tables = Dictionary(labelled.tables.map { (CharacterSheetVocabulary.key(of: $0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
 
         var failures: [String] = []
+        var judged = 0
         for file in CharacterSheetLibrary.sheets where FileManager.default.fileExists(atPath: file.pairsUrl.path) {
             let truth = try JSONDecoder().decode(CharacterSheetPairsFile.self, from: Data(contentsOf: file.pairsUrl))
             guard truth.unsupported == nil else { continue }
@@ -218,8 +221,10 @@ struct CharacterSheetGroupingEvaluationTests {
             }
             let share = counted == 0 ? 1 : Double(right) / Double(counted)
             print("EVAL groups \(file.name): \(right)/\(counted) right, wrong \(wrong)")
+            judged += counted
             if share < 0.95 { failures.append(file.name) }
         }
+        #expect(judged > 0, "No pair of any sheet has an expected group")
         #expect(failures.isEmpty, "Sheets with less than 95% of the pairs in the right group: \(failures)")
     }
 }
@@ -245,6 +250,7 @@ struct CharacterSheetOrderingEvaluationTests {
     @Test("The entries of every group are in the order of the sheet, the groups in the order of their kinds")
     func order() async throws {
         var failures: [String] = []
+        var judged = 0
         for file in CharacterSheetLibrary.sheets where FileManager.default.fileExists(atPath: file.pairsUrl.path) {
             let truth = try JSONDecoder().decode(CharacterSheetPairsFile.self, from: Data(contentsOf: file.pairsUrl))
             guard truth.unsupported == nil else { continue }
@@ -268,8 +274,10 @@ struct CharacterSheetOrderingEvaluationTests {
             }
             let share = neighbours == 0 ? 1 : Double(inOrder) / Double(neighbours)
             print("EVAL order \(file.name): \(inOrder)/\(neighbours) neighbours in order, groups \(kindsAreOrdered ? "in order" : "WRONG")")
+            judged += neighbours
             if share < 0.95 || !kindsAreOrdered { failures.append(file.name) }
         }
+        #expect(judged > 0, "No sheet has entries to compare the order of")
         #expect(failures.isEmpty, "Sheets whose order differs from the ground truth: \(failures)")
     }
 }

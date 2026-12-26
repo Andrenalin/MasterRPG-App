@@ -230,7 +230,17 @@ public final class AppModel: Sendable {
         )
         
 #else
-        self.databaseModel = databaseModelOverride ?? DataBaseModel(useCloudKit: settingsModel.useCloudKit, currentActor: .mainApp)
+#if DEBUG
+        // The UI tests start on an empty in-memory library that the first-launch prompt fills with the
+        // example data, so a run neither depends on nor changes what the simulator holds.
+        let usesTestingStore = ProcessInfo.processInfo.arguments.contains("-uiTestingStore")
+        if usesTestingStore {
+            settingsModel.firstLaunch = true
+        }
+#else
+        let usesTestingStore = false
+#endif
+        self.databaseModel = databaseModelOverride ?? DataBaseModel(inMemory: usesTestingStore, useCloudKit: settingsModel.useCloudKit, currentActor: .mainApp)
         root = RootManager(
             adventureRoot: adventureRoot,
             audioRoot: audioRoot,

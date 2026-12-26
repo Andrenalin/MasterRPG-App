@@ -11,10 +11,6 @@ import Testing
 
 @MainActor
 struct SheetControllerTests {
-    func linkRegisterController(for root: AdventureRootModel) -> LinkRegisterController {
-        LinkRegisterController(root: RootManager.init(anyRoot: root))
-    }
-
     func rootManager(for root: AdventureRootModel) throws -> RootManager {
         try #require(root.rootManager)
     }
@@ -22,6 +18,21 @@ struct SheetControllerTests {
     func adventureRootController(for root: AdventureRootModel) throws -> ItemRootController {
         let rootManager = try rootManager(for: root)
         return try #require(rootManager.itemRootController(for: .adventure))
+    }
+
+    /// An adventure with two scenes, the first of which links to a second adventure.
+    private func makeLinkedAdventure(in root: AdventureRootModel) throws -> (adventureId: UUID, linkedId: UUID, rumorsId: UUID, arrivalId: UUID) {
+        let ids = (adventureId: UUID(), linkedId: UUID(), rumorsId: UUID(), arrivalId: UUID())
+        root.itemController.replace(model: AdventureModel(id: ids.linkedId, name: "Side quest"), isInsert: true)
+        let link = root.linkController.generateLink(itemId: ids.linkedId)
+        let entries = [
+            AdventureEntryModel.fixture(id: ids.rumorsId, name: "Rumors", content: "Heard in the inn \(link)"),
+            AdventureEntryModel.fixture(id: ids.arrivalId, name: "Arrival", content: "At the gate")
+        ]
+        root.itemController.replace(model: AdventureModel(id: ids.adventureId, name: "Main", entries: entries), isInsert: true)
+        root.linkController.validateLinks(on: ids.adventureId)
+        try #require(root.itemController.itemSync(for: ids.adventureId)?.entries.count == 2)
+        return ids
     }
 
     @Test func adventureSheetBasic() async throws {
@@ -40,54 +51,56 @@ struct SheetControllerTests {
         #expect(!model.name.isEmpty)
     }
 
-    @Test func adventureSheetWithPhoto() async throws {
+    @Test("An adventure with a photo shows it inline; one without shows none")
+    func adventureSheetWithPhoto() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedAdventure(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-        let item = root.itemController.itemOrEmpty(for: itemId!)
+        // Set after `validateLinks`, which clears a photo that does not exist.
+        let photoId = UUID()
+        root.itemController.itemOrEmpty(for: fixture.adventureId).photoId = photoId
 
-        let model = sut.sheet(root: try rootManager(for: root), itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let model = sut.sheet(root: try rootManager(for: root), itemId: fixture.adventureId, destination: nil, level: 0, isShown: true, isEditor: false)
+        let linked = sut.sheet(root: try rootManager(for: root), itemId: fixture.linkedId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        if item.photoId != nil {
-            let photoEntry = model.inlineEntries.first(where: { $0.sheetType == SheetModelType.photo })
-            #expect(photoEntry != nil)
-            #expect(photoEntry?.level == 0)
-        }
+        let photo = try #require(model.inlineEntries.first)
+        #expect(model.inlineEntries.count == 1)
+        #expect(photo.sheetType == SheetModelType.photo)
+        #expect(photo.source.itemId == photoId)
+        #expect(photo.level == 0)
+        #expect(linked.inlineEntries.isEmpty)
     }
 
-    @Test func adventureSheetEntries() async throws {
+    @Test("The sheet has one row per scene, in order")
+    func adventureSheetEntries() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedAdventure(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
 
-        let model = sut.sheet(root: try rootManager(for: root), itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let model = sut.sheet(root: try rootManager(for: root), itemId: fixture.adventureId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        #expect(model.entries.count >= 0)
-        for entry in model.entries where entry.sheetType != SheetModelType.photo {
-            #expect(entry.source.entryId != nil)
-            #expect(entry.level == 0)
-        }
+        #expect(model.entries.map(\.source.entryId) == [fixture.rumorsId, fixture.arrivalId])
+        #expect(model.entries.map(\.name) == ["Rumors", "Arrival"])
+        #expect(model.entries.allSatisfy { $0.level == 0 })
     }
 
-    @Test func adventureSheetWithLinks() async throws {
+    @Test("A linked adventure is one hidden, folded sheet a level down")
+    func adventureSheetWithLinks() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeLinkedAdventure(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
 
-        let entries = sut.sheetEntries(root: try rootManager(for: root), itemId: itemId!, level: 0, moduleDepth: 0, isEditor: false)
+        let entries = sut.sheetEntries(root: try rootManager(for: root), itemId: fixture.adventureId, level: 0, moduleDepth: 0, isEditor: false)
 
-        for entry in entries {
-            for linkedSheet in entry.entries {
-                #expect(linkedSheet.isShown == false) // Links default to hidden
-                #expect(linkedSheet.level == 1)
-            }
-        }
+        try #require(entries.count == 2)
+        #expect(entries[0].entries.count == 1)
+        let link = try #require(entries[0].entries.first)
+        #expect(link.source.itemId == fixture.linkedId)
+        #expect(link.source.typeId == NetworkModules.adventure)
+        #expect(link.isShown == false) // Links default to hidden
+        #expect(link.level == 1)
+        #expect(link.isFolded)
+        #expect(entries[1].entries.isEmpty)
     }
 
     @Test func duplicateOrcLinksRemainDistinctInEditorAndSheet() async throws {
@@ -200,23 +213,6 @@ struct SheetControllerTests {
         #expect(orcSheets[1].isShown)
     }
 
-    @Test func adventureSheetLinkToAdventureModule() async throws {
-        let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        let entries = sut.sheetEntries(root: try rootManager(for: root), itemId: itemId!, level: 0, moduleDepth: 0, isEditor: false)
-
-        for entry in entries {
-            for link in entry.entries where link.source.typeId == NetworkModules.adventure {
-                #expect(link.level == 1)
-                #expect(link.isShown == false)
-            }
-        }
-    }
-
     @Test func adventureSheetIsShownPropagation() async throws {
         let root = try await MockRoot.importTestData()
 
@@ -309,214 +305,109 @@ struct SheetControllerTests {
         #expect(model.destination.itemId == destination.itemId)
     }
 
-    @Test func searchPreservesIsShownState() async throws {
+    @Test("A search keeps which rows are shown")
+    func searchPreservesIsShownState() async throws {
         let root = try await MockRoot.importTestData()
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        try #require(sheetModel.sheetModel.entries.count == 2)
+        sheetModel.sheetModel.entries[0].isShown = true
+        sheetModel.sheetModel.entries[1].isShown = false
 
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
+        sheetModel.searchText = "Arrival"
+        #expect(sheetModel.sheetModel.entries.map(\.isHidden) == [true, false])
+        #expect(sheetModel.sheetModel.entries.map(\.isShown) == [true, false])
 
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        // Set initial isShown states
-        if rootModel.sheetModel.entries.count > 0 {
-            rootModel.sheetModel.entries[0].isShown = true
-        }
-        if rootModel.sheetModel.entries.count > 1 {
-            rootModel.sheetModel.entries[1].isShown = false
-        }
-
-        let initialStates = rootModel.sheetModel.entries.map { $0.isShown }
-
-        // Start search
-        rootModel.searchText = "test"
-
-        // Verify isShown states are preserved during search
-        for (index, entry) in rootModel.sheetModel.entries.enumerated() {
-            #expect(entry.isShown == initialStates[index], "isShown state changed during search for entry \(index)")
-        }
-
-        // Clear search
-        rootModel.searchText = ""
-
-        // Verify isShown states are restored after clearing search
-        for (index, entry) in rootModel.sheetModel.entries.enumerated() {
-            #expect(entry.isShown == initialStates[index], "isShown state not restored after clearing search for entry \(index)")
-        }
+        sheetModel.searchText = ""
+        #expect(sheetModel.sheetModel.entries.map(\.isHidden) == [false, false])
+        #expect(sheetModel.sheetModel.entries.map(\.isShown) == [true, false])
     }
 
-    @Test func searchDoesNotRestoreOnInitialization() async throws {
+    @Test("A new sheet hides no row")
+    func searchDoesNotRestoreOnInitialization() async throws {
         let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        // Create model - searchText is "" by default
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        // Verify that initial states are preserved (not overwritten by empty search)
-        for entry in rootModel.sheetModel.entries {
-            // The state should match whatever was set during initialization, not forced to false
-            #expect(entry.isHidden == false, "Entries should not be hidden on initialization")
-        }
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        try #require(sheetModel.sheetModel.entries.count == 2)
+        #expect(sheetModel.sheetModel.entries.allSatisfy { !$0.isHidden })
     }
 
-    @Test func searchRestoresStateOnlyAfterActiveSearch() async throws {
+    @Test("Clearing an empty search changes nothing; clearing a search restores the rows")
+    func searchRestoresStateOnlyAfterActiveSearch() async throws {
         let root = try await MockRoot.importTestData()
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        try #require(sheetModel.sheetModel.entries.count == 2)
+        sheetModel.sheetModel.entries[0].isShown = true
+        sheetModel.sheetModel.entries[1].isShown = false
 
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
+        sheetModel.searchText = ""
+        #expect(sheetModel.sheetModel.entries.map(\.isShown) == [true, false])
 
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        // Set initial states
-        if rootModel.sheetModel.entries.count > 0 {
-            rootModel.sheetModel.entries[0].isShown = true
-        }
-        if rootModel.sheetModel.entries.count > 1 {
-            rootModel.sheetModel.entries[1].isShown = false
-        }
-
-        let initialStates = rootModel.sheetModel.entries.map { $0.isShown }
-
-        // Set searchText to empty (should not trigger restore since no active search)
-        rootModel.searchText = ""
-
-        // Verify states unchanged
-        for (index, entry) in rootModel.sheetModel.entries.enumerated() {
-            #expect(entry.isShown == initialStates[index], "State should not change when setting empty searchText without active search")
-        }
-
-        // Now do an actual search
-        rootModel.searchText = "adventure"
-        rootModel.searchText = ""
-
-        // Now it should restore
-        for (index, entry) in rootModel.sheetModel.entries.enumerated() {
-            #expect(entry.isShown == initialStates[index], "State should be restored after active search is cleared")
-        }
+        sheetModel.searchText = "Arrival"
+        sheetModel.searchText = ""
+        #expect(sheetModel.sheetModel.entries.map(\.isShown) == [true, false])
+        #expect(sheetModel.sheetModel.entries.allSatisfy { !$0.isHidden })
     }
 
-    @Test func moveEntryPreservesIsShownState() async throws {
+    @Test("Moving a row keeps which rows are shown")
+    func moveEntryPreservesIsShownState() async throws {
         let root = try await MockRoot.importTestData()
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        try #require(sheetModel.sheetModel.entries.count == 2)
+        let first = sheetModel.sheetModel.entries[0]
+        let second = sheetModel.sheetModel.entries[1]
+        first.isShown = true
+        second.isShown = false
 
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
+        sheetModel.moveEntry(entryModel: first, in: sheetModel.sheetModel, up: false)
 
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        guard rootModel.sheetModel.entries.count >= 2 else {
-            return // Skip test if not enough entries
-        }
-
-        // Set initial states
-        rootModel.sheetModel.entries[0].isShown = true
-        rootModel.sheetModel.entries[1].isShown = false
-
-        let entry0 = rootModel.sheetModel.entries[0]
-        let entry1 = rootModel.sheetModel.entries[1]
-
-        // Move entry down (should not affect isShown)
-        rootModel.moveEntry(entryModel: entry0, in: rootModel.sheetModel, up: false)
-
-        // Verify states preserved after move
-        #expect(entry0.isShown == true, "First entry isShown should remain true after move")
-        #expect(entry1.isShown == false, "Second entry isShown should remain false after move")
+        #expect(sheetModel.sheetModel.entries.map(\.source.entryId) == [fixture.arrivalId, fixture.rumorsId])
+        #expect(first.isShown)
+        #expect(!second.isShown)
     }
 
-    @Test func searchExpandsParentWhenChildMatches() async throws {
+    @Test("A match in a linked sheet opens its row, and clearing closes it again")
+    func searchExpandsParentWhenChildMatches() async throws {
         let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        // Find an entry with children
-        var parentEntry: SheetModel?
-        for entry in rootModel.sheetModel.entries {
-            if !entry.entries.isEmpty {
-                parentEntry = entry
-                break
-            }
-        }
-
-        guard let parent = parentEntry, !parent.entries.isEmpty else {
-            // Skip test if no suitable entry found
-            return
-        }
-
-        // Collapse the parent
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        let parent = try #require(sheetModel.sheetModel.entries.first)
+        let child = try #require(parent.entries.first)
+        try #require(child.name.contains("Side quest"))
         parent.isShown = false
 
-        // Search for something in a child entry
-        let childName = parent.entries[0].name
-        guard !childName.isEmpty else { return }
+        sheetModel.searchText = "Side quest"
 
-        rootModel.searchText = childName
+        #expect(parent.isShown)
+        #expect(!parent.isHidden)
 
-        // Verify parent was expanded to show matching child
-        #expect(parent.isShown == true, "Parent should be expanded when child matches search")
-        #expect(parent.isHidden == false, "Parent should not be hidden when child matches")
+        sheetModel.searchText = ""
 
-        // Clear search - parent should collapse back to original state
-        rootModel.searchText = ""
-
-        #expect(parent.isShown == false, "Parent should collapse back to original state after search cleared")
-        #expect(parent.isHidden == false, "Parent should not be hidden after search cleared")
+        #expect(!parent.isShown)
+        #expect(!parent.isHidden)
     }
 
-    @Test func searchPreservesOriginalStateAcrossMultipleSearches() async throws {
+    @Test("Several searches return to the state before the first one")
+    func searchPreservesOriginalStateAcrossMultipleSearches() async throws {
         let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        let rootModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: sut, itemId: itemId!, isEditor: false)
-
-        // Find an entry with children
-        var parentEntry: SheetModel?
-        for entry in rootModel.sheetModel.entries {
-            if !entry.entries.isEmpty {
-                parentEntry = entry
-                break
-            }
-        }
-
-        guard let parent = parentEntry, !parent.entries.isEmpty else {
-            return
-        }
-
-        // Collapse the parent
+        let fixture = try makeLinkedAdventure(in: root)
+        let sheetModel = SheetRootModel(rootManager: try rootManager(for: root), linkControllable: try adventureRootController(for: root).linkControllable, sheetControllable: SheetController(itemController: root.itemController), itemId: fixture.adventureId, isEditor: false)
+        let parent = try #require(sheetModel.sheetModel.entries.first)
+        try #require(!parent.entries.isEmpty)
         parent.isShown = false
-        let originalState = parent.isShown
 
-        // First search - should expand
-        let childName = parent.entries[0].name
-        guard !childName.isEmpty else { return }
-        rootModel.searchText = childName
-        #expect(parent.isShown == true, "First search should expand parent")
+        sheetModel.searchText = "Side quest"
+        #expect(parent.isShown)
+        sheetModel.searchText = "Side quest nothing has this"
+        sheetModel.searchText = ""
+        #expect(!parent.isShown)
 
-        // Modify search query - should still be expanded if child still matches
-        rootModel.searchText = childName + "x"
-        // Parent state depends on whether child still matches, but should restore from original first
-
-        // Clear search - should return to original state
-        rootModel.searchText = ""
-        #expect(parent.isShown == originalState, "Should return to original collapsed state")
-
-        // Second search - should expand again from original state
-        rootModel.searchText = childName
-        #expect(parent.isShown == true, "Second search should expand parent again")
-
-        // Clear again - should return to original state
-        rootModel.searchText = ""
-        #expect(parent.isShown == originalState, "Should return to original state after second search")
+        sheetModel.searchText = "Side quest"
+        #expect(parent.isShown)
+        sheetModel.searchText = ""
+        #expect(!parent.isShown)
     }
 
     @Test func adventureUpdateRefreshesChangedFieldsAndEntries() async throws {

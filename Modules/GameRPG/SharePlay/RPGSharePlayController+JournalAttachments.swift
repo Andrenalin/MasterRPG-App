@@ -12,6 +12,28 @@ import SwiftUI
 import TabletopKit
 #endif
 
+/// What the handling of the Journal needs of an attachment. A test stands in for `GroupSessionJournal.Attachment`, which
+/// only the Journal can make.
+protocol SharePlayJournalItem: Sendable {
+    var id: UUID { get }
+    /// What the debug list keeps; `nil` for a stand-in.
+    var attachment: GroupSessionJournal.Attachment? { get }
+    func loadGameMetadata() async throws -> GameNetworkModel
+    func loadData() async throws -> Data
+}
+
+extension GroupSessionJournal.Attachment: SharePlayJournalItem {
+    var attachment: GroupSessionJournal.Attachment? { self }
+
+    func loadGameMetadata() async throws -> GameNetworkModel {
+        try await loadMetadata(of: GameNetworkModel.self)
+    }
+
+    func loadData() async throws -> Data {
+        try await load(Data.self)
+    }
+}
+
 extension RPGSharePlayController {
 
     // MARK: - Journal attachment handling
@@ -41,7 +63,7 @@ extension RPGSharePlayController {
     /// Records the newest full Journal snapshot and makes sure one drain task processes it.
     /// Older unprocessed snapshots are dropped: every snapshot lists all current attachments.
     func receiveJournalSnapshot(
-        _ snapshot: GroupSessionJournal.Attachments.Element,
+        _ snapshot: [any SharePlayJournalItem],
         sessionId: UUID
     ) {
         currentJournalAttachmentIds = Set(snapshot.map(\.id))
@@ -73,17 +95,17 @@ extension RPGSharePlayController {
     /// whose load fails is logged and left out. Returns `nil` when the task was cancelled or the
     /// session ended meanwhile.
     private func loadJournalMetadata(
-        of attachments: [GroupSessionJournal.Attachment],
+        of attachments: [any SharePlayJournalItem],
         sessionId: UUID
-    ) async -> [(GroupSessionJournal.Attachment, GameNetworkModel)]? {
-        var loaded: [(GroupSessionJournal.Attachment, GameNetworkModel)] = []
+    ) async -> [(any SharePlayJournalItem, GameNetworkModel)]? {
+        var loaded: [(any SharePlayJournalItem, GameNetworkModel)] = []
         var index = 0
         while index < attachments.count {
             let batch = attachments[index..<min(index + Self.journalMetadataLoadConcurrency, attachments.count)]
             index += batch.count
             let results = await withTaskGroup(
-                of: (GroupSessionJournal.Attachment, GameNetworkModel)?.self,
-                returning: [(GroupSessionJournal.Attachment, GameNetworkModel)].self
+                of: (any SharePlayJournalItem, GameNetworkModel)?.self,
+                returning: [(any SharePlayJournalItem, GameNetworkModel)].self
             ) { group in
                 for attachment in batch {
                     group.addTask { [weak self] in
@@ -94,7 +116,7 @@ extension RPGSharePlayController {
                                 isStillWanted: { [weak self] in
                                     await self?.currentJournalAttachmentIds.contains(attachmentId) ?? false
                                 },
-                                operation: { try await attachment.loadMetadata(of: GameNetworkModel.self) }
+                                operation: { try await attachment.loadGameMetadata() }
                             )
                             return (attachment, metadata)
                         } catch is CancellationError {
@@ -106,7 +128,7 @@ extension RPGSharePlayController {
                         }
                     }
                 }
-                var collected: [(GroupSessionJournal.Attachment, GameNetworkModel)] = []
+                var collected: [(any SharePlayJournalItem, GameNetworkModel)] = []
                 for await result in group {
                     if let result { collected.append(result) }
                 }
@@ -118,17 +140,17 @@ extension RPGSharePlayController {
         return loaded
     }
 
-    func handle(_ attachments: GroupSessionJournal.Attachments.Element, sessionId: UUID) async {
+    func handle(_ attachments: [any SharePlayJournalItem], sessionId: UUID) async {
         guard !Task.isCancelled,
               sessionLifecycle.isCurrent(sessionId: sessionId)
         else { return }
         journalLedger.reconcile(attachmentIds: Set(attachments.map(\.id)))
         var currentAttachments: [NetworkModules: GroupSessionJournal.Attachment] = [:]
-        var entries: [(attachment: GroupSessionJournal.Attachment, metadata: GameNetworkModel)] = []
+        var entries: [(attachment: any SharePlayJournalItem, metadata: GameNetworkModel)] = []
 
         let attachmentIds = Set(attachments.map(\.id))
         journalMetadataCache = journalMetadataCache.filter { attachmentIds.contains($0.key) }
-        var uncached: [GroupSessionJournal.Attachment] = []
+        var uncached: [any SharePlayJournalItem] = []
         for attachment in attachments {
             if let cached = journalMetadataCache[attachment.id] {
                 entries.append((attachment, cached))
@@ -164,14 +186,16 @@ extension RPGSharePlayController {
         gameModel?.metaDataAttachments = [:]
 
         // What this snapshot asks to load, in message order.
-        var toLoad: [(attachment: GroupSessionJournal.Attachment, metadata: GameNetworkModel)] = []
+        var toLoad: [(attachment: any SharePlayJournalItem, metadata: GameNetworkModel)] = []
         for entry in entries {
             guard !Task.isCancelled,
                   sessionLifecycle.isCurrent(sessionId: sessionId)
             else { return }
             let attachment = entry.attachment
             let metadata = entry.metadata
-            currentAttachments[metadata.data.type] = attachment
+            if let journalAttachment = attachment.attachment {
+                currentAttachments[metadata.data.type] = journalAttachment
+            }
             // Recorded for every attachment currently in the journal — including
             // our own — so the debug attachments list reflects what's actually
             // published, regardless of who authored it. Sorted processing leaves
@@ -210,7 +234,7 @@ extension RPGSharePlayController {
     /// other, which keeps a newer publication of an item behind its older one. A load whose
     /// attachment left the Journal ends on its own. See `SharePlayJournalLoadSequencer`.
     private func startJournalLoads(
-        _ loads: [(attachment: GroupSessionJournal.Attachment, metadata: GameNetworkModel)],
+        _ loads: [(attachment: any SharePlayJournalItem, metadata: GameNetworkModel)],
         snapshotCount: Int,
         sessionId: UUID
     ) {
@@ -231,7 +255,7 @@ extension RPGSharePlayController {
 
     /// Downloads one attachment and hands it to the game, or reports that it did not arrive.
     private func loadJournalAttachment(
-        _ attachment: GroupSessionJournal.Attachment,
+        _ attachment: any SharePlayJournalItem,
         metadata initialMetadata: GameNetworkModel,
         snapshotCount: Int,
         sessionId: UUID
@@ -291,15 +315,16 @@ extension RPGSharePlayController {
         }
         defer { heartbeat.cancel() }
         do {
+            let delays = journalUploadWaitDelays
             let data = try await SharePlayAttachmentLoadRetry.load(
                 deadline: Self.journalAttachmentLoadDeadline(for: metadata.data.type),
                 isStillWanted: { [weak self] in
                     await self?.currentJournalAttachmentIds.contains(attachmentId) ?? false
                 },
                 operation: {
-                    try await SharePlayAttachmentLoadRetry.loadWhileUploading {
+                    try await SharePlayAttachmentLoadRetry.loadWhileUploading(delays: delays) {
                         do {
-                            return try await attachment.load(Data.self)
+                            return try await attachment.loadData()
                         } catch {
                             // The retry swallows these: they show what the Journal said.
                             let elapsed = Self.formattedDuration(loadStartedAt.duration(to: .now))

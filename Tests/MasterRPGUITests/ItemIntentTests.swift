@@ -83,7 +83,10 @@ final class ItemIntentTests: AppIntentsUITestCase {
             let addIntent = try XCTUnwrap(module.addIntent)
 
             // A blank note changes nothing and is answered, not an error.
+            let before = try await exportedText(of: entity)
             try await definitions.intents[addIntent].makeIntent(target: entity, note: "   ").run()
+            let after = try await exportedText(of: entity)
+            XCTAssertEqual(after, before, module.name)
         }
     }
 
@@ -227,10 +230,9 @@ final class ItemIntentTests: AppIntentsUITestCase {
                 .dynamicallyCall(withKeywordArguments: arguments)
                 .run()
 
-            // The item is still there and still resolvable afterwards.
-            let resolved = try await definitions.entities[module.entityType]
-                .entities(identifiers: [entity.identifier.instanceIdentifier])
-            XCTAssertEqual(resolved.count, 1, module.name)
+            // The export reads the live item, so it shows what was added.
+            let text = try await exportedText(of: entity)
+            XCTAssertTrue(text.contains(value), "\(module.name): \(text)")
         }
     }
 
@@ -245,8 +247,7 @@ final class ItemIntentTests: AppIntentsUITestCase {
 
         // The entity holds no live model; the export looks the rule up again, so the section added
         // after the entity was created must be part of the text.
-        let file = try await rule.exported(as: .plainText)
-        let text = String(decoding: try await file.data(contentType: .plainText), as: UTF8.self)
+        let text = try await exportedText(of: rule)
 
         XCTAssertTrue(text.contains(name), text)
         XCTAssertTrue(text.contains(details), text)
@@ -258,24 +259,27 @@ final class ItemIntentTests: AppIntentsUITestCase {
 
     func testOpenIntentOpensTheItem() async {
         await forEachModule { module in
-            let (entity, _) = try await createItem(module)
+            let (entity, name) = try await createItem(module)
             try await definitions.intents[module.openIntent].makeIntent(target: entity).run()
+            assertShows(name, "\(module.name): the opened item is not on screen.")
         }
     }
 
     func testOpenIntentAcceptsAReferenceById() async {
         await forEachModule { module in
-            let (entity, _) = try await createItem(module)
+            let (entity, name) = try await createItem(module)
             let reference = definitions.entities[module.entityType]
                 .makeReference(identifier: entity.identifier.instanceIdentifier)
             try await definitions.intents[module.openIntent].makeIntent(target: reference).run()
+            assertShows(name, "\(module.name): the item opened by its id is not on screen.")
         }
     }
 
     func testSchemaOpenIntentOpensTheItem() async {
         await forEachModule { module in
-            let (entity, _) = try await createItem(module)
+            let (entity, name) = try await createItem(module)
             try await definitions.intents[module.openSchemaIntent].makeIntent(target: entity).run()
+            assertShows(name, "\(module.name): the opened item is not on screen.")
         }
     }
 
@@ -295,6 +299,7 @@ final class ItemIntentTests: AppIntentsUITestCase {
         await forEachModule { module in
             let (_, name) = try await createItem(module)
             try await definitions.intents[module.searchIntent].makeIntent(criteria: name).run()
+            assertShows(name, "\(module.name): the searched item is not on screen.")
         }
     }
 

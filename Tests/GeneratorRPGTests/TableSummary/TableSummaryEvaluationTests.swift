@@ -27,7 +27,7 @@ enum TableSummaryEvaluationConfiguration {
     /// Share of runs that must pass every rule. `TABLE_SUMMARY_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["TABLE_SUMMARY_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.8
+            .map { min(max($0, 0), 1) } ?? 0.95
     }
 
     /// Share of runs that may fail to produce an analysis at all (guardrail, simulator safety check).
@@ -64,12 +64,14 @@ struct TableSummaryEvaluationTests {
     func summaryQuality() {
         let result = EvaluationContext.current.result
         let sampleCount = Double(TableSummarySample.dataset(runs: Self.evaluation.runs).count)
-        let passRate = result.aggregateValue(.mean(of: Self.evaluation.passed))
+        let answeredPassRate = result.aggregateValue(.mean(of: Self.evaluation.passed))
         let titleRate = result.aggregateValue(.mean(of: Self.evaluation.titleRules))
         let descriptionRate = result.aggregateValue(.mean(of: Self.evaluation.descriptionRules))
         let tagRate = result.aggregateValue(.mean(of: Self.evaluation.tagRules))
         let recall = result.aggregateValue(.mean(of: Self.evaluation.concepts))
         let failedRuns = Double(result.errors.inferenceFailureCount)
+        // A run that gave no answer did not pass.
+        let passRate = answeredPassRate * (sampleCount - failedRuns) / sampleCount
 
         print(result.groupedSummary)
         let verdicts = result.detailed[metric: Self.evaluation.passed]
@@ -87,6 +89,9 @@ struct TableSummaryEvaluationTests {
             passRate >= TableSummaryEvaluationConfiguration.passRateThreshold,
             "\(passRate.formatted(.percent)) of runs passed (title rules \(titleRate.formatted(.percent)), description rules \(descriptionRate.formatted(.percent)), tag rules \(tagRate.formatted(.percent)), concept recall \(recall.formatted(.percent))), needs \(TableSummaryEvaluationConfiguration.passRateThreshold.formatted(.percent))"
         )
+        let fixtures = Set(TableSummarySample.dataset(runs: 1).map(\.fixture.name)).sorted()
+        let failing = Self.evaluation.tally.fixtures(fixtures, under: 0.3, runs: Self.evaluation.runs)
+        #expect(failing.isEmpty, "Fixtures that failed (nearly) every run: \(failing)")
     }
 }
 

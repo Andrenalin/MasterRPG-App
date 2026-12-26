@@ -34,26 +34,6 @@ struct GeneratorRPGDynamicPreviewSnapshotTests {
         }
     }
 
-    // snapshot-root: GeneratorRPG::SheetAIAssistantStandardControl
-    @Test("SheetAIAssistantStandardControl")
-    func sheetAIAssistantComposer() async throws {
-        try await assertDynamicSnapshot("SheetAIAssistantStandardControl") {
-            GeneratorNamespaceSnapshotHarness { namespace in
-                GeneratorFocusSnapshotHarness { focus in
-                    SheetAIAssistantStandardControl(
-                        generatorController: GeneratorController(),
-                        module: .adventure,
-                        messageText: .constant("Create a dramatic encounter"),
-                        isExpanded: true,
-                        isTextFieldFocused: focus,
-                        submitAction: {},
-                        toggleAction: {}
-                    )
-                }
-            }
-        }
-    }
-
     // snapshot-root: GeneratorRPG::TextSummaryUpdateView
     @Test("TextSummaryUpdateView")
     func textSummaryUpdateView() async throws {
@@ -84,10 +64,7 @@ struct GeneratorRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

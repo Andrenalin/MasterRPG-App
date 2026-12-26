@@ -53,6 +53,19 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
         self.buildings = buildings.isEmpty ? nil : buildings
     }
 
+    /// A package from a file or a peer may hold any number of solids; only as many as the database reads are kept.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        columns = try container.decode(Int.self, forKey: .columns)
+        rows = try container.decode(Int.self, forKey: .rows)
+        heights = try container.decode(Data.self, forKey: .heights)
+        relief = try container.decode(Double.self, forKey: .relief)
+        scenery = Array(try container.decode([MapTerrainScenery].self, forKey: .scenery).prefix(Self.maximumScenery))
+        sceneryWash = try container.decode(Double.self, forKey: .sceneryWash)
+        buildings = try container.decodeIfPresent([MapTerrainBuilding].self, forKey: .buildings).map { Array($0.prefix(Self.maximumBuildings)) }
+        meter = try container.decodeIfPresent(Double.self, forKey: .meter)
+    }
+
     /// Level ground with buildings on it: the terrain of a village or city.
     public static func flat(
         buildings: [MapTerrainBuilding], scenery: [MapTerrainScenery] = [], sceneryWash: Double = 0, meter: Double? = nil
@@ -161,8 +174,6 @@ public struct MapTerrain: Codable, Equatable, Hashable, Sendable {
         guard let storedData, !storedData.isEmpty,
               let terrain = try? JSONDecoder().decode(MapTerrain.self, from: storedData), terrain.isValid else { return nil }
         self = terrain
-        if scenery.count > Self.maximumScenery { scenery.removeLast(scenery.count - Self.maximumScenery) }
-        if let count = buildings?.count, count > Self.maximumBuildings { buildings?.removeLast(count - Self.maximumBuildings) }
     }
 }
 

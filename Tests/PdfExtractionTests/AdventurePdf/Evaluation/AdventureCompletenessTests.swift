@@ -4,6 +4,7 @@
 
 import Foundation
 import PDFKit
+import RPGResourcesDebug
 import Testing
 
 @testable import GeneratorRPG
@@ -36,11 +37,25 @@ struct AdventureCompletenessTests {
     /// A line counts as in the text when this share of its letters lies in runs the text has too.
     static let foundShare = 0.7
 
+    /// A recognized line is in the PDF's text layer when this share of its area lies inside one of the layer's lines.
+    /// The test's own copy, as `minimumConfidence`: a change of the reader's thresholds must not move the test with it.
+    static let coveredShare: CGFloat = 0.35
+    static let minimumConfidence: Float = 0.5
+
     struct Missing: Sendable {
         var page: Int
         var text: String
         var confidence: Float
         var share: Double
+    }
+
+    static func isInTextLayer(_ line: CGRect, layer: [CGRect]) -> Bool {
+        let area = line.width * line.height
+        guard area > 0 else { return true }
+        return layer.contains { rect in
+            let shared = line.intersection(rect)
+            return !shared.isNull && shared.width * shared.height / area >= coveredShare
+        }
     }
 
     /// The lines Vision reads off the pages of `document` that `text` does not have.
@@ -61,13 +76,13 @@ struct AdventureCompletenessTests {
             }
             // A line the text layer has a line for is in the text as the layer reads it, however
             // Vision misreads it: only what the layer lacks can be lost.
-            let result = AdventureImageText.result(number: pageIndex + 1, size: layout.size, recognized: recognized, layerLines: layout.lines.map(\.bounds))
-            for line in result.uncovered {
+            let layerLines = layout.lines.map(\.bounds)
+            for line in recognized where !isInTextLayer(line.bounds, layer: layerLines) {
                 let letters = AdventureEvaluator.folded(line.text)
                 guard letters.count >= minimumLetters else { continue }
                 // Vision's own doubt (0.3 is its mark for "no text": halftone, photo grain) is no
                 // text, and the web address of the footer is page furniture, read differently on every page.
-                guard line.confidence >= AdventureImageText.minimumConfidence, !line.text.localizedStandardContains("www") else { continue }
+                guard line.confidence >= minimumConfidence, !line.text.localizedStandardContains("www") else { continue }
                 // A line of words the book and the language do not have is the recognizer's noise, not text a person could miss.
                 guard await readable.isText(line.text) else { continue }
                 var covered = [Bool](repeating: false, count: letters.count)
@@ -86,11 +101,25 @@ struct AdventureCompletenessTests {
         return missing
     }
 
+    #if os(iOS) || os(macOS)
+    /// An unreadable baseline, or one without a book, would turn the ratchet off without a word.
+    @Test("The baseline can be read and has an entry for every book")
+    func baselineHasEveryBook() throws {
+        let url = try #require(ResourcesDebug.adventurePdfScoresUrl)
+        let baseline = try JSONDecoder().decode(PdfScoreBaseline.self, from: Data(contentsOf: url))
+        for testCase in Self.cases {
+            #expect(baseline.entry(for: testCase.name)?.missing != nil, "\(testCase.name)")
+        }
+    }
+    #endif
+
     @Test("Every line Vision reads off the pages is in the text", arguments: cases)
     func complete(_ testCase: Case) async throws {
         let fixture = try AdventureGmzFixture.load(named: testCase.name)
         let document = try fixture.document(at: testCase.pdfIndex)
         let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: testCase.pdfIndex)
+        // An empty result would leave nothing for a line to be found in, or nothing to lose.
+        try #require(text.sections.contains { !$0.content.isEmpty })
         let missing = try await Self.missingLines(in: document, comparedWith: text)
 
         print("COMPLETE \(testCase.name): \(document.pageCount) pages, \(missing.count) lines missing")
@@ -100,14 +129,15 @@ struct AdventureCompletenessTests {
             print("MISSING \(testCase.name) | p\(line.page) conf \(confidence) share \(share) | \(line.text)")
         }
         // The goal is none. The simulator's Vision misspells small type, which no filter can tell from a line that is lost, so the
-        // count of the last accepted run is what must not grow (`scores.baseline.json`); without a baseline none may be missing.
+        // lines of the last accepted run are the only ones allowed (`scores.baseline.json`); without a baseline none may be
+        // missing.
         let baseline = PdfScoreBaseline.load()
-        if baseline.entry(for: testCase.name)?.missingLines == nil {
+        if baseline.entry(for: testCase.name)?.missing == nil {
             #expect(missing.isEmpty, "\(missing.map(\.text))")
-        } else if let problem = baseline.regression(ofMissingLines: missing.count, in: testCase.name) {
-            Issue.record("\(testCase.name): \(problem): \(missing.map(\.text))")
+        } else if let problem = baseline.regression(ofMissing: missing.map(\.text), in: testCase.name) {
+            Issue.record("\(testCase.name): \(problem)")
         }
-        PdfScoreBaseline.record(fixture: testCase.name, missingLines: missing.count)
+        PdfScoreBaseline.record(fixture: testCase.name, missing: missing.map(\.text))
     }
 }
 

@@ -7,7 +7,24 @@ require_relative "verify_localization"
 AccessibilityIssue = Struct.new(:path, :line, :message)
 
 ACCESSIBILITY_ROOT = Pathname(__dir__).parent.freeze
-SPECIALIZED_FIXED_FONT_FILES = [].freeze
+# Text that is part of a drawn picture and has to scale with the picture, not with Dynamic Type:
+# the words of a floor plan are sized from the size of its cells.
+SPECIALIZED_FIXED_FONT_FILES = [
+  "Modules/MapRPG/Generator/MapGeneratorFloorPlanView.swift"
+].freeze
+
+# Tap targets that lie on a map and share it with a pan gesture. A Button fires when the finger is
+# lifted over it, which a pan that starts on a door also does, because the door moves with the map.
+# Both give VoiceOver the button trait and a named action.
+ACCEPTED_TAP_GESTURE_FILES = [
+  "Modules/MapRPG/Map/MapDoorViews.swift",
+  "Modules/MapRPG/Map/MapLightViews.swift"
+].freeze
+
+# A slider wrapper without a label of its own: every place that uses it sets the accessibility label.
+ACCEPTED_SLIDER_WRAPPER_FILES = [
+  "Modules/WeatherRPG/View/WeatherSlider.swift"
+].freeze
 
 def accessibility_source_paths
   Dir.glob(ACCESSIBILITY_ROOT.join("{Modules,Sources}/**/*.swift"))
@@ -53,6 +70,7 @@ def audit_accessibility_source(path, issues)
     match = Regexp.last_match
     suffix = source[match.begin(0), 180]
     next if suffix.match?(/onTapGesture\s*\(\s*(?:count|coordinateSpace)\s*:/)
+    next if ACCEPTED_TAP_GESTURE_FILES.include?(relative)
 
     issues << AccessibilityIssue.new(
       relative,
@@ -89,7 +107,7 @@ def audit_accessibility_source(path, issues)
     suffix = source[end_offset, 700] || ""
     has_label = arguments.include?("label:") || suffix.match?(/\A\s*\{\s*(?:Text|Label)\s*\(/)
     has_accessibility_label = suffix.include?(".accessibilityLabel(")
-    next if has_label || has_accessibility_label
+    next if has_label || has_accessibility_label || ACCEPTED_SLIDER_WRAPPER_FILES.include?(relative)
 
     issues << AccessibilityIssue.new(
       relative,

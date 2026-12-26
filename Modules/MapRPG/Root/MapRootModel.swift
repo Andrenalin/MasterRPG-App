@@ -229,6 +229,9 @@ public final class MapRootModel {
     @ObservationIgnored lazy var importController: ImportController = {
         ImportController(itemController: itemController, editController: editController)
     }()
+    /// Where the battle round settings are kept; a test root keeps them in memory, so its changes
+    /// don't reach the app's defaults. Set before `gameController` is first used.
+    @ObservationIgnored var battleRoundDefaults: UserDefaults? = .standard
     @ObservationIgnored lazy var gameController: GameController = {
         GameController(root: self, itemController: itemController, exportController: exportController)
     }()

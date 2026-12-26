@@ -16,9 +16,12 @@
   "testTargets": [
     {
       "selectedTests": [
+        "AccessibilityAuditUITests",
         "AdventureIntentTests",
         "AudioIntentTests",
+        "ContentModuleUITests",
         "DiceIntentTests",
+        "GameSettingsAndSearchUITests",
         "ItemIntentTests",
         "NavigateIntentTests"
       ],

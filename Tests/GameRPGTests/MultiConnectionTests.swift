@@ -300,21 +300,6 @@ private struct MultiplayerPhotoParticipant {
         await controller.receivedProcess(model)
         return try #require(network.directPlayerSpy.requestData as? GameNetworkModel)
     }
-
-    /// Delivers a message that this participant must ignore (targeted at
-    /// someone else) — asserts no response was sent.
-    func receiveIgnored(_ model: GameNetworkModel) async -> Bool {
-        network.directPlayerSpy.requestData = nil
-        network.proxyPlayerSpy.requestData = nil
-
-        if role.type == .proxy {
-            await controller.receivedProxy(model)
-            return network.proxyPlayerSpy.requestData == nil
-        }
-
-        await controller.receivedProcess(model)
-        return network.directPlayerSpy.requestData == nil
-    }
 }
 
 @MainActor
@@ -472,7 +457,7 @@ struct MultiConnectionAudioTests {
             name: ResourcesDebug.audioTestData,
             itemCounter: 3
         )
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
 
         func audioReport(from root: GameRoot, availableIds: [UUID]) -> GameNetworkModel {
             let request = AudioListRequest(list: availableIds, players: [:])
@@ -535,7 +520,7 @@ struct MultiConnectionAudioTests {
         env.player1Root.adventureRoot.startGame()
         env.player2Root.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let sourceAudio = env.masterRoot.audioRoot.itemController.itemOrEmpty(for: audioId)
         let sourceFile = try #require(sourceAudio.fileUrl)
         let missingFile = FileUrl(
@@ -613,7 +598,7 @@ struct MultiConnectionAudioTests {
             name: ResourcesDebug.audioTestData,
             itemCounter: 3
         )
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let audioReference = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         let failedReceipt = env.player1Root.gameModel.outgoingMessage(
             counter: 0,
@@ -643,7 +628,7 @@ struct MultiConnectionAudioTests {
         env.masterRoot.adventureRoot.startGame()
         env.player1Root.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let version = env.masterRoot.audioRoot.itemController.itemOrEmpty(for: audioId).version
         #expect(env.masterRoot.audioRoot.itemController.itemOrEmpty(for: audioId).entries.isEmpty)
 
@@ -669,7 +654,7 @@ struct MultiConnectionAudioTests {
         env.masterRoot.adventureRoot.startGame()
         env.player1Root.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         await env.master.show(for: audioShareData)
         let showCommand = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
@@ -695,7 +680,7 @@ struct MultiConnectionAudioTests {
 
         env.masterRoot.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         await env.master.show(for: audioShareData)
         let showCommand = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
@@ -730,7 +715,7 @@ struct MultiConnectionAudioTests {
 
         env.masterRoot.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let version = env.masterRoot.audioRoot.itemController.itemOrEmpty(for: audioId).version
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         await env.master.show(for: audioShareData)
@@ -758,6 +743,7 @@ struct MultiConnectionAudioTests {
         ])
 
         // Act - Master receives third player acknowledgment
+        env.masterNetworkSpy.sendResponseData = nil
         await env.master.received(response3!, connectionId: nil)
 
         // Assert - Master updates controls
@@ -778,7 +764,7 @@ struct MultiConnectionAudioTests {
 
         env.masterRoot.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let version = env.masterRoot.audioRoot.itemController.itemOrEmpty(for: audioId).version
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         await env.master.show(for: audioShareData)
@@ -794,6 +780,7 @@ struct MultiConnectionAudioTests {
         try #require(audioData != nil)
 
         // Act - Player 1 processes audio data
+        env.playerNetworkSpy.requestData = nil
         await env.player1.receivedProcess(audioData!)
 
         // Assert - Player 1 confirms with OK
@@ -813,7 +800,7 @@ struct MultiConnectionAudioTests {
 
         env.masterRoot.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
         await env.master.show(for: audioShareData)
         let showCommand = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
@@ -828,6 +815,7 @@ struct MultiConnectionAudioTests {
         let ack3 = env.playerNetworkSpy.requestData as? GameNetworkModel
 
         // Master sends audio data
+        try #require(ack1 != nil && ack2 != nil && ack3 != nil)
         await env.master.received(ack1!, connectionId: nil)
         let audioData1 = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
         await env.master.received(ack2!, connectionId: nil)
@@ -836,6 +824,7 @@ struct MultiConnectionAudioTests {
         let audioData3 = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
 
         // Players process audio
+        try #require(audioData1 != nil && audioData2 != nil && audioData3 != nil)
         await env.player1.receivedProcess(audioData1!)
         let ok1 = env.playerNetworkSpy.requestData as? GameNetworkModel
         await env.player2.receivedProcess(audioData2!)
@@ -844,6 +833,7 @@ struct MultiConnectionAudioTests {
         let ok3 = env.playerNetworkSpy.requestData as? GameNetworkModel
 
         // Act - Master receives confirmations
+        try #require(ok1 != nil && ok2 != nil && ok3 != nil)
         await env.master.received(ok3!, connectionId: nil)
         var allReported = env.masterRoot.audioRoot.gameController.allPlayersReported(for: audioId)
         #expect(allReported == false) // Not all yet
@@ -870,39 +860,70 @@ struct MultiConnectionAudioTests {
         #expect(announcement.subType == .audioList)
     }
 
-    @Test("Master broadcasts play command after all players report")
-    func masterBroadcastsPlayCommandAfterAllReport() async throws {
-        // Arrange - Complete audio distribution flow
+    /// The play commands the master has sent since the spy was last cleared.
+    private func plays(_ env: MultiConnectionTestEnvironment) -> [GameNetworkModel] {
+        env.masterNetworkSpy.sendResponseHistory.compactMap { $0 as? GameNetworkModel }.filter { $0.subType == .playAudio }
+    }
+
+    @Test("Master sends play only once every player reported the audio", arguments: [true, false])
+    func masterBroadcastsPlayCommandAfterAllReport(lastPlayerReportsFirst: Bool) async throws {
+        // Arrange - three players on the roster, the audio shown to all of them
         let env = try await MultiConnectionTestEnvironment.create()
         try await MockRoot.importTestData(into: env.masterRoot.adventureRoot)
         try await MockRoot.importTestData(into: env.masterRoot.adventureRoot, name: ResourcesDebug.audioTestData, itemCounter: 3)
-
         env.masterRoot.adventureRoot.startGame()
+        env.masterRoot.gameModel.gameRoster = GameRosterModel(players: [
+            env.player1Roster.players[0], env.player2Roster.players[0], env.player3Roster.players[0]
+        ])
+        env.masterRoot.gameModel.gameControl = GameControlModel(controls: [
+            SharingControlModel(id: env.player1Config.id, name: env.player1Roster.players[0].name, show: true),
+            SharingControlModel(id: env.player2Config.id, name: env.player2Roster.players[0].name, show: true),
+            SharingControlModel(id: env.player3Config.id, name: env.player3Roster.players[0].name, show: true)
+        ])
+        await env.master.resetPlayers()
+        // The deadline starts a play without the players that are missing; it must not end this test.
+        env.master.audioPlayDeadline = .seconds(3600)
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
+        await env.master.show(for: await env.masterRoot.audioRoot.gameController.share(id: audioId))
+        let showCommand = try #require(env.masterNetworkSpy.sendResponseData as? GameNetworkModel)
 
-        // Complete show/acknowledge/data/confirm cycle (abbreviated for brevity)
-        let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
-        await env.master.show(for: audioShareData)
-        let showCommand = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
-        try #require(showCommand != nil)
+        var confirmations: [GameNetworkModel] = []
+        for player in [env.player1, env.player2, env.player3] {
+            await player.receivedProcess(showCommand)
+            let ack = try #require(env.playerNetworkSpy.requestData as? GameNetworkModel)
+            env.masterNetworkSpy.sendResponseData = nil
+            await env.master.received(ack, connectionId: nil)
+            let data = try #require(env.masterNetworkSpy.sendResponseData as? GameNetworkModel)
+            env.playerNetworkSpy.requestData = nil
+            await player.receivedProcess(data)
+            let confirmation = try #require(env.playerNetworkSpy.requestData as? GameNetworkModel)
+            try #require(confirmation.subType == .ok)
+            confirmations.append(confirmation)
+        }
 
-        await env.player1.receivedProcess(showCommand!)
-        let ack1 = env.playerNetworkSpy.requestData as? GameNetworkModel
-        await env.master.received(ack1!, connectionId: nil)
-        let audioData = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
-        await env.player1.receivedProcess(audioData!)
-        let ok1 = env.playerNetworkSpy.requestData as? GameNetworkModel
-        await env.master.received(ok1!, connectionId: nil)
-
-        // Act - Master sends play command
+        // Act - two of three players have reported when the game master plays
+        let reported = lastPlayerReportsFirst ? [2, 1] : [0, 1]
+        let missing = lastPlayerReportsFirst ? 0 : 2
+        for index in reported {
+            await env.master.received(confirmations[index], connectionId: nil)
+        }
+        env.masterNetworkSpy.sendResponseHistory = []
         let playData = env.masterRoot.audioRoot.gameController.requestPlay(id: audioId)
         await env.master.game(message: playData, actionType: .playAudio)
         await env.master.waitForAudioDeliveries()
 
-        // Assert - Play command broadcast
-        let playCommand = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
-        #expect(playCommand != nil)
+        // Assert - nothing plays while one report is missing
+        #expect(plays(env).isEmpty)
+
+        // Act - the last report arrives
+        await env.master.received(confirmations[missing], connectionId: nil)
+        await env.master.waitForAudioDeliveries()
+
+        // Assert - now the play goes out, once
+        let sent = plays(env)
+        #expect(sent.count == 1)
+        #expect(sent.first?.data.id == audioId)
     }
 
     @Test("Players receive play command and start audio playback")
@@ -914,7 +935,7 @@ struct MultiConnectionAudioTests {
 
         env.masterRoot.adventureRoot.startGame()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
 
         // Complete show/data cycle
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
@@ -924,10 +945,13 @@ struct MultiConnectionAudioTests {
 
         await env.player1.receivedProcess(showCommand!)
         let ack1 = env.playerNetworkSpy.requestData as? GameNetworkModel
+        try #require(ack1 != nil)
         await env.master.received(ack1!, connectionId: nil)
         let audioData = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
+        try #require(audioData != nil)
         await env.player1.receivedProcess(audioData!)
         let ok1 = env.playerNetworkSpy.requestData as? GameNetworkModel
+        try #require(ok1 != nil)
         await env.master.received(ok1!, connectionId: nil)
 
         // Master sends play
@@ -971,7 +995,7 @@ struct MultiConnectionAudioTests {
         ])
         await env.master.resetPlayers()
 
-        let audioId = env.masterRoot.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try env.masterRoot.audioRoot.itemController.itemDataModel.items.required(1)
 
         // Complete distribution to all players (abbreviated)
         let audioShareData = await env.masterRoot.audioRoot.gameController.share(id: audioId)
@@ -987,6 +1011,7 @@ struct MultiConnectionAudioTests {
         await env.player3.receivedProcess(showCommand!)
         let ack3 = env.playerNetworkSpy.requestData as? GameNetworkModel
 
+        try #require(ack1 != nil && ack2 != nil && ack3 != nil)
         await env.master.received(ack1!, connectionId: nil)
         let data1 = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
         await env.master.received(ack2!, connectionId: nil)
@@ -994,6 +1019,7 @@ struct MultiConnectionAudioTests {
         await env.master.received(ack3!, connectionId: nil)
         let data3 = env.masterNetworkSpy.sendResponseData as? GameNetworkModel
 
+        try #require(data1 != nil && data2 != nil && data3 != nil)
         await env.player1.receivedProcess(data1!)
         let ok1 = env.playerNetworkSpy.requestData as? GameNetworkModel
         await env.player2.receivedProcess(data2!)

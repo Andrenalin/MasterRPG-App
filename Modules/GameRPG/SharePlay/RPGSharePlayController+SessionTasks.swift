@@ -90,21 +90,11 @@ extension RPGSharePlayController {
                     #if os(visionOS)
                     self.gameModel?.shareState.isSharePlayActive = true
                     #endif
-                    if self.sessionLifecycle.didEnterJoinedState(sessionId: groupSession.id) {
-                        guard await self.performSessionCallback(sessionId: groupSession.id, operation: {
-                            await self.delegate?.sharePlaySessionConfigured()
-                        }) else { return }
-
-                        let added = self.participantTracker.sessionDidJoin(
-                            activeParticipantIds: Set(groupSession.activeParticipants.map(\.id)),
-                            localParticipantId: groupSession.localParticipant.id
-                        )
-                        for participantId in added.sorted(by: { $0.uuidString < $1.uuidString }) {
-                            guard await self.performSessionCallback(sessionId: groupSession.id, operation: {
-                                await self.delegate?.sharePlayJoinedPlayer(id: participantId)
-                            }) else { return }
-                        }
-                    }
+                    guard await self.enterJoinedState(
+                        sessionId: groupSession.id,
+                        activeParticipantIds: { Set(groupSession.activeParticipants.map(\.id)) },
+                        localParticipantId: groupSession.localParticipant.id
+                    ) else { return }
                 case .invalidated:
                     self.connectionState = .disconnected
                     let teardownEvents = self.participantTracker.drainSessionTeardownEvents()
@@ -149,25 +139,54 @@ extension RPGSharePlayController {
                 // Reading fresh here makes every diff use
                 // the same single source of truth: a stale queued wake-up becomes,
                 // at worst, a harmless no-op re-check instead of a wrong diff.
-                let activeParticipants = groupSession.activeParticipants
-                let change = self.participantTracker.participantsChanged(
-                    activeParticipantIds: Set(activeParticipants.map(\.id)),
-                    localParticipantId: groupSession.localParticipant.id,
-                    sessionIsJoined: self.isActive
-                )
-                Logger.sharePlay.debug("Session Participants active: \(activeParticipants.debugDescription, privacy: .private) added: \(change.added.debugDescription, privacy: .private) removed: \(change.removed.debugDescription, privacy: .private)")
-                for participantId in change.removed.sorted(by: { $0.uuidString < $1.uuidString }) {
-                    guard await self.performSessionCallback(sessionId: groupSession.id, operation: {
-                        await self.delegate?.sharePlayLostPlayer(id: participantId)
-                    }) else { return }
-                }
-                for participantId in change.added.sorted(by: { $0.uuidString < $1.uuidString }) {
-                    guard await self.performSessionCallback(sessionId: groupSession.id, operation: {
-                        await self.delegate?.sharePlayJoinedPlayer(id: participantId)
-                    }) else { return }
-                }
+                guard await self.applyParticipants(
+                    sessionId: groupSession.id,
+                    activeParticipantIds: Set(groupSession.activeParticipants.map(\.id)),
+                    localParticipantId: groupSession.localParticipant.id
+                ) else { return }
             }
         }
+    }
+
+    /// The first `.joined` of a session: announced to the delegate, then everyone already there. `false` when the session
+    /// ended or was replaced meanwhile. `activeParticipantIds` is read after the announcement.
+    func enterJoinedState(sessionId: UUID, activeParticipantIds: () -> Set<UUID>, localParticipantId: UUID) async -> Bool {
+        guard sessionLifecycle.didEnterJoinedState(sessionId: sessionId) else { return true }
+        guard await performSessionCallback(sessionId: sessionId, operation: {
+            await delegate?.sharePlaySessionConfigured()
+        }) else { return false }
+
+        let added = participantTracker.sessionDidJoin(
+            activeParticipantIds: activeParticipantIds(),
+            localParticipantId: localParticipantId
+        )
+        for participantId in added.sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard await performSessionCallback(sessionId: sessionId, operation: {
+                await delegate?.sharePlayJoinedPlayer(id: participantId)
+            }) else { return false }
+        }
+        return true
+    }
+
+    /// Tells the delegate who came and who left since the last roster. `false` when the session ended or was replaced meanwhile.
+    func applyParticipants(sessionId: UUID, activeParticipantIds: Set<UUID>, localParticipantId: UUID) async -> Bool {
+        let change = participantTracker.participantsChanged(
+            activeParticipantIds: activeParticipantIds,
+            localParticipantId: localParticipantId,
+            sessionIsJoined: isActive
+        )
+        Logger.sharePlay.debug("Session Participants active: \(activeParticipantIds.debugDescription, privacy: .private) added: \(change.added.debugDescription, privacy: .private) removed: \(change.removed.debugDescription, privacy: .private)")
+        for participantId in change.removed.sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard await performSessionCallback(sessionId: sessionId, operation: {
+                await delegate?.sharePlayLostPlayer(id: participantId)
+            }) else { return false }
+        }
+        for participantId in change.added.sorted(by: { $0.uuidString < $1.uuidString }) {
+            guard await performSessionCallback(sessionId: sessionId, operation: {
+                await delegate?.sharePlayJoinedPlayer(id: participantId)
+            }) else { return false }
+        }
+        return true
     }
 
     /// Reassembles the chunked Messenger packages and hands each complete message to the delegate.
@@ -225,7 +244,7 @@ extension RPGSharePlayController {
                 guard !Task.isCancelled,
                       self.sessionLifecycle.isCurrent(sessionId: groupSession.id)
                 else { return }
-                self.receiveJournalSnapshot(attachment, sessionId: groupSession.id)
+                self.receiveJournalSnapshot(Array(attachment), sessionId: groupSession.id)
             }
         }
     }

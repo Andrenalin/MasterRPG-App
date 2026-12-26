@@ -316,7 +316,8 @@ struct MapSettlementTests {
         #expect(modern.parts.contains { $0.shape == .rotor })
         for period in MapPeriod.allCases {
             let huge = MapSettlementBuilder.build(Self.settings(.city, size: .huge, period: period, water: .coast, wall: true, seed: 2))
-            #expect(huge.terrain.buildings?.count ?? 0 <= MapTerrain.maximumBuildings)
+            #expect(huge.terrain.buildings?.isEmpty == false, "\(period)")
+            #expect((huge.terrain.buildings?.count ?? 0) <= MapTerrain.maximumBuildings)
             #expect(huge.trees.count <= MapTerrain.maximumScenery)
         }
     }

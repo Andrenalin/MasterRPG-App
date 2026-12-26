@@ -2,9 +2,10 @@
 
 #if canImport(Testing)
 import CoreData
-import CoreRPG
 import Foundation
 import Testing
+
+@testable import CoreRPG
 
 @testable import RolePlayGameKit
 
@@ -147,16 +148,32 @@ struct ShareExtensionSaveTests {
         let fixture = try await makeFixture()
         defer { fixture.persistence.model.stop() }
 
+        // The control shows that the search below looks where the files are written.
+        let kept = "Kept-\(UUID().uuidString)"
+        try await fixture.controller.saveContent(to: .photo, name: kept, text: "", images: [Self.pngData])
+        let keptFiles = try photoFiles(named: kept)
+        defer { keptFiles.forEach { try? FileManager.default.removeItem(at: $0) } }
+        #expect(keptFiles.count == 1)
+
         // Photos are written first, then the unsupported module is refused.
+        let rolledBack = "Rollback-\(UUID().uuidString)"
         do {
-            try await fixture.controller.saveContent(to: .audio, name: "Rollback", text: "", images: [Self.pngData])
+            try await fixture.controller.saveContent(to: .audio, name: rolledBack, text: "", images: [Self.pngData, Self.pngData])
             Issue.record("the unsupported module must fail the save")
-        } catch {
-            // A storage failure while writing the photo is a failure of the same kind.
+        } catch ShareExtensionError.moduleNotSupported {
+            // The expected refusal. A failure to write the photo would be another error.
         }
 
-        #expect(try await count("RPGPhoto", in: fixture.context) == 0, "no row may remain for a failed save")
+        #expect(try photoFiles(named: rolledBack).isEmpty, "the written files are removed again")
+        #expect(try await count("RPGPhoto", in: fixture.context) == 1, "only the control's row remains")
         #expect(!fixture.context.hasChanges)
+    }
+
+    private func photoFiles(named name: String) throws -> [URL] {
+        let probe = try #require(CloudDocumentController(modulePath: NetworkModules.photo.token).fullUrl(filePath: "probe"))
+        let folder = probe.deletingLastPathComponent()
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix(name) }
     }
 }
 #endif

@@ -58,6 +58,8 @@ extension ExportController: ExportModelBacked {
         guard let item = itemController.itemSync(for: itemId) else { return nil }
         let redacted = item.copy()
         MapSnapshot(item).redactedForNonMaster().apply(to: redacted)
+        // `apply` keeps what a snapshot does not carry, so the wizard's answers have to be dropped here.
+        redacted.generation = nil
         return try JSONCoding.encoder.encode(redacted)
     }
 

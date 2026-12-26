@@ -110,8 +110,7 @@ struct BattleRoundStartOpponentsTests {
     @Test("Battle start fails on a map without any pin")
     func emptyMapDoesNotStart() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let map = MapModel(id: mapId, name: "Empty", entries: [], mapPins: [])
@@ -142,8 +141,7 @@ private struct Fixture {
     /// Room A holds one monster, room B another, a third monster stands in
     /// no room, and the player pin is outside both rooms.
     static func make(withRooms: Bool = true) async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()

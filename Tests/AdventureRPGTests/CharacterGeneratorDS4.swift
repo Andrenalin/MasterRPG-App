@@ -31,16 +31,20 @@ enum CharacterGeneratorDS4 {
         try #require(try await root().characterRoot.generatorSteps)
     }
 
+    /// Shared by the tests that only read the Rule. A test that changes it takes `newRoot()`.
     static func root() async throws -> AdventureRootModel {
         if loaded == nil {
-            loaded = Task {
-                let root = try await MockRoot.importTestData(packageName, itemCounter: 0)
-                let url = try #require(ResourcesDebug.bundle.url(forResource: packageName, withExtension: "gmz"))
-                _ = try await root.ruleRoot.importControllable.importUrl(from: url).value
-                return root
-            }
+            loaded = Task { try await newRoot() }
         }
         return try #require(try await loaded?.value)
+    }
+
+    /// A root of its own with the Rule imported.
+    static func newRoot() async throws -> AdventureRootModel {
+        let root = try await MockRoot.importTestData(packageName, itemCounter: 0)
+        let url = try #require(ResourcesDebug.bundle.url(forResource: packageName, withExtension: "gmz"))
+        _ = try await root.ruleRoot.importControllable.importUrl(from: url).value
+        return root
     }
 
     /// The values a saved Character shows, by name in lower case: numbers calculated.

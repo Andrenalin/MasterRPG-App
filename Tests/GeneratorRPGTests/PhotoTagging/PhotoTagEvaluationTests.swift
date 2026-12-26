@@ -29,7 +29,7 @@ enum PhotoTagEvaluationConfiguration {
     /// Share of runs that must pass every tag rule. `PHOTO_TAG_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["PHOTO_TAG_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.8
+            .map { min(max($0, 0), 1) } ?? 0.92
     }
 
     /// Share of runs that may fail to produce an analysis at all (guardrail, model busy).
@@ -84,10 +84,12 @@ struct PhotoTagEvaluationTests {
     private func assertQuality(of evaluation: PhotoTagEvaluation) {
         let result = EvaluationContext.current.result
         let sampleCount = Double(PhotoTagSample.dataset(runs: evaluation.runs).count)
-        let passRate = result.aggregateValue(.mean(of: evaluation.passed))
+        let answeredPassRate = result.aggregateValue(.mean(of: evaluation.passed))
         let ruleRate = result.aggregateValue(.mean(of: evaluation.rules))
         let recall = result.aggregateValue(.mean(of: evaluation.concepts))
         let failedRuns = Double(result.errors.inferenceFailureCount)
+        // A run that gave no answer did not pass.
+        let passRate = answeredPassRate * (sampleCount - failedRuns) / sampleCount
 
         print(result.groupedSummary)
         let verdicts = result.detailed[metric: evaluation.passed]
@@ -105,6 +107,9 @@ struct PhotoTagEvaluationTests {
             passRate >= PhotoTagEvaluationConfiguration.passRateThreshold,
             "\(evaluation.name): \(passRate.formatted(.percent)) of runs passed (rules \(ruleRate.formatted(.percent)), concept recall \(recall.formatted(.percent))), needs \(PhotoTagEvaluationConfiguration.passRateThreshold.formatted(.percent))"
         )
+        let fixtures = Set(PhotoTagSample.dataset(runs: 1).map(\.fixtureName)).sorted()
+        let failing = evaluation.tally.fixtures(fixtures, under: 0.3, runs: evaluation.runs)
+        #expect(failing.isEmpty, "Photos that failed (nearly) every run: \(failing)")
     }
 }
 

@@ -14,7 +14,7 @@ struct RuleDataControllerTests {
     @Test("Core Data round trips source payloads, ordered sections, updates, and deletion")
     func persistenceRoundTrip() async throws {
         // Given
-        let store = try RulePersistentTestStore(bundles: [
+        let store = try PersistentTestStore(bundles: [
             CoreRPG.Resources.bundle,
             RuleRPG.Resources.bundle
         ])
@@ -134,33 +134,6 @@ struct RuleDataControllerTests {
         try await controller.save()
         #expect(try await controller.fetch(id: itemId) == nil)
         #expect(try await controller.fetchIds().isEmpty)
-    }
-}
-
-private struct RulePersistentTestStore {
-    let container: NSPersistentContainer
-    let context: NSManagedObjectContext
-
-    @MainActor
-    init(bundles: [Bundle]) throws {
-        let model = try #require(NSManagedObjectModel.mergedModel(from: bundles))
-        container = NSPersistentContainer(
-            name: "RuleDataControllerTests",
-            managedObjectModel: model
-        )
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        description.shouldAddStoreAsynchronously = false
-        container.persistentStoreDescriptions = [description]
-
-        var loadError: (any Error)?
-        container.loadPersistentStores { _, error in
-            loadError = error
-        }
-        if let loadError {
-            throw loadError
-        }
-        context = container.newBackgroundContext()
     }
 }
 #endif

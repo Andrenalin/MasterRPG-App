@@ -230,40 +230,10 @@ struct MapPencilRoomEditorTests {
         #expect(context.session.editEntries.entries.first?.coordinates.count == 5)
     }
 
-    private struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-    }
+    private typealias Context = MapEditorTestContext
 
     private func makeContext(entries: [MapEntryModel], activeEntryId: UUID?) -> Context {
-        let map = MapModel(
-            id: UUID(),
-            name: "Pencil Test Map",
-            entries: entries,
-            displayConfig: DisplayConfigModel(
-                id: UUID(),
-                tileCoordinates: [],
-                border: DisplayBorderViewModel(id: UUID())
-            ),
-            width: 400,
-            height: 400,
-            mapPins: []
-        )
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        root.editController.editorModel.sheetEditorModel.entryId = activeEntryId
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master)
-        )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: activeEntryId, editorModel: session)
-        return Context(controller: controller, session: session)
+        Context(map: Context.map(name: "Pencil Test Map", entries: entries), activeEntryId: activeEntryId)
     }
 }
 #endif

@@ -606,13 +606,6 @@
                 "MasterMac/compile-sources",
               ],
             }, {
-              "path": "MasterRPGSpotlightIndexer.swift",
-              "encoding": "utf8",
-              "target-membership": [
-                "MasterRPG/compile-sources",
-                "MasterMac/compile-sources",
-              ],
-            }, {
               "kind": "group",
               "path": "Menu",
               "children": [
@@ -714,7 +707,6 @@
               ],
             },
             { "path": "Info.plist" },
-            { "path": "ItemProviderImporter.swift", "target-membership": [ "RPGShare/compile-sources" ] },
             { "path": "Localizable.xcstrings", "target-membership": [ "RPGShare/resources" ] },
             { "path": "ModuleChooserView.swift", "target-membership": [ "RPGShare/compile-sources" ] },
             { "path": "PhotoSection.swift", "target-membership": [ "RPGShare/compile-sources" ] },
@@ -730,10 +722,21 @@
           "kind": "folder",
           "path": "DiceRollerWidget",
           "target-membership": [
+            "DiceRPGSnapshotTests",
             "DiceRollerWidgetExtension",
           ],
           "membership-exceptions": [
             {
+              "target": "DiceRPGSnapshotTests",
+              "exclusions": [
+                "Assets.xcassets",
+                "DiceRollerWidgetBundle.swift",
+                "Info.plist",
+                "InfoPlist.xcstrings",
+                "Localizable.xcstrings",
+                "PrivacyInfo.xcprivacy",
+              ],
+            }, {
               "target": "DiceRollerWidgetExtension",
               "exclusions": [
                 "Info.plist",

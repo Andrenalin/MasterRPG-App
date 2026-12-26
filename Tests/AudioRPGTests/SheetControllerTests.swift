@@ -9,6 +9,23 @@ import Testing
 
 @MainActor
 struct SheetControllerTests {
+    /// A playlist of two tracks; the description of the first links to a third audio.
+    private func makePlaylist(in root: AudioRootModel) throws -> (playlistId: UUID, trackId: UUID, linkedId: UUID, firstId: UUID, secondId: UUID) {
+        let ids = (playlistId: UUID(), trackId: UUID(), linkedId: UUID(), firstId: UUID(), secondId: UUID())
+        let rainId = UUID()
+        func file(_ id: UUID) -> FileUrl {
+            FileUrl(fileId: id, url: URL(filePath: "/tmp/\(id).m4a"), location: .local, module: "audio", relativeUrl: nil)
+        }
+        root.itemController.replace(model: AudioModel(id: ids.linkedId, name: "Thunder"), isInsert: true)
+        let link = root.linkController.generateLink(itemId: ids.linkedId)
+        root.itemController.replace(model: AudioModel(id: ids.trackId, name: "Battle", description: "Then \(link)", fileUrl: file(ids.trackId)), isInsert: true)
+        root.itemController.replace(model: AudioModel(id: rainId, name: "Rain", fileUrl: file(rainId)), isInsert: true)
+        let entries = [AudioEntryModel(id: ids.firstId, audioId: ids.trackId), AudioEntryModel(id: ids.secondId, audioId: rainId)]
+        root.itemController.replace(model: AudioModel(id: ids.playlistId, name: "Evening", entries: entries), isInsert: true)
+        try #require(root.itemController.itemSync(for: ids.playlistId)?.entries.count == 2)
+        return ids
+    }
+
     @Test func audioSheetBasic() async throws {
         let root = try await MockRoot.importTestData()
 
@@ -47,76 +64,51 @@ struct SheetControllerTests {
         #expect(model.isShareable == false)
     }
 
-    @Test func audioSheetWithAudioInline() async throws {
+    @Test("An audio with a file has an inline player row; a playlist without one has none")
+    func audioSheetWithAudioInline() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makePlaylist(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-        let item = root.itemController.itemOrEmpty(for: itemId!)
 
-        let rootManager = RootManager(anyRoot: root)
+        let playlist = sut.sheet(root: RootManager(anyRoot: root), itemId: fixture.playlistId, destination: nil, level: 0, isShown: true, isEditor: false)
+        let track = sut.sheet(root: RootManager(anyRoot: root), itemId: fixture.trackId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
-
-        if item.hasAudio {
-            let audioInline = model.entries.first(where: { $0.sheetType == SheetModelType.audio })
-            #expect(audioInline != nil)
-        }
+        #expect(playlist.inlineEntries.isEmpty)
+        let row = try #require(track.inlineEntries.first)
+        #expect(track.inlineEntries.count == 1)
+        #expect(row.sheetType == SheetModelType.audio)
+        #expect(row.source.itemId == fixture.trackId)
     }
 
-    @Test func audioSheetEntries() async throws {
+    @Test("A playlist has one row per track, in order, named after the tracks")
+    func audioSheetEntries() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makePlaylist(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
 
-        let rootManager = RootManager(anyRoot: root)
+        let model = sut.sheet(root: RootManager(anyRoot: root), itemId: fixture.playlistId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
-
-        #expect(model.entries.count >= 0)
-        for entry in model.entries {
-            if entry.sheetType == SheetModelType.audio {
-                #expect(entry.level == 0)
-            }
-        }
+        #expect(model.entries.map(\.source.entryId) == [fixture.firstId, fixture.secondId])
+        #expect(model.entries.map(\.name) == ["Battle", "Rain"])
+        #expect(model.entries.allSatisfy { $0.sheetType == SheetModelType.audio && $0.level == 0 })
     }
 
-    @Test func audioSheetTrackEntries() async throws {
+    @Test("A track's description that links another audio gives one hidden sheet a level down")
+    func audioSheetWithLinks() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makePlaylist(in: root)
         let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
 
-        let rootManager = RootManager(anyRoot: root)
+        let entries = sut.sheetEntries(root: RootManager(anyRoot: root), itemId: fixture.playlistId, level: 0, moduleDepth: 0, isEditor: false)
 
-        let entries = sut.sheetEntries(root: rootManager, itemId: itemId!, level: 0, moduleDepth: 0, isEditor: false)
-
-        for entry in entries {
-            #expect(entry.sheetType == SheetModelType.audio)
-        }
-    }
-
-    @Test func audioSheetWithLinks() async throws {
-        let root = try await MockRoot.importTestData()
-
-        let sut = SheetController(itemController: root.itemController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
-        let rootManager = RootManager(anyRoot: root)
-
-        let entries = sut.sheetEntries(root: rootManager, itemId: itemId!, level: 0, moduleDepth: 0, isEditor: false)
-
-        for entry in entries {
-            for linkedSheet in entry.entries {
-                #expect(linkedSheet.isShown == false)
-                #expect(linkedSheet.level == 1)
-            }
-        }
+        try #require(entries.count == 2)
+        #expect(entries[0].entries.count == 1)
+        let link = try #require(entries[0].entries.first)
+        #expect(link.source.itemId == fixture.linkedId)
+        #expect(link.isShown == false) // Links default to hidden
+        #expect(link.level == 1)
+        #expect(link.isFolded)
+        #expect(entries[1].entries.isEmpty)
     }
 
     @Test func audioSheetIsShownPropagation() async throws {

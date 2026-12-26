@@ -17,7 +17,7 @@ struct LinkControllerTests {
         var result = sut.toggleTextLink(linkNumber: 0, itemId: UUID(), entryId: nil, command: nil, in: "", shareResult: nil, toggler: nil, editAction: nil)
         #expect(result.isEmpty)
                 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: nil, toggler: nil, editAction: nil)
         // Play and share are no link actions: the expanded link is the description alone.
@@ -33,7 +33,7 @@ struct LinkControllerTests {
         let root = try await MockRoot.importTestData()
         let sut = root.linkController
         let shareResult = ShareValueResult.preview()
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         let stale = "\(text)➡️[Play](RPG://AUDIOS/200/\(firstItem.id.uuidString)/play) description⬅️"
 
@@ -51,7 +51,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let calls = Mutex(0)
         let counting: (UUID, NetworkModules) async -> Void = { _, _ in calls.withLock { $0 += 1 } }
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let link = sut.generateLink(itemId: firstItem.id)
 
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: link, shareResult: nil, toggler: counting, editAction: nil)
@@ -68,7 +68,7 @@ struct LinkControllerTests {
         let root = try await MockRoot.importTestData()
         let sut = root.linkController
         let shareResult = ShareValueResult.preview()
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let link = sut.generateLink(itemId: firstItem.id)
 
         var text = sut.toggleTextLink(

@@ -46,16 +46,18 @@ final class GameProtocol: NWProtocolFramerImplementation {
         length <= maximumMessageByteCount
     }
 
+    /// The most one `send` may carry. Network hands a send of more than 64 MiB to `handleOutput` in two calls, and writing
+    /// each of them put more bytes on the wire than the message has: the peer lost track of the stream and the content of a
+    /// large file never arrived whole. A larger message is sent in several parts behind one header.
+    static let maximumSendByteCount = 16 * 1_024 * 1_024
+
     // Whenever the application sends a message, add your protocol header and forward the bytes.
     func handleOutput(framer: NWProtocolFramer.Instance, message: NWProtocolFramer.Message, messageLength: Int, isComplete _: Bool) {
-        // Extract the type of message.
-        let type = message.gameMessageType
-
-        // Create a header using the type and length.
-        let header = GameProtocolHeader(type: type.rawValue, length: UInt32(messageLength))
-
-        // Write the header.
-        framer.writeOutput(data: header.encodedData)
+        // The header goes before the first part only, and declares the length of the whole message.
+        if !message.isContinuation {
+            let header = GameProtocolHeader(type: message.gameMessageType.rawValue, length: UInt32(message.bodyLength ?? messageLength))
+            framer.writeOutput(data: header.encodedData)
+        }
 
         // Ask the connection to insert the content of the application message after your header.
         do {
@@ -123,9 +125,22 @@ final class GameProtocol: NWProtocolFramerImplementation {
 
 // Extend framer messages to handle storing your command types in the message metadata.
 extension NWProtocolFramer.Message {
-    convenience init(gameMessageType: GameMessageType) {
+    /// - Parameters:
+    ///   - bodyLength: the length of the whole message, when it is sent in parts.
+    ///   - isContinuation: a part after the first, which gets no header of its own.
+    convenience init(gameMessageType: GameMessageType, bodyLength: Int? = nil, isContinuation: Bool = false) {
         self.init(definition: GameProtocol.definition)
         self["GameMessageType"] = gameMessageType
+        self["GameMessageBodyLength"] = bodyLength
+        self["GameMessageIsContinuation"] = isContinuation
+    }
+
+    var bodyLength: Int? {
+        self["GameMessageBodyLength"] as? Int
+    }
+
+    var isContinuation: Bool {
+        self["GameMessageIsContinuation"] as? Bool ?? false
     }
 
     var gameMessageType: GameMessageType {

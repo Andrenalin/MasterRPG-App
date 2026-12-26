@@ -10,8 +10,23 @@ import Testing
 
 @MainActor
 struct SheetControllerTests {
-    func linkRegisterController(for root: CharacterRootModel) -> LinkRegisterController {
-        LinkRegisterController(root: RootManager.init(anyRoot: root))
+    /// A Character with a photo, a value with dice and a group value that holds a second value item.
+    private func makeCharacter(in root: CharacterRootModel) throws -> (characterId: UUID, subId: UUID, photoId: UUID, diceId: UUID, strengthId: UUID, groupId: UUID) {
+        let ids = (characterId: UUID(), subId: UUID(), photoId: UUID(), diceId: UUID(), strengthId: UUID(), groupId: UUID())
+        root.itemController.replace(
+            model: ValueModel(id: ids.subId, name: "Skills", entries: [ValueEntryModel(id: UUID(), name: "Climb", type: .number, value: "3")]),
+            isInsert: true
+        )
+        let entries = [
+            ValueEntryModel(id: ids.strengthId, name: "Strength", type: .number, value: "5", diceId: ids.diceId),
+            ValueEntryModel(id: ids.groupId, name: "Skills", type: .text, value: "", valueId: ids.subId)
+        ]
+        root.itemController.replace(
+            model: ValueModel(id: ids.characterId, name: "Mara", category: .character, photoId: ids.photoId, entries: entries),
+            isInsert: true
+        )
+        try #require(root.itemController.itemSync(for: ids.characterId)?.entries.count == 2)
+        return ids
     }
 
     @Test func characterSheetEditTypeControllerPersistsSelectedType() async throws {
@@ -60,13 +75,11 @@ struct SheetControllerTests {
         #expect(model.source.itemId == itemId)
     }
 
-    @Test func characterSheetWithPhoto() async throws {
+    @Test("The header shows only for a fully visible Character")
+    func characterSheetWithPhoto() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeCharacter(in: root)
         let sut = SheetController(itemController: root.itemController, linkController: root.linkController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
         let rootManager = RootManager(
             adventureRoot: root,
             audioRoot: root,
@@ -81,15 +94,13 @@ struct SheetControllerTests {
             weatherRoot: root
         )
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let shown = sut.sheet(root: rootManager, itemId: fixture.characterId, destination: nil, level: 0, isShown: true, isEditor: false)
+        root.itemController.itemOrEmpty(for: fixture.characterId).displayState = DisplayStateMask.nameHidden.rawValue
+        let hidden = sut.sheet(root: rootManager, itemId: fixture.characterId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        // Character sheets with displayState == 0 should have showHeader set
-        let item = root.itemController.itemOrEmpty(for: itemId!)
-        if item.displayState == 0 {
-            #expect(model.showHeader == true)
-        } else {
-            #expect(model.showHeader == false)
-        }
+        #expect(shown.showHeader)
+        #expect(!hidden.showHeader)
+        #expect(shown.inlineEntries.map(\.source.itemId) == [fixture.photoId])
     }
 
     @Test func characterSheetEntries() async throws {
@@ -123,13 +134,11 @@ struct SheetControllerTests {
         }
     }
 
-    @Test func characterSheetWithValueLink() async throws {
+    @Test("A group value holds the sheet of its sub-value, hidden")
+    func characterSheetWithValueLink() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeCharacter(in: root)
         let sut = SheetController(itemController: root.itemController, linkController: root.linkController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
         let rootManager = RootManager(
             adventureRoot: root,
             audioRoot: root,
@@ -144,14 +153,15 @@ struct SheetControllerTests {
             weatherRoot: root
         )
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let model = sut.sheet(root: rootManager, itemId: fixture.characterId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        // Find entry with valueId (group type)
-        let groupEntry = model.entries.first(where: { $0.sheetType == SheetModelType.group })
-        if let groupEntry {
-            #expect(groupEntry.entries.count > 0)
-            #expect(groupEntry.entries.first?.isShown == false) // Value links default to hidden
-        }
+        let group = try #require(model.entries.first { $0.source.entryId == fixture.groupId })
+        #expect(group.sheetType == SheetModelType.group)
+        #expect(group.entries.count == 1)
+        let sub = try #require(group.entries.first)
+        #expect(sub.source.itemId == fixture.subId)
+        #expect(sub.isShown == false) // Value links default to hidden
+        #expect(sub.level == 1)
     }
 
     @Test func characterSheetIsShownPropagation() async throws {
@@ -182,13 +192,11 @@ struct SheetControllerTests {
         #expect(modelHidden.isShown == false)
     }
 
-    @Test func characterSheetWithDice() async throws {
+    @Test("A value with dice shows them inline")
+    func characterSheetWithDice() async throws {
         let root = try await MockRoot.importTestData()
-
+        let fixture = try makeCharacter(in: root)
         let sut = SheetController(itemController: root.itemController, linkController: root.linkController)
-        let itemId = root.itemController.itemDataModel.items.first
-        try #require(itemId != nil)
-
         let rootManager = RootManager(
             adventureRoot: root,
             audioRoot: root,
@@ -203,14 +211,13 @@ struct SheetControllerTests {
             weatherRoot: root
         )
 
-        let model = sut.sheet(root: rootManager, itemId: itemId!, destination: nil, level: 0, isShown: true, isEditor: false)
+        let model = sut.sheet(root: rootManager, itemId: fixture.characterId, destination: nil, level: 0, isShown: true, isEditor: false)
 
-        // Find entry with diceId
-        let entryWithDice = model.entries.first(where: { !$0.inlineEntries.isEmpty })
-        if let entryWithDice {
-            let diceInline = entryWithDice.inlineEntries.first(where: { $0.sheetType == SheetModelType.dice })
-            #expect(diceInline != nil)
-        }
+        let strength = try #require(model.entries.first { $0.source.entryId == fixture.strengthId })
+        #expect(strength.inlineEntries.map(\.sheetType) == [.dice])
+        #expect(strength.inlineEntries.map(\.source.itemId) == [fixture.diceId])
+        let group = try #require(model.entries.first { $0.source.entryId == fixture.groupId })
+        #expect(group.inlineEntries.isEmpty)
     }
 
     @Test func characterSheetLevelLimit() async throws {

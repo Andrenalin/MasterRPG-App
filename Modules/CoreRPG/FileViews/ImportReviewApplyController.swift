@@ -88,6 +88,11 @@ struct ImportReviewApplyController {
            !root.itemControllable.libraryModel(id: item.id, matches: parsed),
            let merged = root.itemControllable.mergeSync(with: model, forceMerge: true, noGame: true) {
             finalModel = merged
+            if var result = merged as? any ItemDataAccessible,
+               let current = root.itemControllable.itemSync(for: item.id, noGame: true) {
+                itemModel.keepChanges(from: current, since: parsed, reviewed: model, in: &result)
+                finalModel = result as? any Observable & ItemDataAccessible ?? model
+            }
         }
         // A reviewed folder may be a partial copy from a subset export. See CODE_AUDIT_Folder §5.8.
         finalModel = root.itemControllable.keepingLocalFolderChildren(finalModel)

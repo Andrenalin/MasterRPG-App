@@ -24,9 +24,13 @@ struct SpaceModelTests {
         #expect(d.degrees == a.degrees)
         #expect(d.degrees_.rawValue != sut.degrees_.rawValue)
 
-        let merged = sut.merge(a)
-        #expect(merged == sut)
-        #expect(merged == a)
+        // Merge with another replica that was rotated later: the newer value wins from either side.
+        let replica = sut.copy()
+        replica.degrees = 180.0
+        #expect(sut.merge(replica).degrees == 180.0)
+        #expect(replica.merge(sut).degrees == 180.0)
+        #expect(sut.merge(replica).id == sut.id)
+        #expect(sut.degrees == 90.0, "merging leaves the replicas alone")
     }
 
     @Test func changeValues() async throws {

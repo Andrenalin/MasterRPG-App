@@ -379,8 +379,7 @@ private struct Fixture {
     /// One revealed room with a visible and a hidden goblin in it, and the
     /// hero outside of it.
     static func make() async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let room = MapEntryModel(

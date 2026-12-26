@@ -17,26 +17,6 @@ import Testing
 @MainActor
 @Suite(.serialized, .snapshots, .tags(.snapshot))
 struct MapRPGDynamicPreviewSnapshotTests {
-    // snapshot-root: MapRPG::GameToolBar
-    @Test("GameToolBar")
-    func gameToolBar() async throws {
-        let editorModel = MapEditorSession(
-            map: .empty,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 600),
-            configuration: MapEditorConfiguration(
-                mode: .gameMaster,
-                displayMode: .master
-            )
-        )
-
-        try await assertDynamicSnapshot("GameToolBar") {
-            GameToolBar(editController: .preview, model: editorModel, isMaster: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     // snapshot-root: MapRPG::HexMapScaleView
     @Test("HexMapScaleView")
     func hexMapScaleView() async throws {
@@ -305,10 +285,7 @@ struct MapRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

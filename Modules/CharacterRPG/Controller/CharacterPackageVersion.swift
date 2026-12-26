@@ -33,7 +33,7 @@ extension GameController {
     }
 }
 
-private enum CharacterPackageVersion {
+enum CharacterPackageVersion {
     struct Component: Codable, Sendable {
         let id: UUID
         let version: Int

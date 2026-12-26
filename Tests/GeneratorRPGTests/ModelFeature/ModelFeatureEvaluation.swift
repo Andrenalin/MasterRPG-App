@@ -64,6 +64,8 @@ struct ModelFeatureEvaluation: Evaluation {
     let passed = Metric("FeaturePass")
     /// Share of checks that held, 0...1.
     let checks = Metric("FeatureChecks")
+    /// The share of checks per fixture, for the floor every fixture has to reach.
+    let tally = FixtureTally()
 
     var dataset: ArrayLoader<ModelRunSample> {
         ArrayLoader(samples: samples)
@@ -83,7 +85,9 @@ struct ModelFeatureEvaluation: Evaluation {
     nonisolated(nonsending)
     func subject(from sample: ModelRunSample) async throws -> ModelSubject<ModelRunVerdict> {
         await Self.warmUp.value
-        return ModelSubject(value: try await judge(sample.fixture))
+        let verdict = try await judge(sample.fixture)
+        tally.record(sample.fixture, score: verdict.score)
+        return ModelSubject(value: verdict)
     }
 
     var evaluators: Evaluators {
@@ -112,10 +116,13 @@ struct ModelFeatureEvaluation: Evaluation {
 struct ModelEvaluationSettings: Sendable {
     let key: String
     var defaultRuns = 3
-    var defaultThreshold = 0.9
+    var defaultThreshold = 0.95
 
     /// Share of runs that may give nothing at all (guardrail, simulator safety check).
     static let inferenceFailureTolerance = 0.2
+
+    /// Share of the checks every single fixture has to reach over its runs.
+    static let fixtureFloor = 0.75
 
     /// The suites call the real model for minutes, so they only run on request. The regular plans skip them. Static, since
     /// a `@Suite` cannot name a member of its own type.
@@ -139,9 +146,11 @@ struct ModelEvaluationSettings: Sendable {
     func expect(_ evaluation: ModelFeatureEvaluation) {
         let result = EvaluationContext.current.result
         let sampleCount = Double(evaluation.samples.count)
-        let checkShare = result.aggregateValue(.mean(of: evaluation.checks))
+        let answeredChecks = result.aggregateValue(.mean(of: evaluation.checks))
         let passRate = result.aggregateValue(.mean(of: evaluation.passed))
         let failedRuns = Double(result.errors.inferenceFailureCount)
+        // The mean is of the runs that answered; one that did not held none of its checks.
+        let checkShare = answeredChecks * (sampleCount - failedRuns) / sampleCount
 
         print(result.groupedSummary)
         let verdicts = result.detailed[metric: evaluation.passed]
@@ -161,6 +170,8 @@ struct ModelEvaluationSettings: Sendable {
             checkShare >= threshold,
             "\(checkShare.formatted(.percent)) of the checks held, needs \(threshold.formatted(.percent))"
         )
+        let weak = evaluation.tally.fixtures(evaluation.fixtures, under: Self.fixtureFloor, runs: evaluation.runs)
+        #expect(weak.isEmpty, "Under \(Self.fixtureFloor.formatted(.percent)) of their checks held: \(weak)")
     }
 }
 

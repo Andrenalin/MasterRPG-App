@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Game table auto open")
+@Suite("Game table auto open", .tags(.table3D))
 struct GameTableAutoOpenPolicyTests {
     private func shouldOpen(
         running: Bool = true,

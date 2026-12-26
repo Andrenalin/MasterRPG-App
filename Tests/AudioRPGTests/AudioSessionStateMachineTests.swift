@@ -30,10 +30,14 @@ struct AudioSessionStateMachineTests {
         func resetMediaService() { resets += 1 }
     }
 
+    /// Of this test's own: a fake interruption on the default center reached the sessions of the
+    /// suites running beside this one.
+    private let center = NotificationCenter()
+
     private func post(interruption type: AVAudioSession.InterruptionType, options: AVAudioSession.InterruptionOptions? = nil) {
         var userInfo: [AnyHashable: Any] = [AVAudioSessionInterruptionTypeKey: type.rawValue]
         if let options { userInfo[AVAudioSessionInterruptionOptionKey] = options.rawValue }
-        NotificationCenter.default.post(
+        center.post(
             name: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance(),
             userInfo: userInfo
@@ -45,7 +49,7 @@ struct AudioSessionStateMachineTests {
     }
 
     private func makeSession(_ spy: DelegateSpy) -> AudioPlayerSession {
-        let session = AudioPlayerSession(delegate: spy)
+        let session = AudioPlayerSession(delegate: spy, notificationCenter: center)
         session.initSession()
         return session
     }
@@ -160,7 +164,7 @@ struct AudioSessionStateMachineTests {
         let session = makeSession(spy)
         await session.waitUntilConfigured()
 
-        NotificationCenter.default.post(
+        center.post(
             name: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance(),
             userInfo: [:]
@@ -178,7 +182,7 @@ struct AudioSessionStateMachineTests {
         let session = makeSession(spy)
         await session.waitUntilConfigured()
 
-        NotificationCenter.default.post(
+        center.post(
             name: AVAudioSession.mediaServicesWereResetNotification,
             object: AVAudioSession.sharedInstance()
         )

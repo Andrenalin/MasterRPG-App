@@ -79,12 +79,17 @@ struct PdfReviewDoneLinksTests {
             }
         }
         print("ITEMS \(counts), removed \(model.removedCount), entries \(model.items.filter { $0.kind == .entry }.count)")
+        // With nothing read, renamed or removed there would be no link to break.
+        try #require(model.removedCount > 0)
 
         await model.removeMarked()
         model.cleanLinks()
 
         let after = Self.problems(in: result.adventureId, root: root)
         #expect(after.isEmpty, "\(after.count) problems: \(after.prefix(20))")
+        let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
+        let links = adventure.entries.flatMap { LinkReplaceController.links(for: $0.content) }
+        #expect(!links.isEmpty, "The Adventure has no link left")
     }
 }
 

@@ -28,8 +28,7 @@ struct MapNewPinRoomTests {
     }
 
     private func makeFixture() async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let mapId = UUID()
         let hallId = UUID()
         let cellarId = UUID()

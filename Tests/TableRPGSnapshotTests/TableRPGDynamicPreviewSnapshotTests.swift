@@ -86,10 +86,7 @@ struct TableRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

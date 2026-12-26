@@ -17,6 +17,28 @@ struct DieResultBoundsTests {
         #expect(model.result.reduce(0, +) == 27)
     }
 
+    @Test("Rerolls that cover every face end after one try more than the die has faces", arguments: ["d4", "d6", "d20"])
+    func rerollsOfEveryFaceEnd(text: String) {
+        let die = RawDie(text: text)
+        let everyFace = (1...die.max).map { DiceModel.RerollOption(number: $0, value: $0, maxDiceValue: false) }
+
+        let rolled = DieModel(id: UUID(), die: die).roll(rerollOptions: everyFace)
+
+        #expect(rolled.result.count == die.max + 1)
+        #expect(rolled.result.allSatisfy { (1...die.max).contains($0) })
+    }
+
+    @Test("A face without a reroll rule ends the roll")
+    func rerollStopsAtOtherFace() {
+        let die = RawDie(text: "d6")
+        let onOne = [DiceModel.RerollOption(number: 1, value: 1, maxDiceValue: false)]
+
+        let rolled = DieModel(id: UUID(), die: die).roll(rerollOptions: onOne)
+
+        #expect(rolled.result.dropLast().allSatisfy { $0 == 1 })
+        #expect(rolled.result.count <= die.max + 1)
+    }
+
     @Test("A die keeps at most the bounded number of results")
     func resultCountIsBounded() {
         let model = DieModel(id: UUID(), die: RawDie(text: "d20"), result: Array(repeating: 1, count: 5_000))

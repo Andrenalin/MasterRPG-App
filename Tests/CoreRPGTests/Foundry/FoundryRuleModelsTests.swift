@@ -70,7 +70,9 @@ struct FoundryRuleModelsTests {
         Data((String(repeating: "[", count: depth) + "0" + String(repeating: "]", count: depth)).utf8)
     }
 
-    @Test func deeplyNestedArraysWithinTheDepthLimitDecodeNormally() throws {
+    /// The three tests that recurse to the limit do not run with the Thread Sanitizer.
+    @Test(.disabled(if: isThreadSanitizerActive, "Sanitizer stack frames overflow a test thread before the limit"))
+    func deeplyNestedArraysWithinTheDepthLimitDecodeNormally() throws {
         let depth = FoundryJSONValue.maximumNestingDepth - 1
         let value = try decoderWithDepthGuard().decode(FoundryJSONValue.self, from: nestedArrayJSON(depth: depth))
 
@@ -81,7 +83,8 @@ struct FoundryRuleModelsTests {
         #expect(unwrapped == .integer(0))
     }
 
-    @Test func arraysPastTheDepthLimitAreRejectedRatherThanCrashing() throws {
+    @Test(.disabled(if: isThreadSanitizerActive, "Sanitizer stack frames overflow a test thread before the limit"))
+    func arraysPastTheDepthLimitAreRejectedRatherThanCrashing() throws {
         let payload = nestedArrayJSON(depth: 100_000)
 
         #expect(throws: DecodingError.self) {
@@ -89,7 +92,8 @@ struct FoundryRuleModelsTests {
         }
     }
 
-    @Test func objectsPastTheDepthLimitAreRejectedRatherThanCrashing() throws {
+    @Test(.disabled(if: isThreadSanitizerActive, "Sanitizer stack frames overflow a test thread before the limit"))
+    func objectsPastTheDepthLimitAreRejectedRatherThanCrashing() throws {
         let payload = Data(
             (String(repeating: #"{"a":"#, count: 100_000) + "0" + String(repeating: "}", count: 100_000)).utf8
         )

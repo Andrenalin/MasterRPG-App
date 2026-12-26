@@ -64,7 +64,11 @@ final class RPGSharePlayController {
         let operation: @MainActor () async -> Void
     }
 
-    var groupSession: GroupSession<RPGActivity>?
+    var groupSession: GroupSession<RPGActivity>? {
+        didSet { configuredSessionId = groupSession?.id }
+    }
+    /// The id of `groupSession`. A test, which cannot make a `GroupSession`, sets it alone.
+    @ObservationIgnored var configuredSessionId: UUID?
     /// Orders the current session's `join()` and `leave()`. Leave the session through
     /// `leaveGroupSession()`, never `groupSession?.leave()`.
     var sessionCommands: GroupSessionCommandQueue?
@@ -163,11 +167,13 @@ final class RPGSharePlayController {
     // Journal snapshots are full sets, so only the newest one matters. The stream consumer
     // records it here and a single drain task processes it; a slow or hung attachment load can
     // no longer keep later publications from even being looked at.
-    var pendingJournalSnapshot: GroupSessionJournal.Attachments.Element?
+    var pendingJournalSnapshot: [any SharePlayJournalItem]?
     /// Metadata of each attachment already seen, so a snapshot that lists it again does not load
     /// it again. Pruned to the attachments of the newest snapshot. See CODE_AUDIT_23 §6.5.
     var journalMetadataCache: [UUID: GameNetworkModel] = [:]
     var currentJournalAttachmentIds: Set<UUID> = []
+    /// The pauses between the tries of an attachment load whose upload may still run. A test shortens them.
+    @ObservationIgnored var journalUploadWaitDelays = SharePlayAttachmentLoadRetry.uploadWaitDelays
     var journalDrainTask: Task<Void, Never>?
     /// Which Journal load waits for which. See `SharePlayJournalLoadSequencer`.
     let journalLoadSequencer = SharePlayJournalLoadSequencer()

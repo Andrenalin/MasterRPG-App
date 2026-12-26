@@ -26,7 +26,7 @@ enum AdventureAssistantEvaluationConfiguration {
     /// Share of runs that must pass every rule. `ADVENTURE_ASSISTANT_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["ADVENTURE_ASSISTANT_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.8
+            .map { min(max($0, 0), 1) } ?? 0.85
     }
 
     /// Share of runs that may fail to produce entries at all (guardrail, simulator safety check).
@@ -40,7 +40,6 @@ enum AdventureAssistantEvaluationConfiguration {
     static func check(_ evaluation: AdventureAssistantEvaluation) {
         let result = EvaluationContext.current.result
         let sampleCount = Double(AdventureAssistantSample.dataset(runs: evaluation.runs).count)
-        let passRate = result.aggregateValue(.mean(of: evaluation.passed))
         let structureRate = result.aggregateValue(.mean(of: evaluation.structureRules))
         let languageRate = result.aggregateValue(.mean(of: evaluation.languageRules))
         let contentRate = result.aggregateValue(.mean(of: evaluation.contentRules))
@@ -80,9 +79,15 @@ enum AdventureAssistantEvaluationConfiguration {
             failedRuns / sampleCount <= inferenceFailureTolerance,
             "\(Int(failedRuns)) of \(Int(sampleCount)) runs produced no entries"
         )
+        // Against the strict rate: a run without entries did not pass.
+        let strictPassRate = Double(passedCount) / sampleCount
+        if evaluation.runs >= 3 {
+            let failing = AdventureAssistantFixture.all.map(\.name).filter { (passedPerFixture[$0]?.passed ?? 0) == 0 }
+            #expect(failing.isEmpty, "Fixtures that failed every run: \(failing)")
+        }
         #expect(
-            passRate >= passRateThreshold,
-            "\(passRate.formatted(.percent)) of runs passed (structure \(structureRate.formatted(.percent)), language \(languageRate.formatted(.percent)), content \(contentRate.formatted(.percent)), concept recall \(recall.formatted(.percent))), needs \(passRateThreshold.formatted(.percent))"
+            strictPassRate >= passRateThreshold,
+            "\(strictPassRate.formatted(.percent)) of runs passed (structure \(structureRate.formatted(.percent)), language \(languageRate.formatted(.percent)), content \(contentRate.formatted(.percent)), concept recall \(recall.formatted(.percent))), needs \(passRateThreshold.formatted(.percent))"
         )
     }
 }

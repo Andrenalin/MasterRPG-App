@@ -12,8 +12,7 @@ import Testing
 @MainActor
 struct GameControllerTests {
     @Test func mapStatePinsDemoAndSave() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let oldPlayerId = UUID()
@@ -133,8 +132,7 @@ struct GameControllerTests {
 
     @Test func lateCharacterMetadataRefreshesEveryLiveMapWithoutResettingPinState() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let firstMapId = UUID()
         let secondMapId = UUID()
@@ -239,8 +237,7 @@ struct GameControllerTests {
 
     @Test func resetPlayerPinsRemovesDepartedPinsMissingFromTheCentralCache() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let currentPlayerId = UUID()
@@ -276,8 +273,7 @@ struct GameControllerTests {
 
     @Test func malformedLegacyMapStateFieldsAreIgnored() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let validRoom = MapEntryModel.fixture(name: "Valid", content: "")
@@ -288,11 +284,12 @@ struct GameControllerTests {
         let validState = sut.networkMapUpdate(for: mapId)
         let validText = try #require(validState.data.flatMap { String(data: $0, encoding: .utf8) })
         let pinArrayStart = try #require(validText.firstIndex(of: "["))
+        // A good field first: a rejected update must not be applied up to the first bad one.
         let text = [
+            "\(validRoom.id):true:true",
             "missing-fields",
             "\(malformedRoom.id):true",
-            "\(malformedRoom.id):not-a-bool:false",
-            "\(validRoom.id):true:true"
+            "\(malformedRoom.id):not-a-bool:false"
         ].joined(separator: "|") + "|" + String(validText[pinArrayStart...])
         let update = NetworkCodableDataType(
             id: mapId,
@@ -310,12 +307,21 @@ struct GameControllerTests {
         #expect(!sut.gameItem(for: mapId)[validRoom.id].focused)
         #expect(!sut.gameItem(for: mapId)[malformedRoom.id].isShown)
         #expect(!sut.gameItem(for: mapId)[malformedRoom.id].focused)
+
+        // The same state without the malformed fields is taken, so it was they that rejected it.
+        let control = NetworkCodableDataType(
+            id: mapId,
+            type: .map,
+            version: 0,
+            data: Data(("\(validRoom.id):true:true|" + String(validText[pinArrayStart...])).utf8)
+        )
+        #expect(sut.updateMap(for: mapId, with: control))
+        #expect(sut.gameItem(for: mapId)[validRoom.id].isShown)
     }
 
     @Test func mapContentVersionTracksStructureButIgnoresVolatileGameState() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let entry = MapEntryModel.fixture(
@@ -395,8 +401,7 @@ struct GameControllerTests {
 
     @Test func applyingMapContentUpdatePreservesPointerAndNewerLocalPlayerPin() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let pinId = UUID()
@@ -482,8 +487,7 @@ struct GameControllerTests {
 
     @Test func playerPinUpdatesMergeOnlyAuthorizedFields() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let ownerId = UUID()
@@ -646,8 +650,7 @@ struct GameControllerTests {
 
     @Test func playerPinUpdateRejectsPersistentMapOutsideActiveGame() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerId = UUID()
@@ -678,8 +681,7 @@ struct GameControllerTests {
 
     @Test func staleMapStatePreservesOnlyOptimisticPlayerFields() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerId = UUID()

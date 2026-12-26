@@ -62,7 +62,8 @@ struct MapGeneratorTests {
 
         // Every room has a number and the numbers run without a gap.
         let numbers = result.rooms.compactMap(\.number).sorted()
-        #expect(numbers == Array(1...max(numbers.count, 1)).filter { $0 <= numbers.count })
+        #expect(!numbers.isEmpty)
+        #expect(numbers == Array(stride(from: 1, through: numbers.count, by: 1)))
 
         // From the first room, every room is reached through doors, corridors and stairs.
         guard let first = result.rooms.first(where: { $0.number == 1 }) else {
@@ -141,7 +142,7 @@ struct MapGeneratorTests {
         case .opening: #expect(first.kind == .caveOpening)
         case .door, .gate: #expect(first.kind?.profile.isCirculation == false || first.kind == .hall)
         }
-        #expect(result.entryContent(of: first).contains("\n") || !result.entryContent(of: first).isEmpty)
+        #expect(!result.entryContent(of: first).isEmpty)
     }
 
     @Test("Numbering starts at the way in and follows the doors", arguments: allSettings)

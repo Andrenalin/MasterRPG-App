@@ -28,7 +28,7 @@ enum AdventureGeneratorEvaluationConfiguration {
     /// Share of checks that must pass, for the adventures and for their people. `ADVENTURE_GENERATOR_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["ADVENTURE_GENERATOR_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.8
+            .map { min(max($0, 0), 1) } ?? 0.92
     }
 
     static var isModelAvailable: Bool {
@@ -82,6 +82,7 @@ struct EvaluationTally {
 @MainActor
 @Suite(
     "Adventure generation evaluation",
+    .tags(.evaluation),
     .serialized,
     .enabled(if: AdventureGeneratorEvaluationConfiguration.isRequested, "Set TEST_RUNNER_ADVENTURE_GENERATOR_EVAL=1 to run the evaluation")
 )

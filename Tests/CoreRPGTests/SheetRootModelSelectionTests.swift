@@ -7,6 +7,12 @@ import Testing
 
 @MainActor
 struct SheetRootModelSelectionTests {
+    private let rootManager: RootManager
+
+    init() throws {
+        rootManager = try #require(ItemRootController.fake.rootManager)
+    }
+
     func makeRootModel(entryCount: Int = 2, isEditor: Bool = true) -> (rootModel: SheetRootModel, entries: [SheetModel]) {
         let itemId = UUID()
         let source = ItemRowModel(itemId: itemId, typeId: .adventure)
@@ -15,7 +21,7 @@ struct SheetRootModelSelectionTests {
         }
         let sheetModel = SheetModel(source: source, level: 0, name: "Root", description: "", entries: entries)
         let rootModel = SheetRootModel(
-            rootManager: ItemRootController.fake.rootManager!,
+            rootManager: rootManager,
             linkControllable: FakeLinkController.fake,
             sheetControllable: FakeSheetController.fake,
             sheetModel: sheetModel,
@@ -55,7 +61,7 @@ struct SheetRootModelSelectionTests {
             entries: [linkedSheet]
         )
         let rootModel = SheetRootModel(
-            rootManager: ItemRootController.fake.rootManager!,
+            rootManager: rootManager,
             linkControllable: FakeLinkController.fake,
             sheetControllable: FakeSheetController.fake,
             sheetModel: rootSheet,
@@ -83,7 +89,7 @@ struct SheetRootModelSelectionTests {
         let second = SheetModel(source: ItemRowModel(itemId: sharedItemId, typeId: .adventure), level: 1, name: "Shared", description: "", entries: [secondLinked])
         let root = SheetModel(source: ItemRowModel(itemId: UUID(), typeId: .adventure), name: "Root", description: "", entries: [first, second])
         let rootModel = SheetRootModel(
-            rootManager: ItemRootController.fake.rootManager!,
+            rootManager: rootManager,
             linkControllable: FakeLinkController.fake,
             sheetControllable: FakeSheetController.fake,
             sheetModel: root,
@@ -174,7 +180,7 @@ struct SheetRootModelSelectionTests {
             entries: [firstContainer, secondContainer]
         )
         let rootModel = SheetRootModel(
-            rootManager: ItemRootController.fake.rootManager!,
+            rootManager: rootManager,
             linkControllable: FakeLinkController.fake,
             sheetControllable: FakeSheetController.fake,
             sheetModel: rootSheet,

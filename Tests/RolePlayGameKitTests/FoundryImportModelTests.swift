@@ -206,7 +206,7 @@ struct FoundryImportModelTests {
         _ = model.select(url: first)
 
         let firstLoad = Task { await model.loadSelectedArtifact() }
-        await Task.yield() // the first load is under way
+        #expect(await awaitCondition(pollInterval: .zero) { model.loadState != .notStarted }, "the first load is under way")
         _ = model.select(url: second)
         await firstLoad.value
 
@@ -226,15 +226,14 @@ struct FoundryImportModelTests {
         let model = makeModel(in: folder)
         _ = model.select(url: try universalVTT(folder))
 
+        // Cancelled before it can start: the task waits for this actor, which the test holds.
         let load = Task { await model.loadSelectedArtifact() }
         load.cancel()
         await load.value
 
-        #expect(model.loadState == .notStarted || model.loadState == .preflight, "cancelled before or after the work")
+        #expect(model.loadState == .notStarted)
         #expect(!model.isWorking)
-        if model.loadState == .notStarted {
-            #expect(model.selectedSourceScopeId == nil)
-        }
+        #expect(model.selectedSourceScopeId == nil)
     }
 
     // MARK: - Categories

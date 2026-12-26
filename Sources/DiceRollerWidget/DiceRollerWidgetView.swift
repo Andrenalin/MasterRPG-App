@@ -11,9 +11,16 @@ struct DiceRollerWidgetView: View {
     @Environment(\.widgetFamily) var family
 
     let entry: DiceRollerEntry
+    /// Outside a widget the family cannot be set, so previews and tests pass it.
+    private let previewFamily: WidgetFamily?
+
+    init(entry: DiceRollerEntry, previewFamily: WidgetFamily? = nil) {
+        self.entry = entry
+        self.previewFamily = previewFamily
+    }
 
     var body: some View {
-        switch family {
+        switch previewFamily ?? family {
         case .systemSmall:
             SmallWidgetView(entry: entry)
         case .systemMedium:

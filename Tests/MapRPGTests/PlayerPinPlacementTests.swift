@@ -94,8 +94,7 @@ private extension PlayerPinPlacementTests {
     }
 
     func makeFixture() async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let playerId = UUID()
         let mapA = MapModel(id: UUID(), name: "A", entries: [room(origin: CGPoint(x: 100, y: 100))])

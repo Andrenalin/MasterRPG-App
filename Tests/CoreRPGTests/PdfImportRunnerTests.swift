@@ -28,6 +28,8 @@ struct PdfImportRunnerTests {
     private final class Log {
         var ends: [String] = []
         var steps: [String] = []
+        /// Operations that are over, so a check that nothing more happened runs after them.
+        var returned = 0
 
         func end(_ result: PdfImportRun<Int>.Result) {
             switch result {
@@ -46,6 +48,7 @@ struct PdfImportRunnerTests {
         let log = Log()
         let gate = Gate()
         run.start { id in
+            defer { log.returned += 1 }
             await gate.wait()
             _ = try await run.save(id) { log.steps.append("save"); return 1 }
         } onEnd: { log.end($0) }
@@ -55,7 +58,7 @@ struct PdfImportRunnerTests {
 
         #expect(log.ends == ["cancelled"])
         gate.open()
-        try await Task.sleep(for: .milliseconds(50))
+        try #require(await awaitCondition { log.returned == 1 })
         #expect(log.ends == ["cancelled"])
         #expect(log.steps.isEmpty)
     }
@@ -92,6 +95,7 @@ struct PdfImportRunnerTests {
         let log = Log()
         let gate = Gate()
         run.start { id in
+            defer { log.returned += 1 }
             _ = try await run.save(id) { 3 }
             await run.afterSave(id) { await gate.wait() }
         } onEnd: { log.end($0) }
@@ -101,7 +105,7 @@ struct PdfImportRunnerTests {
 
         #expect(log.ends == ["finished 3"])
         gate.open()
-        try await Task.sleep(for: .milliseconds(50))
+        try #require(await awaitCondition { log.returned == 1 })
         #expect(log.ends == ["finished 3"])
     }
 
@@ -116,12 +120,15 @@ struct PdfImportRunnerTests {
         #expect(log.ends == ["failed"])
 
         let gate = Gate()
-        run.start { _ in await gate.wait() } onEnd: { log.end($0) }
+        run.start { _ in
+            defer { log.returned += 1 }
+            await gate.wait()
+        } onEnd: { log.end($0) }
         let oldRun = run.runId
         try #require(await awaitCondition { gate.isWaiting })
         run.abandon()
         gate.open()
-        try await Task.sleep(for: .milliseconds(50))
+        try #require(await awaitCondition { log.returned == 1 })
 
         #expect(!run.isCurrent(oldRun))
         #expect(log.ends == ["failed"])

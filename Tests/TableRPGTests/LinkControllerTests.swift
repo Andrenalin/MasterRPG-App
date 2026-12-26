@@ -21,7 +21,7 @@ struct LinkControllerTests {
         var result = sut.toggleTextLink(linkNumber: 0, itemId: UUID(), entryId: nil, command: nil, in: "", shareResult: nil, toggler: nil, editAction: nil)
         #expect(result.isEmpty)
         
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: nil, toggler: nil, editAction: nil)
         var expectedText = "\(text)➡️ W20 -- 20 Entries⬅️"
@@ -38,7 +38,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
         
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: nil, editAction: nil)
         var expectedText = "\(text)➡️[Share](RPG://TABLES/500/6E013A18-1A45-415C-95B1-A7BB07ABDDBE/share) W20 -- 20 Entries⬅️"
@@ -54,8 +54,8 @@ struct LinkControllerTests {
         // Given
         let root = try await MockRoot.importTestData()
         let spy = GenerationActionSpy()
-        let firstItem = root.itemController.itemOrEmpty(
-            for: root.itemController.itemDataModel.items[0]
+        let firstItem = try root.itemController.itemOrEmpty(
+            for: root.itemController.itemDataModel.items.required(0)
         )
         let text = root.linkController.generateLink(itemId: firstItem.id)
         let shareResult = ShareValueResult(
@@ -108,7 +108,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
                 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: nil)
         var expectedText = "\(text)➡️[Share](RPG://TABLES/500/6E013A18-1A45-415C-95B1-A7BB07ABDDBE/share) W20 -- 20 Entries⬅️"
@@ -125,7 +125,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
                 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
         var expectedText = "\(text)➡️[Share](RPG://TABLES/500/6E013A18-1A45-415C-95B1-A7BB07ABDDBE/share) W20 -- 20 Entries [Remove](RPG://TABLES/300/6E013A18-1A45-415C-95B1-A7BB07ABDDBE/remove)⬅️"

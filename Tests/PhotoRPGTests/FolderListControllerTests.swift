@@ -42,6 +42,15 @@ struct FolderListControllerTests {
         await root.folderListController.performSearch(source: "test")
     }
 
+    /// Toggles a folder row. The row has to be there: a test that skipped the toggle would go on asserting the old state.
+    private func toggle(_ row: FolderListItemModel?, in root: PhotoRootModel, sourceLocation: SourceLocation = #_sourceLocation) {
+        guard let row else {
+            Issue.record("The row to toggle is not in the list", sourceLocation: sourceLocation)
+            return
+        }
+        root.folderListController.toggleFolder(item: row)
+    }
+
     // MARK: - buildList / resetFilter
 
     @Test("Empty results guard: a text search with no results keeps the current list")
@@ -132,7 +141,7 @@ struct FolderListControllerTests {
         #expect(item?.isOpen == false, "Folder must start closed on empty search")
 
         // Step 2: user manually opens the folder
-        if let item { root.folderListController.toggleFolder(item: item) }
+        toggle(item, in: root)
 
         let afterToggle = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterToggle?.isOpen == true, "Folder must be open after user toggle")
@@ -268,7 +277,7 @@ struct FolderListControllerTests {
         #expect(folderItem?.isOpen == false, "Prerequisite: folder must start closed")
 
         // Open via toggle (loads children via scoped search)
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
 
         let afterOpen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterOpen?.isOpen == true, "Folder must be open after first toggle")
@@ -276,7 +285,7 @@ struct FolderListControllerTests {
                 "Child must be visible when folder is open")
 
         // Close via toggle — during empty search, resetFilter respects lastIsOpen
-        if let item = afterOpen { root.folderListController.toggleFolder(item: item) }
+        toggle(afterOpen, in: root)
 
         let afterClose = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterClose?.isOpen == false,     "Folder must be closed after second toggle")
@@ -301,9 +310,7 @@ struct FolderListControllerTests {
         #expect(folderItem?.isOpen == false, "Folder must start closed on empty search")
 
         // Toggle open: should load children via scoped search
-        if let item = folderItem {
-            root.folderListController.toggleFolder(item: item)
-        }
+        toggle(folderItem, in: root)
 
         let afterOpen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterOpen?.isOpen == true, "Folder must be open after toggle")
@@ -357,16 +364,17 @@ struct FolderListControllerTests {
         // Open the folder once (loads children)
         await searchFolder(root)
         let firstOpen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = firstOpen { root.folderListController.toggleFolder(item: item) }
+        toggle(firstOpen, in: root)
 
         // Close it
         let toClose = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = toClose { root.folderListController.toggleFolder(item: item) }
-        #expect(toClose?.isOpen == false || root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })?.isOpen == false)
+        toggle(toClose, in: root)
+        #expect(root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })?.isOpen == false)
+        #expect(!root.folderListController.listModel.list.contains(where: { $0.source.itemId == childId }))
 
         // Re-open: children are already cached — must appear without a new search
         let toReopen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = toReopen { root.folderListController.toggleFolder(item: item) }
+        toggle(toReopen, in: root)
 
         #expect(root.folderListController.listModel.list.contains(where: { $0.source.itemId == childId }),
                 "Child must reappear from cache on second open — no new search needed")
@@ -389,7 +397,7 @@ struct FolderListControllerTests {
 
         // Open it
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
 
         #expect(root.folderListController.canOpenFolder(itemId: folderId) == false,
                 "canOpenFolder must be false once the folder is already open")
@@ -406,7 +414,7 @@ struct FolderListControllerTests {
         // Open the folder
         await searchFolder(root)
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
 
         #expect(root.folderListController.hasParentFolder(itemId: childId) == true,
                 "hasParentFolder must be true when child's parent is open")
@@ -423,10 +431,8 @@ struct FolderListControllerTests {
         // Non-empty search opens folder; then close it again
         await searchFolder(root, text: "")
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem {
-            root.folderListController.toggleFolder(item: item)  // open
-            root.folderListController.toggleFolder(item: root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })!)  // close
-        }
+        toggle(folderItem, in: root)  // open
+        toggle(root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId }), in: root)  // close
 
         #expect(root.folderListController.hasParentFolder(itemId: childId) == false,
                 "hasParentFolder must be false when parent is closed (or child not visible)")
@@ -435,7 +441,7 @@ struct FolderListControllerTests {
     // MARK: - toggleParentFolder / closeParentFolder
 
     @Test("toggleParentFolder closes the open parent of a child entry and updates lastIsOpen")
-    func toggleParentFolderClosesParent() async {
+    func toggleParentFolderClosesParent() async throws {
         let root = await makeRoot()
 
         let folderId = await root.itemController.addNew(type: .folder)
@@ -445,16 +451,12 @@ struct FolderListControllerTests {
         // Open the folder
         await searchFolder(root)
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
 
         // Find the child in the flat list — it has a parentId set
         let childItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == childId })
-        #expect(childItem != nil, "Child must be visible with open parent")
-
         // Toggle parent folder via child
-        if let item = childItem {
-            root.folderListController.toggleParentFolder(item: item)
-        }
+        root.folderListController.toggleParentFolder(item: try #require(childItem, "Child must be visible with open parent"))
 
         let parentAfter = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(parentAfter?.isOpen == false, "Parent must be closed after toggleParentFolder")
@@ -471,7 +473,7 @@ struct FolderListControllerTests {
 
         await searchFolder(root)
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
 
         // Close from child's perspective
         root.folderListController.closeParentFolder(of: childId)
@@ -491,23 +493,23 @@ struct FolderListControllerTests {
 
         let folderId = await root.itemController.addNew(type: .folder)
         let childId  = await root.itemController.addNew(type: .item)
+        root.editController.reset(name: "Night View", itemId: childId, forceSave: false)
         root.editController.addItem(itemId: childId, parentId: folderId)
+        func folderRow() -> FolderListItemModel? {
+            root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
+        }
 
         // Empty search: folder is cached with canOpen=true
         await searchFolder(root)
-        let firstResult = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        #expect(firstResult?.canOpen == true, "canOpen must be true before opening")
+        #expect(folderRow()?.canOpen == true)
 
-        // Open the folder (loads children; canOpen becomes false on next search)
-        if let item = firstResult { root.folderListController.toggleFolder(item: item) }
+        // A search that matches the child returns it with the folder, so nothing is left to load.
+        await searchFolder(root, text: "Night")
+        #expect(folderRow()?.canOpen == false)
 
-        // Non-empty search: folder's children match, so it gets canOpen=false
-        await searchFolder(root, text: childId.uuidString.prefix(4).description)
-        // canOpen could be false since children were returned — just verify the list is rebuilt
-        let afterSearch = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        // Either the folder appeared with children (canOpen=false) or pruned — just confirm rebuild ran
-        _ = afterSearch  // the key assertion is the list was successfully rebuilt without crash
-        #expect(true, "Rebuilding list after cache hit must not crash")
+        // The row is the cached one, and takes the new result's value again.
+        await searchFolder(root)
+        #expect(folderRow()?.canOpen == true)
     }
 
     // MARK: - lastIsOpen persistence through search round-trips
@@ -529,7 +531,7 @@ struct FolderListControllerTests {
         // Step 1: empty search — user opens folder (lastIsOpen = true)
         await searchFolder(root)
         let atStart = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let f = atStart { root.folderListController.toggleFolder(item: f) }
+        toggle(atStart, in: root)
 
         let afterOpen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterOpen?.lastIsOpen == true, "Prerequisite: lastIsOpen must be true after manual open")
@@ -596,7 +598,7 @@ struct FolderListControllerTests {
         // Step 1: empty search, user opens folder (lastIsOpen = true)
         await searchFolder(root)
         let atStart = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let f = atStart { root.folderListController.toggleFolder(item: f) }
+        toggle(atStart, in: root)
         #expect(root.folderListController.listModel.list
             .first(where: { $0.source.itemId == folderId })?.lastIsOpen == true)
 
@@ -632,7 +634,7 @@ struct FolderListControllerTests {
 
         // Step 2: user closes folder during search → wasExplicitlyClosed=true → folder STAYS closed
         // (appendToFlat: result.children non-empty, but wasExplicitlyClosed=true → isOpen=false)
-        if let item = autoOpen { root.folderListController.toggleFolder(item: item) }
+        toggle(autoOpen, in: root)
         let afterToggle = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterToggle?.isOpen == false,
                 "Folder must close immediately — wasExplicitlyClosed=true prevents auto-reopen by search")
@@ -668,7 +670,7 @@ struct FolderListControllerTests {
         // so ALL children are loaded regardless of the active search filter.
         // appendToFlat: isSearching=true, result.children=[], but item.children non-empty
         // AND lastIsOpen=true → item.isOpen = true (the fix).
-        if let item = closedInSearch { root.folderListController.toggleFolder(item: item) }
+        toggle(closedInSearch, in: root)
 
         let afterToggle = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterToggle?.isOpen == true,
@@ -887,7 +889,7 @@ struct FolderListControllerTests {
         #expect(autoOpen?.isOpen == true, "Folder auto-opens")
 
         // Step 2: user closes it
-        if let item = autoOpen { root.folderListController.toggleFolder(item: item) }
+        toggle(autoOpen, in: root)
         let afterClose = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterClose?.isOpen == false,             "Folder closed immediately")
         #expect(afterClose?.wasExplicitlyClosed == true, "wasExplicitlyClosed set")
@@ -914,7 +916,7 @@ struct FolderListControllerTests {
         #expect(autoOpen?.isOpen == true, "Folder auto-opens")
 
         // User closes it
-        if let item = autoOpen { root.folderListController.toggleFolder(item: item) }
+        toggle(autoOpen, in: root)
         let afterClose = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterClose?.isOpen == false,             "Closed")
         #expect(afterClose?.wasExplicitlyClosed == true, "wasExplicitlyClosed=true")
@@ -949,12 +951,12 @@ struct FolderListControllerTests {
         // Auto-open, then close
         await searchFolder(root, text: "Dragon")
         let folderItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderItem { root.folderListController.toggleFolder(item: item) }
+        toggle(folderItem, in: root)
         #expect(root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })?.wasExplicitlyClosed == true)
 
         // Re-open explicitly — clears wasExplicitlyClosed
         let closedItem = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = closedItem { root.folderListController.toggleFolder(item: item) }
+        toggle(closedItem, in: root)
         let afterReOpen = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
         #expect(afterReOpen?.isOpen == true,               "Folder is open after re-opening")
         #expect(afterReOpen?.wasExplicitlyClosed == false, "wasExplicitlyClosed cleared by open")
@@ -994,7 +996,7 @@ struct FolderListControllerTests {
         #expect(folderNode?.canOpen == true,  "Folder found by name match, canOpen=true")
         #expect(folderNode?.isOpen == false,  "Starts closed (no child matches 'Nature')")
 
-        if let f = folderNode { root.folderListController.toggleFolder(item: f) }
+        toggle(folderNode, in: root)
 
         let flat = root.folderListController.listModel.list
         #expect(flat.contains(where: { $0.source.itemId == child1 }), "Sunset Photo must appear")
@@ -1015,7 +1017,7 @@ struct FolderListControllerTests {
         // Search "Glacier", open folder
         await searchFolder(root, text: "Glacier")
         let node = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let n = node { root.folderListController.toggleFolder(item: n) }
+        toggle(node, in: root)
         #expect(root.folderListController.listModel.list.contains(where: { $0.source.itemId == childId }),
                 "Child must be visible after toggle with 'Glacier' search")
 
@@ -1099,7 +1101,7 @@ struct FolderListControllerTests {
 
         await searchFolder(root)
         let folderNode = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderId })
-        if let item = folderNode { root.folderListController.toggleFolder(item: item) }
+        toggle(folderNode, in: root)
 
         let childNode = root.folderListController.listModel.list.first(where: { $0.source.itemId == childId })
 
@@ -1151,8 +1153,8 @@ struct FolderListControllerTests {
         await searchFolder(root)
         let nodeA = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderA })
         let nodeB = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderB })
-        if let a = nodeA { root.folderListController.toggleFolder(item: a) }
-        if let b = nodeB { root.folderListController.toggleFolder(item: b) }
+        toggle(nodeA, in: root)
+        toggle(nodeB, in: root)
 
         // FolderListItemModel.id = entryId for folder children (not itemId)
         let childA = try #require(
@@ -1199,8 +1201,8 @@ struct FolderListControllerTests {
         await searchFolder(root)
         let nodeA = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderA })
         let nodeB = root.folderListController.listModel.list.first(where: { $0.source.itemId == folderB })
-        if let a = nodeA { root.folderListController.toggleFolder(item: a) }
-        if let b = nodeB { root.folderListController.toggleFolder(item: b) }
+        toggle(nodeA, in: root)
+        toggle(nodeB, in: root)
 
         let allIds = root.folderListController.listModel.list.map(\.id)
         // standalone=itemId, folder=itemId, children=membershipEntryId (unique per folder slot)
@@ -1234,7 +1236,7 @@ struct FolderListControllerTests {
 
         let folderNode = root.folderLinkController.listModel.list
             .first(where: { $0.source.itemId == folderId })
-        if let f = folderNode { root.folderLinkController.toggleFolder(item: f) }
+        root.folderLinkController.toggleFolder(item: try #require(folderNode))
 
         let childNode = try #require(
             root.folderLinkController.listModel.list.first(where: { $0.source.itemId == childId }),
@@ -1251,17 +1253,13 @@ struct FolderListControllerTests {
         // The child item's own model does NOT contain it.
         // If the view blindly checked `source.entryId != nil` it would call
         // model[membershipId].name → nil → blank row. The fix checks model.entries first.
-        if let childModel = childNode.model {
-            // The membership entry belongs to the parent folder, not the child.
-            // InspectorRowView.rowContent must verify model.entries to avoid a blank row.
-            #expect(
-                !childModel.entries.contains(where: { $0.id == membershipId }),
-                "Child model must NOT own the membership entryId — it belongs to the parent folder"
-            )
-        }
-
-        // The child's item name is set and non-empty — confirms it can be displayed as a standard row
-        #expect(childNode.model != nil, "Child model must be resolved via mapResult")
+        // The membership entry belongs to the parent folder, not the child.
+        // InspectorRowView.rowContent must verify model.entries to avoid a blank row.
+        let childModel = try #require(childNode.model, "Child model must be resolved via mapResult")
+        #expect(
+            !childModel.entries.contains(where: { $0.id == membershipId }),
+            "Child model must NOT own the membership entryId — it belongs to the parent folder"
+        )
     }
 
     @Test("Inspector folder mode: folder children display as standard item rows, not blank entry rows")
@@ -1283,7 +1281,7 @@ struct FolderListControllerTests {
 
         let folderNode = root.folderLinkController.listModel.list
             .first(where: { $0.source.itemId == folderId })
-        if let f = folderNode { root.folderLinkController.toggleFolder(item: f) }
+        root.folderLinkController.toggleFolder(item: try #require(folderNode))
 
         let list = root.folderLinkController.listModel.list
         for itemId in [child1, child2] {
@@ -1296,12 +1294,11 @@ struct FolderListControllerTests {
             #expect(model.id == itemId, "model.id must equal the child's itemId")
 
             // The membership entryId must NOT be in the child's model entries
-            if let eid = node.source.entryId {
-                #expect(
-                    !model.entries.contains(where: { $0.id == eid }),
-                    "Membership entryId \(eid) must not be in child model — confirms fix prevents blank rows"
-                )
-            }
+            let eid = try #require(node.source.entryId, "A folder child carries its membership entry")
+            #expect(
+                !model.entries.contains(where: { $0.id == eid }),
+                "Membership entryId \(eid) must not be in child model — confirms fix prevents blank rows"
+            )
         }
     }
 
@@ -1327,12 +1324,10 @@ struct FolderListControllerTests {
         controller.scheduleDetailSearch()
         // Poll instead of a fixed sleep: the root search is debounced and async, so a fixed
         // window is flaky when the whole suite runs in parallel.
-        _ = await waitUntil(timeout: .seconds(5)) {
-            controller.listModel.list.contains(where: { $0.source.itemId == folderId })
-        }
-
-        #expect(controller.listModel.list.contains(where: { $0.source.itemId == folderId }),
-                "The root search must still run after the detail search was scheduled")
+        #expect(
+            await waitUntil { controller.listModel.list.contains(where: { $0.source.itemId == folderId }) },
+            "The root search must still run after the detail search was scheduled"
+        )
     }
 
     // MARK: - Move refresh

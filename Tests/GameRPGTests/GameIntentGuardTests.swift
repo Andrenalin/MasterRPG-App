@@ -5,9 +5,12 @@
 import AppIntents
 import CoreRPG
 import Foundation
+import Network
 import Testing
 
+@testable import CharacterRPG
 @testable import GameRPG
+@testable import MapRPG
 
 /// CODE_AUDIT_TestGaps §5.9: what the game intents (Siri, Shortcuts, Control Center) answer when
 /// the situation does not allow the action: no battle, no game, or a player's device. These run
@@ -73,6 +76,111 @@ struct GameIntentGuardTests {
         let result = try await intent.perform()
 
         #expect(dialog(of: result) == text(GameIntentDialog.noBattle))
+    }
+
+    /// A running battle of two creatures on a shown map, started as the game master.
+    private func makeBattle() async throws -> GameRoot {
+        let root = try await makeRoot(master: true)
+        root.networkStore = GameNetworkController(
+            name: "Master", proxy: false,
+            masterBuilder: { _, _ in MasterNetworkControllableMock() }, playerBuilder: { _, _ in PlayerStoreAbstractionMock() }
+        )
+        root.gameModel.masterController = MasterController(root: root, asProxy: false)
+        let pins = ["Goblin", "Rat"].map {
+            MapPinModel(id: UUID(), name: $0, characterId: UUID(), location: CGPoint(x: 50, y: 50), isShown: true)
+        }
+        let map = MapModel(id: UUID(), name: "Cellar", mapPins: pins)
+        root.mapRoot.gameController.setGame(item: map, itemId: map.id)
+        try #require(await root.mapRoot.gameControllable.setCurrent(itemId: map.id))
+        try #require(root.battleRoundController.start())
+        return root
+    }
+
+    /// The same device as a player: the battle is the master's.
+    private func becomePlayer(_ root: GameRoot) {
+        root.gameModel.gameConfig = GameConfigModel(id: UUID(), state: .started, master: MasterGameModel(id: UUID(), type: .master, name: "Master"))
+    }
+
+    @Test("A player's device cannot take a turn, start a round or end the battle")
+    func playerCannotDriveTheBattle() async throws {
+        let root = try await makeBattle()
+        let model = root.battleRoundController.model
+        becomePlayer(root)
+        let turn = model.activeAttackerId
+        let round = model.roundCounter
+
+        let nextTurn = NextTurnIntent()
+        nextTurn.root = root
+        #expect(dialog(of: try await nextTurn.perform()) == text(GameIntentDialog.masterOnly))
+        let nextRound = NextRoundIntent()
+        nextRound.root = root
+        #expect(dialog(of: try await nextRound.perform()) == text(GameIntentDialog.masterOnly))
+        // Refused before the confirmation: asking for one throws outside the system.
+        let end = EndBattleIntent()
+        end.root = root
+        #expect(dialog(of: try await end.perform()) == text(GameIntentDialog.masterOnly))
+        #expect(!root.nextTurn(), "nor from Control Center")
+
+        #expect(model.isRunning)
+        #expect(model.activeAttackerId == turn)
+        #expect(model.roundCounter == round)
+    }
+
+    @Test("The game master's intents move the battle on")
+    func masterDrivesTheBattle() async throws {
+        let root = try await makeBattle()
+        let model = root.battleRoundController.model
+        let turn = model.activeAttackerId
+        let round = model.roundCounter
+
+        let nextTurn = NextTurnIntent()
+        nextTurn.root = root
+        let taken = dialog(of: try await nextTurn.perform())
+        #expect(taken != text(GameIntentDialog.masterOnly) && taken != text(GameIntentDialog.nobodyCanAct))
+        #expect(model.activeAttackerId != turn)
+
+        let nextRound = NextRoundIntent()
+        nextRound.root = root
+        _ = try await nextRound.perform()
+        #expect(model.roundCounter == round + 1)
+    }
+
+    @Test("A join that fails sets the app's game flags back", arguments: [PlayerJoinFailure.unreachable, .timedOut, .badCode])
+    func failedJoinRollsBack(failure: PlayerJoinFailure) async throws {
+        DatabaseReadiness.markReady()
+        let root = try await makeRoot(master: false, started: false)
+        let player = PlayerStoreAbstractionMock()
+        player.toggleConnectionResult = false
+        player.networkModel.joinFailure = failure
+        root.networkStore = GameNetworkController(
+            name: "Player", proxy: false,
+            masterBuilder: { _, _ in MasterNetworkControllableMock() }, playerBuilder: { _, _ in player }
+        )
+        root.gameModel.selectedCharacter = await root.characterRoot.itemController.addNew(type: .item)
+        var flags: [Bool] = []
+        let previous = IntentGameContext.setGameState
+        IntentGameContext.setGameState = { isRunning, _ in flags.append(isRunning) }
+        defer {
+            IntentGameContext.setGameState = previous
+            player.browserManager.stop()
+        }
+        // The browser already runs, so the intent reads the game it lists instead of searching anew.
+        player.browserManager.screenAppeared()
+        let intent = JoinGameIntent()
+        intent.root = root
+        intent.code = "1234"
+        player.browserManager.updateGames(from: [BrowserManager.DiscoveredService(name: "Master \(UUID().uuidString.prefix(8))", txtRecord: NWTXTRecord())])
+
+        if failure == .badCode {
+            await #expect(throws: (any Error).self) { _ = try await intent.perform() }
+        } else {
+            let answer = dialog(of: try await intent.perform())
+            #expect(answer != text(GameIntentDialog.masterOnly))
+        }
+
+        #expect(player.calledToggleConnection == 1, "the join was tried")
+        #expect(root.gameModel.gameConfig.state == .stopped)
+        #expect(flags == [false, false], "the flags follow the failed start back")
     }
 
     @Test("Stop game with no running game says so and changes no flags")

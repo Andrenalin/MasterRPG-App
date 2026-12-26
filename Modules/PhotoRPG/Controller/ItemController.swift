@@ -45,7 +45,7 @@ extension ItemController {
     ///
     /// Modernized from a completion-handler `loadDataRepresentation` callback (wrapped in a
     /// hand-rolled `Task { @MainActor in ... }` hop) to `async throws`, matching the idiom in
-    /// `Sources/RPGShare/ItemProviderImporter.swift`. See CODE_AUDIT §4.2.
+    /// `Modules/RolePlayGameKit/Model/ItemProviderImporter.swift`. See CODE_AUDIT §4.2.
     static func importImageFromProviders(_ itemProviders: [NSItemProvider]) async throws -> Data? {
         guard let provider = itemProviders.first else { return nil }
         for type in importImageTypes {

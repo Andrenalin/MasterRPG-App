@@ -24,8 +24,7 @@ struct PartyPinTests {
 
     /// A game map of `category` with two players on it.
     private func party(on category: ItemListCategory = .landscape) async throws -> Party {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let map = MapModel(id: UUID(), name: "Land", category: category)
         root.itemController.replace(model: map, isInsert: true)
         root.gameController.setGame(item: map.copy(), itemId: map.id)

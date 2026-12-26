@@ -13,18 +13,8 @@ import Testing
 /// Magierturm) or outlines (Der Turm des Sturmrufers), so the text layer has none of them.
 @Suite("Adventure PDF titles of the fixtures")
 struct AdventureImageTextFixtureTests {
-    /// The PDF inside an export: the app's own framed file keeps it as it is.
-    static func document(named name: String) throws -> PDFDocument {
-        let url = try #require(ResourcesDebug.adventurePdfFixtureUrl(named: name), "fixture \(name) is not in the bundle")
-        let data = try Data(contentsOf: url)
-        let start = try #require(data.range(of: Data("%PDF-".utf8)), "no PDF in \(name)")
-        let end = try #require(data.range(of: Data("%%EOF".utf8), options: .backwards), "PDF of \(name) has no end")
-        let document = PDFDocument(data: data.subdata(in: start.lowerBound..<end.upperBound))
-        return try #require(document, "PDF of \(name) cannot be opened")
-    }
-
     private func titles(of name: String, readsImageText: Bool) async throws -> AdventureText {
-        let document = try Self.document(named: name)
+        let document = try AdventureGmzFixture.load(named: name).document(at: 0)
         return try await AdventurePdfText.read(PdfPageTextReader.ReadOnlyDocument(document: document), readsImageText: readsImageText)
     }
 
@@ -34,21 +24,9 @@ struct AdventureImageTextFixtureTests {
     static func isFound(_ expected: String, in titles: [String]) -> Bool {
         titles.contains { title in
             title.components(separatedBy: " – ").contains { part in
-                editDistance(Array(expected), Array(part.prefix(expected.count))) <= 2
+                AdventureEvaluator.editDistance(Array(expected), Array(part.prefix(expected.count))) <= 2
             }
         }
-    }
-
-    static func editDistance(_ a: [Character], _ b: [Character]) -> Int {
-        var previous = Array(0...b.count)
-        for (i, x) in a.enumerated() {
-            var row = [i + 1]
-            for (j, y) in b.enumerated() {
-                row.append(min(previous[j + 1] + 1, row[j] + 1, previous[j] + (x == y ? 0 : 1)))
-            }
-            previous = row
-        }
-        return previous[b.count]
     }
 
     @Test("Titles that are pictures are read and most of the pictures are resolved")

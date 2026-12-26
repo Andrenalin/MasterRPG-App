@@ -132,6 +132,16 @@
     "Play a movie in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Einen Film in ${applicationName} abspielen",
+              "Ein Video in ${applicationName} abspielen",
+              "Einen Podcast in ${applicationName} abspielen"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -139,6 +149,16 @@
               "Play a movie in ${applicationName}",
               "Play a video in ${applicationName}",
               "Play a podcast in ${applicationName}"
+            ]
+          }
+        },
+        "th" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "เล่นภาพยนตร์ใน ${applicationName}",
+              "เล่นวิดีโอใน ${applicationName}",
+              "เล่นพอดแคสต์ใน ${applicationName}"
             ]
           }
         }

@@ -260,11 +260,14 @@ extension GameTableModel {
 
     /// Syncs pin tokens with the pins of the current map (may be nil — player
     /// pins then line up outside the map area) and loads missing pin photos.
-    func syncPawnsWithMapPins() {
+    ///
+    /// `sendsDerivedPinData` is `false` when the caller sends the map right after, so that one edit is one map state.
+    func syncPawnsWithMapPins(sendsDerivedPinData: Bool = true) {
         // Only the game master can read a character's height; the players get the derived scale
         // with the pin. Idempotent, so a repeated sync writes and broadcasts nothing.
         if isGameMaster, !isPreview, let mapId = currentMapId,
-           mapRoot.mapGameControllable.refreshPinHeights(for: mapId) {
+           mapRoot.mapGameControllable.refreshPinHeights(for: mapId),
+           sendsDerivedPinData {
             broadcastMapEdit(for: mapId)
         }
         let mapModel = currentMapModel()

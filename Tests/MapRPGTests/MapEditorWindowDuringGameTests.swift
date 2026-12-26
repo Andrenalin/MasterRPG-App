@@ -45,8 +45,7 @@ struct MapEditorWindowDuringGameTests {
     /// A map with one room in the library and the database, a running game and, when `loaded`,
     /// the map in game memory with a change of its own.
     private func makeFixture(loaded: Bool = true) async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let store = try GameEditorStore(bundles: [CoreRPG.Resources.bundle, MapRPG.Resources.bundle])
         root.itemController.itemDataModel.dataController = DataController(context: store.context, token: NetworkModules.map.token)
         let itemId = await root.itemController.addNew(type: .item)

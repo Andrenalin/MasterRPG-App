@@ -1,10 +1,15 @@
 // @copyright André Trettin
 
+import FoundationModels
 import XCTest
 
 final class ContentModuleUITests: MasterRPGUITestCase {
     @MainActor
-    func testAdventureAskAIAccessoryAcceptsKeyboardInput() {
+    func testAdventureAskAIAccessoryAcceptsKeyboardInput() throws {
+        try XCTSkipUnless(
+            SystemLanguageModel.default.isAvailable,
+            "Ask AI needs Apple Intelligence, which this machine does not offer."
+        )
         let app = launchPreparedApp()
         openModule(token: "ADVENTURES", title: "Adventure", app: app)
 
@@ -17,7 +22,8 @@ final class ContentModuleUITests: MasterRPGUITestCase {
         XCTAssertTrue(askAI.isHittable)
         askAI.tap()
 
-        let prompt = app.textFields["Ask AI"].firstMatch
+        // By identifier: the placeholder that names the field is gone once something is typed.
+        let prompt = app.textFields["generator.askAI.prompt"].firstMatch
         XCTAssertTrue(prompt.waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
 
@@ -70,9 +76,10 @@ final class ContentModuleUITests: MasterRPGUITestCase {
     @MainActor
     func testPDFNavigationAndCreateAction() {
         let app = launchPreparedApp()
-        assertModuleNavigationAndCreateAction(
+        assertModuleNavigationAndImportAction(
             token: "PDFS",
             title: "Pdf",
+            importer: "Import File",
             app: app
         )
     }
@@ -90,9 +97,10 @@ final class ContentModuleUITests: MasterRPGUITestCase {
     @MainActor
     func testAudioNavigationAndCreateAction() {
         let app = launchPreparedApp()
-        assertModuleNavigationAndCreateAction(
+        assertModuleNavigationAndImportAction(
             token: "AUDIOS",
             title: "Audio",
+            importer: "Import File",
             app: app
         )
     }
@@ -110,9 +118,10 @@ final class ContentModuleUITests: MasterRPGUITestCase {
     @MainActor
     func testPhotoNavigationAndCreateAction() {
         let app = launchPreparedApp()
-        assertModuleNavigationAndCreateAction(
+        assertModuleNavigationAndImportAction(
             token: "PHOTOS",
             title: "Photo",
+            importer: "Importer",
             app: app
         )
     }
@@ -120,9 +129,10 @@ final class ContentModuleUITests: MasterRPGUITestCase {
     @MainActor
     func testSpaceNavigationAndCreateAction() {
         let app = launchPreparedApp()
-        assertModuleNavigationAndCreateAction(
+        assertModuleNavigationAndImportAction(
             token: "SPACES",
             title: "Space",
+            importer: "Importer",
             app: app
         )
     }

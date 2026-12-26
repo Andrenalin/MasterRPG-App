@@ -21,22 +21,22 @@ import Testing
 @Suite(.serialized)
 @MainActor
 final class MasterPlayerControllerTests {
-    private var sut: MasterController!
-    private var rootSut: GameRoot!
-    private var gameConfigModelSut: GameConfigModel!
+    private let sut: MasterController
+    private let rootSut: GameRoot
+    private let gameConfigModelSut: GameConfigModel
 
-    private var sutPlayer: PlayerController!
-    private var rootPlayer: GameRoot!
-    private var gameConfigModelPlayer: GameConfigModel!
+    private let sutPlayer: PlayerController
+    private let rootPlayer: GameRoot
+    private let gameConfigModelPlayer: GameConfigModel
 
-    private var masterDeleagteMock: MasterNetworkStoreDelegateMock!
-    private var playerDelegateMock: PlayerNetworkStoreDelegateMock!
-    private var masterStoreAbstractionMock: MasterNetworkControllableMock!
-    private var playerStoreAbstractionMock: PlayerStoreAbstractionMock!
-    private var networkMock: GameNetworkController!
-    private var networkProxyMock: GameNetworkController!
+    private let masterDeleagteMock: MasterNetworkStoreDelegateMock
+    private let playerDelegateMock: PlayerNetworkStoreDelegateMock
+    private let masterStoreAbstractionMock: MasterNetworkControllableMock
+    private let playerStoreAbstractionMock: PlayerStoreAbstractionMock
+    private let networkMock: GameNetworkController
+    private let networkProxyMock: GameNetworkController
 
-    func setUp() async throws {
+    init() async throws {
         masterDeleagteMock = MasterNetworkStoreDelegateMock()
         playerDelegateMock = PlayerNetworkStoreDelegateMock()
         let masterMock = MasterNetworkControllableMock()
@@ -61,13 +61,8 @@ final class MasterPlayerControllerTests {
         rootSut = try await MockRoot.createGameRoot()
         try await MockRoot.resetTestData(for: rootSut.adventureRoot)
         try await MockRoot.resetGameController(for: rootSut)
-        let rootSut = self.rootSut!
-        let networkMock = self.networkMock!
-        let networkProxyMock = self.networkProxyMock!
-        await MainActor.run {
-            rootSut.networkStore = networkMock
-            rootSut.networkProxyStore = networkProxyMock
-        }
+        rootSut.networkStore = networkMock
+        rootSut.networkProxyStore = networkProxyMock
 
         let masterId = UUID()
         gameConfigModelSut = GameConfigModel(id: masterId, state: .started, master: MasterGameModel(id: masterId, type: .master, name: "Andrenalin"))
@@ -78,10 +73,7 @@ final class MasterPlayerControllerTests {
         try await MockRoot.resetTestData(for: rootPlayer.adventureRoot)
         try await MockRoot.resetGameController(for: rootPlayer)
 
-        let rootPlayer = self.rootPlayer!
-        await MainActor.run {
-            rootPlayer.networkStore = networkMock
-        }
+        rootPlayer.networkStore = networkMock
         let playerId = UUID()
         gameConfigModelPlayer = GameConfigModel(id: playerId, state: .started, master: .empty)
         rootPlayer.gameModel.reset(gameConfig: gameConfigModelPlayer, gameRoster: GameRosterModel(players: [PlayerGameModel(id: playerId, type: .player, name: "AndrenalinPlayer")]))
@@ -112,7 +104,6 @@ final class MasterPlayerControllerTests {
     }
     
     @Test func handleAudio() async throws {
-        try await setUp()
         try await MockRoot.importTestData(into: rootSut.adventureRoot)
         try await MockRoot.importTestData(into: rootSut.adventureRoot, name: ResourcesDebug.audioTestData, itemCounter: 3)
         try #require(rootSut.audioRoot.itemController.itemDataModel.items.count == 2)
@@ -121,32 +112,32 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
         
         // send show audio
-        let audioId = rootSut.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try rootSut.audioRoot.itemController.itemDataModel.items.required(1)
         let version = rootSut.audioRoot.itemController.itemOrEmpty(for: audioId).version
         #expect(rootSut.audioRoot.itemController.itemOrEmpty(for: audioId).entries.isEmpty)
         let audioShareData = await rootSut.audioRoot.gameController.share(id: audioId)
         await sut.show(for: audioShareData)
         var sendedShowAudioData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowAudioData)
+        try #require(nil != sendedShowAudioData)
 
         var result = try await sutPlayer.handle(sendedShowAudioData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .show)
         #expect(await rootPlayer.audioRoot.gameController.currentId != audioId)
 
         let response = try await sut.handle(result!)
-        #expect(nil != response)
+        try #require(nil != response)
         #expect(response!.id == audioId)
         #expect(response!.type == .audio)
-        #expect(nil != response!.data)
+        try #require(nil != response!.data)
         #expect(response!.version == version)
 
         await sut.send(type: result!.type, subtype: result!.subType, updated: response!)
         sendedShowAudioData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowAudioData)
+        try #require(nil != sendedShowAudioData)
 
         result = try await sutPlayer.handle(sendedShowAudioData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.audioRoot.gameController.currentId == audioId)
         #expect(rootPlayer.audioRoot.gameController.gameItem(for: audioId).version == version)
@@ -154,7 +145,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func handleAudioPLayList() async throws {
-        try await setUp()
         try await MockRoot.importTestData(into: rootSut.adventureRoot)
         try await MockRoot.importTestData(into: rootSut.adventureRoot, name: ResourcesDebug.audioTestData, itemCounter: 3)
         try #require(rootSut.audioRoot.itemController.itemDataModel.items.count == 2)
@@ -163,34 +153,34 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // send show audio
-        let audioId = rootSut.audioRoot.itemController.itemDataModel.items[0]
-        let subAudioId = rootSut.audioRoot.itemController.itemDataModel.items[1]
+        let audioId = try rootSut.audioRoot.itemController.itemDataModel.items.required(0)
+        let subAudioId = try rootSut.audioRoot.itemController.itemDataModel.items.required(1)
         let version = rootSut.audioRoot.itemController.itemOrEmpty(for: audioId).version
         
         let audioShareData = await rootSut.audioRoot.gameController.share(id: audioId)
         await sut.show(for: audioShareData)
         var sendedShowAudioData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowAudioData)
+        try #require(nil != sendedShowAudioData)
 
         #expect(rootPlayer.audioRoot.itemController.itemDataModel.items.count == 0)
         var result = try await sutPlayer.handle(sendedShowAudioData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .show)
         #expect(await rootPlayer.audioRoot.gameController.currentId != audioId)
 
         var response = try await sut.handle(result!)
-        #expect(nil != response)
+        try #require(nil != response)
         #expect(response!.id == audioId)
         #expect(response!.type == .audio)
-        #expect(nil != response!.data)
+        try #require(nil != response!.data)
         #expect(response!.version == version)
 
         await sut.send(type: result!.type, subtype: result!.subType, updated: response!)
         sendedShowAudioData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowAudioData)
+        try #require(nil != sendedShowAudioData)
 
         result = try await sutPlayer.handle(sendedShowAudioData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.audioRoot.gameController.currentId == audioId)
         #expect(rootPlayer.audioRoot.gameController.gameItem(for: audioId).version == version)
@@ -212,7 +202,7 @@ final class MasterPlayerControllerTests {
         ])
         await sut.game(message: playData, actionType: .playAudio)
         let sendedPlayAudioData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedPlayAudioData)
+        try #require(nil != sendedPlayAudioData)
 
         // The play starts with the first track alone.
         result = try await sutPlayer.handle(sendedPlayAudioData!)
@@ -228,7 +218,7 @@ final class MasterPlayerControllerTests {
         #expect(sendedTrackData.data.id == subAudioId)
         #expect(sendedTrackData.type == .store)
         result = try await sutPlayer.handle(sendedTrackData)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .show)
         response = try await sut.handle(result!)
         let trackPackage = try #require(response)
@@ -236,7 +226,7 @@ final class MasterPlayerControllerTests {
         await sut.send(type: result!.type, subtype: result!.subType, updated: trackPackage)
         let trackDelivery = try #require(masterStoreAbstractionMock.sendResponseData as? GameNetworkModel)
         result = try await sutPlayer.handle(trackDelivery)
-        #expect(result?.subType == .ok)
+        try #require(result?.subType == .ok)
         _ = try await sut.handle(result!)
 
         // It joins the playlist that plays, behind the first track.
@@ -248,7 +238,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func handleDice() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importDiceTestData(into: rootSut)
         try #require(rootSut.diceRoot.itemController.itemDataModel.items.count == 15)
@@ -260,32 +249,33 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // share Dice
-        let diceId = rootSut.diceRoot.itemController.itemDataModel.items[0]
+        let diceId = try rootSut.diceRoot.itemController.itemDataModel.items.required(0)
         let name = rootSut.diceRoot.itemController.itemOrEmpty(for: diceId).name
         #expect(name == "10W20")
-        let tableId = rootSut.tableRoot.itemController.itemDataModel.items[0]
+        let tableId = try rootSut.tableRoot.itemController.itemDataModel.items.required(0)
         let resultCategory = ResultCategory(id: tableId, module: .table)
         let diceShareData = await rootSut.diceRoot.gameController.createDiceResult(for: diceId, resultCategory: resultCategory)
         await sut.game(message: diceShareData, actionType: .generic)
         let sendedShowDiceData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowDiceData)
+        try #require(nil != sendedShowDiceData)
 
         #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 0)
         let result = try await sutPlayer.handle(sendedShowDiceData!)
         #expect(nil == result)
         #expect(await rootPlayer.diceRoot.gameController.currentId != diceId)
-        #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
-        let playerDiceId = rootPlayer.diceRoot.gameController.gameModel.items[0]
+        try #require(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        let playerDiceId = try rootPlayer.diceRoot.gameController.gameModel.items.required(0)
         #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice[0].id == playerDiceId)
 
         let currentPlayerDice = rootPlayer.diceRoot.gameController.gameItem(for: playerDiceId)
         #expect(currentPlayerDice.name == "Andrenalin")
         #expect(currentPlayerDice.resultCategory == resultCategory)
         
-        let playerDiceShareData = await rootPlayer.diceRoot.gameController.createDiceResult(for: playerDiceId, resultCategory: currentPlayerDice.resultCategory!)
+        let playerCategory = try #require(currentPlayerDice.resultCategory)
+        let playerDiceShareData = await rootPlayer.diceRoot.gameController.createDiceResult(for: playerDiceId, resultCategory: playerCategory)
         await sutPlayer.game(message: playerDiceShareData, actionType: .generic)
         let sendedPlayerDiceData = playerStoreAbstractionMock.requestData as? GameNetworkModel
-        #expect(nil != sendedPlayerDiceData)
+        try #require(nil != sendedPlayerDiceData)
 
         #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 0)
         let tableModel = rootSut.tableRoot.itemController.itemOrEmpty(for: tableId)
@@ -294,64 +284,64 @@ final class MasterPlayerControllerTests {
         let response = try await sut.handle(sendedPlayerDiceData!)
         #expect(nil == response)
         #expect(await rootSut.diceRoot.gameController.currentId != diceId)
-        #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        try #require(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
 
-        let sendedPlayerDiceId = rootSut.diceRoot.gameController.gameModel.items[0]
+        let sendedPlayerDiceId = try rootSut.diceRoot.gameController.gameModel.items.required(0)
         #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice[0].id == sendedPlayerDiceId)
 
         let currentSendedPlayerDice = rootSut.diceRoot.gameController.gameItem(for: sendedPlayerDiceId)
         #expect(currentSendedPlayerDice.name == "AndrenalinPlayer")
         #expect(currentSendedPlayerDice.resultCategory == resultCategory)
-        #expect(nil != tableModel.diceResult)
+        try #require(nil != tableModel.diceResult)
         
         // 2nd share
-        let dice2Id = rootSut.diceRoot.itemController.itemDataModel.items[1]
+        let dice2Id = try rootSut.diceRoot.itemController.itemDataModel.items.required(1)
         let name2 = rootSut.diceRoot.itemController.itemOrEmpty(for: dice2Id).name
         #expect(name2 == "3W20")
-        let table2Id = rootSut.tableRoot.itemController.itemDataModel.items[1]
+        let table2Id = try rootSut.tableRoot.itemController.itemDataModel.items.required(1)
         let result2Category = ResultCategory(id: table2Id, module: .table)
         let dice2ShareData = await rootSut.diceRoot.gameController.createDiceResult(for: dice2Id, resultCategory: result2Category)
         await sut.game(message: dice2ShareData, actionType: .generic)
         let sended2ShowDiceData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sended2ShowDiceData)
+        try #require(nil != sended2ShowDiceData)
 
-        #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        try #require(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
         let result2 = try await sutPlayer.handle(sended2ShowDiceData!)
         #expect(nil == result2)
         #expect(await rootPlayer.diceRoot.gameController.currentId != dice2Id)
-        #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
-        let playerDice2Id = rootPlayer.diceRoot.gameController.gameModel.items[0]
+        try #require(rootPlayer.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        let playerDice2Id = try rootPlayer.diceRoot.gameController.gameModel.items.required(0)
         #expect(rootPlayer.diceRoot.gameController.diceGameModel.playerDice[0].id == playerDice2Id)
 
         let current2PlayerDice = rootPlayer.diceRoot.gameController.gameItem(for: playerDice2Id)
         #expect(current2PlayerDice.name == "Andrenalin")
         #expect(current2PlayerDice.resultCategory == result2Category)
         
-        let player2DiceShareData = await rootPlayer.diceRoot.gameController.createDiceResult(for: playerDice2Id, resultCategory: current2PlayerDice.resultCategory!)
+        let player2Category = try #require(current2PlayerDice.resultCategory)
+        let player2DiceShareData = await rootPlayer.diceRoot.gameController.createDiceResult(for: playerDice2Id, resultCategory: player2Category)
         await sutPlayer.game(message: player2DiceShareData, actionType: .generic)
         let sended2PlayerDiceData = playerStoreAbstractionMock.requestData as? GameNetworkModel
-        #expect(nil != sended2PlayerDiceData)
+        try #require(nil != sended2PlayerDiceData)
 
-        #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        try #require(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
         let table2Model = rootSut.tableRoot.itemController.itemOrEmpty(for: table2Id)
         #expect(nil == table2Model.diceResult)
 
         let response2 = try await sut.handle(sended2PlayerDiceData!)
         #expect(nil == response2)
         #expect(await rootSut.diceRoot.gameController.currentId != dice2Id)
-        #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
+        try #require(rootSut.diceRoot.gameController.diceGameModel.playerDice.count == 1)
 
-        let sended2PlayerDiceId = rootSut.diceRoot.gameController.gameModel.items[0]
+        let sended2PlayerDiceId = try rootSut.diceRoot.gameController.gameModel.items.required(0)
         #expect(rootSut.diceRoot.gameController.diceGameModel.playerDice[0].id == sended2PlayerDiceId)
 
         let current2SendedPlayerDice = rootSut.diceRoot.gameController.gameItem(for: sended2PlayerDiceId)
         #expect(current2SendedPlayerDice.name == "AndrenalinPlayer")
         #expect(current2SendedPlayerDice.resultCategory == result2Category)
-        #expect(nil != table2Model.diceResult)
+        try #require(nil != table2Model.diceResult)
     }
 
     @Test func handleMap() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try #require(rootSut.mapRoot.itemController.itemDataModel.items.count == 3)
         
@@ -359,14 +349,14 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // send show map — the first show of this version ships the whole package
-        let mapId = rootSut.mapRoot.itemController.itemDataModel.items[0]
+        let mapId = try rootSut.mapRoot.itemController.itemDataModel.items.required(0)
         let photoId = rootSut.mapRoot.itemController.itemOrEmpty(for: mapId).photoId
-        #expect(nil != photoId)
+        try #require(nil != photoId)
         let mapShareData = await rootSut.mapRoot.gameController.shareMap(id: mapId)
         let sendedShowMapData = try await showDelivering(mapShareData)
 
         var result = try await sutPlayer.handle(sendedShowMapData)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.mapRoot.gameController.currentId == mapId)
         let playerPhoto1 = rootPlayer.photoRoot.gameController.gameItem(for: photoId!).version
@@ -380,7 +370,7 @@ final class MasterPlayerControllerTests {
         result = try await sutPlayer.handle(reshowReference)
         #expect(result?.subType == .ok)
 
-        let entry = rootSut.mapRoot.gameController.gameItem(for: mapId).entries[0]
+        let entry = try rootSut.mapRoot.gameController.gameItem(for: mapId).entries.required(0)
         #expect(!entry.isShown)
         rootSut.mapRoot.gameController.gameItem(for: mapId).toggle(entry.id)
         let existingPinPhotoId = try #require(photoId)
@@ -403,7 +393,8 @@ final class MasterPlayerControllerTests {
         let sent = masterStoreAbstractionMock.sendResponseHistory.compactMap { $0 as? GameNetworkModel }
         let updatedMapData = try #require(sent.last)
         #expect(updatedMapData.subType == .mapState)
-        #expect(!rootPlayer.mapRoot.gameController.gameItem(for: mapId).entries[0].isShown)
+        let playerEntry = try rootPlayer.mapRoot.gameController.gameItem(for: mapId).entries.required(0)
+        #expect(!playerEntry.isShown)
 
         // Revealing a room changes what the players may read of it. The content goes out
         // before the state that shows the room.
@@ -420,8 +411,10 @@ final class MasterPlayerControllerTests {
         #expect(result == nil)
         let mapPlayer = rootPlayer.mapRoot.gameController.gameItem(for: mapId)
         let mapMaster = rootSut.mapRoot.gameController.gameItem(for: mapId)
-        #expect(mapPlayer.entries[0].isShown)
-        #expect(mapPlayer.entries[0].content == mapMaster.entries[0].content)
+        let shownEntry = try mapPlayer.entries.required(0)
+        let masterEntry = try mapMaster.entries.required(0)
+        #expect(shownEntry.isShown)
+        #expect(shownEntry.content == masterEntry.content)
         // Fog-of-war (CODE_AUDIT_Map §6.1): a player never receives content for
         // an entry the GM hasn't revealed, even in the structural map update.
         for (playerEntry, masterEntry) in zip(mapPlayer.entries, mapMaster.entries) {
@@ -444,7 +437,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func delayedFullMapAppliesMapStateThatArrivedFirst() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
@@ -482,7 +474,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func changedMapContentUsesPhotoFreeUpdateWithoutRepublishingSharePlayJournal() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
@@ -551,7 +542,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func mapRevealUsesAssetFingerprintInsteadOfLegacyScaleVersion() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
@@ -632,15 +622,14 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func consecutiveSharePlayMapFilesReplaceThePlayerPresentation() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try #require(rootSut.mapRoot.itemController.itemDataModel.items.count >= 2)
 
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
 
-        let mapA = rootSut.mapRoot.itemController.itemDataModel.items[0]
-        let mapB = rootSut.mapRoot.itemController.itemDataModel.items[1]
+        let mapA = try rootSut.mapRoot.itemController.itemDataModel.items.required(0)
+        let mapB = try rootSut.mapRoot.itemController.itemDataModel.items.required(1)
 
         let showA = try await showDelivering(rootSut.mapRoot.gameController.share(id: mapA))
 
@@ -658,7 +647,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func failedJournalStoresRequestBytesForEveryFileBackedModule() async throws {
-        try await setUp()
         networkMock.model.setPlayerDelegate(sutPlayer)
         let modules: [NetworkModules] = [.map, .photo, .pdf, .space, .audio]
 
@@ -699,15 +687,14 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func newerMapReferenceRejectsAnOlderDelayedJournalMap() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try #require(rootSut.mapRoot.itemController.itemDataModel.items.count >= 2)
 
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
 
-        let mapA = rootSut.mapRoot.itemController.itemDataModel.items[0]
-        let mapB = rootSut.mapRoot.itemController.itemDataModel.items[1]
+        let mapA = try rootSut.mapRoot.itemController.itemDataModel.items.required(0)
+        let mapB = try rootSut.mapRoot.itemController.itemDataModel.items.required(1)
 
         var initialMapA = try await showDelivering(rootSut.mapRoot.gameController.share(id: mapA))
         let baseTimestamp = Date.now.timeIntervalSince1970
@@ -744,7 +731,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func mapRevealRequestsMapPayloadBeforeChangingPlayerState() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try #require(rootSut.mapRoot.itemController.itemDataModel.items.count == 3)
 
@@ -752,7 +738,7 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
         sutPlayer.gameModel.gameUpdateType = .table
 
-        let mapId = rootSut.mapRoot.itemController.itemDataModel.items[0]
+        let mapId = try rootSut.mapRoot.itemController.itemDataModel.items.required(0)
         let version = rootSut.mapRoot.itemController.itemOrEmpty(for: mapId).version
         let firstMapShareData = await rootSut.mapRoot.gameController.shareMap(id: mapId)
 
@@ -802,7 +788,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func repeatMapRevealUsesMemoryAndRepairsMissingPinPhotosOnce() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
@@ -887,7 +872,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func proxyAnnouncementsAreConsumed() async throws {
-        try await setUp()
         rootPlayer.gameModel.playerController = sutPlayer
         rootPlayer.adventureRoot.startGame()
         let proxyMaster = try #require(sutPlayer.proxyMasterController)
@@ -904,13 +888,12 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func proxyMapPinUpdatesHostMapFirstAndRemaps() async throws {
-        try await setUp()
         try await importTestData(into: rootPlayer)
         rootPlayer.gameModel.playerController = sutPlayer
         rootPlayer.adventureRoot.startGame()
         let proxyMaster = try #require(sutPlayer.proxyMasterController)
 
-        let mapId = rootPlayer.mapRoot.itemController.itemDataModel.items[0]
+        let mapId = try rootPlayer.mapRoot.itemController.itemDataModel.items.required(0)
         _ = await rootPlayer.mapRoot.gameController.setCurrent(itemId: mapId)
         let remoteId = UUID()
         let pinId = gameConfigModelPlayer.id
@@ -950,7 +933,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func proxyPhotoRequestIsServedByHost() async throws {
-        try await setUp()
         try await importTestData(into: rootPlayer)
         try await importPhotoTestData(into: rootPlayer)
         rootPlayer.gameModel.playerController = sutPlayer
@@ -964,7 +946,7 @@ final class MasterPlayerControllerTests {
             playerBuilder: { _, _ in PlayerStoreAbstractionMock() }
         )
         let proxyMaster = try #require(sutPlayer.proxyMasterController)
-        let photoId = rootPlayer.photoRoot.itemController.itemDataModel.items[0]
+        let photoId = try rootPlayer.photoRoot.itemController.itemDataModel.items.required(0)
         let reference = await rootPlayer.photoRoot.gameControllable.share(id: photoId)
         let remoteId = UUID()
         let connectionId = ConnectionController.ID()
@@ -994,12 +976,11 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func staleProxyPhotoRequestIsRemappedToMaster() async throws {
-        try await setUp()
         try await importPhotoTestData(into: rootPlayer)
         rootPlayer.gameModel.playerController = sutPlayer
         rootPlayer.adventureRoot.startGame()
         let proxyMaster = try #require(sutPlayer.proxyMasterController)
-        let photoId = rootPlayer.photoRoot.itemController.itemDataModel.items[0]
+        let photoId = try rootPlayer.photoRoot.itemController.itemDataModel.items.required(0)
         let reference = await rootPlayer.photoRoot.gameControllable.share(id: photoId)
         let staleRequest = NetworkCodableDataType(
             id: photoId,
@@ -1024,7 +1005,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func staleFileBackedProxyRequestsAreNeverServedFromHostCache() async throws {
-        try await setUp()
         try await MockRoot.importTestData(
             into: rootPlayer.adventureRoot,
             name: ResourcesDebug.audioTestData,
@@ -1079,14 +1059,13 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func proxyPhotoRequestIsRemappedWhenHostLacksData() async throws {
-        try await setUp()
         try await importTestData(into: rootPlayer)
         try await importPhotoTestData(into: rootPlayer)
         rootPlayer.gameModel.playerController = sutPlayer
         rootPlayer.adventureRoot.startGame()
         let proxyMaster = try #require(sutPlayer.proxyMasterController)
 
-        let photoId = rootPlayer.photoRoot.itemController.itemDataModel.items[0]
+        let photoId = try rootPlayer.photoRoot.itemController.itemDataModel.items.required(0)
         // The host itself lacks the binary — it must ask the master instead.
         rootPlayer.photoRoot.gameController.gameItem(for: photoId).fileUrl = FileUrl(
             fileId: UUID(),
@@ -1116,7 +1095,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func handlePhoto() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importPhotoTestData(into: rootSut)
         try #require(rootSut.photoRoot.itemController.itemDataModel.items.count == 30)
@@ -1125,14 +1103,14 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // send show audio
-        let photoId = rootSut.photoRoot.itemController.itemDataModel.items[0]
+        let photoId = try rootSut.photoRoot.itemController.itemDataModel.items.required(0)
         let version = rootSut.photoRoot.itemController.itemOrEmpty(for: photoId).version
         let photoShareData = await rootSut.photoRoot.gameController.share(id: photoId)
         let sendedShowPhotoData = try await showDelivering(photoShareData)
         #expect(sendedShowPhotoData.data.effectiveAssetVersion == version)
 
         var result = try await sutPlayer.handle(sendedShowPhotoData)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.photoRoot.gameController.currentId == photoId)
         #expect(rootPlayer.photoRoot.gameController.gameItem(for: photoId).version == version)
@@ -1146,15 +1124,14 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func reshowingAnEarlierPhotoAfterANewerOneStillWorks() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importPhotoTestData(into: rootSut)
 
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
 
-        let photoA = rootSut.photoRoot.itemController.itemDataModel.items[0]
-        let photoB = rootSut.photoRoot.itemController.itemDataModel.items[1]
+        let photoA = try rootSut.photoRoot.itemController.itemDataModel.items.required(0)
+        let photoB = try rootSut.photoRoot.itemController.itemDataModel.items.required(1)
 
         // Show photo A fully.
         let showA = try await showDelivering(rootSut.photoRoot.gameController.share(id: photoA))
@@ -1178,15 +1155,14 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func repairRequestForAnOldPhotoGetsTheCorrectPhotoBack() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importPhotoTestData(into: rootSut)
 
         rootSut.adventureRoot.startGame()
         rootPlayer.adventureRoot.startGame()
 
-        let photoA = rootSut.photoRoot.itemController.itemDataModel.items[0]
-        let photoB = rootSut.photoRoot.itemController.itemDataModel.items[1]
+        let photoA = try rootSut.photoRoot.itemController.itemDataModel.items.required(0)
+        let photoB = try rootSut.photoRoot.itemController.itemDataModel.items.required(1)
 
         // Master shows A fully, but the player's download/import never lands —
         // e.g. the SharePlay journal attachment got replaced mid-download.
@@ -1237,7 +1213,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func photoRevealAckUpdatesMasterMessageLog() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importPhotoTestData(into: rootSut)
 
@@ -1248,7 +1223,7 @@ final class MasterPlayerControllerTests {
         // with zero known players "missing" and "all" are indistinguishable.
         rootSut.gameModel.gameRoster.players = [PlayerGameModel(id: gameConfigModelPlayer.id, type: .player, name: "AndrenalinPlayer")]
 
-        let photoId = rootSut.photoRoot.itemController.itemDataModel.items[0]
+        let photoId = try rootSut.photoRoot.itemController.itemDataModel.items.required(0)
         let photoShareData = await rootSut.photoRoot.gameController.share(id: photoId)
         let sendedShowPhotoData = try await showReference(photoShareData)
 
@@ -1322,7 +1297,6 @@ final class MasterPlayerControllerTests {
     }
 
     @Test func handleSapce() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importSpaceTestData(into: rootSut)
         try #require(rootSut.spaceRoot.itemController.itemDataModel.items.count == 1)
@@ -1331,21 +1305,20 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // send show space
-        let spaceId = rootSut.spaceRoot.itemController.itemDataModel.items[0]
+        let spaceId = try rootSut.spaceRoot.itemController.itemDataModel.items.required(0)
         let version = rootSut.spaceRoot.itemController.itemOrEmpty(for: spaceId).version
         let spaceShareData = await rootSut.spaceRoot.gameController.share(id: spaceId)
         let sendedShowSpaceData = try await showDelivering(spaceShareData)
         #expect(sendedShowSpaceData.data.effectiveAssetVersion == version)
 
         let result = try await sutPlayer.handle(sendedShowSpaceData)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.spaceRoot.gameController.currentId == spaceId)
         #expect(rootPlayer.spaceRoot.gameController.gameItem(for: spaceId).version == version)
     }
 
     @Test func handleTable() async throws {
-        try await setUp()
         try await importTestData(into: rootSut)
         try await importTableTestData(into: rootSut)
         try #require(rootSut.tableRoot.itemController.itemDataModel.items.count == 69)
@@ -1354,31 +1327,31 @@ final class MasterPlayerControllerTests {
         rootPlayer.adventureRoot.startGame()
 
         // send show table
-        let tableId = rootSut.tableRoot.itemController.itemDataModel.items[0]
+        let tableId = try rootSut.tableRoot.itemController.itemDataModel.items.required(0)
         let version = rootSut.tableRoot.itemController.itemOrEmpty(for: tableId).version
         let tableShareData = await rootSut.tableRoot.gameController.share(id: tableId)
         await sut.show(for: tableShareData)
         var sendedShowTableData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowTableData)
+        try #require(nil != sendedShowTableData)
 
         var result = try await sutPlayer.handle(sendedShowTableData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .show)
         #expect(await rootPlayer.tableRoot.gameController.currentId != tableId)
 
         let response = try await sut.handle(result!)
-        #expect(nil != response)
+        try #require(nil != response)
         #expect(response!.id == tableId)
         #expect(response!.type == .table)
-        #expect(nil != response!.data)
+        try #require(nil != response!.data)
         #expect(response!.version == version)
 
         await sut.send(type: result!.type, subtype: result!.subType, updated: response!)
         sendedShowTableData = masterStoreAbstractionMock.sendResponseData as? GameNetworkModel
-        #expect(nil != sendedShowTableData)
+        try #require(nil != sendedShowTableData)
 
         result = try await sutPlayer.handle(sendedShowTableData!)
-        #expect(nil != result)
+        try #require(nil != result)
         #expect(result!.subType == .ok)
         #expect(await rootPlayer.tableRoot.gameController.currentId == tableId)
         #expect(rootPlayer.tableRoot.gameController.gameItem(for: tableId).version == version)

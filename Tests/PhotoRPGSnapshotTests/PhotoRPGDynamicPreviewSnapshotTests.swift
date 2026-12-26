@@ -10,21 +10,6 @@ import Testing
 @MainActor
 @Suite(.serialized, .snapshots, .tags(.snapshot))
 struct PhotoRPGDynamicPreviewSnapshotTests {
-    // snapshot-root: PhotoRPG::InlineImporterView
-    @Test("InlineImporterView")
-    func inlineImporterView() async throws {
-        try await assertDynamicSnapshot("InlineImporterView") {
-            ZStack {
-                Color.blue
-                InlineImporterView(
-                    itemId: PhotoModel.previewId,
-                    preopen: true,
-                    layoutDown: true
-                )
-            }
-        }
-    }
-
     // snapshot-root: PhotoRPG::DetailRootView
     @Test("DetailRootView")
     func detailRootView() async throws {
@@ -114,10 +99,7 @@ struct PhotoRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

@@ -62,6 +62,7 @@ struct SheetAIAssistantStandardControl: View {
                     axis: .vertical
                 )
                 .textFieldStyle(.plain)
+                .accessibilityIdentifier("generator.askAI.prompt")
                 .focused($isTextFieldFocused)
                 .onSubmit(submitAction)
 #if os(iOS) || os(visionOS)

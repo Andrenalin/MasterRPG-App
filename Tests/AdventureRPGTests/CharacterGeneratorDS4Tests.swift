@@ -44,7 +44,7 @@ struct CharacterGeneratorDS4Tests {
 
     @Test("A person of a story made on a changed blueprint keeps the book's limits and the blueprint's sheet")
     func personOnAChangedBlueprint() async throws {
-        let root = try await CharacterGeneratorDS4.root()
+        let root = try await CharacterGeneratorDS4.newRoot()
         let ruleId = try #require(root.characterRoot.characterRuleChoices().creation.first?.id)
         let blueprintId = try #require(root.characterRoot.blueprintCharacter(ofRule: ruleId))
         let blueprint = try #require(root.characterRoot.itemController.itemSync(for: blueprintId))

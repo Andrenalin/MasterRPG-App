@@ -175,22 +175,25 @@ struct MasterNetworkControllerTests {
         #expect(env.delegateSpy.calledReceived == 1)
     }
 
-    @Test("Send response methods work for all targets")
-    func sendResponse() async throws {
+    @Test("A message that cannot be encoded is sent to nobody")
+    func unencodableMessageIsNotSent() async {
         // Arrange
         let env = await MasterNetworkControllerTestEnvironment.create()
-        env.controller.startStreaming(passcode: "1234")
-        await env.controller.newConnection(for: .game(to: .hostPort(host: "localhost", port: .any), passcode: "1234"))
-        let connectionId = env.controller.networkModel.connections.first!.id
+        let first = ConnectionControllableSpyingStub()
+        let second = ConnectionControllableSpyingStub()
+        env.controller.networkModel.connections = [first, second]
 
-        // Act & Assert - All send methods execute without error
+        // Act - a zero-length frame would be read by the peer as the connection closing
         await env.controller.sendResponse(data: nil)
         let deliveredToUnknown = await env.controller.sendResponse(data: nil, id: UUID())
+        let deliveredToConnection = await env.controller.sendResponse(data: nil, id: first.id)
+        await env.controller.sendResponse(data: nil, except: first.id)
+
+        // Assert
         #expect(!deliveredToUnknown)
-        let deliveredToConnection = await env.controller.sendResponse(data: nil, id: connectionId)
         #expect(deliveredToConnection)
-        await env.controller.sendResponse(data: nil, except: UUID())
-        await env.controller.sendResponse(data: nil, except: connectionId)
+        #expect(await first.responseEncodedContents.isEmpty)
+        #expect(await second.responseEncodedContents.isEmpty)
     }
 
     @Test("Broadcast encodes once and reuses the payload for every connection")
@@ -432,7 +435,7 @@ struct MasterNetworkControllerTests {
 
         // The listener comes back after the first restart pause; it reads as restarting
         // until the new listener reports `.ready` (CODE_AUDIT_17 §5.22, CODE_AUDIT_18 §5.15).
-        #expect(await waitUntil(timeout: .seconds(5)) { env.listenerSpy.calledStartListening == 2 })
+        #expect(await waitUntil { env.listenerSpy.calledStartListening == 2 })
         #expect(env.controller.networkModel.listenerStatus == .restarting)
         await env.controller.listenerReady()
         #expect(env.controller.networkModel.listenerStatus == .running)

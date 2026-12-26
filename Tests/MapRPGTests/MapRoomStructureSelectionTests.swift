@@ -49,35 +49,13 @@ struct MapRoomStructureSelectionTests {
         }
     }
 
-    private struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-        let map: MapModel
-    }
+    private typealias Context = MapEditorTestContext
 
     private func makeContext(entries: [MapEntryModel], pixelsPerMeter: Double = 0) -> Context {
-        let map = MapModel(
-            id: UUID(), name: "Walls", entries: entries,
-            displayConfig: DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())),
-            width: 1200, height: 900, mapPins: [], pixelsPerMeter: pixelsPerMeter
+        Context(
+            map: Context.map(name: "Walls", entries: entries, width: 1200, height: 900, pixelsPerMeter: pixelsPerMeter),
+            containerSize: CGSize(width: 1200, height: 900)
         )
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map, image: AKImage(), photoDegrees: 0, containerSize: CGSize(width: 1200, height: 900),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master)
-        )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        let router = MapEditorActionRouter(
-            session: session, editController: root.editController, mapEditController: controller, map: map, root: root
-        )
-        session.installActionRouter(router)
-        return Context(controller: controller, session: session, map: map)
     }
 
     // MARK: - Textures of generated walls

@@ -4,7 +4,7 @@ import CoreRPG
 import SwiftUI
 import WidgetKit
 
-private struct ContentWidgetEntry: TimelineEntry {
+struct ContentWidgetEntry: TimelineEntry {
     let date: Date
     let snapshot: ContentWidgetSnapshot
 
@@ -59,25 +59,32 @@ private struct ContentWidgetProvider: TimelineProvider {
     }
 }
 
-private struct ContentWidgetView: View {
+struct ContentWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     let entry: ContentWidgetEntry
+    /// Outside a widget the family cannot be set, so previews and tests pass it.
+    private let previewFamily: WidgetFamily?
+
+    init(entry: ContentWidgetEntry, previewFamily: WidgetFamily? = nil) {
+        self.entry = entry
+        self.previewFamily = previewFamily
+    }
 
     var body: some View {
+        let isSmall = (previewFamily ?? family) == .systemSmall
         Group {
-            if family == .systemSmall {
+            if isSmall {
                 ContentWidgetSmallContentView(entry: entry)
             } else {
                 ContentWidgetMediumContentView(entry: entry)
             }
         }
         .containerBackground(.background, for: .widget)
-        .widgetURL(smallDestination)
+        .widgetURL(isSmall ? smallDestination : nil)
     }
 
     private var smallDestination: URL? {
-        guard family == .systemSmall else { return nil }
         if let first = entry.snapshot.items.first {
             return entry.snapshot.itemURL(for: first)
         }

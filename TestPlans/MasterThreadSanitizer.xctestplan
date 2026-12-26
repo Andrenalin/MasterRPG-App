@@ -20,6 +20,20 @@
         "identifier" : "8EBED0B52CD8EF94004E7103",
         "name" : "GameRPGTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:MasterRPG.xcodeproj",
+        "identifier" : "8E4B218C2CD78EF3009AB4D1",
+        "name" : "CoreRPGTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:MasterRPG.xcodeproj",
+        "identifier" : "59F401032FA0000000000001",
+        "name" : "RolePlayGameKitTests"
+      }
     }
   ],
   "version" : 1

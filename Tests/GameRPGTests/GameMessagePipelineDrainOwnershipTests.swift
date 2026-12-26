@@ -27,7 +27,7 @@ struct GameMessagePipelineDrainOwnershipTests {
     func cancellingTheFirstSubmitterKeepsTheDrainAlive() async throws {
         let pipeline = GameMessagePipeline()
         let recorder = Recorder()
-        let gate = Gate()
+        let gate = AsyncGate()
         let drain = Self.drain(pipeline, recorder: recorder) { event in
             if event.model.counter == 1 { await gate.wait() }
         }
@@ -41,11 +41,11 @@ struct GameMessagePipelineDrainOwnershipTests {
 
         // Peer A disconnects: its receive task is cancelled and stops waiting at once.
         peerA.cancel()
-        #expect(await Self.finishes(within: .seconds(5)) { await peerA.value })
+        #expect(await Self.finishes { await peerA.value })
 
         // A's handler was not cancelled with it, and B's message is still served.
         await gate.open()
-        #expect(await Self.finishes(within: .seconds(5)) { await peerB.value })
+        #expect(await Self.finishes { await peerB.value })
         #expect(await recorder.finished == [1, 2])
         #expect(await recorder.cancelledDuringHandling.isEmpty)
     }
@@ -54,7 +54,7 @@ struct GameMessagePipelineDrainOwnershipTests {
     func cancelAllReleasesWaiters() async throws {
         let pipeline = GameMessagePipeline()
         let recorder = Recorder()
-        let gate = Gate()
+        let gate = AsyncGate()
         let drain = Self.drain(pipeline, recorder: recorder) { _ in await gate.wait() }
 
         let peer = Task { await pipeline.submit(Self.event(counter: 1), prefix: "Test", drain: drain) }
@@ -62,7 +62,7 @@ struct GameMessagePipelineDrainOwnershipTests {
 
         await pipeline.cancelAll()
 
-        #expect(await Self.finishes(within: .seconds(5)) { await peer.value })
+        #expect(await Self.finishes { await peer.value })
         await gate.open()
         try #require(await Self.eventually { await recorder.finished.contains(1) })
         #expect(await recorder.cancelledDuringHandling == [1])
@@ -72,7 +72,7 @@ struct GameMessagePipelineDrainOwnershipTests {
     func resetReleasesWaiters() async throws {
         let pipeline = GameMessagePipeline()
         let recorder = Recorder()
-        let gate = Gate()
+        let gate = AsyncGate()
         let drain = Self.drain(pipeline, recorder: recorder) { _ in await gate.wait() }
 
         let peer = Task { await pipeline.submit(Self.event(counter: 1), prefix: "Test", drain: drain) }
@@ -80,7 +80,7 @@ struct GameMessagePipelineDrainOwnershipTests {
 
         await pipeline.reset()
 
-        #expect(await Self.finishes(within: .seconds(5)) { await peer.value })
+        #expect(await Self.finishes { await peer.value })
         await gate.open()
         try #require(await Self.eventually { await recorder.finished.contains(1) })
         #expect(await recorder.cancelledDuringHandling.isEmpty)
@@ -97,7 +97,7 @@ struct GameMessagePipelineDrainOwnershipTests {
         }
         holder.drain = drain
 
-        let completed = await Self.finishes(within: .seconds(5)) {
+        let completed = await Self.finishes {
             await pipeline.submit(Self.event(counter: 1), prefix: "Test", drain: drain)
         }
 
@@ -118,7 +118,7 @@ struct GameMessagePipelineDrainOwnershipTests {
             await normal()
         }
 
-        let completed = await Self.finishes(within: .seconds(5)) {
+        let completed = await Self.finishes {
             await pipeline.submit(Self.event(counter: 1), prefix: "Test", drain: drain)
         }
 
@@ -135,7 +135,7 @@ struct GameMessagePipelineDrainOwnershipTests {
 
         let event = Self.event(counter: 1)
         await pipeline.submit(event, prefix: "Test", drain: drain)
-        let completed = await Self.finishes(within: .seconds(5)) {
+        let completed = await Self.finishes {
             await pipeline.submit(event, prefix: "Test", drain: drain)
         }
 
@@ -178,7 +178,7 @@ struct GameMessagePipelineDrainOwnershipTests {
     }
 
     /// Whether `body` returns within `limit`; a hang fails the test instead of blocking the run.
-    private static func finishes(within limit: Duration, _ body: @escaping @Sendable () async -> Void) async -> Bool {
+    private static func finishes(within limit: Duration = .seconds(120), _ body: @escaping @Sendable () async -> Void) async -> Bool {
         await withTaskGroup(of: Bool.self) { group in
             group.addTask {
                 await body()
@@ -207,22 +207,6 @@ private actor Recorder {
     func recordFinished(_ counter: Int, wasCancelled: Bool) {
         finished.append(counter)
         if wasCancelled { cancelledDuringHandling.append(counter) }
-    }
-}
-
-private actor Gate {
-    private var isOpen = false
-    private var waiters: [CheckedContinuation<Void, Never>] = []
-
-    func wait() async {
-        guard !isOpen else { return }
-        await withCheckedContinuation { waiters.append($0) }
-    }
-
-    func open() {
-        isOpen = true
-        waiters.forEach { $0.resume() }
-        waiters.removeAll()
     }
 }
 

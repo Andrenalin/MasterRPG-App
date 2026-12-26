@@ -115,13 +115,13 @@ private func uShape() -> WallPicture {
 @Suite("Finding walls that look like the one drawn")
 struct MapWallSuggesterTests {
     @Test("The walls joined to a drawn wall are found, the nearest first")
-    func findsTheConnectedWallsInOrder() {
+    func findsTheConnectedWallsInOrder() throws {
         let picture = uShape()
         let seed = rectangle(CGRect(x: 20, y: 38, width: 80, height: 12))
 
         let found = MapWallSuggester.candidates(in: picture.bitmap, seed: seed, covered: [])
 
-        #expect(found.count >= 3)
+        try #require(found.count >= 3)
         // First the rest of the top wall, then the wall on the right, then the bottom.
         let first = center(found[0].corners)
         #expect(abs(first.y - 44) < 4 && first.x > 100 && first.x < 230)
@@ -363,22 +363,22 @@ struct MapWallOpeningTests {
     }
 
     @Test("A window finds the other window, not the doors")
-    func windowsFindWindows() {
+    func windowsFindWindows() throws {
         let seed = rectangle(CGRect(x: 99, y: 38, width: 32, height: 12))
 
         let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: seed, covered: [])
 
-        #expect(found.count == 1)
+        try #require(found.count == 1)
         #expect(abs(center(found[0].corners).x - 195) < 3)
     }
 
     @Test("A door the map has already is not found again")
-    func coveredDoorsAreLeftOut() {
+    func coveredDoorsAreLeftOut() throws {
         let second = rectangle(CGRect(x: 140, y: 40, width: 24, height: 8))
 
         let found = MapWallSuggester.openings(in: doorsPicture().bitmap, seed: drawnDoor, covered: [second])
 
-        #expect(found.count == 1)
+        try #require(found.count == 1)
         #expect(abs(center(found[0].corners).x - 242) < 3)
     }
 
@@ -601,10 +601,10 @@ struct MapRoomSuggesterTests {
     private let canvas = CGSize(width: 320, height: 240)
 
     @Test("Each room between the walls is found, up to one pixel past the middle of the wall")
-    func findsBothRooms() {
+    func findsBothRooms() throws {
         let rooms = MapRoomSuggester.rooms(structures: buildingWalls(), rooms: [], canvasSize: canvas)
 
-        #expect(rooms.count == 2)
+        try #require(rooms.count == 2)
         let left = bounds(rooms[0]), right = bounds(rooms[1])
         // The left room runs from one pixel outside the middle of the outer wall (24 - 1) to one pixel past the middle of the
         // wall between the rooms (144 + 1), the right room the same from the other side.
@@ -649,14 +649,14 @@ struct MapRoomSuggesterTests {
     }
 
     @Test("An area that no door leads into is closed ground, not a room, once the map has a door a room touches")
-    func areaWithoutADoorIsClosed() {
+    func areaWithoutADoorIsClosed() throws {
         // A door in the outer wall of the left room: the right room has none.
         let door = rectangle(CGRect(x: 20, y: 90, width: 8, height: 24))
 
         let areas = MapRoomSuggester.areas(structures: buildingWalls() + [door], doors: [door], rooms: [], canvasSize: canvas)
 
-        #expect(areas.rooms.count == 1)
-        #expect(areas.closed.count == 1)
+        try #require(areas.rooms.count == 1)
+        try #require(areas.closed.count == 1)
         #expect(center(areas.rooms[0]).x < 140 && center(areas.closed[0]).x > 140)
     }
 
@@ -1055,51 +1055,19 @@ struct MapWallSuggestionModelTests {
 @MainActor
 @Suite("+ adds the next wall of the picture", .serialized)
 struct MapWallSuggestionEditorTests {
-    private struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-        let map: MapModel
-        let router: MapEditorActionRouter
-    }
+    private typealias Context = MapEditorTestContext
 
     private func makeContext(picture: WallPicture?) -> Context {
         let width = picture?.width ?? 320, height = picture?.height ?? 240
-        let map = MapModel(
-            id: UUID(),
-            name: "Wall Search Map",
-            entries: [],
-            displayConfig: DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())),
-            width: Double(width),
-            height: Double(height),
-            mapPins: []
+        let context = Context(
+            map: Context.map(name: "Wall Search Map", width: Double(width), height: Double(height)),
+            image: picture.map { akImage($0.cgImage) } ?? AKImage()
         )
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        let controller = MapEditController(editController: root.editController)
-        let image = picture.map { akImage($0.cgImage) } ?? AKImage()
-        let session = MapEditorSession(
-            map: map,
-            image: image,
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master)
-        )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        let router = MapEditorActionRouter(
-            session: session,
-            editController: root.editController,
-            mapEditController: controller,
-            map: map,
-            root: root
-        )
-        session.installActionRouter(router)
         // The tests look at what a scan finds, not at how it shows: no pause between walls, and what is found waits to be
         // confirmed one by one, which several tests do.
-        session.wallSuggestions.pacesReveal = false
-        session.wallSuggestions.takesOverFound = false
-        return Context(controller: controller, session: session, map: map, router: router)
+        context.session.wallSuggestions.pacesReveal = false
+        context.session.wallSuggestions.takesOverFound = false
+        return context
     }
 
     /// Where a point of the map is on the screen.
@@ -1209,17 +1177,21 @@ struct MapWallSuggestionEditorTests {
         let suggestions = session.wallSuggestions
         suggestions.pacesReveal = true
         suggestions.takesOverFound = true
+        // The reveal stands still after its first wall.
+        let reveal = AsyncGate()
+        suggestions.revealWait = { _ in await reveal.wait() }
         let entriesBefore = try #require(session.workingCopy).entries.count
 
         context.controller.startScan(editorModel: session)
-        #expect(await awaitCondition { (suggestions.scan?.found ?? 0) >= 1 })
+        await reveal.arrival()
         context.controller.stopScan(editorModel: session)
 
         let taken = (session.workingCopy?.entries.count ?? 0) - entriesBefore
-        #expect((1..<3).contains(taken), "the walls up when Stop was pressed")
+        #expect(taken == 1, "the wall up when Stop was pressed")
         #expect(suggestions.pending.isEmpty)
         #expect(suggestions.scan == nil)
         // The stopped scan adds nothing more.
+        await reveal.open()
         #expect(await conditionHolds(for: .milliseconds(400)) { (session.workingCopy?.entries.count ?? 0) - entriesBefore == taken })
     }
 
@@ -1230,9 +1202,11 @@ struct MapWallSuggestionEditorTests {
         let session = context.session
         let suggestions = session.wallSuggestions
         suggestions.pacesReveal = true
+        let reveal = AsyncGate()
+        suggestions.revealWait = { _ in await reveal.wait() }
 
         context.controller.startScan(editorModel: session)
-        #expect(await awaitCondition { (suggestions.scan?.found ?? 0) >= 1 })
+        await reveal.arrival()
         #expect(suggestions.isScanning)
         #expect(suggestions.scan?.phase == .revealing)
 
@@ -1241,8 +1215,9 @@ struct MapWallSuggestionEditorTests {
         #expect(suggestions.scan == nil)
         #expect(!suggestions.isScanning)
         let kept = suggestions.pending.count
-        #expect((1..<3).contains(kept), "stopped after the first wall, before the last")
+        #expect(kept == 1, "stopped after the first wall, before the last")
         // The stopped scan puts nothing more up.
+        await reveal.open()
         #expect(await conditionHolds(for: .milliseconds(400)) { suggestions.pending.count == kept })
 
         suggestions.pacesReveal = false
@@ -1898,45 +1873,19 @@ struct MapRoomOnboardingModelTests {
 @MainActor
 @Suite("The guide that leads through detecting the rooms: in the editor", .serialized)
 struct MapRoomOnboardingEditorTests {
-    private struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-    }
+    private typealias Context = MapEditorTestContext
 
     private func makeContext(picture: WallPicture?, mode: MapMode = .edit, isTileEditor: Bool = false) -> Context {
         let width = picture?.width ?? 320, height = picture?.height ?? 240
-        let map = MapModel(
-            id: UUID(),
-            name: "Onboarding Map",
-            entries: [],
-            displayConfig: DisplayConfigModel(id: UUID(), tileCoordinates: [], border: DisplayBorderViewModel(id: UUID())),
-            width: Double(width),
-            height: Double(height),
-            mapPins: []
-        )
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map,
+        let context = Context(
+            map: Context.map(name: "Onboarding Map", width: Double(width), height: Double(height)),
             image: picture.map { akImage($0.cgImage) } ?? AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(mode: mode, displayMode: .master, isTileEditor: isTileEditor)
+            mode: mode,
+            isTileEditor: isTileEditor
         )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        session.installActionRouter(MapEditorActionRouter(
-            session: session,
-            editController: root.editController,
-            mapEditController: controller,
-            map: map,
-            root: root
-        ))
-        session.roomOnboarding.defaults = isolatedDefaults()
-        session.wallSuggestions.pacesReveal = false
-        return Context(controller: controller, session: session)
+        context.session.roomOnboarding.defaults = isolatedDefaults()
+        context.session.wallSuggestions.pacesReveal = false
+        return context
     }
 
     @Test("It is offered on a photo map without rooms, once")

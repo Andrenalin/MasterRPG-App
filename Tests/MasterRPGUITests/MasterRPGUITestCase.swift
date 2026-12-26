@@ -11,18 +11,20 @@ class MasterRPGUITestCase: XCTestCase {
         app.launchArguments = [
             "-disable-tips",
             "-allowCloudKitSync", "0",
+            // An empty in-memory library, so the first-launch prompt below installs the same example
+            // data on every launch and nothing a test creates is left on the simulator.
+            "-uiTestingStore",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
         app.launch()
 
         let initialize = app.buttons["Initialize"]
-        if initialize.waitForExistence(timeout: 3) {
-            initialize.tap()
-            let installed = app.buttons["OK"]
-            XCTAssertTrue(installed.waitForExistence(timeout: 20))
-            installed.tap()
-        }
+        XCTAssertTrue(initialize.waitForExistence(timeout: 20), "The first-launch prompt did not appear.")
+        initialize.tap()
+        let installed = app.buttons["OK"]
+        XCTAssertTrue(installed.waitForExistence(timeout: 60), "The example data was not installed.")
+        installed.tap()
 
         addTeardownBlock { [weak self, weak app] in
             guard let self, let app, self.testRun?.failureCount ?? 0 > 0 else { return }
@@ -33,6 +35,9 @@ class MasterRPGUITestCase: XCTestCase {
         return app
     }
 
+    /// Opens a module's root page. A wide layout has a tab for every module. The compact layout has
+    /// tabs for the game, adventures, characters and search only, and reaches the other modules
+    /// through the grid on the Editors tab.
     @MainActor
     func openModule(
         token: String,
@@ -40,13 +45,18 @@ class MasterRPGUITestCase: XCTestCase {
         app: XCUIApplication,
         timeout: TimeInterval = 15
     ) {
-        let identifier = "module.tab.\(token)"
         let identifiedTab = app.descendants(matching: .any)
-            .matching(identifier: identifier)
+            .matching(identifier: "module.tab.\(token)")
             .firstMatch
-
         if identifiedTab.waitForExistence(timeout: 2) {
             identifiedTab.tap()
+            return
+        }
+
+        // iOS 27 does not always expose a tab label's identifier on the tab-bar button.
+        let titledTab = app.tabBars.buttons[title].firstMatch
+        if titledTab.exists {
+            titledTab.tap()
             return
         }
 
@@ -59,31 +69,22 @@ class MasterRPGUITestCase: XCTestCase {
             }
         }
 
-        if token == "SETTINGS" {
-            let settingsTab = app.buttons["Tab.Util"].firstMatch
-            XCTAssertTrue(
-                settingsTab.waitForExistence(timeout: timeout),
-                "The Settings module tab is missing."
-            )
-            settingsTab.tap()
-            return
-        }
+        let editorsTab = app.tabBars.buttons["Editors"].firstMatch
+        XCTAssertTrue(editorsTab.waitForExistence(timeout: timeout), "The Editors tab is missing.")
+        editorsTab.tap()
 
-        let titledButton = app.buttons[title].firstMatch
-        XCTAssertTrue(
-            titledButton.waitForExistence(timeout: timeout),
-            "The \(title) module tab is missing."
-        )
-        titledButton.tap()
+        let gridButton = app.buttons["module.editor.\(token)"].firstMatch
+        if !gridButton.waitForExistence(timeout: 3) {
+            // The tab reopens the module of the last run; tapping it again goes back to the grid.
+            editorsTab.tap()
+        }
+        XCTAssertTrue(gridButton.waitForExistence(timeout: timeout), "The grid has no \(title) module.")
+        gridButton.tap()
     }
 
+    /// Opens a module and taps its add-item action.
     @MainActor
-    func assertModuleNavigationAndCreateAction(
-        token: String,
-        title: String,
-        app: XCUIApplication,
-        persistsItem: Bool = false
-    ) {
+    func addItem(token: String, title: String, app: XCUIApplication) {
         openModule(token: token, title: title, app: app)
 
         let listIdentifier = "module.list.\(token)"
@@ -101,13 +102,42 @@ class MasterRPGUITestCase: XCTestCase {
             "The \(title) module has no add-item action."
         )
         addItem.tap()
+    }
+
+    /// For the modules whose item is a file: adding one opens it with its importer, not the name editor.
+    @MainActor
+    func assertModuleNavigationAndImportAction(
+        token: String,
+        title: String,
+        importer: String,
+        app: XCUIApplication
+    ) {
+        addItem(token: token, title: title, app: app)
+
+        XCTAssertTrue(
+            app.buttons[importer].firstMatch.waitForExistence(timeout: 15),
+            "Creating a \(title) item did not offer to import its file."
+        )
+    }
+
+    @MainActor
+    func assertModuleNavigationAndCreateAction(
+        token: String,
+        title: String,
+        app: XCUIApplication,
+        persistsItem: Bool = false
+    ) {
+        addItem(token: token, title: title, app: app)
 
         let keyboardSetupContinue = app.buttons["Continue"].firstMatch
         if keyboardSetupContinue.waitForExistence(timeout: 2), keyboardSetupContinue.isHittable {
             keyboardSetupContinue.tap()
         }
 
-        let nameField = app.textFields.firstMatch
+        // By identifier: the first text field of an editor can be a property such as the tags.
+        let nameField = app.descendants(matching: .any)
+            .matching(identifier: "item.editor.name")
+            .firstMatch
         XCTAssertTrue(
             nameField.waitForExistence(timeout: 15),
             "Creating a \(title) item did not open the header editor."

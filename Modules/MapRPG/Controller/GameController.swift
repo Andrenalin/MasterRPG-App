@@ -16,8 +16,8 @@ final class MapGameModel {
         let contentVersion: Int
     }
 
-    init() {
-        let settings = BattleRoundSettingsModel()
+    init(defaults: UserDefaults? = .standard) {
+        let settings = BattleRoundSettingsModel(defaults: defaults)
         let battleRound = BattleRoundModel()
         battleRound.initiativeOrder = settings.initiativeOrder
         battleRoundSettings = settings
@@ -278,7 +278,7 @@ struct GameController: Sendable {
         self.exportController = exportController
 
         self.gameModel = ItemGameModel(itemDataModel: itemController.itemDataModel)
-        self.mapGameModel = MapGameModel()
+        self.mapGameModel = MapGameModel(defaults: root.battleRoundDefaults)
     }
 
     let root: MapRootModel

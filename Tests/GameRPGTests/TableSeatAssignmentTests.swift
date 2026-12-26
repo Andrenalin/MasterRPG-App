@@ -6,7 +6,7 @@ import Testing
 
 @testable import GameRPG
 
-@Suite("Table seat assignment")
+@Suite("Table seat assignment", .tags(.table3D))
 struct TableSeatAssignmentTests {
     private let seatCount = 5
 

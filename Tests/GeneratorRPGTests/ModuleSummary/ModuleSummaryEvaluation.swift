@@ -157,6 +157,8 @@ struct ModuleSummaryEvaluation: Evaluation {
     let kind: ModuleSummaryKind
     let runs: Int
 
+    /// The passed runs per fixture, for the floor every fixture has to reach.
+    let tally = FixtureTally()
     /// Share of runs that pass every rule and find the expected concepts.
     let passed: Metric
     /// Share of runs whose title breaks no rule.
@@ -198,8 +200,9 @@ struct ModuleSummaryEvaluation: Evaluation {
     }
 
     var evaluators: Evaluators {
-        Evaluator<ModuleSummarySample> { [passed] sample, subject in
+        Evaluator<ModuleSummarySample> { [passed, tally] sample, subject in
             let result = Self.evaluate(subject.value, for: sample)
+            tally.record(sample.fixture.name, score: result.passed ? 1 : 0)
             return result.passed ? passed.passing() : passed.failing(rationale: Self.rationale(result))
         }
         Evaluator<ModuleSummarySample> { [titleRules] sample, subject in

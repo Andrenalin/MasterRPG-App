@@ -12,18 +12,6 @@ import Testing
 @MainActor
 @Suite(.serialized, .snapshots, .tags(.snapshot))
 struct PdfRPGDynamicPreviewSnapshotTests {
-    // snapshot-root: PdfRPG::PdfContentView
-    @Test("PdfContentView")
-    func pdfContentView() async throws {
-        try await assertDynamicSnapshot("PdfContentView") {
-            PdfContentView(
-                searchModel: PdfSearchModel(pdfDoc: PDFDocument()),
-                horizontal: false,
-                entry: nil
-            )
-        }
-    }
-
     // snapshot-root: PdfRPG::SearchBar
     @Test("SearchBar")
     func searchBar() async throws {
@@ -121,21 +109,6 @@ struct PdfRPGDynamicPreviewSnapshotTests {
         }
     }
 
-    // snapshot-root: PdfRPG::DetailFolderListView
-    @Test("DetailFolderListView")
-    func detailFolderListView() async throws {
-        let root = PdfRootModel.preview
-        let model = root.itemController.itemOrEmpty(for: PdfModel.previewId)
-
-        try await assertDynamicSnapshot("DetailFolderListView") {
-            DetailFolderListView(
-                root: root,
-                model: model,
-                folderListController: root.folderListController
-            )
-        }
-    }
-
     // snapshot-root: PdfRPG::DetailListView
     @Test("DetailListView")
     func detailListView() async throws {
@@ -195,10 +168,7 @@ struct PdfRPGDynamicPreviewSnapshotTests {
                 .deterministicSnapshotEnvironment()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

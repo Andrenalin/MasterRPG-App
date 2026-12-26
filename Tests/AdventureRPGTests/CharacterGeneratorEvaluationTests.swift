@@ -26,7 +26,7 @@ enum CharacterGeneratorEvaluationConfiguration {
     /// Share of runs that must pass every check. `CHARACTER_GENERATOR_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["CHARACTER_GENERATOR_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.8
+            .map { min(max($0, 0), 1) } ?? 0.92
     }
 
     /// Share of runs that may give no Character text at all (guardrail, simulator safety check).
@@ -129,6 +129,7 @@ struct CharacterGeneratorVerdict: Sendable {
 @MainActor
 @Suite(
     "Character generation evaluation",
+    .tags(.evaluation),
     .serialized,
     .enabled(if: CharacterGeneratorEvaluationConfiguration.isRequested, "Set TEST_RUNNER_CHARACTER_GENERATOR_EVAL=1 to run the evaluation")
 )
@@ -164,6 +165,7 @@ struct CharacterGeneratorEvaluationTests {
         var unwritten = 0
         var failures: [CharacterGeneratorVerdict.Part: Int] = [:]
         var names = Set<String>()
+        var passedFixtures = Set<String>()
         for run in 1...CharacterGeneratorEvaluationConfiguration.runs {
             for fixture in CharacterGeneratorFixture.all {
                 let subject: CharacterGeneratorSubject
@@ -177,7 +179,10 @@ struct CharacterGeneratorEvaluationTests {
                 let verdict = CharacterGeneratorVerdict.of(subject, fixture: fixture)
                 judged += 1
                 names.insert(subject.name)
-                if verdict.problems.isEmpty { passed += 1 }
+                if verdict.problems.isEmpty {
+                    passed += 1
+                    passedFixtures.insert(fixture.name)
+                }
                 for part in verdict.problems.keys {
                     failures[part, default: 0] += 1
                 }
@@ -189,7 +194,8 @@ struct CharacterGeneratorEvaluationTests {
         }
 
         let total = judged + unwritten
-        let passRate = Double(passed) / Double(max(1, judged))
+        // A run that gave no text did not pass.
+        let passRate = Double(passed) / Double(max(1, total))
         let parts = CharacterGeneratorVerdict.Part.allCases
             .map { "\($0.rawValue) \(judged - (failures[$0] ?? 0))/\(judged)" }.joined(separator: ", ")
         print("CHARACTER summary: passed \(passed)/\(judged), \(parts), no text \(unwritten)/\(total), \(names.count) different names")
@@ -202,6 +208,10 @@ struct CharacterGeneratorEvaluationTests {
             passRate >= CharacterGeneratorEvaluationConfiguration.passRateThreshold,
             "\(passRate.formatted(.percent)) of runs passed (\(parts))"
         )
+        if CharacterGeneratorEvaluationConfiguration.runs >= 3 {
+            let failing = CharacterGeneratorFixture.all.map(\.name).filter { !passedFixtures.contains($0) }
+            #expect(failing.isEmpty, "Fixtures that failed every run: \(failing)")
+        }
     }
 }
 

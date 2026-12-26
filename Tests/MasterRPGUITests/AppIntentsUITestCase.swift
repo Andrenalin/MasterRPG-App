@@ -2,6 +2,7 @@
 
 import AppIntents
 import AppIntentsTesting
+import UniformTypeIdentifiers
 import XCTest
 
 /// One content module's App Intents surface, addressed by type name.
@@ -154,7 +155,11 @@ class AppIntentsUITestCase: MasterRPGUITestCase {
         let leftovers = createdItems
         createdItems = []
         for (module, entity) in leftovers {
-            _ = try? await definitions.intents[module.deleteIntent].makeIntent(entities: [entity]).run()
+            do {
+                try await definitions.intents[module.deleteIntent].makeIntent(entities: [entity]).run()
+            } catch {
+                XCTFail("\(module.name): the created item could not be deleted: \(error)")
+            }
         }
         try await super.tearDown()
     }
@@ -266,6 +271,25 @@ class AppIntentsUITestCase: MasterRPGUITestCase {
                 line: line
             )
         }
+    }
+
+    /// The whole text of the item behind `entity`, as the app exports it now.
+    func exportedText(of entity: AnyAppEntity) async throws -> String {
+        let file = try await entity.exported(as: .plainText)
+        return String(decoding: try await file.data(contentType: .plainText), as: UTF8.self)
+    }
+
+    /// Waits until something on screen carries `name`: a row, a title or a heading.
+    func assertShows(
+        _ name: String,
+        _ message: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let element = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", name, name))
+            .firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 15), message, file: file, line: line)
     }
 
     func identifiers(of entities: [AnyAppEntity]) -> [String] {

@@ -14,16 +14,17 @@ import RPGResourcesDebug
 /// with the one that is bundled; copy the file to the fixtures folder.
 struct PdfScoreBaseline: Codable, Sendable, Equatable {
     struct Entry: Codable, Sendable, Equatable {
-        init(recall: Double? = nil, precision: Double? = nil, missingLines: Int? = nil) {
+        init(recall: Double? = nil, precision: Double? = nil, missing: [String]? = nil) {
             self.recall = recall
             self.precision = precision
-            self.missingLines = missingLines
+            self.missing = missing
         }
 
         var recall: Double?
         var precision: Double?
-        /// How many lines Vision reads off the pages that the text lacks (`AdventureCompletenessTests`).
-        var missingLines: Int?
+        /// The accepted lines Vision reads off the pages that the text lacks (`AdventureCompletenessTests`), as Vision
+        /// reads them. A different line that goes missing fails even when the count stays the same.
+        var missing: [String]?
     }
 
     /// platform → fixture name → scores.
@@ -73,10 +74,23 @@ struct PdfScoreBaseline: Codable, Sendable, Equatable {
         return recall > (entry.recall ?? 1) + Self.tolerance || precision > (entry.precision ?? 1) + Self.tolerance
     }
 
-    /// The lines missing in the text of `fixture` are more than the baseline allows; `nil` when not, or no baseline.
-    func regression(ofMissingLines count: Int, in fixture: String) -> String? {
-        guard let allowed = entry(for: fixture)?.missingLines, count > allowed else { return nil }
-        return "\(count) lines are missing, the baseline has \(allowed)"
+    /// The lines of `lines`, missing in the text of `fixture`, that the baseline does not accept; `nil` when there are
+    /// none, or no baseline.
+    func regression(ofMissing lines: [String], in fixture: String) -> String? {
+        guard var accepted = entry(for: fixture)?.missing else { return nil }
+        var new: [String] = []
+        for line in lines {
+            if let index = accepted.firstIndex(where: { Self.isSameLine($0, line) }) {
+                accepted.remove(at: index)
+            } else {
+                new.append(line)
+            }
+        }
+        return new.isEmpty ? nil : "\(new.count) missing lines are not in the baseline: \(new)"
+    }
+
+    private static func isSameLine(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     static func percent(_ value: Double) -> String {
@@ -89,9 +103,9 @@ struct PdfScoreBaseline: Codable, Sendable, Equatable {
         update(fixture: fixture) { $0.recall = rounded(recall); $0.precision = rounded(precision) }
     }
 
-    /// Writes the number of missing lines of `fixture`, like `record(fixture:recall:precision:)`.
-    static func record(fixture: String, missingLines: Int) {
-        update(fixture: fixture) { $0.missingLines = missingLines }
+    /// Writes the missing lines of `fixture`, like `record(fixture:recall:precision:)`.
+    static func record(fixture: String, missing: [String]) {
+        update(fixture: fixture) { $0.missing = missing }
     }
 
     private static func update(fixture: String, _ change: (inout Entry) -> Void) {

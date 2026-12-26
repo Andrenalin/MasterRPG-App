@@ -201,30 +201,4 @@ struct DataControllerTests {
         #expect(rawAfter == unreadable)
     }
 }
-
-private struct PersistentTestStore {
-    let container: NSPersistentContainer
-    let context: NSManagedObjectContext
-
-    @MainActor
-    init(bundles: [Bundle]) throws {
-        let model = try #require(NSManagedObjectModel.mergedModel(from: bundles))
-        container = NSPersistentContainer(name: "DataControllerTests-\(UUID().uuidString)", managedObjectModel: model)
-
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        description.shouldAddStoreAsynchronously = false
-        container.persistentStoreDescriptions = [description]
-
-        var loadError: (any Error)?
-        container.loadPersistentStores { _, error in
-            loadError = error
-        }
-        if let loadError {
-            throw loadError
-        }
-
-        context = container.newBackgroundContext()
-    }
-}
 #endif

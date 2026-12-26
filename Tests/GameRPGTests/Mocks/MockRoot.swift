@@ -43,7 +43,7 @@ struct MockRoot {
     static func importTestData(into root: AdventureRootModel, name: String = ResourcesDebug.adventureTestData, itemCounter: Int = 3) async throws {
 
         let bundle = ResourcesDebug.bundle
-        let url = bundle.url(forResource: name, withExtension: "gmz").unsafelyUnwrapped
+        let url = try #require(bundle.url(forResource: name, withExtension: "gmz"))
         let task = await root.importController.importUrl(from: url)
         let _ = try await task.value
         await #expect(root.itemController.itemDataModel.items.count == itemCounter)

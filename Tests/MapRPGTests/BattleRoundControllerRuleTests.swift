@@ -227,8 +227,7 @@ private struct Fixture {
     /// A map with one focused room holding the hero and a goblin, and a
     /// dragon outside the room.
     static func make(monsterHasCharacter: Bool = true) async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let mapId = UUID()
         let playerCharacterId = UUID()
         let monsterCharacterId = UUID()

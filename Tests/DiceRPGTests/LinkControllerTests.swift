@@ -19,7 +19,7 @@ struct LinkControllerTests {
         var result = sut.toggleTextLink(linkNumber: 0, itemId: UUID(), entryId: nil, command: nil, in: "", shareResult: nil, toggler: nil, editAction: nil)
         #expect(result.isEmpty)
         
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         // Roll and share are no link actions: the expanded link is the description alone.
         result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: nil, toggler: nil, editAction: nil)
@@ -36,7 +36,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
         
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         let result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
         #expect(!result.contains("[Share]"))
@@ -60,7 +60,7 @@ struct LinkControllerTests {
         let calls = Mutex(0)
         let counting: (UUID, NetworkModules) async -> Void = { _, _ in calls.withLock { $0 += 1 } }
 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: counting, editAction: nil)
         #expect(result == "\(text)➡️ \(firstItem.description)⬅️")
@@ -78,7 +78,7 @@ struct LinkControllerTests {
         let sut = root.linkController
         let shareResult: ShareValueResult = ShareValueResult.preview()
                 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let text = sut.generateLink(itemId: firstItem.id)
         var result = sut.toggleTextLink(linkNumber: 0, itemId: firstItem.id, entryId: nil, command: nil, in: text, shareResult: shareResult, toggler: toggler(), editAction: editAction())
         // In the editor the link only offers Remove: opening is not tied to the tap there.
@@ -93,7 +93,7 @@ struct LinkControllerTests {
         let root = try await MockRoot.importTestData()
         let sut = root.linkController
 
-        let firstItem = root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items[0])
+        let firstItem = try root.itemController.itemOrEmpty(for: root.itemController.itemDataModel.items.required(0))
         let diceLink = sut.generateLink(itemId: firstItem.id)
 
         let text = "**17**: \(diceLink)➡️[Roll](RPG://DICE/400/\(firstItem.id)/roll)➡️4 ∑4⬅️⬅️ KM"

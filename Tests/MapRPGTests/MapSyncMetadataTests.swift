@@ -29,8 +29,7 @@ struct MapSyncMetadataTests {
     }
 
     private func makeFixture() async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let playerCharacterId = UUID()
         let monsterCharacterId = UUID()
@@ -484,8 +483,7 @@ struct MapSyncMetadataTests {
 
     /// A player's device: the same map shown, with the master's announced generation recorded.
     private func playerDevice(for master: Fixture) async throws -> GameController {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let player = root.gameController
         player.setGame(item: master.map.copy(), itemId: master.map.id)
         let announced = GameController.mapNetworkData(

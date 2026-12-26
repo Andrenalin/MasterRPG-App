@@ -48,6 +48,8 @@ struct TableOutcomeEvaluation: Evaluation {
 
     let runs: Int
 
+    /// The passed runs per fixture, for the floor every fixture has to reach.
+    let tally = FixtureTally()
     /// Share of runs that pass every rule and expectation.
     let passed = Metric("TableOutcomePass")
     /// Share of runs that break no general rule (length, generic name, repeated name).
@@ -73,8 +75,9 @@ struct TableOutcomeEvaluation: Evaluation {
     }
 
     var evaluators: Evaluators {
-        Evaluator<TableOutcomeSample> { [passed] sample, subject in
+        Evaluator<TableOutcomeSample> { [passed, tally] sample, subject in
             let verdict = Self.evaluate(subject.value, for: sample)
+            tally.record(sample.fixture.name, score: verdict.passed ? 1 : 0)
             return verdict.passed ? passed.passing() : passed.failing(rationale: Self.rationale(verdict, sample: sample))
         }
         Evaluator<TableOutcomeSample> { [rules] sample, subject in

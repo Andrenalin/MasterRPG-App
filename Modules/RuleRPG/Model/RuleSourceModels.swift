@@ -91,7 +91,7 @@ public enum RuleEntryKind: String, Codable, CaseIterable, Equatable, Hashable, S
     /// Looked up in the module's own catalog: a bare `LocalizedStringResource` uses the main
     /// bundle, so the picker stayed English on German and Thai devices. See CODE_AUDIT_28 §8.2.
     private static func title(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .forClass(Resources.self))
+        LocalizedStringResource(key, bundle: .module)
     }
 
     public var localizedTitle: LocalizedStringResource {

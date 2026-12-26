@@ -114,16 +114,13 @@ struct ReferenceScannerTests {
     }
 
     // CODE_AUDIT_28 §7.14: every `[` without a closing `]` scanned to the end of the text.
-    @Test("Long runs of unterminated link labels are scanned in linear time")
+    // Large enough that quadratic work does not end within the limit, while linear work takes
+    // well under a second on any machine.
+    @Test("Long runs of unterminated link labels are scanned in linear time", .timeLimit(.minutes(2)))
     func unterminatedLabelsAreLinear() {
-        let text = String(repeating: "[a", count: 40_000) + " RPG://"
-        let clock = ContinuousClock()
-        var result = false
-        let elapsed = clock.measure {
-            result = ReferenceScanner.allUuidUrls(for: "RPG", in: text).tables.isEmpty
-            _ = text.withoutLink()
-        }
-        #expect(result)
-        #expect(elapsed < .seconds(2))
+        let text = String(repeating: "[a", count: 400_000) + " RPG://"
+
+        #expect(ReferenceScanner.allUuidUrls(for: "RPG", in: text).tables.isEmpty)
+        _ = text.withoutLink()
     }
 }

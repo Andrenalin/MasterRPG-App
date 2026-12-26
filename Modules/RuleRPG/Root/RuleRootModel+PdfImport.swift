@@ -219,7 +219,7 @@ extension RuleRootModel {
     }
 
     private static func tablesLabel(in language: OutputLanguage) -> String {
-        var label = LocalizedStringResource("Tables:", bundle: .forClass(Resources.self))
+        var label = LocalizedStringResource("Tables:", bundle: .module)
         label.locale = Locale(identifier: language.id)
         return String(localized: label)
     }

@@ -90,7 +90,7 @@ struct FolderAuditPhotoTests {
 
         // The plan is on screen; the file goes before the user taps Sync.
         try FileManager.default.removeItem(at: topUrl.appending(path: "Gone.png"))
-        let outcome = await controller.apply(plan)
+        let outcome = await apply(plan, with: controller)
 
         #expect(outcome == .synced(added: 1, folders: 1, moved: 0, trashed: 0))
         let goneId = CloudFolderScan.derivedId(module: NetworkModules.photo.token, path: [top, "Gone.png"], isFolder: false)
@@ -149,7 +149,7 @@ struct FolderAuditPhotoTests {
         #expect(plan.folders.map { $0.path.joined(separator: "/") } == [top, "\(top)/Sub"])
         #expect(plan.items.map(\.name).sorted() == ["One", "Three", "Two"], "the placeholder counts, the text file does not")
 
-        let outcome = await controller.apply(plan)
+        let outcome = await apply(plan, with: controller)
         #expect(outcome == .synced(added: 3, folders: 2, moved: 0, trashed: 0))
 
         let library = root.itemController
@@ -184,8 +184,47 @@ struct FolderAuditPhotoTests {
         let rescan = try await scannedPlan(controller)
         #expect(!rescan.items.contains { $0.file.components.first == top })
         #expect(!rescan.folders.contains { $0.path.first == top })
-        #expect(await controller.apply(plan) == .synced(added: 0, folders: 0, moved: 0, trashed: 0))
+        #expect(await apply(plan, with: controller) == .synced(added: 0, folders: 0, moved: 0, trashed: 0))
         #expect(library.itemDataModel.items.filter { library.itemSync(for: $0, noGame: true)?.name == "One" }.count == 1)
+    }
+
+    @Test("The launch cleanup removes a game's leftover file and keeps one a library item references")
+    func leftoverGameFileCleanupKeepsReferencedFiles() async throws {
+        let store = try InMemoryStore(bundles: [CoreRPG.Resources.bundle, PhotoRPG.Resources.bundle])
+        let root = PhotoRootModel.persistentTestRoot(context: store.context)
+        let files = try #require(root.itemController.fileUrlDataController)
+        let top = "LeftoverTest-\(UUID().uuidString)"
+        let topUrl = files.cloudDocumentController.moduleUrl.appending(path: top, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: topUrl) }
+        try FileManager.default.createDirectory(at: topUrl, withIntermediateDirectories: true)
+        let usedUrl = topUrl.appending(path: "Used.png")
+        try Data("used".utf8).write(to: usedUrl)
+        let controller = CloudScanController(itemController: root.itemController, editController: root.editController)
+        var plan = try await scannedPlan(controller)
+        plan.items.removeAll { $0.file.components.first != top }
+        plan.folders.removeAll { $0.path.first != top }
+        try #require(await apply(plan, with: controller) == .synced(added: 1, folders: 1, moved: 0, trashed: 0))
+        let usedId = CloudFolderScan.derivedId(module: NetworkModules.photo.token, path: [top, "Used.png"], isFolder: false)
+        let used = try #require(root.itemController.itemSync(for: usedId, noGame: true)?.fileUrl)
+        let leftoverUrl = topUrl.appending(path: "Leftover.png")
+        try Data("leftover".utf8).write(to: leftoverUrl)
+        let leftover = FileUrl(fileId: UUID(), url: used.rawUrl.deletingLastPathComponent().appending(path: "Leftover.png"), location: used.location, module: used.module, relativeUrl: nil)
+
+        await root.itemController.removeUnreferencedGameFiles([used, leftover])
+
+        #expect(FileManager.default.fileExists(atPath: usedUrl.path))
+        #expect(!FileManager.default.fileExists(atPath: leftoverUrl.path))
+    }
+
+    /// `apply`, run again while a bulk write of another suite holds the process-wide data-mutation
+    /// lock and refuses it with `.busy`.
+    private func apply(_ plan: CloudScanPlan, with controller: CloudScanController) async -> CloudScanController.Outcome {
+        var outcome = await controller.apply(plan)
+        for _ in 0..<20 where outcome == .busy {
+            await DataMutationCoordinator.shared.waitUntilIdle()
+            outcome = await controller.apply(plan)
+        }
+        return outcome
     }
 
     private func scannedPlan(_ controller: CloudScanController) async throws -> CloudScanPlan {
@@ -215,7 +254,7 @@ struct FolderAuditPhotoTests {
         var first = try await scannedPlan(controller)
         first.items.removeAll { $0.file.components.first != top }
         first.folders.removeAll { $0.path.first != top }
-        #expect(await controller.apply(first) == .synced(added: 3, folders: 2, moved: 0, trashed: 0))
+        #expect(await apply(first, with: controller) == .synced(added: 3, folders: 2, moved: 0, trashed: 0))
 
         func id(_ path: [String], folder: Bool = false) -> UUID {
             CloudFolderScan.derivedId(module: module, path: [top] + path, isFolder: folder)
@@ -250,7 +289,7 @@ struct FolderAuditPhotoTests {
         let kept = plan.restricted(toDeselected: [goneId])
         #expect(kept.removals.isEmpty)
 
-        let outcome = await controller.apply(plan)
+        let outcome = await apply(plan, with: controller)
         #expect(outcome == .synced(added: 0, folders: 1, moved: 2, trashed: 1))
 
         let newId = id(["New"], folder: true)

@@ -92,8 +92,7 @@ extension GameTableModel {
         if isGameMaster {
             guard renderIsGameMaster, mapRoot.mapGameControllable.toggleLight(itemId: mapId, entryId: entryId) else { return }
             await replaceFogOfWarTask().value
-            syncPawnsWithMapPins()
-            broadcastMapEdit(for: mapId)
+            syncPawnsAndBroadcastMapEdit(for: mapId)
         } else {
             guard let playerPinId,
                   let request = mapRoot.mapGameControllable.networkLightSwitch(itemId: mapId, entryId: entryId, pinId: playerPinId)

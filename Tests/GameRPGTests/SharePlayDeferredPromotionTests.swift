@@ -25,7 +25,7 @@ struct SharePlayDeferredPromotionTests {
     /// A controller whose send queue is full of operations that wait for `gate`.
     private func controllerWithFullSendQueue(
         sessionId: UUID,
-        gate: PromotionGate
+        gate: AsyncGate
     ) -> RPGSharePlayController {
         let controller = RPGSharePlayController()
         controller.sessionLifecycle.prepare(sessionId: sessionId)
@@ -38,7 +38,7 @@ struct SharePlayDeferredPromotionTests {
     @Test("A ready entry that finds the send queue full arms no timer (§5.2)")
     func readyHeadWithFullQueueDoesNotSpin() async {
         let sessionId = UUID()
-        let gate = PromotionGate()
+        let gate = AsyncGate()
         let controller = controllerWithFullSendQueue(sessionId: sessionId, gate: gate)
         controller.deferredDeliveryQueue.enqueue(
             event(counter: 1),
@@ -55,14 +55,14 @@ struct SharePlayDeferredPromotionTests {
         #expect(controller.deferredDeliveryQueue.count == 1)
         #expect(controller.deferredPromotionTask == nil)
 
-        gate.open()
+        await gate.open()
         controller.reset()
     }
 
     @Test("A completed send operation promotes the waiting entry (§5.2)")
     func completionPromotesTheWaitingEntry() async {
         let sessionId = UUID()
-        let gate = PromotionGate()
+        let gate = AsyncGate()
         let controller = controllerWithFullSendQueue(sessionId: sessionId, gate: gate)
         controller.deferredDeliveryQueue.enqueue(
             event(counter: 1),
@@ -74,7 +74,7 @@ struct SharePlayDeferredPromotionTests {
         controller.promoteDeferredDeliveries()
         #expect(controller.deferredDeliveryQueue.count == 1)
 
-        gate.open()
+        await gate.open()
         _ = await awaitCondition { controller.deferredDeliveryQueue.count == 0 }
 
         #expect(controller.deferredDeliveryQueue.count == 0)
@@ -138,25 +138,6 @@ struct SharePlayDeferredPromotionTests {
 
         #expect(queue.earliestRetry(after: now) == now.advanced(by: .seconds(3)))
         #expect(queue.firstReady(at: now)?.entry.model.counter == 1)
-    }
-}
-
-/// A suspension point a test opens by hand.
-@MainActor
-private final class PromotionGate {
-    private var isOpen = false
-    private var waiters: [CheckedContinuation<Void, Never>] = []
-
-    func wait() async {
-        guard !isOpen else { return }
-        await withCheckedContinuation { waiters.append($0) }
-    }
-
-    func open() {
-        isOpen = true
-        let toResume = waiters
-        waiters = []
-        toResume.forEach { $0.resume() }
     }
 }
 #endif

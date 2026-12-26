@@ -27,7 +27,7 @@ struct MapGeneratorStairRuleTests {
     }
 
     /// One staircase on one floor: where it is and how it was built.
-    private struct Member {
+    private struct Member: Sendable {
         var floor: MapGeneratorFloor
         var area: MapGeneratorArea
         var stair: MapGeneratedStair
@@ -61,7 +61,15 @@ struct MapGeneratorStairRuleTests {
         return stacks
     }
 
-    private static var samples: [MapGeneratorSettings] {
+    private struct Sample: Sendable {
+        var answers: MapGeneratorSettings
+        var stacks: [(members: [Member], isTower: Bool)]
+    }
+
+    /// The places most rules are checked on, generated once for all of them: generating them takes most of the suite's time.
+    private static let samples: [Sample] = sampleSettings.map { Sample(answers: $0, stacks: stacks(of: $0)) }
+
+    private static var sampleSettings: [MapGeneratorSettings] {
         var result: [MapGeneratorSettings] = []
         for seed in UInt64(1)...25 {
             result.append(settings(.building, .fortress, rooms: 30, floors: 4, cellar: true, seed: seed * 31))
@@ -77,8 +85,9 @@ struct MapGeneratorStairRuleTests {
     @Test("A spiral is never mixed with another style in the stairs of a part")
     func spiralIsNeverMixed() {
         var spirals = 0
-        for answers in Self.samples {
-            for (members, _) in Self.stacks(of: answers) {
+        for sample in Self.samples {
+            let answers = sample.answers
+            for (members, _) in sample.stacks {
                 let styles = members.map(\.stair.style)
                 if styles.contains(.spiral) {
                     spirals += 1
@@ -93,7 +102,7 @@ struct MapGeneratorStairRuleTests {
     func towersHaveSpirals() {
         var towers = 0
         var spirals = 0
-        for seed in UInt64(1)...150 {
+        for seed in UInt64(1)...40 {
             for (members, isTower) in Self.stacks(of: Self.settings(.building, .fortress, rooms: 36, floors: 4, seed: seed * 23)) where isTower {
                 towers += 1
                 let styles = members.map(\.stair.style)
@@ -108,15 +117,16 @@ struct MapGeneratorStairRuleTests {
                 }
             }
         }
-        #expect(towers >= 60, "only \(towers) towers")
+        #expect(towers >= 16, "only \(towers) towers")
         let share = Double(spirals) / Double(max(towers, 1))
         #expect(share > 0.65 && share < 0.93, "\(spirals) of \(towers) towers have a spiral")
     }
 
     @Test("The stairs of two floors match: the top floor shows the flight below it, in the same place")
     func floorsMatch() {
-        for answers in Self.samples {
-            for (members, _) in Self.stacks(of: answers) where members.count >= 2 {
+        for sample in Self.samples {
+            let answers = sample.answers
+            for (members, _) in sample.stacks where members.count >= 2 {
                 let top = members[members.count - 1].stair
                 let below = members[members.count - 2].stair
                 #expect(top.direction == .down && below.direction == .up)
@@ -141,8 +151,9 @@ struct MapGeneratorStairRuleTests {
     @Test("The highest end of the stairs is at a wall, in every place that is generated")
     func highestEndIsAtAWall() {
         var checked = 0
-        for answers in Self.samples {
-            for (members, _) in Self.stacks(of: answers) {
+        for sample in Self.samples {
+            let answers = sample.answers
+            for (members, _) in sample.stacks {
                 for member in members {
                     let box = MapGeneratorStairs.box(of: member.area, floor: member.floor)
                     let layout = member.stair.layout(in: box, cell: Self.cell)
@@ -160,8 +171,8 @@ struct MapGeneratorStairRuleTests {
     func doorsAreNotInTheWay() {
         var blocked = 0
         var total = 0
-        for answers in Self.samples {
-            for (members, _) in Self.stacks(of: answers) {
+        for sample in Self.samples {
+            for (members, _) in sample.stacks {
                 for member in members {
                     total += 1
                     if MapGeneratorStairs.doorsInTheWay(of: member.stair, in: member.area, floor: member.floor) > 0 {

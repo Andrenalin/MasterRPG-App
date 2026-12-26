@@ -22,16 +22,12 @@ struct PlayerControllerTestEnvironment {
     let playerController: PlayerController
     let root: GameRoot
     let gameConfig: GameConfigModel
-    let masterDelegateSpy: MasterNetworkStoreDelegateMock
-    let playerDelegateSpy: PlayerNetworkStoreDelegateMock
     let masterNetworkSpy: MasterNetworkControllableMock
     let playerNetworkSpy: PlayerStoreAbstractionMock
     let networkController: GameNetworkController
 
     /// Creates a PlayerController with test dependencies
     static func create() async throws -> PlayerControllerTestEnvironment {
-        let masterDelegateSpy = MasterNetworkStoreDelegateMock()
-        let playerDelegateSpy = PlayerNetworkStoreDelegateMock()
         let masterNetworkSpy = MasterNetworkControllableMock()
         let playerNetworkSpy = PlayerStoreAbstractionMock()
 
@@ -41,8 +37,6 @@ struct PlayerControllerTestEnvironment {
             masterBuilder: { _, _ in masterNetworkSpy },
             playerBuilder: { _, _ in playerNetworkSpy }
         )
-        networkController.model.setMasterDelegate(masterDelegateSpy)
-        networkController.model.setPlayerDelegate(playerDelegateSpy)
 
         let root = try await MockRoot.createGameRoot()
         try await MockRoot.resetTestData(for: root.adventureRoot)
@@ -62,8 +56,6 @@ struct PlayerControllerTestEnvironment {
             playerController: playerController,
             root: root,
             gameConfig: gameConfig,
-            masterDelegateSpy: masterDelegateSpy,
-            playerDelegateSpy: playerDelegateSpy,
             masterNetworkSpy: masterNetworkSpy,
             playerNetworkSpy: playerNetworkSpy,
             networkController: networkController

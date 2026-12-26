@@ -14,8 +14,7 @@ struct BattleRoundControllerTests {
     @Test("Battle reuses player identity and copies only last-room monsters into game memory")
     func seedsLastRoomAndCopiesCharacters() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()
@@ -116,8 +115,7 @@ struct BattleRoundControllerTests {
     @Test("Active attacker is authoritative and highlights synchronize defenders, death, and network state")
     func synchronizesActiveBattleState() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()
@@ -225,8 +223,7 @@ struct BattleRoundControllerTests {
     @Test("Repeated battles reuse player identity and game-memory monster copies")
     func reusesRuntimeCharactersUntilGameReset() async throws {
         // Given
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()
@@ -353,8 +350,7 @@ struct BattleRoundControllerTests {
     func resolvesConfiguredValuesForNestedAndAliasedEntries() async throws {
         // Given: a player whose Initiative is a table-rolled value nested inside
         // a "Stats" group, plus a plain top-level HP entry.
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()
@@ -461,8 +457,7 @@ struct BattleRoundControllerTests {
         // Given: a full-health player (no "|" modifier yet, so the base value
         // is both the max and the current amount) and a wounded monster whose
         // entry follows the "base|modifier" convention: 20 max, -15 applied.
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let playerCharacterId = UUID()
@@ -534,8 +529,7 @@ struct BattleRoundControllerTests {
     func healthPercentIsLiveAheadOfBroadcastSync() async throws {
         // Given: a running battle with a monster at 25% (matches the fixture
         // above: 20 max, -15 applied).
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let monsterCharacterId = UUID()
@@ -588,8 +582,7 @@ struct BattleRoundControllerTests {
 
     @Test("Assigning an empty battle token creates one memory-only Character and reuses it")
     func assignsCharacterToEmptyCombatant() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let sourceCharacterId = UUID()
@@ -656,8 +649,7 @@ struct BattleRoundControllerTests {
     /// highlighted again from A's stored target list.
     @Test("A defender killed on another attacker's turn is not highlighted again")
     func deadDefenderStaysUnhighlightedOnNextTurn() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let room = MapEntryModel(id: UUID(), name: "Room", content: "", coordinates: square(x: 0), focused: true)

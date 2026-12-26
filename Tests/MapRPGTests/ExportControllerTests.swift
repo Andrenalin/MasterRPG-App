@@ -114,6 +114,45 @@ struct ExportControllerTests {
         #expect(root.itemController.itemOrEmpty(for: mapId).entries.last?.name == "Secret vault")
     }
 
+    /// Every property a player package may carry. A new `MapModel` property breaks this test until someone decides
+    /// whether players get it; if they do, add it here, and if not, drop it in `playerExportData`.
+    private static let playerKeys: Set<String> = [
+        "_id", "_name_", "_description_", "_tags_", "_category_", "_displayState", "_entries_", "_displayConfig_",
+        "_photoId_", "_width", "_height", "_mapPins_", "_walls_", "_pinScale", "_hexMapScale_", "_scale", "_degrees",
+        "_parentId", "_hasRecordedDegrees", "_sceneObjectId", "_isSceneOnTable", "_pixelsPerMeter", "_terrain",
+        "_flashlight", "_groupsPlayerPins"
+    ]
+
+    @Test("The map data for players leaves the wizard's answers out and carries no unknown property")
+    func playerExportDataHasNoGeneratorRecord() async throws {
+        let root = try await MockRoot.importTestData()
+        await root.itemController.resetData()
+
+        let mapId = await root.itemController.addNew(type: .item)
+        let map = root.itemController.itemOrEmpty(for: mapId)
+        var place = MapGeneratorSettings()
+        place.idea = "A secret door behind the altar"
+        map.generation = MapGeneratorRecord(parentMapId: UUID(), language: "en", place: place)
+        // Every optional property is set, so its key is in the package.
+        map.parentId = UUID()
+        map.sceneObjectId = UUID()
+        map.isSceneOnTable = true
+        map.pixelsPerMeter = 20
+        map.terrain = .flat(buildings: [])
+        map.flashlight = MapFlashlight(isOn: true)
+        map.groupsPlayerPins = true
+
+        let data = try #require(try root.exportController.playerExportData(for: mapId))
+
+        let decoded = try JSONDecoder().decode(MapModel.self, from: data)
+        #expect(decoded.generation == nil)
+        #expect(!String(decoding: data, as: UTF8.self).contains("secret door"))
+        let keys = Set(try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
+        #expect(keys == Self.playerKeys)
+        // The game master keeps the record.
+        #expect(root.itemController.itemOrEmpty(for: mapId).generation != nil)
+    }
+
     @Test func exporting() async throws {
         let root = try await MockRoot.importTestData()
         await root.itemController.resetData()

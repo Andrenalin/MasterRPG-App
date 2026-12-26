@@ -119,7 +119,7 @@ final class LinkedGameEnvironment {
     /// replies that handling caused. A reply sent while a worker is busy is queued behind the
     /// current message and its sender returns at once, so the call that started a flow returns
     /// before the flow has ended. Fails the test when the links do not settle.
-    func settle(timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation) async {
+    func settle(timeout: Duration = .seconds(120), sourceLocation: SourceLocation = #_sourceLocation) async {
         let didSettle = await awaitCondition(timeout: timeout, pollInterval: .milliseconds(5)) { await isSettled }
         if !didSettle {
             Issue.record("The linked game did not settle", sourceLocation: sourceLocation)

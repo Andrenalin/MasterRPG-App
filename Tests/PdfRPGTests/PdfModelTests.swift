@@ -25,9 +25,13 @@ struct PdfModelTests {
         #expect(d.fileUrl == a.fileUrl)
         #expect(d.fileUrl_.update != sut.fileUrl_.update)
 
-        let merged = sut.merge(a)
-        #expect(merged == sut)
-        #expect(merged != d)
+        // Merge with another replica that was renamed later: the newer name wins from either side.
+        let replica = sut.copy()
+        replica.name = "Renamed"
+        #expect(sut.merge(replica).name == "Renamed")
+        #expect(replica.merge(sut).name == "Renamed")
+        #expect(sut.merge(replica).id == sut.id)
+        #expect(sut.name == "Hello", "merging leaves the replicas alone")
     }
 
     // CODE_AUDIT_28 §7.12: `==` on an entry includes its CRDT clocks and actor ids, which a

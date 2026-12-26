@@ -319,7 +319,7 @@ private extension ConnectionController {
         sendTask = Task { [weak self] in
             for await message in outbound {
                 do {
-                    try await connection.send(message.content, metadata: NWProtocolFramer.Message(gameMessageType: message.type))
+                    try await Self.send(message, on: connection)
                     await self?.outboundFinished(byteCount: message.content.count)
                     Logger.connectionController.debug("Connection: \(uuid, privacy: .public) Sent \(message.content.count, privacy: .public) bytes")
                 } catch {
@@ -329,6 +329,21 @@ private extension ConnectionController {
                 }
             }
         }
+    }
+
+    /// Sends one message, in parts when it is larger than one `send` may carry (`GameProtocol.maximumSendByteCount`).
+    private static func send(_ message: OutboundMessage, on connection: GameConnection) async throws {
+        var start = message.content.startIndex
+        repeat {
+            let end = message.content.index(start, offsetBy: GameProtocol.maximumSendByteCount, limitedBy: message.content.endIndex) ?? message.content.endIndex
+            let metadata = NWProtocolFramer.Message(
+                gameMessageType: message.type,
+                bodyLength: message.content.count,
+                isContinuation: start != message.content.startIndex
+            )
+            try await connection.send(message.content[start ..< end], metadata: metadata)
+            start = end
+        } while start != message.content.endIndex
     }
 
     struct ReceivedMessage: Sendable {

@@ -299,6 +299,8 @@ final class MapWallSuggestionModel {
     @ObservationIgnored var scanTask: Task<Void, Never>?
     /// Whether a scan puts its walls up one after the other, with a pause. Off in tests, which only look at what is found.
     @ObservationIgnored var pacesReveal = true
+    /// The pause between two walls of a paced reveal. A test holds the reveal here instead of racing it.
+    @ObservationIgnored var revealWait: @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     /// Whether what a scan found becomes walls, doors, windows or rooms of the map when the scan ends or is stopped, instead of
     /// waiting for the user to confirm each. Off in tests of the confirming.
     @ObservationIgnored var takesOverFound = true

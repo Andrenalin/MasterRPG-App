@@ -10,14 +10,17 @@ import Testing
 @MainActor
 struct LinkActionTasksTests {
     @Test func cancelAllStopsARunningAction() async {
-        var finished = false
+        var wasCancelled = false
         LinkActionTasks.run {
-            try await Task.sleep(for: .seconds(30))
-            finished = true
+            do {
+                try await Task.sleep(for: .seconds(3600))
+            } catch is CancellationError {
+                wasCancelled = true
+                throw CancellationError()
+            }
         }
         LinkActionTasks.cancelAll()
-        for _ in 0..<20 { await Task.yield() }
-        #expect(!finished)
+        #expect(await awaitCondition { wasCancelled })
     }
 
     @Test func aFinishedActionRunsAndIsForgotten() async {

@@ -420,57 +420,6 @@
         }
       }
     },
-    "An unexpected generation error occurred: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein unerwarteter Generierungsfehler ist aufgetreten: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เกิดข้อผิดพลาดในการสร้างโดยไม่คาดคิด: %@"
-          }
-        }
-      }
-    },
-    "Analysis refused: %@ (category: %@)." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analyse abgelehnt: %@ (Kategorie: %@)."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปฏิเสธการวิเคราะห์: %@ (หมวดหมู่: %@)"
-          }
-        }
-      }
-    },
-    "Analysis refused: %@ (category: %@). The PDF content may violate content policies." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analyse abgelehnt: %@ (Kategorie: %@). Der PDF-Inhalt verstößt möglicherweise gegen Inhaltsrichtlinien."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปฏิเสธการวิเคราะห์: %@ (หมวดหมู่: %@) เนื้อหา PDF อาจละเมิดนโยบายเนื้อหา"
-          }
-        }
-      }
-    },
     "Analyze PDF Summary" : {
       "localizations" : {
         "de" : {
@@ -648,23 +597,6 @@
         }
       }
     },
-    "Apple Intelligence is not available. PDF summary analysis requires it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence ist nicht verfügbar. Für die Analyse der PDF-Zusammenfassung wird es benötigt."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Apple Intelligence ไม่พร้อมใช้งาน การวิเคราะห์สรุป PDF ต้องใช้งาน"
-          }
-        }
-      }
-    },
     "Apple Intelligence is not available. Photo analysis requires it." : {
       "localizations" : {
         "de" : {
@@ -682,7 +614,20 @@
       }
     },
     "Apple Intelligence is not available. Turn it on in Settings to use this feature." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence ist nicht verfügbar. Schalte es in den Einstellungen ein, um diese Funktion zu nutzen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Apple Intelligence ไม่พร้อมใช้งาน เปิดใช้งานในการตั้งค่าเพื่อใช้ฟีเจอร์นี้"
+          }
+        }
+      }
     },
     "Apple Intelligence Not available" : {
       "localizations" : {
@@ -904,40 +849,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "นโยบายเนื้อหาขัดขวางการดึงข้อมูล PDF อาจมีเนื้อหาที่ไม่เหมาะสม"
-          }
-        }
-      }
-    },
-    "Content policy violation: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verstoß gegen die Inhaltsrichtlinie: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การละเมิดนโยบายเนื้อหา: %@"
-          }
-        }
-      }
-    },
-    "Context window exceeded: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kontextfenster überschritten: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เกินขนาด context window: %@"
           }
         }
       }
@@ -1204,23 +1115,6 @@
         }
       }
     },
-    "Extraction refused: %@ (category: %@). The PDF content may violate content policies." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extraktion abgelehnt: %@ (Kategorie: %@). Der PDF-Inhalt verstößt möglicherweise gegen Inhaltsrichtlinien."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปฏิเสธการดึงข้อมูล: %@ (หมวดหมู่: %@) เนื้อหา PDF อาจละเมิดนโยบายเนื้อหา"
-          }
-        }
-      }
-    },
     "Extractor" : {
       "localizations" : {
         "de" : {
@@ -1266,74 +1160,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Failed to analyze the photo: %@"
-          }
-        }
-      }
-    },
-    "Failed to decode PDF content: %@. The document may have unusual formatting." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der PDF-Inhalt konnte nicht dekodiert werden: %@. Das Dokument hat möglicherweise eine ungewöhnliche Formatierung."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถอดรหัสเนื้อหา PDF ไม่สำเร็จ: %@ เอกสารอาจมีรูปแบบที่ผิดปกติ"
-          }
-        }
-      }
-    },
-    "Failed to decode PDF summary: %@. The document may have unusual formatting." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die PDF-Zusammenfassung konnte nicht dekodiert werden: %@. Das Dokument hat möglicherweise eine ungewöhnliche Formatierung."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถอดรหัสสรุป PDF ไม่สำเร็จ: %@ เอกสารอาจมีรูปแบบที่ผิดปกติ"
-          }
-        }
-      }
-    },
-    "Failed to decode response: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Antwort konnte nicht dekodiert werden: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถอดรหัสการตอบกลับไม่สำเร็จ: %@"
-          }
-        }
-      }
-    },
-    "Failed to decode result: %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Ergebnis konnte nicht dekodiert werden: %@."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ถอดรหัสผลลัพธ์ไม่สำเร็จ: %@."
           }
         }
       }
@@ -1756,57 +1582,6 @@
         }
       }
     },
-    "Model assets are unavailable: %@. Please ensure Apple Intelligence is fully downloaded." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modellressourcen sind nicht verfügbar: %@. Stelle sicher, dass Apple Intelligence vollständig geladen wurde."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แอสเซตของโมเดลไม่พร้อมใช้งาน: %@ โปรดตรวจสอบว่าดาวน์โหลด Apple Intelligence อย่างสมบูรณ์แล้ว"
-          }
-        }
-      }
-    },
-    "Model assets unavailable: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modellressourcen nicht verfügbar: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แอสเซตของโมเดลไม่พร้อมใช้งาน: %@"
-          }
-        }
-      }
-    },
-    "Model assets unavailable: %@. Ensure Apple Intelligence is downloaded." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modellressourcen nicht verfügbar: %@. Stelle sicher, dass Apple Intelligence geladen wurde."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แอสเซตของโมเดลไม่พร้อมใช้งาน: %@ โปรดตรวจสอบว่าดาวน์โหลด Apple Intelligence แล้ว"
-          }
-        }
-      }
-    },
     "Model not ready. Downloading or temporarily unavailable. Please wait, ensure sufficient battery and Wi-Fi." : {
       "localizations" : {
         "de" : {
@@ -1819,23 +1594,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โมเดลยังไม่พร้อม กำลังดาวน์โหลดหรือไม่พร้อมใช้งานชั่วคราว โปรดรอและตรวจสอบให้แน่ใจว่ามีแบตเตอรี่เพียงพอและเชื่อมต่อ Wi-Fi"
-          }
-        }
-      }
-    },
-    "Model refused to respond: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Modell hat die Antwort verweigert: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "โมเดลปฏิเสธที่จะตอบกลับ: %@"
           }
         }
       }
@@ -2082,40 +1840,6 @@
         }
       }
     },
-    "PDF extraction schema contains unsupported constraint: %@. This is a developer error." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PDF-Extraktionsschema enthält eine nicht unterstützte Einschränkung: %@. Dies ist ein Entwicklungsfehler."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สกีมาการดึง PDF มีข้อจำกัดที่ไม่รองรับ: %@ นี่คือข้อผิดพลาดของนักพัฒนา"
-          }
-        }
-      }
-    },
-    "PDF summary schema contains unsupported constraint: %@. This is a developer error." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PDF-Zusammenfassungsschema enthält eine nicht unterstützte Einschränkung: %@. Dies ist ein Entwicklungsfehler."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สกีมาสรุป PDF มีข้อจำกัดที่ไม่รองรับ: %@ นี่คือข้อผิดพลาดของนักพัฒนา"
-          }
-        }
-      }
-    },
     "Photo to analyze" : {
       "localizations" : {
         "de" : {
@@ -2228,97 +1952,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ผู้ให้บริการล้มเหลว: %@"
-          }
-        }
-      }
-    },
-    "Rate limit exceeded. Please try again in %@ seconds." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ratenlimit überschritten. Versuche es in %@ Sekunden erneut."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เกินขีดจำกัดอัตราการใช้งาน โปรดลองอีกครั้งใน %@ วินาที"
-          }
-        }
-      }
-    },
-    "Rate limit exceeded. Try again in %@ seconds." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ratenlimit überschritten. Versuche es in %@ Sekunden erneut."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เกินขีดจำกัดอัตราการใช้งาน ลองอีกครั้งใน %@ วินาที"
-          }
-        }
-      }
-    },
-    "Rate limited: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ratenbegrenzung: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "จำกัดอัตราการใช้งาน: %@"
-          }
-        }
-      }
-    },
-    "Reference added" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Referenz hinzugefügt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เพิ่มการอ้างอิงแล้ว"
-          }
-        }
-      }
-    },
-    "Refine and expand the story around '%@': %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Geschichte um '%1$@' verfeinern und erweitern: %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Refine and expand the story around '%1$@': %2$@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปรับปรุงและขยายเรื่องราวเกี่ยวกับ '%1$@': %2$@"
           }
         }
       }
@@ -2447,40 +2080,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เรียกใช้ตัวสร้าง"
-          }
-        }
-      }
-    },
-    "Schema contains unsupported constraint: %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Schema enthält eine nicht unterstützte Einschränkung: %@."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สกีมามีข้อจำกัดที่ไม่รองรับ: %@"
-          }
-        }
-      }
-    },
-    "Select which extracted values to apply on the %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle aus, welche extrahierten Werte auf %@ angewendet werden sollen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลือกค่าที่ดึงมาเพื่อนำไปใช้กับ %@"
           }
         }
       }
@@ -2981,23 +2580,6 @@
         }
       }
     },
-    "The PDF content is too large. Processing only the first portion." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der PDF-Inhalt ist zu groß. Nur der erste Teil wird verarbeitet."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เนื้อหา PDF มีขนาดใหญ่เกินไป ประมวลผลเฉพาะส่วนแรกเท่านั้น"
-          }
-        }
-      }
-    },
     "The PDF document is empty or contains no readable text." : {
       "localizations" : {
         "de" : {
@@ -3142,23 +2724,6 @@
         }
       }
     },
-    "Title unavailable" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel nicht verfügbar"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่พบชื่อเรื่อง"
-          }
-        }
-      }
-    },
     "Title: %@" : {
       "localizations" : {
         "de" : {
@@ -3171,74 +2736,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ชื่อเรื่อง: %@"
-          }
-        }
-      }
-    },
-    "Too many concurrent analysis requests. Maximum allowed: %@. Please wait for current analyses to complete." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu viele gleichzeitige Analyseanfragen. Maximal zulässig: %@. Warte, bis die aktuellen Analysen abgeschlossen sind."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มีคำขอวิเคราะห์พร้อมกันมากเกินไป จำนวนสูงสุดที่อนุญาต: %@ โปรดรอให้การวิเคราะห์ที่กำลังดำเนินการเสร็จสิ้นก่อน"
-          }
-        }
-      }
-    },
-    "Too many concurrent extraction requests. Maximum allowed: %@. Please wait for current extractions to complete." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu viele gleichzeitige Extraktionsanfragen. Maximal zulässig: %@. Warte, bis die aktuellen Extraktionen abgeschlossen sind."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มีคำขอดึงข้อมูลพร้อมกันมากเกินไป จำนวนสูงสุดที่อนุญาต: %@ โปรดรอให้การดึงข้อมูลที่กำลังดำเนินการเสร็จสิ้นก่อน"
-          }
-        }
-      }
-    },
-    "Too many concurrent requests (max %@). Please wait." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu viele gleichzeitige Anfragen (maximal %@). Bitte warte."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มีคำขอพร้อมกันมากเกินไป (สูงสุด %@) โปรดรอ"
-          }
-        }
-      }
-    },
-    "Too many concurrent requests: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu viele gleichzeitige Anfragen: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "คำขอพร้อมกันมากเกินไป: %@"
           }
         }
       }
@@ -3425,23 +2922,6 @@
         }
       }
     },
-    "Unknown generation error" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unbekannter Generierungsfehler"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ข้อผิดพลาดในการสร้างที่ไม่ทราบสาเหตุ"
-          }
-        }
-      }
-    },
     "Unsupported environment: %@" : {
       "localizations" : {
         "de" : {
@@ -3454,40 +2934,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สภาพแวดล้อมที่ไม่รองรับ: %@"
-          }
-        }
-      }
-    },
-    "Unsupported generation guide: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht unterstützte Generierungsanleitung: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "คู่มือการสร้างที่ไม่รองรับ: %@"
-          }
-        }
-      }
-    },
-    "Unsupported language/locale: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht unterstützte Sprache oder Region: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ภาษา/ภูมิภาคที่ไม่รองรับ: %@"
           }
         }
       }

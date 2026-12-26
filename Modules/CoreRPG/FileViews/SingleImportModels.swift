@@ -319,6 +319,36 @@ extension SingleItemImportModel {
         return result
     }
 
+    /// Gives `result`, the reviewed item merged onto the changed library item, the `current` values of all that the review left as
+    /// it was in `parsed`, the item it was built from. Applying a review stamps every field anew, so the merge alone would take
+    /// the reviewed value over a change made while the review was open.
+    func keepChanges(
+        from current: any ItemDataAccessible,
+        since parsed: any ItemDataAccessible,
+        reviewed: any ItemDataAccessible,
+        in result: inout any ItemDataAccessible
+    ) {
+        for property in properties where property.compareValue(reviewed) == property.compareValue(parsed) {
+            property.apply(&result, current)
+        }
+        func firstById(_ entries: [any EntryDataAccessible]) -> [UUID: any EntryDataAccessible] {
+            Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+        let currentById = firstById(current.entries)
+        let parsedById = firstById(parsed.entries)
+        let reviewedById = firstById(reviewed.entries)
+        let entryProperties = Dictionary(entries.map { ($0.id, $0.properties) }, uniquingKeysWith: { first, _ in first })
+        result.replaceEntries(with: result.entries.map { entry -> any EntryDataAccessible in
+            var entry: any EntryDataAccessible = entry
+            guard let currentEntry = currentById[entry.id], let parsedEntry = parsedById[entry.id],
+                  let reviewedEntry = reviewedById[entry.id] else { return entry }
+            for property in entryProperties[entry.id] ?? [] where reviewedEntry[keyPath: property.valueKeyPath] == parsedEntry[keyPath: property.valueKeyPath] {
+                property.apply(&entry, currentEntry)
+            }
+            return entry
+        })
+    }
+
     /// Creates a whole-item snapshot for review without changing any live decisions.
     func materializedItem(for decision: SingleReviewDecision) -> any ItemDataAccessible {
         var result = item.item(for: decision).copy()

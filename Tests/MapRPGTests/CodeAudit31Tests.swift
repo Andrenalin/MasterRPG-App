@@ -5,6 +5,7 @@ import CoreData
 import CoreGraphics
 import CoreRPG
 import Foundation
+import Observation
 import SwiftUI
 import Testing
 
@@ -187,18 +188,39 @@ struct CodeAudit31MapLowTests {
 @MainActor
 @Suite("Code audit 31: map performance")
 struct CodeAudit31MapPerformanceTests {
-    @Test("Focusing a room on a 20,000-cell map is one write, well inside a second")
-    func focusOnLargeMapIsFast() {
+    /// Counts the writes rather than timing them: a stopwatch depends on what else the machine does.
+    @Test("Focusing a room on a 20,000-cell map is one write")
+    func focusOnLargeMapIsOneWrite() {
         let cells = (0..<20_000).map { index in
             MapEntryModel(id: UUID(), name: "Cell \(index)", content: "", coordinates: [], isShown: false)
         }
         let map = MapModel(id: UUID(), name: "Hex", entries: cells)
         let target = cells[10_000]
+        let counter = EntriesWriteCounter()
+        counter.track(map)
 
-        let elapsed = ContinuousClock().measure { map.focused(target) }
+        map.focused(target)
 
+        #expect(counter.writes == 1)
         #expect(map.entries.filter(\.focused).map(\.id) == [target.id])
-        #expect(elapsed < .seconds(1), "took \(elapsed)")
+    }
+}
+
+/// How often `entries` of a map is written: observation reports the next write only, so each
+/// report starts observing again.
+@MainActor
+private final class EntriesWriteCounter {
+    private(set) var writes = 0
+
+    func track(_ map: MapModel) {
+        withObservationTracking {
+            _ = map.entries
+        } onChange: {
+            MainActor.assumeIsolated {
+                self.writes += 1
+                self.track(map)
+            }
+        }
     }
 }
 #endif

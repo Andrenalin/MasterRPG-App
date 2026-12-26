@@ -513,23 +513,6 @@
         }
       }
     },
-    "Add entry" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eintrag hinzufügen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มรายการ"
-          }
-        }
-      }
-    },
     "Add Entry" : {
       "localizations" : {
         "de" : {
@@ -2201,23 +2184,6 @@
         }
       }
     },
-    "General" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allgemein"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทั่วไป"
-          }
-        }
-      }
-    },
     "Go to Character" : {
       "localizations" : {
         "de" : {
@@ -2642,23 +2608,6 @@
         }
       }
     },
-    "Lock" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sperren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ล็อก"
-          }
-        }
-      }
-    },
     "Lock %@" : {
       "comment" : "VoiceOver, name of a choice",
       "localizations" : {
@@ -3075,7 +3024,20 @@
       }
     },
     "No written values were found on the PDF. A handwritten sheet is not supported." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden keine geschriebenen Werte gefunden. Ein handschriftlich ausgefüllter Bogen wird nicht unterstützt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบค่าที่พิมพ์ไว้ใน PDF ไม่รองรับใบตัวละครที่เขียนด้วยลายมือ"
+          }
+        }
+      }
     },
     "None" : {
       "localizations" : {
@@ -3202,23 +3164,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตกลง"
-          }
-        }
-      }
-    },
-    "On Device" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf dem Gerät"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "บนอุปกรณ์"
           }
         }
       }
@@ -3483,40 +3428,6 @@
         }
       }
     },
-    "prepare group" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruppe vorbereiten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เตรียมกลุ่ม"
-          }
-        }
-      }
-    },
-    "Private Cloud Compute" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Private Cloud Compute"
-          }
-        }
-      }
-    },
     "Raise" : {
       "localizations" : {
         "de" : {
@@ -3625,23 +3536,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังอ่านข้อความ"
-          }
-        }
-      }
-    },
-    "Reading the values" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Werte werden gelesen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังอ่านค่า"
           }
         }
       }
@@ -3931,23 +3825,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ทอย %@ อีกครั้ง"
-          }
-        }
-      }
-    },
-    "Roll Again" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu würfeln"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทอยใหม่"
           }
         }
       }
@@ -4392,24 +4269,6 @@
         }
       }
     },
-    "Table" : {
-      "comment" : "picker",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tabelle"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตาราง"
-          }
-        }
-      }
-    },
     "Tables" : {
       "localizations" : {
         "de" : {
@@ -4629,23 +4488,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สร้างตัวละคร %@ จาก PDF แล้ว"
-          }
-        }
-      }
-    },
-    "The character %@ was created from the PDF. %@ Go to the character?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Charakter %1$@ wurde aus dem PDF erstellt. %2$@ Zum Charakter wechseln?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สร้างตัวละคร %1$@ จาก PDF แล้ว %2$@ ไปที่ตัวละครหรือไม่?"
           }
         }
       }
@@ -5016,41 +4858,6 @@
         }
       }
     },
-    "There is no Table in the library." : {
-      "comment" : "empty state",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In der Bibliothek gibt es keine Tabelle."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ไม่มีตารางในคลัง"
-          }
-        }
-      }
-    },
-    "These parts could not be read: %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Teile konnten nicht gelesen werden: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่สามารถอ่านส่วนเหล่านี้ได้: %@"
-          }
-        }
-      }
-    },
     "These steps could not be read and kept their settings: %@" : {
       "localizations" : {
         "de" : {
@@ -5063,23 +4870,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่านขั้นตอนเหล่านี้ไม่ได้ จึงคงการตั้งค่าเดิมไว้: %@"
-          }
-        }
-      }
-    },
-    "This can take a few minutes. The values are read on your device." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das kann einige Minuten dauern. Die Werte werden auf deinem Gerät gelesen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อาจใช้เวลาสองสามนาที ค่าต่างๆ จะถูกอ่านบนอุปกรณ์ของคุณ"
           }
         }
       }
@@ -5144,23 +4934,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ถังขยะ"
-          }
-        }
-      }
-    },
-    "Unlock" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entsperren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปลดล็อก"
           }
         }
       }
@@ -5679,23 +5452,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังเขียนตัวละคร"
-          }
-        }
-      }
-    },
-    "Writing the description" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beschreibung wird geschrieben"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังเขียนคำอธิบาย"
           }
         }
       }

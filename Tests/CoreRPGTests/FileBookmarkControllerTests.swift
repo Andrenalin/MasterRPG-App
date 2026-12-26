@@ -7,18 +7,32 @@ import Testing
 
 struct FileBookmarkControllerTests {
 
+    /// A store name of the test's own: a fixed one is shared by every run and by the tests that
+    /// run beside it.
+    private func storeName() -> String { "BookmarkTest-\(UUID().uuidString)" }
+
+    private func removeStore(_ name: String) {
+        try? FileManager.default.removeItem(at: (FileManager.groupURL ?? URL.documentsDirectory).appending(path: "\(name).json"))
+    }
+
     @Test func createFileBookmark() async throws {
-        let sut = FileBookmarkModel(name: "MegaTest", priority: .userInitiated)
+        let name = storeName()
+        defer { removeStore(name) }
+        let sut = FileBookmarkModel(name: name, priority: .userInitiated)
         #expect(await sut.folders().isEmpty)
     }
 
     @Test func foldersEmpty() async throws {
-        let sut = FileBookmarkController(name: "MegaTest", priority: .userInitiated)
+        let name = storeName()
+        defer { removeStore(name) }
+        let sut = FileBookmarkController(name: name, priority: .userInitiated)
         #expect(await sut.folders().isEmpty)
     }
 
     @Test func saveAndLoad() async throws {
-        let sut = FileBookmarkController(name: "MegaTest", priority: .userInitiated)
+        let name = storeName()
+        defer { removeStore(name) }
+        let sut = FileBookmarkController(name: name, priority: .userInitiated)
         let id = UUID()
         let url = URL.cachesDirectory
         try await sut.saveBookmark(fileId: id, fileUrl: url)

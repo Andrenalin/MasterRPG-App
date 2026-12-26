@@ -6,6 +6,47 @@ Findings cite `path:line`. No finding is rated Critical.
 
 ---
 
+## 0. Fix status
+
+Fixing started 2026-12-26 at `df6396652`.
+
+Decisions by the user:
+
+- §4.3: retire `Scripts/generate_snapshot_tests.rb`; snapshot suites are maintained by hand.
+- §4.4: the verification scripts run in the ship steps, not in Xcode Cloud.
+- §9.3: won't fix (splitting changes no behaviour, and helper scripts may not rewrite Swift files).
+- §8.1 / §9.5: the UI smoke and accessibility classes join the `MasterAppIntents` plan.
+
+| Item | Status |
+|---|---|
+| §3.1–§3.6 | fixed; the three depth-limit tests are disabled under Thread Sanitizer (stack overflow there) |
+| §4.1–§4.4 | fixed; the preview-layout rules of the coverage script are advisory, the accessibility script has accepted-file lists |
+| §5.1, §5.2 | fixed (production bugs) |
+| §5.3–§5.27, §5.29–§5.39 | fixed; §5.14 and §5.24 also uncovered production bugs (review apply overwrote edits, level-up saved game damage into the library) |
+| §5.28 | fixed; also a production bug (messages over 64 MiB were cut off) |
+| §5.40 | fixed |
+| §5.41 | fixed on the iOS simulator: Magierturm floors lowered to what Vision reads now, one known issue for a missed stat block name, score baseline re-seeded in its new format. macOS still has failures, see below |
+| §6.1–§6.6 | fixed |
+| §7.1–§7.3 | fixed |
+| §8.1 | fixed: a Debug-only `-uiTestingStore` argument opens an empty in-memory library, the tests use the Editors tab and the name field's identifier |
+| §8.2 | fixed: 27 pictures got content, 61 tests that drew nothing were deleted, a guard rejects single-colour references |
+| §8.3, §8.4, §8.5 | fixed |
+| §8.6 | fixed as the action asks: rule view and widget suites, with dark, German and regular-width cases; the share extension, which the action does not name, still has no snapshot |
+| §8.7 | fixed; the table presentation suite stays iOS and macOS only (it tests the toggle those have) |
+| §9.1 | fixed |
+| §9.2 | partly: in-memory stores, continuation gates, map editor setup, `.gmz` reader, edit distance, dead spy and screenshot settings are shared; the environment builders and assert helpers that set up their own module's types stay |
+| §9.3 | won't fix |
+| §9.4, §9.5 | fixed |
+
+Verification (2026-12-26, Xcode 27.3):
+
+- iOS 27.3: unit and snapshot targets pass; `MasterThreadSanitizer`, `MasterPdfExtraction` (1 known issue) and the classes of `MasterAppIntents` pass. One Thread Sanitizer run crashed inside the sanitizer's allocator, the next one was clean.
+- visionOS: `MasterVisionOS` passes. tvOS, macOS and the iOS Release build succeed.
+- Not run: the evaluation configurations, and nothing on a device.
+- `MasterPdfExtraction` on macOS is not green. Not from this work: the import-run tests may not write to the app group folder, the Magierturm "1. Stock" map label is read as the page heading, one row of loot table C is empty, Barcamar has 7 tables where 8 are expected. The new picture-name check fails for the same floor label. Completeness can also lose map headings when the machine is busy.
+
+---
+
 ## 1. Executive summary
 
 ### Run results

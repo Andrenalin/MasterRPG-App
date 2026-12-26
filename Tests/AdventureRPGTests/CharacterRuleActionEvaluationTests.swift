@@ -25,7 +25,7 @@ enum CharacterRuleActionEvaluationConfiguration {
     /// Share of checks that must hold. `CHARACTER_RULE_ACTION_EVAL_THRESHOLD`
     static var passRateThreshold: Double {
         Double(ProcessInfo.processInfo.environment["CHARACTER_RULE_ACTION_EVAL_THRESHOLD"] ?? "")
-            .map { min(max($0, 0), 1) } ?? 0.9
+            .map { min(max($0, 0), 1) } ?? 0.95
     }
 
     static var isModelAvailable: Bool {
@@ -152,6 +152,7 @@ struct CharacterRuleActionFixture: Sendable {
 @MainActor
 @Suite(
     "Character rule action evaluation",
+    .tags(.evaluation),
     .serialized,
     .enabled(if: CharacterRuleActionEvaluationConfiguration.isRequested, "Set TEST_RUNNER_CHARACTER_RULE_ACTION_EVAL=1 to run the evaluation")
 )
@@ -162,11 +163,18 @@ struct CharacterRuleActionEvaluationTests {
     )
     func actionQuality() async throws {
         var tally = EvaluationTally()
+        var perFixture: [String: (held: Int, checked: Int)] = [:]
         // The first request of a test process fails in the simulator: let it be one that does not count.
         _ = try? await LanguageModelSession().respond(to: "Answer with one word: hello")
         for run in 1...CharacterRuleActionEvaluationConfiguration.runs {
             for fixture in CharacterRuleActionFixture.all {
                 let label = "\(fixture.name) run \(run)"
+                let heldBefore = tally.held
+                let checkedBefore = tally.checked
+                defer {
+                    perFixture[fixture.name, default: (0, 0)].held += tally.held - heldBefore
+                    perFixture[fixture.name, default: (0, 0)].checked += tally.checked - checkedBefore
+                }
                 let rule = fixture.rule
                 let reading: CharacterRuleReading
                 do {
@@ -202,6 +210,10 @@ struct CharacterRuleActionEvaluationTests {
             tally.rate >= CharacterRuleActionEvaluationConfiguration.passRateThreshold,
             "\(tally.rate.formatted(.percent)) of the checks held: \(tally.failures)"
         )
+        if CharacterRuleActionEvaluationConfiguration.runs >= 3 {
+            let failing = perFixture.filter { Double($0.value.held) < Double($0.value.checked) * 0.75 }.keys.sorted()
+            #expect(failing.isEmpty, "Fixtures under 75% of their checks: \(failing)")
+        }
     }
 }
 

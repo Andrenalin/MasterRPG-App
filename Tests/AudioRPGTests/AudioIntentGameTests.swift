@@ -49,10 +49,8 @@ struct AudioIntentGameTests {
 
     @Test("With audio sharing off a start by intent and a removal send nothing to the game")
     func gateFoldsIntoStartAndRemove() async throws {
-        let previous = IntentGameContext.canControlGameAudio
-        defer { IntentGameContext.canControlGameAudio = previous }
-        IntentGameContext.canControlGameAudio = { false }
         let (root, tracks) = Self.playingRoot()
+        root.canControlGameAudio = { false }
         let sent = AudioPlaybackActionsTests.Sent()
 
         // The game would drop these from a player that may not control the audio.
@@ -64,10 +62,8 @@ struct AudioIntentGameTests {
 
     @Test("With audio control allowed both still go through the game")
     func gateOpenKeepsSendingToTheGame() async throws {
-        let previous = IntentGameContext.canControlGameAudio
-        defer { IntentGameContext.canControlGameAudio = previous }
-        IntentGameContext.canControlGameAudio = { true }
         let (root, tracks) = Self.playingRoot()
+        root.canControlGameAudio = { true }
         let sent = AudioPlaybackActionsTests.Sent()
 
         try await root.startPlayback(id: UUID(), isGameRunning: true, networkActions: sent.actions)

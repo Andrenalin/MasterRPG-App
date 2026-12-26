@@ -210,33 +210,30 @@ struct ConversationEngineTests {
 
     // MARK: - Streaming task
 
+    /// Streams one chunk per request and never ends on its own, so only a cancel ends a request.
+    private static func endlessStream(_ prompt: String) -> AsyncThrowingStream<String, any Error> {
+        AsyncThrowingStream { continuation in continuation.yield(prompt) }
+    }
+
     @Test("Cancelling the response ends a stream that has no end of its own")
     func cancelEndsTheStream() async {
         let engine = engine()
-        engine.hooks.streamedContent = { _ in
-            AsyncThrowingStream { continuation in
-                let producer = Task {
-                    var count = 0
-                    while !Task.isCancelled {
-                        continuation.yield("chunk \(count)")
-                        count += 1
-                        try? await Task.sleep(for: .milliseconds(5))
-                    }
-                    continuation.finish()
-                }
-                continuation.onTermination = { _ in producer.cancel() }
-            }
+        engine.hooks.streamedContent = { Self.endlessStream($0) }
+        var partials = 0
+        var ended = false
+        let request = Task { try await engine.sendStreamingMessage("Tell a story") { _ in partials += 1 } }
+        let watcher = Task {
+            _ = await request.result
+            ended = true
         }
-        let request = Task { try await engine.sendStreamingMessage("Tell a story") }
-        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await awaitCondition { partials == 1 })
 
         engine.cancelActiveResponse()
-        let ended = await awaitCondition(timeout: .seconds(5)) { request.isCancelled || engine.sessionCount == 1 }
-        request.cancel()
-        _ = await request.result
 
-        #expect(ended)
+        #expect(await awaitCondition { ended })
         #expect(engine.sessionCount == 1, "a cancel is not an overflow")
+        request.cancel()
+        await watcher.value
     }
 
     @Test("Partial responses arrive in order and the last one is the answer")
@@ -257,33 +254,32 @@ struct ConversationEngineTests {
     }
 
     @Test("A second request replaces the first, and the first one's end does not drop the second's handle")
-    func newerRequestKeepsItsHandle() async throws {
+    func newerRequestKeepsItsHandle() async {
         let engine = engine()
-        let gate = AsyncStream<Void>.makeStream()
-        engine.hooks.streamedContent = { prompt in
-            AsyncThrowingStream { continuation in
-                if prompt == "first" {
-                    continuation.yield("first")
-                    continuation.finish()
-                } else {
-                    Task {
-                        for await _ in gate.stream { break }
-                        continuation.yield("second")
-                        continuation.finish()
-                    }
-                }
-            }
+        engine.hooks.streamedContent = { Self.endlessStream($0) }
+        var partials: [String] = []
+        var ended: [String] = []
+        let first = Task { try await engine.sendStreamingMessage("first") { partials.append($0) } }
+        let firstWatcher = Task {
+            _ = await first.result
+            ended.append("first")
         }
+        #expect(await awaitCondition { partials == ["first"] })
 
-        let first = try await engine.sendStreamingMessage("first")
-        let second = Task { try await engine.sendStreamingMessage("second") }
-        try? await Task.sleep(for: .milliseconds(30))
+        let second = Task { try await engine.sendStreamingMessage("second") { partials.append($0) } }
+        let secondWatcher = Task {
+            _ = await second.result
+            ended.append("second")
+        }
+        #expect(await awaitCondition { partials == ["first", "second"] && ended == ["first"] })
+
         engine.cancelActiveResponse()
-        gate.continuation.yield()
-        gate.continuation.finish()
-        _ = await second.result
 
-        #expect(first == "first")
+        #expect(await awaitCondition { ended == ["first", "second"] })
+        first.cancel()
+        second.cancel()
+        await firstWatcher.value
+        await secondWatcher.value
     }
 
     // MARK: - State

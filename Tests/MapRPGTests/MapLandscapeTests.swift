@@ -142,6 +142,19 @@ struct MapLandscapeTests {
         #expect(MapTerrain(storedData: slope.storedData) == slope)
     }
 
+    @Test("A decoded package keeps only as many solids as the database reads")
+    func trimsSolidsOnDecode() throws {
+        var terrain = slope
+        terrain.scenery = Array(repeating: MapTerrainScenery(kind: .rock, x: 0.5, y: 0.5, radius: 0.01), count: MapTerrain.maximumScenery + 1)
+        let block = MapTerrainBuilding(x: 0.5, y: 0.5, width: 0.01, depth: 0.01, angle: 0, height: 0.01, roof: 0, wallColor: 0, roofColor: 0)
+        terrain.buildings = Array(repeating: block, count: MapTerrain.maximumBuildings + 1)
+
+        let decoded = try JSONDecoder().decode(MapTerrain.self, from: JSONEncoder().encode(terrain))
+
+        #expect(decoded.scenery.count == MapTerrain.maximumScenery)
+        #expect(decoded.buildings?.count == MapTerrain.maximumBuildings)
+    }
+
     @Test("A quarter turn of the canvas turns the ground and what stands on it")
     func turnsWithTheCanvas() {
         var terrain = slope

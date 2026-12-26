@@ -5,7 +5,7 @@ Two implementations share one model (`GameTableModel`), `Board`/`BoardTextureRen
 - **iOS/macOS**: a camera-based RealityKit table (`GamePortable*`, `GameTableView+PlatformFlat`) showing map, fog and pins. It has **no dice or seats by design**. On macOS a bare mouse drag orbits the camera; on iOS it moves the table.
 
 ## Rules
-- Every game-master edit is broadcast through `broadcastMapEdit(for:)`, which honours the "pause sharing" toggle (`isStreaming`). Only `sendMapUpdates()` (explicit "Refresh Shared Map") calls `broadcastMapState(for:)` directly.
+- Every game-master edit is broadcast through `broadcastMapEdit(for:)`, which honours the "pause sharing" toggle (`isStreaming`). Only `sendMapUpdates()` (explicit "Refresh Shared Map") calls `broadcastMapState(for:)` directly. An edit that also needs the pawns synced calls `syncPawnsAndBroadcastMapEdit(for:)`, so the pin heights the sync derives do not go out as a second map state.
 - Fog/board renders go through `replaceFogOfWarTask()` / `handleMapChange` (cancel-then-replace). Never call the render pipeline directly from another module; use `refreshFogOfWar(isGameMaster:)`.
 - A closure stored on the model must never capture a SwiftUI view value (its `@State` storage holds the model).
 - Keep syncs idempotent: `PinPawn.update`, `RoomHitArea.update` and `applyDiceRoll` skip unchanged state because they run on every map sync (each TabletopKit action is a SharePlay message).

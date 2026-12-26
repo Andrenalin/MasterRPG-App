@@ -214,22 +214,20 @@ struct SearchListControllerTests {
     @Test("syncExpandResults for collection preserves entry order (not alphabetical)")
     func syncExpandCollectionPreservesEntryOrder() async {
         let root = await makeRoot()
-        let _ = makeSearchListController(root: root)
-        
-        // SpaceRPG doesn't have a distinct collection type, but we can test the logic
-        // by checking that non-folder specialCategory items would preserve order.
-        // Since SpaceRPG only has folders, we'll verify folders sort and note that
-        // the category check exists for collection support in other modules.
-        
-        // This is a structural test: the code checks `item.category == .folder`
-        // and only sorts for folders. For completeness, we verify the branch exists.
-        let folderId = await root.itemController.addNew(type: .folder)
-        
-        let folder = root.itemController.itemOrEmpty(for: folderId)
-        #expect(folder.category == .folder, "SpaceRPG folder has category .folder")
-        
-        // The fix ensures: if (item.category == .folder) → sort; else → preserve order
-        // Since SpaceRPG has no collections, we document this via the folder test above.
+        let controller = makeSearchListController(root: root)
+
+        let collection = SpaceModel(id: UUID(), name: "Collection", category: .album, displayState: 0)
+        root.itemController.replace(model: collection, isInsert: true)
+        let zulu = await root.itemController.addNew(type: .item)
+        let alpha = await root.itemController.addNew(type: .item)
+        root.editController.reset(name: "Zulu", itemId: zulu, forceSave: false)
+        root.editController.reset(name: "Alpha", itemId: alpha, forceSave: false)
+        root.editController.addItem(itemId: zulu, parentId: collection.id)
+        root.editController.addItem(itemId: alpha, parentId: collection.id)
+
+        let results = controller.syncExpandResults(focusId: collection.id)
+
+        #expect(results.map(\.itemId) == [zulu, alpha])
     }
     
     // MARK: - SearchLinkController.syncExpandResults - Folder Sorting

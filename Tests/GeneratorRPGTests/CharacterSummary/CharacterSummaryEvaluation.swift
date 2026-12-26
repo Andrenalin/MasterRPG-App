@@ -46,6 +46,8 @@ struct CharacterSummaryEvaluation: Evaluation {
 
     let runs: Int
 
+    /// The passed runs per fixture, for the floor every fixture has to reach.
+    let tally = FixtureTally()
     /// Share of runs that pass every rule and find the expected concepts.
     let passed = Metric("CharacterSummaryPass")
     /// Share of runs whose name breaks no rule (kept when given, a real name when invented).
@@ -78,8 +80,9 @@ struct CharacterSummaryEvaluation: Evaluation {
     }
 
     var evaluators: Evaluators {
-        Evaluator<CharacterSummarySample> { [passed] sample, subject in
+        Evaluator<CharacterSummarySample> { [passed, tally] sample, subject in
             let result = Self.evaluate(subject.value, for: sample)
+            tally.record(sample.fixture.name, score: result.passed ? 1 : 0)
             if result.passed, CharacterSummaryEvaluationConfiguration.showsAllSamples {
                 print("passed sample: \(Self.rationale(result))")
             }

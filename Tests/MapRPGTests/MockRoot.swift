@@ -17,7 +17,15 @@ import Testing
 @testable import WeatherRPG
 
 struct MockRoot {
-    static func importTestData(_ name: String = ResourcesDebug.mapTestData, itemCounter: Int = 1) async throws -> MapRootModel {
+    /// A map root with every module empty, for the tests that build their own data: they imported the whole fixture only to
+    /// delete it again. See CODE_AUDIT_Test_2 §7.2.
+    static func emptyRoot() async throws -> MapRootModel {
+        let root = await newRoot()
+        try await resetTestData(for: root)
+        return root
+    }
+
+    private static func newRoot() async -> MapRootModel {
         let audioRoot = await AudioRootModel.testRoot()
         let diceRoot = await DiceRootModel.testRoot()
         let pdfRoot = await PdfRootModel.testRoot()
@@ -25,7 +33,11 @@ struct MockRoot {
         let tableRoot = await TableRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot)
         let weatherRoot = await WeatherRootModel.testRoot(photoRoot: photoRoot)
         let characterRoot = await CharacterRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot)
-        let root = await MapRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
+        return await MapRootModel.testRoot(audioRoot: audioRoot, diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, tableRoot: tableRoot, characterRoot: characterRoot, weatherRoot: weatherRoot)
+    }
+
+    static func importTestData(_ name: String = ResourcesDebug.mapTestData, itemCounter: Int = 1) async throws -> MapRootModel {
+        let root = await newRoot()
 
         await root.itemController.resetData()
 
@@ -59,6 +71,7 @@ struct MockRoot {
         await root.photoRoot.itemControllable.resetData()
         await root.tableRoot.itemControllable.resetData()
         await root.characterRoot.itemControllable.resetData()
+        await root.weatherRoot.itemControllable.resetData()
     }
 }
 #endif

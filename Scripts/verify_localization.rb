@@ -250,6 +250,8 @@ def string_units(node)
   when Hash
     values = []
     values << node["value"] if node.key?("value")
+    # An App Shortcut phrase has a "stringSet" with a list of phrasings.
+    values.concat(node["values"].grep(String)) if node["values"].is_a?(Array)
     node.each_value { |value| values.concat(string_units(value)) }
     values
   when Array
@@ -286,6 +288,8 @@ def audit_catalog(path, issues)
       stale += 1
       next
     end
+
+    next if entry["shouldTranslate"] == false
 
     active += 1
     german_node = entry.dig("localizations", "de")

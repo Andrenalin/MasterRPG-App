@@ -26,7 +26,7 @@ struct SharePlayLifecycleAuditTests {
     func waitUntilIdleTimesOutOnHungCallback() async {
         let coordinator = SharePlaySessionCallbackCoordinator()
         let sessionId = UUID()
-        let gate = CallbackGate()
+        let gate = AsyncGate()
         let hung = Task { @MainActor in
             await coordinator.perform(sessionId: sessionId, shouldContinue: { true }) {
                 await gate.wait()
@@ -43,7 +43,7 @@ struct SharePlayLifecycleAuditTests {
         #expect(!idle)
 
         // The hung callback is still admitted; releasing it makes a later wait return normally.
-        gate.open()
+        await gate.open()
         _ = await hung.value
         let idleAfterwards = await coordinator.waitUntilIdle(sessionId: sessionId, timeout: .seconds(30))
         #expect(idleAfterwards)
@@ -53,7 +53,7 @@ struct SharePlayLifecycleAuditTests {
     func waitUntilIdleResumesWhenCallbackEnds() async {
         let coordinator = SharePlaySessionCallbackCoordinator()
         let sessionId = UUID()
-        let gate = CallbackGate()
+        let gate = AsyncGate()
         let callback = Task { @MainActor in
             await coordinator.perform(sessionId: sessionId, shouldContinue: { true }) {
                 await gate.wait()
@@ -65,7 +65,7 @@ struct SharePlayLifecycleAuditTests {
             await coordinator.waitUntilIdle(sessionId: sessionId, timeout: .seconds(30))
         }
         await Task.yield()
-        gate.open()
+        await gate.open()
 
         #expect(await waiter.value)
         _ = await callback.value
@@ -86,24 +86,6 @@ struct SharePlayLifecycleAuditTests {
         #expect(controller.tasks.count == baseline + 1)
         #expect(controller.tasks[RPGSharePlayController.journalDrainTaskKey] != nil)
         controller.reset()
-    }
-}
-
-/// A suspension point a test opens by hand.
-@MainActor
-private final class CallbackGate {
-    private var isOpen = false
-    private var continuation: CheckedContinuation<Void, Never>?
-
-    func wait() async {
-        guard !isOpen else { return }
-        await withCheckedContinuation { continuation = $0 }
-    }
-
-    func open() {
-        isOpen = true
-        continuation?.resume()
-        continuation = nil
     }
 }
 #endif

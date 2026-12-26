@@ -110,26 +110,37 @@ views = source_paths.flat_map do |path|
 end
 
 errors = []
+# Advisory only: how the views are laid out in files and previews. The project keeps small private
+# views beside the view that uses them, so these do not fail the run. `--preview-audit` lists them.
+style_notes = []
 views.group_by(&:path).each do |path, declarations|
   names = declarations.map(&:name)
-  errors << "#{path}: contains #{names.length} View declarations (#{names.join(', ')})" if names.length > 1
+  style_notes << "#{path}: contains #{names.length} View declarations (#{names.join(', ')})" if names.length > 1
 
   declarations.each do |view|
     previews = preview_blocks(view.source)
-    errors << "#{path}: #{view.name} has no #Preview" if previews.empty?
+    style_notes << "#{path}: #{view.name} has no #Preview" if previews.empty?
     direct = previews.any? do |preview|
       preview.match?(/\b#{Regexp.escape(view.name)}\s*(?:<[^>]+>)?\s*(?:\(|\{)/)
     end
-    errors << "#{path}: #Preview does not directly construct #{view.name}" unless direct
+    style_notes << "#{path}: #Preview does not directly construct #{view.name}" unless direct
   end
 end
 
-duplicates = views.group_by(&:key).select { |_key, entries| entries.length > 1 }
-duplicates.each do |key, entries|
-  errors << "#{key}: declared more than once (#{entries.map(&:path).join(', ')})"
+# Platform variants of one view in two `#if` branches.
+views.group_by(&:key).select { |_key, entries| entries.length > 1 }.each do |key, entries|
+  style_notes << "#{key}: declared more than once (#{entries.map(&:path).join(', ')})"
 end
 
 by_key = views.to_h { |view| [view.key, view] }
+# `typealias LinkRootView = ModuleLinkRootView<AudioRootModel>`: a registration may name the alias.
+aliases = source_paths.each_with_object({}) do |path, result|
+  owner = module_name(path.relative_path_from(ROOT))
+  path.read.scan(/typealias\s+([A-Za-z_]\w*)\s*=\s*(?:[A-Za-z_]\w*\.)?([A-Za-z_]\w*)/) do |name, target|
+    candidates = views.select { |view| view.name == target }
+    result["#{owner}::#{name}"] = candidates.first.key if candidates.map(&:key).uniq.length == 1
+  end
+end
 by_name = views.group_by(&:name)
 
 edges = Hash.new { |hash, key| hash[key] = Set.new }
@@ -158,7 +169,7 @@ ROOT.glob(TEST_GLOB).sort.each do |path|
   end
 
   if contains_assertion
-    unless source.include?(".deterministicSnapshotEnvironment()")
+    unless source.include?(".deterministicSnapshotEnvironment(")
       errors << "#{relative_path}: snapshot assertion does not apply the shared deterministic environment"
     end
     unless source.match?(/@Suite\s*\(\s*\.serialized\b.*?\.snapshots\b/m)
@@ -226,6 +237,7 @@ snapshot_roots = registrations.map(&:key).to_set
 snapshot_roots.merge(
   ENV.fetch("EXTRA_SNAPSHOT_ROOTS", "").split(",").map(&:strip).reject(&:empty?)
 )
+snapshot_roots = snapshot_roots.map { |key| by_key.key?(key) ? key : aliases[key] || key }.to_set
 
 snapshot_roots.each do |key|
   errors << "Snapshot root #{key} does not match a concrete View declaration" unless by_key.key?(key)
@@ -270,6 +282,9 @@ unless errors.empty?
   warn "\nAudit errors:"
   errors.sort.each { |error| warn "  - #{error}" }
 end
+
+puts "Preview notes (advisory): #{style_notes.length}; list them with --preview-audit"
+style_notes.sort.each { |note| puts "  - #{note}" } if ARGV.include?("--preview-audit")
 
 if percentage < MINIMUM_COVERAGE
   uncovered = eligible - covered

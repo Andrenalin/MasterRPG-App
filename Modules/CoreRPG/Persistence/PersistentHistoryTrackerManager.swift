@@ -163,14 +163,20 @@ private actor PersistentHistoryTimestampUpdater {
 }
 
 final class PersistentHistoryTrackerManager {
-    init(container: NSPersistentContainer, currentActor: AppPersistentActor, viewBackupContext: NSManagedObjectContext?) {
+    /// `userDefaults` keeps the actors' positions in the history; tests pass their own suite.
+    init(
+        container: NSPersistentContainer,
+        currentActor: AppPersistentActor,
+        viewBackupContext: NSManagedObjectContext?,
+        userDefaults: sending UserDefaults? = nil
+    ) {
         // Falls back to `.standard` when the App Group entitlement/provisioning profile
         // doesn't grant access, rather than crashing — see CODE_AUDIT §5.1.
         let processor = PersistentHistoryProcessor(
             container: container,
             currentActor: currentActor,
             viewBackupContext: viewBackupContext,
-            userDefaults: UserDefaults.appGroupDefaults ?? .standard
+            userDefaults: userDefaults ?? UserDefaults.appGroupDefaults ?? .standard
         )
         self.processor = processor
 

@@ -420,6 +420,7 @@ private struct ItemHeaderEditorNameSection: View {
                     layout: .singleLine
                 )
                 .focused(currentFocus, equals: .name)
+                .accessibilityIdentifier("item.editor.name")
                 .onSubmit {
                     currentFocus.wrappedValue = .information
                 }

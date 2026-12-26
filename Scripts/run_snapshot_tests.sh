@@ -5,6 +5,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SNAPSHOT_ROOT="$ROOT_DIR/Snapshots"
 MANAGED_DERIVED_DATA_ROOT="${TMPDIR:-/tmp}/MasterRPGSnapshotDerivedData-$$"
+# The simulator runtime the references in Snapshots/Xcode27 were rendered on. Another runtime renders them
+# differently, so change this only together with a full re-record.
+BASELINE_RUNTIME="27.3"
 
 ACTIVE_CANONICAL=""
 ACTIVE_STAGING=""
@@ -17,6 +20,7 @@ usage() {
     echo
     echo "  verify  Compares references without writing them."
     echo "  record  Records into a clean staging tree, verifies it, then replaces the reference tree."
+    echo "          It takes no test filter: the staging tree replaces every reference."
 }
 
 path_exists() {
@@ -94,6 +98,19 @@ case "$ACTION" in
         ;;
 esac
 
+# A filtered recording stages only the chosen suites, and promoting that tree would delete every other reference.
+if [[ "$ACTION" == "record" ]]; then
+    for argument in "$@"; do
+        case "$argument" in
+            -only-testing*|-skip-testing*|-only-test-configuration*|-skip-test-configuration*|-testPlan*|-scheme*)
+                echo "record does not accept $argument: it would replace all references with the chosen subset." >&2
+                echo "Use verify to run a subset." >&2
+                exit 64
+                ;;
+        esac
+    done
+fi
+
 case "$TOOLCHAIN" in
     27)
         TOOLCHAINS=("$TOOLCHAIN")
@@ -141,8 +158,9 @@ run_tests() {
 
     case "$major" in
         27)
-            xcode_app="${XCODE27_APP:-/Applications/Xcode27-RC.app}"
-            destination="${SNAPSHOT_DESTINATION_27:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0}"
+            # The Xcode selected with xcode-select, unless XCODE27_APP names another one.
+            xcode_app="${XCODE27_APP:-$(xcode-select -p | sed 's|/Contents/Developer$||')}"
+            destination="${SNAPSHOT_DESTINATION_27:-platform=iOS Simulator,name=iPhone 18 Pro,OS=$BASELINE_RUNTIME}"
             ;;
     esac
     derived_data="$(derived_data_for_major "$major")"

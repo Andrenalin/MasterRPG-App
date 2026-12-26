@@ -504,35 +504,33 @@ struct SearchListResultsTests {
         let results = await inspectorFolderResults(root: root, text: "")
 
         let folderResult = results.first(where: { $0.itemId == folderId })
-        let itemResult   = folderResult?.children.first(where: { $0.itemId == itemId })
 
         // Empty search: folder shows lazy (canOpen), item has no entry children returned
         // but canOpen reflects whether entries exist
         #expect(folderResult?.canOpen == true, "Folder must have canOpen=true on empty search")
-        // item not nested inside folder SearchResult for empty search — folder is lazy
-        _ = itemResult  // item appears when folder is expanded (via loadChildrenViaSearch)
+        // The folder is lazy on an empty search: its items are loaded when it is expanded.
+        #expect(folderResult?.children.isEmpty == true)
     }
 
     @Test("List folder mode does not search entries — entries never appear as children")
-    func listFolderModeNeverSearchesEntries() async {
+    func listFolderModeNeverSearchesEntries() async throws {
         let root = await makeRoot()
 
         let folderId = await root.itemController.addNew(type: .folder)
         let itemId   = await root.itemController.addNew(type: .item)
-        root.editController.reset(name: "Nebula Station", itemId: itemId, forceSave: false)
+        // The item and its entry both match "Space".
+        root.editController.reset(name: "Space Station", itemId: itemId, forceSave: false)
         root.editController.addItem(itemId: itemId, parentId: folderId)
 
         root.itemController.itemOrEmpty(for: itemId)
             .entries.append(SpaceEntryModel(id: UUID(), spaceId: UUID()))
-        // SpaceEntryModel.name = "Space Model" — matches "Space"
+        // SpaceEntryModel.name = "Space Model"
 
         let results = await listResults(root: root, text: "Space", listMode: .folder)
 
-        // In list search folder mode, entries are never returned as children
-        for result in results {
-            #expect(result.children.allSatisfy { $0.entryId == nil },
-                    "List folder mode must never produce entry-level children (entryId must be nil)")
-        }
+        let folder = try #require(results.first { $0.itemId == folderId })
+        let item = try #require(folder.children.first { $0.itemId == itemId })
+        #expect(item.children.isEmpty, "List folder mode must never produce entry-level children")
     }
 
     @Test("Inspector folder mode entry search: nested folder structure preserved with entry children")

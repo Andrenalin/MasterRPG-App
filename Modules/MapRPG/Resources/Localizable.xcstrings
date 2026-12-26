@@ -4657,17 +4657,6 @@
         }
       }
     },
-    "Add Link" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link hinzufügen"
-          }
-        }
-      }
-    },
     "Add map area" : {
       "localizations" : {
         "de" : {
@@ -10017,23 +10006,6 @@
         }
       }
     },
-    "Entries replaced" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einträge ersetzt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แทนที่รายการแล้ว"
-          }
-        }
-      }
-    },
     "Entry Stairs" : {
       "localizations" : {
         "de" : {
@@ -13868,17 +13840,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "จุดพื้นที่แผนที่ %lld"
-          }
-        }
-      }
-    },
-    "Map Created" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Karte erstellt"
           }
         }
       }
@@ -22061,17 +22022,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การสแกนล้มเหลว"
-          }
-        }
-      }
-    },
-    "The scanned building was saved as a map. Its rooms are not shown to the players until you reveal them. Go to the map?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das gescannte Gebäude wurde als Karte gespeichert. Seine Räume werden den Spielern erst gezeigt, wenn du sie aufdeckst. Zur Karte gehen?"
           }
         }
       }

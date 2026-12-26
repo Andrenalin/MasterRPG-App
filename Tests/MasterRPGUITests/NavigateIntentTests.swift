@@ -63,6 +63,9 @@ final class NavigateIntentTests: AppIntentsUITestCase {
     func testNavigateAcceptsAnEnumCase() async throws {
         let value = definitions.enums["NavigationOption"].makeCase("map")
         try await definitions.intents["NavigateIntent"].makeIntent(navigationOption: value).run()
+
+        let list = app.descendants(matching: .any).matching(identifier: "module.list.MAPS").firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 15), "Navigating to the map case did not show the maps.")
     }
 
     // MARK: Search

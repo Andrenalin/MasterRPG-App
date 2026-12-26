@@ -334,44 +334,14 @@ struct MapEditorUndoTests {
 
 @MainActor
 private extension MapEditorUndoTests {
-    struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-    }
+    typealias Context = MapEditorTestContext
 
     func makeContext(
         map: MapModel,
         activeEntryId: UUID? = nil,
         isTileEditor: Bool = false
     ) -> Context {
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        root.editController.editorModel.sheetEditorModel.entryId = activeEntryId
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(
-                mode: .edit,
-                displayMode: .master,
-                isTileEditor: isTileEditor
-            )
-        )
-
-        if isTileEditor {
-            controller.prepareTileWorkingCopy(from: map, editorModel: session)
-        } else {
-            controller.prepareWorkingCopy(from: map, editorModel: session)
-            session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-            controller.changeMap(
-                map: map,
-                currentEntryId: activeEntryId,
-                editorModel: session
-            )
-        }
-        return Context(controller: controller, session: session)
+        Context(map: map, isTileEditor: isTileEditor, activeEntryId: activeEntryId)
     }
 
     func makeMap(

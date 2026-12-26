@@ -9,32 +9,8 @@ import Testing
 /// iPad, visionOS) stays open while a game runs, and its edits must reach the database and the
 /// game's in-memory copy of the item. Shared through the `Tests/TestSupport` folder.
 
-/// An in-memory Core Data store a module root writes to, so a test reads back what reached the
-/// database instead of only the in-memory library.
-struct GameEditorStore {
-    let container: NSPersistentContainer
-    let context: NSManagedObjectContext
-
-    @MainActor
-    init(bundles: [Bundle]) throws {
-        guard let model = NSManagedObjectModel.mergedModel(from: bundles) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        container = NSPersistentContainer(name: "GameEditorStore-\(UUID().uuidString)", managedObjectModel: model)
-        let description = NSPersistentStoreDescription()
-        description.type = NSInMemoryStoreType
-        description.shouldAddStoreAsynchronously = false
-        container.persistentStoreDescriptions = [description]
-        var loadError: (any Error)?
-        container.loadPersistentStores { _, error in
-            loadError = error
-        }
-        if let loadError {
-            throw loadError
-        }
-        context = container.newBackgroundContext()
-    }
-}
+/// The in-memory store a module root writes to in those suites.
+typealias GameEditorStore = PersistentTestStore
 
 /// Drives one module's library and game memory like a running game does, and reads the three
 /// places an editor-window edit must land: the library, the game copy and the database.

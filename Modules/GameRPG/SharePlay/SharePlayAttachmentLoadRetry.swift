@@ -77,12 +77,13 @@ enum SharePlayAttachmentLoadRetry {
     /// `load` for an attachment whose upload may still be running: it keeps trying until the
     /// caller's deadline or cancellation stops it.
     static func loadWhileUploading<Value: Sendable>(
+        delays: [Duration] = uploadWaitDelays,
         sleep: @Sendable (Duration) async throws -> Void = { delay in
             try await Task.sleep(for: delay)
         },
         operation: @Sendable () async throws -> Value
     ) async throws -> Value {
-        try await load(retryDelays: uploadWaitDelays, sleep: sleep, operation: operation)
+        try await load(retryDelays: delays, sleep: sleep, operation: operation)
     }
 
     /// Shared by the best-effort attachment-cleanup retry loops.

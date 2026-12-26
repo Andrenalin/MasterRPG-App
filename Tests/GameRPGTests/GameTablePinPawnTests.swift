@@ -1,6 +1,6 @@
 // @copyright André Trettin
 
-#if os(visionOS)
+#if os(iOS) || os(visionOS)
 import CoreRPG
 import Foundation
 import RealityKit
@@ -12,7 +12,7 @@ import Testing
 @testable import MapRPG
 
 @MainActor
-@Suite("visionOS map pin pawns", .serialized, .tags(.table3D))
+@Suite("Map pin pawns on the table", .serialized, .tags(.table3D))
 struct GameTablePinPawnTests {
     private static let pointsToMeters = MapTableProjection.fallbackPointsToMeters
 
@@ -389,6 +389,8 @@ struct GameTablePinPawnTests {
         // Given
         let pin = MapPinModel(id: PinPawnTestID.gameMasterPin, name: "Ogre")
         let fixture = try await makeFixture(pin: pin, isGameMaster: true)
+        // The first sync of the game master's table sends what it derives for the pins.
+        let sentBySetup = fixture.networkSpy.calls.count
 
         // When: a tap opens the pin's action menu, which then highlights, kills and resizes it.
         fixture.game.pinTapped(pinId: pin.id)
@@ -405,7 +407,7 @@ struct GameTablePinPawnTests {
         #expect(updatedPin.isHighlighted)
         #expect(updatedPin.isShown)
         #expect(updatedPin.size == .large)
-        #expect(fixture.networkSpy.calls.count == 4)
+        #expect(fixture.networkSpy.calls.count == sentBySetup + 4)
 
         // When: the menu hides the pin again, which ends its shared photo.
         fixture.game.pinTapped(pinId: pin.id)
@@ -415,7 +417,7 @@ struct GameTablePinPawnTests {
         let hiddenPin = try #require(fixture.liveMap.mapPins.first { $0.id == pin.id })
         #expect(!hiddenPin.isShown)
         #expect(!hiddenPin.isPhotoShared)
-        #expect(fixture.networkSpy.calls.count == 5)
+        #expect(fixture.networkSpy.calls.count == sentBySetup + 5)
         #expect(fixture.networkSpy.calls.allSatisfy { $0.action == .mapState })
         #expect(fixture.networkSpy.calls.allSatisfy { $0.data.id == fixture.liveMap.id })
         #expect(fixture.networkSpy.calls.allSatisfy { $0.data.type == .map })

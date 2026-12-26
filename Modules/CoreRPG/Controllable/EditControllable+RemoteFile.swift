@@ -15,12 +15,19 @@ extension EditControllable {
     /// Returns whether the item has a file of its own afterwards: `false` when the item has no
     /// remote file, the download failed, or the item changed while the file was copied.
     @MainActor func replaceRemoteFileWithCloudFile(itemId: UUID, forceSave: Bool) async throws -> Bool {
+        try await replaceRemoteFileWithCloudFile(itemId: itemId, forceSave: forceSave, afterCopy: {})
+    }
+
+    /// `afterCopy` runs once the file is copied, before the item is checked again; tests change the item there.
+    @MainActor internal func replaceRemoteFileWithCloudFile(
+        itemId: UUID, forceSave: Bool, afterCopy: @escaping @MainActor @Sendable () -> Void
+    ) async throws -> Bool {
         try await enqueueFileOperation(itemId: itemId) {
-            try await storeRemoteFileInCloud(itemId: itemId, forceSave: forceSave)
+            try await storeRemoteFileInCloud(itemId: itemId, forceSave: forceSave, afterCopy: afterCopy)
         }.value
     }
 
-    @MainActor private func storeRemoteFileInCloud(itemId: UUID, forceSave: Bool) async throws -> Bool {
+    @MainActor private func storeRemoteFileInCloud(itemId: UUID, forceSave: Bool, afterCopy: @MainActor () -> Void) async throws -> Bool {
         guard let fileUrlDataController, let item = editModel(for: itemId),
               let source = item.fileUrl, source.location == .url else { return false }
         var folder = await folderPath(itemId: item.parentId)
@@ -34,6 +41,7 @@ extension EditControllable {
         guard let newFileUrl = try await fileUrlDataController.copyFile(source, fileId: item.id, to: destination) else {
             return false
         }
+        afterCopy()
         guard let current = editModel(for: itemId), current.fileUrl == source else {
             // The item changed or went while the file was copied: nothing references the copy.
             fileUrlDataController.delete(newFileUrl)

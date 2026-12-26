@@ -140,13 +140,8 @@ public struct GameTableView: View {
             initializedGame.isGameMaster = true
             initializedGame.displayMode = previewLink.displayMode
             initializedGame.drawnPreviewRevision = previewLink.revision
-        } else if isExternalDisplay {
-            // The players' view, with no network actions and no registration: the game master's
-            // table is the game's table.
-            initializedGame.isGameMaster = false
         } else {
-            initializedGame.configureSession(from: root)
-            root.gameModel.gameTableModel = initializedGame
+            initializedGame.joinGame(of: root, isExternalDisplay: isExternalDisplay)
         }
         game = initializedGame
 

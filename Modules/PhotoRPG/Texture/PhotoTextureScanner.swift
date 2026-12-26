@@ -69,8 +69,13 @@ enum PhotoTextureScanner {
     ///
     /// Each window is first checked for being a uniform surface, which is cheap and rules out most of a scene, and
     /// only then handed to the classifier.
+    ///
+    /// - Parameter classify: what is on a window; `nil` when it cannot be told. Vision's classifier by default.
     @concurrent
-    static func scan(_ image: CGImage, materials: Set<PhotoTextureMaterial>) async -> [PhotoTextureHit] {
+    static func scan(
+        _ image: CGImage, materials: Set<PhotoTextureMaterial>,
+        classify: @Sendable (CGImage) async -> [PhotoTextureLabel]? = { await labels(of: $0) }
+    ) async -> [PhotoTextureHit] {
         guard !materials.isEmpty else { return [] }
         var best: [PhotoTextureMaterial: Candidate] = [:]
         for rect in PhotoTextureWindows.rects(width: image.width, height: image.height) {
@@ -79,7 +84,7 @@ enum PhotoTextureScanner {
                   let sample = PhotoTexturePixels(image: crop, width: sampleSide, height: sampleSide) else { continue }
             let homogeneity = PhotoTextureQuality.homogeneity(of: sample)
             guard homogeneity >= PhotoTextureQuality.minimumHomogeneity else { continue }
-            guard let labels = await labels(of: crop),
+            guard let labels = await classify(crop),
                   let match = PhotoTextureMatchPolicy.match(labels, materials: materials) else { continue }
             let score = match.confidence * homogeneity
             if score > (best[match.material]?.score ?? 0) {
@@ -97,7 +102,7 @@ enum PhotoTextureScanner {
         let score: Float
     }
 
-    private static func labels(of image: CGImage) async -> [PhotoTextureLabel]? {
+    static func labels(of image: CGImage) async -> [PhotoTextureLabel]? {
         do {
             let observations = try await ClassifyImageRequest().perform(on: image)
             return observations

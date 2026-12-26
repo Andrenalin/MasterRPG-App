@@ -17,7 +17,6 @@ SpaceRPG::GradientBackground # RealityKit Object Capture requires a supported ph
 SpaceRPG::HelpPageView # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ManualShotButton # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ModelView # RealityKit Object Capture requires a supported physical iOS device.
-SpaceRPG::NegativeLabel # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::NumOfImagesButton # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ObjectHelpPageView # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::OnboardingButtonView # RealityKit Object Capture requires a supported physical iOS device.
@@ -25,7 +24,6 @@ SpaceRPG::OnboardingCancelButton # RealityKit Object Capture requires a supporte
 SpaceRPG::OnboardingCreateButton # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::OnboardingTutorialView # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::OnboardingView # RealityKit Object Capture requires a supported physical iOS device.
-SpaceRPG::PositiveLabel # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ProConListView # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ProgressBarView # RealityKit Object Capture requires a supported physical iOS device.
 SpaceRPG::ReconstructionPrimaryView # RealityKit Object Capture requires a supported physical iOS device.

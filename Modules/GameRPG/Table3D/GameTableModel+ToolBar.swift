@@ -57,7 +57,7 @@ extension GameTableModel {
         guard isGameMaster, scale != 0, let mapId = currentMapId else { return }
         mapRoot.rescaleHexMap(itemId: mapId, scale: scale)
         replaceFogOfWarTask()
-        syncPawnsWithMapPins()
+        syncPawnsWithMapPins(sendsDerivedPinData: false)
         broadcastMapContentEdit(for: mapId)
     }
 
@@ -89,16 +89,17 @@ extension GameTableModel {
         // Re-render the board: it draws every entry, including the hex grid, which otherwise
         // stayed stale until an unrelated fog change. See CODE_AUDIT_17 §5.24.
         replaceFogOfWarTask()
-        syncPawnsWithMapPins()
+        // The content update below ends with the map state.
+        syncPawnsWithMapPins(sendsDerivedPinData: false)
         // The new/removed hex entries go out as a structural content update before the map
         // state. See CODE_AUDIT_18 §5.19.
         broadcastMapContentEdit(for: mapId)
     }
 
-    /// The table draws what it is told to: the dark and the pins again.
+    /// The table draws what it is told to: the dark and the pins again. The toolbar sends the map right after.
     func lightingChanged() {
         replaceFogOfWarTask()
-        syncPawnsWithMapPins()
+        syncPawnsWithMapPins(sendsDerivedPinData: false)
     }
 
     func sendMapUpdates() {
@@ -149,8 +150,7 @@ extension GameTableModel {
         // Not skipped when cancelled: the view cancels a pending request when it disappears,
         // and the edit is already made. A superseded request broadcasts the current state
         // too, which is harmless. See CODE_AUDIT_29 §3.8.
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     /// Game-master door action used by every tabletop platform: opens a closed door and closes an open one. The map is
@@ -170,8 +170,7 @@ extension GameTableModel {
               mapRoot.mapGameControllable.toggleDoor(itemId: mapId, doorId: doorId) else { return }
         await replaceFogOfWarTask().value
         // The door's touch volume follows its leaf, and light now passes or stops.
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     /// Toggles the same "focused" flag the 2D map's room long-press uses to
@@ -193,8 +192,7 @@ extension GameTableModel {
         // Not skipped when cancelled: the view cancels a pending request when it disappears,
         // and the edit is already made. A superseded request broadcasts the current state
         // too, which is harmless. See CODE_AUDIT_29 §3.8.
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 }
 

@@ -136,9 +136,10 @@ struct CreateNewFileUrlTests {
         
         let result = try await sut.createNewFileUrl(fileId: fileId, unconvertedFileUrl: fileUrl, pathExtension: "test")
         
-        // Should create new location since old one doesn't exist
-        #expect(result != nil)
-        #expect(result?.hasUnconvertedData == false || ((result?.rawUrl.path().isEmpty) != nil), "Should either save to disk or keep in memory as last resort")
+        // Should create new location since old one doesn't exist, and the data has to be readable there.
+        let created = try #require(result)
+        #expect(created.rawUrl != unreachableUrl)
+        #expect(try await sut.loadData(for: created) == testData)
     }
 
     @Test("Restores imported URL data into cache while preserving the remote URL")
@@ -517,23 +518,29 @@ struct FileDeletionTests {
         let created = try await sut.createNewFileUrl(fileId: fileId, unconvertedFileUrl: fileUrl, pathExtension: "test")
         
         // Delete it
-        if let created {
-            sut.delete(created)
-            
-            // The delete runs asynchronously: wait until a load no longer finds the data.
-            let isGone = await awaitCondition { (try? await sut.loadData(for: created)) == nil }
-            #expect(isGone, "File should be deleted and data unavailable")
-        }
+        let file = try #require(created)
+        try #require(try await sut.loadData(for: file) == testData)
+        sut.delete(file)
+
+        // The delete runs asynchronously: wait until a load no longer finds the data.
+        let isGone = await awaitCondition { (try? await sut.loadData(for: file)) == nil }
+        #expect(isGone, "File should be deleted and data unavailable")
     }
     
     @Test("delete handles nil FileUrl gracefully")
     func deleteHandlesNilGracefully() async throws {
-        let sut = await FileUrlDataController(moduleFolder: uniqueModuleName(), fileTypes: [.data], filenameExtension: "test")
-        
-        // Should not crash
+        let module = uniqueModuleName()
+        let sut = await FileUrlDataController(moduleFolder: module, fileTypes: [.data], filenameExtension: "test")
+        let fileId = UUID()
+        let testData = try #require("Keep me".data(using: .utf8))
+        var fileUrl = FileUrl(fileId: fileId, url: try uniqueRelativeTestURL(prefix: "delete-nil"), location: .newCloud, module: module, relativeUrl: nil)
+        fileUrl.resetData(testData)
+        let file = try #require(try await sut.createNewFileUrl(fileId: fileId, unconvertedFileUrl: fileUrl, pathExtension: "test"))
+
+        // Deleting nothing leaves the stored files alone.
         sut.delete(nil)
-        
-        #expect(true, "Should handle nil without crashing")
+
+        #expect(try await sut.loadData(for: file) == testData)
     }
 }
 
@@ -555,15 +562,12 @@ struct IsSameFileTests {
         
         let created = try await sut.createNewFileUrl(fileId: fileId, unconvertedFileUrl: fileUrl, pathExtension: "test")
         
-        // Now test isSameFile with the created file's URL
-        if let created {
-            // Get the full URL from the controller
-            let fullUrl = await sut.url(for: created, action: { $0 })
-            
-            // Test with the same URL
-            let isSame = await sut.isSameFile(existingFileUrl: created, newUrl: fullUrl)
-            #expect(isSame == true, "Should recognize same file")
-        }
+        // Now test isSameFile with the created file's full URL from the controller
+        let file = try #require(created)
+        let fullUrl = try #require(await sut.url(for: file, action: { $0 }))
+
+        let isSame = await sut.isSameFile(existingFileUrl: file, newUrl: fullUrl)
+        #expect(isSame == true, "Should recognize same file")
     }
     
     @Test("isSameFile returns false for different paths")

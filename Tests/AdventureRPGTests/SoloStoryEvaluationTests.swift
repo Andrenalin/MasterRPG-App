@@ -21,6 +21,7 @@ import Testing
 @MainActor
 @Suite(
     "Solo Game story evaluation",
+    .tags(.evaluation),
     .serialized,
     .enabled(
         if: ProcessInfo.processInfo.environment["SOLO_STORY_EVAL"] == "1", "Set TEST_RUNNER_SOLO_STORY_EVAL=1 to run the evaluation"

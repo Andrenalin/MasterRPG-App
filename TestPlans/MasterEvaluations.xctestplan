@@ -203,6 +203,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11D9",
+      "name": "Adventure Generator",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "ADVENTURE_GENERATOR_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11DA",
+      "name": "Character Generator",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "CHARACTER_GENERATOR_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11DB",
+      "name": "Character Rule Actions",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "CHARACTER_RULE_ACTION_EVAL",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7A1C9E02-5B64-4F1A-9D3E-21C40A7B11DC",
+      "name": "Solo Story",
+      "options": {
+        "environmentVariableEntries": [
+          {
+            "key": "SOLO_STORY_EVAL",
+            "value": "1"
+          }
+        ]
+      }
     }
   ],
   "defaultOptions": {
@@ -212,10 +260,28 @@
   "testTargets": [
     {
       "parallelizable": false,
+      "selectedTags": {
+        "tags": [
+          "evaluation"
+        ]
+      },
       "target": {
         "containerPath": "container:MasterRPG.xcodeproj",
         "identifier": "599DCAD72E8E30C00056E46C",
         "name": "GeneratorRPGTests"
+      }
+    },
+    {
+      "parallelizable": false,
+      "selectedTags": {
+        "tags": [
+          "evaluation"
+        ]
+      },
+      "target": {
+        "containerPath": "container:MasterRPG.xcodeproj",
+        "identifier": "8EBED0942CD8EF68004E7103",
+        "name": "AdventureRPGTests"
       }
     }
   ],

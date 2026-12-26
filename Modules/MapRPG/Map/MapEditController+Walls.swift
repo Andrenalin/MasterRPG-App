@@ -185,7 +185,7 @@ extension MapEditController {
             guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
             suggestions.appendPending(outline)
             guard suggestions.pacesReveal else { continue }
-            try? await Task.sleep(for: delay)
+            await suggestions.revealWait(delay)
         }
         guard !Task.isCancelled, suggestions.scanId == scanId else { return false }
         suggestions.appendPendingFills(fills)

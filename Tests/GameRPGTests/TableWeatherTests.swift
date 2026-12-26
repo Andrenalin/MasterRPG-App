@@ -96,6 +96,35 @@ struct TableWeatherTests {
 
     // MARK: - Message flow
 
+    /// Sending is parked, but players still accept `.tableWeather`, so the receive path is
+    /// tested without the flag. See CODE_AUDIT_Test_2 §6.6.
+    @Test("A player takes the table weather from the game master only")
+    func receiveChecksTheSender() async throws {
+        let fixture = try await Self.fixture()
+        let env = fixture.environment
+        func message(asMaster: Bool, sequence: Int) -> GameNetworkModel {
+            let root = asMaster ? env.masterRoot : env.player2Root
+            return root.gameModel.outgoingMessage(
+                counter: sequence,
+                type: .update,
+                subType: .tableWeather,
+                asMaster: asMaster,
+                data: Self.presentation(
+                    weatherId: fixture.weatherId,
+                    sequence: sequence,
+                    sessionId: env.master.gameModel.deliverySessionId
+                ).networkData
+            )
+        }
+
+        _ = try await env.player1.handleWeather(message(asMaster: false, sequence: 99))
+        #expect(env.player1.gameModel.tableWeather.shownWeatherId == nil, "another player cannot set one")
+        #expect(try await env.master.handleWeather(message(asMaster: false, sequence: 100)) == nil)
+
+        _ = try await env.player1.handleWeather(message(asMaster: true, sequence: 1))
+        #expect(env.player1.gameModel.tableWeather.shownWeatherId == fixture.weatherId)
+    }
+
     @Test(
         "Showing a weather puts it on the table before its reveal; a player draws it once it arrives",
         .enabled(if: MasterController.isTableWeatherEnabled, "Table weather is not sent for now")

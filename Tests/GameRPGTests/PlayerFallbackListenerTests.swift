@@ -130,7 +130,7 @@ struct PlayerFallbackListenerTests {
 
         #expect(controller.networkModel.playerConnectionId != nil)
         #expect(controller.networkModel.listener == nil)
-        #expect(await waitUntil(timeout: .seconds(5)) { builds.value == 2 })
+        #expect(await waitUntil { builds.value == 2 })
         #expect(controller.networkModel.listener != nil)
         await controller.stop()
     }
@@ -182,9 +182,8 @@ struct PlayerFallbackListenerTests {
         let (controller, delegateSpy) = await makeLostPlayer(listener: listener)
 
         let accept = Task { await controller.listenerNewConnection(pendingConnection()) }
-        while controller.networkModel.connectionState == .lost {
-            await Task.yield()
-        }
+        // Polled without a pause, so the stop still lands in that suspension.
+        #expect(await awaitCondition(pollInterval: .zero) { controller.networkModel.connectionState != .lost })
         await controller.stop()
         await accept.value
 

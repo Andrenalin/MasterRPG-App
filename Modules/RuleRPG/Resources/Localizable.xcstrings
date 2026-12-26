@@ -1450,23 +1450,6 @@
         }
       }
     },
-    "On Device" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf dem Gerät"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "บนอุปกรณ์"
-          }
-        }
-      }
-    },
     "Open Rule" : {
       "localizations" : {
         "de" : {
@@ -1607,23 +1590,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กลุ่มหลัก"
-          }
-        }
-      }
-    },
-    "Private Cloud Compute" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Private Cloud Compute"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Private Cloud Compute"
           }
         }
       }
@@ -1864,23 +1830,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หมวดหมู่กฎ"
-          }
-        }
-      }
-    },
-    "Rule section type updated" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Regelabschnittstyp aktualisiert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อัปเดตประเภทส่วนของกฎแล้ว"
           }
         }
       }

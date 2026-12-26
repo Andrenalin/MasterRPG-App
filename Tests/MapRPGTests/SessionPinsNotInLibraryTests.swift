@@ -20,8 +20,7 @@ struct SessionPinsNotInLibraryTests {
     }
 
     @Test func aLibraryWriteDuringTheGameKeepsPlayerPinsAndCloneIdsOut() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         installFilter(root)
         let sut = root.gameController
         let mapId = UUID()
@@ -51,8 +50,7 @@ struct SessionPinsNotInLibraryTests {
     }
 
     @Test func endingTheGameScrubsALibraryInstanceThatTookSessionPins() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let sourceId = UUID()
@@ -72,8 +70,7 @@ struct SessionPinsNotInLibraryTests {
     /// CODE_AUDIT_31 §5.49: the game stop resets the battle first; the clone sources must still
     /// reach the scrub, or the library kept the clone id.
     @Test func resettingTheBattleScrubsWithTheCloneSources() async throws {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let mapId = UUID()
         let sourceId = UUID()

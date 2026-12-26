@@ -62,10 +62,14 @@ final class AudioPlayerSession: Sendable {
     private let audioSession = AVAudioSession.sharedInstance()
 #endif
     private let model: AudioPlayerSessionModel
-    
+    /// Where the session's notifications are observed. A test posts on a center of its own, so
+    /// its interruptions reach no other session in the process.
+    private let notificationCenter: NotificationCenter
+
     @MainActor
-    init(delegate: (AnyObject & AudioPlayerSessionDelegate)) {
+    init(delegate: (AnyObject & AudioPlayerSessionDelegate), notificationCenter: NotificationCenter = .default) {
         self.model = AudioPlayerSessionModel(delegate: delegate)
+        self.notificationCenter = notificationCenter
     }
 
     /// Registers the notifications and sets the category. The session is not activated here:
@@ -201,7 +205,7 @@ private extension AudioPlayerSession {
         // A second registration would leave the first observers running next to the new ones,
         // so every notification was handled twice. See CODE_AUDIT_28 §8.4.
         removeAllSessionObservers()
-        let center = NotificationCenter.default
+        let center = notificationCenter
         let session = audioSession
         var observers: [Task<Void, Never>] = []
         observers.append(Task { @MainActor [weak self] in

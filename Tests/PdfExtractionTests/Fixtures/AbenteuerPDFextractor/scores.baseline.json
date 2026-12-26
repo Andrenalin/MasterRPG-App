@@ -2,66 +2,181 @@
   "scores" : {
     "ios-simulator" : {
       "Angriff au f das Wurzelnest" : {
-        "missingLines" : 0,
-        "precision" : 0.9958,
-        "recall" : 0.9958
+        "missing" : [
+
+        ],
+        "precision" : 0.9949,
+        "recall" : 0.9953
       },
       "Asche der Drachen" : {
-        "missingLines" : 2,
+        "missing" : [
+          "Jur der mat weo zu ermittelnde sv",
+          "2. Vier Runden spater schielt abermals",
+          "Illaber k: nol. sind the vier",
+          "Tes em, te sicichen keen wie bei",
+          "2. Vier Kunden spaler hort man von 12",
+          "schuppen tmocschaat zu boden. sind",
+          "4. Vser Kunden spater schhebt sich"
+        ],
         "precision" : 1,
-        "recall" : 1
+        "recall" : 0.9993
       },
       "Der Turm des Sturmrufer" : {
-        "missingLines" : 1,
-        "precision" : 0.9906,
-        "recall" : 0.9855
+        "missing" : [
+
+        ],
+        "precision" : 0.9934,
+        "recall" : 0.9897
       },
       "Der verlassen Magierturm" : {
-        "missingLines" : 4,
-        "precision" : 0.9977,
-        "recall" : 0.9925
+        "missing" : [
+          "Lauten-Wert fliegen.",
+          "Pro 1 LK Schaden sterben 10 Mit-",
+          "Beute: BW 22:20",
+          "sene Mame der Kreatur exter derer",
+          "verletzt werden. Anprifle mit nor"
+        ],
+        "precision" : 0.9659,
+        "recall" : 0.9609
       },
       "Die Schrecken der Drachenfeste" : {
         "precision" : 0.9973,
         "recall" : 0.9976
       },
       "Halle von Barcamar" : {
-        "missingLines" : 33
+        "missing" : [
+          "SANDIG & SOZIAL",
+          "4. 0990410MIEDE8 2018",
+          "DES 56-100400002",
+          "EIN DS GLUB STELLT SIGH VOR",
+          "VON ZAUBERLENBLING, BLAKHARAZ, BRUDER GRIMM, GYRION, SIGUIZ OND AGONIRA",
+          "Imf. Boss TWB+2)",
+          "• Foen der Grotes",
+          "Biss oder Kralle (WB+1)",
+          "reale haben",
+          "Pranke oder Ried",
+          "VON BRUDER GRIMM UND SINTHOLOS",
+          "DIE GESCHIGHTE DER DASE",
+          "GESCHIGHTE DER STADT",
+          "TA ZEREMOWIEKAMMER Die Kam-",
+          "UNTERIRDISCHE MOHLE In",
+          "DISTANZ 1 Hex = 010km",
+          "BEWEGUNG Hexfekler pro Tag:",
+          "VON DZAARION UND SINTHOLOS",
+          "DER SUZIALE KAMPF",
+          "35 TEPPIGHE Einige kleine Tep-",
+          "3B SCHUHE Schubmacher bieten",
+          "Lederganzer (PA+1)",
+          "E 10 13 20 Mater",
+          "Nahkamp walten",
+          "4GA GALD Waffeneig",
+          "GAD Waffeneig.",
+          "Terror, Verwirren",
+          "VON FLDST88B",
+          ".den des kaja",
+          "Vorob levy Gory",
+          "EINSTECKEB (-11. BEITEN (-2), TIERMEISTER (-3)",
+          "TALENT ME: MAGISCHE WESEN ODER WE: KRÄUTERKUWDE",
+          "-DIE MALLEN YON"
+        ]
       },
       "Schrecken des Sternenmeers" : {
-        "missingLines" : 1
+        "missing" : [
+          "MEIN CALRA HAT KEINE"
+        ]
       }
     },
     "macos" : {
       "Angriff au f das Wurzelnest" : {
-        "missingLines" : 0,
-        "precision" : 0.9944,
-        "recall" : 0.9958
+        "missing" : [
+
+        ],
+        "precision" : 0.9953,
+        "recall" : 0.9953
       },
       "Asche der Drachen" : {
-        "missingLines" : 0,
-        "precision" : 1,
+        "missing" : [
+          "4 mannshone, fliegende Drachen aus"
+        ],
+        "precision" : 0.9993,
         "recall" : 1
       },
       "Der Turm des Sturmrufer" : {
-        "missingLines" : 2,
-        "precision" : 0.9943,
-        "recall" : 0.9901
+        "missing" : [
+
+        ],
+        "precision" : 0.9887,
+        "recall" : 0.984
       },
       "Der verlassen Magierturm" : {
-        "missingLines" : 7,
-        "precision" : 0.9965,
-        "recall" : 0.9925
+        "missing" : [
+          "10 hegen: Kann. statt zu lauten. mit",
+          "Laufen-Wert fliegen.",
+          "Pro 1 LK Schaden sterben 10 Mit-",
+          "Beute: BW 27:20",
+          "auf Sicht aktionstrei Anest erzen-",
+          "nant Dis 2un Ende des Kamples -2",
+          "unes os Dies cit ment tir die es",
+          "Ten Stock, elc.."
+        ],
+        "precision" : 0.9625,
+        "recall" : 0.9597
       },
       "Die Schrecken der Drachenfeste" : {
         "precision" : 0.9973,
         "recall" : 0.9976
       },
       "Halle von Barcamar" : {
-        "missingLines" : 37
+        "missing" : [
+          "SANDIG & SOZIAL",
+          "FRÖHLICHE SLAYNABAT ÜBERALL...",
+          "COMMUNITY-ADVENTSKALENDER ZU FÜLLEND",
+          "DAS DUNGEDNS AYERS MAGAZIN",
+          "LESENSWERTES",
+          "VON ZAUBERLEHRLING, BLAKMARAZ, BRUDER GRIMM, GYRION, SIGOTZ UND AGONIRA",
+          "Natürliche Walle: Bei doce Spar sTatte*",
+          "Nin siche Site bei eine Madentend an Liste noch",
+          "Pritsche ode:",
+          "Revolver (B+3, Ga-3)",
+          "Biss oder Kralle (WB+1)",
+          "Gift: Wed mit saen thas Schaden verursacht, wårich",
+          "Hehrere Angriffe (+3): Kara rh nican Insgeant vier",
+          "Gift: Wind Schede",
+          "Zamber: Gehorche (2B (GEI-SEN2)",
+          "VON BRUDER GRIMM UND SINTHOLOS",
+          "SANDSTURM 50",
+          "GESCHIGHTE DER STADT",
+          "1C UNTERIRDISCHE MOHLE In",
+          "DIE WÜSTE OHWAR",
+          "DISTANZ 1 Hex = 010km",
+          "3 FESTUNG BLUITURM (auto)",
+          "6 GEFAHRLIGHES GEBIET (auto)",
+          "9 DRAGHE (Bemerken)",
+          "VON DZAARION UND SINTHOLOS",
+          "1 GEWÜRZE Fine wahre Geruchs-",
+          "16 INNENHUF Großer nicht über-",
+          "36 TEPPIGHE Einige kleine Tep-",
+          "3B SCHUHE Schuhmacher bieten",
+          "MARKI WAGNE",
+          "110 1520 Meter",
+          "Nahkamp waffen",
+          "8 BAD Waffeneig",
+          "GA D Waffeneig.",
+          "g GA D Waffeneig.",
+          "Terror, Verwirren",
+          "SIDI BOUZID",
+          "Lica Akademika Jaugelja",
+          "Bul var Admirala Usakova",
+          "KAKTEENHAIN",
+          "VERFOLGUNGSJAGD-2-00 WÜSTE",
+          "HINFALLEN, AUFSTEHEN, WEITER GEHT'S (KÖR+HÄ) & 1 ERSCH.",
+          "FOLE BALLEN VOI"
+        ]
       },
       "Schrecken des Sternenmeers" : {
-        "missingLines" : 0
+        "missing" : [
+
+        ]
       }
     }
   }

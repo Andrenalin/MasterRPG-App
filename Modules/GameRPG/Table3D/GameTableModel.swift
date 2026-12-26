@@ -318,6 +318,8 @@ final class GameTableModel: Sendable {
     /// SwiftUI's automatic cancel-on-id-change only protects re-entrant calls within one of them;
     /// this choke point protects across both.
     var mapChangeTask: Task<Void, Never>?
+    /// Reads a map photo (the picture and its rotation) in place of the photo root; a test holds a load back with it.
+    @ObservationIgnored var mapPhotoLoader: (@MainActor (UUID) async -> (AKImage, Double)?)?
     /// The number of content updates (`sendMapContent(for:force:)`, ordered on the map root's
     /// shared chain) still pending per map. While one is pending for a map, plain state
     /// broadcasts for it are left to the chain, which ends with a live map state, so they can no

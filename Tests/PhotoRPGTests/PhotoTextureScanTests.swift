@@ -238,6 +238,37 @@ struct PhotoTextureScanTests {
         #expect(hits.isEmpty)
     }
 
+    @Test("A surface the classifier knows becomes a tile with its picture")
+    func surfaceBecomesATile() async throws {
+        let image = try #require(Self.noise(side: 400).cgImage())
+
+        let hits = await PhotoTextureScanner.scan(image, materials: [.wood, .stone]) { _ in
+            [PhotoTextureLabel(identifier: "wood_processed", confidence: 0.9)]
+        }
+
+        let hit = try #require(hits.first)
+        #expect(hits.count == 1, "one tile per material, the best window")
+        #expect(hit.material == .wood)
+        #expect(hit.confidence == 0.9)
+        #expect(hit.score > 0 && hit.score <= 0.9)
+        #expect(hit.jpeg.starts(with: [0xFF, 0xD8]))
+        #expect(hit.preview.width == PhotoTextureScanner.previewSide)
+        #expect(hit.preview.height == PhotoTextureScanner.previewSide)
+    }
+
+    @Test("A surface of no wanted material, or one that cannot be classified, gives no tiles")
+    func unwantedOrUnknownSurface() async throws {
+        let image = try #require(Self.noise(side: 400).cgImage())
+
+        let unwanted = await PhotoTextureScanner.scan(image, materials: [.stone]) { _ in
+            [PhotoTextureLabel(identifier: "wood_processed", confidence: 0.9)]
+        }
+        let unknown = await PhotoTextureScanner.scan(image, materials: [.stone]) { _ in nil }
+
+        #expect(unwanted.isEmpty)
+        #expect(unknown.isEmpty)
+    }
+
     @Test("Without a material to look for nothing is scanned")
     func noMaterials() async throws {
         let image = try #require(Self.noise(side: 400).cgImage())

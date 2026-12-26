@@ -133,11 +133,7 @@ struct MapEditorCharacterLinkTests {
 }
 
 private extension MapEditorCharacterLinkTests {
-    struct Context {
-        let root: MapRootModel
-        let controller: MapEditController
-        let session: MapEditorSession
-    }
+    typealias Context = MapEditorTestContext
 
     @Test("On a hex map the room under a point is the room, not the hex cell above it (CODE_AUDIT_26 §5.22)")
     func entryLookupSkipsHexCells() throws {
@@ -157,20 +153,7 @@ private extension MapEditorCharacterLinkTests {
     }
 
     func makeContext(map: MapModel) -> Context {
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master, isTileEditor: false)
-        )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        return Context(root: root, controller: controller, session: session)
+        Context(map: map)
     }
 
     func makeMap(entries: [MapEntryModel]) -> MapModel {

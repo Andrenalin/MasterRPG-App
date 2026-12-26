@@ -31,25 +31,27 @@ struct AudioModelTests {
         d.description = "New Desc"
         #expect(d.description == "New Desc")
 
-        let merged = sut.merge(a)
-        #expect(merged == sut)
-        #expect(merged != d)
-
-        let m2 = d.merge(sut)
-        #expect(m2 == d)
+        // Merge with another replica that was renamed later: the newer name wins from either side.
+        let replica = sut.copy()
+        replica.name = "Renamed"
+        #expect(sut.merge(replica).name == "Renamed")
+        #expect(replica.merge(sut).name == "Renamed")
+        #expect(sut.merge(replica).id == sut.id)
+        #expect(sut.name == "Hello", "merging leaves the replicas alone")
     }
 
     @Test func ChangeValues() async throws {
         let sut = try await setUp()
-        let a = sut
+        let a = sut.copy()
         #expect(a.name == "Hello")
         #expect(sut.category == .map)
 
-        let b = sut
+        let b = sut.copy()
         var merged = b.merge(a)
         #expect(merged.category == .map)
 
         a.category = .adventure
+        #expect(b.category == .map)
         merged = b.merge(a)
         #expect(merged.category == .adventure)
     }

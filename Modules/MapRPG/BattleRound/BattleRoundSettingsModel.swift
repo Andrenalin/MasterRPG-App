@@ -6,18 +6,19 @@ import SwiftUI
 
 @MainActor @Observable
 public final class BattleRoundSettingsModel: Sendable {
-    public init(defaults: UserDefaults = .standard) {
+    /// Without `defaults` the settings live in memory only, as a test root's do.
+    public init(defaults: UserDefaults? = .standard) {
         self.defaults = defaults
-        initiativeNames = defaults.stringArray(forKey: Keys.initiativeNames) ?? ["Ini"]
-        hitPointsNames = defaults.stringArray(forKey: Keys.hitPointsNames) ?? ["HP"]
-        if defaults.object(forKey: Keys.initiativeOrder) != nil {
+        initiativeNames = defaults?.stringArray(forKey: Keys.initiativeNames) ?? ["Ini"]
+        hitPointsNames = defaults?.stringArray(forKey: Keys.hitPointsNames) ?? ["HP"]
+        if let defaults, defaults.object(forKey: Keys.initiativeOrder) != nil {
             initiativeOrder = BattleInitiativeOrder(
                 rawValue: defaults.integer(forKey: Keys.initiativeOrder)
             ) ?? .descending
         } else {
             initiativeOrder = .descending
         }
-        hidesHiddenAttackers = defaults.bool(forKey: Keys.hidesHiddenAttackers)
+        hidesHiddenAttackers = defaults?.bool(forKey: Keys.hidesHiddenAttackers) ?? false
     }
 
     /// Whether the Battle Round leaves out the attackers whose pins are hidden
@@ -27,7 +28,7 @@ public final class BattleRoundSettingsModel: Sendable {
     /// drops out by itself.
     public var hidesHiddenAttackers: Bool {
         didSet {
-            defaults.set(hidesHiddenAttackers, forKey: Keys.hidesHiddenAttackers)
+            defaults?.set(hidesHiddenAttackers, forKey: Keys.hidesHiddenAttackers)
         }
     }
 
@@ -35,7 +36,7 @@ public final class BattleRoundSettingsModel: Sendable {
     /// value at battle start, e.g. `["Ini", "Initiative"]`.
     public var initiativeNames: [String] {
         didSet {
-            defaults.set(initiativeNames, forKey: Keys.initiativeNames)
+            defaults?.set(initiativeNames, forKey: Keys.initiativeNames)
         }
     }
 
@@ -43,7 +44,7 @@ public final class BattleRoundSettingsModel: Sendable {
     /// value at battle start, e.g. `["HP", "HitPoints"]`.
     public var hitPointsNames: [String] {
         didSet {
-            defaults.set(hitPointsNames, forKey: Keys.hitPointsNames)
+            defaults?.set(hitPointsNames, forKey: Keys.hitPointsNames)
         }
     }
 
@@ -52,7 +53,7 @@ public final class BattleRoundSettingsModel: Sendable {
     /// and re-sorts the turn list, and every new battle starts from it.
     public internal(set) var initiativeOrder: BattleInitiativeOrder {
         didSet {
-            defaults.set(initiativeOrder.rawValue, forKey: Keys.initiativeOrder)
+            defaults?.set(initiativeOrder.rawValue, forKey: Keys.initiativeOrder)
         }
     }
 
@@ -85,7 +86,7 @@ public final class BattleRoundSettingsModel: Sendable {
         }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: UserDefaults?
 
     private enum Keys {
         static let initiativeNames = "battleRound.initiativeNames"

@@ -257,8 +257,7 @@ private extension PinPhotoShareAndPlacementTests {
     }
 
     func makeFixture(playerCount: Int, rooms: [MapEntryModel]? = nil) async throws -> Fixture {
-        let root = try await MockRoot.importTestData()
-        try await MockRoot.resetTestData(for: root)
+        let root = try await MockRoot.emptyRoot()
         let sut = root.gameController
         let playerIds = (0..<playerCount).map { _ in UUID() }
         let map = MapModel(id: UUID(), name: "A", entries: rooms ?? [room(origin: CGPoint(x: 100, y: 100), isShown: true)])

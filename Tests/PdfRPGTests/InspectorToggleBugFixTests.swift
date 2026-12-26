@@ -104,10 +104,9 @@ struct InspectorToggleBugFixTests {
         let childIds    = listItem.children.map(\.id)
         let entryIdSet  = Set([e1, e2])
 
-        #expect(childIds.allSatisfy { entryIdSet.contains($0) },
+        #expect(childIds.count == 2)
+        #expect(Set(childIds) == entryIdSet,
                 "Each child FolderListItemModel.id must be an entryId, not the parent itemId")
-        #expect(!childIds.contains(itemId),
-                "itemId must never appear as a child id")
     }
 
     // MARK: - Bug 2: performDetailSearch scopes correctly even when listMode is .list

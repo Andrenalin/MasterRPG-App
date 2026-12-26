@@ -158,7 +158,12 @@ extension GameTableModel {
         let metadata = photoMetadata(for: photoId)
         // The editor's preview reads the library photo; the game's copy may not exist.
         let useGame = !isPreview
-        let (image, degrees) = await photoRoot.fetchPhotoImage(for: photoId, useGame: useGame) ?? (nil, 0)
+        let loaded = if let mapPhotoLoader {
+            await mapPhotoLoader(photoId)
+        } else {
+            await photoRoot.fetchPhotoImage(for: photoId, useGame: useGame)
+        }
+        let (image, degrees) = loaded ?? (nil, 0)
         // A video photo: `image` is its poster frame and the video plays on the board.
         let video = image == nil ? nil : await photoRoot.fetchPhotoPlayback(for: photoId, useGame: useGame)
         guard !Task.isCancelled, currentMapId == mapModel.id else { return }

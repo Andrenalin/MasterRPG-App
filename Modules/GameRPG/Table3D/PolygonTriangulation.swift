@@ -24,8 +24,8 @@ enum PolygonTriangulation {
     }
 
     /// The triangles of a simple polygon by ear clipping, as index triples into the cleaned
-    /// points it returns with them. `nil` for fewer than three distinct points or an outline
-    /// that crosses itself (no ear is left), so the caller can fall back to the hull.
+    /// points it returns with them. `nil` for fewer than three distinct points or when no ear is
+    /// left, which an outline that crosses itself can cause, so the caller can fall back to the hull.
     static func triangles(of points: [CGPoint]) -> (points: [CGPoint], triangles: [[Int]])? {
         let polygon = cleaned(points)
         guard polygon.count >= 3 else { return nil }

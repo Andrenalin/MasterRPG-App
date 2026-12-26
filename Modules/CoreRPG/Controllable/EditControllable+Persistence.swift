@@ -30,6 +30,21 @@ public extension EditControllable {
         editorModel.cacheItemListModel.reset(itemId: itemId)
     }
 
+    /// A forced save of an edit that was made to the library item and to its game copy separately, so that each keeps what
+    /// only it holds. For an edit that rewrites a value the game has changed for the session (a level-up of a damaged
+    /// Character), which `applyEdit` would take into the library as a whole.
+    @MainActor func saveForced(library: Model, game: Model, message: String) {
+        recordOperation("EditControllable.saveForced(library:game:message:)")
+        validateBeforeSave(model: library)
+        if let previous = itemControllable.itemSync(for: library.id, noGame: true)?.copy() as? Model {
+            recordUndo(before: previous, after: library, scope: .forced, title: message)
+            updateLinkRegister(to: library, from: previous)
+        }
+        itemControllable.replace(model: library, isInsert: false, forceSave: true, syncGameMemory: false)
+        itemControllable.replaceInGameMemory(model: game)
+        notifyPersistedGameEdit(library.id)
+    }
+
     /// - Parameter forcedBase: For a forced save during a game, the value the edit is diffed
     ///   against instead of the game copy (see `forcedBase(for:touching:)`).
     @MainActor func saveChanges(to newValue: Model, name: String, forceSave: Bool, forcedBase: Model? = nil) {

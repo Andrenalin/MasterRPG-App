@@ -68,24 +68,24 @@ struct LinkRegisterControllerTests {
         #expect(sut.model.items.count == 19)
         var itemLinks = sut.model.items[diceId]
         try #require(nil != itemLinks)
-        #expect(itemLinks!.count == 1)
+        try #require(itemLinks!.count == 1)
         #expect(itemLinks![0].source == ItemRowModel(itemId: itemId, entryId: entryId, typeId: .value))
 
         var itemLinks2 = sut.model.items[photoId]
-        #expect(nil != itemLinks2)
-        #expect(itemLinks2!.count == 1)
+        try #require(nil != itemLinks2)
+        try #require(itemLinks2!.count == 1)
         #expect(itemLinks2![0].source == ItemRowModel(itemId: itemId, entryId: entryId, typeId: .value))
 
         root.itemController.replace(model: model, isInsert: false)
 
         itemLinks = sut.model.items[diceId]
-        #expect(nil != itemLinks)
-        #expect(itemLinks!.count == 1)
+        try #require(nil != itemLinks)
+        try #require(itemLinks!.count == 1)
         #expect(itemLinks![0].source == ItemRowModel(itemId: itemId, entryId: entryId, typeId: .value))
 
         itemLinks2 = sut.model.items[photoId]
-        #expect(nil != itemLinks2)
-        #expect(itemLinks2!.count == 1)
+        try #require(nil != itemLinks2)
+        try #require(itemLinks2!.count == 1)
         #expect(itemLinks2![0].source == ItemRowModel(itemId: itemId, entryId: entryId, typeId: .value))
         
         try await isUsed()

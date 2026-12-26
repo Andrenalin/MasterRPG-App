@@ -166,40 +166,10 @@ struct MapCoverAndFloorTests {
         #expect(!MapRoomFloor.isTiled(roomBounds: CGRect(x: 0, y: 0, width: 10, height: 10), tileSide: 0))
     }
 
-    private struct Context {
-        let controller: MapEditController
-        let session: MapEditorSession
-        let map: MapModel
-    }
+    private typealias Context = MapEditorTestContext
 
     private func makeContext(tile: [CGPoint] = []) -> Context {
-        let map = MapModel(
-            id: UUID(),
-            name: "Cover Test Map",
-            entries: [],
-            displayConfig: DisplayConfigModel(
-                id: UUID(),
-                tileCoordinates: tile,
-                border: DisplayBorderViewModel(id: UUID())
-            ),
-            width: 400,
-            height: 400,
-            mapPins: []
-        )
-        let root = MapRootModel.previewFixture(models: [map])
-        root.editController.setCurrentItem(model: map)
-        let controller = MapEditController(editController: root.editController)
-        let session = MapEditorSession(
-            map: map,
-            image: AKImage(),
-            photoDegrees: 0,
-            containerSize: CGSize(width: 400, height: 400),
-            configuration: MapEditorConfiguration(mode: .edit, displayMode: .master)
-        )
-        controller.prepareWorkingCopy(from: map, editorModel: session)
-        session.resetEntries(newEntries: map.entries, map: map, appliesFocus: false)
-        controller.changeMap(map: map, currentEntryId: nil, editorModel: session)
-        return Context(controller: controller, session: session, map: map)
+        Context(map: Context.map(name: "Cover Test Map", tileCoordinates: tile))
     }
 }
 #endif

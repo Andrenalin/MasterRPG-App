@@ -103,15 +103,16 @@ struct PdfPageTruthTests {
     }
 
     /// The fixtures with a truth file. The second PDFs of Barcamar and the Wurzelnest sourcebook
-    /// are not needed (user decision 2026-12-06).
+    /// are not needed (user decision 2026-12-06). The two large books, Schrecken des Sternenmeers and
+    /// Halle von Barcamar, have no truth file yet; add the case together with the file.
     static let cases = [
         Case(name: "Die Schrecken der Drachenfeste", minimumScore: 0.99),
         Case(name: "Der Turm des Sturmrufer"),
-        Case(name: "Der verlassen Magierturm"),
+        // 96.1 % recall with the Vision of iOS 27.3 (99.2 % before), 95.97 % with the one of macOS 27.3. The reader
+        // of commit 1b6ced5ef scores the same on iOS, so the recognizer changed, not the reader.
+        Case(name: "Der verlassen Magierturm", minimumScore: 0.95),
         Case(name: "Asche der Drachen"),
-        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1, minimumScore: 0.99),
-        Case(name: "Schrecken des Sternenmeers"),
-        Case(name: "Halle von Barcamar")
+        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1, minimumScore: 0.99)
     ]
 
     /// `TEST_RUNNER_PDF_TRUTH_DRAFT=<folder>` writes a draft of each fixture's truth there.
@@ -159,9 +160,15 @@ struct PdfPageTruthTests {
         }
     }
 
+    @Test("Every fixture case has its truth file", arguments: cases)
+    func hasTruth(_ testCase: Case) throws {
+        let truth = try #require(try PdfPageTruth.load(named: testCase.name), "no truth file for \(testCase.name)")
+        #expect(!truth.pages.isEmpty)
+    }
+
     @Test("The text is the page truth, word for word and in order", arguments: cases)
     func matchesTruth(_ testCase: Case) async throws {
-        guard let truth = try PdfPageTruth.load(named: testCase.name) else { return }
+        let truth = try #require(try PdfPageTruth.load(named: testCase.name), "no truth file for \(testCase.name)")
         let text = try await AdventureFixtureReads.shared.text(named: testCase.name, pdfIndex: truth.document)
         let score = PdfTruthScorer.score(text, against: truth)
         print("TRUTH \(testCase.name): \(score.summary)")

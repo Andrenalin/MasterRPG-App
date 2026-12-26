@@ -90,7 +90,31 @@ extension CharacterRootModel {
     @MainActor
     func applyLevelUp(_ result: CharacterLevelUpResult) -> Bool {
         let models = ownModels(of: result.characterId)
-        guard let character = models.first else { return false }
+        guard !models.isEmpty else { return false }
+        // During a game the game copies hold the damage of the game: the library gets the level-up made to its own copies.
+        let libraryModels = models.map { editController.itemController.itemSync(for: $0.id, noGame: true)?.copy() ?? $0 }
+        // One id for each new entry, so it is the same entry in the library and in the game.
+        let newEntryIds = Dictionary(result.changes.map { ($0.id, UUID()) }, uniquingKeysWith: { first, _ in first })
+        let changedIds = Self.write(result, to: models, newEntryIds: newEntryIds)
+            .union(Self.write(result, to: libraryModels, newEntryIds: newEntryIds))
+        let message = String(localized: "Level Up", bundle: .module)
+        // The groups first: the Character's save shows the whole new state.
+        for (model, library) in zip(models, libraryModels).reversed() where changedIds.contains(model.id) {
+            if editController.gameCopy(of: model.id) != nil {
+                editController.saveForced(library: library, game: model, message: message)
+            } else {
+                editController.save(updated: model, message: message, forceSave: true)
+            }
+        }
+        editController.editorModel.sheetRootModel?.updateFromRoot()
+        return true
+    }
+
+    /// Writes the new values and the level into `models`, the Character first and its groups after it.
+    /// - Returns: the ids of the models that changed.
+    @MainActor
+    private static func write(_ result: CharacterLevelUpResult, to models: [ValueModel], newEntryIds: [String: UUID]) -> Set<UUID> {
+        guard let character = models.first else { return [] }
         var changedIds: Set<UUID> = [character.id]
         for change in result.changes {
             var place: (model: ValueModel, index: Int)?
@@ -106,7 +130,7 @@ extension CharacterRootModel {
                 // An amount without its formula is no value.
                 guard !change.isAddition else { continue }
                 let type: ValueEntryModel.ValueType = Int(change.new) == nil ? .text : .number
-                character.entries.append(ValueEntryModel(id: UUID(), name: change.name, type: type, value: change.new))
+                character.entries.append(ValueEntryModel(id: newEntryIds[change.id] ?? UUID(), name: change.name, type: type, value: change.new))
                 continue
             }
             var entry = place.model.entries[place.index]
@@ -126,13 +150,7 @@ extension CharacterRootModel {
             changedIds.insert(place.model.id)
         }
         character.level = result.level
-        let message = String(localized: "Level Up", bundle: .module)
-        // The groups first: the Character's save shows the whole new state.
-        for model in models.reversed() where changedIds.contains(model.id) {
-            editController.save(updated: model, message: message, forceSave: true)
-        }
-        editController.editorModel.sheetRootModel?.updateFromRoot()
-        return true
+        return changedIds
     }
 }
 

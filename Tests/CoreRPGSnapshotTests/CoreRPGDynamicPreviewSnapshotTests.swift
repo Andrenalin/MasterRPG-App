@@ -41,15 +41,6 @@ struct CoreRPGDynamicPreviewSnapshotTests {
         }
     }
 
-    // snapshot-root: CoreRPG::AddTagsEditor
-    @Test("AddTagsEditor")
-    func addTagsEditor() {
-        assertCoreSnapshot("AddTagsEditor") {
-            AddTagsEditor(tags: .constant(["Dungeon"]))
-                .padding()
-        }
-    }
-
     // snapshot-root: CoreRPG::RemoveTagsEditor
     @Test("RemoveTagsEditor")
     func removeTagsEditor() {
@@ -73,23 +64,6 @@ struct CoreRPGDynamicPreviewSnapshotTests {
             }
             .background(.background)
             .preferredColorScheme(.light)
-        }
-    }
-
-    // snapshot-root: CoreRPG::EntryEditorHeaderView
-    @Test("EntryEditorHeaderView")
-    func entryEditorHeaderView() {
-        let editModel = TextEditModel(linkRegisterController: LinkRegisterController.fake)
-
-        assertCoreSnapshot("EntryEditorHeaderView") {
-            EntryEditorHeaderView(
-                editController: FakeEditController.fake,
-                editorModel: SheetEditorModel(),
-                itemId: .fixture1,
-                editModel: editModel,
-                entry: FakeEntryModel.empty,
-                linkTypes: EmptyLinkTransferable.self
-            )
         }
     }
 
@@ -559,11 +533,7 @@ struct CoreRPGDynamicPreviewSnapshotTests {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.background),
-            as: .image(
-                precision: 0.98,
-                perceptualPrecision: 0.98,
-                layout: .fixed(width: 390, height: 844)
-            ),
+            as: .screen(),
             named: name
         )
     }

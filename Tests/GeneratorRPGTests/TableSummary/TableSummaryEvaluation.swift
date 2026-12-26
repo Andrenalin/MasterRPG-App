@@ -49,6 +49,8 @@ struct TableSummaryEvaluation: Evaluation {
     let runs: Int
 
     /// Share of runs that pass every rule and find the expected concepts.
+    /// The passed runs per fixture, for the floor every fixture has to reach.
+    let tally = FixtureTally()
     let passed = Metric("TableSummaryPass")
     /// Share of runs whose title breaks no rule.
     let titleRules = Metric("TableTitleRules")
@@ -77,8 +79,9 @@ struct TableSummaryEvaluation: Evaluation {
     }
 
     var evaluators: Evaluators {
-        Evaluator<TableSummarySample> { [passed] sample, subject in
+        Evaluator<TableSummarySample> { [passed, tally] sample, subject in
             let result = Self.evaluate(subject.value, for: sample)
+            tally.record(sample.fixture.name, score: result.passed ? 1 : 0)
             return result.passed ? passed.passing() : passed.failing(rationale: Self.rationale(result))
         }
         Evaluator<TableSummarySample> { [titleRules] sample, subject in

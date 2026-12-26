@@ -252,11 +252,18 @@ struct MapMasterMessageFlowTests {
         _ = await fixture.root.mapRoot.mapGameControllable.shareMap(id: mapId)
 
         var counter = 0
-        func request(by sender: UUID) throws -> GameNetworkModel {
+        func request(by sender: UUID, entryId: UUID = fire.id, isStale: Bool = false) throws -> GameNetworkModel {
             counter += 1
-            let data = try #require(
-                fixture.root.mapRoot.mapGameControllable.networkLightSwitch(itemId: mapId, entryId: fire.id, pinId: pinId)
+            var data = try #require(
+                fixture.root.mapRoot.mapGameControllable.networkLightSwitch(itemId: mapId, entryId: entryId, pinId: pinId)
             )
+            if isStale {
+                // Sent for the content the map had before its last change.
+                data = NetworkCodableDataType(
+                    id: data.id, type: data.type, version: data.version, data: data.data,
+                    assetVersion: data.assetVersion, contentVersion: (data.contentVersion ?? 0) - 1
+                )
+            }
             return GameNetworkModel(
                 counter: counter, proxyCounter: 0, type: .update, subType: .mapState, masterId: fixture.masterId,
                 sender: GameSenderModel(id: sender, role: .player, name: "Device", characterId: nil), data: data
@@ -277,6 +284,34 @@ struct MapMasterMessageFlowTests {
         #expect(fixture.directMasterSpy.calledSendResponseAll > broadcastsBefore, "everyone gets the map state")
         _ = try await fixture.master.handleMap(request(by: pinId))
         #expect(!isBurning())
+
+        // Each refusal differs from the request that just worked in one thing only.
+        _ = try await fixture.master.handleMap(request(by: pinId, isStale: true))
+        #expect(!isBurning(), "sent for an older content of the map")
+
+        let pinIndex = try #require(map.mapPins.firstIndex { $0.id == pinId })
+        map.mapPins[pinIndex].location = CGPoint(x: 100, y: 20)
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(!isBurning(), "seven meters away is out of reach")
+
+        // A closed door between the pin and the fire.
+        map.mapPins[pinIndex].location = CGPoint(x: 15, y: 20)
+        let door = MapEntryModel(
+            id: UUID(), name: "", content: "",
+            coordinates: [CGPoint(x: 22, y: 0), CGPoint(x: 24, y: 0), CGPoint(x: 24, y: 60), CGPoint(x: 22, y: 60)],
+            roomType: .door
+        )
+        map.entries.append(door)
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(!isBurning(), "behind a closed door")
+
+        // The door is in reach, but it is no light: a light switch must not open it.
+        _ = try await fixture.master.handleMap(request(by: pinId, entryId: door.id))
+        #expect(map.entries.first { $0.id == door.id }?.isOpenDoor == false)
+
+        map.toggle(door.id)
+        _ = try await fixture.master.handleMap(request(by: pinId))
+        #expect(isBurning(), "through the open door")
     }
 
     @Test("A player pin moves for the devices the game master gave it, observers included")

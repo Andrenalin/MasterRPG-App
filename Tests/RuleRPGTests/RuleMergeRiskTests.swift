@@ -12,8 +12,8 @@ import Testing
 @Suite("Rule merge risks")
 @MainActor
 struct RuleMergeRiskTests {
-    @Test("Two same-named imported entries take two different existing entries")
-    func duplicateNamesTakeDistinctIdentities() throws {
+    @Test("Imported entries with an ambiguous name take no existing identity")
+    func ambiguousNamesTakeNoIdentity() throws {
         let firstId = try #require(UUID(uuidString: "A1000000-0000-4000-8000-000000000001"))
         let secondId = try #require(UUID(uuidString: "A1000000-0000-4000-8000-000000000002"))
         let existing = [
@@ -27,8 +27,8 @@ struct RuleMergeRiskTests {
 
         let merged = EditController.mergeEntries(existing: existing, imported: imported)
 
-        #expect(merged.count == 2)
-        #expect(Set(merged.map(\.id)).count == 2)
+        #expect(merged.map(\.id) == imported.map(\.id), "neither existing \"Notes\" can be told to be the one meant")
+        #expect(merged.map(\.content) == ["uno", "dos"])
     }
 
     @Test("Reordered existing entries keep their identity and the imported order")

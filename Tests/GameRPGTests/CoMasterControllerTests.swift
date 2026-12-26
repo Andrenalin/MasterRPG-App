@@ -9,6 +9,7 @@ import Testing
 @testable import AdventureRPG
 @testable import GameRPG
 @testable import MapRPG
+@testable import TableRPG
 
 /// Co-Master game on a master's root: entering the map of a step, the choices of the panel, doors that reveal the room behind them, and doors that stay shut while
 /// a room next to them holds a living creature.
@@ -29,6 +30,8 @@ struct CoMasterControllerTests {
         let monsterId: UUID
         let placeId: UUID
         let endId: UUID
+        /// Records what the host sends to the players.
+        let network: MasterNetworkControllableMock
 
         var map: MapModel { root.mapRoot.mapGameControllable.liveMap(for: mapId) }
 
@@ -36,13 +39,27 @@ struct CoMasterControllerTests {
 
         /// Waits for the action the controller scheduled.
         func settle() async {
-            _ = await awaitCondition(timeout: .seconds(20), pollInterval: .milliseconds(10)) { !model.isWorking }
+            #expect(await awaitCondition(timeout: .seconds(20), pollInterval: .milliseconds(10)) { !model.isWorking })
+        }
+
+        var sent: [GameNetworkModel] { network.sendResponseHistory.compactMap { $0 as? GameNetworkModel } }
+
+        /// The map as the players got it last: its open rooms, doors and lights, and the pins they see. A map state message is
+        /// `id:isShown:focused|` for every entry, then the pointer and the visible pins as JSON.
+        func playersSee(_ id: UUID? = nil) throws -> (shown: Set<UUID>, pins: Set<UUID>) {
+            let message = try #require(sent.last { $0.subType == .mapState && $0.data.id == id ?? mapId }, "no map state was sent")
+            let text = String(decoding: try #require(message.data.data), as: UTF8.self)
+            let json = try #require(text.firstIndex(of: "["))
+            let shown = text[..<json].split(separator: "|").map { $0.split(separator: ":") }.filter { $0.dropFirst().first == "true" }
+            let values = try #require(try JSONSerialization.jsonObject(with: Data(text[json...].utf8)) as? [Any])
+            let pins = values.dropFirst().compactMap { ($0 as? [String: Any])?["id"] as? String }
+            return (Set(shown.compactMap { $0.first.flatMap { UUID(uuidString: String($0)) } }), Set(pins.compactMap { UUID(uuidString: $0) }))
         }
     }
 
     /// A start that leads to the step the tests play in (a place on `mapIds`, with a choice and a way out) and an ending. The model
     /// stands in the place.
-    private static func makeModel(mapIds: [UUID]) -> (model: CoMasterGameModel, placeId: UUID, endId: UUID) {
+    private static func makeModel(mapIds: [UUID]) throws -> (model: CoMasterGameModel, placeId: UUID, endId: UUID) {
         let adventureId = UUID(), startId = UUID(), placeId = UUID(), endId = UUID()
         func link(_ name: String, to id: UUID) -> String {
             LinkBuilder.markdown(name: name, module: .adventure, itemId: adventureId, entryId: id)
@@ -55,7 +72,8 @@ struct CoMasterControllerTests {
             ),
             AdventureEntryModel(id: endId, name: "Outside", content: "Fresh air.")
         ]
-        let model = CoMasterGameModel(tree: CoMasterTree(title: "T", entries: entries)!, adventureId: adventureId)
+        let tree = try #require(CoMasterTree(title: "T", entries: entries))
+        let model = CoMasterGameModel(tree: tree, adventureId: adventureId)
         model.moveTo(placeId)
         return (model, placeId, endId)
     }
@@ -69,6 +87,8 @@ struct CoMasterControllerTests {
         root.gameModel.reset(gameConfig: GameConfigModel(
             id: masterId, state: .started, master: MasterGameModel(id: masterId, type: .master, name: "Host")
         ))
+        let network = MasterNetworkControllableMock()
+        root.networkStore = GameNetworkController(name: "Host", proxy: false, masterBuilder: { _, _ in network }, playerBuilder: { _, _ in PlayerStoreAbstractionMock() })
         root.gameModel.masterController = MasterController(root: root, asProxy: false)
         try await MockRoot.importTestData(into: root.adventureRoot)
         root.adventureRoot.startGame()
@@ -83,9 +103,9 @@ struct CoMasterControllerTests {
         let map = MapModel(id: UUID(), name: "Cellar", entries: rooms + doors, mapPins: [monster])
         root.mapRoot.gameController.setGame(item: map, itemId: map.id)
 
-        let (model, placeId, endId) = makeModel(mapIds: [map.id])
+        let (model, placeId, endId) = try makeModel(mapIds: [map.id])
         root.gameModel.coMaster = model
-        return Fixture(root: root, model: model, mapId: map.id, roomIds: rooms.map(\.id), doorIds: doors.map(\.id), monsterId: monster.id, placeId: placeId, endId: endId)
+        return Fixture(root: root, model: model, mapId: map.id, roomIds: rooms.map(\.id), doorIds: doors.map(\.id), monsterId: monster.id, placeId: placeId, endId: endId, network: network)
     }
 
     @Test("Entering the place shows its first room and puts the party in it")
@@ -167,9 +187,9 @@ struct CoMasterControllerTests {
             pins.append(MapPinModel(id: UUID(), name: "Rat", characterId: UUID(), location: CGPoint(x: 20, y: 20), isShown: false))
             ground.mapPins = pins
         }
-        let (model, placeId, endId) = makeModel(mapIds: [ground.id, cellar.id])
+        let (model, placeId, endId) = try makeModel(mapIds: [ground.id, cellar.id])
         fixture.root.gameModel.coMaster = model
-        return (Fixture(root: fixture.root, model: model, mapId: ground.id, roomIds: fixture.roomIds, doorIds: fixture.doorIds, monsterId: fixture.monsterId, placeId: placeId, endId: endId), cellar.id, cellarRoom.id)
+        return (Fixture(root: fixture.root, model: model, mapId: ground.id, roomIds: fixture.roomIds, doorIds: fixture.doorIds, monsterId: fixture.monsterId, placeId: placeId, endId: endId, network: fixture.network), cellar.id, cellarRoom.id)
     }
 
     @Test("The staircase the party stands in loads the next floor and puts the party on its stairs")
@@ -339,7 +359,7 @@ struct CoMasterControllerTests {
         // The fixture's `settle` waits for its own model.
         func play(_ choice: CoMasterChoice) async {
             controller.perform(choice)
-            _ = await awaitCondition { !model.isWorking }
+            #expect(await awaitCondition { !model.isWorking })
         }
         await play(.option(tree.start.options[0]))
         #expect(!model.mapIsEntered, "a conversation has no Map")
@@ -349,6 +369,171 @@ struct CoMasterControllerTests {
         await play(try #require(controller.choices(of: model).last))
         #expect(model.partyRoomId == fixture.roomIds[2])
         #expect(model.visitedIds == [startId, talkId, backId, walkId])
+    }
+
+    @Test("What a choice opens reaches the players: rooms, doors and the creatures in them, never what is still closed")
+    func playersGetWhatOpens() async throws {
+        let fixture = try await Self.makeFixture()
+        let rooms = fixture.roomIds, doors = fixture.doorIds
+
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        #expect(fixture.sent.contains { $0.data.id == fixture.mapId && $0.data.type == .map }, "the map is shown")
+        var seen = try fixture.playersSee()
+        #expect(seen.shown == [rooms[0]])
+        #expect(seen.pins.isEmpty)
+
+        fixture.root.coMasterController.tapDoor(doors[0])
+        await fixture.settle()
+        seen = try fixture.playersSee()
+        #expect(seen.shown == [rooms[0], rooms[1], doors[0]])
+        #expect(seen.pins == [fixture.monsterId])
+    }
+
+    @Test("The taps of the host's map are the choices: a door, a room with stairs and a light")
+    func mapTaps() async throws {
+        let (fixture, cellarId, cellarRoomId) = try await Self.makeTwoFloors(guarded: false)
+        let actions = fixture.root.coMasterController.mapActions
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+
+        let torch = MapEntryModel(id: UUID(), name: "Torch", content: "", coordinates: Self.rect(20, 10, y: 20, 10), roomType: .furniture, furnitureKind: .candle)
+        var entries = fixture.map.entries
+        entries.append(torch)
+        fixture.map.entries = entries
+
+        actions.light(torch.id)
+        await fixture.settle()
+        #expect(fixture.map.entries.first { $0.id == torch.id }?.isBurning == true)
+        #expect(try fixture.playersSee().shown.contains(torch.id), "the players see it lit")
+        actions.light(torch.id)
+        await fixture.settle()
+        #expect(try !fixture.playersSee().shown.contains(torch.id))
+
+        // Something that is no light changes nothing and sends nothing.
+        let count = fixture.sent.count
+        actions.light(fixture.roomIds[1])
+        await fixture.settle()
+        #expect(fixture.sent.count == count)
+
+        actions.door(fixture.doorIds[0])
+        await fixture.settle()
+        #expect(try fixture.playersSee().shown.contains(fixture.doorIds[0]))
+
+        // With the goblin dead, back through the open door to the stairs, and down.
+        _ = fixture.root.mapRoot.mapGameControllable.toggleDeadPin(itemId: fixture.mapId, pinId: fixture.monsterId)
+        actions.door(fixture.doorIds[0])
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[0])
+        actions.room(fixture.roomIds[0])
+        await fixture.settle()
+        #expect(fixture.model.partyMapId == cellarId)
+        #expect(try fixture.playersSee(cellarId).shown == [cellarRoomId])
+    }
+
+    @Test("A refused action says why, changes nothing and sends nothing")
+    func refusals() async throws {
+        let fixture = try await Self.makeFixture()
+        let controller = fixture.root.coMasterController
+        // A door at the outer wall of the first room, with nothing behind it.
+        let blind = MapEntryModel(id: UUID(), name: "", content: "", coordinates: Self.rect(-5, 10, y: 40, 20), roomType: .door)
+        var entries = fixture.map.entries
+        entries.append(blind)
+        fixture.map.entries = entries
+
+        controller.perform(.startBattle)
+        await fixture.settle()
+        #expect(fixture.model.notice == .battleNotStarted, "no map is shown yet")
+
+        controller.perform(.enterMap)
+        await fixture.settle()
+
+        func refused(_ notice: CoMasterNotice, _ action: () -> Void) async {
+            let sent = fixture.sent.count
+            let party = fixture.model.partyRoomId
+            let shown = fixture.map.entries.filter(\.isShown).map(\.id)
+            action()
+            await fixture.settle()
+            #expect(fixture.model.notice == notice)
+            #expect(fixture.sent.count == sent, "\(notice) sends nothing")
+            #expect(fixture.model.partyRoomId == party)
+            #expect(fixture.map.entries.filter(\.isShown).map(\.id) == shown)
+        }
+
+        await refused(.doorNotNextToParty) { controller.tapDoor(fixture.doorIds[1]) }
+        await refused(.nothingBehind) { controller.tapDoor(blind.id) }
+        await refused(.noStairs) { controller.tapRoom(fixture.roomIds[0]) }
+
+        controller.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+        await refused(.lockedByFoes(roomName: "Room 2")) { controller.tapDoor(fixture.doorIds[1]) }
+
+        controller.perform(.startBattle)
+        await fixture.settle()
+        #expect(fixture.root.mapRoot.mapGameControllable.battleRoundModel.isRunning)
+        await refused(.battleRunning) { controller.tapDoor(fixture.doorIds[1]) }
+
+        controller.perform(.endBattle)
+        await fixture.settle()
+        #expect(!fixture.root.mapRoot.mapGameControllable.battleRoundModel.isRunning)
+    }
+
+    @Test("Stairs are not used while a battle runs")
+    func stairsInBattle() async throws {
+        let (fixture, _, _) = try await Self.makeTwoFloors(guarded: true)
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        // In the app the host's own player view makes the shown map current; this game has none.
+        try #require(await fixture.root.mapRoot.gameControllable.setCurrent(itemId: fixture.mapId))
+        fixture.root.coMasterController.perform(.startBattle)
+        await fixture.settle()
+        try #require(fixture.root.mapRoot.mapGameControllable.battleRoundModel.isRunning)
+
+        let sent = fixture.sent.count
+        fixture.root.coMasterController.tapRoom(fixture.roomIds[0])
+        await fixture.settle()
+        #expect(fixture.model.notice == .battleRunning)
+        #expect(fixture.model.partyMapId == fixture.mapId)
+        #expect(fixture.sent.count == sent)
+    }
+
+    @Test("A place whose Map has no room is reported missing")
+    func mapWithoutRooms() async throws {
+        let fixture = try await Self.makeFixture()
+        fixture.map.entries = []
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        #expect(fixture.model.notice == .mapMissing)
+        #expect(fixture.model.isMapMissing)
+        #expect(!fixture.model.mapIsEntered)
+    }
+
+    @Test("While an action runs, further choices and taps are ignored")
+    func busy() async throws {
+        let fixture = try await Self.makeFixture()
+        let controller = fixture.root.coMasterController
+        controller.perform(.enterMap)
+        // The first action is only scheduled; everything until it ran is dropped.
+        controller.tapDoor(fixture.doorIds[0])
+        controller.tapRoom(fixture.roomIds[0])
+        controller.perform(.finish)
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[0])
+        #expect(fixture.room(1)?.isShown == false)
+        #expect(fixture.model.notice == nil)
+        #expect(!fixture.model.isFinished)
+    }
+
+    @Test("Rolling a Table of the story shows it to the players")
+    func showTable() async throws {
+        let fixture = try await Self.makeFixture()
+        let root = fixture.root
+        let tableId = await root.tableRoot.itemController.addNew(type: .item)
+        root.tableRoot.editController.reset(name: "Loot", itemId: tableId, forceSave: false)
+
+        root.coMasterController.showTable(tableId)
+
+        #expect(await awaitCondition { fixture.sent.contains { $0.data.id == tableId && $0.data.type == .table } })
     }
 
     @Test("The room the party stands in is read from the live map, with its description")

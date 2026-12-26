@@ -26,14 +26,14 @@ struct AdventurePicturesTests {
     }
 
     static let cases = [
-        Case(name: "Der Turm des Sturmrufer", minimumPictures: 1, maximumPictures: 40),
-        Case(name: "Der verlassen Magierturm", minimumPictures: 1, maximumPictures: 40),
-        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1, minimumPictures: 1, maximumPictures: 60),
-        Case(name: "Asche der Drachen", minimumPictures: 3, maximumPictures: 8)
+        Case(name: "Der Turm des Sturmrufer", minimumPictures: 1, maximumPictures: 40, names: ["erste etage", "zweite etage"], minimumMaps: 2),
+        Case(name: "Der verlassen Magierturm", minimumPictures: 1, maximumPictures: 40, names: ["erdgeschoss", "1. stock", "2. stock", "3. stock", "4. stock", "5. stock"], minimumMaps: 6),
+        Case(name: "Angriff au f das Wurzelnest", pdfIndex: 1, minimumPictures: 1, maximumPictures: 60, names: ["ebene 1", "ebene 2"], minimumMaps: 2),
+        Case(name: "Asche der Drachen", minimumPictures: 3, maximumPictures: 8, minimumMaps: 1)
     ]
 
     static let longCases = [
-        Case(name: "Schrecken des Sternenmeers", minimumPictures: 1, maximumPictures: 150),
+        Case(name: "Schrecken des Sternenmeers", minimumPictures: 1, maximumPictures: 150, minimumMaps: 6),
         Case(name: "Halle von Barcamar", minimumPictures: 1, maximumPictures: 150)
     ]
 
@@ -108,6 +108,10 @@ struct AdventurePicturesTests {
         for part in testCase.names {
             #expect(pictures.contains { AdventureStatBlockRules.fold($0.name).contains(part) }, "no picture named like \(part)")
         }
+        let maps = pictures.filter { picture in
+            if case .map = picture.use { true } else { false }
+        }
+        #expect(maps.count >= testCase.minimumMaps, "too few maps: \(maps.count)")
     }
 }
 

@@ -15,7 +15,7 @@ extension AudioRootModel {
     /// that is not part of the loaded playlist (a row of the library) is requested as a play
     /// of its own. Outside a game it toggles the track here. See CODE_AUDIT_Audio2 §5.5.
     func playOrRequest(id: UUID, isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         guard isGameRunning else {
             audioController.togglePlay(id: id)
             return
@@ -59,7 +59,7 @@ extension AudioRootModel {
     /// Plays or pauses the item `id` (a playlist item or a track): in a game the game decides
     /// for every device, else it pauses here while the item plays and starts it otherwise.
     func toggleItem(id: UUID, isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         if isGameRunning {
             networkActions?.game(gameController.requestPlay(id: id), .playAudio, nil)
         } else if gameController.isPlayingPlaylist(id: id) {
@@ -73,7 +73,7 @@ extension AudioRootModel {
     /// resumes the current track on every device while it is paused. Without a current item (or
     /// outside a game) the controller toggles whatever it holds.
     func togglePlayback(isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         guard isGameRunning, let currentId = audioController.model.currentId else {
             audioController.toggle()
             return
@@ -92,7 +92,7 @@ extension AudioRootModel {
     ///
     /// The running game's actions are `runningGameActions` (`nil` while none runs).
     func routeRemoteCommand(_ command: RemoteCommand) -> Bool {
-        guard let actions = runningGameActions(), IntentGameContext.canControlGameAudio() else { return false }
+        guard let actions = runningGameActions(), canControlGameAudio() else { return false }
         switch command {
         case .pause:
             pause(isGameRunning: true, networkActions: actions)
@@ -119,7 +119,7 @@ extension AudioRootModel {
     /// Seeks the current track to `position` seconds: in a game on every device, so the players
     /// follow the game master, else here. The audio keeps playing, or stays paused.
     func seek(to position: TimeInterval, isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         guard isGameRunning else {
             audioController.seek(to: position)
             return
@@ -131,7 +131,7 @@ extension AudioRootModel {
 
     /// Pauses the audio: in a game on every device, else here.
     func pause(isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         guard isGameRunning else {
             audioController.pause()
             return
@@ -147,7 +147,7 @@ extension AudioRootModel {
     func startPlayback(id: UUID, isGameRunning: Bool, networkActions: NetworkActions?) async throws {
         // A player whose audio sharing is off has its play command dropped by the game; the intent
         // must not answer "Playing" for nothing. See CODE_AUDIT_26 §5.29.
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         if isGameRunning {
             networkActions?.game(AudioPlayRequest(id: id, shouldPlay: true).command, .playAudio, nil)
         } else {
@@ -159,7 +159,7 @@ extension AudioRootModel {
     /// the players follow the game master; outside a game it plays here. At the start or end of
     /// the playlist nothing happens.
     func skip(offsetBy offset: Int, isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         guard isGameRunning else {
             audioController.skip(offsetBy: offset)
             return
@@ -172,7 +172,7 @@ extension AudioRootModel {
     /// Removes the item from the play list. In a game, removing the playing one first asks the
     /// game to pause it, so the other devices stop with this one.
     func remove(id: UUID, isGameRunning: Bool, networkActions: NetworkActions?) {
-        let isGameRunning = isGameRunning && IntentGameContext.canControlGameAudio()
+        let isGameRunning = isGameRunning && canControlGameAudio()
         // A pause, not `requestPlay(id:)`: that request toggles on the playing *root*, so for the
         // current track it told the players to play, and for a playlist root it sent nothing.
         // See CODE_AUDIT_29 §5.9.

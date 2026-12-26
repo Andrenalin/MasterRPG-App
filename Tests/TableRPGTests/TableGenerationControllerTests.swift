@@ -664,6 +664,37 @@ struct TableGenerationControllerTests {
         #expect(occurrence.ignoredCycleNames.count == 1)
     }
 
+    @Test("Auto roll ends on a self-linking table", arguments: [1, 2, 3])
+    func autoRollOfSelfLinkingTableEnds(links: Int) {
+        let root = makeRoot()
+        let tableId = UUID.fixture1
+        let content = Array(repeating: root.linkController.generateLink(itemId: tableId), count: links).joined(separator: " ")
+        let entry = TableEntryModel.fixture(id: .fixture3, name: "1", content: content)
+        root.itemController.replace(model: TableModel(id: tableId, name: "Root", entries: [entry]), isInsert: true)
+        let model = root.generationController.makeModel(itemId: tableId)
+
+        root.generationController.autoRoll(model: model, donates: false)
+
+        var occurrences = [model.root]
+        var all: [TableGenerationOccurrence] = []
+        while let next = occurrences.popLast() {
+            all.append(next)
+            occurrences.append(contentsOf: next.children)
+        }
+        #expect(model.errorMessage == nil)
+        let unresolved = all.filter { !$0.isResolved }
+        #expect(unresolved.isEmpty)
+        #expect(all.map(\.depth).max() == TableGenerationController.maxTableRecursionCount - 1)
+        #expect(model.root.occurrenceCount <= TableGenerationController.maxOccurrenceCount)
+        if links == 1 {
+            #expect(model.root.occurrenceCount == TableGenerationController.maxTableRecursionCount)
+        } else {
+            // Two links would give 1023 tables: the limit cuts them off and says which links it left out.
+            #expect(model.root.occurrenceCount == TableGenerationController.maxOccurrenceCount)
+            #expect(all.contains { !$0.truncatedLinkNames.isEmpty })
+        }
+    }
+
     @Test("A returned player DiceResult selects its exact table occurrence")
     func consumesCategorizedPlayerResult() {
         // Given

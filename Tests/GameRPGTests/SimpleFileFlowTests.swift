@@ -409,7 +409,8 @@ struct SimpleFileFlowTests {
         await env.ready(quiet)
         env.mute(quiet)
         env.clearHistory()
-        env.master.audioPlayDeadline = .seconds(2)
+        // Far away, and expired by hand below: a short real one could run out before the first check.
+        env.master.audioPlayDeadline = .seconds(600)
         let audioId = try #require(env.masterRoot.audioRoot.itemController.itemDataModel.items.last)
 
         // When
@@ -421,7 +422,7 @@ struct SimpleFileFlowTests {
 
         // Then: the quiet player blocks the play until the deadline, then it starts for all.
         #expect(env.masterSends.filter { $0.message.subType == .playAudio }.isEmpty)
-        _ = await awaitCondition(pollInterval: .milliseconds(10)) { env.master.runningAudioPlay != nil }
+        await env.master.audioPlayDeadlineExpired(id: audioId)
         #expect(env.master.runningAudioPlay != nil)
         let plays = env.masterSends.filter { $0.message.subType == .playAudio }
         #expect(plays.count == 1)

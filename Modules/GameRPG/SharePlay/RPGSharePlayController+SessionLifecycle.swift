@@ -274,7 +274,7 @@ extension RPGSharePlayController {
 
     func sessionLoopIsCurrent(sessionId: UUID) -> Bool {
         sessionLifecycle.isCurrent(sessionId: sessionId) &&
-            groupSession?.id == sessionId
+            configuredSessionId == sessionId
     }
 
     func performSessionCallback(

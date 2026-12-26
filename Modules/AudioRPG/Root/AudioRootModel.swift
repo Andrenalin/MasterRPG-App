@@ -126,6 +126,11 @@ import SwiftUI
     @ObservationIgnored var runningGameActions: @MainActor () -> NetworkActions? = {
         IntentGameContext.networkActions()
     }
+    /// Whether this device may control the game's audio; a test replaces it for one root instead
+    /// of changing the shared `IntentGameContext` under suites that run beside it.
+    @ObservationIgnored var canControlGameAudio: @MainActor () -> Bool = {
+        IntentGameContext.canControlGameAudio()
+    }
     @MainActor public var navigationModel: ModuleNavigationModel
     @ObservationIgnored public var itemSelectionModel: ItemSelectionModel
     @ObservationIgnored public var linkSelectionModel: ItemSelectionModel

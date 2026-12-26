@@ -45,8 +45,7 @@ extension GameTableModel {
     private func setSharedPinPhoto(pinId: UUID, shown: Bool) {
         guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.setPinPhotoShown(itemId: mapId, pinId: pinId, shown: shown) else { return }
-        syncPawnsWithMapPins()
-        broadcastMapEdit(for: mapId)
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     /// Opens the photo popover on `pin`, or closes it with `nil`. Opening it closes the pin's

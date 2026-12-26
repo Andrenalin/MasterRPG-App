@@ -40,6 +40,17 @@ extension GameTableModel {
         }
     }
 
+    /// Wires a new table to the running game. The table of the game master, a player or a Solo Game's host is the game's
+    /// table; the one on an external display only shows the players' view, whoever runs the game, and stays unknown to it.
+    func joinGame(of root: GameRoot, isExternalDisplay: Bool) {
+        if isExternalDisplay {
+            isGameMaster = false
+        } else {
+            configureSession(from: root)
+            root.gameModel.gameTableModel = self
+        }
+    }
+
     func externalDisplayState() -> ExternalDisplayState {
         let battleRound = mapRoot.mapGameControllable.battleRoundModel
         guard let mapModel = currentMapModel() else {

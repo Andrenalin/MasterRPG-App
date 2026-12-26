@@ -35,6 +35,8 @@ struct PhotoTagSample: ModelSampleProtocol {
     }
 
     var expected: PhotoSummaryAnalysis? { nil }
+
+    var fixtureName: String { "\(imageName) (\(outputLanguage))" }
 }
 
 extension PhotoTagSample {
@@ -189,6 +191,8 @@ struct PhotoTagEvaluation: Evaluation {
 
     let runs: Int
 
+    /// The passed runs per photo and language, for the floor every one has to reach.
+    let tally = FixtureTally()
     /// Share of runs that pass every rule and find the expected concepts.
     let passed = Metric("TagsPass")
     /// Share of runs that break no tag rule, ignoring the concepts.
@@ -213,8 +217,9 @@ struct PhotoTagEvaluation: Evaluation {
     }
 
     var evaluators: Evaluators {
-        Evaluator<PhotoTagSample> { [passed] sample, subject in
+        Evaluator<PhotoTagSample> { [passed, tally] sample, subject in
             let result = Self.evaluate(subject.value, for: sample)
+            tally.record(sample.fixtureName, score: result.passed ? 1 : 0)
             return result.passed ? passed.passing() : passed.failing(rationale: Self.rationale(result))
         }
         Evaluator<PhotoTagSample> { [rules] sample, subject in

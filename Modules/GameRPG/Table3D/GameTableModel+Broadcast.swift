@@ -64,6 +64,13 @@ extension GameTableModel {
         broadcastMapState(for: mapId)
     }
 
+    /// Brings the pawns up to date after a game-master edit and sends the edit once: what the sync derives for the pins
+    /// (heights, sight) goes in the same map state.
+    func syncPawnsAndBroadcastMapEdit(for mapId: UUID) {
+        syncPawnsWithMapPins(sendsDerivedPinData: false)
+        broadcastMapEdit(for: mapId)
+    }
+
     /// A structural edit (entries added/removed, e.g. the hex grid) needs the content update
     /// first — a map state that references entries a player doesn't have forces every player
     /// through a request round trip — then the map state. Honours "pause sharing" like

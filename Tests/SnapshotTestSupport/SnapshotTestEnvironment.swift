@@ -145,6 +145,20 @@ private enum SnapshotTestRecordingMode {
     }
 }
 
+#if os(iOS) || os(tvOS)
+extension Snapshotting where Value: SwiftUI.View, Format == UIImage {
+    /// The screenshot every suite takes, so its tolerance is set in one place: an iPhone screen
+    /// unless a test asks for another size or appearance.
+    static func screen(
+        width: CGFloat = 390,
+        height: CGFloat = 844,
+        traits: UITraitCollection = .init()
+    ) -> Snapshotting {
+        .image(perceptualPrecision: 0.98, layout: .fixed(width: width, height: height), traits: traits)
+    }
+}
+#endif
+
 /// Asserts against the root-level, toolchain-specific reference-image tree.
 ///
 /// Point-Free's public `assertSnapshot` does not expose `snapshotDirectory`.
@@ -254,6 +268,17 @@ private struct DeterministicSnapshotEnvironmentModifier: ViewModifier {
 }
 
 extension View {
+    /// For content that is white or translucent: on the white page of a snapshot it cannot be seen,
+    /// and the reference would pass however broken the view is.
+    ///
+    /// Fills the whole picture, so that a view that draws nothing still gives a picture of one colour,
+    /// which `SnapshotReferenceTests` rejects.
+    func contrastSnapshotBackground() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.gray)
+            .ignoresSafeArea()
+    }
+
     /// Fixes host-dependent SwiftUI values before Point-Free renders a view.
     ///
     /// `dynamicTypeSize` is `.large` for the reviewed baseline. The accessibility suites pass a
