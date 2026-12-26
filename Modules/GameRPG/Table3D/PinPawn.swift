@@ -85,6 +85,29 @@ final class PinPawn {
     private(set) var isParty = false
     /// The needle, built at a head diameter of one and scaled to the token's; made when first needed.
     private var partyNeedle: Entity?
+    /// Orders this pin's parts among themselves, see `DrawLayer`. One per pin, so RealityKit still
+    /// draws a nearer pin over a farther one.
+    private let sortGroup = ModelSortGroup(depthPass: nil)
+
+    /// The drawing order of a pin's parts. They skip the depth test (`makeMaterial()`), so only
+    /// this order decides which one shows where they overlap: from the table up.
+    enum DrawLayer: Int32 {
+        case hoverOutline, base, ring, photo, standee, deathMark, needleStick, needleHead
+    }
+
+    /// The material of every pin part. Pins show over everything on the table, so that no house,
+    /// tree or market stall hides them: the material skips the depth test, and being transparent
+    /// (at full opacity) it is drawn after the opaque scenery.
+    private static func makeMaterial() -> UnlitMaterial {
+        var material = UnlitMaterial()
+        material.readsDepth = false
+        material.blending = .transparent(opacity: .init(scale: 1))
+        return material
+    }
+
+    private static func setLayer(_ layer: DrawLayer, of part: Entity, in group: ModelSortGroup) {
+        part.components.set(ModelSortGroupComponent(group: group, order: layer.rawValue))
+    }
 
     init(pin: MapPinModel, pointsToMeters: Float) {
         pinId = pin.id
@@ -96,7 +119,7 @@ final class PinPawn {
         // Placeholder only — `update(pin:...)` always runs immediately after
         // construction (see `GameSetup.syncPins`) and sets the real,
         // health-derived color before this ever renders.
-        var baseMaterial = UnlitMaterial()
+        var baseMaterial = Self.makeMaterial()
         baseMaterial.color = .init(tint: .systemGray)
         baseModel = ModelEntity(mesh: .generateCylinder(height: GameMetrics.Pin.baseHeight, radius: radius), materials: [baseMaterial])
         baseModel.name = "PinBase"
@@ -115,7 +138,7 @@ final class PinPawn {
         // the solid table mesh, so a ring centered any lower than this
         // renders entirely *inside* the opaque table and is never visible no
         // matter its color.
-        var highlightMaterial = UnlitMaterial()
+        var highlightMaterial = Self.makeMaterial()
         highlightMaterial.color = .init(tint: .systemGray)
         let highlight = ModelEntity(
             mesh: .generateCylinder(height: Self.ringHeight, radius: radius * Self.ringRadiusMultiplier),
@@ -125,13 +148,13 @@ final class PinPawn {
         highlight.position.y = Self.ringPositionY
         highlightModel = highlight
 
-        var photoMaterial = UnlitMaterial()
+        var photoMaterial = Self.makeMaterial()
         photoMaterial.color = .init(tint: GameTablePlatformColor(pin.color))
         photoPlane = ModelEntity(mesh: .generatePlane(width: diameter, depth: diameter, cornerRadius: diameter / 2), materials: [photoMaterial])
         photoPlane.name = "PinPhotoPlane"
         photoPlane.position.y = GameMetrics.Pin.photoPlaneY
 
-        var deathMaterial = UnlitMaterial()
+        var deathMaterial = Self.makeMaterial()
         deathMaterial.color = .init(tint: .white)
         let deathBarLength = diameter * GameMetrics.Pin.deathBarLengthRatio
         let deathBarThickness = max(diameter * GameMetrics.Pin.deathBarThicknessRatio, GameMetrics.Pin.deathBarMinimumThickness)
@@ -162,7 +185,7 @@ final class PinPawn {
         // around the root's origin (the feet) and, like the popovers' `TablePopoverAnchor`, on every
         // axis, so a figure seen from above leans toward the viewer. Its result is not readable from
         // the transform, which is why the hit-test box lives on the pin entity, not here.
-        let front = ModelEntity(mesh: .generatePlane(width: diameter, height: diameter), materials: [UnlitMaterial()])
+        let front = ModelEntity(mesh: .generatePlane(width: diameter, height: diameter), materials: [Self.makeMaterial()])
         front.name = "PinStandeeFront"
         let standee = Entity()
         standee.name = "PinStandee"
@@ -174,6 +197,15 @@ final class PinPawn {
 
         let hoverGroupId = HoverEffectComponent.GroupID()
         hoverOutline = Self.makeHoverOutline(radius: radius, groupId: hoverGroupId)
+
+        Self.setLayer(.hoverOutline, of: hoverOutline, in: sortGroup)
+        Self.setLayer(.base, of: baseModel, in: sortGroup)
+        Self.setLayer(.ring, of: highlight, in: sortGroup)
+        Self.setLayer(.photo, of: photoPlane, in: sortGroup)
+        Self.setLayer(.standee, of: front, in: sortGroup)
+        for bar in deathMarkModels {
+            Self.setLayer(.deathMark, of: bar, in: sortGroup)
+        }
 
         let pinEntity = Entity()
         pinEntity.name = "Pin-\(pin.name)"
@@ -216,7 +248,7 @@ final class PinPawn {
     /// can show. Open in the middle, so it does not fill the open token under a standee. Its material is fully transparent; the highlight hover effect, drawn with
     /// `.full` opacity, paints it opaque white while the pin's hover group is active.
     private static func makeHoverOutline(radius: Float, groupId: HoverEffectComponent.GroupID) -> ModelEntity {
-        var material = UnlitMaterial()
+        var material = makeMaterial()
         material.color = .init(tint: .white)
         material.blending = .transparent(opacity: .init(scale: 0))
         let outline = ModelEntity(mesh: hoverOutlineMesh(radius: radius), materials: [material])
@@ -309,7 +341,7 @@ final class PinPawn {
         guard visual != appliedVisual else { return }
         appliedVisual = visual
 
-        var baseMaterial = UnlitMaterial()
+        var baseMaterial = Self.makeMaterial()
         baseMaterial.color = .init(tint: pin.isDead ? .black : GameTablePlatformColor(healthColor))
         baseModel.model?.materials = [baseMaterial]
 
@@ -322,7 +354,7 @@ final class PinPawn {
         } else {
             healthColor
         }
-        var highlightMaterial = UnlitMaterial()
+        var highlightMaterial = Self.makeMaterial()
         highlightMaterial.color = .init(tint: GameTablePlatformColor(ringColor))
         highlightModel.model?.materials = [highlightMaterial]
         isHiddenForMaster = hiddenForMaster
@@ -344,7 +376,7 @@ final class PinPawn {
     func setPhotoTexture(_ image: AKImage) -> Bool {
         guard let cgImage = GameTableImage.cgImage(from: image),
               let texture = try? TextureResource(image: cgImage, options: .init(semantic: .color)) else { return false }
-        var material = UnlitMaterial()
+        var material = Self.makeMaterial()
         material.color = .init(texture: .init(texture))
         photoMaterial = material
         // A new photo: the standee of the previous one must not stay until its own cutout is made.
@@ -361,11 +393,12 @@ final class PinPawn {
     func setStandee(_ cutout: CGImage) -> Bool {
         guard cutout.width > 0, cutout.height > 0,
               let texture = try? TextureResource(image: cutout, options: .init(semantic: .color)) else { return false }
-        var material = UnlitMaterial()
+        var material = Self.makeMaterial()
         material.color = .init(texture: .init(texture))
-        // Alpha-clipped rather than blended: stable ordering against the ring, the disc and other
-        // pins, at the price of a hard edge.
-        material.opacityThreshold = 0.5
+        // Blended by the cutout's own alpha, not alpha-clipped: on iOS and visionOS an
+        // `opacityThreshold` puts the material back with the opaque scenery. It writes no depth,
+        // so the clear pixels around the figure hide nothing that is drawn later.
+        material.writesDepth = false
         standeeFront.model?.materials = [material]
         standeeAspect = Float(cutout.width) / Float(cutout.height)
         applyStandeeLayout()
@@ -379,7 +412,7 @@ final class PinPawn {
         photoMaterial = nil
         standeeAspect = nil
         loadedPhotoId = nil
-        var material = UnlitMaterial()
+        var material = Self.makeMaterial()
         material.color = .init(tint: GameTablePlatformColor(pin.color))
         photoPlane.model?.materials = [material]
         applyFace()
@@ -405,7 +438,7 @@ final class PinPawn {
             if let photoMaterial {
                 photoPlane.model?.materials = [photoMaterial]
             } else if let color = appliedVisual?.color {
-                var faceMaterial = UnlitMaterial()
+                var faceMaterial = Self.makeMaterial()
                 faceMaterial.color = .init(tint: GameTablePlatformColor(color))
                 if translucentColor {
                     faceMaterial.blending = .transparent(opacity: .init(scale: Self.hiddenColorOpacity))
@@ -505,7 +538,7 @@ final class PinPawn {
 
     /// Replaces the token by the party's needle, its tip on the spot the party stands on.
     private func showPartyNeedle(pin: MapPinModel, pointsToMeters: Float) {
-        let needle = partyNeedle ?? Self.makePartyNeedle()
+        let needle = partyNeedle ?? Self.makePartyNeedle(sortGroup: sortGroup)
         if partyNeedle == nil {
             partyNeedle = needle
             entity.addChild(needle)
@@ -543,18 +576,20 @@ final class PinPawn {
         }
     }
 
-    private static func makePartyNeedle() -> Entity {
-        var stickMaterial = UnlitMaterial()
+    private static func makePartyNeedle(sortGroup: ModelSortGroup) -> Entity {
+        var stickMaterial = makeMaterial()
         stickMaterial.color = .init(tint: .systemGray)
         let stick = ModelEntity(
             mesh: .generateCylinder(height: PartyNeedle.stickLength, radius: PartyNeedle.stickRadius),
             materials: [stickMaterial]
         )
         stick.position.y = PartyNeedle.stickLength / 2
-        var headMaterial = UnlitMaterial()
+        var headMaterial = makeMaterial()
         headMaterial.color = .init(tint: .systemRed)
         let head = ModelEntity(mesh: .generateSphere(radius: PartyNeedle.headRadius), materials: [headMaterial])
         head.position.y = PartyNeedle.stickLength + PartyNeedle.headRadius
+        setLayer(.needleStick, of: stick, in: sortGroup)
+        setLayer(.needleHead, of: head, in: sortGroup)
         let needle = Entity()
         needle.name = "PinPartyNeedle"
         needle.addChild(stick)

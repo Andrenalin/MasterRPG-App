@@ -41,6 +41,48 @@ struct PinPawnStandeeTests {
         return pawn
     }
 
+    private static func models(in entity: Entity) -> [ModelEntity] {
+        ((entity as? ModelEntity).map { [$0] } ?? []) + entity.children.flatMap { models(in: $0) }
+    }
+
+    @Test("Every part of a pin is drawn over the table's scenery, from the table up")
+    func partsDrawOverScenery() throws {
+        // Given: a pin with a standee and a party needle
+        let pawn = makePawn()
+        #expect(pawn.setStandee(try Self.cutout()))
+        let pin = MapPinModel(id: UUID(), name: "Party")
+        let party = PinPawn(pin: pin, pointsToMeters: Self.pointsToMeters)
+        party.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters, isParty: true)
+
+        // Then: no part is hidden by what stands in front of it
+        let parts = Self.models(in: pawn.entity) + Self.models(in: party.entity)
+        #expect(parts.count > 8)
+        for part in parts {
+            let material = try #require(part.model?.materials.first as? UnlitMaterial)
+            #expect(material.readsDepth == false, "\(part.name) reads depth")
+            if case .opaque = material.blending {
+                Issue.record("\(part.name) is drawn with the opaque scenery")
+            }
+            #expect(part.components.has(ModelSortGroupComponent.self), "\(part.name) has no draw order")
+        }
+
+        // And: the clear pixels around the cutout leave no depth behind
+        let front = try #require(pawn.entity.findEntity(named: "PinStandeeFront") as? ModelEntity)
+        #expect((front.model?.materials.first as? UnlitMaterial)?.writesDepth == false)
+
+        // And: the parts of one pin are ordered from the table up
+        let orders = try ["PinHoverOutline", "PinBase", "PinHighlightRing", "PinPhotoPlane", "PinStandeeFront", "PinDeathMarkFirstBar"].map {
+            try #require(pawn.entity.findEntity(named: $0)?.components[ModelSortGroupComponent.self]).order
+        }
+        #expect(orders == orders.sorted())
+        #expect(Set(orders).count == orders.count)
+
+        // And: two pins do not share a group, so the nearer one stays in front
+        let first = try #require(pawn.entity.findEntity(named: "PinBase")?.components[ModelSortGroupComponent.self])
+        let second = try #require(party.entity.findEntity(named: "PinBase")?.components[ModelSortGroupComponent.self])
+        #expect(first.group != second.group)
+    }
+
     @Test("A new pawn has no standee and a flat hit box")
     func startsWithoutStandee() throws {
         let pawn = makePawn()

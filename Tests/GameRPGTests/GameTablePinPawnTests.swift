@@ -211,20 +211,20 @@ struct GameTablePinPawnTests {
         // When: shown again
         pawn.update(pin: pin, position: .zero, hiddenForMaster: false, pointsToMeters: Self.pointsToMeters)
 
-        // Then: opaque on a closed token
-        let shownFace = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
-        if case .transparent = shownFace.blending {
-            Issue.record("A shown pin's colour must be opaque")
-        }
+        // Then: at full opacity on a closed token
+        #expect(try Self.opacity(of: photoPlane) == 1)
         #expect(try Self.innermostRadius(of: base) < photoRadius / 2)
 
-        // When: hidden with a photo, the photo is opaque
+        // When: hidden with a photo, the photo is at full opacity
         #expect(pawn.setPhotoTexture(try Self.platformImage()))
         pawn.update(pin: pin, position: .zero, hiddenForMaster: true, pointsToMeters: Self.pointsToMeters)
-        let photoFace = try #require(photoPlane.model?.materials.first as? UnlitMaterial)
-        if case .transparent = photoFace.blending {
-            Issue.record("A hidden pin's photo must be opaque")
-        }
+        #expect(try Self.opacity(of: photoPlane) == 1)
+    }
+
+    private static func opacity(of model: ModelEntity) throws -> Float {
+        let material = try #require(model.model?.materials.first as? UnlitMaterial)
+        guard case .transparent(let opacity) = material.blending else { return 1 }
+        return opacity.scale
     }
 
     @Test("The open token's tube faces outward on every side, so none of it is culled")
