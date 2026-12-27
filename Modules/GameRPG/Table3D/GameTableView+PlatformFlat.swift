@@ -100,6 +100,7 @@ public struct GameTableView: View {
             guard let game, game.isPreview else { return }
             await game.previewRevisionChanged()
         }
+        .modifier(GameTablePartyMotion(game: game))
         // The game master's weather, in 3D over the map. Not in a preview: that is the game's.
         .modifier(GameTableWeatherSync(root: root, game: previewLink == nil ? game : nil, playsSound: !isExternalDisplay))
         .onDisappear {

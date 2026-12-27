@@ -32,7 +32,7 @@ extension TableGameSetup {
         var targetPins = TablePinVisibility.visiblePins(
             allPins: allPins, mapModel: mapModel, isGameMaster: isGameMaster, deviceId: deviceId
         )
-        // A grouped party stands as one needle, on the pin this device may move.
+        // A grouped party stands as one standard, on the pin this device may move.
         var partyPinId: UUID?
         if groupsParty, mapModel?.isPartyGrouped == true,
            let party = MapPinModel.partyPin(of: targetPins, controlledBy: deviceId, includesHidden: true) {
@@ -105,7 +105,7 @@ extension TableGameSetup {
                 pinPawns.append(pawn)
                 pinContainer.addChild(pawn.entity)
             }
-            // A needle shows no photo; the token loads it again when the party splits.
+            // The standard draws its own figures; the token loads its photo again when the party splits.
             if pin.id == partyPinId { continue }
             if let photoId = pin.photoId {
                 if pawn.loadedPhotoId != photoId {
@@ -288,6 +288,7 @@ extension GameTableModel {
             groupsParty: !isPreview,
             healthPercent: healthPercent(for:)
         )
+        updatePartyFigures(mapModel: mapModel)
         setup.syncRooms(
             mapModel: mapModel,
             mapImage: currentMapImage,

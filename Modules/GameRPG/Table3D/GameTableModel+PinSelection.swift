@@ -148,7 +148,7 @@ extension GameTableModel {
         guard let mapId = currentMapId,
               let mapModel = currentMapModel(),
               pinId != mapModel.pointer.id,
-              // The party's needle is only moved.
+              // The party's standard is only moved.
               setup.pinPawns.contains(where: { $0.pinId == pinId && !$0.isParty }) else { return }
         if isPreview {
             // No battle in the editor: a tap only opens or closes the pin's menu.

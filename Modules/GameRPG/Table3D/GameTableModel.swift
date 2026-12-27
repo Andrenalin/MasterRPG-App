@@ -304,6 +304,11 @@ final class GameTableModel: Sendable {
     /// One observation watcher per pin whose photo failed to load; re-syncs the pins once the
     /// photo item changes so the load is retried without a mode switch.
     var pinPhotoRetryTasks: [UUID: Task<Void, Never>] = [:]
+    /// The figures the party's standard shows, and the task that draws their photos into it.
+    var shownPartyFigures: PartyFiguresKey?
+    var partyFiguresTask: Task<Void, Never>?
+    /// Off while the viewer reduces motion, see `setAnimatesPartyPin(_:)`.
+    var animatesPartyPin = true
     /// Tracks the `Task` spawned per pin by `syncPawnsWithMapPins()` so a pin whose photo load is
     /// superseded (or the whole model torn down) can have its in-flight load cancelled.
     var pendingThumbnailTasks: [UUID: Task<Void?, Never>] = [:]
@@ -355,6 +360,7 @@ final class GameTableModel: Sendable {
     isolated deinit {
         pendingThumbnailTasks.values.forEach { $0.cancel() }
         pinPhotoRetryTasks.values.forEach { $0.cancel() }
+        partyFiguresTask?.cancel()
         fogOfWarTask?.cancel()
         mapChangeTask?.cancel()
 #if os(visionOS)

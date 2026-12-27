@@ -4,7 +4,7 @@ import CoreGraphics
 import CoreRPG
 import Foundation
 
-// The party pin: every player pin of a map stands at the same spot and is drawn as one needle. The pins themselves stay, so
+// The party pin: every player pin of a map stands at the same spot and is drawn as one standard. The pins themselves stay, so
 // lights, the next map of a landscape and the messages of a move work as for single pins.
 
 public extension MapModel {

@@ -310,6 +310,7 @@ public struct GameTableView: View {
                 isGameMaster: root.gameModel.gameConfig.isMaster
             )
         }
+        .modifier(GameTablePartyMotion(game: game))
         // The game master's weather, in 3D over the map.
         .modifier(GameTableWeatherSync(root: root, game: game))
         // Mirrors the currently focused character-sheet dice set onto this
