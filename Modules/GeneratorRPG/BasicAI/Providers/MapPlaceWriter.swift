@@ -184,7 +184,9 @@ public struct MapPlaceWriter: Sendable {
             let parts = line.split(separator: "|", maxSplits: 4, omittingEmptySubsequences: false).map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            guard parts.count == 5, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters)), wanted.contains(number) else { continue }
+            // The small model often copies the angle brackets of the layout: "<6>".
+            guard parts.count == 5, let number = Int(parts[0].trimmingCharacters(in: .punctuationCharacters.union(.symbols))),
+                  wanted.contains(number) else { continue }
             let name = AdventureAnswerText.capitalizingFirstLetter(AdventureAnswerText.field(parts[1]))
             let host = AdventureAnswerText.field(parts[2])
             let people = AdventureAnswerText.field(parts[3])

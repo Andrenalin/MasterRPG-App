@@ -223,7 +223,7 @@ struct MapDrilldownTests {
         placement.villages = MapDrilldownSources.sharedVillages(entryId: cell.id, on: map)
         let origin = MapLandscapeOrigin.area(area.source)
         let local = MapLandscapeBuilder.build(area.settings, inheritance: origin.inheritance(for: area.settings))
-        #expect(local.settlements.count == 1)
+        #expect(local.settlements.count { $0.landmark == nil } == 1)
         #expect(origin.sharedVillages == 1)
 
         let saved = try await Self.save(local, in: root, placement: placement)
@@ -233,14 +233,16 @@ struct MapDrilldownTests {
         #expect(MapDrilldown.mapId(of: .village(entryId: closer.entryId), on: saved) == MapDrilldownId.village(anchorId: village.anchorId))
     }
 
-    @Test("A world shows cities, and a hex of it opens a region with the city on it and places of its own")
+    @Test("A world shows cities and villages, and a hex of it opens a region with the city on it and places of its own")
     func opensRegionsOfAWorld() async throws {
         let root = MapRootModel.previewFixture(models: [])
         var settings = Self.settings(.coast, size: .large)
         settings.scale = .world
         let world = MapLandscapeBuilder.build(settings)
-        #expect(world.settlements.count > 2)
-        #expect(world.settlements.allSatisfy { $0.isTown })
+        let settled = world.settlements.filter { $0.landmark == nil }
+        #expect(settled.count > 2)
+        #expect(settled.first?.isTown == true)
+        #expect(settled.contains { !$0.isTown })
         let map = try await Self.save(world, in: root)
         let city = try #require(map.generation?.landscape?.villages.first)
         let cell = try #require(map.entries.first {

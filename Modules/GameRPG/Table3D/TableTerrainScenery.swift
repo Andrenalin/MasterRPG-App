@@ -63,6 +63,18 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
                 Float(item.y - 0.5) * size.y
             )
             let turn = Float((item.x * 977 + item.y * 613).truncatingRemainder(dividingBy: 1) * 2 * .pi)
+            if kind.isPlace {
+                mesh.addBase(of: kind) { offset in
+                    var corner = base + SIMD3<Float>(offset.x, 0, offset.y) * radius
+                    let spot = CGPoint(
+                        x: Double(corner.x / size.x + 0.5) * canvas.width, y: Double(corner.z / size.y + 0.5) * canvas.height
+                    )
+                    guard CGRect(origin: .zero, size: canvas).contains(spot), !terrain.isHidden(spot) else { return nil }
+                    // Just above the ground, so that the picture does not flicker through.
+                    corner.y = Float(terrain.relief(at: spot)) * metersPerPoint + radius * 0.06
+                    return corner
+                }
+            }
             mesh.add(kind, at: base, radius: radius, turn: turn)
         }
         for building in terrain.terrain.buildings ?? [] {
@@ -112,12 +124,14 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
             }
         case .house:
             house(at: base, radius: r, turn: (turn / (2 * .pi) - 0.5) * 0.7)
+        case .village, .city, .ruins, .watchtower, .castle, .temple, .lair, .stoneCircle, .pyramid, .jungleTemple:
+            addPlace(kind, at: base, radius: r)
         }
     }
 
     // MARK: - Solids
 
-    private mutating func triangle(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, color: Color) {
+    mutating func triangle(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, color: Color) {
         let start = UInt32(parts[color]?.positions.count ?? 0)
         let cross = simd_cross(b - a, c - a)
         let normal = simd_length_squared(cross) > 0 ? simd_normalize(cross) : SIMD3<Float>(0, 1, 0)
@@ -139,7 +153,7 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
         }
     }
 
-    private mutating func cone(at center: SIMD3<Float>, radius: Float, height: Float, sides: Int, turn: Float, lit: Color, dark: Color) {
+    mutating func cone(at center: SIMD3<Float>, radius: Float, height: Float, sides: Int, turn: Float, lit: Color, dark: Color) {
         let corners = ring(at: center, radius: radius, sides: sides, turn: turn)
         let apex = center + [0, height, 0]
         for index in corners.indices {
@@ -163,12 +177,12 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
         }
     }
 
-    private mutating func quad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, color: Color) {
+    mutating func quad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, color: Color) {
         triangle(a, b, c, color: color)
         triangle(a, c, d, color: color)
     }
 
-    private mutating func box(at base: SIMD3<Float>, width: Float, height: Float, lit: Color, dark: Color) {
+    mutating func box(at base: SIMD3<Float>, width: Float, height: Float, lit: Color, dark: Color) {
         let half = width / 2
         let corners: [SIMD3<Float>] = [[-half, 0, -half], [half, 0, -half], [half, 0, half], [-half, 0, half]].map { base + $0 }
         let up = SIMD3<Float>(0, height, 0)

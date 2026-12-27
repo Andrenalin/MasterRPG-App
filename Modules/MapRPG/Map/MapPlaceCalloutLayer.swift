@@ -42,7 +42,8 @@ struct MapPlaceCalloutLayer: View {
         let area = CGRect(origin: .zero, size: viewportSize)
         ZStack(alignment: .topLeading) {
             ForEach(callouts) { callout in
-                let point = session.viewport.geometry.viewportPoint(fromContent: callout.point, transform: transform)
+                let above = CGPoint(x: callout.point.x, y: callout.point.y - callout.lift)
+                let point = session.viewport.geometry.viewportPoint(fromContent: above, transform: transform)
                 if area.contains(point) {
                     MapPlacedCallout(
                         callout: callout, point: point,

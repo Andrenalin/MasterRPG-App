@@ -30,14 +30,16 @@ struct MapLandscapeCourse: Codable, Equatable, Sendable {
     var widths: [Double]
 }
 
-/// A village or town of a landscape: it becomes a room of the map.
+/// A village, town or landmark of a landscape: it becomes a room of the map.
 struct MapLandscapeSettlement: Equatable, Sendable {
     var center: CGPoint
     var isTown: Bool
+    /// What it is when it is no settlement; `nil` for a village or town.
+    var landmark: MapLandmarkKind?
 
     /// The outline of its room: around the houses.
     var outline: [CGPoint] {
-        let radius = MapLandscapeSettings.hexWidth * (isTown ? 1.35 : 1.05)
+        let radius = MapLandscapeSettings.hexWidth * (landmark != nil ? 0.8 : (isTown ? 1.35 : 1.05))
         return MapSettlementGeometry.ellipse(center: center, radiusX: radius, radiusY: radius, corners: 8)
     }
 }
@@ -93,8 +95,8 @@ struct MapLandscapeBuilder {
 
     var heights: [Float] = []
     var shore: [Float] = []
-    private var ground: [MapLandscapeGround] = []
-    private var lava: [Bool] = []
+    var ground: [MapLandscapeGround] = []
+    var lava: [Bool] = []
     /// The sample each one drains into; -1 for an outlet (the edge or open water).
     private var downstream: [Int] = []
     var courses: [MapLandscapeCourse] = []
@@ -124,6 +126,7 @@ struct MapLandscapeBuilder {
         builder.takeOverCourses()
         builder.coverGround()
         builder.layRoads()
+        builder.placeLandmarks()
         builder.plant()
         builder.takeOverScenery()
         return MapLandscape(
@@ -460,7 +463,7 @@ struct MapLandscapeBuilder {
     // MARK: - Ground
 
     /// How steep the ground is at a sample: the height gained over the distance, at the map's own proportions.
-    private func slope(_ index: Int) -> Double {
+    func slope(_ index: Int) -> Double {
         let column = index % raster.columns
         let row = index / raster.columns
         let left = heights[row * raster.columns + max(column - 1, 0)]
@@ -513,7 +516,7 @@ struct MapLandscapeBuilder {
     }
 
     /// The climate a sample is covered by; `nil` where the kind of land says it all.
-    private func climate(at index: Int) -> MapLandscapeClimate? {
+    func climate(at index: Int) -> MapLandscapeClimate? {
         if let climate = settings.climate { return climate }
         guard settings.kind == .continents else { return nil }
         let local = raster.point(index)
@@ -562,11 +565,17 @@ struct MapLandscapeBuilder {
             let edge = first.x < raster.canvas.width / 2 ? 0 : raster.canvas.width
             addRoad(from: first, to: CGPoint(x: edge, y: first.y))
         }
-        // The first settlement is the town the road out of the map starts at; the others are villages. A world shows only cities.
+        // The first settlement is the town the road out of the map starts at; the others are villages. A world has more cities.
+        let cities = cityCount(of: settlements.count)
         self.settlements = settlements.enumerated().map {
-            MapLandscapeSettlement(center: $0.element, isTown: $0.offset == 0 || settings.scale == .world)
+            MapLandscapeSettlement(center: $0.element, isTown: $0.offset < cities)
         }
-        for place in self.settlements { build(at: place.center, isTown: place.isTown) }
+        for place in self.settlements { build(place) }
+    }
+
+    /// How many of `count` settlements are towns or cities: the first ones.
+    private func cityCount(of count: Int) -> Int {
+        settings.scale == .world ? max(1, (count + 2) / 3) : 1
     }
 
     /// The roads and settlements of the map of a hex: the roads that cross the hex, the settlement that lies on it, and
@@ -576,7 +585,8 @@ struct MapLandscapeBuilder {
         let inherited = inheritance.detailSettlements
         let own = inheritance.addsOwnSettlements ? settle() : []
         var connected = roads.flatMap { $0 }.filter { CGRect(origin: .zero, size: raster.canvas).contains($0) }
-        for place in inherited.map(\.center) + own {
+        // No road leads to a landmark.
+        for place in inherited.filter({ $0.landmark == nil }).map(\.center) + own {
             if let nearest = connected.min(by: { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }) {
                 if hypot(nearest.x - place.x, nearest.y - place.y) > MapLandscapeSettings.hexWidth * 0.5 { addRoad(from: nearest, to: place) }
             }
@@ -584,7 +594,7 @@ struct MapLandscapeBuilder {
         }
         // Those taken over come first: they have their names already.
         settlements = inherited + own.map { MapLandscapeSettlement(center: $0, isTown: false) }
-        for place in settlements { build(at: place.center, isTown: place.isTown) }
+        for place in settlements { build(place) }
     }
 
     /// Flat, dry places away from each other and from the edge.
@@ -598,7 +608,10 @@ struct MapLandscapeBuilder {
         if settings.scale == .world { usual *= 2 }
         // Country around a place is mostly empty.
         if settings.scale == .local { usual = 1 }
-        let wanted = max(0, (settings.wantedSettlements ?? usual) - inheritance.detailSettlements.count)
+        let inherited = inheritance.detailSettlements.count { $0.landmark == nil }
+        let wanted = max(0, (settings.wantedSettlements ?? usual) - inherited)
+        // A map with inherited ground has its city already, or gets villages only.
+        let cities = inheritance.isDetail || !inheritance.patches.isEmpty ? 0 : cityCount(of: wanted)
         let canvas = raster.canvas
         // More of them than the size holds stand closer.
         let apart = min(canvas.width, canvas.height) * (wanted > usual ? 0.2 : 0.3)
@@ -607,6 +620,8 @@ struct MapLandscapeBuilder {
             let point = CGPoint(x: canvas.width * random.double(0.08...0.92), y: canvas.height * random.double(0.08...0.92))
             let index = raster.index(at: point)
             guard shore[index] > 0.01, !taken[index], !lava[index], heights[index] < 0.5, slope(index) < 0.45,
+                  // The walls of a city do not stand in the water.
+                  places.count >= cities || isDry(around: point, radius: MapLandscapeSettings.hexWidth * 0.8),
                   places.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > apart }),
                   // Away from the ground taken over, which has its villages already.
                   (inheritance.settlements + inheritance.detailSettlements)
@@ -655,7 +670,32 @@ struct MapLandscapeBuilder {
         roads.append(smoothed(smoothed(smoothed(smoothed(path.reversed().map { raster.point($0) })))))
     }
 
-    mutating func build(at place: CGPoint, isTown: Bool) {
+    /// Puts what a village, town or landmark is seen by on the ground: one drawing on a world or region, houses on a closer map.
+    mutating func build(_ place: MapLandscapeSettlement) {
+        let width = MapLandscapeSettings.hexWidth
+        if let landmark = place.landmark {
+            stamp(landmark.sceneryKind, at: place.center, radius: width * landmark.symbolRadius)
+        } else if settings.scale == .world || settings.scale == .region {
+            stamp(place.isTown ? .city : .village, at: place.center, radius: width * (place.isTown ? 1.05 : 0.45))
+        } else {
+            buildHouses(at: place.center, isTown: place.isTown)
+        }
+    }
+
+    /// One drawing of a place, with the ground under it kept free.
+    private mutating func stamp(_ kind: MapTerrainScenery.Kind, at point: CGPoint, radius: Double) {
+        add(kind, at: point, radius: radius)
+        markTaken(around: point, radius: radius * 1.1)
+    }
+
+    private func isDry(around point: CGPoint, radius: Double) -> Bool {
+        (0..<8).allSatisfy { step in
+            let angle = Double(step) * .pi / 4
+            return shore[raster.index(at: CGPoint(x: point.x + cos(angle) * radius, y: point.y + sin(angle) * radius))] > 0
+        }
+    }
+
+    private mutating func buildHouses(at place: CGPoint, isTown: Bool) {
         let width = MapLandscapeSettings.hexWidth
         let count = isTown ? random.int(12...16) : random.int(5...9)
         let spread = isTown ? 1.0 : 0.75

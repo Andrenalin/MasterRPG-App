@@ -13,7 +13,7 @@ struct MapLandscapeSave: Sendable {
     var landscape: MapLandscape
     var name: String
     var description: String
-    /// The words of the villages and towns, numbered from 1.
+    /// The words of the villages, towns and landmarks, numbered from 1.
     var places: [Int: MapPlaceWords]
     var languageCode: String
 }
@@ -82,7 +82,7 @@ final class MapLandscapeModel {
         phase == .asking || isBusy
     }
 
-    /// Whether the land has villages and towns to write about: every scale but a battlefield.
+    /// Whether the land has places to write about: every scale but a battlefield.
     var hasPlaces: Bool {
         settings.scale.hasSettlements && settings.hasRoads
     }
@@ -213,7 +213,11 @@ final class MapLandscapeModel {
             var tables = MapSettlementTexts(period: .fantasy, seed: landscape.settings.seed)
             var places: [Int: MapPlaceWords] = [:]
             for (index, settlement) in landscape.settlements.enumerated() {
-                places[index + 1] = tables.words(forSettlement: settlement.isTown)
+                places[index + 1] = if let landmark = settlement.landmark {
+                    tables.words(for: landmark)
+                } else {
+                    tables.words(forSettlement: settlement.isTown)
+                }
             }
             let settings = landscape.settings
             let kind = MapGeneratorLanguage.string(settings.kind.title)
@@ -243,8 +247,9 @@ final class MapLandscapeModel {
             place: "landscape of \(landscape.settings.kind.rawValue)", setting: MapPeriod.fantasy.englishName, idea: idea, name: typed,
             language: language.englishName,
             spots: landscape.settlements.enumerated().dropFirst(shared).map {
-                MapPlaceWriterRequest.Spot(
-                    number: $0.offset + 1, kind: landscape.settings.scale == .world ? "city" : ($0.element.isTown ? "town" : "village")
+                let town = landscape.settings.scale == .world ? "city" : "town"
+                return MapPlaceWriterRequest.Spot(
+                    number: $0.offset + 1, kind: $0.element.landmark?.writerName ?? ($0.element.isTown ? town : "village")
                 )
             },
             model: model

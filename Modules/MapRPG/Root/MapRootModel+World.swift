@@ -117,6 +117,10 @@ enum MapWorldBuilder {
                 villages.append(settlement)
             }
             guard sites.count == places.count else { return nil }
+            // What else the region has to see, after the villages of the story.
+            for (index, settlement) in landscape.settlements.enumerated() where regionWords[index + 1] == nil {
+                regionWords[index + 1] = settlement.landmark.map { tables.words(for: $0) } ?? tables.words(forSettlement: settlement.isTown)
+            }
             return MapWorldPlan(
                 regionMapId: regionMapId, regionName: request.regionName, sites: sites, request: request, landscape: landscape,
                 villages: villages, regionWords: regionWords, villageTexts: villageTexts
@@ -135,7 +139,7 @@ enum MapWorldBuilder {
             settings.wantedSettlements = count
             settings.seed = request.seed &+ UInt64(attempt) &* 104_729
             var landscape = MapLandscapeBuilder.build(settings)
-            guard landscape.settlements.count >= count else { continue }
+            guard landscape.settlements.count(where: { $0.landmark == nil }) >= count else { continue }
             // The record keeps the settings: a map laid beside this one has as many villages as any.
             landscape.settings.wantedSettlements = nil
             return landscape

@@ -202,7 +202,7 @@ enum MapDrilldownSources {
     ) -> [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] {
         guard let record = map.generation?.landscape else { return [] }
         return record.villages
-            .map { ($0.entryId, $0.anchorId, MapLandscapeSettlement(center: $0.center, isTown: $0.isTown)) }
+            .map { ($0.entryId, $0.anchorId, $0.settlement) }
             .filter { MapDrilldown.contains($0.2.outline, middle) }
     }
 
@@ -214,7 +214,7 @@ enum MapDrilldownSources {
         let held = held(by: frame, canvas: canvas(of: map))
         return record.villages
             .filter { held.contains($0.center) }
-            .map { ($0.entryId, $0.anchorId, MapLandscapeSettlement(center: $0.center, isTown: $0.isTown)) }
+            .map { ($0.entryId, $0.anchorId, $0.settlement) }
     }
 
     /// The villages in a frame as the closer map of the frame shares them.
@@ -285,20 +285,22 @@ enum MapDrilldownSources {
             let factor = CGSize(
                 width: source.width > 0 ? canvas.width / source.width : 1, height: source.height > 0 ? canvas.height / source.height : 1
             )
-            let villages: [(entryId: UUID, anchorId: UUID, center: CGPoint, isTown: Bool)] = if let sourceRecord {
-                sourceRecord.villages.map { ($0.entryId, $0.anchorId, $0.center, $0.isTown) }
+            let villages: [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] = if let sourceRecord {
+                sourceRecord.villages.map { ($0.entryId, $0.anchorId, $0.settlement) }
             } else {
                 source.entries.filter { !$0.isHexGrid && $0.roomType == .room }.map {
                     let middle = middle(of: $0.coordinates)
-                    return ($0.id, $0.id, CGPoint(x: middle.x * factor.width, y: middle.y * factor.height), false)
+                    return ($0.id, $0.id, MapLandscapeSettlement(center: CGPoint(x: middle.x * factor.width, y: middle.y * factor.height), isTown: false))
                 }
             }
             for village in villages {
-                let center = CGPoint(x: village.center.x + origin.x, y: village.center.y + origin.y)
+                let center = CGPoint(x: village.settlement.center.x + origin.x, y: village.settlement.center.y + origin.y)
                 guard bounds.contains(center), !anchors.contains(village.anchorId),
                       let entry = source.entries.first(where: { $0.id == village.entryId }) else { continue }
                 anchors.insert(village.anchorId)
-                inheritance.settlements.append(MapLandscapeSettlement(center: center, isTown: village.isTown))
+                var settlement = village.settlement
+                settlement.center = center
+                inheritance.settlements.append(settlement)
                 placement.villages.append(.init(anchorId: village.anchorId, name: entry.name, content: entry.content))
             }
 

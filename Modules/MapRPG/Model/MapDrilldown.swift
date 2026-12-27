@@ -165,14 +165,16 @@ enum MapDrilldown {
             guard scale.child != nil else { return [] }
             // A city of a world is entered through the region around it.
             let opensVillages = scale != .world
+            // A landmark is no village: it is only focused.
+            let landmarks = Set((map.generation?.landscape?.villages ?? []).filter { $0.landmark != nil }.map(\.entryId))
             guard entry.isHexGrid else {
-                return opensVillages && entry.roomType == .room ? [.village(entryId: entry.id)] : []
+                return opensVillages && entry.roomType == .room && !landmarks.contains(entry.id) ? [.village(entryId: entry.id)] : []
             }
             let box = box(of: entry.coordinates)
             let middle = CGPoint(x: box.midX, y: box.midY)
             // The villages lie under the hexes.
             let villages = opensVillages ? map.entries
-                .filter { !$0.isHexGrid && $0.roomType == .room && contains($0.coordinates, middle) }
+                .filter { !$0.isHexGrid && $0.roomType == .room && !landmarks.contains($0.id) && contains($0.coordinates, middle) }
                 .map { MapDrilldownTarget.village(entryId: $0.id) } : []
             return villages + [.area(entryId: entry.id, cell: globalCell(of: entry.coordinates, on: map))]
         }

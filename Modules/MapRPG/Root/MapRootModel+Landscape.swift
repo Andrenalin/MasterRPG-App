@@ -30,7 +30,7 @@ struct MapLandscapePlacement: Sendable {
 
 extension MapRootModel {
     /// Saves a generated landscape as a new Map, also during a game: the painted ground as its picture (a Photo, made here),
-    /// a hex grid over all of it, every cell still hidden from the players, a room for every village and town, and the relief
+    /// a hex grid over all of it, every cell still hidden from the players, a room for every village, town and landmark, and the relief
     /// for the 3D table. The rooms are shown: the hex fog alone covers them. The flashlight mode is on. Nothing stays behind
     /// when the picture cannot be made or written.
     /// - Parameters:
@@ -74,14 +74,19 @@ extension MapRootModel {
             landscape.settlements.enumerated().compactMap { index, settlement -> MapEntryModel? in
                 let entryId = index < placement.roomIds.count ? placement.roomIds[index] : UUID()
                 let shared = index < placement.villages.count ? placement.villages[index] : nil
-                let kind = if landscape.settings.scale == .world {
-                    MapGeneratorLanguage.text("City")
+                let kind = if let landmark = settlement.landmark {
+                    MapGeneratorLanguage.string(landmark.title)
+                } else if !settlement.isTown {
+                    MapGeneratorLanguage.text("Village")
                 } else {
-                    settlement.isTown ? MapGeneratorLanguage.text("Town") : MapGeneratorLanguage.text("Village")
+                    landscape.settings.scale == .world ? MapGeneratorLanguage.text("City") : MapGeneratorLanguage.text("Town")
                 }
                 let words = places[index + 1]
                 guard shared != nil || words != nil else { return nil }
-                villages.append(.init(entryId: entryId, anchorId: shared?.anchorId ?? entryId, center: settlement.center, isTown: settlement.isTown))
+                villages.append(.init(
+                    entryId: entryId, anchorId: shared?.anchorId ?? entryId, center: settlement.center, isTown: settlement.isTown,
+                    landmark: settlement.landmark?.rawValue
+                ))
                 return MapEntryModel(
                     id: entryId, name: "\(index + 1). \(names[index])",
                     content: shared?.content ?? words?.content(kind: kind) ?? "",

@@ -271,12 +271,73 @@ struct MapLandscapeTests {
     @Test("A region has a town and villages, a battlefield has none")
     func settlements() {
         let region = MapLandscapeBuilder.build(Self.settings(.hills, size: .medium))
-        #expect(region.settlements.count >= 2)
-        #expect(region.settlements.map(\.isTown) == [true] + Array(repeating: false, count: region.settlements.count - 1))
+        let settled = region.settlements.filter { $0.landmark == nil }
+        #expect(settled.count >= 2)
+        #expect(settled.map(\.isTown) == [true] + Array(repeating: false, count: settled.count - 1))
         #expect(MapLandscapeBuilder.build(Self.settings(.hills, scale: .battlefield)).settlements.isEmpty)
         var noRoads = Self.settings(.hills, size: .medium)
         noRoads.hasRoads = false
         #expect(MapLandscapeBuilder.build(noRoads).settlements.isEmpty)
+    }
+
+    @Test("A region has landmarks of several kinds, apart from the villages and with no village map behind them")
+    @MainActor
+    func landmarks() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let landscape = MapLandscapeBuilder.build(Self.settings(.hills, size: .medium))
+        let landmarks = landscape.settlements.filter { $0.landmark != nil }
+        #expect(landmarks.count >= 3)
+        #expect(Set(landmarks.compactMap(\.landmark)).count >= 3)
+        // The villages come first: their numbers are the ones a story and a neighbouring map count on.
+        #expect(landscape.settlements.drop { $0.landmark == nil }.allSatisfy { $0.landmark != nil })
+        for (index, first) in landmarks.enumerated() {
+            for other in landscape.settlements.filter({ $0 != first }) {
+                #expect(hypot(first.center.x - other.center.x, first.center.y - other.center.y) > MapLandscapeSettings.hexWidth * 2, "\(index)")
+            }
+        }
+        let drawn = Set(landscape.scenery.compactMap { MapTerrainScenery.Kind(rawValue: $0.kind) }.filter(\.isPlace))
+        #expect(drawn.isSuperset(of: Set(landmarks.compactMap { $0.landmark?.sceneryKind }) .union([.city, .village])))
+
+        let texts = MapLandscapeModel.tableTexts(for: landscape, typed: "", code: "en")
+        let photoId = UUID()
+        let saved = await root.saveLandscapeMap(
+            landscape, name: texts.title, description: texts.summary, places: texts.places, languageCode: "en",
+            pictureStore: MapRootModel.GeneratedPictureStore(add: { _, _ in photoId }, remove: { _ in })
+        )
+        let mapId = try #require(saved)
+        let map = try #require(root.itemController.itemSync(for: mapId))
+        let records = try #require(map.generation?.landscape?.villages)
+        let landmark = try #require(records.first { $0.landmark != nil })
+        let village = try #require(records.first { $0.landmark == nil })
+        #expect(MapDrilldown.targets(for: landmark.entryId, on: map).isEmpty)
+        #expect(MapDrilldown.targets(for: village.entryId, on: map) == [.village(entryId: village.entryId)])
+        // Its name stands above its drawing.
+        let callouts = map.placeCallouts(isGameMaster: true)
+        #expect(callouts.count == landscape.settlements.count)
+        #expect(callouts.allSatisfy { $0.lift > 0 })
+    }
+
+    @Test("A land without settlements and roads has no landmarks, nor has a battlefield")
+    func noLandmarks() {
+        var settings = Self.settings(.hills, size: .medium)
+        settings.hasRoads = false
+        #expect(MapLandscapeBuilder.build(settings).settlements.isEmpty)
+        #expect(MapLandscapeBuilder.build(Self.settings(.hills, scale: .battlefield)).settlements.isEmpty)
+    }
+
+    @Test("Every place has a drawing in every look", arguments: MapLandscapeLook.allCases)
+    func drawsEveryPlace(look: MapLandscapeLook) throws {
+        var settings = Self.settings(.hills)
+        settings.look = look
+        settings.showsGrid = false
+        var landscape = MapLandscapeBuilder.build(settings)
+        landscape.scenery = []
+        let empty = try #require(MapLandscapeRenderer.image(of: landscape, scale: 0.25)?.dataProvider?.data as Data?)
+        for kind in MapTerrainScenery.Kind.allCases where kind.isPlace {
+            landscape.scenery = [MapTerrainScenery(kind: kind, x: 0.5, y: 0.5, radius: 0.08)]
+            let picture = try #require(MapLandscapeRenderer.image(of: landscape, scale: 0.25)?.dataProvider?.data as Data?)
+            #expect(picture != empty, "\(kind)")
+        }
     }
 
     @Test("Saving a region gives every village and town a shown room with its name, below the hidden cells")
@@ -312,6 +373,12 @@ struct MapLandscapeTests {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["MAP_LANDSCAPE_PICTURES"]))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var samples: [(String, MapLandscapeSettings)] = []
+        for (name, kind, scale) in [("world", MapLandscapeKind.continents, MapLandscapeScale.world), ("desert", .desert, .region)] {
+            var settings = Self.settings(kind, scale: scale, size: .huge, seed: 7)
+            samples.append(("\(name)-huge", settings))
+            settings.look = .parchment
+            samples.append(("\(name)-parchment", settings))
+        }
         for (index, kind) in MapLandscapeKind.allCases.enumerated() {
             var settings = Self.settings(kind, size: .medium, seed: 11 + UInt64(index))
             samples.append(("\(kind.rawValue)-painted", settings))

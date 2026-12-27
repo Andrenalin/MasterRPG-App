@@ -26,7 +26,7 @@ struct TableCallout: Identifiable, Equatable, Sendable {
     /// Whether a tap does something: opens or makes the place's map, or shows a hidden place.
     var isTappable: Bool
     var kind: Kind = .place
-    /// How high above the floor the button of a door or light stands, in map units.
+    /// How high above the floor the button of a door or light stands, or a name over the drawing of its place, in map units.
     var height: Double = 0
 }
 
@@ -65,7 +65,7 @@ enum TableCallouts {
         return mapModel.placeCallouts(isGameMaster: isGameMaster).map { place in
             TableCallout(
                 id: place.id, title: place.title, point: place.point, isHidden: place.isHidden,
-                isTappable: canAct && place.isActionable
+                isTappable: canAct && place.isActionable, height: place.lift
             )
         }
     }

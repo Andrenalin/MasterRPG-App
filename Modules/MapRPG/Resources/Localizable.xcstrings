@@ -1967,6 +1967,22 @@
         }
       }
     },
+    "A fortress that holds the land around it and takes toll from those who pass." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Festung, die das Umland beherrscht und von Durchreisenden Zoll verlangt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมปราการที่ปกครองแผ่นดินโดยรอบและเก็บค่าผ่านทางจากผู้สัญจร"
+          }
+        }
+      }
+    },
     "a frayed blanket" : {
       "localizations" : {
         "de" : {
@@ -2331,6 +2347,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โต๊ะโฮโลกราฟิกตั้งอยู่ท่ามกลางแผงควบคุมที่มีคนประจำ"
+          }
+        }
+      }
+    },
+    "A house of prayer that shelters pilgrims and keeps old writings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Gotteshaus, das Pilger beherbergt und alte Schriften verwahrt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานสวดภาวนาที่ให้ที่พักแก่ผู้แสวงบุญและเก็บรักษาคัมภีร์โบราณ"
           }
         }
       }
@@ -3915,6 +3947,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กล่องเครื่องมือ"
+          }
+        }
+      }
+    },
+    "A tower that looks far over the land; its fire warns of danger." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Turm mit weitem Blick über das Land; sein Feuer warnt vor Gefahr."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอคอยที่มองเห็นแผ่นดินได้ไกล ไฟบนยอดใช้เตือนภัย"
           }
         }
       }
@@ -5938,6 +5986,22 @@
         }
       }
     },
+    "Beacon Point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuerwarte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผาประภาคาร"
+          }
+        }
+      }
+    },
     "Bed" : {
       "localizations" : {
         "de" : {
@@ -6350,6 +6414,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เศษกระจกและโลหะบิดเบี้ยวเกลื่อนพื้น"
+          }
+        }
+      }
+    },
+    "Broken walls of a place that nobody remembers, with cellars still unopened." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfallene Mauern eines vergessenen Ortes, dessen Keller noch ungeöffnet sind."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำแพงผุพังของสถานที่ที่ไม่มีใครจำได้ ห้องใต้ดินยังไม่เคยถูกเปิด"
           }
         }
       }
@@ -6814,6 +6894,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เกวียน ประตู และโลงศพ สั่งทำตามขนาด"
+          }
+        }
+      }
+    },
+    "Castle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปราสาท"
+          }
+        }
+      }
+    },
+    "Castle Grimwald" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burg Grimwald"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปราสาทกริมวัลด์"
           }
         }
       }
@@ -10502,6 +10614,22 @@
         }
       }
     },
+    "Falconcrest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falkenfels"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผาเหยี่ยว"
+          }
+        }
+      }
+    },
     "Fields Around" : {
       "localizations" : {
         "de" : {
@@ -13121,6 +13249,22 @@
         }
       }
     },
+    "Jungle Temple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dschungeltempel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารกลางป่าดิบ"
+          }
+        }
+      }
+    },
     "Keep" : {
       "localizations" : {
         "de" : {
@@ -14813,6 +14957,22 @@
         }
       }
     },
+    "Moon Ring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mondring"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วงจันทรา"
+          }
+        }
+      }
+    },
     "More Maps" : {
       "localizations" : {
         "de" : {
@@ -15099,6 +15259,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพื่อนบ้านบ่นเรื่องการส่งของกลางดึก"
+          }
+        }
+      }
+    },
+    "Nekhara" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nekhara"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนคารา"
           }
         }
       }
@@ -15761,6 +15937,22 @@
         }
       }
     },
+    "Old Harrowgate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt-Harrentor"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ประตูแฮร์โรว์เก่า"
+          }
+        }
+      }
+    },
     "Only you see this map." : {
       "localizations" : {
         "de" : {
@@ -15841,6 +16033,38 @@
         }
       }
     },
+    "Pyramid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyramide"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พีระมิด"
+          }
+        }
+      }
+    },
+    "Raven Watch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rabenwacht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอกา"
+          }
+        }
+      }
+    },
     "Remove 3D Landscape" : {
       "localizations" : {
         "de" : {
@@ -15905,6 +16129,38 @@
         }
       }
     },
+    "Ruins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruine"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซากปรักหักพัง"
+          }
+        }
+      }
+    },
+    "Ruins of Valmora" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruinen von Valmora"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซากเมืองวัลโมรา"
+          }
+        }
+      }
+    },
     "Show to Players" : {
       "localizations" : {
         "de" : {
@@ -15921,6 +16177,102 @@
         }
       }
     },
+    "Shrine of the Seven" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrein der Sieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ศาลเจ้าทั้งเจ็ด"
+          }
+        }
+      }
+    },
+    "Something dangerous lives here, and bones lie at the entrance." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas Gefährliches haust hier, und am Eingang liegen Knochen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีสิ่งอันตรายอาศัยอยู่ที่นี่ และมีกระดูกกองอยู่หน้าปากทาง"
+          }
+        }
+      }
+    },
+    "Stone Circle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steinkreis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วงหินตั้ง"
+          }
+        }
+      }
+    },
+    "Stone steps overgrown with vines lead up to a sealed shrine." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Ranken überwucherte Steinstufen führen zu einem versiegelten Schrein."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดหินที่เถาวัลย์ปกคลุมทอดขึ้นสู่ศาลที่ถูกปิดผนึก"
+          }
+        }
+      }
+    },
+    "Temple of the Dawn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel der Morgenröte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารอรุณรุ่ง"
+          }
+        }
+      }
+    },
+    "Temple of the Serpent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel der Schlange"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิหารอสรพิษ"
+          }
+        }
+      }
+    },
     "The 3D landscape could not be created" : {
       "localizations" : {
         "de" : {
@@ -15933,6 +16285,118 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สร้างภูมิประเทศ 3 มิติไม่ได้"
+          }
+        }
+      }
+    },
+    "The Blood Caves" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bluthöhlen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้ำโลหิต"
+          }
+        }
+      }
+    },
+    "The Broken Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die zerbrochene Feste"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อมร้าว"
+          }
+        }
+      }
+    },
+    "The Giants' Dance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Riesentanz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบำยักษ์"
+          }
+        }
+      }
+    },
+    "The Gnawing Den" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Nagebau"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รังแทะกระดูก"
+          }
+        }
+      }
+    },
+    "The Golden Pyramid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die goldene Pyramide"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พีระมิดทอง"
+          }
+        }
+      }
+    },
+    "The Green Stair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die grüne Treppe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันไดเขียว"
+          }
+        }
+      }
+    },
+    "The Lone Tower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der einsame Turm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หอคอยเดียวดาย"
           }
         }
       }
@@ -22602,6 +23066,22 @@
         }
       }
     },
+    "The Silent Abbey" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die stille Abtei"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อารามเงียบ"
+          }
+        }
+      }
+    },
     "The Silver Net" : {
       "localizations" : {
         "de" : {
@@ -22646,6 +23126,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ยักษ์หลับ"
+          }
+        }
+      }
+    },
+    "The Standing Stones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die stehenden Steine"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินยืน"
           }
         }
       }
@@ -22710,6 +23206,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ยุ้งภาษีส่วนสิบ"
+          }
+        }
+      }
+    },
+    "The tomb of a forgotten ruler, guarded by traps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Grab eines vergessenen Herrschers, von Fallen bewacht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุสานของผู้ปกครองที่ถูกลืม มีกับดักคอยปกป้อง"
           }
         }
       }
@@ -23020,6 +23532,22 @@
         }
       }
     },
+    "Tikal'Zun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tikal'Zun"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิคัลซุน"
+          }
+        }
+      }
+    },
     "Tile" : {
       "comment" : "Name of a tile used in the map editor.",
       "isCommentAutoGenerated" : true,
@@ -23242,6 +23770,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โถส้วม"
+          }
+        }
+      }
+    },
+    "Tomb of the Sun King" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabmal des Sonnenkönigs"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุสานสุริยราชา"
           }
         }
       }
@@ -24527,6 +25071,22 @@
         }
       }
     },
+    "Weathered stones in a ring, older than any kingdom." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwitterte Steine im Kreis, älter als jedes Königreich."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หินผุกร่อนเรียงเป็นวง เก่าแก่กว่าอาณาจักรใด"
+          }
+        }
+      }
+    },
     "Well" : {
       "localizations" : {
         "de" : {
@@ -25059,6 +25619,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กำลังเขียนห้อง…"
+          }
+        }
+      }
+    },
+    "Wyrm's Hollow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wurmschlund"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โพรงมังกร"
           }
         }
       }

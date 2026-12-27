@@ -39,6 +39,24 @@ struct TableTerrainTests {
         TableTerrain(terrain: plateau, canvas: canvas, cells: [half(0, isHidden: false), half(100, isHidden: true)])
     }
 
+    @Test("Every village, city and landmark stands up as a model", arguments: MapTerrainScenery.Kind.allCases.filter(\.isPlace))
+    func placesStandUp(kind: MapTerrainScenery.Kind) throws {
+        var terrain = plateau
+        terrain.scenery = [MapTerrainScenery(kind: kind, x: 0.5, y: 0.5, radius: 0.04)]
+        let mesh = TableTerrainSceneryMesh.make(
+            terrain: TableTerrain(terrain: terrain, canvas: canvas), size: SIMD2(2, 1), metersPerPoint: 0.01
+        )
+
+        // On the raised ground, not under it, and around its spot.
+        #expect(mesh.positions.allSatisfy { $0.y >= 0.19 && abs($0.x) < 0.2 && abs($0.z) < 0.2 })
+        let top = try #require(mesh.positions.map(\.y).max())
+        #expect(top > 0.22)
+        // The base covers the drawing, which reaches to the sides of the place.
+        let radius: Float = 0.08
+        #expect(try #require(mesh.positions.map(\.x).max()) > radius * 0.7)
+        #expect(try #require(mesh.positions.map(\.x).min()) < -radius * 0.7)
+    }
+
     @Test("Hidden ground is flat")
     func hiddenGroundIsFlat() {
         #expect(ground.height(at: CGPoint(x: 50, y: 50)) == 20)

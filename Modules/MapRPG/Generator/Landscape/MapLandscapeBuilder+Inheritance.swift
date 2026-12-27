@@ -207,17 +207,20 @@ extension MapLandscapeBuilder {
                 }
             }
         }
-        var connected = inheritance.settlements.map(\.center)
+        // No road leads to a landmark.
+        var connected = inheritance.settlements.filter { $0.landmark == nil }.map(\.center)
         for place in places {
             if let nearest = connected.min(by: { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }) {
                 addRoad(from: nearest, to: place)
             }
             connected.append(place)
         }
-        let own = places.map { MapLandscapeSettlement(center: $0, isTown: false) }
+        // A new map of a world has a city of its own where no shared one is on it.
+        let needsCity = settings.scale == .world && !inheritance.settlements.contains(where: \.isTown)
+        let own = places.enumerated().map { MapLandscapeSettlement(center: $0.element, isTown: needsCity && $0.offset == 0) }
         settlements = inheritance.settlements + own
         // The houses of the shared villages come with the trees of the stored maps.
-        for place in own { build(at: place.center, isTown: place.isTown) }
+        for place in own { build(place) }
     }
 
     /// The trees, rocks and houses of the shared strip are those of the stored map.

@@ -29,6 +29,17 @@ struct MapPlaceWriterTests {
         #expect(result.spots[2] == MapPlaceWriterResult.Spot(name: "The glowing anvil", text: "Horseshoes and blades."))
     }
 
+    @Test("A number written with the brackets of the layout is read")
+    func parsesBracketedNumbers() {
+        let answer = """
+        <6> | The Gilded Chasm | Elara Duskveil | pilgrims | A sacred rift where light sings.
+        <7> | The Mawfen Den | - | - | A hollow where shadows grow teeth.
+        """
+        let result = MapPlaceWriter.parse(answer, wanted: [6, 7])
+        #expect(result.spots.keys.sorted() == [6, 7])
+        #expect(result.spots[7]?.host == "")
+    }
+
     @Test("The prompt names the kinds, the time, the idea as untrusted text and the names already used")
     func prompts() {
         let request = MapPlaceWriterRequest(

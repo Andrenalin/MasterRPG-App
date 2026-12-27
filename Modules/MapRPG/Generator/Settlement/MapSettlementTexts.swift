@@ -96,6 +96,71 @@ struct MapSettlementTexts {
         return MapPlaceWords(name: name, host: hostName(), people: people(), text: "\(offer) \(rumor())")
     }
 
+    /// Name and description of a landmark of a landscape. Nobody in particular runs it.
+    mutating func words(for landmark: MapLandmarkKind) -> MapPlaceWords {
+        let name = unused(Self.names(of: landmark))
+        let text = [MapGeneratorLanguage.string(Self.offer(of: landmark)), rumor()].joined(separator: " ")
+        return MapPlaceWords(name: name, host: "", people: "", text: text)
+    }
+
+    private static func names(of landmark: MapLandmarkKind) -> [LocalizedStringResource] {
+        switch landmark {
+        case .ruins:
+            [
+                LocalizedStringResource("Ruins of Valmora", bundle: .module), LocalizedStringResource("The Broken Keep", bundle: .module),
+                LocalizedStringResource("Old Harrowgate", bundle: .module)
+            ]
+        case .watchtower:
+            [
+                LocalizedStringResource("Raven Watch", bundle: .module), LocalizedStringResource("The Lone Tower", bundle: .module),
+                LocalizedStringResource("Beacon Point", bundle: .module)
+            ]
+        case .castle:
+            [
+                LocalizedStringResource("Castle Grimwald", bundle: .module), LocalizedStringResource("Falconcrest", bundle: .module),
+                LocalizedStringResource("Ironhold", bundle: .module)
+            ]
+        case .temple:
+            [
+                LocalizedStringResource("Temple of the Dawn", bundle: .module), LocalizedStringResource("The Silent Abbey", bundle: .module),
+                LocalizedStringResource("Shrine of the Seven", bundle: .module)
+            ]
+        case .lair:
+            [
+                LocalizedStringResource("The Blood Caves", bundle: .module), LocalizedStringResource("Wyrm's Hollow", bundle: .module),
+                LocalizedStringResource("The Gnawing Den", bundle: .module)
+            ]
+        case .stoneCircle:
+            [
+                LocalizedStringResource("The Standing Stones", bundle: .module), LocalizedStringResource("Moon Ring", bundle: .module),
+                LocalizedStringResource("The Giants' Dance", bundle: .module)
+            ]
+        case .pyramid:
+            [
+                LocalizedStringResource("Tomb of the Sun King", bundle: .module), LocalizedStringResource("The Golden Pyramid", bundle: .module),
+                LocalizedStringResource("Nekhara", bundle: .module)
+            ]
+        case .jungleTemple:
+            [
+                LocalizedStringResource("Temple of the Serpent", bundle: .module), LocalizedStringResource("The Green Stair", bundle: .module),
+                LocalizedStringResource("Tikal'Zun", bundle: .module)
+            ]
+        }
+    }
+
+    private static func offer(of landmark: MapLandmarkKind) -> LocalizedStringResource {
+        switch landmark {
+        case .ruins: LocalizedStringResource("Broken walls of a place that nobody remembers, with cellars still unopened.", bundle: .module)
+        case .watchtower: LocalizedStringResource("A tower that looks far over the land; its fire warns of danger.", bundle: .module)
+        case .castle: LocalizedStringResource("A fortress that holds the land around it and takes toll from those who pass.", bundle: .module)
+        case .temple: LocalizedStringResource("A house of prayer that shelters pilgrims and keeps old writings.", bundle: .module)
+        case .lair: LocalizedStringResource("Something dangerous lives here, and bones lie at the entrance.", bundle: .module)
+        case .stoneCircle: LocalizedStringResource("Weathered stones in a ring, older than any kingdom.", bundle: .module)
+        case .pyramid: LocalizedStringResource("The tomb of a forgotten ruler, guarded by traps.", bundle: .module)
+        case .jungleTemple: LocalizedStringResource("Stone steps overgrown with vines lead up to a sealed shrine.", bundle: .module)
+        }
+    }
+
     /// A name of the pool no other place has; when all are taken, one of them again.
     private mutating func unused(_ pool: [LocalizedStringResource]) -> String {
         let all = pool.map(MapGeneratorLanguage.string)

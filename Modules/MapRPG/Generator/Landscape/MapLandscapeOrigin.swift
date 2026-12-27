@@ -160,7 +160,7 @@ struct MapAreaSource: Sendable {
                     center: CGPoint(
                         x: min(max(point.x, margin), canvas.width - margin), y: min(max(point.y, margin), canvas.height - margin)
                     ),
-                    isTown: village.isTown
+                    isTown: village.isTown, landmark: village.landmark
                 )
             }
         }

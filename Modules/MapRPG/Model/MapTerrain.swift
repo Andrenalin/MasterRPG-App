@@ -355,6 +355,33 @@ public struct MapTerrainScenery: Codable, Equatable, Hashable, Sendable {
         case deadTree = 5
         case house = 6
         case snowConifer = 7
+        /// A village of a world or region: one house.
+        case village = 8
+        /// A walled city with its keep.
+        case city = 9
+        case ruins = 10
+        case watchtower = 11
+        case castle = 12
+        case temple = 13
+        case lair = 14
+        case stoneCircle = 15
+        case pyramid = 16
+        case jungleTemple = 17
+
+        /// Whether it stands for a village, city or landmark, which has a name of its own.
+        public var isPlace: Bool {
+            rawValue >= Kind.village.rawValue
+        }
+
+        /// How far its drawing reaches above its middle, in radiuses: the name of the place stands above that.
+        public var reach: Double {
+            switch self {
+            case .watchtower: 1.5
+            case .temple: 1.4
+            case .city: 0.85
+            default: 0.9
+            }
+        }
     }
 
     /// The raw value of a `Kind`; a kind of a newer version is not shown.

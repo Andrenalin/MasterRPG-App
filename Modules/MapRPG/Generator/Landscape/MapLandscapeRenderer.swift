@@ -11,19 +11,19 @@ import simd
 /// stands on the ground and the hex grid. The 3D table lays this picture over the raised ground, so the shading is part of it.
 /// The names of the places are not painted: they stand over the map as callouts (`MapPlaceCallout`).
 struct MapLandscapeRenderer {
-    private typealias Color = SIMD3<Float>
+    typealias Color = SIMD3<Float>
 
     private let landscape: MapLandscape
     /// Pixels per canvas point.
     private let scale: Double
 
-    private var look: MapLandscapeLook { landscape.settings.look }
+    var look: MapLandscapeLook { landscape.settings.look }
     private var kind: MapLandscapeKind { landscape.settings.kind }
 
-    private static func color(_ red: Float, _ green: Float, _ blue: Float) -> Color { Color(red, green, blue) }
+    static func color(_ red: Float, _ green: Float, _ blue: Float) -> Color { Color(red, green, blue) }
 
-    private static let paper = color(230, 213, 174)
-    private static let ink = color(82, 58, 40)
+    static let paper = color(230, 213, 174)
+    static let ink = color(82, 58, 40)
 
     /// The picture at `scale` pixels per canvas point; `nil` when it could not be made or the task was cancelled.
     static func image(of landscape: MapLandscape, scale: Double = 1) -> CGImage? {
@@ -236,7 +236,7 @@ struct MapLandscapeRenderer {
 
     // MARK: - Lines
 
-    private func cgColor(_ color: Color, alpha: CGFloat = 1) -> CGColor {
+    func cgColor(_ color: Color, alpha: CGFloat = 1) -> CGColor {
         CGColor(red: CGFloat(color.x) / 255, green: CGFloat(color.y) / 255, blue: CGFloat(color.z) / 255, alpha: alpha)
     }
 
@@ -334,14 +334,14 @@ struct MapLandscapeRenderer {
         }
     }
 
-    private func fill(_ points: [CGPoint], color: Color, alpha: CGFloat = 1, in context: CGContext) {
+    func fill(_ points: [CGPoint], color: Color, alpha: CGFloat = 1, in context: CGContext) {
         context.setFillColor(cgColor(color, alpha: alpha))
         context.addLines(between: points)
         context.closePath()
         context.fillPath()
     }
 
-    private func disc(_ center: CGPoint, _ radius: Double, color: Color, alpha: CGFloat = 1, in context: CGContext) {
+    func disc(_ center: CGPoint, _ radius: Double, color: Color, alpha: CGFloat = 1, in context: CGContext) {
         context.setFillColor(cgColor(color, alpha: alpha))
         context.fillEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     }
@@ -364,6 +364,10 @@ struct MapLandscapeRenderer {
             let center = CGPoint(x: item.x * canvas.width, y: item.y * canvas.height)
             let radius = item.radius * longer
             let turn = (item.x * 977 + item.y * 613).truncatingRemainder(dividingBy: 1) * 2 * .pi
+            guard !kind.isPlace else {
+                drawPlace(kind, at: center, radius: radius, in: context)
+                continue
+            }
             switch look {
             case .painted: drawPainted(kind, at: center, radius: radius, turn: turn, in: context)
             case .parchment: drawInked(kind, at: center, radius: radius, in: context)
@@ -418,6 +422,8 @@ struct MapLandscapeRenderer {
             let h = radius * 0.85
             fill([corner(-w, -h), corner(w, -h), corner(w, 0), corner(-w, 0)], color: Self.color(186, 100, 70), in: context)
             fill([corner(-w, 0), corner(w, 0), corner(w, h), corner(-w, h)], color: Self.color(128, 62, 46), in: context)
+        case .village, .city, .ruins, .watchtower, .castle, .temple, .lair, .stoneCircle, .pyramid, .jungleTemple:
+            break // Drawn by `drawPlace`.
         }
     }
 
@@ -467,6 +473,8 @@ struct MapLandscapeRenderer {
             fill(outline, color: simd_mix(Self.paper, Self.color(160, 80, 52), Color(repeating: 0.6)), in: context)
             context.setStrokeColor(cgColor(Self.ink))
             line(outline + [outline[0]])
+        case .village, .city, .ruins, .watchtower, .castle, .temple, .lair, .stoneCircle, .pyramid, .jungleTemple:
+            break // Drawn by `drawPlace`.
         }
     }
 
@@ -488,6 +496,8 @@ struct MapLandscapeRenderer {
         case .house:
             context.setFillColor(cgColor(Self.color(40, 36, 34)))
             context.fill(CGRect(x: center.x - radius * 0.8, y: center.y - radius * 0.8, width: radius * 1.6, height: radius * 1.6))
+        case .village, .city, .ruins, .watchtower, .castle, .temple, .lair, .stoneCircle, .pyramid, .jungleTemple:
+            break // Drawn by `drawPlace`.
         }
     }
 

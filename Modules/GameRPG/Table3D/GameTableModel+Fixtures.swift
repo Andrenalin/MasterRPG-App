@@ -51,7 +51,8 @@ extension GameTableModel {
                     if let ground = setup.ground {
                         position.y += Float(ground.surfaceHeight(at: callout.point)) * projection.metersPerPoint
                     }
-                    position.y += Self.calloutClearance
+                    // Above the model that stands for the place.
+                    position.y += Float(callout.height) * projection.metersPerPoint + Self.calloutClearance
                 } else {
                     // Like the fixture's volume, on the ground under it.
                     if let ground = setup.ground {

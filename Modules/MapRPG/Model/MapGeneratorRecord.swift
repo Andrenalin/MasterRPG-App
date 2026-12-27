@@ -120,6 +120,12 @@ struct MapLandscapeRecord: Codable, Equatable, Sendable {
         /// The middle, in canvas points.
         var center: CGPoint
         var isTown: Bool
+        /// The raw value of a `MapLandmarkKind` when it is no settlement. Optional, so that maps saved before are read.
+        var landmark: String?
+
+        var settlement: MapLandscapeSettlement {
+            MapLandscapeSettlement(center: center, isTown: isTown, landmark: landmark.flatMap(MapLandmarkKind.init))
+        }
     }
 
     var settings: MapLandscapeSettings
