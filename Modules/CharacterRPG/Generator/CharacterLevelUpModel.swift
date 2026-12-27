@@ -27,6 +27,10 @@ struct CharacterLevelUpChange: Equatable, Identifiable {
     var new: String
     /// `new` is an amount ("+2") added to the formula of a calculated value.
     var isAddition = false
+    /// The name a new entry gets, as a link to its Table entry.
+    var link: String?
+    /// The group of the Character a new entry goes into, when it has one by this name.
+    var group: String?
 
     var id: String { name.lowercased() }
 }
@@ -193,7 +197,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     private var ruleNames: [String: String] {
         guard let run else { return [:] }
         return Dictionary(
-            CharacterRuleSheet(items: run.items, tables: rows).fields.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first }
+            CharacterRuleSheet(items: run.items, tables: rows).adding(run.entryValues).fields.map { ($0.id, $0.name) },
+            uniquingKeysWith: { first, _ in first }
         )
     }
 
@@ -205,6 +210,7 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         // A `set` gives a value, not an amount: a formula stays as it is.
         let set = Set(run.items.compactMap { $0.action.step.kind == .set ? $0.action.step.name.lowercased() : nil })
         let ruleNames = ruleNames
+        let entryValues = Dictionary(run.entryValues.map { ($0.name.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
         return values.compactMap { key, new -> CharacterLevelUpChange? in
             let name = character.names[key] ?? ruleNames[key] ?? key
             if character.formulas.contains(key) {
@@ -216,7 +222,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
             }
             let old = character.values[key] ?? ""
             guard new != old, character.values[key] != nil || (!new.isEmpty && new != "0") else { return nil }
-            return CharacterLevelUpChange(name: name, old: old, new: new)
+            let entry = entryValues[key]
+            return CharacterLevelUpChange(name: name, old: old, new: new, link: entry?.link, group: entry?.list)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

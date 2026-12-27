@@ -52,8 +52,12 @@ enum CharacterStoryWriter {
         // Only what was chosen: given equipment, languages and gold, the model wrote an inventory instead of a past.
         for item in run.items where item.action.step.kind == .choice {
             let trait = item.action.step.name
-            guard seen.insert(trait.lowercased()).inserted, let value = values[trait.lowercased()],
-                  !value.isEmpty, Int(value) == nil else { continue }
+            guard seen.insert(trait.lowercased()).inserted else { continue }
+            // Entries that are values of their own (talents) have no list; their names stand for it.
+            let value = item.action.step.entriesAreValues
+                ? run.entryValues.filter { $0.list == trait }.map(\.name).joined(separator: ", ")
+                : values[trait.lowercased()] ?? ""
+            guard !value.isEmpty, Int(value) == nil else { continue }
             traits.append(.init(name: trait, value: String(value.prefix(maximumTraitLength))))
         }
         let ranked = run.pointValueNames.compactMap { value in values[value.lowercased()].flatMap { Int($0) }.map { (value, $0) } }

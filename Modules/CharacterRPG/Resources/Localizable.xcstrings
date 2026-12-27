@@ -1852,6 +1852,22 @@
         }
       }
     },
+    "Each entry is a value with its rank" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Eintrag ist ein Wert mit seinem Rang"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แต่ละรายการเป็นค่าที่มีระดับของตัวเอง"
+          }
+        }
+      }
+    },
     "Each purchase raises the value by one. A limit of 0 means no limit." : {
       "localizations" : {
         "de" : {
@@ -2001,6 +2017,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ทุกกี่เลเวล: %lld"
+          }
+        }
+      }
+    },
+    "Every one chosen is an entry of the character, linked to the Table, with its rank as the number." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder gewählte ist ein Eintrag des Charakters, mit der Tabelle verknüpft, mit seinem Rang als Zahl."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการที่เลือกแต่ละรายการเป็นค่าของตัวละคร ลิงก์ไปยังตาราง โดยมีระดับเป็นตัวเลข"
           }
         }
       }

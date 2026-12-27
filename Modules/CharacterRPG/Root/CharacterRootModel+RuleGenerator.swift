@@ -45,10 +45,12 @@ extension CharacterRootModel {
         var sheet = CharacterRuleSheet(actions: [])
         var known = Set<String>()
         sheet.fields = models.flatMap(\.entries).filter { $0.valueId == nil && !$0.name.isEmpty }.compactMap { entry in
-            guard known.insert(entry.name.lowercased()).inserted else { return nil }
+            // A linked name ("[Abklingen](…)") is the value the Rules call by its words.
+            let name = Self.ruleName(of: entry)
+            guard known.insert(name.lowercased()).inserted else { return nil }
             let expression = Self.expression(of: entry, in: models)
             return CharacterRuleSheet.Field(
-                name: entry.name, type: entry.type, expression: expression,
+                name: name, type: entry.type, expression: expression,
                 start: expression == nil ? Self.startValue(of: entry) : nil
             )
         }
@@ -89,7 +91,7 @@ extension CharacterRootModel {
         var text = ValueEntryModel.baseText(of: entry.value)
         for link in links {
             let target = models.lazy.flatMap(\.entries).first { $0.id == link.entryId }
-            text = text.replacing(link.originalMarkDown, with: target?.name ?? "0")
+            text = text.replacing(link.originalMarkDown, with: target.map(Self.ruleName) ?? "0")
         }
         return text
     }
@@ -214,7 +216,8 @@ extension CharacterRootModel {
             guard link.module == .table, seen.insert(link.itemId).inserted,
                   let table = tableRoot.itemControllable.itemSync(for: link.itemId) as? TableModel, !table.isHidden else { return nil }
             return CharacterRuleTable(
-                link: link.originalMarkDown, name: table.name, rows: table.entries.map { ($0.name, $0.content) }
+                link: link.originalMarkDown, name: table.name, rows: table.entries.map { ($0.name, $0.content) },
+                entryIds: Dictionary(table.entries.map { ($0.name.lowercased(), $0.id) }, uniquingKeysWith: { first, _ in first })
             )
         }
     }
@@ -272,7 +275,7 @@ extension CharacterRootModel {
         for model in models {
             for index in model.entries.indices {
                 let entry = model.entries[index]
-                guard let place = missing.firstIndex(where: { $0.id == entry.name.lowercased() }) else { continue }
+                guard let place = missing.firstIndex(where: { $0.id == Self.ruleName(of: entry).lowercased() }) else { continue }
                 let field = missing.remove(at: place)
                 // A formula calculates itself, and a value that is the blueprint's stays as it is written there.
                 guard entry.valueId == nil, field.expression == nil,
@@ -287,7 +290,9 @@ extension CharacterRootModel {
         for field in missing where field.expression == nil {
             let value = result.values[field.id] ?? ""
             guard named.contains(field.id) || (!value.isEmpty && value != "0") else { continue }
-            character.entries.append(ValueEntryModel(id: UUID(), name: field.name, type: field.type, value: value))
+            Self.holder(ofGroup: field.group, in: models).entries.append(
+                ValueEntryModel(id: UUID(), name: field.link ?? field.name, type: field.type, value: value)
+            )
         }
         let firstFormula = character.entries.count
         character.entries += formulas.map { ValueEntryModel(id: UUID(), name: $0.name, type: $0.type, value: "0") }
@@ -297,8 +302,9 @@ extension CharacterRootModel {
         // Bought points and bonuses on a calculated value come on top of its calculation.
         for (id, amount) in result.additions where amount != 0 {
             guard result.sheet.fields.contains(where: { $0.id == id && $0.expression != nil }),
-                  let model = models.first(where: { $0.entries.contains { $0.name.lowercased() == id && $0.valueId == nil } }),
-                  let index = model.entries.firstIndex(where: { $0.name.lowercased() == id && $0.valueId == nil }) else { continue }
+                  let model = models.first(where: { $0.entries.contains { Self.ruleName(of: $0).lowercased() == id && $0.valueId == nil } }),
+                  let index = model.entries.firstIndex(where: { Self.ruleName(of: $0).lowercased() == id && $0.valueId == nil })
+            else { continue }
             var parts = ValueEntryModel.topLevelComponents(of: model.entries[index].value)
             parts[0] = Self.adding(amount, to: parts[0])
             model.entries[index].value = parts.joined(separator: "|")

@@ -17,6 +17,10 @@ struct CharacterRuleSheet: Equatable {
         var isPerEntry = false
         /// What the blueprint holds here, a number without its dice and modifiers: the value when the steps give none.
         var start: String?
+        /// The name as a new entry writes it, as a link to its Table entry.
+        var link: String?
+        /// The group of the Character that holds a new entry of this value, when it has one by this name.
+        var group: String?
 
         var id: String { name.lowercased() }
     }
@@ -55,7 +59,8 @@ struct CharacterRuleSheet: Equatable {
         for (step, isPerEntry) in steps {
             switch step.kind {
             case .choice, .take:
-                add(step.name, .text, isPerEntry)
+                // Entries that are values of their own have no list; they are added once they are chosen.
+                if !(step.kind == .choice && step.entriesAreValues) { add(step.name, .text, isPerEntry) }
                 add(step.countFrom, .number, isPerEntry)
             case .spread, .add: step.options.forEach { add($0, .number, isPerEntry) }
             case .pool:
@@ -93,6 +98,20 @@ struct CharacterRuleSheet: Equatable {
             fields.append(Field(name: formula.name, type: .number, expression: expression, isPerEntry: formula.isPerEntry))
         }
         self.fields = fields
+    }
+
+    /// This sheet with a number for each entry that is a value of its own: this Character has it, the blueprint does not.
+    func adding(_ entries: [CharacterRuleRun.EntryValue]) -> CharacterRuleSheet {
+        var sheet = self
+        for entry in entries {
+            if let place = sheet.fields.firstIndex(where: { $0.id == entry.name.lowercased() }) {
+                sheet.fields[place].link = entry.link
+                sheet.fields[place].group = entry.list
+            } else {
+                sheet.fields.append(Field(name: entry.name, type: .number, isPerEntry: true, link: entry.link, group: entry.list))
+            }
+        }
+        return sheet
     }
 
     /// This sheet (a blueprint's) with the fields of `other` (the actions') it lacks: what a line written into the Rule after
@@ -213,7 +232,8 @@ struct CharacterRuleSheet: Equatable {
         // Longest first, over placeholders, so no name is replaced inside a link already written.
         for (number, name) in Set(names(in: expression)).sorted(by: { $0.count > $1.count }).enumerated() {
             let target = models.lazy.compactMap { model in
-                model.entries.first { $0.name.lowercased() == name.lowercased() }.map { model.url(linkNumber: 0, entryId: $0.id) }
+                model.entries.first { $0.name.withoutLink().lowercased() == name.lowercased() }
+                    .map { model.url(linkNumber: 0, entryId: $0.id) }
             }.first
             guard let target else { continue }
             let placeholder = "\u{1}\(number)\u{1}"

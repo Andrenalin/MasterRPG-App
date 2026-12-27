@@ -46,6 +46,15 @@ struct CharacterRuleRun: Equatable {
         var id: String { name.lowercased() }
     }
 
+    /// An entry a choice gave that is a value of its own, holding its rank: a talent.
+    struct EntryValue: Equatable {
+        var name: String
+        /// The name as a link to its Table entry; `nil` for an option that no Table has.
+        var link: String?
+        /// The name of the choice: a group of the Character by this name holds its new entries.
+        var list: String
+    }
+
     let actions: [CharacterRuleAction]
     /// The entries of the Tables the steps name, by the id of the Table (see `CharacterRuleTable.key(of:)`).
     private let tables: [String: [Row]]
@@ -257,7 +266,7 @@ struct CharacterRuleRun: Equatable {
         if step.kind == .add {
             return step.options.map { Offer(name: $0, copies: 1) }
         }
-        let held = held(of: step.name, in: items, before: first)
+        let before = evaluated(items, knowing: [:], upTo: first)
         var offers: [Offer] = []
         var places: [String: Int] = [:]
         for index in active {
@@ -275,15 +284,17 @@ struct CharacterRuleRun: Equatable {
                 }
             }
         }
+        let held = Self.held(in: before[step.name.lowercased()])
         offers = offers.map { offer in
             var offer = offer
-            let count = held[offer.id] ?? 0
+            let count = step.entriesAreValues ? Self.rank(of: offer.name, in: before, list: step.name) : held[offer.id] ?? 0
             offer.copies = max(0, (offer.maximumRank ?? 1) - count)
             return offer
         }
         // An entry taken at its highest rank, or already held, is not offered again; when nothing is left, all of them are.
         let fresh = offers.filter { $0.copies > 0 }
-        if fresh.isEmpty, step.countFrom.isEmpty, !step.isOptional, !offers.contains(where: { $0.maximumRank != nil }) {
+        if fresh.isEmpty, step.countFrom.isEmpty, !step.isOptional, !step.entriesAreValues,
+           !offers.contains(where: { $0.maximumRank != nil }) {
             return offers.map { offer in
                 var offer = offer
                 offer.copies = 1
@@ -296,7 +307,7 @@ struct CharacterRuleRun: Equatable {
     /// The rows somebody of these values may take at `level`.
     private func offers(rows: [Row], level: Int, values: [String: String]) -> [Offer] {
         var identity: Set<String> = []
-        for name in identityNames {
+        for name in identityNames.union(Self.classNames) {
             identity.formUnion(Self.parts(values[name]).map { $0.lowercased() })
         }
         let candidates = knownNames.union(identity)
@@ -338,13 +349,44 @@ struct CharacterRuleRun: Equatable {
         return names.filter { seen.insert($0.lowercased()).inserted }
     }
 
-    /// How often the value holds each entry before the step at `index`: "Schütze II" holds it twice.
-    private func held(of name: String, in items: [Item], before index: Int) -> [String: Int] {
-        let value = evaluated(items, knowing: [:], upTo: index)[name.lowercased()]
-        return Dictionary(Self.parts(value).map { part in
-            let (name, rank) = Self.ranked(part)
+    /// The names a book gives the value that holds the class, in lower case: the classes of a Table are those of a
+    /// Character also where no step of the Rule names the value.
+    private static let classNames: Set<String> = ["klasse", "class", "heldenklasse", "hero class", "อาชีพ", "คลาสวีรชน"]
+
+    /// How often a value holds each entry: "Schütze II" holds it twice.
+    private static func held(in value: String?) -> [String: Int] {
+        Dictionary(parts(value).map { part in
+            let (name, rank) = ranked(part.withoutLink())
             return (name.lowercased(), rank)
         }, uniquingKeysWith: max)
+    }
+
+    /// The rank of an entry that is a value of its own: what that value holds, or what the list of a Rule that kept the
+    /// entries together says ("Schütze II"), whichever is higher.
+    static func rank(of entry: String, in values: [String: String], list: String) -> Int {
+        let value = values[entry.lowercased()]?.trimmingCharacters(in: .whitespaces) ?? ""
+        // Words in the value ("yes") say that the Character has the entry.
+        let own = value.isEmpty ? 0 : Int(value) ?? RuleTableText.rank(value) ?? 1
+        return max(own, held(in: values[list.lowercased()])[entry.lowercased()] ?? 0)
+    }
+
+    /// The entries the choices gave that are values of their own, each once, as their choices stand.
+    var entryValues: [EntryValue] {
+        let values = values
+        let items = items
+        var found: [EntryValue] = []
+        var seen: Set<String> = []
+        for slot in slots(of: items) {
+            let active = activeActions(of: slot, in: items, values: values)
+            guard let first = active.first, items[first].action.step.entriesAreValues,
+                  case let .choice(chosen) = results[slot.id] else { continue }
+            let list = items[first].action.step.name
+            let links = active.flatMap { items[$0].action.step.tables }.flatMap { rows(ofTable: $0.link) }
+            for name in chosen where seen.insert(name.lowercased()).inserted {
+                found.append(EntryValue(name: name, link: links.first { $0.value == name && $0.link != nil }?.link, list: list))
+            }
+        }
+        return found
     }
 
     static func parts(_ value: String?) -> [String] {
@@ -707,10 +749,17 @@ struct CharacterRuleRun: Equatable {
                 // holds gives nothing.
                 guard let slot, !activeActions(of: slot, in: items, values: seen).isEmpty,
                       case let .choice(chosen) = results[slot.id], !chosen.isEmpty else { continue }
-                let ranked = slot.actions.flatMap { items[$0].action.step.tables }.reduce(into: Set<String>()) {
-                    $0.formUnion(rankedNames[tableKey($1.link)] ?? [])
+                if step.entriesAreValues {
+                    // Each one taken raises the rank its own value holds.
+                    for name in chosen {
+                        values[name.lowercased()] = String(Self.rank(of: name, in: values, list: step.name) + 1)
+                    }
+                } else {
+                    let ranked = slot.actions.flatMap { items[$0].action.step.tables }.reduce(into: Set<String>()) {
+                        $0.formUnion(rankedNames[tableKey($1.link)] ?? [])
+                    }
+                    values[key] = Self.appending(chosen, to: values[key], ranked: ranked)
                 }
-                values[key] = Self.appending(chosen, to: values[key], ranked: ranked)
                 if !step.countFrom.isEmpty {
                     let pointsKey = step.countFrom.lowercased()
                     let held = values[pointsKey].flatMap { Int($0) } ?? 0

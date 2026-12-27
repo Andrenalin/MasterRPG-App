@@ -26,7 +26,7 @@ enum CharacterRuleComposer {
         of run: CharacterRuleRun, blueprint: CharacterRuleSheet?, rows: [String: [CharacterRuleRun.Row]]
     ) -> CharacterRuleSheet {
         let fields = CharacterRuleSheet(items: run.items, tables: rows)
-        return blueprint?.adding(missingFieldsOf: fields) ?? fields
+        return (blueprint?.adding(missingFieldsOf: fields) ?? fields).adding(run.entryValues)
     }
 
     /// The names a Rule gives the value that holds the level, in lower case.

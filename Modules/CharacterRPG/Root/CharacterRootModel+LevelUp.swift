@@ -39,8 +39,19 @@ extension CharacterRootModel {
     }
 
     /// The name an entry's value goes by in the Rules.
-    private static func ruleName(of entry: ValueEntryModel) -> String {
+    static func ruleName(of entry: ValueEntryModel) -> String {
         entry.name.withoutLink().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where a new entry goes: the group of `models` by this name, else the Character, which is the first of them.
+    @MainActor
+    static func holder(ofGroup name: String?, in models: [ValueModel]) -> ValueModel {
+        let groupId = name.flatMap { name in
+            models.lazy.flatMap(\.entries).first {
+                $0.valueId != nil && ruleName(of: $0).localizedCaseInsensitiveCompare(name) == .orderedSame
+            }?.valueId
+        }
+        return models.first { $0.id == groupId } ?? models[0]
     }
 
     /// Whether the value is calculated from others: a number made of links.
@@ -130,7 +141,11 @@ extension CharacterRootModel {
                 // An amount without its formula is no value.
                 guard !change.isAddition else { continue }
                 let type: ValueEntryModel.ValueType = Int(change.new) == nil ? .text : .number
-                character.entries.append(ValueEntryModel(id: newEntryIds[change.id] ?? UUID(), name: change.name, type: type, value: change.new))
+                let holder = holder(ofGroup: change.group, in: models)
+                holder.entries.append(ValueEntryModel(
+                    id: newEntryIds[change.id] ?? UUID(), name: change.link ?? change.name, type: type, value: change.new
+                ))
+                changedIds.insert(holder.id)
                 continue
             }
             var entry = place.model.entries[place.index]

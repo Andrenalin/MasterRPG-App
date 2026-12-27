@@ -21,6 +21,8 @@ extension CharacterRuleRun {
         var maximumRank: Int?
         /// Who may take it, any one of them: "KRI 4 (III), SPÄ 1 (III)". Empty for everybody.
         var requirements: [Requirement] = []
+        /// The value as a link to the Table entry it comes from.
+        var link: String?
     }
 
     typealias Requirement = RuleTableText.Requirement
@@ -36,11 +38,23 @@ extension CharacterRuleRun {
                 return max(1, high - low + 1)
             }
         }
+        let tableId = UUID(uuidString: CharacterRuleTable.key(of: table.link))
+        func linked(_ row: Row, entry: String) -> Row {
+            guard let tableId, let entryId = table.entryIds[entry.lowercased()] else { return row }
+            var row = row
+            row.link = LinkBuilder.markdown(name: row.value, module: .table, itemId: tableId, entryId: entryId)
+            return row
+        }
         if !rolls.isEmpty, rolls.allSatisfy({ $0 != nil }) {
-            return zip(table.rows, rolls).map { described(Row(value: $0.content, weight: $1 ?? 1), content: "") }
+            return zip(table.rows, rolls).map { row, weight in
+                linked(described(Row(value: row.content, weight: weight ?? 1), content: ""), entry: row.name)
+            }
         }
         return table.rows.map { row in
-            described(Row(value: row.name, name: row.name, limits: limits(in: row.content)), content: row.content)
+            linked(
+                described(Row(value: row.name, name: row.name, limits: limits(in: row.content)), content: row.content),
+                entry: row.name
+            )
         }
     }
 

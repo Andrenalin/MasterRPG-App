@@ -65,6 +65,20 @@ Every step has conditions (all must hold; `=`, `≥`, `≤`) and levels (from, t
 
 Table rows: `Name 4 (III)` in a name, or a first line `KRI 4 (III), SPÄ 1 (III)` (who may take it, from which level, how often), or `Stufe 3` (level of a spell). A short class name stands for the class of the Character it starts, else has its letters in order.
 
+### Entries that are values with a rank (2026-12-27)
+
+A `choice` can be set to "Each entry is a value with its rank" (`RuleStep.entriesAreValues`, stored in the step's JSON only when set; no new CloudKit field). Meant for talents:
+
+- Every entry chosen is an entry of the Character: its name links to the Table entry, its number is the rank. No list under the step's name is written.
+- The rank held comes from that number. A list that an earlier Rule kept ("Abklingen III") counts too, whichever is higher.
+- The highest rank and the level of each class come from the row's first line (`ZAW 4 (V), ERZ 10 (X): …`).
+- A new entry goes into the Character's group with the step's name, when it has one.
+- A sub-step is not needed for the rank; one that adds 1 to `{entry}` would count twice.
+
+The setting is off for existing Rules, and "New Rule from PDF" and "Read the Rule" do not set it: turn it on in "Edit Steps…". Reading a Rule again replaces its steps and drops it.
+
+The classes of a Table are now also those of a Character whose value is named Klasse, Class, Heldenklasse or Hero Class when no step of the Rule names it.
+
 ### Older Rules
 
 `RuleStepMigration` reads ⚙ lines once (at launch, when a Rule is shown and when the generator reads it): one line becomes the entry's step, several become sub-entries of a group with ids that are the same on every device. A line that is not understood stays in the text.

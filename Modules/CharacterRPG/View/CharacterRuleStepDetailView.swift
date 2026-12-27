@@ -208,6 +208,10 @@ private struct CharacterRuleChoiceFields: View {
             TextField(text: $step.countFrom) {
                 Text("As many as points of this value (optional)", bundle: .module)
             }
+            Toggle(isOn: $step.entriesAreValues) {
+                Text("Each entry is a value with its rank", bundle: .module)
+                Text("Every one chosen is an entry of the character, linked to the Table, with its rank as the number.", bundle: .module)
+            }
             Toggle(isOn: $step.sumsToLevel) {
                 Text("Levels add up to the character's level", bundle: .module)
             }

@@ -40,7 +40,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         kind: Kind, name: String = "", options: [String] = [], tables: [RuleStepTable] = [], count: Int = 1,
         countFrom: String = "", sumsToLevel: Bool = false, isOptional: Bool = false, amount: Int = 0, minimum: Int = 0,
         maximum: Int = 0, expression: String = "", costs: [RuleStepCost] = [], conditions: [RuleStepCondition] = [],
-        fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0
+        fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0, entriesAreValues: Bool = false
     ) {
         self.kind = kind
         self.name = name
@@ -59,6 +59,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         self.fromLevel = fromLevel
         self.toLevel = toLevel
         self.everyLevels = everyLevels
+        self.entriesAreValues = entriesAreValues
     }
 
     public var kind: Kind
@@ -92,6 +93,13 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
     public var toLevel: Int
     /// The step counts every this many levels from `fromLevel`; 0 and 1 for every level.
     public var everyLevels: Int
+    /// A choice where each entry taken is a value of its own that holds its rank (talents), not a part of the list `name`.
+    public var entriesAreValues: Bool {
+        get { valueEntries == true }
+        set { valueEntries = newValue ? true : nil }
+    }
+    /// Stored only when set, so other steps encode as they did before.
+    private var valueEntries: Bool?
 
     /// Whether the step counts for a Character that is at, or reaches, `level`.
     public func applies(atLevel level: Int) -> Bool {
@@ -103,7 +111,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
 
     private enum CodingKeys: CodingKey {
         case kind, name, options, tables, count, countFrom, sumsToLevel, isOptional, amount, minimum, maximum, expression
-        case costs, conditions, fromLevel, toLevel, everyLevels
+        case costs, conditions, fromLevel, toLevel, everyLevels, valueEntries
     }
 
     /// A missing value is its default, so a step stays readable when values are added.
@@ -126,6 +134,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         fromLevel = try container.decodeIfPresent(Int.self, forKey: .fromLevel) ?? 0
         toLevel = try container.decodeIfPresent(Int.self, forKey: .toLevel) ?? 0
         everyLevels = try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0
+        valueEntries = try container.decodeIfPresent(Bool.self, forKey: .valueEntries)
     }
 
     // MARK: - Links

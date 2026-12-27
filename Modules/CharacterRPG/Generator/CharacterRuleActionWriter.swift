@@ -14,9 +14,12 @@ struct CharacterRuleTable: Sendable, Equatable {
     var link: String
     var name: String
     var rows: [(name: String, content: String)]
+    /// The ids of the Table's entries by their names in lower case, to link what is taken from them.
+    var entryIds: [String: UUID] = [:]
 
     static func == (left: Self, right: Self) -> Bool {
         left.link == right.link && left.name == right.name && left.rows.elementsEqual(right.rows) { $0 == $1 }
+            && left.entryIds == right.entryIds
     }
 
     /// What identifies the Table a link names: its id. The link text itself changes: a second link to one Table in a step is
