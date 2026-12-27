@@ -5,7 +5,7 @@ import Foundation
 
 /// What a landscape opened from a map starts from.
 enum MapLandscapeOrigin: Sendable {
-    /// The battlefield of a hex of a region.
+    /// A closer look at a hex: of the next scale down.
     case area(MapAreaSource)
     /// The next map of a landscape.
     case beside(MapBesideSource)
@@ -13,8 +13,8 @@ enum MapLandscapeOrigin: Sendable {
     /// Sets the answers the origin decides.
     func decide(_ settings: inout MapLandscapeSettings) {
         switch self {
-        case .area:
-            settings.scale = .battlefield
+        case let .area(source):
+            settings.scale = source.childScale
         case let .beside(source):
             source.decide(&settings)
         }
@@ -30,13 +30,13 @@ enum MapLandscapeOrigin: Sendable {
     /// The villages the new map takes over, which nobody has to name.
     var sharedVillages: Int {
         switch self {
-        case .area: 0
+        case let .area(source): source.childScale.hasSettlements ? source.villages.count : 0
         case let .beside(source): source.inheritance.settlements.count
         }
     }
 }
 
-/// A hex of a region and what runs through it, in the canvas points of the region's map.
+/// A hex of a map and what runs through it, in the canvas points of that map.
 struct MapAreaSource: Sendable {
     /// The share of the hex that lies under water.
     var waterShare: Double
@@ -44,6 +44,12 @@ struct MapAreaSource: Sendable {
     var hexWidth: Double
     var rivers: [MapLandscapeCourse]
     var roads: [[CGPoint]]
+    /// The scale of the map the hex opens into.
+    var childScale = MapLandscapeScale.battlefield
+    /// The settlement lying on the hex, if any.
+    var villages: [MapLandscapeSettlement] = []
+    /// The name of the map the hex belongs to.
+    var parentName = ""
 
     /// - Parameters:
     ///   - courses: the rivers of the region; only those through the hex are kept.
@@ -98,6 +104,9 @@ struct MapAreaSource: Sendable {
     func inheritance(for settings: MapLandscapeSettings) -> MapLandscapeInheritance {
         var result = MapLandscapeInheritance()
         result.waterShare = waterShare
+        result.isDetail = true
+        // A region has places of its own besides the city of the hex; the country around a place has only what was on the hex.
+        result.addsOwnSettlements = childScale == .region
         let canvas = settings.canvasSize
         let scale = max(canvas.width, canvas.height) / max(hexWidth, 1)
         func placed(_ point: CGPoint) -> CGPoint {
@@ -122,15 +131,18 @@ struct MapAreaSource: Sendable {
                 .filter { $0.count >= 2 }
                 .map { $0.map { dense[$0] } }
         }
+        // How much wider a river of the parent map is drawn on this one.
+        let battlefield = settings.scale == .battlefield
+        let widening = battlefield ? 6.0 : 2.5
         if settings.hasRivers, !rivers.isEmpty {
-            let widest = MapLandscapeSettings.hexWidth * 1.2
+            let widest = MapLandscapeSettings.hexWidth * (battlefield ? 1.2 : 0.5)
             result.courses = rivers.flatMap { river in
                 runs(of: river.points).map { run in
                     MapLandscapeCourse(
                         kind: river.kind, points: run.map(\.point),
                         widths: run.map { item in
                             let width = item.piece < river.widths.count ? river.widths[item.piece] : (river.widths.last ?? 0)
-                            return min(max(width * 6, MapLandscapeSettings.hexWidth * 0.3), widest)
+                            return min(max(width * widening, MapLandscapeSettings.hexWidth * (battlefield ? 0.3 : 0.1)), widest)
                         }
                     )
                 }
@@ -138,6 +150,19 @@ struct MapAreaSource: Sendable {
         }
         if settings.hasRoads, !roads.isEmpty {
             result.roads = roads.flatMap { runs(of: $0).map { $0.map(\.point) } }
+        }
+        if childScale.hasSettlements {
+            // Kept off the very edge, where its houses would be cut.
+            let margin = MapLandscapeSettings.hexWidth * 2
+            result.detailSettlements = villages.map { village in
+                let point = placed(village.center)
+                return MapLandscapeSettlement(
+                    center: CGPoint(
+                        x: min(max(point.x, margin), canvas.width - margin), y: min(max(point.y, margin), canvas.height - margin)
+                    ),
+                    isTown: village.isTown
+                )
+            }
         }
         return result
     }

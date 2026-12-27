@@ -28,12 +28,9 @@ struct MapDrilldownPresentation: ViewModifier {
             ) { offer in
                 ForEach(offer.choices) { choice in
                     MapDrilldownChoiceButton(model: model, choice: choice)
-                }
-                Button {
-                    offer.hide()
-                    model.offer = nil
-                } label: {
-                    Text("Hide from Players", bundle: .module)
+                    if !choice.exists {
+                        MapDrilldownExistingButton(model: model, choice: choice)
+                    }
                 }
                 Button(role: .cancel) {
                     model.offer = nil
@@ -42,6 +39,9 @@ struct MapDrilldownPresentation: ViewModifier {
                 }
             }
             .modifier(MapDrilldownWizards(model: model))
+            .sheet(item: $model.picking) { _ in
+                MapLinkPickerView(model: model)
+            }
             .onChange(of: model.request) { _, request in
                 guard let request else { return }
                 open(request)
@@ -161,8 +161,94 @@ private struct MapDrilldownChoiceButton: View {
         case .building:
             choice.exists ? Text("Open House Map", bundle: .module) : Text("Create House Map…", bundle: .module)
         case .area:
-            choice.exists ? Text("Open Area Map", bundle: .module) : Text("Create Area Map…", bundle: .module)
+            switch choice.scale {
+            case .world, .region: choice.exists ? Text("Open Region Map", bundle: .module) : Text("Create Region Map…", bundle: .module)
+            case .local: choice.exists ? Text("Open Local Map", bundle: .module) : Text("Create Local Map…", bundle: .module)
+            case .battlefield:
+                choice.exists ? Text("Open Battlefield Map", bundle: .module) : Text("Create Battlefield Map…", bundle: .module)
+            }
         }
+    }
+}
+
+private struct MapDrilldownExistingButton: View {
+    let model: MapDrilldownModel
+    let choice: MapDrilldownModel.Choice
+
+    var body: some View {
+        Button {
+            model.chooseExisting(choice)
+        } label: {
+            title
+        }
+    }
+
+    private var title: Text {
+        switch choice.target {
+        case .village:
+            choice.isTown ? Text("Choose Town Map…", bundle: .module) : Text("Choose Village Map…", bundle: .module)
+        case .building:
+            Text("Choose House Map…", bundle: .module)
+        case .area:
+            switch choice.scale {
+            case .world, .region: Text("Choose Region Map…", bundle: .module)
+            case .local: Text("Choose Local Map…", bundle: .module)
+            case .battlefield: Text("Choose Battlefield Map…", bundle: .module)
+            }
+        }
+    }
+}
+
+/// The maps of the list, to link one of them to a spot.
+private struct MapLinkPickerView: View {
+    let model: MapDrilldownModel
+
+    @State private var maps: [MapLinkChoice] = []
+    @State private var search = ""
+    @Environment(\.dismiss) private var dismiss
+
+    private var found: [MapLinkChoice] {
+        search.isEmpty ? maps : maps.filter { $0.name.localizedStandardContains(search) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(found) { map in
+                Button {
+                    Task { await model.link(map.id) }
+                } label: {
+                    Label {
+                        if map.name.isEmpty {
+                            Text("Untitled", bundle: .module)
+                        } else {
+                            Text(verbatim: map.name)
+                        }
+                    } icon: {
+                        Image(systemName: map.category == .landscape ? "globe.europe.africa" : "map")
+                    }
+                }
+            }
+            .overlay {
+                if found.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                }
+            }
+            .searchable(text: $search)
+            .navigationTitle(Text("Choose Existing Map", bundle: .module))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) {
+                        dismiss()
+                    } label: {
+                        Text("Cancel", bundle: .module)
+                    }
+                }
+            }
+        }
+#if os(macOS)
+        .frame(minWidth: 420, minHeight: 480)
+#endif
+        .onAppear { maps = model.pickableMaps() }
     }
 }
 
@@ -174,7 +260,8 @@ private struct MapDrilldownBar: View {
 
     var body: some View {
         let canContinue = MapDrilldown.canContinue(map)
-        if canContinue || map.generation?.parentMapId != nil {
+        let linked = model.linkedMaps(of: map)
+        if canContinue || map.generation?.parentMapId != nil || !linked.isEmpty {
             HStack {
                 if isGame {
                     ForEach(MapDrilldown.edgesReached(on: map), id: \.self) { direction in
@@ -186,6 +273,23 @@ private struct MapDrilldownBar: View {
                     if canContinue {
                         ForEach(MapDirection.allCases, id: \.self) { direction in
                             MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
+                        }
+                    }
+                    if !linked.isEmpty {
+                        Menu {
+                            ForEach(linked, id: \.spot) { item in
+                                Button {
+                                    Task { await model.unlink(item.spot, from: map) }
+                                } label: {
+                                    Text("Unlink “\(item.name)”", bundle: .module)
+                                }
+                            }
+                        } label: {
+                            Label {
+                                Text("Linked Maps", bundle: .module)
+                            } icon: {
+                                Image(systemName: "link")
+                            }
                         }
                     }
                     if map.generation?.parentMapId != nil {

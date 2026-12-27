@@ -34,6 +34,12 @@ struct MapLandscapeInheritance: Sendable {
     /// The rivers and the path of a detail map, instead of its own; `nil` makes its own.
     var courses: [MapLandscapeCourse]?
     var roads: [[CGPoint]]?
+    /// Whether the map is a closer look at a hex of another one.
+    var isDetail = false
+    /// The settlement of that hex, in the canvas points of the new map.
+    var detailSettlements: [MapLandscapeSettlement] = []
+    /// Whether a detail map has settlements of its own besides.
+    var addsOwnSettlements = false
 
     static let none = MapLandscapeInheritance()
 

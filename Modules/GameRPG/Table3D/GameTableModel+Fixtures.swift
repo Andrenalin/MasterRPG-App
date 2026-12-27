@@ -102,12 +102,15 @@ extension GameTableModel {
         }
     }
 
-    /// A tap on the name of a place does what a double tap on the place does; the button of a door or light does what a tap
+    /// A tap on the name of a shown village or house opens its map, one on a hidden place shows it; the button of a door or light does what a tap
     /// on it does.
     func calloutTapped(_ entryId: UUID) async {
         guard let callout = callouts.first(where: { $0.id == entryId }), callout.isTappable else { return }
         switch callout.kind {
-        case .place: await toggleRoomVisibility(entryId)
+        case .place:
+            if let map = drilldownMap, map.entries.first(where: { $0.id == entryId })?.isShown == true,
+               drilldown.longPressed(entryId, of: map) { return }
+            await toggleRoomVisibility(entryId)
         case .door: await toggleDoor(entryId)
         case .light: await lightTapped(entryId)
         }

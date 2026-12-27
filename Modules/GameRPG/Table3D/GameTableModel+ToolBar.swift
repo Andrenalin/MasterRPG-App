@@ -122,7 +122,7 @@ extension GameTableModel {
     /// Game-master room action used by every tabletop platform.
     func toggleRoomVisibility(_ roomId: UUID) async {
         if let previewLink {
-            // The editor shows or hides the room, or offers the place's map; the table draws the result.
+            // The editor shows or hides the room; the table draws the result.
             guard previewLink.doubleTapEntry(roomId) else { return }
             await refreshPreview()
             return
@@ -132,18 +132,6 @@ extension GameTableModel {
             solo.room(roomId)
             return
         }
-        guard isGameMaster else { return }
-        // A shown village, area or house offers its map; hiding it stays in the dialog.
-        if let map = currentMapModel(),
-           drilldown.doubleTapped(roomId, of: map, hide: { [weak self] in
-               Task { await self?.showOrHideRoom(roomId) }
-           }) {
-            return
-        }
-        await showOrHideRoom(roomId)
-    }
-
-    private func showOrHideRoom(_ roomId: UUID) async {
         guard isGameMaster, let mapId = currentMapId,
               mapRoot.mapGameControllable.toggleRoom(itemId: mapId, roomId: roomId) else { return }
         await replaceFogOfWarTask().value
@@ -171,6 +159,14 @@ extension GameTableModel {
         await replaceFogOfWarTask().value
         // The door's touch volume follows its leaf, and light now passes or stops.
         syncPawnsAndBroadcastMapEdit(for: mapId)
+    }
+
+    /// Game-master long press on a room or hex, and the button over a place: a hex, village or house opens its map,
+    /// everything else is focused.
+    func openMapOrToggleFocus(_ roomId: UUID) async {
+        // `drilldownMap` is `nil` for everyone who may not open maps.
+        if solo == nil, isGameMaster, let map = drilldownMap, drilldown.longPressed(roomId, of: map) { return }
+        await toggleRoomFocus(roomId)
     }
 
     /// Toggles the same "focused" flag the 2D map's room long-press uses to

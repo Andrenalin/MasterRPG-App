@@ -44,6 +44,8 @@ final class MapLandscapeModel {
     var idea = ""
     /// What the land goes on from or is a detail of; `nil` for one from the Map list.
     private(set) var origin: MapLandscapeOrigin?
+    /// Whether the questions are about a world, whose scale is given.
+    private(set) var isWorld = false
     /// The land of the preview; `nil` until the first one is built.
     private(set) var result: MapLandscape?
     private(set) var preview: CGImage?
@@ -80,9 +82,9 @@ final class MapLandscapeModel {
         phase == .asking || isBusy
     }
 
-    /// Whether the land has villages and towns to write about: a region with its settlements.
+    /// Whether the land has villages and towns to write about: every scale but a battlefield.
     var hasPlaces: Bool {
-        settings.scale == .region && settings.hasRoads
+        settings.scale.hasSettlements && settings.hasRoads
     }
 
     /// The map to open now: the saved one, once there is nothing left to tell about it.
@@ -93,6 +95,9 @@ final class MapLandscapeModel {
 
     func begin() {
         guard phase == .idle else { return }
+        // The last questions may have been about a world, which the Map list does not start with.
+        if isWorld { settings = MapLandscapeSettings() }
+        isWorld = false
         origin = nil
         builtSettings = nil
         settings.seed = Self.newSeed()
@@ -102,9 +107,26 @@ final class MapLandscapeModel {
         settingsChanged()
     }
 
+    /// The questions for a new world: a large land at the widest scale.
+    func beginWorld() {
+        guard phase == .idle else { return }
+        isWorld = true
+        origin = nil
+        builtSettings = nil
+        settings = MapLandscapeSettings()
+        settings.scale = .world
+        settings.kind = .coast
+        settings.size = .large
+        settings.seed = Self.newSeed()
+        idea = ""
+        phase = .asking
+        settingsChanged()
+    }
+
     /// The questions for a map opened from another one, answered as far as that one says.
     func begin(settings: MapLandscapeSettings, origin: MapLandscapeOrigin, language: OutputLanguage) {
         guard phase == .idle else { return }
+        isWorld = false
         self.origin = origin
         builtSettings = nil
         self.settings = settings
@@ -205,6 +227,13 @@ final class MapLandscapeModel {
         }
     }
 
+    /// A name for a closer map that has none of its own: after its first own place, else after the map it is part of.
+    static func closerName(of parent: String, place: String?, scale: MapLandscapeScale, code: String?) -> String {
+        // The name of the map above may have been made this way itself.
+        let base = place ?? parent.components(separatedBy: " – ").first ?? parent
+        return MapGeneratorLanguage.with(code: code) { "\(base) – \(MapGeneratorLanguage.string(scale.title))" }
+    }
+
     /// What the model is asked about the land.
     static func writerRequest(
         for landscape: MapLandscape, typed: String, idea: String, language: OutputLanguage, model: AdventureWriterModel,
@@ -214,7 +243,9 @@ final class MapLandscapeModel {
             place: "landscape of \(landscape.settings.kind.rawValue)", setting: MapPeriod.fantasy.englishName, idea: idea, name: typed,
             language: language.englishName,
             spots: landscape.settlements.enumerated().dropFirst(shared).map {
-                MapPlaceWriterRequest.Spot(number: $0.offset + 1, kind: $0.element.isTown ? "town" : "village")
+                MapPlaceWriterRequest.Spot(
+                    number: $0.offset + 1, kind: landscape.settings.scale == .world ? "city" : ($0.element.isTown ? "town" : "village")
+                )
             },
             model: model
         )
@@ -235,10 +266,13 @@ final class MapLandscapeModel {
             guard runId == run, !Task.isCancelled, let landscape = result else { return }
             var texts = Self.tableTexts(for: landscape, typed: typed, code: language.id)
             let shared = origin?.sharedVillages ?? 0
+            var isNamed = !typed.isEmpty
             if let model, landscape.settlements.count > shared {
                 let request = Self.writerRequest(for: landscape, typed: typed, idea: idea, language: language, model: model, shared: shared)
                 do {
-                    texts = texts.applying(try await write(request), typed: typed)
+                    let written = try await write(request)
+                    texts = texts.applying(written, typed: typed)
+                    isNamed = true
                 } catch is CancellationError {
                     return
                 } catch {
@@ -247,6 +281,14 @@ final class MapLandscapeModel {
                 }
                 // The answer may arrive after Cancel: nothing is saved then.
                 guard runId == run, !Task.isCancelled else { return }
+            }
+            if case let .area(source) = origin, !source.parentName.isEmpty {
+                // The writer often gives a closer map the name it gave the wider one: the two could not be told apart.
+                if !isNamed || (typed.isEmpty && texts.title.localizedCaseInsensitiveCompare(source.parentName) == .orderedSame) {
+                    texts.title = Self.closerName(
+                        of: source.parentName, place: texts.places[shared + 1]?.name, scale: landscape.settings.scale, code: language.id
+                    )
+                }
             }
             phase = .saving
             let made = MapLandscapeSave(

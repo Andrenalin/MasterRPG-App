@@ -4,9 +4,14 @@ import CoreGraphics
 import Foundation
 
 /// What one hex of a landscape stands for. It decides what grows and stands on the ground, and how large it is drawn.
+/// The cases stand from the widest to the closest: the order of the wizard's picker.
 enum MapLandscapeScale: String, CaseIterable, Identifiable, Codable, Sendable {
-    /// Overland travel: a hex is kilometres. Forests, rivers, settlements.
+    /// A whole world: a hex is about 50 km. Mountain ranges, great rivers, cities.
+    case world
+    /// Overland travel: a hex is about 5 km. Forests, rivers, settlements.
     case region
+    /// The country around a place: a hex is about 500 m. Woods, streams, tracks.
+    case local
     /// An encounter: a hex is a step of 1.5 m. Single trees, boulders, streams.
     case battlefield
 
@@ -14,9 +19,26 @@ enum MapLandscapeScale: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var title: LocalizedStringResource {
         switch self {
+        case .world: LocalizedStringResource("World", bundle: .module)
         case .region: LocalizedStringResource("Region", bundle: .module)
+        case .local: LocalizedStringResource("Local Area", bundle: .module)
         case .battlefield: LocalizedStringResource("Battlefield", bundle: .module)
         }
+    }
+
+    /// What a hex of this scale opens into; `nil` where there is nothing closer.
+    var child: MapLandscapeScale? {
+        switch self {
+        case .world: .region
+        case .region: .local
+        case .local: .battlefield
+        case .battlefield: nil
+        }
+    }
+
+    /// Whether the settlements of this scale are places of their own: they have names, rooms on the map, and can be opened.
+    var hasSettlements: Bool {
+        self != .battlefield
     }
 
     /// The meters a hex of a battlefield is wide.
@@ -192,7 +214,13 @@ struct MapLandscapeSettings: Equatable, Codable, Sendable {
     }
 
     var reliefShare: Double {
-        relief.share * kind.reliefFactor * (scale == .battlefield ? 0.8 : 1)
+        let factor = switch scale {
+        case .world: 0.7
+        case .region: 1.0
+        case .local: 0.9
+        case .battlefield: 0.8
+        }
+        return relief.share * kind.reliefFactor * factor
     }
 
     /// How many map points are a meter; 0 for a region, whose distances the game master decides.

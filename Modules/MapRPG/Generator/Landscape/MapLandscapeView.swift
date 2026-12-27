@@ -25,7 +25,7 @@ struct MapLandscapeView: View {
                     MapPlacesBusyView(isWriting: model.phase == .writing, cancel: model.cancelWriting)
                 }
             }
-            .navigationTitle(Text("Generate Landscape", bundle: .module))
+            .navigationTitle(model.isWorld ? Text("Generate World", bundle: .module) : Text("Generate Landscape", bundle: .module))
             .navigationBarTitleDisplayModeAll(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -117,7 +117,7 @@ private struct MapLandscapeQuestionsView: View {
             } label: {
                 Text("Scale", bundle: .module)
             }
-            .disabled(model.origin != nil)
+            .disabled(model.origin != nil || model.isWorld)
             Picker(selection: $model.settings.size) {
                 ForEach(MapLandscapeSize.allCases) { size in
                     Text("\(Text(size.title)) (\(size.hexes.columns) × \(size.hexes.rows))", bundle: .module).tag(size)
@@ -135,10 +135,11 @@ private struct MapLandscapeQuestionsView: View {
             }
             .disabled(model.keepsLand)
         } footer: {
-            if model.settings.scale == .region {
-                Text("Each hex is a stretch of land: forests, rivers and settlements.", bundle: .module)
-            } else {
-                Text("Each hex is a step of 1.5 m: single trees, boulders and streams.", bundle: .module)
+            switch model.settings.scale {
+            case .world: Text("Each hex is about 50 km: mountains, great rivers and cities.", bundle: .module)
+            case .region: Text("Each hex is a stretch of land: forests, rivers and settlements.", bundle: .module)
+            case .local: Text("Each hex is about 500 m: woods, streams and tracks.", bundle: .module)
+            case .battlefield: Text("Each hex is a step of 1.5 m: single trees, boulders and streams.", bundle: .module)
             }
         }
         Section {
@@ -151,7 +152,7 @@ private struct MapLandscapeQuestionsView: View {
             }
             .disabled(model.keepsLand)
             Toggle(isOn: $model.settings.hasRoads) {
-                if model.settings.scale == .region {
+                if model.settings.scale.hasSettlements {
                     Text("Settlements and Roads", bundle: .module)
                 } else {
                     Text("Path", bundle: .module)

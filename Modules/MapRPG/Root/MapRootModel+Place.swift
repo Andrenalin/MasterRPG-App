@@ -172,13 +172,16 @@ extension MapRootModel {
 
     /// Files the Maps of a generated Adventure in a new Map folder named `folderName`, and the Photos of their pictures in a
     /// Photo folder of the same name, so that nothing the generator made lies loose in the lists.
+    /// - Returns: the id of the new Map folder.
     @MainActor
-    public func fileGeneratedMaps(_ mapIds: [UUID], photoIds: [UUID], folderName: String) async {
-        guard !mapIds.isEmpty else { return }
+    @discardableResult
+    public func fileGeneratedMaps(_ mapIds: [UUID], photoIds: [UUID], folderName: String) async -> UUID? {
+        guard !mapIds.isEmpty else { return nil }
         let folder = MapModel(id: UUID(), name: folderName, category: .folder)
         itemController.replace(model: folder, isInsert: true, forceSave: true)
         for id in mapIds { editController.addItem(itemId: id, parentId: folder.id) }
         await photoRoot.fileImportedPhotos(photoIds, folderName: folderName, minimumCount: 1)
+        return folder.id
     }
 
     /// Gives each Photo of a generated map's picture the description and tags of its map (written by the model in the

@@ -137,11 +137,15 @@ enum MapDrilldownSources {
         let canvas = canvas(of: map)
         let radius = map.hexMapScale > 0 ? map.hexMapScale : MapLandscapeSettings.hexRadius
         let hexWidth = 3.0.squareRoot() * radius * (map.width > 0 ? canvas.width / map.width : 1)
-        let source = MapAreaSource(
-            terrain: map.terrain, water: record?.water, canvas: canvas,
-            middle: onCanvas(middle(of: entry.coordinates), of: map), hexWidth: hexWidth,
+        let middle = onCanvas(middle(of: entry.coordinates), of: map)
+        var source = MapAreaSource(
+            terrain: map.terrain, water: record?.water, canvas: canvas, middle: middle, hexWidth: hexWidth,
             courses: record?.courses ?? [], roads: record?.roads ?? []
         )
+        let child = MapDrilldown.scale(of: map).child ?? .battlefield
+        source.childScale = child
+        source.parentName = map.name
+        source.villages = villages(on: map, at: middle).map(\.settlement)
         var settings = MapLandscapeSettings()
         if let region = record?.settings {
             settings.kind = region.kind
@@ -149,11 +153,33 @@ enum MapDrilldownSources {
             settings.relief = region.relief
             settings.hidesGrid = region.hidesGrid
         }
-        settings.scale = .battlefield
-        settings.size = .small
-        settings.hasRivers = !source.rivers.isEmpty
-        settings.hasRoads = !source.roads.isEmpty
+        settings.scale = child
+        settings.size = child == .battlefield ? .small : .medium
+        // A region has rivers and settlements of its own; closer maps show what crosses the hex.
+        settings.hasRivers = child == .region || !source.rivers.isEmpty
+        settings.hasRoads = child == .region || !source.roads.isEmpty || (child.hasSettlements && !source.villages.isEmpty)
         return (settings, source)
+    }
+
+    /// The villages of a landscape lying over a hex, given by its middle on the canvas: the closer look at the hex has them
+    /// too. A village is as large as its room, so it lies over the hexes around its own as well.
+    static func villages(
+        on map: MapModel, at middle: CGPoint
+    ) -> [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] {
+        guard let record = map.generation?.landscape else { return [] }
+        return record.villages
+            .map { ($0.entryId, $0.anchorId, MapLandscapeSettlement(center: $0.center, isTown: $0.isTown)) }
+            .filter { MapDrilldown.contains($0.2.outline, middle) }
+    }
+
+    /// The villages of the hex `entryId` as the closer map of the hex shares them: their ids, names and texts.
+    static func sharedVillages(entryId: UUID, on map: MapModel) -> [MapLandscapePlacement.SharedVillage] {
+        guard let entry = map.entries.first(where: { $0.id == entryId }), MapDrilldown.scale(of: map).child?.hasSettlements == true
+        else { return [] }
+        return villages(on: map, at: onCanvas(middle(of: entry.coordinates), of: map)).compactMap { village in
+            guard let room = map.entries.first(where: { $0.id == village.entryId }) else { return nil }
+            return MapLandscapePlacement.SharedVillage(anchorId: village.anchorId, name: room.name, content: room.content)
+        }
     }
 
     // MARK: - Beside
@@ -173,7 +199,7 @@ enum MapDrilldownSources {
         var settings = record?.settings ?? MapLandscapeSettings()
         settings.size = size
         if record == nil {
-            settings.scale = map.pixelsPerMeter > 0 ? .battlefield : .region
+            settings.scale = MapDrilldown.scale(of: map)
         }
         let canvas = settings.canvasSize
         let bounds = CGRect(origin: .zero, size: canvas)

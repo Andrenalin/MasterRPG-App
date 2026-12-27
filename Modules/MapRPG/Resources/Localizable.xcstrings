@@ -7302,6 +7302,38 @@
         }
       }
     },
+    "Choose Battlefield Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlachtfeldkarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่สนามรบ…"
+          }
+        }
+      }
+    },
+    "Choose Existing Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhandene Karte wählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่ที่มีอยู่"
+          }
+        }
+      }
+    },
     "Choose Floor Texture" : {
       "comment" : "Menu of a room in the map editor: pick a texture of the app or a Photo for its floor.",
       "localizations" : {
@@ -7315,6 +7347,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เลือกลายพื้น"
+          }
+        }
+      }
+    },
+    "Choose House Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauskarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่บ้าน…"
+          }
+        }
+      }
+    },
+    "Choose Local Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebungskarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่พื้นที่ใกล้เคียง…"
           }
         }
       }
@@ -7367,6 +7431,22 @@
         }
       }
     },
+    "Choose Region Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regionskarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่ภูมิภาค…"
+          }
+        }
+      }
+    },
     "Choose Texture" : {
       "comment" : "Button of a wall, door or window: pick a Photo that is drawn on it.",
       "localizations" : {
@@ -7380,6 +7460,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลือกพื้นผิว"
+          }
+        }
+      }
+    },
+    "Choose Town Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stadtkarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่เมือง…"
+          }
+        }
+      }
+    },
+    "Choose Village Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dorfkarte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่หมู่บ้าน…"
           }
         }
       }
@@ -8413,18 +8525,18 @@
         }
       }
     },
-    "Create Area Map…" : {
+    "Create Battlefield Map…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gebietskarte erstellen …"
+            "value" : "Schlachtfeldkarte erstellen …"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้างแผนที่พื้นที่…"
+            "value" : "สร้างแผนที่สนามรบ…"
           }
         }
       }
@@ -8441,6 +8553,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้างแผนที่บ้าน…"
+          }
+        }
+      }
+    },
+    "Create Local Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebungskarte erstellen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่พื้นที่ใกล้เคียง…"
           }
         }
       }
@@ -8475,6 +8603,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สร้างแผนที่ชื่อ ${name}"
+          }
+        }
+      }
+    },
+    "Create Region Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regionskarte erstellen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่ภูมิภาค…"
           }
         }
       }
@@ -9712,6 +9856,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แต่ละช่องคือพื้นที่กว้าง: ป่า แม่น้ำ และชุมชน"
+          }
+        }
+      }
+    },
+    "Each hex is about 50 km: mountains, great rivers and cities." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Hexfeld ist etwa 50 km groß: Gebirge, große Flüsse und Städte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หกเหลี่ยมแต่ละช่องกว้างประมาณ 50 กม.: ภูเขา แม่น้ำสายใหญ่ และเมือง"
+          }
+        }
+      }
+    },
+    "Each hex is about 500 m: woods, streams and tracks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Hexfeld ist etwa 500 m groß: Wälder, Bäche und Pfade."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หกเหลี่ยมแต่ละช่องกว้างประมาณ 500 ม.: ป่า ลำธาร และทางเดิน"
           }
         }
       }
@@ -11131,6 +11307,22 @@
         }
       }
     },
+    "Generate World" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welt erzeugen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างโลก"
+          }
+        }
+      }
+    },
     "Generator Room" : {
       "localizations" : {
         "de" : {
@@ -12026,22 +12218,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ศาลเจ้าลับ"
-          }
-        }
-      }
-    },
-    "Hide from Players" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vor Spielern verbergen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซ่อนจากผู้เล่น"
           }
         }
       }
@@ -13411,6 +13587,22 @@
         }
       }
     },
+    "Linked Maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfte Karten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แผนที่ที่เชื่อมโยง"
+          }
+        }
+      }
+    },
     "Linoleum" : {
       "localizations" : {
         "de" : {
@@ -13487,6 +13679,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ลานขนถ่ายสินค้า"
+          }
+        }
+      }
+    },
+    "Local Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebung"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ใกล้เคียง"
           }
         }
       }
@@ -15425,6 +15633,54 @@
         }
       }
     },
+    "Open Battlefield Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlachtfeldkarte öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแผนที่สนามรบ"
+          }
+        }
+      }
+    },
+    "Open Local Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebungskarte öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแผนที่พื้นที่ใกล้เคียง"
+          }
+        }
+      }
+    },
+    "Open Region Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regionskarte öffnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแผนที่ภูมิภาค"
+          }
+        }
+      }
+    },
     "Remove 3D Landscape" : {
       "localizations" : {
         "de" : {
@@ -15613,22 +15869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เปิด"
-          }
-        }
-      }
-    },
-    "Open Area Map" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gebietskarte öffnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดแผนที่พื้นที่"
           }
         }
       }
@@ -23150,6 +23390,22 @@
         }
       }
     },
+    "Unlink “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung mit „%@“ aufheben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมโยง “%@”"
+          }
+        }
+      }
+    },
     "Unnamed room" : {
       "comment" : "VoiceOver label of a room without a name on the map.",
       "localizations" : {
@@ -24387,6 +24643,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "โรงช่าง"
+          }
+        }
+      }
+    },
+    "World" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โลก"
           }
         }
       }

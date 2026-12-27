@@ -70,7 +70,7 @@ public struct GameTableView: View {
                             if let pinId = event.entity.components[PinComponent.self]?.pinId {
                                 loadedGame.pinDoubleTapped(pinId: pinId)
                             } else if let roomId = event.entity.components[RoomComponent.self]?.roomId {
-                                coordinator.perform { await loadedGame.toggleRoomFocus(roomId) }
+                                coordinator.perform { await loadedGame.openMapOrToggleFocus(roomId) }
                             }
                         }
                         accessibilitySubscriptions.append(zoomSubscription)
@@ -293,7 +293,7 @@ public struct GameTableView: View {
                         .targetedToEntity(where: .has(RoomComponent.self))
                         .onEnded { value in
                             guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
-                            roomActionCoordinator.perform { await loadedGame.toggleRoomFocus(roomId) }
+                            roomActionCoordinator.perform { await loadedGame.openMapOrToggleFocus(roomId) }
                         }
                 )
                 .mapDrilldown(

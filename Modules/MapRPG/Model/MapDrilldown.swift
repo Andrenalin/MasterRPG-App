@@ -47,12 +47,25 @@ enum MapDrilldownTarget: Hashable, Sendable {
     case village(entryId: UUID)
     /// An important building of a village or city.
     case building(entryId: UUID)
-    /// The battlefield of a hex of a region, counted over the whole landscape.
+    /// The closer look at a hex, counted over the whole landscape.
     case area(entryId: UUID, cell: MapHexCell)
 
     var entryId: UUID {
         switch self {
         case let .village(entryId), let .building(entryId), let .area(entryId, _): entryId
+        }
+    }
+
+    /// The key a map linked to this spot by hand is stored under.
+    @MainActor
+    func spot(on map: MapModel) -> String {
+        switch self {
+        case let .village(entryId):
+            "village:\(MapDrilldown.anchorId(of: entryId, on: map).uuidString)"
+        case let .building(entryId):
+            "room:\(entryId.uuidString)"
+        case let .area(_, cell):
+            "hex:\(cell.column):\(cell.row)"
         }
     }
 }
@@ -90,7 +103,7 @@ enum MapDirection: CaseIterable, Hashable, Sendable {
 }
 
 public extension MapModel {
-    /// Whether the shown room `entryId` offers to open or make a map, such as a village or a numbered building.
+    /// Whether a room or hex offers to open or make a map: a hex, a village or a numbered building.
     func opensMap(from entryId: UUID) -> Bool {
         !MapDrilldown.targets(for: entryId, on: self).isEmpty
     }
@@ -118,28 +131,51 @@ enum MapDrilldown {
         return String(name[name.index(after: dot)...]).trimmingCharacters(in: .whitespaces)
     }
 
-    /// What a double tap on a shown room or hex offers to open; empty for one that is only shown and hidden.
+    /// What one hex of a map stands for. A landscape without a record is a battlefield when it has a scale in meters, else a
+    /// region; a picture of the game master's own with a hex grid is taken for a world.
+    @MainActor
+    static func scale(of map: MapModel) -> MapLandscapeScale {
+        if let record = map.generation?.landscape { return record.settings.scale }
+        if map.pixelsPerMeter > 0 { return .battlefield }
+        return map.category == .landscape ? .region : .world
+    }
+
+    /// The id of the village of a room of a landscape, the same on every map that shows it.
+    @MainActor
+    static func anchorId(of entryId: UUID, on map: MapModel) -> UUID {
+        map.generation?.landscape?.villages.first { $0.entryId == entryId }?.anchorId ?? entryId
+    }
+
+    /// What a long press on a room or hex offers to open; empty for one that is only focused.
     @MainActor
     static func targets(for entryId: UUID, on map: MapModel) -> [MapDrilldownTarget] {
-        guard let entry = map.entries.first(where: { $0.id == entryId }), entry.isShown, !entry.isFill else { return [] }
+        guard let entry = map.entries.first(where: { $0.id == entryId }), !entry.isFill else { return [] }
         if map.category == .landscape {
+            let scale = scale(of: map)
             // A hex of a battlefield is a step: there is nothing closer to see.
-            guard map.pixelsPerMeter == 0 else { return [] }
+            guard scale.child != nil else { return [] }
+            // A city of a world is entered through the region around it.
+            let opensVillages = scale != .world
             guard entry.isHexGrid else {
-                return entry.roomType == .room ? [.village(entryId: entry.id)] : []
+                return opensVillages && entry.roomType == .room ? [.village(entryId: entry.id)] : []
             }
             let box = box(of: entry.coordinates)
             let middle = CGPoint(x: box.midX, y: box.midY)
             // The villages lie under the hexes.
-            let villages = map.entries
+            let villages = opensVillages ? map.entries
                 .filter { !$0.isHexGrid && $0.roomType == .room && contains($0.coordinates, middle) }
-                .map { MapDrilldownTarget.village(entryId: $0.id) }
+                .map { MapDrilldownTarget.village(entryId: $0.id) } : []
             return villages + [.area(entryId: entry.id, cell: globalCell(of: entry.coordinates, on: map))]
+        }
+        // A hex grid on a map of the game master's own, such as a picture of their world.
+        if entry.isHexGrid {
+            guard map.pixelsPerMeter == 0 else { return [] }
+            return [.area(entryId: entry.id, cell: globalCell(of: entry.coordinates, on: map))]
         }
         // A village or city: a map of the list with buildings on it. The buildings read out of a picture are no village of
         // their own.
         guard map.category == .map, map.terrain?.buildings?.isEmpty == false, map.terrain?.isFromPicture != true,
-              !entry.isHexGrid, entry.roomType == .room else { return [] }
+              entry.roomType == .room else { return [] }
         if let record = map.generation?.settlement {
             guard let place = record.places.first(where: { $0.entryId == entry.id }),
                   MapSettlementPlaceKind(rawValue: place.kind)?.isOpen != true else { return [] }
@@ -164,13 +200,12 @@ enum MapDrilldown {
         return cell.moved(columns: record.tileX * step.columns, rows: record.tileY * step.rows)
     }
 
-    /// The id of the map a target opens, the same every time.
+    /// The id of the map a target makes, the same every time.
     @MainActor
     static func mapId(of target: MapDrilldownTarget, on map: MapModel) -> UUID {
         switch target {
         case let .village(entryId):
-            let anchor = map.generation?.landscape?.villages.first { $0.entryId == entryId }?.anchorId
-            return MapDrilldownId.village(anchorId: anchor ?? entryId)
+            return MapDrilldownId.village(anchorId: anchorId(of: entryId, on: map))
         case let .building(entryId):
             return MapDrilldownId.building(mapId: map.id, entryId: entryId)
         case let .area(_, cell):

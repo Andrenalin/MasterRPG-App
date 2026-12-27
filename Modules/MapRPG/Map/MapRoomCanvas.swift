@@ -366,6 +366,16 @@ private struct MapRoomHitTarget: View {
             .accessibilityAction(named: Text("Focus Map Area", bundle: .module)) {
                 session.route(.toggleRoomFocus(node.id))
             }
+            .accessibilityActions {
+                // What a long press does: hexes, villages and houses have maps.
+                if node.entry.isHexGrid || session.workingCopy?.terrain != nil {
+                    Button {
+                        session.route(.longPressRoom(node.id))
+                    } label: {
+                        Text("Open Map", bundle: .module)
+                    }
+                }
+            }
     }
 
     private var doubleTapGesture: some Gesture {
@@ -376,7 +386,7 @@ private struct MapRoomHitTarget: View {
 
     private var longPressGesture: some Gesture {
         LongPressGesture().onEnded { _ in
-            session.route(.toggleRoomFocus(node.id))
+            session.route(.longPressRoom(node.id))
         }
     }
 }

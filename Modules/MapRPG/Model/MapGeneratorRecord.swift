@@ -16,6 +16,10 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
     var landscape: MapLandscapeRecord?
     var settlement: MapSettlementRecord?
     var place: MapGeneratorSettings?
+    /// The maps the game master linked to spots of this one themselves, by the key of the spot (`MapDrilldownTarget.spot(on:)`).
+    var links: [String: UUID]?
+    /// The world this map belongs to.
+    var world: MapWorldMembership?
 
     /// The form the database keeps.
     var storedData: Data? {
@@ -26,13 +30,16 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
 
     init(
         parentMapId: UUID? = nil, language: String? = nil, landscape: MapLandscapeRecord? = nil,
-        settlement: MapSettlementRecord? = nil, place: MapGeneratorSettings? = nil
+        settlement: MapSettlementRecord? = nil, place: MapGeneratorSettings? = nil, links: [String: UUID]? = nil,
+        world: MapWorldMembership? = nil
     ) {
         self.parentMapId = parentMapId
         self.language = language
         self.landscape = landscape
         self.settlement = settlement
         self.place = place
+        self.links = links
+        self.world = world
     }
 
     /// `nil` for no data and for data that is not a readable record.
@@ -50,6 +57,24 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         landscape = try? container.decodeIfPresent(MapLandscapeRecord.self, forKey: .landscape)
         settlement = try? container.decodeIfPresent(MapSettlementRecord.self, forKey: .settlement)
         place = try? container.decodeIfPresent(MapGeneratorSettings.self, forKey: .place)
+        links = try? container.decodeIfPresent([String: UUID].self, forKey: .links)
+        world = try? container.decodeIfPresent(MapWorldMembership.self, forKey: .world)
+    }
+}
+
+/// Where a map of a world is filed, and the Adventure that tells about it.
+public struct MapWorldMembership: Codable, Equatable, Sendable {
+    /// The Adventure folder of the world.
+    public var adventureFolderId: UUID
+    /// The Map folder of the world.
+    public var mapFolderId: UUID?
+    /// The Adventure of this map.
+    public var adventureId: UUID
+
+    public init(adventureFolderId: UUID, mapFolderId: UUID?, adventureId: UUID) {
+        self.adventureFolderId = adventureFolderId
+        self.mapFolderId = mapFolderId
+        self.adventureId = adventureId
     }
 }
 

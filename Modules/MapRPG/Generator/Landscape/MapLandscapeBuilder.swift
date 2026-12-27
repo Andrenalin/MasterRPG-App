@@ -331,8 +331,15 @@ struct MapLandscapeBuilder {
         case .volcanic: .water
         default: .water
         }
-        let widest = MapLandscapeSettings.hexWidth * (settings.scale == .battlefield ? 0.75 : 0.26)
-        let narrowest = MapLandscapeSettings.hexWidth * (settings.scale == .battlefield ? 0.32 : 0.08)
+        // The closer the look, the wider a river is against a hex.
+        let shares: (widest: Double, narrowest: Double) = switch settings.scale {
+        case .world: (0.18, 0.05)
+        case .region: (0.26, 0.08)
+        case .local: (0.45, 0.16)
+        case .battlefield: (0.75, 0.32)
+        }
+        let widest = MapLandscapeSettings.hexWidth * shares.widest
+        let narrowest = MapLandscapeSettings.hexWidth * shares.narrowest
         for head in isRiver.indices where isRiver[head] && !hasUpstream[head] {
             var path: [Int] = []
             var current = head
@@ -465,6 +472,10 @@ struct MapLandscapeBuilder {
 
     private mutating func layRoads() {
         guard settings.hasRoads else { return }
+        if inheritance.isDetail, settings.scale.hasSettlements {
+            layDetailRoads()
+            return
+        }
         if settings.scale == .battlefield {
             if let inherited = inheritance.roads {
                 takeOverRoads(inherited)
@@ -496,20 +507,43 @@ struct MapLandscapeBuilder {
             let edge = first.x < raster.canvas.width / 2 ? 0 : raster.canvas.width
             addRoad(from: first, to: CGPoint(x: edge, y: first.y))
         }
-        // The first settlement is the town the road out of the map starts at; the others are villages.
-        self.settlements = settlements.enumerated().map { MapLandscapeSettlement(center: $0.element, isTown: $0.offset == 0) }
+        // The first settlement is the town the road out of the map starts at; the others are villages. A world shows only cities.
+        self.settlements = settlements.enumerated().map {
+            MapLandscapeSettlement(center: $0.element, isTown: $0.offset == 0 || settings.scale == .world)
+        }
         for place in self.settlements { build(at: place.center, isTown: place.isTown) }
+    }
+
+    /// The roads and settlements of the map of a hex: the roads that cross the hex, the settlement that lies on it, and
+    /// where the map is large enough for them, settlements of its own.
+    private mutating func layDetailRoads() {
+        takeOverRoads(inheritance.roads ?? [])
+        let inherited = inheritance.detailSettlements
+        let own = inheritance.addsOwnSettlements ? settle() : []
+        var connected = roads.flatMap { $0 }.filter { CGRect(origin: .zero, size: raster.canvas).contains($0) }
+        for place in inherited.map(\.center) + own {
+            if let nearest = connected.min(by: { hypot($0.x - place.x, $0.y - place.y) < hypot($1.x - place.x, $1.y - place.y) }) {
+                if hypot(nearest.x - place.x, nearest.y - place.y) > MapLandscapeSettings.hexWidth * 0.5 { addRoad(from: nearest, to: place) }
+            }
+            connected.append(place)
+        }
+        // Those taken over come first: they have their names already.
+        settlements = inherited + own.map { MapLandscapeSettlement(center: $0, isTown: false) }
+        for place in settlements { build(at: place.center, isTown: place.isTown) }
     }
 
     /// Flat, dry places away from each other and from the edge.
     private mutating func settle() -> [CGPoint] {
-        let usual: Int = switch settings.size {
+        var usual: Int = switch settings.size {
         case .small: 2
         case .medium: 3
         case .large: 4
         case .huge: 5
         }
-        let wanted = settings.wantedSettlements ?? usual
+        if settings.scale == .world { usual *= 2 }
+        // Country around a place is mostly empty.
+        if settings.scale == .local { usual = 1 }
+        let wanted = max(0, (settings.wantedSettlements ?? usual) - inheritance.detailSettlements.count)
         let canvas = raster.canvas
         // More of them than the size holds stand closer.
         let apart = min(canvas.width, canvas.height) * (wanted > usual ? 0.2 : 0.3)
@@ -520,7 +554,8 @@ struct MapLandscapeBuilder {
             guard shore[index] > 0.01, !taken[index], !lava[index], heights[index] < 0.5, slope(index) < 0.45,
                   places.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > apart }),
                   // Away from the ground taken over, which has its villages already.
-                  inheritance.settlements.allSatisfy({ hypot($0.center.x - point.x, $0.center.y - point.y) > apart }),
+                  (inheritance.settlements + inheritance.detailSettlements)
+                      .allSatisfy({ hypot($0.center.x - point.x, $0.center.y - point.y) > apart }),
                   !isTakenOver(point, margin: MapLandscapeSettings.hexWidth * 1.5) else { continue }
             places.append(point)
         }
@@ -596,8 +631,14 @@ struct MapLandscapeBuilder {
 
     private mutating func plant() {
         let width = MapLandscapeSettings.hexWidth
-        let isRegion = settings.scale == .region
-        let step = width * (isRegion ? 0.4 : 0.8)
+        // How large a tree and a rock are drawn, and how far apart they stand.
+        let look: (step: Double, rock: ClosedRange<Double>, tree: ClosedRange<Double>) = switch settings.scale {
+        case .world: (0.34, 0.05...0.09, 0.09...0.13)
+        case .region: (0.4, 0.07...0.13, 0.14...0.2)
+        case .local: (0.55, 0.1...0.2, 0.2...0.3)
+        case .battlefield: (0.8, 0.14...0.34, 0.3...0.46)
+        }
+        let step = width * look.step
         let houses = scenery
         scenery = []
         var y = step / 2
@@ -609,11 +650,7 @@ struct MapLandscapeBuilder {
                 guard point.x > 0, point.y > 0, point.x < raster.canvas.width, point.y < raster.canvas.height else { continue }
                 let index = raster.index(at: point)
                 guard shore[index] > 0.005, !taken[index], !lava[index], let kind = growth(at: index) else { continue }
-                let radius: Double = if kind == .rock {
-                    width * (isRegion ? random.double(0.07...0.13) : random.double(0.14...0.34))
-                } else {
-                    width * (isRegion ? random.double(0.14...0.2) : random.double(0.3...0.46))
-                }
+                let radius = width * random.double(kind == .rock ? look.rock : look.tree)
                 add(kind, at: point, radius: radius)
             }
             y += step

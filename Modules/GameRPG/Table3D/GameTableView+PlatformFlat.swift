@@ -472,7 +472,7 @@ private struct GameTableRealityContent: View {
             .targetedToEntity(where: .has(RoomComponent.self))
             .onEnded { value in
                 guard let roomId = value.entity.components[RoomComponent.self]?.roomId else { return }
-                roomActionCoordinator.perform { await game.toggleRoomFocus(roomId) }
+                roomActionCoordinator.perform { await game.openMapOrToggleFocus(roomId) }
             }
     }
 
@@ -540,7 +540,7 @@ private struct GameTableRealityContent: View {
                 if let pinId = event.entity.components[PinComponent.self]?.pinId {
                     game.pinDoubleTapped(pinId: pinId)
                 } else if let roomId = event.entity.components[RoomComponent.self]?.roomId {
-                    coordinator.perform { await game.toggleRoomFocus(roomId) }
+                    coordinator.perform { await game.openMapOrToggleFocus(roomId) }
                 }
             }
         }

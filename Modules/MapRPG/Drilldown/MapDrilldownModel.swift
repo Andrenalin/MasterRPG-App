@@ -5,7 +5,7 @@ import CoreRPG
 import Foundation
 import Observation
 
-/// Opening a map from a map: the dialog after a double tap, the wizards that make a map that is not there yet, and the next
+/// Opening a map from a map: the dialog after a long press, the wizards that make a map that is not there yet, and the next
 /// map of a landscape. Only the game master uses it, and every view that shows a map has its own.
 @MainActor @Observable
 public final class MapDrilldownModel {
@@ -13,18 +13,28 @@ public final class MapDrilldownModel {
         var target: MapDrilldownTarget
         var mapId: UUID
         var exists: Bool
+        /// The key a map linked to this spot is stored under.
+        var spot: String
         var isTown = false
+        /// What the hex opens into, for a closer look at it.
+        var scale = MapLandscapeScale.battlefield
 
         var id: MapDrilldownTarget { target }
     }
 
-    /// What the dialog of a double tap offers.
+    /// What the dialog of a long press offers.
     struct Offer {
         var title: String
         var choices: [Choice]
         var map: MapModel
-        /// Hides the room or hex again, which a double tap on a shown one did before.
-        var hide: @MainActor () -> Void
+    }
+
+    /// A spot a map of the list is being picked for.
+    struct Picking: Identifiable {
+        var choice: Choice
+        var map: MapModel
+
+        var id: MapDrilldownTarget { choice.target }
     }
 
     /// A map to go to.
@@ -43,6 +53,7 @@ public final class MapDrilldownModel {
     }
 
     var offer: Offer?
+    var picking: Picking?
     var request: Request?
     var failure: Failure?
 
@@ -52,6 +63,10 @@ public final class MapDrilldownModel {
         var parentId: UUID
         var placement = MapLandscapePlacement()
         var pins: [UUID: CGPoint] = [:]
+        /// The spot the map is made for, whose stale link it replaces.
+        var spot: String?
+        /// The maps linked by hand to villages of the parent that the new map shows too.
+        var sharedLinks: [String: UUID] = [:]
     }
 
     @ObservationIgnored private weak var root: MapRootModel?
@@ -68,23 +83,39 @@ public final class MapDrilldownModel {
 
 #if !os(tvOS)
     @ObservationIgnored private(set) lazy var villageWizard = MapSettlementModel { [weak self] place, texts, languageCode in
-        guard let self, let pending else { return nil }
-        return await root?.saveSettlementMap(
-            place, texts: texts, languageCode: languageCode, mapId: pending.mapId, parentMapId: pending.parentId
-        )
+        guard let self, let pending,
+              let mapId = await root?.saveSettlementMap(
+                  place, texts: texts, languageCode: languageCode, mapId: pending.mapId, parentMapId: pending.parentId
+              ) else { return nil }
+        await finishSaving([mapId], pending)
+        return mapId
     }
 
     @ObservationIgnored private(set) lazy var houseWizard = MapGeneratorModel { [weak self] result in
-        guard let self, let pending else { return nil }
-        return await root?.saveGeneratedPlace(result, mainMapId: pending.mapId, parentMapId: pending.parentId)?.mainMapId
+        guard let self, let pending,
+              let saved = await root?.saveGeneratedPlace(result, mainMapId: pending.mapId, parentMapId: pending.parentId)
+        else { return nil }
+        await finishSaving([saved.mainMapId] + saved.mapIds.filter { $0 != saved.mainMapId }, pending)
+        return saved.mainMapId
     }
 
     @ObservationIgnored private(set) lazy var landscapeWizard = MapLandscapeModel { [weak self] made in
-        guard let self, let pending else { return nil }
-        return await root?.saveLandscapeMap(
-            made.landscape, name: made.name, description: made.description, places: made.places,
-            languageCode: made.languageCode, placement: pending.placement
-        )
+        guard let self, let pending,
+              let mapId = await root?.saveLandscapeMap(
+                  made.landscape, name: made.name, description: made.description, places: made.places,
+                  languageCode: made.languageCode, placement: pending.placement
+              ) else { return nil }
+        await finishSaving([mapId], pending)
+        return mapId
+    }
+
+    /// What follows saving a map made from another one.
+    private func finishSaving(_ mapIds: [UUID], _ pending: Pending) async {
+        guard let root, let mainId = mapIds.first else { return }
+        // The map has the id of its spot: a link to a map that is gone is forgotten.
+        if let spot = pending.spot { await root.setLink(nil, spot: spot, on: pending.parentId) }
+        for (spot, target) in pending.sharedLinks { await root.setLink(target, spot: spot, on: mainId) }
+        await root.addToWorld(mapIds, openedFrom: pending.parentId, isNew: true)
     }
 #endif
 
@@ -92,26 +123,45 @@ public final class MapDrilldownModel {
         await root?.itemControllable.item(for: mapId) != nil
     }
 
-    // MARK: - Double tap
+    /// The maps linked by hand to spots of `map`, as the library has them: the map a view shows may be an older copy.
+    func links(of map: MapModel) -> [String: UUID] {
+        root?.storedRecord(of: map.id)?.links ?? map.generation?.links ?? [:]
+    }
 
-    /// Offers what a double tap on a room or hex can open. `false` when it opens nothing, so the double tap shows or hides it as
-    /// before.
-    public func doubleTapped(_ entryId: UUID, of map: MapModel, hide: @escaping @MainActor () -> Void) -> Bool {
+    // MARK: - Long press
+
+    /// Opens the map of a room or hex, or offers to make or link one. `false` when the spot opens nothing, so the long press
+    /// focuses it as before.
+    public func longPressed(_ entryId: UUID, of map: MapModel) -> Bool {
         let targets = MapDrilldown.targets(for: entryId, on: map)
         guard !targets.isEmpty else { return false }
         Task {
-            await makeOffer(targets, entryId: entryId, of: map, hide: hide)
+            await makeOffer(targets, entryId: entryId, of: map)
         }
         return true
     }
 
-    func makeOffer(_ targets: [MapDrilldownTarget], entryId: UUID, of map: MapModel, hide: @escaping @MainActor () -> Void) async {
+    /// The map a spot opens: the one linked to it by hand while that exists, else the one made for it.
+    private func choice(of target: MapDrilldownTarget, on map: MapModel) async -> Choice {
+        let spot = target.spot(on: map)
+        var choice = Choice(target: target, mapId: MapDrilldown.mapId(of: target, on: map), exists: false, spot: spot)
+        if let linked = links(of: map)[spot], await exists(linked) {
+            choice.mapId = linked
+            choice.exists = true
+        } else {
+            choice.exists = await exists(choice.mapId)
+        }
+        return choice
+    }
+
+    func makeOffer(_ targets: [MapDrilldownTarget], entryId: UUID, of map: MapModel) async {
         var choices: [Choice] = []
         var title = ""
         for target in targets {
-            let mapId = MapDrilldown.mapId(of: target, on: map)
-            var choice = Choice(target: target, mapId: mapId, exists: await exists(mapId))
-            if case .area = target {} else {
+            var choice = await choice(of: target, on: map)
+            if case .area = target {
+                choice.scale = MapDrilldown.scale(of: map).child ?? .battlefield
+            } else {
                 choice.isTown = map.generation?.landscape?.villages.first { $0.entryId == target.entryId }?.isTown ?? false
                 title = map.entries.first { $0.id == target.entryId }?.name ?? ""
             }
@@ -120,7 +170,12 @@ public final class MapDrilldownModel {
 #endif
             choices.append(choice)
         }
-        offer = Offer(title: title, choices: choices, map: map, hide: hide)
+        // With one map there and nothing else to pick from, it opens at once.
+        if choices.count == 1, let only = choices.first, only.exists {
+            request = Request(mapId: only.mapId)
+        } else if !choices.isEmpty {
+            offer = Offer(title: title, choices: choices, map: map)
+        }
     }
 
     /// Opens the map of a choice, or asks the questions of the one that makes it.
@@ -132,7 +187,7 @@ public final class MapDrilldownModel {
             return
         }
 #if !os(tvOS)
-        pending = Pending(mapId: choice.mapId, parentId: map.id)
+        pending = Pending(mapId: choice.mapId, parentId: map.id, spot: links(of: map)[choice.spot] == nil ? nil : choice.spot)
         let language = MapDrilldownSources.language(of: map)
         switch choice.target {
         case let .village(entryId):
@@ -143,7 +198,14 @@ public final class MapDrilldownModel {
             houseWizard.begin(settings: house.settings, title: house.title, story: house.story, language: language)
         case let .area(entryId, _):
             guard let area = MapDrilldownSources.area(entryId: entryId, on: map) else { return }
-            pending?.placement = MapLandscapePlacement(mapId: choice.mapId, parentMapId: map.id)
+            var placement = MapLandscapePlacement(mapId: choice.mapId, parentMapId: map.id)
+            placement.villages = MapDrilldownSources.sharedVillages(entryId: entryId, on: map)
+            pending?.placement = placement
+            let linked = links(of: map)
+            for village in placement.villages {
+                let spot = "village:\(village.anchorId.uuidString)"
+                if let target = linked[spot] { pending?.sharedLinks[spot] = target }
+            }
             landscapeWizard.begin(settings: area.settings, origin: .area(area.source), language: language)
         }
 #endif
@@ -153,6 +215,49 @@ public final class MapDrilldownModel {
     func created(_ mapId: UUID) {
         request = Request(mapId: mapId, pins: pending?.pins ?? [:])
         pending = nil
+    }
+
+    // MARK: - Linking
+
+    /// Asks which map of the list a spot opens.
+    func chooseExisting(_ choice: Choice) {
+        guard let map = offer?.map else { return }
+        offer = nil
+        picking = Picking(choice: choice, map: map)
+    }
+
+    /// The maps that can be linked to the spot being picked for: every one but the map itself.
+    func pickableMaps() -> [MapLinkChoice] {
+        root?.linkableMaps().filter { $0.id != picking?.map.id } ?? []
+    }
+
+    /// Links the picked map to the spot, and opens it.
+    func link(_ mapId: UUID) async {
+        guard let root, let picking else { return }
+        self.picking = nil
+        guard await exists(mapId) else {
+            failure = .missing
+            return
+        }
+        let parentId = picking.map.id
+        await root.setLink(mapId, spot: picking.choice.spot, on: parentId)
+        // The way back, unless the map came from somewhere already.
+        await root.updateRecord(of: mapId) { record in
+            if record.parentMapId == nil { record.parentMapId = parentId }
+        }
+        await root.addToWorld([mapId], openedFrom: parentId, isNew: false)
+        request = Request(mapId: mapId)
+    }
+
+    /// The maps linked by hand to spots of `map`, with their names.
+    func linkedMaps(of map: MapModel) -> [(spot: String, name: String)] {
+        links(of: map).compactMap { spot, mapId in
+            root?.itemController.itemSync(for: mapId, noGame: true).map { (spot, $0.name) }
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func unlink(_ spot: String, from map: MapModel) async {
+        await root?.setLink(nil, spot: spot, on: map.id)
     }
 
     // MARK: - Beside and back

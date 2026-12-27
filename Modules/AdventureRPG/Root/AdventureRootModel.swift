@@ -139,6 +139,7 @@ public final class AdventureRootModel {
         characterRoot.setUp(context: context, rootManager: root, adventureRootControllable: self, linkRegisterController: linkRegisterController)
         mapRoot.setUp(context: context, rootManager: root, adventureRootControllable: self, linkRegisterController: linkRegisterController)
 #if !os(tvOS)
+        connectWorldChronicle()
         generatorRoot?.setUp(context: context, rootManager: root, adventureRootControllable: self, linkRegisterController: linkRegisterController)
 #endif
 

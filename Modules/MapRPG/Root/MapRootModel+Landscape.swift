@@ -74,7 +74,11 @@ extension MapRootModel {
             landscape.settlements.enumerated().compactMap { index, settlement -> MapEntryModel? in
                 let entryId = index < placement.roomIds.count ? placement.roomIds[index] : UUID()
                 let shared = index < placement.villages.count ? placement.villages[index] : nil
-                let kind = settlement.isTown ? MapGeneratorLanguage.text("Town") : MapGeneratorLanguage.text("Village")
+                let kind = if landscape.settings.scale == .world {
+                    MapGeneratorLanguage.text("City")
+                } else {
+                    settlement.isTown ? MapGeneratorLanguage.text("Town") : MapGeneratorLanguage.text("Village")
+                }
                 let words = places[index + 1]
                 guard shared != nil || words != nil else { return nil }
                 villages.append(.init(entryId: entryId, anchorId: shared?.anchorId ?? entryId, center: settlement.center, isTown: settlement.isTown))

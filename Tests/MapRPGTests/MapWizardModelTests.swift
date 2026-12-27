@@ -181,15 +181,13 @@ struct MapWizardModelTests {
         return try #require(root.itemController.itemSync(for: id))
     }
 
-    /// The hex of the first village, shown, with what a double tap on it offers.
+    /// The hex of the first village, with what a long press on it offers.
     private func offerOfVillage(_ model: MapDrilldownModel, on map: MapModel) async throws {
         let village = try #require(map.generation?.landscape?.villages.first)
         let index = try #require(map.entries.firstIndex { $0.isHexGrid && MapDrilldown.contains($0.coordinates, village.center) })
-        var entries = map.entries
-        entries[index].isShown = true
-        map.entries = entries
-        let targets = MapDrilldown.targets(for: entries[index].id, on: map)
-        await model.makeOffer(targets, entryId: entries[index].id, of: map) {}
+        let cell = map.entries[index]
+        let targets = MapDrilldown.targets(for: cell.id, on: map)
+        await model.makeOffer(targets, entryId: cell.id, of: map)
     }
 
     @Test("A village that is not there is asked about and made, and is offered as there afterwards")
@@ -255,13 +253,13 @@ struct MapWizardModelTests {
         #expect(sut.request?.mapId == target)
     }
 
-    @Test("A double tap on something that opens nothing is left to show and hide it")
-    func doubleTapOpensNothing() async throws {
+    @Test("A long press on something that opens nothing is left to focus it")
+    func longPressOpensNothing() async throws {
         let root = MapRootModel.previewFixture(models: [])
         let map = try await landscape(in: root)
         let sut = MapDrilldownModel(root: root)
 
-        #expect(!sut.doubleTapped(UUID(), of: map) {})
+        #expect(!sut.longPressed(UUID(), of: map))
         #expect(sut.offer == nil)
     }
 }

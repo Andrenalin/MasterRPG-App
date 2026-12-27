@@ -155,7 +155,7 @@ struct MapDrilldownTests {
 
     // MARK: - Targets
 
-    @Test("A hidden hex is shown; a shown one of a region offers its area, and the village on it")
+    @Test("A hex of a region, hidden or shown, offers its area and the village on it")
     func offersTargets() async throws {
         let root = MapRootModel.previewFixture(models: [])
         let map = try await Self.save(MapLandscapeBuilder.build(Self.settings(size: .medium)), in: root)
@@ -163,9 +163,7 @@ struct MapDrilldownTests {
         let cell = try #require(map.entries.first {
             $0.isHexGrid && MapDrilldown.contains($0.coordinates, village.center)
         })
-        #expect(MapDrilldown.targets(for: cell.id, on: map).isEmpty)
-
-        try Self.show(cell.id, on: map)
+        #expect(!cell.isShown)
         let targets = MapDrilldown.targets(for: cell.id, on: map)
 
         #expect(targets.first == .village(entryId: village.entryId))
@@ -177,7 +175,7 @@ struct MapDrilldownTests {
         #expect(!settings.idea.isEmpty)
     }
 
-    @Test("An area map is a battlefield with the region's kind of land")
+    @Test("A hex of a region opens a local map, whose hexes open battlefields")
     func makesAreas() async throws {
         let root = MapRootModel.previewFixture(models: [])
         let map = try await Self.save(MapLandscapeBuilder.build(Self.settings(.hills, size: .medium)), in: root)
@@ -186,15 +184,120 @@ struct MapDrilldownTests {
         let cell = try #require(map.entries.first { $0.isHexGrid && MapDrilldown.contains($0.coordinates, middle) })
 
         let area = try #require(MapDrilldownSources.area(entryId: cell.id, on: map))
-        #expect(area.settings.scale == .battlefield)
+        #expect(area.settings.scale == .local)
         #expect(area.settings.kind == .hills)
         #expect(area.settings.hasRivers)
         let origin = MapLandscapeOrigin.area(area.source)
-        let battlefield = MapLandscapeBuilder.build(area.settings, inheritance: origin.inheritance(for: area.settings))
+        let local = MapLandscapeBuilder.build(area.settings, inheritance: origin.inheritance(for: area.settings))
+        #expect(!local.courses.isEmpty)
+        #expect(local.courses.allSatisfy { $0.points.count == $0.widths.count })
 
-        #expect(!battlefield.courses.isEmpty)
-        #expect(battlefield.courses.allSatisfy { $0.points.count == $0.widths.count })
+        let saved = try await Self.save(local, in: root)
+        let localCell = try #require(saved.entries.first { $0.isHexGrid })
+        let closer = try #require(MapDrilldownSources.area(entryId: localCell.id, on: saved))
+        #expect(closer.settings.scale == .battlefield)
+        #expect(closer.settings.size == .small)
+        let battlefield = MapLandscapeBuilder.build(
+            closer.settings, inheritance: MapLandscapeOrigin.area(closer.source).inheritance(for: closer.settings)
+        )
         #expect(battlefield.settlements.isEmpty)
+        // A battlefield is the last step.
+        let last = try await Self.save(battlefield, in: root)
+        let lastCell = try #require(last.entries.first { $0.isHexGrid })
+        #expect(MapDrilldown.targets(for: lastCell.id, on: last).isEmpty)
+    }
+
+    @Test("The local map of a village's hex has that village, under the same id")
+    func keepsTheVillageCloser() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let map = try await Self.save(MapLandscapeBuilder.build(Self.settings(size: .medium)), in: root)
+        let village = try #require(map.generation?.landscape?.villages.first)
+        let cell = try #require(map.entries.first {
+            $0.isHexGrid && !MapDrilldownSources.sharedVillages(entryId: $0.id, on: map).isEmpty
+                && MapDrilldown.contains($0.coordinates, village.center)
+        })
+        let area = try #require(MapDrilldownSources.area(entryId: cell.id, on: map))
+        var placement = MapLandscapePlacement()
+        placement.villages = MapDrilldownSources.sharedVillages(entryId: cell.id, on: map)
+        let origin = MapLandscapeOrigin.area(area.source)
+        let local = MapLandscapeBuilder.build(area.settings, inheritance: origin.inheritance(for: area.settings))
+        #expect(local.settlements.count == 1)
+        #expect(origin.sharedVillages == 1)
+
+        let saved = try await Self.save(local, in: root, placement: placement)
+        let closer = try #require(saved.generation?.landscape?.villages.first)
+
+        #expect(closer.anchorId == village.anchorId)
+        #expect(MapDrilldown.mapId(of: .village(entryId: closer.entryId), on: saved) == MapDrilldownId.village(anchorId: village.anchorId))
+    }
+
+    @Test("A world shows cities, and a hex of it opens a region with the city on it and places of its own")
+    func opensRegionsOfAWorld() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        var settings = Self.settings(.coast, size: .large)
+        settings.scale = .world
+        let world = MapLandscapeBuilder.build(settings)
+        #expect(world.settlements.count > 2)
+        #expect(world.settlements.allSatisfy { $0.isTown })
+        let map = try await Self.save(world, in: root)
+        let city = try #require(map.generation?.landscape?.villages.first)
+        let cell = try #require(map.entries.first {
+            $0.isHexGrid && !MapDrilldownSources.sharedVillages(entryId: $0.id, on: map).isEmpty
+                && MapDrilldown.contains($0.coordinates, city.center)
+        })
+
+        // The city itself is entered through the region.
+        #expect(MapDrilldown.targets(for: cell.id, on: map).map { $0.entryId } == [cell.id])
+        let area = try #require(MapDrilldownSources.area(entryId: cell.id, on: map))
+        #expect(area.settings.scale == .region)
+        let region = MapLandscapeBuilder.build(
+            area.settings, inheritance: MapLandscapeOrigin.area(area.source).inheritance(for: area.settings)
+        )
+        #expect(region.settlements.count > 1)
+        #expect(region.settlements.first?.isTown == true)
+    }
+
+    @Test("A closer map without a name of its own is named after its first place, else after the map above")
+    func namesCloserMaps() {
+        #expect(MapLandscapeModel.closerName(of: "Aventir", place: "Highgate", scale: .region, code: "en") == "Highgate – Region")
+        #expect(MapLandscapeModel.closerName(of: "Aventir – Region", place: nil, scale: .local, code: "en") == "Aventir – Local Area")
+    }
+
+    // MARK: - Links
+
+    @Test("A linked map opens at once, and unlinking offers to make one again")
+    func linksExistingMaps() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let map = try await Self.save(MapLandscapeBuilder.build(Self.settings()), in: root)
+        let own = try await Self.save(MapLandscapeBuilder.build(Self.settings(seed: 8)), in: root)
+        let cell = try #require(map.entries.first {
+            $0.isHexGrid && MapDrilldown.targets(for: $0.id, on: map).count == 1
+        })
+        let targets = MapDrilldown.targets(for: cell.id, on: map)
+        let model = MapDrilldownModel(root: root)
+
+        await model.makeOffer(targets, entryId: cell.id, of: map)
+        let choice = try #require(model.offer?.choices.first)
+        #expect(!choice.exists)
+        model.chooseExisting(choice)
+        #expect(model.pickableMaps().contains { $0.id == own.id })
+        #expect(!model.pickableMaps().contains { $0.id == map.id })
+        await model.link(own.id)
+
+        #expect(model.request?.mapId == own.id)
+        #expect(model.linkedMaps(of: map).map { $0.spot } == [choice.spot])
+        #expect(root.storedRecord(of: own.id)?.parentMapId == map.id)
+
+        model.request = nil
+        await model.makeOffer(targets, entryId: cell.id, of: map)
+        #expect(model.offer == nil)
+        #expect(model.request?.mapId == own.id)
+
+        model.request = nil
+        await model.unlink(choice.spot, from: map)
+        await model.makeOffer(targets, entryId: cell.id, of: map)
+        #expect(model.request == nil)
+        #expect(model.offer?.choices.first?.exists == false)
     }
 
     @Test("The numbered buildings of a village open a house with their story")
@@ -239,7 +342,10 @@ struct MapDrilldownTests {
         var place = MapGeneratorSettings()
         place.floorStyle = .texture(.marble)
         place.idea = "A secret"
-        let record = MapGeneratorRecord(parentMapId: UUID(), language: "de", place: place)
+        let record = MapGeneratorRecord(
+            parentMapId: UUID(), language: "de", place: place, links: ["hex:1:2": UUID()],
+            world: MapWorldMembership(adventureFolderId: UUID(), mapFolderId: nil, adventureId: UUID())
+        )
         let model = MapModel(id: UUID(), name: "House")
         model.generation = record
 

@@ -7,6 +7,8 @@ enum MapEditorEvent {
     case pin(MapPinInteractionEvent)
     case toggleRoomVisibility(UUID)
     case toggleRoomFocus(UUID)
+    /// A long press on a room or hex: opens its map where the spot has one to open, else focuses it.
+    case longPressRoom(UUID)
     /// The game master opens or closes a door.
     case toggleDoor(UUID)
     /// A candle, torch, lamp or fire is lit or put out.
@@ -106,6 +108,8 @@ final class MapEditorActionRouter {
             toggleRoomVisibility(entryId)
         case let .toggleRoomFocus(entryId):
             toggleRoomFocus(entryId)
+        case let .longPressRoom(entryId):
+            longPressRoom(entryId)
         case let .toggleDoor(entryId):
             toggleDoor(entryId)
         case let .toggleLight(entryId):
@@ -262,24 +266,19 @@ final class MapEditorActionRouter {
         session.broadcastMapEdit()
     }
 
-    /// A double tap on a room or hex: a shown village, area or house offers its map, with hiding it in the same dialog;
-    /// everything else is shown or hidden.
-    private func toggleRoomVisibility(_ entryId: UUID) {
-        let source: MapModel
-        switch session.mapMode {
-        case .edit:
-            source = session.workingCopy ?? map
-        case .gameMaster where session.actions.coMaster == nil:
-            source = interactionMap
-        case .gameMaster, .player, .viewer:
-            showOrHide(entryId)
-            return
+    /// A long press on a room or hex: a hex, village or house opens its map; everything else is focused.
+    private func longPressRoom(_ entryId: UUID) {
+        let source: MapModel? = switch session.mapMode {
+        case .edit: session.workingCopy ?? map
+        // A Co-Master game decides what opens.
+        case .gameMaster where session.actions.coMaster == nil: interactionMap
+        case .gameMaster, .player, .viewer: nil
         }
-        if let drilldown, drilldown.doubleTapped(entryId, of: source, hide: { [self] in showOrHide(entryId) }) { return }
-        showOrHide(entryId)
+        if let drilldown, let source, drilldown.longPressed(entryId, of: source) { return }
+        toggleRoomFocus(entryId)
     }
 
-    private func showOrHide(_ entryId: UUID) {
+    private func toggleRoomVisibility(_ entryId: UUID) {
         switch session.mapMode {
         case .edit:
             guard mapEditController.toggleRoomVisibility(
