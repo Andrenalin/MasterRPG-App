@@ -18,7 +18,10 @@ private struct GameTableCalloutBody: View {
         switch callout.kind {
         case .place:
             game.mapRoot.viewController.tablePopoverLabel(isInteractive: callout.isTappable) {
-                GameTableCalloutContent(game: game, callout: callout)
+                MapPlaceCalloutContent(
+                    title: callout.title, isHidden: callout.isHidden,
+                    action: callout.isTappable ? { Task { await game.calloutTapped(callout.id) } } : nil
+                )
             }
         case let .door(isOpen):
             GameTableFixtureButton(
@@ -80,34 +83,6 @@ private struct GameTableFixtureButton: View {
         .buttonStyle(.plain)
         // The fixture's volume on the table is the element VoiceOver finds, with its state.
         .accessibilityHidden(true)
-    }
-}
-
-/// The content of the popover with a place's name.
-private struct GameTableCalloutContent: View {
-    let game: GameTableModel
-    let callout: TableCallout
-
-    var body: some View {
-        Button {
-            Task { await game.calloutTapped(callout.id) }
-        } label: {
-            Label {
-                Text(verbatim: callout.title)
-                    .lineLimit(1)
-            } icon: {
-                Image(systemName: callout.isHidden ? "eye.slash" : callout.isTappable ? "map" : "mappin")
-                    .accessibilityHidden(true)
-            }
-            .font(.caption)
-            .bold()
-            .padding(MapPopoverLayout.contentInset)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .opacity(callout.isHidden ? 0.75 : 1)
-        .accessibilityValue(callout.isHidden ? Text("Hidden from Players", bundle: .module) : Text(verbatim: ""))
-        .disabled(!callout.isTappable)
     }
 }
 

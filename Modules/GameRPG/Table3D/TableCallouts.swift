@@ -62,17 +62,10 @@ enum TableCallouts {
     /// - Parameter canAct: whether this viewer opens maps and shows places.
     static func make(of mapModel: MapModel, isGameMaster: Bool, canAct: Bool) -> [TableCallout] {
         guard mapModel.category == .landscape || mapModel.terrain?.buildings?.isEmpty == false else { return [] }
-        return mapModel.entries.compactMap { entry in
-            guard entry.isRoom, !entry.isHexGrid, !entry.isFill, let first = entry.coordinates.first else { return nil }
-            let title = mapModel.placeTitle(of: entry)
-            guard !title.isEmpty else { return nil }
-            let bounds = entry.coordinates.reduce(CGRect(origin: first, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
-            let middle = CGPoint(x: bounds.midX, y: bounds.midY)
-            let isHidden = !entry.isShown || mapModel.isLocationHiddenForPlayers(middle)
-            guard isGameMaster || !isHidden else { return nil }
-            return TableCallout(
-                id: entry.id, title: title, point: middle, isHidden: isHidden,
-                isTappable: canAct && (!entry.isShown || mapModel.opensMap(from: entry.id))
+        return mapModel.placeCallouts(isGameMaster: isGameMaster).map { place in
+            TableCallout(
+                id: place.id, title: place.title, point: place.point, isHidden: place.isHidden,
+                isTappable: canAct && place.isActionable
             )
         }
     }

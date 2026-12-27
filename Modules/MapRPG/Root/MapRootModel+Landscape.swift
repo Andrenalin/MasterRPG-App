@@ -48,7 +48,7 @@ extension MapRootModel {
         let names = landscape.settlements.indices.map { index in
             index < placement.villages.count ? MapDrilldown.unnumbered(placement.villages[index].name) : places[index + 1]?.name ?? ""
         }
-        guard let picture = await MapLandscapeRenderer.png(of: landscape, names: names) else { return nil }
+        guard let picture = await MapLandscapeRenderer.png(of: landscape) else { return nil }
         let addedId = if let pictureStore {
             await pictureStore.add(picture, name)
         } else {

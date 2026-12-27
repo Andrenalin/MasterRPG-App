@@ -3293,6 +3293,7 @@
       }
     },
     "Hidden from Players" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4206,22 +4207,6 @@
         }
       }
     },
-    "Mark Dead" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als tot markieren"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ทำเครื่องหมายว่าตาย"
-          }
-        }
-      }
-    },
     "Mark as Opponent" : {
       "comment" : "Battle round card action: makes the card's combatant a target of the attacker whose turn it is.",
       "localizations" : {
@@ -4235,6 +4220,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ทำเครื่องหมายเป็นคู่ต่อสู้"
+          }
+        }
+      }
+    },
+    "Mark Dead" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als tot markieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทำเครื่องหมายว่าตาย"
           }
         }
       }

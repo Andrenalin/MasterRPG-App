@@ -23,6 +23,30 @@ struct MapLandscapeTests {
         return settings
     }
 
+    @Test("The players get the name of a village once the hex under it is revealed")
+    @MainActor
+    func placeCalloutsFollowTheHexes() throws {
+        func square(_ origin: Double, _ side: Double) -> [CGPoint] {
+            [CGPoint(x: origin, y: origin), CGPoint(x: origin + side, y: origin),
+             CGPoint(x: origin + side, y: origin + side), CGPoint(x: origin, y: origin + side)]
+        }
+        let village = MapEntryModel(id: UUID(), name: "1. Oakford", content: "", coordinates: square(100, 40), isShown: true)
+        let hex = MapEntryModel(id: UUID(), name: "", content: "", coordinates: square(80, 80))
+        let map = MapModel(id: UUID(), name: "Region", category: .landscape, entries: [village, hex], width: 600, height: 400)
+
+        #expect(map.placeCallouts(isGameMaster: false).isEmpty)
+        let master = try #require(map.placeCallouts(isGameMaster: true).first)
+        #expect(master.title == "Oakford")
+        #expect(master.point == CGPoint(x: 120, y: 120))
+        #expect(master.isHidden)
+
+        var entries = map.entries
+        entries[1].isShown = true
+        map.entries = entries
+
+        #expect(map.placeCallouts(isGameMaster: false).map(\.title) == ["Oakford"])
+    }
+
     @Test("The same answers give the same land, another seed gives other land")
     func isSeeded() {
         let first = MapLandscapeBuilder.build(Self.settings(.hills))

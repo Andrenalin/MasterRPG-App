@@ -26,9 +26,14 @@ struct MapEditorCanvas: View {
     /// On a grouped map the party pin stands for the players' pins.
     private var skippedOrdinaryPinIds: Set<UUID> {
         let isPartyShown = session.showsPartyPin(of: map)
-        guard map.isFlashlightOn || isPartyShown else { return [] }
+        guard liftsPlayerPins || isPartyShown else { return [] }
         let players = Set(session.pins.mapPins.filter(\.isPlayer).map(\.id))
         return map.isFlashlightOn && session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
+    }
+
+    /// Whether the players' pins are drawn above the dark and above the names of a landscape's places.
+    private var liftsPlayerPins: Bool {
+        map.isFlashlightOn || map.category == .landscape
     }
 
     private var displayedTransform: ViewportTransform {
@@ -154,7 +159,13 @@ struct MapEditorCanvas: View {
                     .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
             .overlay(alignment: .topLeading) {
-                if map.isFlashlightOn, !session.configuration.isTileEditor, !session.showsPartyPin(of: map) {
+                // The names of a landscape's places: above the fog and the dark, below the players.
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapPlaceCalloutLayer(session: session, map: map, transform: transform, viewportSize: renderSize)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if liftsPlayerPins, !session.configuration.isTileEditor, !session.showsPartyPin(of: map) {
                     MapLogicalCanvasPlayerPins(
                         session: session,
                         viewportScale: displayedTransform.scale,

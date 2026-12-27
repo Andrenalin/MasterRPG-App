@@ -54,10 +54,9 @@ struct MapPopover<Content: View>: View {
     }
 }
 
-#if !os(tvOS)
-/// The popover panel standing above its source, for GameRPG's 3D table: a RealityKit
-/// attachment in the visionOS volume, and a callout over the camera-based table. There is no
-/// viewport to place the panel in, so the arrow stays at the center of the bottom edge and the
+/// The popover panel standing above its source, for the callouts over a map and
+/// GameRPG's 3D table: a RealityKit attachment in the visionOS volume. It is not placed inside a
+/// viewport, so the arrow stays at the center of the bottom edge and the
 /// owner positions the panel with the arrow's tip at the source.
 struct MapPopoverAttachment<Content: View>: View {
     /// Closes the panel from the keyboard. `nil` for a panel that is not dismissed: it does
@@ -89,7 +88,6 @@ struct MapPopoverAttachment<Content: View>: View {
         }
     }
 }
-#endif
 
 /// The panel's glass: Liquid Glass, and a material on visionOS, where Liquid Glass is
 /// unavailable.

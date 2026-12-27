@@ -464,11 +464,6 @@ struct MapSettlementTests {
             let tiles = MapSettlementRenderer.tiles(for: place)
             try write(try #require(MapSettlementRenderer.image(of: place, scale: settings.kind == .village ? 1 : 0.75, tiles: tiles)), name)
         }
-        var land = MapLandscapeSettings()
-        land.seed = 8
-        let landscape = MapLandscapeBuilder.build(land)
-        let names = landscape.settlements.indices.map { $0 == 0 ? "Stonebridge" : "Oakford \($0)" }
-        try write(try #require(MapLandscapeRenderer.image(of: landscape, scale: 0.6, names: names)), "landscape-names")
     }
 }
 #endif
