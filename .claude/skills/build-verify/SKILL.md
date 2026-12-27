@@ -17,7 +17,7 @@ xcodebuild -workspace MasterRPG.xcworkspace -scheme MasterMac -destination 'plat
 # visionOS (concrete simulator by id, see "Simulators")
 xcodebuild -workspace MasterRPG.xcworkspace -scheme MasterRPG -destination "platform=visionOS Simulator,id=$(xcrun simctl list devices available | awk '/^-- visionOS 27/{f=1;next} /^--/{f=0} f&&/Apple Vision Pro/{match($0,/[0-9A-F-]{36}/);print substr($0,RSTART,RLENGTH);exit}')" build
 # tvOS
-xcodebuild -workspace MasterRPG.xcworkspace -scheme MasterTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' build
+xcodebuild -workspace MasterRPG.xcworkspace -scheme MasterTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' build
 ```
 
 - Before merging to main, also do a Release build (`-configuration Release`). DEBUG-only members and missing `#if os(tvOS)` guards have broken Release before. Release destinations that work: generic iOS/visionOS **device** with `CODE_SIGNING_ALLOWED=NO`, macOS, tvOS. The iOS Simulator Release config fails in `DiceRollerWidgetExtension` (incompatible module target).
@@ -32,7 +32,7 @@ The project uses `EAGER_LINKING = YES`. After adding public API to a framework (
 ## Simulators
 Several runtimes are installed side by side (iOS 26.5/27.2, visionOS 26.5/27.2, tvOS 27.2), so a device **name** can resolve to a different simulator than the one the app was installed on. Check with `xcrun simctl list devices available`.
 - Use the **newest runtime** (27.x). Pin with `id=<UDID>` whenever the name exists on more than one runtime (e.g. `Apple Vision Pro`). A name-based destination installs/launches on one device and tests on another: `Simulator device failed to launch de.AndreTrettin.GameMaster ... NotFound ("Launch Transaction error")`.
-- iOS/iPadOS: `iPhone 18 Pro` (unique, fine by name). tvOS: `Apple TV 4K (3rd generation)`. visionOS: `Apple Vision Pro` on the visionOS 27.2 runtime, by id.
+- iOS/iPadOS: `iPhone 18 Pro` (unique, fine by name). tvOS: `Apple TV 4K (4th generation)`. visionOS: `Apple Vision Pro` on the visionOS 27.2 runtime, by id.
 - The generic `platform=visionOS Simulator` / `generic/platform=visionOS Simulator` destination can fail with a stale `EagerLinkingTBDs` x86_64 linker error; use the concrete simulator.
 
 ## Tests

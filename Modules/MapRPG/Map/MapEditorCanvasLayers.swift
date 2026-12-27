@@ -245,7 +245,8 @@ struct MapRoomOverlayCanvas: View {
                 viewportSize: viewportSize,
                 excludingEntryId: activeEntryId,
                 highlightedType: session.highlightedType,
-                ignoresReveal: map.isFlashlightOn && !map.entries.contains(where: \.isHexGrid)
+                ignoresReveal: map.isFlashlightOn && !map.entries.contains(where: \.isHexGrid),
+                shadesHexCells: map.hasShadedHexCells
             )
         }
     }
@@ -276,7 +277,8 @@ struct MapActiveRoomOverlayCanvas: View {
                 degrees: degrees,
                 canvasSize: canvasSize,
                 transform: transform,
-                viewportSize: viewportSize
+                viewportSize: viewportSize,
+                shadesHexCells: map.hasShadedHexCells
             )
         }
     }

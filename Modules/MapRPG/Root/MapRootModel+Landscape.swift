@@ -31,8 +31,8 @@ struct MapLandscapePlacement: Sendable {
 extension MapRootModel {
     /// Saves a generated landscape as a new Map, also during a game: the painted ground as its picture (a Photo, made here),
     /// a hex grid over all of it, every cell still hidden from the players, a room for every village and town, and the relief
-    /// for the 3D table. The rooms are shown: the hex fog alone covers them. Nothing stays behind when the picture cannot be
-    /// made or written.
+    /// for the 3D table. The rooms are shown: the hex fog alone covers them. The flashlight mode is on. Nothing stays behind
+    /// when the picture cannot be made or written.
     /// - Parameters:
     ///   - places: the words of the settlements, numbered like them from 1; a settlement without words gets no room.
     ///   - languageCode: the language of the words that are not in `places`, such as whether it is a town or a village.
@@ -101,7 +101,9 @@ extension MapRootModel {
             hexMapScale: MapLandscapeSettings.hexRadius,
             degrees: 0,
             pixelsPerMeter: settings.pixelsPerMeter,
-            terrain: landscape.terrain
+            terrain: landscape.terrain,
+            // The players see what their pins reach, hex by hex.
+            flashlight: MapFlashlight(isOn: true)
         )
         model.generation = MapGeneratorRecord(
             parentMapId: placement.parentMapId,

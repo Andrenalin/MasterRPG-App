@@ -6,6 +6,10 @@ import Foundation
 public extension MapModel {
     var isFlashlightOn: Bool { flashlight?.isOn == true }
 
+    /// Whether the game master sees the hex cells clear or shaded instead of green: on a landscape, and in the flashlight
+    /// mode, where the players' lights reveal the cells.
+    var hasShadedHexCells: Bool { terrain != nil || isFlashlightOn }
+
     /// Switches the flashlight mode. What was seen stays for the next time it is on.
     func setFlashlight(_ isOn: Bool) {
         guard isOn != isFlashlightOn else { return }

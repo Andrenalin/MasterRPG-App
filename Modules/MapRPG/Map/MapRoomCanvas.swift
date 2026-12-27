@@ -3,6 +3,13 @@
 import CoreRPG
 import SwiftUI
 
+/// The game master's look of hex cells that lie on a picture to be seen (`MapModel.hasShadedHexCells`), on the 2D map and the
+/// board of the 3D table alike: a shown cell is clear, a hidden one shaded. A green tint would hide the picture.
+public enum MapShadedHexCell {
+    public static let hiddenFill = Color.black.opacity(0.18)
+    public static let stroke = Color.black.opacity(0.12)
+}
+
 enum MapRoomCanvasPhase: Equatable {
     case base
     case fog
@@ -40,6 +47,8 @@ struct MapPassiveRoomCanvas: View {
     var highlightedType: MapRoomType? = nil
     /// The flashlight mode of a room map: no room is tinted as hidden, the dark says what the players see.
     var ignoresReveal = false
+    /// The hex cells are drawn clear or shaded instead of green. See `MapShadedHexCell`.
+    var shadesHexCells = false
 
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -94,7 +103,8 @@ struct MapPassiveRoomCanvas: View {
             let snapshot = MapRoomSnapshot(
                 path: node.path, bounds: node.bounds, isShown: node.entry.isShown,
                 color: node.entry.roomType.editorColor(highlighting: highlightedType),
-                outline: node.entry.isFill ? MapFillOutline.path(of: node.entry.coordinates) : nil
+                outline: node.entry.isFill ? MapFillOutline.path(of: node.entry.coordinates) : nil,
+                isShaded: shadesHexCells && node.entry.isHexGrid
             )
             if snapshot.isShown {
                 shown.append(snapshot)
@@ -126,10 +136,14 @@ struct MapPassiveRoomCanvas: View {
         switch (phase, displayMode) {
         case (.base, .master):
             for snapshot in snapshots {
-                context.fill(
-                    snapshot.path,
-                    with: .color(snapshot.color.opacity(snapshot.isShown || ignoresReveal ? 0.1 : 0.5))
-                )
+                if !snapshot.isShaded {
+                    context.fill(
+                        snapshot.path,
+                        with: .color(snapshot.color.opacity(snapshot.isShown || ignoresReveal ? 0.1 : 0.5))
+                    )
+                } else if !snapshot.isShown {
+                    context.fill(snapshot.path, with: .color(MapShadedHexCell.hiddenFill))
+                }
                 drawBoundary(for: snapshot, in: &context)
             }
 
@@ -160,7 +174,7 @@ struct MapPassiveRoomCanvas: View {
         }
         context.stroke(
             outline,
-            with: .color(snapshot.color),
+            with: .color(snapshot.isShaded ? MapShadedHexCell.stroke : snapshot.color),
             style: StrokeStyle(
                 lineWidth: colorSchemeContrast == .increased ? MapRoomStroke.increasedContrastBorder : MapRoomStroke.border,
                 lineCap: .round,
@@ -236,6 +250,7 @@ struct MapActiveRoomLayer: View {
     let canvasSize: CGSize
     let transform: ViewportTransform
     let viewportSize: CGSize
+    var shadesHexCells = false
 
     var body: some View {
         if !rooms.roomNodes.isEmpty {
@@ -250,7 +265,8 @@ struct MapActiveRoomLayer: View {
                 transform: transform,
                 viewportSize: viewportSize,
                 excludingEntryId: nil,
-                showsFill: displayMode != .player
+                showsFill: displayMode != .player,
+                shadesHexCells: shadesHexCells
             )
         }
     }

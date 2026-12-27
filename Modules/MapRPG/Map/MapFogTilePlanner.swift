@@ -14,6 +14,8 @@ struct MapRoomSnapshot {
     /// What is stroked as the room's boundary; the path itself when `nil`. A fill strokes less than it fills: the lines that
     /// join its loops are no boundary. See `MapFillOutline`.
     var outline: Path?
+    /// A hex cell the game master sees clear or shaded, not in `color`: see `MapShadedHexCell`.
+    var isShaded = false
 }
 
 /// A fog coverage plan deliberately preserves one path per hidden room.

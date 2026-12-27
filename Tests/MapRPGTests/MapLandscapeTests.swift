@@ -219,6 +219,8 @@ struct MapLandscapeTests {
         #expect(model.entries.allSatisfy { $0.isHexGrid && !$0.isShown })
         #expect(model.pixelsPerMeter > 0)
         #expect(model.hexMapScale == MapLandscapeSettings.hexRadius)
+        #expect(model.isFlashlightOn)
+        #expect(model.hasShadedHexCells)
         try await MockRoot.resetTestData(for: root)
     }
 

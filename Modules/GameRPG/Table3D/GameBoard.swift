@@ -731,11 +731,11 @@ struct BoardTextureInput: Sendable {
             borderThickness: displayConfig.borderThickness,
             tile: displayConfig.fogTileRectangle
         )
-        // A landscape is covered by hex cells, all hidden at first: a strong tint would hide the picture from the game master.
-        let isLandscape = mapModel.terrain != nil
-        self.gameMasterShownFill = Self.cgColor(Color.green.opacity(isLandscape ? 0 : 0.1))
-        self.gameMasterHiddenFill = Self.cgColor(isLandscape ? Color.black.opacity(0.18) : Color.green.opacity(0.5))
-        self.gameMasterStroke = Self.cgColor(isLandscape ? Color.black.opacity(0.12) : Color.green.opacity(0.8))
+        // A hex map is covered by cells, all hidden at first: a strong tint would hide the picture from the game master.
+        let isShaded = mapModel.terrain != nil || mapModel.hasShadedHexCells && mapModel.entries.contains(where: \.isHexGrid)
+        self.gameMasterShownFill = Self.cgColor(isShaded ? Color.clear : Color.green.opacity(0.1))
+        self.gameMasterHiddenFill = Self.cgColor(isShaded ? MapShadedHexCell.hiddenFill : Color.green.opacity(0.5))
+        self.gameMasterStroke = Self.cgColor(isShaded ? MapShadedHexCell.stroke : Color.green.opacity(0.8))
         self.focusStroke = Self.cgColor(.red)
     }
 
