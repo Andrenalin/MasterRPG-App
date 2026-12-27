@@ -111,13 +111,17 @@ public extension LinkRegisterController {
     }
 
     /// Returns all source items that link to `link` as their destination — used to populate "used by" UI.
-    @MainActor func used(for link: ItemRowModel) -> [AffectedItemModel] {
+    /// Links from the items in `ignoringSources` and from items in the trash do not count.
+    @MainActor func used(for link: ItemRowModel, ignoringSources: Set<UUID> = []) -> [AffectedItemModel] {
         let keyId = link.itemId
         // For an entry only the links that point at that entry count. Links to the whole item or to
         // its other entries do not depend on it, and used to block deleting any entry of a linked item.
-        let links = model.items[keyId, default: []].filter { link.entryId == nil || $0.destination.entryId == link.entryId }
+        let links = model.items[keyId, default: []].filter {
+            (link.entryId == nil || $0.destination.entryId == link.entryId) && !ignoringSources.contains($0.source.itemId)
+        }
         return links.compactMap {
-            guard let rootController = root?.itemRootController(for: $0.source.typeId), let item = rootController.itemControllable.itemSync(for: $0.source.itemId) else {
+            guard let rootController = root?.itemRootController(for: $0.source.typeId), let item = rootController.itemControllable.itemSync(for: $0.source.itemId),
+                  !isTrashed(item, in: rootController.itemControllable) else {
                 return nil
             }
             var entryName: String? = nil
@@ -126,6 +130,19 @@ public extension LinkRegisterController {
             }
             return AffectedItemModel(id: UUID(), name: item.name, entryName: entryName, module: $0.source.typeId)
         }
+    }
+
+    /// Whether `item` is in the trash, itself or as a group of a trashed item. The trash is kept
+    /// until the next launch removes it, and its links stay registered so that a restore brings
+    /// them back.
+    @MainActor private func isTrashed(_ item: any ItemDataAccessible, in itemControllable: any ItemControllable) -> Bool {
+        var current: (any ItemDataAccessible)? = item
+        var visited: Set<UUID> = []
+        while let item = current, visited.insert(item.id).inserted {
+            if item.isHidden { return true }
+            current = (item as? any GroupableModel)?.groupId.flatMap { itemControllable.itemSync(for: $0) }
+        }
+        return false
     }
 
     /// Returns outgoing links from a source entry — all items this entry references.

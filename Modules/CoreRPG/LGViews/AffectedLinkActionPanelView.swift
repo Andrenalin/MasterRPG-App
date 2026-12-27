@@ -89,7 +89,7 @@ public struct AffectedLinkActionPanelView: View {
         .task(id: removeEntryList.removeItems) {
             let items = removeEntryList.removeItems
             await removeEntryList.updateLinkTree(for: items) {
-                await AffectedLinkActionPanelView.linkTree(itemControllable: root.itemControllable, removeItems: items)
+                RemoveEntryListModel.linkTree(itemControllable: root.itemControllable, removeItems: items)
             }
         }
         .onAppear {
@@ -160,24 +160,6 @@ private extension AffectedLinkActionPanelView {
             name.append("\n\(fileWarning)")
         }
         return name
-    }
-    
-    static func affectedItems(itemControllable: any ItemControllable, for item: ItemRowModel) async -> [AffectedItemModel] {
-        let linkRegisterController = itemControllable.linkRegisterController
-        return linkRegisterController.used(for: item)
-    }
-    
-    static func linkTree(itemControllable: any ItemControllable, removeItems: [ItemRowModel]) async -> [RemoveLinkTreeModel] {
-        var result: [RemoveLinkTreeModel] = []
-        for item in removeItems {
-            let links = await affectedItems(itemControllable: itemControllable, for: item)
-            var items = [RemoveLinkTreeModel(item: item, link: nil, canRemove: links.isEmpty, counter: links.count)]
-            items.append(contentsOf: links.map {
-                RemoveLinkTreeModel(item: ItemRowModel(itemId: $0.id, typeId: item.typeId), link: $0, canRemove: false, counter: 0)
-            })
-            result.append(contentsOf: items)
-        }
-        return result
     }
 }
 

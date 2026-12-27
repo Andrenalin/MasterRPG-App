@@ -36,6 +36,15 @@ public extension EntryDataEditable where Model: GroupableModel, Model.Entry: Gro
         }
     }
 
+    /// A moved group entry takes its group along: the group belongs to the item that holds the
+    /// entry now. It kept naming the item it left.
+    @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool) {
+        guard let groupItemId = editModel(for: targetId)?.entries.first(where: { $0.id == entryId })?.groupItemId,
+              var group = editModel(for: groupItemId), group.groupId != targetId else { return }
+        group.groupId = targetId
+        save(updated: group, message: String(localized: "move entry", bundle: .module), forceSave: forceSave)
+    }
+
     /// Writes a group entry's edit to its group item: the name without the link the sheet shows
     /// it as, and the content as the description, in one save. `false` when the entry is no
     /// group entry. Adventure and Character each wrote this with two saves.

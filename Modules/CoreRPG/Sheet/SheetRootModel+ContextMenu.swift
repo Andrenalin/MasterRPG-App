@@ -72,16 +72,19 @@ extension SheetRootModel {
 
     /// Moves an entry to the end of another item. `targetEntry` only names the module of the
     /// drop target; the position inside the target item is not honoured.
-    func moveEntry(fromItemId: UUID, entryId: UUID, toItemId: UUID, targetEntry: SheetModel) {
-        guard let sourceEditable = entryDataEditable(for: ItemRowModel(itemId: fromItemId, typeId: targetEntry.source.typeId)) else { return }
+    /// `false` when the module refuses the move.
+    @discardableResult
+    func moveEntry(fromItemId: UUID, entryId: UUID, toItemId: UUID, targetEntry: SheetModel) -> Bool {
+        guard let sourceEditable = entryDataEditable(for: ItemRowModel(itemId: fromItemId, typeId: targetEntry.source.typeId)) else { return false }
 
         // Move the entry from source item to target item
         let success = sourceEditable.move(itemId: fromItemId, entryId: entryId, into: ItemRowModel(itemId: toItemId, typeId: targetEntry.source.typeId), forceSave: persistsEdits)
 
-        guard success else { return }
+        guard success else { return false }
 
         // Update the sheet models to reflect the changes
         updateFromRoot()
+        return true
     }
 
     func handleDrop<LinkType: LinkDataTransferable>(items: [LinkType], targetEntry: SheetModel, parentModel: SheetModel) -> Bool {
@@ -121,7 +124,7 @@ extension SheetRootModel {
 
             // Otherwise, move entry from one item to another (cross-item move)
             if droppedItem.itemId != targetEntry.source.itemId {
-                withAnimation {
+                return withAnimation {
                     moveEntry(
                         fromItemId: droppedItem.itemId,
                         entryId: draggedEntryId,
@@ -129,7 +132,6 @@ extension SheetRootModel {
                         targetEntry: targetEntry
                     )
                 }
-                return true
             }
 
             return false

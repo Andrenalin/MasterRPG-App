@@ -202,6 +202,7 @@ extension EditController {
             }
             addLinkInEntry(link: link, module: module, itemId: itemId, entryId: entryId, destinationItemId: destinationItemId, destinationEntryId: destinationEntryId, forceSave: forceSave)
         case .value:
+            guard canReadValue(of: itemId, in: destinationItemId) else { return }
             var entry = item[destinationEntryId]
             if entry.type != .number && entry.type != .decimal {
                 entry.type = .number

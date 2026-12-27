@@ -31,6 +31,11 @@ public protocol EntryDataEditable: EditControllable {
     @MainActor func add(link: String, module: NetworkModules, itemId: UUID, entryId: UUID?, destinationItemId: UUID, destinationEntryId: UUID, forceSave: Bool)
     func canAddLink(module: NetworkModules, entryId: UUID?) -> Bool
 
+    /// Whether the entry `entryId` of `itemId` can move to the item `targetId`.
+    @MainActor func canMoveEntry(itemId: UUID, entryId: UUID, into targetId: UUID) -> Bool
+    /// Called within the move's undo step, after the entry `entryId` moved to `targetId`.
+    @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool)
+
     var linkModules: [NetworkModules] { get }
     func linkSelectionDestination(itemRowModel: ItemRowModel) -> any NavigationDestination
 
@@ -119,6 +124,9 @@ public extension EntryDataEditable {
     }
 
     func canAddLink(module: NetworkModules, entryId: UUID?) -> Bool { false }
+
+    @MainActor func canMoveEntry(itemId: UUID, entryId: UUID, into targetId: UUID) -> Bool { true }
+    @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool) {}
 
     var canAddGroups: Bool { false }
     var canConvertGroups: Bool { false }
@@ -372,13 +380,15 @@ public extension EntryDataEditable {
     /// Moving an entry changes two items and repairs the links to it: one undo step, so one
     /// Cmd+Z puts the entry back instead of leaving it in neither item. See CODE_AUDIT_Edit_Save §5.5.
     @MainActor func move(itemId: UUID, entryId: UUID, into: ItemRowModel, forceSave: Bool) -> Bool {
-        guard let item = editModel(for: into.itemId) else { return false }
+        guard canMoveEntry(itemId: itemId, entryId: entryId, into: into.itemId),
+              let item = editModel(for: into.itemId) else { return false }
         guard let otherItem = editModel(for: itemId), let index = otherItem.entries.firstIndex(where: { $0.id == entryId }) else { return false }
         let entry = otherItem.entries.remove(at: index)
         item.entries.append(entry)
         asOneUndoStep(String(localized: "move entry", bundle: .module)) {
             save(updated: otherItem, message: String(localized: "remove entry", bundle: .module), forceSave: forceSave)
             save(updated: item, message: String(localized: "add entry", bundle: .module), forceSave: forceSave)
+            didMoveEntry(entryId: entryId, into: into.itemId, forceSave: forceSave)
             repairLinks(toMovedEntry: entryId, from: itemId)
         }
         return true
