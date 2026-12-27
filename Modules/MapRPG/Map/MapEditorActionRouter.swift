@@ -418,6 +418,8 @@ final class MapEditorActionRouter {
             handlePinMove(pin, isPointer: isPointer)
         case let .action(type, pin, isPointer, context):
             handlePinAction(type, pin: pin, isPointer: isPointer, context: context)
+        case let .setting(setting, pin, isPointer, context):
+            handlePinSetting(setting, pin: pin, isPointer: isPointer, context: context)
         }
     }
 
@@ -517,6 +519,26 @@ final class MapEditorActionRouter {
         }
     }
 
+    /// The editor's pin already has what was picked and only records it; in a game the game's map takes it.
+    private func handlePinSetting(
+        _ setting: MapPinSetting,
+        pin: MapPinModel,
+        isPointer: Bool,
+        context: MapPinActionContext
+    ) {
+        guard !isPointer else { return }
+        switch context {
+        case .editor:
+            mapEditController.commitPinMutation(editorModel: session)
+        case .gameMaster:
+            performGameMasterMutation(pinId: pin.id) {
+                root.gameController.setPin(setting, itemId: session.mapId, pinId: pin.id)
+            }
+        case .none:
+            break
+        }
+    }
+
     private func handlePinAction(
         _ type: MapPinButtonType,
         pin: MapPinModel,
@@ -548,21 +570,9 @@ final class MapEditorActionRouter {
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.togglePin(itemId: session.mapId, pinId: pin.id)
             }
-        case .resize:
-            performGameMasterMutation(pinId: pin.id) {
-                root.gameController.resizePin(itemId: session.mapId, pinId: pin.id)
-            }
         case .highlight:
             performGameMasterMutation(pinId: pin.id) {
                 root.gameController.toggleHighlightPin(itemId: session.mapId, pinId: pin.id, isGameMaster: true)
-            }
-        case .light:
-            performGameMasterMutation(pinId: pin.id) {
-                root.gameController.setPinLight(itemId: session.mapId, pinId: pin.id, meters: pin.nextLight.meters)
-            }
-        case .sight:
-            performGameMasterMutation(pinId: pin.id) {
-                root.gameController.setPinVision(itemId: session.mapId, pinId: pin.id, vision: pin.nextVision)
             }
         case .battle:
             performGameMasterMutation(pinId: pin.id) {
@@ -571,7 +581,8 @@ final class MapEditorActionRouter {
                     pinId: pin.id
                 )
             }
-        case .remove, .copy, .photo, .character:
+        case .remove, .copy, .photo, .character, .resize, .light, .sight:
+            // Editor actions, and the menus, which send a `MapPinSetting` instead.
             break
         }
     }

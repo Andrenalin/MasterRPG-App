@@ -53,6 +53,10 @@ public enum MapPinButtonType: String, Hashable, Sendable {
         String(localized: (MapPinLight.allCases.first { $0.meters == pin.lightMeters } ?? .torch).title)
     }
 
+    private static func sizeName(of pin: MapPinModel) -> String {
+        String(localized: pin.size.title)
+    }
+
     /// Resizing is off for a pin whose character's body height decides how tall it is.
     func isEnabled(for pin: MapPinModel) -> Bool {
         self != .resize || !pin.isHeightFixed
@@ -80,7 +84,7 @@ public enum MapPinButtonType: String, Hashable, Sendable {
         case .copy: LocalizedStringResource("Copy Pin", bundle: .module)
         case .photo: LocalizedStringResource("Choose Pin Photo", bundle: .module)
         case .character: LocalizedStringResource("Choose Pin Character", bundle: .module)
-        case .resize: LocalizedStringResource("Resize Pin", bundle: .module)
+        case .resize: LocalizedStringResource("Change Size: \(Self.sizeName(of: pin))", bundle: .module)
         case .dead:
             pin.isDead
                 ? LocalizedStringResource("Revive Pin", bundle: .module)
@@ -96,10 +100,10 @@ public enum MapPinButtonType: String, Hashable, Sendable {
         case .battle:
             LocalizedStringResource("Add Pin to Battle Round", bundle: .module)
         case .light:
-            // What the pin carries now; choosing it gives the next one.
+            // What the pin carries now.
             LocalizedStringResource("Change Light: \(Self.lightName(of: pin))", bundle: .module)
         case .sight:
-            // What the pin sees with now; choosing it gives the next one.
+            // What the pin sees with now.
             LocalizedStringResource("Change Sight: \(String(localized: pin.sight.title))", bundle: .module)
         }
     }

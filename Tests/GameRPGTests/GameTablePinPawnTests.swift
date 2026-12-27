@@ -397,7 +397,7 @@ struct GameTablePinPawnTests {
         #expect(fixture.game.selectedPinId == pin.id)
         fixture.game.toggleSelectedPinHighlight()
         fixture.game.toggleSelectedPinDead()
-        fixture.game.resizeSelectedPin()
+        fixture.game.performSelectedPinSetting(.size(.large))
         fixture.game.pinDoubleTapped(pinId: pin.id)
 
         // Then

@@ -189,15 +189,30 @@ extension GameTableModel {
         switch action {
         case .dead: toggleSelectedPinDead()
         case .visibility: toggleSelectedPinVisibility()
-        case .resize: resizeSelectedPin()
         case .highlight: toggleSelectedPinHighlight()
         case .battle: addSelectedPinToBattleRound()
-        case .light: cycleSelectedPinLight()
-        case .sight: cycleSelectedPinSight()
-        case .remove, .copy, .photo, .character:
-            // Map editor actions; the game master's popover doesn't offer them.
+        case .remove, .copy, .photo, .character, .resize, .light, .sight:
+            // Map editor actions, which the game master's popover doesn't offer, and the menus,
+            // which pick a `MapPinSetting` instead.
             break
         }
+    }
+
+    /// Gives the selected pin what was picked in a menu of its popover: size, light or sight.
+    func performSelectedPinSetting(_ setting: MapPinSetting) {
+        if isPreview {
+            if let selectedPinId, let previewLink {
+                previewPinEdited(previewLink.setPin(setting, pinId: selectedPinId))
+            }
+            return
+        }
+        guard isGameMaster, let mapId = currentMapId, let selectedPinId,
+              mapRoot.mapGameControllable.setPin(setting, itemId: mapId, pinId: selectedPinId) else { return }
+        switch setting {
+        case .light, .sight: replaceFogOfWarTask()
+        case .size: break
+        }
+        syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 
     func toggleSelectedPinDead() {
@@ -233,29 +248,6 @@ extension GameTableModel {
     func toggleSelectedPinHighlight() {
         guard isGameMaster, let mapId = currentMapId, let selectedPinId,
               mapRoot.mapGameControllable.toggleHighlightPin(itemId: mapId, pinId: selectedPinId, isGameMaster: isGameMaster) else { return }
-        syncPawnsAndBroadcastMapEdit(for: mapId)
-    }
-
-    /// Gives the selected pin the next light of the list.
-    func cycleSelectedPinLight() {
-        guard isGameMaster, let mapId = currentMapId, let selectedPinId,
-              let pin = currentMapModel()?.mapPins.first(where: { $0.id == selectedPinId }),
-              mapRoot.mapGameControllable.setPinLight(itemId: mapId, pinId: selectedPinId, meters: pin.nextLight.meters) else { return }
-        replaceFogOfWarTask()
-        syncPawnsAndBroadcastMapEdit(for: mapId)
-    }
-
-    func cycleSelectedPinSight() {
-        guard isGameMaster, let mapId = currentMapId, let selectedPinId,
-              let pin = currentMapModel()?.mapPins.first(where: { $0.id == selectedPinId }),
-              mapRoot.mapGameControllable.setPinVision(itemId: mapId, pinId: selectedPinId, vision: pin.nextVision) else { return }
-        replaceFogOfWarTask()
-        syncPawnsAndBroadcastMapEdit(for: mapId)
-    }
-
-    func resizeSelectedPin() {
-        guard isGameMaster, let mapId = currentMapId, let selectedPinId,
-              mapRoot.mapGameControllable.resizePin(itemId: mapId, pinId: selectedPinId) else { return }
         syncPawnsAndBroadcastMapEdit(for: mapId)
     }
 

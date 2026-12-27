@@ -107,11 +107,11 @@ public final class MapTablePreviewLink {
         return controller.toggleDeadPin(pinId: pinId, editorModel: session)
     }
 
-    /// Gives a pin the next size.
+    /// Gives a pin what was picked in its menu.
     @discardableResult
-    public func resizePin(_ pinId: UUID) -> Bool {
+    public func setPin(_ setting: MapPinSetting, pinId: UUID) -> Bool {
         guard let session, let controller else { return false }
-        return controller.resizePin(pinId: pinId, editorModel: session)
+        return controller.setPin(setting, pinId: pinId, editorModel: session)
     }
 
     /// Adds the characters and photos dropped on the table as pins at `location`.

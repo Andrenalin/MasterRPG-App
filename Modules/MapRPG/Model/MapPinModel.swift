@@ -60,17 +60,6 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
                 return CGSize(width: 128, height: 128)
             }
         }
-        
-        func nextSize() -> MapPinSize {
-            switch self {
-            case .tiny: .small
-            case .small: .normal
-            case .normal: .large
-            case .large: .huge
-            case .huge: .colossal
-            case .colossal: .tiny
-            }
-        }
     }
 
     public var id: UUID
@@ -119,12 +108,6 @@ public struct MapPinModel: Identifiable, Equatable, Hashable, Sendable {
 public extension MapPinModel {
     /// How the pin sees in the dark.
     var sight: CharacterVision { vision ?? characterVision ?? .normal }
-
-    /// What the pin's menu picks next as `vision`: the sight after the one it has, or `nil` when that is the Character's own.
-    var nextVision: CharacterVision? {
-        let next = CharacterVision(rawValue: (sight.rawValue + 1) % CharacterVision.allCases.count) ?? .normal
-        return next == (characterVision ?? .normal) ? nil : next
-    }
 }
 
 public extension MapPinModel {

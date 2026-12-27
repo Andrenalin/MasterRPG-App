@@ -376,7 +376,7 @@ final class MapEditorSession {
         case .action(.copy, _, _, _):
             // The duplicate took over the expanded action menu.
             selection.selectPin(pins.isExpandedId)
-        case .move, .action:
+        case .move, .action, .setting:
             break
         }
         actionRouter?.handle(.pin(event))

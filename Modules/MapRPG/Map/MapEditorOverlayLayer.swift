@@ -128,6 +128,7 @@ private struct MapPinViewportMenuLayer: View {
             MapPopover(
                 source: source,
                 viewportRectangle: viewportRectangle,
+                preferredSides: MapPopoverSide.rowSides,
                 onDismiss: onDismiss
             ) {
                 MapPinActionMenuStack(model: node, context: context)

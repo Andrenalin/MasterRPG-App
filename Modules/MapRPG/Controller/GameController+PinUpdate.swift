@@ -174,19 +174,15 @@ extension GameController {
         return setPinDead(itemId: itemId, pinId: pinId, isDead: !pin.isDead)
     }
 
-    /// Cycles through the same pin sizes offered by the full map editor, and rolls the pin's
-    /// height again in the range of the new size. Refused for a pin whose character's body
-    /// height decides the height: the size would only disagree with it.
+    /// Gives a pin of the live game map the size, light or sight picked in its menu. It travels with the pin in the map state.
+    /// The size is refused for a pin whose character's body height decides the height, see `MapPinModel.canApply(_:)`.
     @MainActor
-    func resizePin(itemId: UUID, pinId: UUID) -> Bool {
+    func setPin(_ setting: MapPinSetting, itemId: UUID, pinId: UUID) -> Bool {
         // Up to date even where no 3D table has read the entry yet.
-        refreshPinHeights(for: itemId)
+        if case .size = setting { refreshPinHeights(for: itemId) }
         guard let pin = gameItem(for: itemId).mapPins.first(where: { $0.id == pinId }),
-              !pin.isHeightFixed else { return false }
-        return updatePinState(itemId: itemId, pinId: pinId) { pin in
-            pin.size = pin.size.nextSize()
-            pin.heightRoll = PinHeightRange.newRoll()
-        }
+              pin.canApply(setting) else { return false }
+        return updatePinState(itemId: itemId, pinId: pinId) { $0.apply(setting) }
     }
 
     /// Optimistically toggles a shared player highlight before `.mapPin` is sent.

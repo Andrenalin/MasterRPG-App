@@ -112,15 +112,16 @@ struct MapVisionTests {
         #expect(MapDarkness(map: map, viewers: [])?.greyImage() == nil)
     }
 
-    @Test("The pin's menu goes through the sights and back to the Character's own")
+    @Test("The pin's menu sets a sight, and picking the Character's own follows the Character again")
     func menu() {
         var elf = pin(0, sight: .night)
         #expect(elf.sight == .night)
-        elf.vision = elf.nextVision
+        #expect(!elf.canApply(.sight(.night)))
+        elf.apply(.sight(.dark))
         #expect(elf.sight == .dark)
-        elf.vision = elf.nextVision
+        elf.apply(.sight(.normal))
         #expect(elf.sight == .normal)
-        elf.vision = elf.nextVision
+        elf.apply(.sight(.night))
         #expect(elf.vision == nil, "the Character's own again")
         #expect(elf.sight == .night)
     }

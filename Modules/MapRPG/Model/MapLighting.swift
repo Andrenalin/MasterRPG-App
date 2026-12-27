@@ -36,11 +36,6 @@ public extension MapPinModel {
     var lightMeters: Double {
         lightRadius ?? (isPlayer ? MapPinLight.torch.meters : MapPinLight.none.meters)
     }
-
-    /// The light the pin's menu gives it next.
-    var nextLight: MapPinLight {
-        MapPinLight.allCases.first { $0.meters > lightMeters } ?? .none
-    }
 }
 
 /// What the lights of a map reach: walls, closed doors and imported sight lines stop them, open doors and windows let them

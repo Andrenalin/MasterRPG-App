@@ -39,7 +39,8 @@ struct GamePinActionMenu: View {
                 showsBattleAction: game.canAddSelectedPinToBattleRound,
                 isEditorPreview: game.isPreview,
                 onDismiss: { game.clearPinSelection() },
-                perform: { game.performSelectedPinAction($0) }
+                perform: { game.performSelectedPinAction($0) },
+                choose: { game.performSelectedPinSetting($0) }
             )
             .modifier(ReportsAttachmentHeight(game: game, kind: .pinMenu))
         }
@@ -122,7 +123,8 @@ struct GamePinActionMenu: View {
                     showsBattleAction: game.canAddSelectedPinToBattleRound,
                     isEditorPreview: game.isPreview,
                     onDismiss: { game.clearPinSelection() },
-                    perform: { game.performSelectedPinAction($0) }
+                    perform: { game.performSelectedPinAction($0) },
+                    choose: { game.performSelectedPinSetting($0) }
                 )
             }
         }

@@ -20,6 +20,12 @@ enum MapPinInteractionEvent: Equatable {
         isPointer: Bool,
         context: MapPinActionContext
     )
+    case setting(
+        MapPinSetting,
+        pin: MapPinModel,
+        isPointer: Bool,
+        context: MapPinActionContext
+    )
 }
 
 @MainActor @Observable
@@ -69,6 +75,10 @@ final class MapPinNode: Identifiable {
 
     func perform(_ action: MapPinButtonType, context: MapPinActionContext) {
         store?.perform(action, on: self, context: context)
+    }
+
+    func choose(_ setting: MapPinSetting, context: MapPinActionContext) {
+        store?.choose(setting, on: self, context: context)
     }
 
     func replacePhoto(with itemId: UUID?) {
@@ -244,25 +254,10 @@ final class MapPinViewModel {
         return node.id
     }
 
-    func resizePin(id: UUID) {
+    func setPin(_ setting: MapPinSetting, id: UUID) {
         guard let node = pinNode(for: id) else { return }
         var updatedPin = node.pin
-        updatedPin.size = updatedPin.size.nextSize()
-        node.update(pin: updatedPin)
-    }
-
-    /// The next light in the list, from none to the beacon and around.
-    func cycleLight(id: UUID) {
-        guard let node = pinNode(for: id) else { return }
-        var updatedPin = node.pin
-        updatedPin.lightRadius = updatedPin.nextLight.meters
-        node.update(pin: updatedPin)
-    }
-
-    func cycleSight(id: UUID) {
-        guard let node = pinNode(for: id) else { return }
-        var updatedPin = node.pin
-        updatedPin.vision = updatedPin.nextVision
+        updatedPin.apply(setting)
         node.update(pin: updatedPin)
     }
 
@@ -346,15 +341,10 @@ final class MapPinViewModel {
         case (.editor, .character):
             node.isCharacterSelectionPresented = true
             return
-        case (.editor, .resize):
-            resizePin(id: node.id)
-        case (.editor, .light):
-            cycleLight(id: node.id)
-        case (.editor, .sight):
-            cycleSight(id: node.id)
         case (.editor, .dead):
             toggleDeadPin(id: node.id)
         case (.editor, .visibility), (.editor, .highlight), (.editor, .battle),
+             (.editor, .resize), (.editor, .light), (.editor, .sight),
              (.gameMaster, _), (.none, _):
             break
         }
@@ -363,6 +353,24 @@ final class MapPinViewModel {
         interactionHandler?(.action(
             action,
             pin: eventPin,
+            isPointer: node.isPointer,
+            context: context
+        ))
+    }
+
+    /// A value picked in a menu of the pin's popover. Only the editor changes the pin here; in a game the game's map takes it.
+    fileprivate func choose(
+        _ setting: MapPinSetting,
+        on node: MapPinNode,
+        context: MapPinActionContext
+    ) {
+        guard context != .none, node.pin.canApply(setting) else { return }
+        if context == .editor {
+            setPin(setting, id: node.id)
+        }
+        interactionHandler?(.setting(
+            setting,
+            pin: node.pin,
             isPointer: node.isPointer,
             context: context
         ))

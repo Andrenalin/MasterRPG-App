@@ -151,13 +151,11 @@ public protocol MapGameStorable: Sendable {
     /// game master last opened while it is still open, otherwise the map's center.
     @MainActor func photoAnchor(for itemId: UUID) -> CGPoint
     @MainActor func togglePin(itemId: UUID, pinId: UUID) -> Bool
-    @MainActor func setPinLight(itemId: UUID, pinId: UUID, meters: Double?) -> Bool
-    @MainActor func setPinVision(itemId: UUID, pinId: UUID, vision: CharacterVision?) -> Bool
+    @MainActor func setPin(_ setting: MapPinSetting, itemId: UUID, pinId: UUID) -> Bool
     /// Ends every shared pin photo, on all live maps. See `GameController.clearSharedPinPhotos()`.
     @MainActor @discardableResult func clearSharedPinPhotos() -> Bool
     @MainActor func setPinPhotoShown(itemId: UUID, pinId: UUID, shown: Bool) -> Bool
     @MainActor func toggleDeadPin(itemId: UUID, pinId: UUID) -> Bool
-    @MainActor func resizePin(itemId: UUID, pinId: UUID) -> Bool
     /// `isGameMaster` is threaded straight through to `synchronizeBattleDefenders`
     /// — the actual highlight toggle always applies locally (both master and
     /// player need their own optimistic view before the network round trip),

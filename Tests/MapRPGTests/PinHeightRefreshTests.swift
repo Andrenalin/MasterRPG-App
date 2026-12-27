@@ -106,7 +106,7 @@ struct PinHeightRefreshTests {
         #expect(!refreshed.isHeightFixed)
     }
 
-    @Test("The size changer moves to the next category and rolls the height again")
+    @Test("Picking a size sets that category and rolls the height again")
     func resizeRollsAgain() async throws {
         let pinId = UUID()
         let (sut, mapId) = try await makeGame(pins: [MapPinModel(id: pinId, name: "Goblin", size: .normal, timeInterval: 1)])
@@ -114,7 +114,7 @@ struct PinHeightRefreshTests {
         // A roll that no random roll can repeat.
         _ = sut.updatePinState(itemId: mapId, pinId: pinId) { $0.heightRoll = 2 }
 
-        #expect(sut.resizePin(itemId: mapId, pinId: pinId))
+        #expect(sut.setPin(.size(.large), itemId: mapId, pinId: pinId))
 
         let resized = try pin(sut, mapId, pinId)
         #expect(resized.size == .large)
@@ -131,7 +131,7 @@ struct PinHeightRefreshTests {
             characters: [(characterId, "155-210")]
         )
 
-        #expect(!sut.resizePin(itemId: mapId, pinId: pinId))
+        #expect(!sut.setPin(.size(.large), itemId: mapId, pinId: pinId))
 
         let unchanged = try pin(sut, mapId, pinId)
         #expect(unchanged.size == .normal)

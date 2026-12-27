@@ -38,8 +38,18 @@ struct MapFlashlightTests {
         #expect(pin(0, 0, isPlayer: false).lightMeters == 0)
         #expect(pin(0, 0, isPlayer: false, light: 10).lightMeters == 10)
         #expect(pin(0, 0, light: 0).lightMeters == 0)
-        #expect(pin(0, 0).nextLight == .lantern)
-        #expect(pin(0, 0, light: 20).nextLight == .none)
+    }
+
+    @Test("Picking a light in the pin's menu sets it, and picking the one it carries changes nothing")
+    func pickedLight() {
+        var torchBearer = pin(0, 0)
+        #expect(!torchBearer.canApply(.light(.torch)))
+
+        torchBearer.apply(.light(.beacon))
+        #expect(torchBearer.lightMeters == 20)
+
+        torchBearer.apply(.light(.none))
+        #expect(torchBearer.lightMeters == 0)
     }
 
     @Test("The light falls off along a curve: full near the pin, nothing at the radius")

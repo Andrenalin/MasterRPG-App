@@ -44,15 +44,11 @@ extension MapEditController {
         changePin(pinId: pinId, editorModel: editorModel) { $0.isDead.toggle() }
     }
 
-    /// Gives a pin the next size and rolls its height again in the range of that size. Refused for
-    /// a pin whose character's body height decides its height, like in a game.
+    /// Gives a pin the size, light or sight picked in its menu, like in a game.
     @MainActor @discardableResult
-    func resizePin(pinId: UUID, editorModel: MapEditorSession) -> Bool {
-        guard editorModel.pins.pinPointer(for: pinId)?.isHeightFixed == false else { return false }
-        return changePin(pinId: pinId, editorModel: editorModel) { pin in
-            pin.size = pin.size.nextSize()
-            pin.heightRoll = PinHeightRange.newRoll()
-        }
+    func setPin(_ setting: MapPinSetting, pinId: UUID, editorModel: MapEditorSession) -> Bool {
+        guard editorModel.pins.pinPointer(for: pinId)?.canApply(setting) == true else { return false }
+        return changePin(pinId: pinId, editorModel: editorModel) { $0.apply(setting) }
     }
 
     /// Changes one pin of the session and records the change as one undo step.

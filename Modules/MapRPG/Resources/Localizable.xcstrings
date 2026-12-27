@@ -7267,6 +7267,22 @@
         }
       }
     },
+    "Change Size: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe ändern: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนขนาด: %@"
+          }
+        }
+      }
+    },
     "Change structure height" : {
       "localizations" : {
         "de" : {
@@ -17269,6 +17285,22 @@
         }
       }
     },
+    "Pin Light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin-Licht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสงของหมุด"
+          }
+        }
+      }
+    },
     "Pin Scale" : {
       "localizations" : {
         "de" : {
@@ -17281,6 +17313,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ขนาดหมุด"
+          }
+        }
+      }
+    },
+    "Pin Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin-Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นของหมุด"
+          }
+        }
+      }
+    },
+    "Pin Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin-Größe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ขนาดของหมุด"
           }
         }
       }
@@ -18311,22 +18375,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ปรับขนาดหมุดแผนที่"
-          }
-        }
-      }
-    },
-    "Resize Pin" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin-Größe ändern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปรับขนาดหมุด"
           }
         }
       }

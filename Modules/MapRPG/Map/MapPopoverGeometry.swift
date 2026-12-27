@@ -10,6 +10,9 @@ enum MapPopoverSide: CaseIterable, Equatable, Sendable {
     case bottom
     case top
 
+    /// For a panel that is a row: above or below the source, beside it only where neither fits.
+    static let rowSides: [MapPopoverSide] = [.top, .bottom, .trailing, .leading]
+
     /// Whether the arrow sits on a vertical (leading/trailing) panel edge.
     var isHorizontal: Bool {
         self == .trailing || self == .leading
@@ -35,6 +38,8 @@ public enum MapPopoverLayout {
     /// default `padding()` inset. It was a literal 8 with the same comment in eight places.
     /// See CODE_AUDIT_21 §8.5.
     public static let contentInset: CGFloat = 8
+    /// The space between the pin's action buttons: more than `contentInset`, so a finger on one does not reach the next.
+    static let actionSpacing: CGFloat = 12
 }
 
 /// Pure layout math for the non-modal pin popover. The popover lives in

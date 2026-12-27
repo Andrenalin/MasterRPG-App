@@ -160,6 +160,18 @@ struct MapPopoverGeometryTests {
         #expect(placement.isFullyVisible)
     }
 
+    @Test("Pin action buttons stay in one row where they fit, and fill as few rows as possible where they don't", arguments: [
+        (count: 7, maxWidth: CGFloat.infinity, perRow: 7),
+        (count: 7, maxWidth: 380, perRow: 7),
+        // An iPhone in portrait: 4 + 3 for the game master, 4 + 4 in the editor.
+        (count: 7, maxWidth: 370, perRow: 4),
+        (count: 8, maxWidth: 370, perRow: 4),
+        (count: 7, maxWidth: 30, perRow: 1)
+    ])
+    func buttonRows(count: Int, maxWidth: CGFloat, perRow: Int) {
+        #expect(MapPopoverRowsLayout.itemsPerRow(count: count, itemWidth: 44, spacing: 12, maxWidth: maxWidth) == perRow)
+    }
+
     @Test("Popover is invalid until its content has been measured")
     func invalidWithoutContentSize() {
         // When

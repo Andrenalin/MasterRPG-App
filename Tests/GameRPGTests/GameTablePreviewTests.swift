@@ -55,7 +55,7 @@ struct GameTablePreviewTests {
         game.pinTapped(pinId: pin.id)
         #expect(game.selectedPinId == pin.id)
         game.performSelectedPinAction(.dead)
-        game.performSelectedPinAction(.resize)
+        game.performSelectedPinSetting(.size(.large))
         game.performSelectedPinAction(.highlight)
         game.performSelectedPinAction(.battle)
         #expect(try edited().isDead)

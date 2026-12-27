@@ -133,18 +133,6 @@ extension GameController {
         return true
     }
 
-    /// The sight a pin of the live game map has, `nil` for its Character's own. It travels with the pin in the map state.
-    @MainActor
-    func setPinVision(itemId: UUID, pinId: UUID, vision: CharacterVision?) -> Bool {
-        updatePinState(itemId: itemId, pinId: pinId) { $0.vision = vision }
-    }
-
-    /// The light a pin of the live game map carries, `nil` for the default. It travels with the pin in the map state.
-    @MainActor
-    func setPinLight(itemId: UUID, pinId: UUID, meters: Double?) -> Bool {
-        updatePinState(itemId: itemId, pinId: pinId) { $0.lightRadius = meters }
-    }
-
     /// Opens or closes a door on the authoritative live game map. A door is toggled by `MapModel.toggle(_:)` like a room: its
     /// open state is the `isShown` of its entry (see `MapEntryModel.isOpenDoor`).
     @MainActor

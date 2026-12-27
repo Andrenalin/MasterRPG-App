@@ -10,7 +10,7 @@ import SwiftUI
 // pointing at the pin, on every platform. The actions are the same as
 // `MapPinActionContext.actions`.
 
-/// A vertical column of pin action buttons, laid out like the master side menu.
+/// A row of pin action buttons, in two rows where the screen is too narrow for one.
 struct MapPinActionMenuStack: View {
     let model: MapPinNode
     let context: MapPinActionContext
@@ -34,17 +34,18 @@ struct MapPinActionMenuStack: View {
         // No glass container: the panel is glass already and the buttons are flat (no glass inside
         // glass), so a container around them had no glass children and did nothing.
         // See CODE_AUDIT_21 §8.4.
-        VStack(spacing: MapPopoverLayout.contentInset) {
+        MapPinActionRows {
             ForEach(actions, id: \.self) { type in
                 MapPinActionMenuButton(pin: model.pin, type: type) {
                     model.perform(type, context: context)
+                } choose: { setting in
+                    model.choose(setting, context: context)
                 }
                 .applyIf(type == .photo || type == .character) {
                     $0.matchedTransitionSource(id: type.label, in: photoSpace)
                 }
             }
         }
-        .padding(MapPopoverLayout.contentInset)
         .modifier(
             MapPinPhotoSelectionModifier(
                 model: model,
@@ -63,45 +64,115 @@ struct MapPinActionMenuStack: View {
 }
 
 /// The game master's pin actions for a map surface without a `MapPinNode`: GameRPG's 3D
-/// table, which performs the actions itself. A column next to the pin on the camera-based
-/// table, a row above it in the visionOS volume.
+/// table, which performs the actions itself.
 struct MapPinGameActionMenu: View {
     let pin: MapPinModel
     let actions: [MapPinButtonType]
-    let axis: Axis
     let perform: @MainActor (MapPinButtonType) -> Void
-
-    private var layout: AnyLayout {
-        axis == .vertical
-            ? AnyLayout(VStackLayout(spacing: MapPopoverLayout.contentInset))
-            : AnyLayout(HStackLayout(spacing: MapPopoverLayout.contentInset))
-    }
+    let choose: @MainActor (MapPinSetting) -> Void
 
     var body: some View {
-        layout {
+        MapPinActionRows {
             ForEach(actions.filter { $0 != .sight || pin.isPlayer }, id: \.self) { type in
                 MapPinActionMenuButton(pin: pin, type: type) {
                     perform(type)
+                } choose: { setting in
+                    choose(setting)
                 }
             }
+        }
+    }
+}
+
+/// The pin's action buttons side by side inside their popover panel.
+private struct MapPinActionRows<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    @Environment(\.mapPopoverMaxWidth) private var maxWidth
+
+    var body: some View {
+        MapPopoverRowsLayout(
+            maxWidth: maxWidth - 2 * MapPopoverLayout.contentInset,
+            spacing: MapPopoverLayout.actionSpacing
+        ) {
+            content
         }
         .padding(MapPopoverLayout.contentInset)
     }
 }
 
+/// One button of the pin's popover. Size, light and sight open a menu of their values, with the pin's current one checked.
 struct MapPinActionMenuButton: View {
     let pin: MapPinModel
     let type: MapPinButtonType
     let action: () -> Void
+    let choose: (MapPinSetting) -> Void
 
     var body: some View {
-        MapPopoverButton(
-            title: Text(type.localizedLabel(for: pin)),
-            systemImage: type.systemImage(for: pin),
-            tint: type.tint(for: pin),
-            action: action
-        )
+        Group {
+            switch type {
+            case .resize, .light, .sight:
+                MapPopoverMenuButton(
+                    title: Text(type.localizedLabel(for: pin)),
+                    systemImage: type.systemImage(for: pin),
+                    tint: type.tint(for: pin)
+                ) {
+                    MapPinSettingPicker(pin: pin, type: type, choose: choose)
+                }
+            case .remove, .copy, .photo, .character, .dead, .visibility, .highlight, .battle:
+                MapPopoverButton(
+                    title: Text(type.localizedLabel(for: pin)),
+                    systemImage: type.systemImage(for: pin),
+                    tint: type.tint(for: pin),
+                    action: action
+                )
+            }
+        }
         .disabled(!type.isEnabled(for: pin))
+    }
+}
+
+/// The values of one of the pin's settings, in the menu of its button.
+private struct MapPinSettingPicker: View {
+    let pin: MapPinModel
+    let type: MapPinButtonType
+    let choose: (MapPinSetting) -> Void
+
+    var body: some View {
+        switch type {
+        case .resize:
+            Picker(selection: Binding(get: { pin.size }, set: { choose(.size($0)) })) {
+                ForEach(MapPinModel.MapPinSize.allCases) { size in
+                    Text(size.title).tag(size)
+                }
+            } label: {
+                Text("Pin Size", bundle: .module)
+            }
+            .pickerStyle(.inline)
+        case .light:
+            Picker(selection: Binding(
+                get: { MapPinLight.allCases.first { $0.meters == pin.lightMeters } },
+                set: { if let light = $0 { choose(.light(light)) } }
+            )) {
+                ForEach(MapPinLight.allCases) { light in
+                    Text(light.title).tag(Optional(light))
+                }
+            } label: {
+                Text("Pin Light", bundle: .module)
+            }
+            .pickerStyle(.inline)
+        case .sight:
+            Picker(selection: Binding(get: { pin.sight }, set: { choose(.sight($0)) })) {
+                ForEach(CharacterVision.allCases) { vision in
+                    Text(vision.title).tag(vision)
+                }
+            } label: {
+                Text("Pin Sight", bundle: .module)
+            }
+            .pickerStyle(.inline)
+        case .remove, .copy, .photo, .character, .dead, .visibility, .highlight, .battle:
+            EmptyView()
+        }
     }
 }
 
@@ -216,8 +287,10 @@ struct MapPinCharacterSelectionModifier: ViewModifier {
 #Preview("Game Table Pin Actions") {
     let pin = MapPinModel.empty(MapModel.previewId)
     VStack {
-        MapPinGameActionMenu(pin: pin, actions: MapPinActionContext.gameMaster.actions, axis: .horizontal) { _ in }
-        MapPinGameActionMenu(pin: pin, actions: MapPinActionContext.gameMaster.actions, axis: .vertical) { _ in }
+        MapPinGameActionMenu(pin: pin, actions: MapPinActionContext.gameMaster.actions) { _ in } choose: { _ in }
+        // As narrow as an iPhone in portrait.
+        MapPinGameActionMenu(pin: pin, actions: MapPinActionContext.gameMaster.actions) { _ in } choose: { _ in }
+            .environment(\.mapPopoverMaxWidth, 370)
     }
     .background(Color.blue.gradient)
 }

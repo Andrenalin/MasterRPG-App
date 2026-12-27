@@ -234,12 +234,14 @@ public extension ViewController {
         source: CGRect,
         viewportSize: CGSize,
         safeAreaInsets: EdgeInsets,
+        preferredSides: [MapPopoverSide] = MapPopoverSide.allCases,
         onDismiss: @escaping @MainActor () -> Void,
         @ViewBuilder content: () -> Content
     ) -> some View {
         MapPopover(
             source: source,
             viewportRectangle: .unobscuredViewport(size: viewportSize, safeAreaInsets: safeAreaInsets),
+            preferredSides: preferredSides,
             onDismiss: onDismiss,
             content: content
         )
@@ -258,14 +260,15 @@ public extension ViewController {
         showsBattleAction: Bool,
         isEditorPreview: Bool = false,
         onDismiss: @escaping @MainActor () -> Void,
-        perform: @escaping @MainActor (MapPinButtonType) -> Void
+        perform: @escaping @MainActor (MapPinButtonType) -> Void,
+        choose: @escaping @MainActor (MapPinSetting) -> Void
     ) -> some View {
-        gamePopover(root: nil, source: source, viewportSize: viewportSize, safeAreaInsets: safeAreaInsets, onDismiss: onDismiss) {
+        gamePopover(root: nil, source: source, viewportSize: viewportSize, safeAreaInsets: safeAreaInsets, preferredSides: MapPopoverSide.rowSides, onDismiss: onDismiss) {
             MapPinGameActionMenu(
                 pin: pin,
                 actions: Self.gamePinActions(showsBattleAction: showsBattleAction, isEditorPreview: isEditorPreview),
-                axis: .vertical,
-                perform: perform
+                perform: perform,
+                choose: choose
             )
         }
     }
@@ -362,14 +365,15 @@ public extension ViewController {
         showsBattleAction: Bool,
         isEditorPreview: Bool = false,
         onDismiss: @escaping @MainActor () -> Void,
-        perform: @escaping @MainActor (MapPinButtonType) -> Void
+        perform: @escaping @MainActor (MapPinButtonType) -> Void,
+        choose: @escaping @MainActor (MapPinSetting) -> Void
     ) -> some View {
         gameAttachment(root: nil, onDismiss: onDismiss) {
             MapPinGameActionMenu(
                 pin: pin,
                 actions: Self.gamePinActions(showsBattleAction: showsBattleAction, isEditorPreview: isEditorPreview),
-                axis: .horizontal,
-                perform: perform
+                perform: perform,
+                choose: choose
             )
         }
     }
@@ -389,12 +393,13 @@ public extension ViewController {
     }
 #endif
 
-    /// The map editor's 3D table offers no highlight and no battle: those belong to a running game.
+    /// The map editor's 3D table offers no highlight and no battle: those belong to a running game. Light and sight are picked
+    /// on the 2D editor.
     private static func gamePinActions(showsBattleAction: Bool, isEditorPreview: Bool) -> [MapPinButtonType] {
         MapPinActionContext.gameMaster.actions.filter { action in
             switch action {
             case .battle: showsBattleAction && !isEditorPreview
-            case .highlight: !isEditorPreview
+            case .highlight, .light, .sight: !isEditorPreview
             default: true
             }
         }

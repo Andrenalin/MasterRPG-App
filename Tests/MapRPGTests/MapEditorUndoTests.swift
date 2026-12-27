@@ -28,7 +28,7 @@ struct MapEditorUndoTests {
         context.controller.togglePinVisibility(pinId: pinId, editorModel: context.session)
 
         // When: size
-        context.session.pins.resizePin(id: pinId)
+        context.session.pins.setPin(.size(.huge), id: pinId)
         context.controller.commitPinMutation(editorModel: context.session)
 
         // When: dead state

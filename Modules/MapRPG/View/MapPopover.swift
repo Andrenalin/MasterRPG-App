@@ -37,6 +37,7 @@ struct MapPopover<Content: View>: View {
         let shape = MapPopoverShape(side: placement.side, arrowOffset: placement.arrowOffset)
 
         content
+            .environment(\.mapPopoverMaxWidth, viewportRectangle.width - 2 * MapPopoverGeometry.edgeInset)
             .fixedSize()
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
@@ -278,18 +279,111 @@ struct MapPopoverButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label {
-                title
-            } icon: {
-                Image(systemName: systemImage)
-            }
-            .labelStyle(.iconOnly)
-            .imageScale(.large)
-            .modifier(MapPopoverButtonSize())
-            .contentShape(.circle)
+            MapPopoverButtonLabel(title: title, systemImage: systemImage)
         }
         .modifier(MapPopoverButtonAppearance(tint: tint))
         .help(title)
+    }
+}
+
+/// A round button of a `MapPopover` panel that opens a menu, looking like `MapPopoverButton`.
+struct MapPopoverMenuButton<Content: View>: View {
+    let title: Text
+    let systemImage: String
+    let tint: Color
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            MapPopoverButtonLabel(title: title, systemImage: systemImage)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        // The values keep their order, also in a menu that opens upward.
+        .menuOrder(.fixed)
+        .modifier(MapPopoverButtonAppearance(tint: tint))
+        .help(title)
+    }
+}
+
+private struct MapPopoverButtonLabel: View {
+    let title: Text
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            title
+        } icon: {
+            Image(systemName: systemImage)
+        }
+        .labelStyle(.iconOnly)
+        .imageScale(.large)
+        .modifier(MapPopoverButtonSize())
+        .contentShape(.circle)
+    }
+}
+
+extension EnvironmentValues {
+    /// The widest a popover's content can be in the viewport around it; unlimited outside one, as in the visionOS volume.
+    @Entry var mapPopoverMaxWidth: CGFloat = .infinity
+}
+
+/// A popover's buttons in a row, and in more rows of about the same length where they do not fit side by side, as on an
+/// iPhone in portrait. The buttons are all one size.
+struct MapPopoverRowsLayout: Layout {
+    let maxWidth: CGFloat
+    let spacing: CGFloat
+
+    /// How many of `count` buttons a row takes: as few rows as fit, filled evenly.
+    static func itemsPerRow(count: Int, itemWidth: CGFloat, spacing: CGFloat, maxWidth: CGFloat) -> Int {
+        guard count > 0, itemWidth > 0 else { return 1 }
+        let fitting = (maxWidth + spacing) / (itemWidth + spacing)
+        guard fitting < CGFloat(count) else { return count }
+        let rows = (count - 1) / max(1, Int(fitting)) + 1
+        return (count - 1) / rows + 1
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let item = itemSize(of: subviews)
+        let perRow = perRow(itemWidth: item.width, count: subviews.count)
+        let rows = (subviews.count + perRow - 1) / perRow
+        guard rows > 0 else { return .zero }
+        return CGSize(
+            width: CGFloat(perRow) * item.width + CGFloat(perRow - 1) * spacing,
+            height: CGFloat(rows) * item.height + CGFloat(rows - 1) * spacing
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let item = itemSize(of: subviews)
+        let perRow = perRow(itemWidth: item.width, count: subviews.count)
+        for index in subviews.indices {
+            let row = index / perRow
+            // A shorter last row is centered under the others.
+            let inRow = min(perRow, subviews.count - row * perRow)
+            let inset = CGFloat(perRow - inRow) * (item.width + spacing) / 2
+            subviews[index].place(
+                at: CGPoint(
+                    x: bounds.minX + inset + CGFloat(index % perRow) * (item.width + spacing) + item.width / 2,
+                    y: bounds.minY + CGFloat(row) * (item.height + spacing) + item.height / 2
+                ),
+                anchor: .center,
+                proposal: .unspecified
+            )
+        }
+    }
+
+    private func perRow(itemWidth: CGFloat, count: Int) -> Int {
+        Self.itemsPerRow(count: count, itemWidth: itemWidth, spacing: spacing, maxWidth: maxWidth)
+    }
+
+    private func itemSize(of subviews: Subviews) -> CGSize {
+        subviews.reduce(.zero) { size, subview in
+            let next = subview.sizeThatFits(.unspecified)
+            return CGSize(width: max(size.width, next.width), height: max(size.height, next.height))
+        }
     }
 }
 

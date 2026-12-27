@@ -217,11 +217,11 @@ struct MapEditorInteractionModelTests {
             events.append(event)
         }
 
-        node.perform(.resize, context: .editor)
+        node.choose(.size(.large), context: .editor)
 
         #expect(node.pin.size == .large)
         #expect(events.count == 1)
-        guard case let .action(.resize, emittedPin, false, .editor) = events[0] else {
+        guard case let .setting(.size(.large), emittedPin, false, .editor) = events[0] else {
             Issue.record("Expected one editor resize event")
             return
         }

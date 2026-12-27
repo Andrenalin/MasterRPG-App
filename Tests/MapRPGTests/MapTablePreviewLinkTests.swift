@@ -120,12 +120,12 @@ struct MapTablePreviewLinkTests {
 
         #expect(fixture.link.togglePinVisibility(fixture.pinId))
         #expect(fixture.link.toggleDeadPin(fixture.pinId))
-        #expect(fixture.link.resizePin(fixture.pinId))
+        #expect(fixture.link.setPin(.size(.huge), pinId: fixture.pinId))
 
         let pin = try #require(fixture.link.map?.mapPins.first { $0.id == fixture.pinId })
         #expect(pin.isShown == !original.isShown)
         #expect(pin.isDead == !original.isDead)
-        #expect(pin.size == original.size.nextSize())
+        #expect(pin.size == .huge)
     }
 
     @Test("A pin whose character decides its height cannot be resized")
@@ -135,7 +135,7 @@ struct MapTablePreviewLinkTests {
         pin?.isHeightFixed = true
         if let pin { fixture.session.pins.setPinPointer(updatedPin: pin) }
 
-        #expect(!fixture.link.resizePin(fixture.pinId))
+        #expect(!fixture.link.setPin(.size(.huge), pinId: fixture.pinId))
     }
 
     @Test("Every edit the table makes, and every edit made in 2D, bumps the revision")

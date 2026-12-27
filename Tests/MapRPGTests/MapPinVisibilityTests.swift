@@ -232,7 +232,7 @@ struct MapPinVisibilityTests {
 
         // When
         #expect(sut.toggleDeadPin(itemId: mapId, pinId: pinId))
-        #expect(sut.resizePin(itemId: mapId, pinId: pinId))
+        #expect(sut.setPin(.size(.large), itemId: mapId, pinId: pinId))
         #expect(sut.toggleHighlightPin(itemId: mapId, pinId: pinId, isGameMaster: true))
         #expect(sut.setPinPhotoShown(itemId: mapId, pinId: pinId, shown: true))
 
@@ -248,7 +248,7 @@ struct MapPinVisibilityTests {
 
         let unknownPinId = UUID()
         #expect(!sut.toggleDeadPin(itemId: mapId, pinId: unknownPinId))
-        #expect(!sut.resizePin(itemId: mapId, pinId: unknownPinId))
+        #expect(!sut.setPin(.size(.large), itemId: mapId, pinId: unknownPinId))
         #expect(!sut.toggleHighlightPin(itemId: mapId, pinId: unknownPinId, isGameMaster: true))
         #expect(!sut.setPinPhotoShown(itemId: mapId, pinId: unknownPinId, shown: true))
     }
