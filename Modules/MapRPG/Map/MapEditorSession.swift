@@ -27,6 +27,10 @@ final class MapEditorSession {
     var entries: MapEntryViewerModel { rooms.passive }
     var editEntries: MapEntryViewerModel { rooms.active }
     var focusId: MapEntryModel.ID?
+    /// The last pinch or zoom command of the user, for what a zoom leads to: the map of a frame, or back.
+    private(set) var zoomEvent: MapZoomEvent?
+    /// How far the map zooms, as a multiple of the zoom that fits; small frames need more than the usual.
+    private(set) var maximumZoom: CGFloat = 8
     /// The walls, doors and windows of the map. They are no rooms, so the room stores never hold them;
     /// the structure layer draws them with their textures.
     private(set) var structures: [MapEntryModel] = []
@@ -237,6 +241,25 @@ final class MapEditorSession {
     var presentationIsActive = false
     @ObservationIgnored private var actionRouter: MapEditorActionRouter?
 
+    /// Keeps a zoom of the user. A drag that only moves the map is none.
+    func recordZoom(_ magnification: CGFloat, from baseline: ViewportTransform) {
+        guard abs(magnification - 1) > 0.02 else { return }
+        zoomEvent = MapZoomEvent(magnification: magnification, wasAtFit: viewport.geometry.isAtFit(baseline, tolerance: 0.02))
+    }
+
+    /// Zooms about the middle of the view, for menu and keyboard commands.
+    func zoom(by factor: CGFloat) {
+        let baseline = viewport.transform
+        viewport.zoom(by: factor)
+        recordZoom(factor, from: baseline)
+    }
+
+    func updateMaximumZoom(_ zoom: CGFloat) {
+        guard maximumZoom != zoom else { return }
+        maximumZoom = zoom
+        viewport.resize(to: makeViewportConfiguration())
+    }
+
     // MARK: - Initialization
 
     init(
@@ -437,4 +460,13 @@ final class MapEditorSession {
         pins.setPhotoPinId(nil)
         editEntries.selectNeedle(nil)
     }
+}
+
+/// A pinch or zoom command of the user.
+struct MapZoomEvent: Equatable {
+    var id = UUID()
+    /// Above 1 zooms in.
+    var magnification: CGFloat
+    /// Whether the whole map was shown before it.
+    var wasAtFit: Bool
 }

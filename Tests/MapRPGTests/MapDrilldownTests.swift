@@ -4,7 +4,9 @@
 import CoreGraphics
 import CoreRPG
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import MapRPG
 
@@ -298,6 +300,69 @@ struct MapDrilldownTests {
         await model.makeOffer(targets, entryId: cell.id, of: map)
         #expect(model.request == nil)
         #expect(model.offer?.choices.first?.exists == false)
+    }
+
+    @Test("A frame on a world opens a closer landscape of that ground, with the climate of where it lies")
+    func opensFramesOfAWorld() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        var settings = Self.settings(.continents, size: .large)
+        settings.scale = .world
+        let map = try await Self.save(MapLandscapeBuilder.build(settings), in: root)
+
+        let north = try #require(MapDrilldownSources.area(frame: CGRect(x: 0.6, y: 0, width: 0.2, height: 0.12), on: map))
+        #expect(north.settings.scale == .region)
+        #expect(north.settings.climate == .arctic)
+        #expect(north.settings.kind != .continents)
+        let south = try #require(MapDrilldownSources.area(frame: CGRect(x: 0.6, y: 0.88, width: 0.2, height: 0.12), on: map))
+        #expect(south.settings.climate == .jungle)
+    }
+
+    @Test("A picture fills a frame, and the way back is the way that was taken")
+    func fillsFramesWithPictures() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let first = try await Self.save(MapLandscapeBuilder.build(Self.settings()), in: root)
+        let second = try await Self.save(MapLandscapeBuilder.build(Self.settings(seed: 8)), in: root)
+        let model = MapDrilldownModel(root: root)
+        model.showAreas(of: first)
+
+        await model.addArea(CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.3), on: first)
+        let frame = try #require(model.areas.first?.frame)
+        #expect(model.areas.first?.mapId == nil)
+
+        model.choosePicture(for: frame)
+        await model.addPictureMap(try Self.picture(width: 400, height: 300), name: "Vestrach")
+        let closer = try #require(model.request)
+        #expect(closer.isPrivate)
+        #expect(model.areas.first?.name == "Vestrach")
+        let map = try #require(root.itemController.itemSync(for: closer.mapId))
+        #expect(map.generation?.parentMapId == first.id)
+        #expect(map.width > map.height)
+
+        // Linked from a second map too, zooming out returns to the one the way led from.
+        #expect(model.parent(of: map) == first.id)
+        model.went(MapDrilldownModel.Request(mapId: map.id), from: second.id)
+        #expect(model.parent(of: map) == second.id)
+        model.went(MapDrilldownModel.Request(mapId: second.id, isBack: true), from: map.id)
+        #expect(model.parent(of: second) == nil)
+
+        await model.removeArea(frame, from: first)
+        #expect(model.areas.isEmpty)
+        #expect(root.itemController.itemSync(for: map.id) != nil)
+    }
+
+    private static func picture(width: Int, height: Int) throws -> Data {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(red: 0.3, green: 0.5, blue: 0.2, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     @Test("The numbered buildings of a village open a house with their story")

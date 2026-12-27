@@ -49,10 +49,17 @@ enum MapDrilldownTarget: Hashable, Sendable {
     case building(entryId: UUID)
     /// The closer look at a hex, counted over the whole landscape.
     case area(entryId: UUID, cell: MapHexCell)
+    /// A frame drawn on a map.
+    case frame(MapAreaFrame)
+
+    var isFrame: Bool {
+        if case .frame = self { true } else { false }
+    }
 
     var entryId: UUID {
         switch self {
         case let .village(entryId), let .building(entryId), let .area(entryId, _): entryId
+        case let .frame(frame): frame.id
         }
     }
 
@@ -66,6 +73,8 @@ enum MapDrilldownTarget: Hashable, Sendable {
             "room:\(entryId.uuidString)"
         case let .area(_, cell):
             "hex:\(cell.column):\(cell.row)"
+        case let .frame(frame):
+            frame.spot
         }
     }
 }
@@ -210,6 +219,8 @@ enum MapDrilldown {
             return MapDrilldownId.building(mapId: map.id, entryId: entryId)
         case let .area(_, cell):
             return MapDrilldownId.area(worldId: map.generation?.landscape?.worldId ?? map.id, column: cell.column, row: cell.row)
+        case let .frame(frame):
+            return MapDrilldownId.id(map.id, frame.spot)
         }
     }
 

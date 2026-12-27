@@ -4926,6 +4926,22 @@
         }
       }
     },
+    "All Landscapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Landschaften"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกภูมิประเทศ"
+          }
+        }
+      }
+    },
     "All rooms are visible, hidden ones are highlighted." : {
       "localizations" : {
         "de" : {
@@ -7286,6 +7302,22 @@
         }
       }
     },
+    "Choose a Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite wählen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกหน้า"
+          }
+        }
+      }
+    },
     "Choose a PDF" : {
       "localizations" : {
         "de" : {
@@ -7330,6 +7362,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เลือกแผนที่ที่มีอยู่"
+          }
+        }
+      }
+    },
+    "Choose Existing Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhandene Karte wählen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแผนที่ที่มีอยู่…"
           }
         }
       }
@@ -8607,6 +8655,22 @@
         }
       }
     },
+    "Create Map…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte erstellen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างแผนที่…"
+          }
+        }
+      }
+    },
     "Create Region Map…" : {
       "localizations" : {
         "de" : {
@@ -9492,6 +9556,22 @@
         }
       }
     },
+    "Drag to draw an area – Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Zeichnen ziehen – Abbrechen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลากเพื่อวาดพื้นที่ – ยกเลิก"
+          }
+        }
+      }
+    },
     "Dramatic" : {
       "localizations" : {
         "de" : {
@@ -9551,6 +9631,22 @@
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
+            "value" : "วาดพื้นที่แผนที่"
+          }
+        }
+      }
+    },
+    "Draw Map Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenbereich zeichnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "วาดพื้นที่แผนที่"
           }
         }
@@ -10915,6 +11011,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ตลาดเฟรชเวย์"
+          }
+        }
+      }
+    },
+    "From Picture or PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Bild oder PDF …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จากรูปภาพหรือ PDF…"
           }
         }
       }
@@ -14036,6 +14148,22 @@
         }
       }
     },
+    "Map Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenbereich"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่แผนที่"
+          }
+        }
+      }
+    },
     "Map Area Point %lld" : {
       "localizations" : {
         "de" : {
@@ -15633,6 +15761,22 @@
         }
       }
     },
+    "Only you see this map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur du siehst diese Karte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีเพียงคุณที่เห็นแผนที่นี้"
+          }
+        }
+      }
+    },
     "Open Battlefield Map" : {
       "localizations" : {
         "de" : {
@@ -15681,6 +15825,22 @@
         }
       }
     },
+    "Page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้า %lld"
+          }
+        }
+      }
+    },
     "Remove 3D Landscape" : {
       "localizations" : {
         "de" : {
@@ -15693,6 +15853,70 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบภูมิประเทศ 3 มิติ"
+          }
+        }
+      }
+    },
+    "Remove Area" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบพื้นที่"
+          }
+        }
+      }
+    },
+    "Remove Area %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich %lld entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบพื้นที่ %lld"
+          }
+        }
+      }
+    },
+    "Remove “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบ “%@”"
+          }
+        }
+      }
+    },
+    "Show to Players" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielern zeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงให้ผู้เล่นเห็น"
           }
         }
       }
@@ -23551,6 +23775,38 @@
         }
       }
     },
+    "Use Whole Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganze Seite verwenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ทั้งหน้า"
+          }
+        }
+      }
+    },
+    "Use Marked Part" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierten Teil verwenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ส่วนที่เลือก"
+          }
+        }
+      }
+    },
     "Vault" : {
       "localizations" : {
         "de" : {
@@ -24889,6 +25145,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไร้น้ำหนัก"
+          }
+        }
+      }
+    },
+    "Zoom Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkleinern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซูมออก"
+          }
+        }
+      }
+    },
+    "Zoom In" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซูมเข้า"
           }
         }
       }

@@ -136,6 +136,8 @@ struct MapLandscapeRenderer {
         case .rock: kind == .desert ? Self.color(170, 108, 74) : Self.color(136, 128, 116)
         case .snow: Self.color(232, 238, 244)
         case .ash: Self.color(96, 88, 84)
+        case .steppe: Self.color(178, 168, 106)
+        case .jungle: Self.color(58, 98, 46)
         }
         switch look {
         case .painted:

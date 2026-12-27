@@ -150,7 +150,9 @@ struct MapViewportGestureModifier: ViewModifier {
                 state = transientTransform(for: value)
             }
             .onEnded { value in
+                let baseline = session.viewport.transform
                 session.viewport.commit(transientTransform(for: value))
+                session.recordZoom(value.first?.magnification ?? 1, from: baseline)
             }
     }
 

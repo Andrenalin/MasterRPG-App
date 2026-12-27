@@ -115,8 +115,8 @@ final class MapLandscapeModel {
         builtSettings = nil
         settings = MapLandscapeSettings()
         settings.scale = .world
-        settings.kind = .coast
-        settings.size = .large
+        settings.kind = .continents
+        settings.size = .huge
         settings.seed = Self.newSeed()
         idea = ""
         phase = .asking
@@ -124,7 +124,7 @@ final class MapLandscapeModel {
     }
 
     /// The questions for a map opened from another one, answered as far as that one says.
-    func begin(settings: MapLandscapeSettings, origin: MapLandscapeOrigin, language: OutputLanguage) {
+    func begin(settings: MapLandscapeSettings, origin: MapLandscapeOrigin?, language: OutputLanguage) {
         guard phase == .idle else { return }
         isWorld = false
         self.origin = origin

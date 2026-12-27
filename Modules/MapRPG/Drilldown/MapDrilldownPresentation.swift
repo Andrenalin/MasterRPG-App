@@ -19,6 +19,7 @@ struct MapDrilldownPresentation: ViewModifier {
 
     @Environment(\.networkActions) private var environmentActions
     @Environment(\.routeActions) private var routeActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -31,6 +32,9 @@ struct MapDrilldownPresentation: ViewModifier {
                     if !choice.exists {
                         MapDrilldownExistingButton(model: model, choice: choice)
                     }
+                    if case let .frame(frame) = choice.target {
+                        MapDrilldownFrameButtons(model: model, frame: frame, hasMap: choice.exists, map: offer.map)
+                    }
                 }
                 Button(role: .cancel) {
                     model.offer = nil
@@ -39,6 +43,8 @@ struct MapDrilldownPresentation: ViewModifier {
                 }
             }
             .modifier(MapDrilldownWizards(model: model))
+            .modifier(MapDrilldownPictures(model: model))
+            .modifier(MapAtlasPresentation(model: model, share: open))
             .sheet(item: $model.picking) { _ in
                 MapLinkPickerView(model: model)
             }
@@ -64,12 +70,25 @@ struct MapDrilldownPresentation: ViewModifier {
 
     private func open(_ request: MapDrilldownModel.Request) {
         model.request = nil
-        if isGame, let actions = actions ?? environmentActions {
+        // The map looked at privately, where there is one, is the one the way leads from.
+        model.went(request, from: model.peek?.mapId ?? map?.id)
+        if !request.isPrivate { model.peek = nil }
+        if isGame, request.isPrivate, request.mapId == map?.id {
+            // Back on the map the players see.
+            model.peek = nil
+            model.root?.zoomArrival = request.arrival.map { MapZoomArrival(mapId: request.mapId, visible: $0) }
+        } else if isGame, request.isPrivate {
+            // Only the game master looks: "Show to Players" takes the others along.
+            model.peek = MapZoomArrival(mapId: request.mapId, visible: request.arrival ?? CGRect(x: 0, y: 0, width: 1, height: 1))
+        } else if isGame, let actions = actions ?? environmentActions {
             Task {
                 await model.openInGame(request, share: actions.shareId)
             }
         } else if let openInEditor {
-            openInEditor(request.mapId)
+            model.root?.zoomArrival = request.arrival.map { MapZoomArrival(mapId: request.mapId, visible: $0) }
+            withAnimation(reduceMotion ? nil : .easeInOut) {
+                openInEditor(request.mapId)
+            }
         } else {
             routeActions.routePage(.map, request.mapId, nil)
         }
@@ -160,6 +179,8 @@ private struct MapDrilldownChoiceButton: View {
             }
         case .building:
             choice.exists ? Text("Open House Map", bundle: .module) : Text("Create House Map…", bundle: .module)
+        case .frame:
+            choice.exists ? Text("Open Map", bundle: .module) : Text("Create Map…", bundle: .module)
         case .area:
             switch choice.scale {
             case .world, .region: choice.exists ? Text("Open Region Map", bundle: .module) : Text("Create Region Map…", bundle: .module)
@@ -189,6 +210,8 @@ private struct MapDrilldownExistingButton: View {
             choice.isTown ? Text("Choose Town Map…", bundle: .module) : Text("Choose Village Map…", bundle: .module)
         case .building:
             Text("Choose House Map…", bundle: .module)
+        case .frame:
+            Text("Choose Existing Map…", bundle: .module)
         case .area:
             switch choice.scale {
             case .world, .region: Text("Choose Region Map…", bundle: .module)
@@ -260,9 +283,19 @@ private struct MapDrilldownBar: View {
 
     var body: some View {
         let canContinue = MapDrilldown.canContinue(map)
-        let linked = model.linkedMaps(of: map)
-        if canContinue || map.generation?.parentMapId != nil || !linked.isEmpty {
-            HStack {
+        // The frames have their own menu.
+        let linked = model.linkedMaps(of: map).filter { !$0.spot.hasPrefix("area:") }
+        HStack {
+#if !os(tvOS)
+                if model.isDrawingArea {
+                    Button {
+                        model.isDrawingArea = false
+                    } label: {
+                        Text("Drag to draw an area – Cancel", bundle: .module)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+#endif
                 if isGame {
                     ForEach(MapDrilldown.edgesReached(on: map), id: \.self) { direction in
                         MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
@@ -270,6 +303,7 @@ private struct MapDrilldownBar: View {
                     }
                 }
                 Menu {
+                    MapAreaMenuItems(model: model, map: map)
                     if canContinue {
                         ForEach(MapDirection.allCases, id: \.self) { direction in
                             MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
@@ -292,7 +326,7 @@ private struct MapDrilldownBar: View {
                             }
                         }
                     }
-                    if map.generation?.parentMapId != nil {
+                    if model.parent(of: map) != nil {
                         Button {
                             Task { await model.goBack(from: map) }
                         } label: {
@@ -312,10 +346,75 @@ private struct MapDrilldownBar: View {
                     .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.bordered)
-            }
-            .background(.regularMaterial, in: .capsule)
-            .padding(.top)
         }
+        .background(.regularMaterial, in: .capsule)
+        .padding(.top)
+    }
+}
+
+/// Draws a new frame, or takes one off the map.
+private struct MapAreaMenuItems: View {
+    let model: MapDrilldownModel
+    let map: MapModel
+
+    var body: some View {
+#if !os(tvOS)
+        Button {
+            model.isDrawingArea = true
+        } label: {
+            Label {
+                Text("Draw Map Area", bundle: .module)
+            } icon: {
+                Image(systemName: "plus.viewfinder")
+            }
+        }
+        if !model.areas.isEmpty {
+            Menu {
+                ForEach(Array(model.areas.enumerated()), id: \.element.id) { index, area in
+                    Button(role: .destructive) {
+                        Task { await model.removeArea(area.frame, from: map) }
+                    } label: {
+                        if area.name.isEmpty {
+                            Text("Remove Area \(index + 1)", bundle: .module)
+                        } else {
+                            Text("Remove “\(area.name)”", bundle: .module)
+                        }
+                    }
+                }
+            } label: {
+                Label {
+                    Text("Remove Area", bundle: .module)
+                } icon: {
+                    Image(systemName: "rectangle.slash")
+                }
+            }
+        }
+#endif
+    }
+}
+
+/// What a frame offers besides opening and choosing a map.
+private struct MapDrilldownFrameButtons: View {
+    let model: MapDrilldownModel
+    let frame: MapAreaFrame
+    let hasMap: Bool
+    let map: MapModel
+
+    var body: some View {
+#if !os(tvOS)
+        if !hasMap {
+            Button {
+                model.choosePicture(for: frame)
+            } label: {
+                Text("From Picture or PDF…", bundle: .module)
+            }
+        }
+        Button(role: .destructive) {
+            Task { await model.removeArea(frame, from: map) }
+        } label: {
+            Text("Remove Area", bundle: .module)
+        }
+#endif
     }
 }
 

@@ -89,7 +89,11 @@ private struct MapLandscapeQuestionsView: View {
 
     var body: some View {
         Section {
-            Picker(selection: $model.settings.kind) {
+            Picker(selection: Binding(
+                get: { model.settings.kind },
+                // A kind chosen by hand is taken as it is, without the climate of the map above.
+                set: { model.settings.kind = $0; model.settings.climate = nil }
+            )) {
                 ForEach(MapLandscapeKind.allCases) { kind in
                     Label {
                         Text(kind.title)

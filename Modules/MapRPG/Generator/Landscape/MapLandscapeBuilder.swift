@@ -12,6 +12,8 @@ enum MapLandscapeGround: UInt8, Sendable {
     case rock
     case snow
     case ash
+    case steppe
+    case jungle
 }
 
 /// A river, stream, lava flow or dry bed: points of the canvas from its head down, with its width at each.
@@ -150,6 +152,7 @@ struct MapLandscapeBuilder {
             crater = inherited.crater
         }
         let offset = inheritance.offset(for: settings)
+        let centers = settings.kind == .continents ? continentCenters() : []
         var elevation = [Double](repeating: 0, count: raster.count)
         for index in elevation.indices {
             let local = raster.point(index)
@@ -180,6 +183,8 @@ struct MapLandscapeBuilder {
             case .arctic:
                 elevation[index] = noise.fractal(warpX / 10, warpY / 10, salt: 1) * 0.65
                     + pow(noise.ridged(warpX / 7, warpY / 7, salt: 2), 2.2) * 0.55
+            case .continents:
+                elevation[index] = continentHeight(at: point, hex: (x, y), warped: (warpX, warpY), centers: centers)
             case .volcanic:
                 let dx = point.x - crater.x
                 let dy = point.y - crater.y
@@ -209,6 +214,40 @@ struct MapLandscapeBuilder {
         if water == 0 { shore = shore.map { $0 + 0.05 } }
         // A map beside the first one may reach past its highest and lowest ground.
         heights = elevation.map { Float(min(max(0, $0 - water) / max(1 - water, 0.000_1), 1)) }
+    }
+
+    /// Where the large lands of a world lie, as fractions of the first map, and how far each reaches in widths of it. Seeded
+    /// by the world, so that the maps beside the first one know them too.
+    private func continentCenters() -> [(x: Double, y: Double, reach: Double)] {
+        var random = MapGeneratorRandom(seed: settings.seed ^ 0x434F_4E54)
+        return [
+            (random.double(0.22...0.3), random.double(0.34...0.52), random.double(0.24...0.3)),
+            (random.double(0.64...0.74), random.double(0.3...0.46), random.double(0.27...0.33)),
+            (random.double(0.45...0.68), random.double(0.72...0.82), random.double(0.16...0.22)),
+            (random.double(0.18...0.32), random.double(0.76...0.86), random.double(0.1...0.15)),
+        ]
+    }
+
+    /// Continents around their centers with ragged coasts, islands where the fine noise rises out of the sea, mountain ranges
+    /// where a second noise allows them, and open water along the edge of the first map.
+    private func continentHeight(
+        at point: CGPoint, hex: (x: Double, y: Double), warped: (x: Double, y: Double), centers: [(x: Double, y: Double, reach: Double)]
+    ) -> Double {
+        let canvas = raster.canvas
+        let aspect = canvas.height / canvas.width
+        // Bent in the large, so that the lands are no circles.
+        let x = point.x / canvas.width + (noise.fractal(hex.x / 9, hex.y / 9, salt: 7, octaves: 4) - 0.5) * 0.3
+        let y = point.y / canvas.height + (noise.fractal(hex.x / 9, hex.y / 9, salt: 8, octaves: 4) - 0.5) * 0.3
+        let mass = centers.map { max(0, 1 - hypot(x - $0.x, (y - $0.y) * aspect) / $0.reach) }.max() ?? 0
+        let detail = noise.fractal(warped.x / 6, warped.y / 6, salt: 1)
+        let range = pow(noise.ridged(warped.x / 7, warped.y / 7, salt: 2), 1.8)
+            * smoothstep(0.46, 0.62, noise.fractal(hex.x / 11, hex.y / 11, salt: 6, octaves: 3))
+        var rim = 0.0
+        if inheritance.patches.isEmpty, inheritance.tileX == 0, inheritance.tileY == 0 {
+            let edge = max(abs(point.x / canvas.width - 0.5), abs(point.y / canvas.height - 0.5)) * 2
+            rim = smoothstep(0.8, 1, edge) * 0.5
+        }
+        return min(mass * 1.6, 0.6) + detail * 0.75 + range * 0.45 * min(mass * 3, 1) - rim
     }
 
     private func smoothstep(_ low: Double, _ high: Double, _ value: Double) -> Double {
@@ -271,7 +310,7 @@ struct MapLandscapeBuilder {
     /// Lakes in the hollows, and the lava lake of a crater.
     private mutating func fillHollows(level: [Double], filled: [Double]) {
         switch settings.kind {
-        case .hills, .mountains, .swamp, .arctic:
+        case .hills, .mountains, .swamp, .arctic, .continents:
             // Only hollows deeper than the roughness makes them; mountains keep fewer of them.
             let depth = settings.kind == .mountains ? 0.07 : 0.05
             for index in heights.indices where filled[index] - level[index] > depth && shore[index] >= 0 {
@@ -441,6 +480,9 @@ struct MapLandscapeBuilder {
             let steep = slope(index)
             let patch = noise.fractal(x / 3.5, y / 3.5, salt: 31, octaves: 4)
             let ragged = height + (patch - 0.5) * 0.18
+            if let climate = climate(at: index) {
+                return Self.cover(climate, height: height, steep: steep, patch: patch)
+            }
             switch settings.kind {
             case .hills:
                 if steep > 1.1 || ragged > 0.86 { return .rock }
@@ -464,8 +506,21 @@ struct MapLandscapeBuilder {
                 if height < 0.04 { return .sand }
                 if ragged > 0.38 { return steep > 1 ? .rock : .ash }
                 return patch > 0.52 ? .forest : .grass
+            case .continents:
+                return .grass
             }
         }
+    }
+
+    /// The climate a sample is covered by; `nil` where the kind of land says it all.
+    private func climate(at index: Int) -> MapLandscapeClimate? {
+        if let climate = settings.climate { return climate }
+        guard settings.kind == .continents else { return nil }
+        let local = raster.point(index)
+        let offset = inheritance.offset(for: settings)
+        return Self.climate(
+            at: CGPoint(x: local.x + offset.x, y: local.y + offset.y), canvas: raster.canvas, seed: settings.seed
+        )
     }
 
     // MARK: - Roads and settlements
@@ -502,8 +557,8 @@ struct MapLandscapeBuilder {
             addRoad(from: nearest, to: place)
             connected.append(place)
         }
-        // A road out of the map, from the first settlement.
-        if let first = settlements.first {
+        // A road out of the map, from the first settlement. A world ends in the sea.
+        if let first = settlements.first, settings.kind != .continents {
             let edge = first.x < raster.canvas.width / 2 ? 0 : raster.canvas.width
             addRoad(from: first, to: CGPoint(x: edge, y: first.y))
         }
@@ -676,6 +731,9 @@ struct MapLandscapeBuilder {
         let battlefield = settings.scale == .battlefield
         // In a forest of a battlefield there is still room to move.
         let forest = battlefield ? 0.55 : 0.85
+        if let climate = climate(at: index) {
+            return growth(in: climate, on: ground[index], at: index, forest: forest)
+        }
         switch (settings.kind, ground[index]) {
         case (.hills, .forest): return random.chance(forest) ? (random.chance(0.7) ? .broadleaf : .conifer) : nil
         case (.hills, .rock), (.coast, .rock): return random.chance(0.18) ? .rock : nil
@@ -700,6 +758,34 @@ struct MapLandscapeBuilder {
         case (.volcanic, .rock): return random.chance(0.12) ? .rock : nil
         case (.volcanic, .forest): return random.chance(forest) ? (random.chance(0.6) ? .palm : .broadleaf) : nil
         default: return nil
+        }
+    }
+
+    /// What grows on the ground of a land with a climate.
+    private mutating func growth(
+        in climate: MapLandscapeClimate, on ground: MapLandscapeGround, at index: Int, forest: Double
+    ) -> MapTerrainScenery.Kind? {
+        switch ground {
+        case .forest:
+            guard random.chance(forest) else { return nil }
+            return climate == .temperate && random.chance(0.7) ? .broadleaf : .conifer
+        case .jungle:
+            guard random.chance(forest) else { return nil }
+            return random.chance(0.35) ? .palm : .broadleaf
+        case .snow:
+            let (x, y) = hexPoint(raster.point(index))
+            if Double(heights[index]) < 0.35, noise.fractal(x / 4, y / 4, salt: 41, octaves: 3) > 0.62 {
+                return random.chance(forest) ? .snowConifer : nil
+            }
+            return random.chance(0.006) ? .rock : nil
+        case .rock: return random.chance(0.09) ? .rock : nil
+        case .grass: return random.chance(0.02) ? (climate == .cold ? .conifer : .broadleaf) : nil
+        case .steppe: return random.chance(0.004) ? .broadleaf : (random.chance(0.006) ? .rock : nil)
+        case .sand:
+            if climate == .desert { return random.chance(0.012) ? .cactus : (random.chance(0.008) ? .rock : nil) }
+            return climate == .jungle && random.chance(0.08) ? .palm : nil
+        case .mud: return random.chance(0.08) ? .deadTree : nil
+        case .ash: return random.chance(0.04) ? .deadTree : (random.chance(0.04) ? .rock : nil)
         }
     }
 }

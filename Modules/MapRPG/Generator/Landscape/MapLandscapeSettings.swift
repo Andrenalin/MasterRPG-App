@@ -53,6 +53,8 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case swamp
     case arctic
     case volcanic
+    /// A whole world: continents and islands with every climate from ice to jungle.
+    case continents
 
     var id: String { rawValue }
 
@@ -65,6 +67,7 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .swamp: LocalizedStringResource("Swamp", bundle: .module)
         case .arctic: LocalizedStringResource("Arctic", bundle: .module)
         case .volcanic: LocalizedStringResource("Volcanic Island", bundle: .module)
+        case .continents: LocalizedStringResource("All Landscapes", bundle: .module)
         }
     }
 
@@ -77,6 +80,7 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .swamp: "drop"
         case .arctic: "snowflake"
         case .volcanic: "flame"
+        case .continents: "globe.europe.africa"
         }
     }
 
@@ -90,6 +94,7 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .swamp: 0.3
         case .arctic: 0.2
         case .volcanic: 0.38
+        case .continents: 0.55
         }
     }
 
@@ -103,6 +108,7 @@ enum MapLandscapeKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .swamp: 0.3
         case .arctic: 1
         case .volcanic: 1.25
+        case .continents: 1
         }
     }
 }
@@ -193,6 +199,8 @@ struct MapLandscapeSettings: Equatable, Codable, Sendable {
     /// How many settlements a region gets where a story needs a village for each of its places; `nil` is as many as the size
     /// holds. Optional, like `hidesGrid`.
     var wantedSettlements: Int?
+    /// The climate of a closer look at a part of a world, which the kind of land alone does not say; `nil` for none.
+    var climate: MapLandscapeClimate?
 
     /// Whether the hex lines are painted into the picture. The map has its hex cells either way.
     var showsGrid: Bool {

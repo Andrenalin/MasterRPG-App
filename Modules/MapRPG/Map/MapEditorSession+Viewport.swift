@@ -124,7 +124,7 @@ extension MapEditorSession {
             id: mapId,
             contentSize: canvasSize,
             containerSize: containerSize,
-            maximumScaleMultiplier: 8,
+            maximumScaleMultiplier: maximumZoom,
             panPolicy: .minimumVisible(44)
         )
     }

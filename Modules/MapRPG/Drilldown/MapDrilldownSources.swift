@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 #if !os(tvOS)
 import GeneratorRPG
@@ -138,6 +139,32 @@ enum MapDrilldownSources {
         let radius = map.hexMapScale > 0 ? map.hexMapScale : MapLandscapeSettings.hexRadius
         let hexWidth = 3.0.squareRoot() * radius * (map.width > 0 ? canvas.width / map.width : 1)
         let middle = onCanvas(middle(of: entry.coordinates), of: map)
+        return area(middle: middle, width: hexWidth, villages: villages(on: map, at: middle).map(\.settlement), on: map)
+    }
+
+    /// What a closer look at a frame of a generated landscape starts from; `nil` for a picture without ground.
+    static func area(frame: CGRect, on map: MapModel) -> (settings: MapLandscapeSettings, source: MapAreaSource)? {
+        guard map.category == .landscape, map.terrain != nil else { return nil }
+        let canvas = canvas(of: map)
+        let held = held(by: frame, canvas: canvas)
+        return area(
+            middle: CGPoint(x: held.midX, y: held.midY), width: max(held.width, held.height),
+            villages: villages(on: map, in: frame).map(\.settlement), on: map
+        )
+    }
+
+    private static func held(by frame: CGRect, canvas: CGSize) -> CGRect {
+        CGRect(
+            x: frame.minX * canvas.width, y: frame.minY * canvas.height,
+            width: frame.width * canvas.width, height: frame.height * canvas.height
+        )
+    }
+
+    private static func area(
+        middle: CGPoint, width hexWidth: Double, villages: [MapLandscapeSettlement], on map: MapModel
+    ) -> (settings: MapLandscapeSettings, source: MapAreaSource) {
+        let record = map.generation?.landscape
+        let canvas = canvas(of: map)
         var source = MapAreaSource(
             terrain: map.terrain, water: record?.water, canvas: canvas, middle: middle, hexWidth: hexWidth,
             courses: record?.courses ?? [], roads: record?.roads ?? []
@@ -145,7 +172,7 @@ enum MapDrilldownSources {
         let child = MapDrilldown.scale(of: map).child ?? .battlefield
         source.childScale = child
         source.parentName = map.name
-        source.villages = villages(on: map, at: middle).map(\.settlement)
+        source.villages = villages
         var settings = MapLandscapeSettings()
         if let region = record?.settings {
             settings.kind = region.kind
@@ -155,6 +182,13 @@ enum MapDrilldownSources {
         }
         settings.scale = child
         settings.size = child == .battlefield ? .small : .medium
+        if let region = record?.settings, region.kind == .continents || region.climate != nil {
+            // A part of a world takes the climate of where it lies, and the lie of the land from what is under it.
+            let climate = region.climate ?? MapLandscapeBuilder.climate(at: middle, canvas: canvas, seed: region.seed)
+            settings.climate = climate == .temperate ? nil : climate
+            let height = map.terrain.map { canvas.width > 0 && canvas.height > 0 ? $0.level(x: middle.x / canvas.width, y: middle.y / canvas.height) : 0 } ?? 0
+            settings.kind = source.waterShare > 0.3 ? .coast : (Double(height) > 0.45 ? .mountains : .hills)
+        }
         // A region has rivers and settlements of its own; closer maps show what crosses the hex.
         settings.hasRivers = child == .region || !source.rivers.isEmpty
         settings.hasRoads = child == .region || !source.roads.isEmpty || (child.hasSettlements && !source.villages.isEmpty)
@@ -172,14 +206,37 @@ enum MapDrilldownSources {
             .filter { MapDrilldown.contains($0.2.outline, middle) }
     }
 
+    /// The villages of a landscape whose middle lies in a frame.
+    static func villages(
+        on map: MapModel, in frame: CGRect
+    ) -> [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] {
+        guard let record = map.generation?.landscape else { return [] }
+        let held = held(by: frame, canvas: canvas(of: map))
+        return record.villages
+            .filter { held.contains($0.center) }
+            .map { ($0.entryId, $0.anchorId, MapLandscapeSettlement(center: $0.center, isTown: $0.isTown)) }
+    }
+
+    /// The villages in a frame as the closer map of the frame shares them.
+    static func sharedVillages(frame: CGRect, on map: MapModel) -> [MapLandscapePlacement.SharedVillage] {
+        guard MapDrilldown.scale(of: map).child?.hasSettlements == true else { return [] }
+        return shared(villages(on: map, in: frame), on: map)
+    }
+
+    private static func shared(
+        _ villages: [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)], on map: MapModel
+    ) -> [MapLandscapePlacement.SharedVillage] {
+        villages.compactMap { village in
+            guard let room = map.entries.first(where: { $0.id == village.entryId }) else { return nil }
+            return MapLandscapePlacement.SharedVillage(anchorId: village.anchorId, name: room.name, content: room.content)
+        }
+    }
+
     /// The villages of the hex `entryId` as the closer map of the hex shares them: their ids, names and texts.
     static func sharedVillages(entryId: UUID, on map: MapModel) -> [MapLandscapePlacement.SharedVillage] {
         guard let entry = map.entries.first(where: { $0.id == entryId }), MapDrilldown.scale(of: map).child?.hasSettlements == true
         else { return [] }
-        return villages(on: map, at: onCanvas(middle(of: entry.coordinates), of: map)).compactMap { village in
-            guard let room = map.entries.first(where: { $0.id == village.entryId }) else { return nil }
-            return MapLandscapePlacement.SharedVillage(anchorId: village.anchorId, name: room.name, content: room.content)
-        }
+        return shared(villages(on: map, at: onCanvas(middle(of: entry.coordinates), of: map)), on: map)
     }
 
     // MARK: - Beside

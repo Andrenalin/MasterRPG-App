@@ -43,6 +43,12 @@ public final class MapDrilldownModel {
         var mapId: UUID
         /// Where the player pins go on it, as fractions of its width and height.
         var pins: [UUID: CGPoint] = [:]
+        /// The part of the map to show first, where zooming led to it.
+        var arrival: CGRect?
+        /// Whether the game master only looks: in a game the players stay where they are.
+        var isPrivate = false
+        /// Whether it goes back to where the way came from.
+        var isBack = false
     }
 
     enum Failure: Equatable {
@@ -56,6 +62,14 @@ public final class MapDrilldownModel {
     var picking: Picking?
     var request: Request?
     var failure: Failure?
+    /// The frames of the map the view shows, with the maps linked to them.
+    var areas: [Area] = []
+    @ObservationIgnored var areasMapId: UUID?
+    var isDrawingArea = false
+    /// The map the game master looks at in a game without showing it to the players.
+    var peek: MapZoomArrival?
+    /// A frame a picture or a PDF page is being picked for.
+    var picturing: Picturing?
 
     /// What the running wizard saves.
     private struct Pending {
@@ -67,9 +81,10 @@ public final class MapDrilldownModel {
         var spot: String?
         /// The maps linked by hand to villages of the parent that the new map shows too.
         var sharedLinks: [String: UUID] = [:]
+        var isPrivate = false
     }
 
-    @ObservationIgnored private weak var root: MapRootModel?
+    @ObservationIgnored private(set) weak var root: MapRootModel?
     @ObservationIgnored private var pending: Pending?
 
     public init(root: MapRootModel? = nil) {
@@ -111,6 +126,7 @@ public final class MapDrilldownModel {
 
     /// What follows saving a map made from another one.
     private func finishSaving(_ mapIds: [UUID], _ pending: Pending) async {
+        defer { refreshAreas() }
         guard let root, let mainId = mapIds.first else { return }
         // The map has the id of its spot: a link to a map that is gone is forgotten.
         if let spot = pending.spot { await root.setLink(nil, spot: spot, on: pending.parentId) }
@@ -119,7 +135,7 @@ public final class MapDrilldownModel {
     }
 #endif
 
-    private func exists(_ mapId: UUID) async -> Bool {
+    func exists(_ mapId: UUID) async -> Bool {
         await root?.itemControllable.item(for: mapId) != nil
     }
 
@@ -159,9 +175,10 @@ public final class MapDrilldownModel {
         var title = ""
         for target in targets {
             var choice = await choice(of: target, on: map)
-            if case .area = target {
+            switch target {
+            case .area, .frame:
                 choice.scale = MapDrilldown.scale(of: map).child ?? .battlefield
-            } else {
+            case .village, .building:
                 choice.isTown = map.generation?.landscape?.villages.first { $0.entryId == target.entryId }?.isTown ?? false
                 title = map.entries.first { $0.id == target.entryId }?.name ?? ""
             }
@@ -172,7 +189,7 @@ public final class MapDrilldownModel {
         }
         // With one map there and nothing else to pick from, it opens at once.
         if choices.count == 1, let only = choices.first, only.exists {
-            request = Request(mapId: only.mapId)
+            request = self.request(for: only)
         } else if !choices.isEmpty {
             offer = Offer(title: title, choices: choices, map: map)
         }
@@ -183,11 +200,12 @@ public final class MapDrilldownModel {
         guard let map = offer?.map else { return }
         offer = nil
         if choice.exists {
-            request = Request(mapId: choice.mapId)
+            request = self.request(for: choice)
             return
         }
 #if !os(tvOS)
         pending = Pending(mapId: choice.mapId, parentId: map.id, spot: links(of: map)[choice.spot] == nil ? nil : choice.spot)
+        pending?.isPrivate = choice.target.isFrame
         let language = MapDrilldownSources.language(of: map)
         switch choice.target {
         case let .village(entryId):
@@ -198,24 +216,50 @@ public final class MapDrilldownModel {
             houseWizard.begin(settings: house.settings, title: house.title, story: house.story, language: language)
         case let .area(entryId, _):
             guard let area = MapDrilldownSources.area(entryId: entryId, on: map) else { return }
-            var placement = MapLandscapePlacement(mapId: choice.mapId, parentMapId: map.id)
-            placement.villages = MapDrilldownSources.sharedVillages(entryId: entryId, on: map)
-            pending?.placement = placement
-            let linked = links(of: map)
-            for village in placement.villages {
-                let spot = "village:\(village.anchorId.uuidString)"
-                if let target = linked[spot] { pending?.sharedLinks[spot] = target }
+            makeCloser(area, villages: MapDrilldownSources.sharedVillages(entryId: entryId, on: map), of: choice, on: map)
+        case let .frame(frame):
+            if let area = MapDrilldownSources.area(frame: frame.rect, on: map) {
+                makeCloser(area, villages: MapDrilldownSources.sharedVillages(frame: frame.rect, on: map), of: choice, on: map)
+            } else {
+                // A picture of the game master's own says nothing about its ground: the questions start open.
+                pending?.placement = MapLandscapePlacement(mapId: choice.mapId, parentMapId: map.id)
+                var settings = MapLandscapeSettings()
+                settings.scale = choice.scale
+                landscapeWizard.begin(settings: settings, origin: nil, language: language)
             }
-            landscapeWizard.begin(settings: area.settings, origin: .area(area.source), language: language)
         }
 #endif
     }
 
+#if !os(tvOS)
+    /// The questions for the landscape that shows a part of another one.
+    private func makeCloser(
+        _ area: (settings: MapLandscapeSettings, source: MapAreaSource), villages: [MapLandscapePlacement.SharedVillage],
+        of choice: Choice, on map: MapModel
+    ) {
+        var placement = MapLandscapePlacement(mapId: choice.mapId, parentMapId: map.id)
+        placement.villages = villages
+        pending?.placement = placement
+        let linked = links(of: map)
+        for village in villages {
+            let spot = "village:\(village.anchorId.uuidString)"
+            if let target = linked[spot] { pending?.sharedLinks[spot] = target }
+        }
+        landscapeWizard.begin(settings: area.settings, origin: .area(area.source), language: MapDrilldownSources.language(of: map))
+    }
+
     /// The wizard saved its map.
     func created(_ mapId: UUID) {
-        request = Request(mapId: mapId, pins: pending?.pins ?? [:])
+        request = Request(mapId: mapId, pins: pending?.pins ?? [:], isPrivate: pending?.isPrivate ?? false)
         pending = nil
     }
+#endif
+
+    /// How a map that is there is opened: what a frame shows is looked at before it is shown to the players.
+    func request(for choice: Choice) -> Request {
+        Request(mapId: choice.mapId, isPrivate: choice.target.isFrame)
+    }
+
 
     // MARK: - Linking
 
@@ -246,7 +290,8 @@ public final class MapDrilldownModel {
             if record.parentMapId == nil { record.parentMapId = parentId }
         }
         await root.addToWorld([mapId], openedFrom: parentId, isNew: false)
-        request = Request(mapId: mapId)
+        refreshAreas()
+        request = Request(mapId: mapId, isPrivate: picking.choice.target.isFrame)
     }
 
     /// The maps linked by hand to spots of `map`, with their names.
@@ -258,6 +303,7 @@ public final class MapDrilldownModel {
 
     func unlink(_ spot: String, from map: MapModel) async {
         await root?.setLink(nil, spot: spot, on: map.id)
+        refreshAreas()
     }
 
     // MARK: - Beside and back
@@ -298,11 +344,22 @@ public final class MapDrilldownModel {
 #endif
     }
 
+    /// The map "back" leads to from `map`: the one the way came from, else the one it was made or first linked from.
+    func parent(of map: MapModel) -> UUID? {
+        root?.wayBack[map.id] ?? map.generation?.parentMapId
+    }
+
+    /// Keeps where a way led from, so that it can be taken back.
+    func went(_ request: Request, from mapId: UUID?) {
+        guard !request.isBack, let mapId, mapId != request.mapId else { return }
+        root?.wayBack[request.mapId] = mapId
+    }
+
     /// Goes back to the map this one was opened from.
     func goBack(from map: MapModel) async {
-        guard let parent = map.generation?.parentMapId else { return }
+        guard let parent = parent(of: map) else { return }
         if await exists(parent) {
-            request = Request(mapId: parent)
+            request = Request(mapId: parent, isBack: true)
         } else {
             failure = .missing
         }

@@ -200,6 +200,12 @@ public final class MapRootModel {
     @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
     /// Writes the Adventure of a map of a world that was made or linked from another one, and says how the map belongs to
     /// the world. Set by the Adventure module; `nil` where there is none.
+    /// The part of a map to show when it opens, where zooming led to it.
+    var zoomArrival: MapZoomArrival?
+    /// For a map that was reached from another one: the map the way led from, which is where zooming out returns to. A map
+    /// can be linked from several, and only the way taken says which one that is.
+    @ObservationIgnored var wayBack: [UUID: UUID] = [:]
+
     @ObservationIgnored public var worldChronicle: (@MainActor (_ mapId: UUID, _ parentMapId: UUID) async -> MapWorldMembership?)?
 #if os(visionOS)
     /// The map the editor's 3D preview window shows (visionOS), handed over by the editor.

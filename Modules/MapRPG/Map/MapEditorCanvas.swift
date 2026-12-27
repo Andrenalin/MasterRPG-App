@@ -193,6 +193,14 @@ struct MapEditorCanvas: View {
                 }
             }
             .overlay(alignment: .topLeading) {
+                // The frames that open closer maps, for the game master.
+                if !session.configuration.isTileEditor {
+                    MapAnimatedTransform(transform: displayedTransform) { transform in
+                        MapAreaFrameLayer(session: session, map: map, transform: transform)
+                    }
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 MapLogicalCanvasNeedleLayer(
                     session: session,
                     viewportScale: displayedTransform.scale

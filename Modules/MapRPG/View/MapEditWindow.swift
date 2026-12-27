@@ -14,6 +14,7 @@ struct MapEditWindow: View {
                     editorModel.sheetEditorModel.itemId = mapId
                 }
                 .id(itemId)
+                .transition(.opacity)
             } else {
                 ContentUnavailableView(String(localized: "No map item is selected", bundle: .module), image: root.configurable.module.icon)
             }

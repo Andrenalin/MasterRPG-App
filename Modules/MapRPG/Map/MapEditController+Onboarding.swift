@@ -18,11 +18,13 @@ extension MapEditController {
         return editorModel.image.wallSearchCGImage != nil
     }
 
-    /// Asks whether to detect rooms automatically, when the map fits and the guide was not offered before.
+    /// Asks whether to detect rooms automatically, when the map fits and the guide was not offered before. Not on a map that
+    /// was opened from another one: a picture of a region has no rooms to find.
     @MainActor
     func offerRoomOnboarding(editorModel: MapEditorSession) {
         let onboarding = editorModel.roomOnboarding
-        guard !onboarding.isDone, !onboarding.isActive, canOfferRoomOnboarding(editorModel: editorModel) else { return }
+        guard !onboarding.isDone, !onboarding.isActive, editorModel.workingCopy?.generation?.parentMapId == nil,
+              canOfferRoomOnboarding(editorModel: editorModel) else { return }
         onboarding.offer()
     }
 

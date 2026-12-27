@@ -43,6 +43,7 @@ struct DestinationMapEditorRoute: View {
             // A new editor for every map: the one that goes away saves what was done in it.
             RootEditCanvasMap(itemId: openedId ?? itemId) { openedId = $0 }
                 .id(openedId ?? itemId)
+                .transition(.opacity)
         case .mapTileEditor(let itemId):
             RootEditCanvasMap(itemId: itemId, isTileEditor: true)
         case .quickEditor(let itemId):

@@ -95,6 +95,7 @@ struct MapEditor: View {
                         map: map,
                         colorScheme: colorScheme
                     )
+                    .environment(drilldown)
                     .mapDrilldown(drilldown, map: drilldownMap, isGame: false, openInEditor: openInEditor)
                     .modifier(
                         EditToolBarViewModifier(
@@ -126,6 +127,7 @@ struct MapEditor: View {
                     map: map,
                     colorScheme: colorScheme
                 )
+                .environment(drilldown)
                 .mapDrilldown(drilldown, map: drilldownMap, isGame: configuration.mode == .gameMaster)
             }
         }
@@ -150,6 +152,7 @@ struct MapEditor: View {
         .onChange(of: map.entries) {
             handleExternalEntryChange()
         }
+        .modifier(MapZoomNavigationModifier(session: session, drilldown: drilldown, map: drilldownMap))
         .onChange(of: map.pointer) {
             guard session.mapId == map.id else { return }
             session.resetPointer(map: map)
@@ -199,8 +202,8 @@ struct MapEditor: View {
         .focusedSceneValue(
             \.viewportZoom,
             FocusedViewportZoom(
-                zoomIn: { session.viewport.zoom(by: 1.25) },
-                zoomOut: { session.viewport.zoom(by: 0.8) },
+                zoomIn: { session.zoom(by: 1.25) },
+                zoomOut: { session.zoom(by: 0.75) },
                 reset: { session.viewport.reset() }
             )
         )

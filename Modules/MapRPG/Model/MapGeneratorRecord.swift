@@ -20,6 +20,8 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
     var links: [String: UUID]?
     /// The world this map belongs to.
     var world: MapWorldMembership?
+    /// The frames drawn on this map that open closer maps. Their links are in `links`.
+    var areas: [MapAreaFrame]?
 
     /// The form the database keeps.
     var storedData: Data? {
@@ -31,7 +33,7 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
     init(
         parentMapId: UUID? = nil, language: String? = nil, landscape: MapLandscapeRecord? = nil,
         settlement: MapSettlementRecord? = nil, place: MapGeneratorSettings? = nil, links: [String: UUID]? = nil,
-        world: MapWorldMembership? = nil
+        world: MapWorldMembership? = nil, areas: [MapAreaFrame]? = nil
     ) {
         self.parentMapId = parentMapId
         self.language = language
@@ -40,6 +42,7 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         self.place = place
         self.links = links
         self.world = world
+        self.areas = areas
     }
 
     /// `nil` for no data and for data that is not a readable record.
@@ -59,6 +62,21 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         place = try? container.decodeIfPresent(MapGeneratorSettings.self, forKey: .place)
         links = try? container.decodeIfPresent([String: UUID].self, forKey: .links)
         world = try? container.decodeIfPresent(MapWorldMembership.self, forKey: .world)
+        areas = try? container.decodeIfPresent([MapAreaFrame].self, forKey: .areas)
+    }
+}
+
+/// A frame on a map. Zooming into it shows the map linked to it.
+struct MapAreaFrame: Codable, Hashable, Sendable, Identifiable {
+    var id = UUID()
+    /// In fractions of the width and height of the map.
+    var rect: CGRect
+
+    /// The key its linked map is stored under.
+    var spot: String { "area:\(id.uuidString)" }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 }
 
