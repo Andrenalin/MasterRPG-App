@@ -14,9 +14,7 @@ struct DetailEditorView: View {
                 root.readStepLines(of: model.id)
                 root.editController.editorModel.sheetRootModel?.reset(itemId: model.id)
             }
-#if !os(tvOS)
-        RuleStepsSection(root: root, model: model)
-#endif
+#if os(tvOS)
         if let sheetRootModel = root.editController.editorModel.sheetRootModel {
             SheetRootEditorView(
                 root: root.rootController,
@@ -25,6 +23,9 @@ struct DetailEditorView: View {
                 linkTypes: LinkRuleModuleTransferable.self
             )
         }
+#else
+        RuleSectionsView(root: root, model: model)
+#endif
     }
 }
 

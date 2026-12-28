@@ -120,7 +120,7 @@ struct RuleRPGSnapshotTests {
         )
         assertRule("Steps") { _ in
             Form {
-                RuleStepsSection(root: stepsRoot, model: model)
+                RuleStepsSection(root: stepsRoot, model: model, editing: .constant(nil))
             }
         }
     }

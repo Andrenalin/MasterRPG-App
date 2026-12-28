@@ -7,12 +7,41 @@ import CoreRPG
 import GeneratorRPG
 import SwiftUI
 
-/// The typed steps of a Rule in its view: each with its kind and what it does, and their editor.
-struct RuleStepsSection: View {
+/// The sections of a Rule in its view. A section that is a step shows what it does and opens the
+/// step editor; the buttons of the steps stand above the list.
+struct RuleSectionsView: View {
     let root: RuleRootModel
     let model: RuleModel
 
     @State private var editing: RuleStepEditing?
+
+    var body: some View {
+        RuleStepsSection(root: root, model: model, editing: $editing)
+        if let sheetRootModel = root.editController.editorModel.sheetRootModel {
+            SheetRootEditorView(
+                root: root.rootController,
+                sheetRootModel: sheetRootModel,
+                headerTitle: String(localized: "Rule Sections", bundle: .ruleModule),
+                linkTypes: LinkRuleModuleTransferable.self
+            )
+            .environment(\.sheetEntryNoteAction, noteAction)
+        }
+    }
+
+    /// `nil` without the module that edits the steps.
+    private var noteAction: (@MainActor (ItemRowModel) -> Void)? {
+        guard root.characterRoot != nil else { return nil }
+        return { entry in
+            if entry.itemId == model.id, let stepId = entry.entryId { editing = RuleStepEditing(stepId: stepId) }
+        }
+    }
+}
+
+/// The buttons for the steps of a Rule, and the step editor.
+struct RuleStepsSection: View {
+    let root: RuleRootModel
+    let model: RuleModel
+    @Binding var editing: RuleStepEditing?
 
     /// Rules on creating a character or raising a level, and any that has steps.
     static func isShown(for model: RuleModel) -> Bool {
@@ -28,14 +57,6 @@ struct RuleStepsSection: View {
     var body: some View {
         if let characterRoot = root.characterRoot, Self.isShown(for: model) {
             Section {
-                ForEach(model.entries.filter { $0.step != nil }) { entry in
-                    Button {
-                        editing = RuleStepEditing(stepId: entry.id)
-                    } label: {
-                        RuleStepSummaryRow(entry: entry)
-                    }
-                    .buttonStyle(.plain)
-                }
                 Button {
                     editing = RuleStepEditing(stepId: nil)
                 } label: {
@@ -48,9 +69,6 @@ struct RuleStepsSection: View {
                 if Self.hasBlueprint(model) {
                     RuleBlueprintButton(characterRoot: characterRoot, ruleId: model.id)
                 }
-            } header: {
-                Text("Steps", bundle: .ruleModule)
-                    .font(.headline)
             }
             .sizedSheet(
                 isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), idealSize: .panelSheet
@@ -63,7 +81,7 @@ struct RuleStepsSection: View {
     }
 }
 
-private struct RuleStepEditing: Equatable {
+struct RuleStepEditing: Equatable {
     var stepId: UUID?
 }
 
@@ -93,30 +111,10 @@ private struct RuleBlueprintButton: View {
     }
 }
 
-private struct RuleStepSummaryRow: View {
-    let entry: RuleEntryModel
-
-    var body: some View {
-        if let step = entry.step {
-            Label {
-                VStack(alignment: .leading) {
-                    Text(verbatim: entry.name)
-                    Text(verbatim: step.summary)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } icon: {
-                Image(systemName: step.kind.systemImage)
-                    .accessibilityLabel(Text(step.kind.displayName))
-            }
-            .contentShape(.rect)
-        }
-    }
-}
-
 #Preview(traits: .mockData) {
-    RuleStepsSection(root: .preview, model: .preview)
+    Form {
+        RuleSectionsView(root: .preview, model: .preview)
+    }
 }
 
 #endif

@@ -169,6 +169,39 @@ struct RuleEntryTreeTests {
         #expect(updatedLeafSheet.description == "6")
     }
 
+#if !os(tvOS)
+    @Test("A section that is a step says what it does in the editor, and follows the step")
+    func stepNotes() throws {
+        let root = RuleRootModel.testRoot()
+        let rootManager = RootManager(anyRoot: root)
+        let step = RuleEntryModel(
+            id: UUID(), name: "Hit Points", content: "", step: RuleStep(kind: .formula, name: "Hit Points", expression: "Body + 10")
+        )
+        let text = entry(name: "Introduction", content: "Words")
+        let itemId = UUID()
+        root.itemController.replace(model: RuleModel.fixture(id: itemId, name: "Creation", entries: [step, text]), isInsert: true)
+        let controller = SheetController(itemController: root.itemController)
+        func sheet(isEditor: Bool) -> SheetModel {
+            controller.sheet(
+                root: rootManager, itemId: itemId, destination: nil, level: 0, isShown: true, moduleDepth: 0,
+                isEditor: isEditor
+            )
+        }
+
+        let editor = sheet(isEditor: true)
+        #expect(editor.entries.map { $0.note?.text } == ["Hit Points = Body + 10", nil])
+        #expect(sheet(isEditor: false).entries.allSatisfy { $0.note == nil })
+
+        let item = root.itemController.itemOrEmpty(for: itemId)
+        var entries = item.entries
+        entries[0].step = nil
+        item.entries = entries
+        controller.update(root: rootManager, sheetModel: editor, isEditor: true)
+
+        #expect(editor.entries.first?.note == nil)
+    }
+#endif
+
     private func entry(
         name: String,
         content: String = "",

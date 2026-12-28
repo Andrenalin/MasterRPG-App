@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CharacterRPG
 import CoreRPG
 import Foundation
 
@@ -108,7 +109,7 @@ extension SheetController: SheetControllable {
                 isEditor: isEditor
             )
         }
-        return SheetModel(
+        let sheet = SheetModel(
             source: destination,
             level: level,
             type: entry.kind == .group ? .group : .item,
@@ -116,6 +117,21 @@ extension SheetController: SheetControllable {
             description: entry.content,
             entries: childSheets + linkedSheets
         )
+        // What a step does is shown where its section is edited, not where the Rule is read.
+        if isEditor { sheet.note = note(for: entry) }
+        return sheet
+    }
+
+    private func note(for entry: RuleEntryModel) -> SheetEntryNote? {
+#if os(tvOS)
+        nil
+#else
+        entry.step.map { step in
+            SheetEntryNote(
+                systemImage: step.kind.systemImage, kind: String(localized: step.kind.displayName), text: step.summary
+            )
+        }
+#endif
     }
 
     @MainActor
@@ -180,6 +196,7 @@ extension SheetController: SheetControllable {
             existing.inlineEntries = projected.inlineEntries
             existing.canAdd = projected.canAdd
             existing.showHeader = projected.showHeader
+            existing.note = projected.note
 
             let projectedChildren = projected.entries.filter {
                 isEntrySheet($0, ownedBy: ownerId)

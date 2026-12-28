@@ -13,4 +13,7 @@ public extension EnvironmentValues {
     /// The item a `SheetRootView` shows, for content nested inside it that must know whose sheet
     /// it is part of. `nil` outside a sheet.
     @Entry var sheetRootItemId: UUID? = nil
+
+    /// Opens what the note of an entry is about (`SheetModel.note`), called with the entry.
+    @Entry var sheetEntryNoteAction: (@MainActor (ItemRowModel) -> Void)? = nil
 }
