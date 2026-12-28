@@ -2,10 +2,23 @@
 
 import CoreRPG
 import Foundation
+import MapRPG
 
 // The weather the game master shows also covers the 3D game table, as rain or snow, clouds,
-// stars and lightning without its photo. It stays until the game master shows another weather,
-// clears it from the table, or the game ends.
+// stars and lightning without its photo, while the table shows a map under open sky (a
+// landscape, village or city). It stays until the game master shows another weather, clears it
+// from the table, or the game ends.
+
+extension MapModel {
+    /// Whether the map lies under open sky, so the table's weather covers it: a landscape, or a
+    /// village, city or picture with houses or trees standing on it. Read from what every device
+    /// holds: players never get the generator's record.
+    var hasOpenSky: Bool {
+        category == .landscape
+            || terrain?.buildings?.isEmpty == false
+            || terrain?.scenery.isEmpty == false
+    }
+}
 
 /// The game master's weather on the 3D table: the payload of `.update/.tableWeather`.
 struct TableWeatherPresentation: Codable, Sendable, Equatable, MessageMapper {

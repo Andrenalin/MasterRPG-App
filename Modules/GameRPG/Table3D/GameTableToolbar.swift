@@ -67,7 +67,7 @@ private struct GameTableToolbarActions: View {
             GameTableWindowButton(root: root)
 #endif
 
-            if game.showsMasterTools,
+            if game.showsMasterTools, game.showsTableWeather,
                root.gameModel.playerController?.gameModel.tableWeather.shownWeatherId != nil {
                 GameTableClearWeatherButton(root: root)
             }

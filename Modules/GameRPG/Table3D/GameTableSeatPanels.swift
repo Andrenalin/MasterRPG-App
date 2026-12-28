@@ -345,7 +345,8 @@ struct GameSeatMapDockPanel: View {
 /// Whether the game master has weather on the tables, which has its own button to clear.
 @MainActor
 private func hasWeather(root: GameRoot, game: GameTableModel) -> Bool {
-    game.isGameMaster && root.gameModel.playerController?.gameModel.tableWeather.shownWeatherId != nil
+    game.isGameMaster && game.showsTableWeather
+        && root.gameModel.playerController?.gameModel.tableWeather.shownWeatherId != nil
 }
 
 /// The map controls: the shared map toolbar, as a row with its own collapse button, and the

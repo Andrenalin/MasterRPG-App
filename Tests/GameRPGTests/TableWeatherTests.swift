@@ -7,6 +7,7 @@ import Testing
 
 @testable import AdventureRPG
 @testable import GameRPG
+@testable import MapRPG
 @testable import PhotoRPG
 @testable import WeatherRPG
 
@@ -94,10 +95,26 @@ struct TableWeatherTests {
         #expect(!message.isAssetRequest)
     }
 
+    // MARK: - Maps
+
+    @Test("The table draws weather over landscapes, villages and cities only")
+    func openSky() {
+        func map(_ category: ItemListCategory, terrain: MapTerrain? = nil) -> MapModel {
+            MapModel(id: UUID(), name: "Map", category: category, terrain: terrain)
+        }
+        let tree = MapTerrainScenery(kind: .conifer, x: 0.5, y: 0.5, radius: 0.02)
+
+        #expect(map(.landscape).hasOpenSky)
+        #expect(map(.map, terrain: .flat(buildings: [], scenery: [tree])).hasOpenSky)
+        #expect(!map(.dungeon).hasOpenSky)
+        #expect(!map(.building).hasOpenSky)
+        #expect(!map(.map).hasOpenSky)
+        // A picture whose terrain was taken away is a flat map again.
+        #expect(!map(.map, terrain: .removedFromPicture).hasOpenSky)
+    }
+
     // MARK: - Message flow
 
-    /// Sending is parked, but players still accept `.tableWeather`, so the receive path is
-    /// tested without the flag. See CODE_AUDIT_Test_2 §6.6.
     @Test("A player takes the table weather from the game master only")
     func receiveChecksTheSender() async throws {
         let fixture = try await Self.fixture()
@@ -125,10 +142,7 @@ struct TableWeatherTests {
         #expect(env.player1.gameModel.tableWeather.shownWeatherId == fixture.weatherId)
     }
 
-    @Test(
-        "Showing a weather puts it on the table before its reveal; a player draws it once it arrives",
-        .enabled(if: MasterController.isTableWeatherEnabled, "Table weather is not sent for now")
-    )
+    @Test("Showing a weather puts it on the table before its reveal; a player draws it once it arrives")
     func showFlow() async throws {
         let fixture = try await Self.fixture()
         let env = fixture.environment
@@ -158,10 +172,7 @@ struct TableWeatherTests {
         #expect(env.player1.gameModel.tableWeather.visibleWeatherId == fixture.weatherId)
     }
 
-    @Test(
-        "The game master clears the weather from every table; a player cannot set one",
-        .enabled(if: MasterController.isTableWeatherEnabled, "Table weather is not sent for now")
-    )
+    @Test("The game master clears the weather from every table; a player cannot set one")
     func clearAndSender() async throws {
         let fixture = try await Self.fixture()
         let env = fixture.environment
@@ -203,10 +214,7 @@ struct TableWeatherTests {
         #expect(try await env.master.handleWeather(forged) == nil)
     }
 
-    @Test(
-        "A peer that joins late gets the weather's package and then the table weather",
-        .enabled(if: MasterController.isTableWeatherEnabled, "Table weather is not sent for now")
-    )
+    @Test("A peer that joins late gets the weather's package and then the table weather")
     func replay() async throws {
         let fixture = try await Self.fixture()
         let env = fixture.environment

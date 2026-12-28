@@ -11,6 +11,11 @@ import WeatherRPG
 // lightning, without the weather's photo. See `TableWeatherState` for when it shows.
 
 extension GameTableModel {
+    /// Whether the table draws weather over its current map: only one under open sky.
+    var showsTableWeather: Bool {
+        currentMapModel()?.hasOpenSky == true
+    }
+
     /// Shows `weather` over the map, or removes it for `nil`. Idempotent: it runs again after
     /// each map change, since the weather covers the map's footprint.
     func updateWeather(_ weather: WeatherModel?, reduceMotion: Bool, dimFlashingLights: Bool) {
@@ -118,7 +123,9 @@ struct GameTableWeatherSync: ViewModifier {
     private var key: Key {
         Key(
             hasGame: game != nil,
-            weatherId: root.gameModel.playerController?.gameModel.tableWeather.visibleWeatherId,
+            weatherId: game?.showsTableWeather == true
+                ? root.gameModel.playerController?.gameModel.tableWeather.visibleWeatherId
+                : nil,
             mapId: game?.currentMapId,
             mapSize: game?.currentMapImage?.size,
             mapDegrees: game?.currentMapDegrees,

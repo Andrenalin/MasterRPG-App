@@ -1568,11 +1568,11 @@ Master:
   background remains part of the full journaled map package and is never requested
   here. Requests are deduplicated locally, and SharePlay returns a physically
   targeted Messenger repair to each requester.
-- Table weather (`.update/.tableWeather`) is parked: `MasterController.isTableWeatherEnabled`
-  is `false`, so the game master never sends it, while a player still accepts the message from
-  any master. The path is `MasterController+TableWeather.swift`,
-  `PlayerController+TableWeather.swift` and `Model/TableWeather.swift`; the three
-  `TableWeatherTests` that need the flag are disabled with it. No removal date is set.
+- Table weather (`.update/.tableWeather`) goes out with every show of a weather, whatever map
+  is on the table. Each device draws it only while its table shows a map under open sky
+  (`MapModel.hasOpenSky`: a landscape, village or city), and keeps it for the next one. The
+  path is `MasterController+TableWeather.swift`, `PlayerController+TableWeather.swift` and
+  `Model/TableWeather.swift`.
 
 ## 19. Suggested Debug Checklist
 
