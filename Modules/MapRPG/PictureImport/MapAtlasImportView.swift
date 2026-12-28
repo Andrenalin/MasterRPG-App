@@ -9,17 +9,15 @@ import UniformTypeIdentifiers
 /// Presents "Add Maps from Files": the choice of the files, then the review of where their pictures were found.
 struct MapAtlasImportPresentation: ViewModifier {
     @Bindable var model: MapAtlasImportModel
-    /// The overview map files are being chosen for.
-    @Binding var choosingFor: UUID?
 
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: isChoosing, allowedContentTypes: [.image, .pdf], allowsMultipleSelection: true) { result in
-                guard let mapId = choosingFor, case let .success(urls) = result else { return }
-                choosingFor = nil
+                guard let mapId = model.choosingFor, case let .success(urls) = result else { return }
+                model.choosingFor = nil
                 model.start(mapId: mapId, urls: urls)
             } onCancellation: {
-                choosingFor = nil
+                model.choosingFor = nil
             }
             .sizedSheet(isPresented: isPresented, idealSize: .pickerSheet) {
                 MapAtlasImportView(model: model)
@@ -27,11 +25,31 @@ struct MapAtlasImportPresentation: ViewModifier {
     }
 
     private var isChoosing: Binding<Bool> {
-        Binding(get: { choosingFor != nil }, set: { _ in })
+        Binding(get: { model.choosingFor != nil }, set: { _ in })
     }
 
     private var isPresented: Binding<Bool> {
         Binding(get: { model.isPresented }, set: { if !$0 { model.cancel() } })
+    }
+}
+
+/// "Add Maps from Files…" for a map with a picture, which becomes the overview the others are placed on.
+struct MapAtlasImportButton: View {
+    let model: MapAtlasImportModel
+    let map: MapModel
+
+    var body: some View {
+        if map.photoId != nil {
+            Button {
+                model.choosingFor = map.id
+            } label: {
+                Label {
+                    Text("Add Maps from Files…", bundle: .module)
+                } icon: {
+                    Image(systemName: "photo.on.rectangle.angled")
+                }
+            }
+        }
     }
 }
 
@@ -54,17 +72,29 @@ struct MapAtlasImportView: View {
                     MapAtlasProgressView(title: Text("Saving the maps", bundle: .module), completed: model.completed, total: model.total)
                 case .review:
                     MapAtlasReviewList(model: model)
+                case let .finished(count, overview):
+                    MapAtlasFinishedView(count: count, overview: overview)
                 case let .failed(failure):
                     MapAtlasFailureView(failure: failure)
                 }
             }
             .navigationTitle(Text("Add Maps from Files", bundle: .module))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) {
-                        model.cancel()
-                    } label: {
-                        Text("Cancel", bundle: .module)
+                if case .finished = model.phase {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            model.cancel()
+                        } label: {
+                            Text("Done", bundle: .module)
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel) {
+                            model.cancel()
+                        } label: {
+                            Text("Cancel", bundle: .module)
+                        }
                     }
                 }
                 if model.phase == .review {
@@ -106,6 +136,23 @@ private struct MapAtlasProgressView: View {
     }
 }
 
+private struct MapAtlasFinishedView: View {
+    let count: Int
+    let overview: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text("\(count) Maps Created", bundle: .module)
+            } icon: {
+                Image(systemName: "checkmark.circle")
+            }
+        } description: {
+            Text("Zoom into an area on \(overview) to open its map.", bundle: .module)
+        }
+    }
+}
+
 private struct MapAtlasFailureView: View {
     let failure: MapAtlasImportModel.Failure
 
@@ -122,6 +169,8 @@ private struct MapAtlasFailureView: View {
                 Text("The picture of this map could not be read.", bundle: .module)
             case .noPictures:
                 Text("The chosen files hold no picture large enough for a map.", bundle: .module)
+            case .notSaved:
+                Text("The maps could not be saved.", bundle: .module)
             }
         }
     }
@@ -138,9 +187,7 @@ private struct MapAtlasReviewList: View {
             Section {
                 ForEach($model.entries) { $entry in
                     if entry.canBeIncluded {
-                        Toggle(isOn: $entry.isIncluded) {
-                            MapAtlasRow(entry: entry, thumbnail: model.thumbnails[entry.id])
-                        }
+                        MapAtlasChoiceRow(entry: $entry, thumbnail: model.thumbnails[entry.id])
                     }
                 }
             } header: {
@@ -188,25 +235,64 @@ private struct MapAtlasOverviewImage: View {
     }
 }
 
+/// A picture that can become a map: its name can be changed, and the switch says whether to make it.
+private struct MapAtlasChoiceRow: View {
+    @Binding var entry: MapAtlasEntry
+    let thumbnail: CGImage?
+
+    var body: some View {
+        HStack {
+            MapAtlasThumbnail(image: thumbnail)
+            VStack(alignment: .leading) {
+                TextField(text: $entry.picture.name) {
+                    Text("Name", bundle: .module)
+                }
+                MapAtlasStatusText(entry: entry)
+            }
+            Toggle(isOn: $entry.isIncluded) {
+                Text("Add \(entry.picture.name)", bundle: .module)
+            }
+            .labelsHidden()
+        }
+    }
+}
+
+/// A picture that is left out.
 private struct MapAtlasRow: View {
     let entry: MapAtlasEntry
     let thumbnail: CGImage?
 
     var body: some View {
         HStack {
-            if let thumbnail {
-                Image(decorative: thumbnail, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 64, height: 64)
-            }
+            MapAtlasThumbnail(image: thumbnail)
             VStack(alignment: .leading) {
                 Text(verbatim: entry.picture.name)
-                status
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                MapAtlasStatusText(entry: entry)
             }
         }
+    }
+}
+
+private struct MapAtlasThumbnail: View {
+    let image: CGImage?
+
+    var body: some View {
+        if let image {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 64, height: 64)
+        }
+    }
+}
+
+private struct MapAtlasStatusText: View {
+    let entry: MapAtlasEntry
+
+    var body: some View {
+        status
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     private var status: Text {

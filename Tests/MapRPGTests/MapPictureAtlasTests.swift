@@ -144,6 +144,18 @@ struct MapPictureAtlasTests {
         #expect(steps.first?.parent == .map(mapId))
     }
 
+    // MARK: - Names
+
+    @Test("Books of a series are called by the end of their names, which tells them apart")
+    func shortNames() {
+        #expect(MapPictureAtlas.shortNames(for: ["CaeraSLPaket01KartenwerkOst", "CaeraSLPaket02KartenwerkWest"]) == ["Ost", "West"])
+        #expect(MapPictureAtlas.shortNames(for: ["World Atlas"]) == ["World Atlas"])
+        #expect(MapPictureAtlas.shortNames(for: ["the_complete_map_book_v2"]) == ["book v2"])
+        // Alike at the end: the full names stay.
+        let alike = ["Northern Realms Maps", "Southern Realms Maps"]
+        #expect(MapPictureAtlas.shortNames(for: alike) == alike)
+    }
+
     // MARK: - Saving
 
     @MainActor

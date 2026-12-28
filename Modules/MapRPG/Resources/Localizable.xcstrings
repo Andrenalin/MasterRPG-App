@@ -197,22 +197,6 @@
         }
       }
     },
-    "%@, page %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, Seite %2$lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$@ หน้า %2$lld"
-          }
-        }
-      }
-    },
     "%lld" : {
       "localizations" : {
         "de" : {
@@ -484,6 +468,64 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld แผนที่"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Maps Created" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Karte erstellt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Karten erstellt"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Map Created"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Maps Created"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "สร้างแผนที่แล้ว %lld รายการ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "สร้างแผนที่แล้ว %lld รายการ"
                 }
               }
             }
@@ -4655,6 +4697,22 @@
         }
       }
     },
+    "Add %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่ม %@"
+          }
+        }
+      }
+    },
     "Add a door with + and outline one door in a wall opening. A door sits between two walls." : {
       "localizations" : {
         "de" : {
@@ -4815,6 +4873,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เพิ่มแผนที่จากไฟล์"
+          }
+        }
+      }
+    },
+    "Add Maps from Files…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten aus Dateien hinzufügen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มแผนที่จากไฟล์…"
           }
         }
       }
@@ -26083,6 +26157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไร้น้ำหนัก"
+          }
+        }
+      }
+    },
+    "Zoom into an area on %@ to open its map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoome in ein Gebiet auf %@, um seine Karte zu öffnen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ซูมเข้าไปที่พื้นที่บน %@ เพื่อเปิดแผนที่ของพื้นที่นั้น"
           }
         }
       }

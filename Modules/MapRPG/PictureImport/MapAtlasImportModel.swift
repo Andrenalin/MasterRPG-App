@@ -19,6 +19,8 @@ final class MapAtlasImportModel {
         case reading
         case review
         case saving
+        /// The maps were made: how many, and on which map.
+        case finished(count: Int, overview: String)
         case failed(Failure)
     }
 
@@ -27,6 +29,8 @@ final class MapAtlasImportModel {
         case noOverview
         /// No file held a picture.
         case noPictures
+        /// No map could be saved.
+        case notSaved
     }
 
     /// The map the others are placed on.
@@ -41,6 +45,8 @@ final class MapAtlasImportModel {
     }
 
     private(set) var phase = Phase.idle
+    /// The overview map whose files are being chosen.
+    var choosingFor: UUID?
     private(set) var overview: Overview?
     var entries: [MapAtlasEntry] = []
     /// Small copies of the pictures for the review, by entry.
@@ -57,6 +63,8 @@ final class MapAtlasImportModel {
 
     @ObservationIgnored private weak var root: MapRootModel?
     @ObservationIgnored private var files: [UUID: Data] = [:]
+    /// The names the pictures came with, for one whose name was deleted in the review.
+    @ObservationIgnored private var givenNames: [UUID: String] = [:]
     @ObservationIgnored private var existing: [MapAtlasRegion] = []
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -85,9 +93,14 @@ final class MapAtlasImportModel {
         }
         overview = Overview(mapId: mapId, name: map.name, image: image)
 
+        let books = urls.filter(Self.isBook)
+        let shortNames = Dictionary(
+            zip(books, MapPictureAtlas.shortNames(for: books.map { $0.deletingPathExtension().lastPathComponent })),
+            uniquingKeysWith: { first, _ in first }
+        )
         var sources: [Source] = []
         for url in urls {
-            sources += await Self.sources(at: url)
+            sources += await Self.sources(at: url, name: shortNames[url] ?? url.deletingPathExtension().lastPathComponent)
         }
         guard !Task.isCancelled else { return }
         guard !sources.isEmpty else {
@@ -101,6 +114,7 @@ final class MapAtlasImportModel {
         // A picture of the whole overview is no map within it.
         let whole = MapAtlasRegion(mapId: mapId, name: map.name, rect: CGRect(x: 0, y: 0, width: 1, height: 1))
         entries = MapPictureAtlas.entries(for: pictures, existing: existing + [whole])
+        givenNames = Dictionary(uniqueKeysWithValues: pictures.map { ($0.id, $0.name) })
         phase = .review
     }
 
@@ -117,14 +131,22 @@ final class MapAtlasImportModel {
         let steps = MapPictureAtlas.steps(for: entries, existing: existing)
         completed = 0
         total = steps.count
-        let names = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.picture.name) })
-        await root.saveAtlas(steps, overviewId: overview.mapId) { id in
+        let names = Dictionary(uniqueKeysWithValues: entries.map { entry in
+            let typed = entry.picture.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (entry.id, typed.isEmpty ? givenNames[entry.id] ?? "" : typed)
+        })
+        let made = await root.saveAtlas(steps, overviewId: overview.mapId) { id in
             guard let data = files[id], let name = names[id] else { return nil }
             return (name, data)
         } progress: { done in
             completed = done
         }
+        // Cancelled: the sheet is to close, the maps made so far stay.
+        let isCancelled = Task.isCancelled
         reset()
+        if !isCancelled {
+            phase = made.isEmpty ? .failed(.notSaved) : .finished(count: made.count, overview: overview.name)
+        }
     }
 
     /// Ends the import; maps that are made already stay.
@@ -138,6 +160,7 @@ final class MapAtlasImportModel {
         phase = .idle
         entries = []
         files = [:]
+        givenNames = [:]
         thumbnails = [:]
         overview = nil
         existing = []
@@ -179,14 +202,17 @@ final class MapAtlasImportModel {
         var isPrintedOver = false
     }
 
-    /// The pictures of one file: the file itself, or those of its pages.
+    nonisolated private static func isBook(_ url: URL) -> Bool {
+        url.pathExtension.localizedCaseInsensitiveCompare("pdf") == .orderedSame
+    }
+
+    /// The pictures of one file: the file itself, or those of its pages, called `name` and their page.
     @concurrent
-    private static func sources(at url: URL) async -> [Source] {
+    private static func sources(at url: URL, name: String) async -> [Source] {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { return [] }
-        let name = url.deletingPathExtension().lastPathComponent
-        guard url.pathExtension.localizedCaseInsensitiveCompare("pdf") == .orderedSame else {
+        guard isBook(url) else {
             return [Source(name: name, data: data)]
         }
         let pictures = (try? await PdfMapPictures.read(data)) ?? []
@@ -194,7 +220,7 @@ final class MapAtlasImportModel {
         var onPage: [Int: Int] = [:]
         return pictures.map { picture in
             onPage[picture.page, default: 0] += 1
-            var title = String(localized: "\(name), page \(picture.page)", bundle: .module)
+            var title = "\(name) \(picture.page)"
             if perPage[picture.page, default: 0] > 1 { title += " (\(onPage[picture.page, default: 1]))" }
             return Source(name: title, data: picture.data, isPrintedOver: picture.isPrintedOver)
         }

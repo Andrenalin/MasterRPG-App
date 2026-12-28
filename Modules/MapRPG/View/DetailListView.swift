@@ -20,6 +20,20 @@ struct DetailListView: View {
     let model: MapModel
     let folderListController: any FolderListControllable
 
+#if !os(tvOS)
+    /// "Add Maps from Files" of this window.
+    @State private var atlasImport: MapAtlasImportModel
+#endif
+
+    init(root: MapRootModel, model: MapModel, folderListController: any FolderListControllable) {
+        self.root = root
+        self.model = model
+        self.folderListController = folderListController
+#if !os(tvOS)
+        _atlasImport = State(initialValue: MapAtlasImportModel(root: root))
+#endif
+    }
+
     var body: some View {
         DetailFolderListView(root: root, model: model, folderListController: folderListController)
             .toolbar {
@@ -29,6 +43,7 @@ struct DetailListView: View {
             .moduleTint(root.configurable.module)
 #if !os(tvOS)
             .modifier(MapPictureTerrainAlertModifier(model: root.pictureTerrainModel))
+            .modifier(MapAtlasImportPresentation(model: atlasImport))
 #endif
             .userActivity(UserActivity.bundleIdentifierType, isActive: true) { activity in
                 UserActivity.addPayLoad(for: activity, title: model.name, module: root.config.module, itemId: model.id)
@@ -63,6 +78,7 @@ struct DetailListView: View {
                 }
 #if !os(tvOS)
                 MapPictureTerrainButton(root: root, model: model)
+                MapAtlasImportButton(model: atlasImport, map: model)
 #endif
             }
         }

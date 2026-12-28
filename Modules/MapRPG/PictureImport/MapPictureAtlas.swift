@@ -75,6 +75,51 @@ enum MapPictureAtlas {
     /// How much larger that other one has to be.
     static let larger = 1.3
 
+    /// A file name of this length or shorter is kept as it is.
+    static let shortName = 16
+
+    /// What the maps of each book are called, followed by their page: the end of the file name, which is where books of one
+    /// series differ ("…KartenwerkOst" gives "Ost"), so that names stay apart where a label cuts them off. Books whose short
+    /// names would be the same keep their full names.
+    static func shortNames(for fileNames: [String]) -> [String] {
+        let shortened = fileNames.map { name in
+            guard name.count > shortName else { return name }
+            var rest = words(of: name)
+            var short = rest.popLast() ?? name
+            // A number or two letters ("v2") says too little on its own.
+            while short.count < 3 || short.allSatisfy(\.isNumber), let word = rest.popLast() {
+                short = word + " " + short
+            }
+            return short
+        }
+        let counts = Dictionary(shortened.map { ($0, 1) }, uniquingKeysWith: +)
+        return zip(fileNames, shortened).map { full, short in counts[short, default: 0] > 1 ? full : short }
+    }
+
+    /// The words of a file name: apart at signs, where small letters turn to capitals, and between letters and numbers.
+    private static func words(of name: String) -> [String] {
+        var words: [String] = []
+        var word = ""
+        var previous: Character?
+        for character in name {
+            let isSign = !character.isLetter && !character.isNumber
+            let startsWord = previous.map { previous in
+                (previous.isLowercase && character.isUppercase)
+                    // "Pack01" parts, "v2" stays whole.
+                    || (previous.isLetter && character.isNumber && word.count > 2)
+                    || (previous.isNumber && character.isLetter && character.isUppercase)
+            } ?? false
+            if isSign || startsWord, !word.isEmpty {
+                words.append(word)
+                word = ""
+            }
+            if !isSign { word.append(character) }
+            previous = character
+        }
+        if !word.isEmpty { words.append(word) }
+        return words
+    }
+
     static func entries(for pictures: [MapAtlasPicture], existing: [MapAtlasRegion]) -> [MapAtlasEntry] {
         var taken = existing.map { (rect: $0.rect, name: $0.name) }
         var statuses: [UUID: MapAtlasEntry.Status] = [:]
