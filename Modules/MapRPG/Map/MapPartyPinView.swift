@@ -8,6 +8,10 @@ extension MapEditorSession {
     func showsPartyPin(of map: MapModel) -> Bool {
         mapMode != .edit && !configuration.isTileEditor && map.isPartyGrouped
     }
+
+    /// Whether a drag takes the party anywhere: the game master's does, unlike a player's and that of the host of a Solo
+    /// Game, who plays.
+    var movesPartyFreely: Bool { mapMode == .gameMaster && actions.coMaster == nil }
 }
 
 /// The party pin of a grouped map: the party's standard, with the players around its banner, on the spot where their pins are.
@@ -35,6 +39,7 @@ struct MapPartyPinLayer: View {
             if session.showsPartyPin(of: map), let pin, let node = session.pins.pinNode(for: pin.id) {
                 MapPartyPinView(
                     node: node,
+                    travelMap: session.movesPartyFreely ? nil : map,
                     heroes: PartyHero.party(of: session.pins.mapPins, includesHidden: includesHidden),
                     pinScale: session.pinScale,
                     canDrag: session.mapMode == .gameMaster
@@ -49,6 +54,8 @@ struct MapPartyPinLayer: View {
 
 private struct MapPartyPinView: View {
     let node: MapPinNode
+    /// The map whose unknown ground holds the party back; `nil` for a drag that goes anywhere.
+    let travelMap: MapModel?
     let heroes: [PartyHero]
     let pinScale: CGFloat
     let canDrag: Bool
@@ -104,8 +111,11 @@ private struct MapPartyPinView: View {
 
     private func move(by translation: CGSize) {
         guard canDrag else { return }
+        let start = node.pin.location
+        let target = CGPoint(x: start.x + translation.width, y: start.y + translation.height)
+        let end = travelMap?.partyDestination(from: start, toward: target) ?? target
         node.beginMove()
-        node.move(by: translation)
+        node.move(by: CGSize(width: end.x - start.x, height: end.y - start.y))
     }
 #endif
 

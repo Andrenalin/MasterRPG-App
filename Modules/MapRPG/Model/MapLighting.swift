@@ -327,7 +327,7 @@ public struct MapLighting: Sendable {
     // MARK: - Hex maps
 
     /// The cell each position stands on and the cells next to it.
-    private static func ring(around positions: [CGPoint], cells: [MapEntryModel]) -> [MapEntryModel] {
+    static func ring(around positions: [CGPoint], cells: [MapEntryModel]) -> [MapEntryModel] {
         var open: Set<UUID> = []
         for position in positions {
             guard let home = cells.first(where: { $0.contains(position) }) else { continue }

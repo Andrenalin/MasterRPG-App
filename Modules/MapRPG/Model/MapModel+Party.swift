@@ -10,6 +10,13 @@ import Foundation
 public extension MapModel {
     /// Whether the player pins stand together as one party pin: the game master's choice, else only on a landscape.
     var isPartyGrouped: Bool { groupsPlayerPins ?? (category == .landscape) }
+
+    /// Where a drag of the party pin from `start` to `target` ends. On a landscape the party crosses open ground in one move,
+    /// but gets only one hex cell into ground it has never seen.
+    func partyDestination(from start: CGPoint, toward target: CGPoint) -> CGPoint {
+        guard category == .landscape, isPartyGrouped else { return target }
+        return MapHexTravel.destination(entries, from: start, toward: target)
+    }
 }
 
 public extension MapPinModel {

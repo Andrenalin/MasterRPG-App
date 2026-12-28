@@ -108,6 +108,51 @@ struct PartyPinTests {
         #expect(!decoded.isPartyGrouped)
     }
 
+    /// A row of hex cells, 100 wide, of which those at `open` were discovered.
+    private func row(open: Set<Int>, category: ItemListCategory = .landscape) -> MapModel {
+        let cells = (0..<6).map { index in
+            let x = CGFloat(index) * 100
+            return MapEntryModel(
+                id: UUID(), name: "\(index)", content: "",
+                coordinates: [CGPoint(x: x, y: 0), CGPoint(x: x + 100, y: 0), CGPoint(x: x + 100, y: 100), CGPoint(x: x, y: 100)],
+                isHexGrid: true, isShown: open.contains(index)
+            )
+        }
+        return MapModel(id: UUID(), name: "Land", category: category, entries: cells, width: 600, height: 100)
+    }
+
+    @Test(arguments: [
+        // Over open ground in one move, to the very spot.
+        (open: Set(0...5), start: 50, target: 530, end: 530),
+        // A neighbor never discovered is reached.
+        (open: Set([0]), start: 50, target: 130, end: 130),
+        // Further into the unknown: one cell only.
+        (open: Set([0]), start: 50, target: 530, end: 150),
+        // The open ground is crossed as far as it goes.
+        (open: Set(0...3), start: 50, target: 530, end: 350),
+        // Back over open ground.
+        (open: Set(0...3), start: 350, target: 20, end: 20),
+        // An open cell beyond the unknown is a known place.
+        (open: Set([0, 4]), start: 50, target: 430, end: 430)
+    ])
+    func thePartyGetsOneCellIntoTheUnknown(open: Set<Int>, start: Int, target: Int, end: Int) {
+        let map = row(open: open)
+
+        let destination = map.partyDestination(from: CGPoint(x: start, y: 50), toward: CGPoint(x: target, y: 50))
+
+        #expect(destination == CGPoint(x: end, y: 50))
+    }
+
+    @Test func aSplitPartyAndOtherMapsMoveFreely() {
+        let start = CGPoint(x: 50, y: 50)
+        let target = CGPoint(x: 530, y: 50)
+        let split = row(open: [0])
+        split.groupsPlayerPins = false
+
+        #expect(split.partyDestination(from: start, toward: target) == target)
+        #expect(row(open: [0], category: .dungeon).partyDestination(from: start, toward: target) == target)
+    }
+
     @Test func theSamePinStandsForThePartyAndAPlayerMovesTheirOwn() throws {
         let first = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
         let second = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002"))

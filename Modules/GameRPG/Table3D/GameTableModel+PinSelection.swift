@@ -80,7 +80,7 @@ extension GameTableModel {
                   mapImage: currentMapImage,
                   degrees: currentMapDegrees
               ) else { return }
-        let location = projection.mapLocation(
+        var location = projection.mapLocation(
             for: SIMD3<Float>(position.x, MapTableProjection.pinHeight, position.z)
         )
 
@@ -98,6 +98,12 @@ extension GameTableModel {
                 sendPlayerPointerUpdate(mapId: mapId)
             }
             return
+        }
+
+        // The game master takes the party anywhere; the host of a Solo Game plays.
+        if !isGameMaster || solo != nil, setup.pinPawns.contains(where: { $0.pinId == pinId && $0.isParty }),
+           let start = mapModel.mapPins.first(where: { $0.id == pinId })?.location {
+            location = mapModel.partyDestination(from: start, toward: location)
         }
 
         guard mapRoot.mapGameControllable.movePin(

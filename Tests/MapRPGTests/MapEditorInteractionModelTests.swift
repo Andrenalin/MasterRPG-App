@@ -114,6 +114,25 @@ struct MapEditorInteractionModelTests {
         #expect(!playerView.roomHitTargetsAreEnabled)
     }
 
+    @Test("Only the game master moves the party into the unknown freely, not a player or a Solo Game's host")
+    func onlyTheGameMasterMovesThePartyFreely() {
+        func session(_ mode: MapMode, coMaster: MapCoMasterActions? = nil) -> MapEditorSession {
+            MapEditorSession(
+                map: .previewEmpty,
+                image: AKImage(),
+                photoDegrees: 0,
+                containerSize: CGSize(width: 800, height: 600),
+                configuration: MapEditorConfiguration(mode: mode, displayMode: coMaster == nil ? .master : .player),
+                actions: MapEditorActions(coMaster: coMaster)
+            )
+        }
+        let solo = MapCoMasterActions(door: { _ in }, room: { _ in }, light: { _ in })
+
+        #expect(session(.gameMaster).movesPartyFreely)
+        #expect(!session(.player).movesPartyFreely)
+        #expect(!session(.gameMaster, coMaster: solo).movesPartyFreely)
+    }
+
     @Test("Needles render from top-left to bottom-right without changing persisted indices")
     func needlePainterOrder() {
         let entryId = UUID()
