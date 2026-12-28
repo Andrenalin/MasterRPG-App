@@ -137,6 +137,22 @@
         }
       }
     },
+    "%@ – Maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Karten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ – แผนที่"
+          }
+        }
+      }
+    },
     "%@, %@" : {
       "localizations" : {
         "de" : {
@@ -177,6 +193,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@, %2$@, %3$lld × %4$lld ช่องหกเหลี่ยม"
+          }
+        }
+      }
+    },
+    "%@, page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Seite %2$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ หน้า %2$lld"
           }
         }
       }
@@ -1771,6 +1803,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "มีลมพัดผ่านเบาๆ"
+          }
+        }
+      }
+    },
+    "A drawing, not a map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Zeichnung, keine Karte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เป็นภาพวาด ไม่ใช่แผนที่"
           }
         }
       }
@@ -4751,6 +4799,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เพิ่มห้องในแผนที่"
+          }
+        }
+      }
+    },
+    "Add Maps from Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten aus Dateien hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มแผนที่จากไฟล์"
           }
         }
       }
@@ -8701,6 +8765,64 @@
         }
       }
     },
+    "Create %lld Maps" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Karte erstellen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Karten erstellen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Create %lld Map"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Create %lld Maps"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "สร้างแผนที่ %lld รายการ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "สร้างแผนที่ %lld รายการ"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Create Battlefield Map…" : {
       "localizations" : {
         "de" : {
@@ -11059,6 +11181,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ป้อมปราการ"
+          }
+        }
+      }
+    },
+    "Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบแล้ว"
+          }
+        }
+      }
+    },
+    "Found on the Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf der Karte gefunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบบนแผนที่"
           }
         }
       }
@@ -13683,6 +13837,22 @@
         }
       }
     },
+    "Left Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgelassen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ที่ไม่ได้รวม"
+          }
+        }
+      }
+    },
     "leftover pizza" : {
       "localizations" : {
         "de" : {
@@ -14128,6 +14298,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังดูรูปภาพ"
+          }
+        }
+      }
+    },
+    "Looking for the pictures on the map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bilder werden auf der Karte gesucht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังค้นหาภาพบนแผนที่"
           }
         }
       }
@@ -15521,6 +15707,22 @@
         }
       }
     },
+    "No Maps Added" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Karten hinzugefügt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่ได้เพิ่มแผนที่"
+          }
+        }
+      }
+    },
     "No maps were found in the PDF. A map is a picture next to the numbered rooms of a level." : {
       "localizations" : {
         "de" : {
@@ -15741,6 +15943,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ศูนย์นอร์ธเกต"
+          }
+        }
+      }
+    },
+    "Not found on the map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht auf der Karte gefunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่พบบนแผนที่"
           }
         }
       }
@@ -16033,6 +16251,22 @@
         }
       }
     },
+    "Overview map with the areas of the chosen maps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersichtskarte mit den Gebieten der gewählten Karten"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่ภาพรวมพร้อมพื้นที่ของแผนที่ที่เลือก"
+          }
+        }
+      }
+    },
     "Page %lld" : {
       "localizations" : {
         "de" : {
@@ -16177,6 +16411,22 @@
         }
       }
     },
+    "Same area as %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleiches Gebiet wie %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พื้นที่เดียวกับ %@"
+          }
+        }
+      }
+    },
     "Show to Players" : {
       "localizations" : {
         "de" : {
@@ -16221,6 +16471,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "มีสิ่งอันตรายอาศัยอยู่ที่นี่ และมีกระดูกกองอยู่หน้าปากทาง"
+          }
+        }
+      }
+    },
+    "Something is printed over it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas ist darübergedruckt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มีสิ่งพิมพ์ทับอยู่"
           }
         }
       }
@@ -16337,6 +16603,22 @@
         }
       }
     },
+    "The chosen files hold no picture large enough for a map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gewählten Dateien enthalten kein Bild, das groß genug für eine Karte ist."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไฟล์ที่เลือกไม่มีภาพที่ใหญ่พอสำหรับทำแผนที่"
+          }
+        }
+      }
+    },
     "The Giants' Dance" : {
       "localizations" : {
         "de" : {
@@ -16413,6 +16695,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "หอคอยเดียวดาย"
+          }
+        }
+      }
+    },
+    "The picture of this map could not be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild dieser Karte konnte nicht gelesen werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่านภาพของแผนที่นี้ได้"
           }
         }
       }
@@ -23722,6 +24020,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ประตูไททัน"
+          }
+        }
+      }
+    },
+    "To add one of these by hand, draw an area on the map and choose its picture." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um eines davon von Hand hinzuzufügen, zeichne ein Gebiet auf der Karte und wähle sein Bild."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หากต้องการเพิ่มภาพเหล่านี้เอง ให้วาดพื้นที่บนแผนที่แล้วเลือกภาพของพื้นที่นั้น"
           }
         }
       }

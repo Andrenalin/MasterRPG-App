@@ -1,0 +1,260 @@
+// @copyright André Trettin
+
+#if !os(tvOS)
+
+import CoreGraphics
+import CoreRPG
+import Foundation
+import GeneratorRPG
+import ImageIO
+import Observation
+import PhotoRPG
+
+/// "Add Maps from Files": reads pictures and map books (PDF), finds on an overview map where each belongs, and after the
+/// game master's review makes them maps behind frames of it.
+@MainActor @Observable
+final class MapAtlasImportModel {
+    enum Phase: Equatable {
+        case idle
+        case reading
+        case review
+        case saving
+        case failed(Failure)
+    }
+
+    enum Failure: Equatable {
+        /// The overview map has no picture that can be read.
+        case noOverview
+        /// No file held a picture.
+        case noPictures
+    }
+
+    /// The map the others are placed on.
+    struct Overview {
+        var mapId: UUID
+        var name: String
+        var image: CGImage
+    }
+
+    init(root: MapRootModel) {
+        self.root = root
+    }
+
+    private(set) var phase = Phase.idle
+    private(set) var overview: Overview?
+    var entries: [MapAtlasEntry] = []
+    /// Small copies of the pictures for the review, by entry.
+    private(set) var thumbnails: [UUID: CGImage] = [:]
+    /// The pictures read or saved so far, and how many there are.
+    private(set) var completed = 0
+    private(set) var total = 0
+
+    /// The longer side of the copy of a picture that is looked for on the overview.
+    nonisolated private static let searchSide = 1200
+    nonisolated private static let thumbnailSide = 200
+    /// Pictures looked for at once: each holds its own working memory.
+    private static let parallelSearches = 3
+
+    @ObservationIgnored private weak var root: MapRootModel?
+    @ObservationIgnored private var files: [UUID: Data] = [:]
+    @ObservationIgnored private var existing: [MapAtlasRegion] = []
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    /// How many maps "Create" would make.
+    var chosenCount: Int { entries.count { $0.isIncluded && $0.canBeIncluded } }
+
+    var isPresented: Bool { phase != .idle }
+
+    /// Reads the files and places their pictures on the map `mapId`.
+    func start(mapId: UUID, urls: [URL]) {
+        guard !urls.isEmpty, phase == .idle else { return }
+        phase = .reading
+        completed = 0
+        total = 0
+        task = Task { await read(mapId: mapId, urls: urls) }
+    }
+
+    func read(mapId: UUID, urls: [URL]) async {
+        phase = .reading
+        guard let root, await root.itemControllable.item(for: mapId) != nil,
+              let map = root.itemController.itemSync(for: mapId, noGame: true), let photoId = map.photoId,
+              let image = await root.photoRoot.fetchPhotoAnalysisImage(for: photoId),
+              let locator = MapPictureLocator(map: image) else {
+            phase = .failed(.noOverview)
+            return
+        }
+        overview = Overview(mapId: mapId, name: map.name, image: image)
+
+        var sources: [Source] = []
+        for url in urls {
+            sources += await Self.sources(at: url)
+        }
+        guard !Task.isCancelled else { return }
+        guard !sources.isEmpty else {
+            phase = .failed(.noPictures)
+            return
+        }
+        total = sources.count
+        existing = await root.atlasRegions(of: mapId)
+        let pictures = await locate(sources, with: locator)
+        guard !Task.isCancelled else { return }
+        // A picture of the whole overview is no map within it.
+        let whole = MapAtlasRegion(mapId: mapId, name: map.name, rect: CGRect(x: 0, y: 0, width: 1, height: 1))
+        entries = MapPictureAtlas.entries(for: pictures, existing: existing + [whole])
+        phase = .review
+    }
+
+    /// Makes the chosen maps.
+    func create() {
+        guard phase == .review, chosenCount > 0 else { return }
+        phase = .saving
+        task = Task { await save() }
+    }
+
+    func save() async {
+        guard let root, let overview else { return }
+        phase = .saving
+        let steps = MapPictureAtlas.steps(for: entries, existing: existing)
+        completed = 0
+        total = steps.count
+        let names = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.picture.name) })
+        await root.saveAtlas(steps, overviewId: overview.mapId) { id in
+            guard let data = files[id], let name = names[id] else { return nil }
+            return (name, data)
+        } progress: { done in
+            completed = done
+        }
+        reset()
+    }
+
+    /// Ends the import; maps that are made already stay.
+    func cancel() {
+        task?.cancel()
+        // While saving, the task ends by itself once the frames of the made maps are written.
+        if phase != .saving { reset() }
+    }
+
+    private func reset() {
+        phase = .idle
+        entries = []
+        files = [:]
+        thumbnails = [:]
+        overview = nil
+        existing = []
+        task = nil
+    }
+
+    // MARK: - Preview
+
+    /// A review with one picture of each kind, for the preview.
+    static var preview: MapAtlasImportModel {
+        let model = MapAtlasImportModel(root: MapRootModel.previewFixture())
+        let context = CGContext(
+            data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )
+        context?.setFillColor(red: 0.2, green: 0.3, blue: 0.5, alpha: 1)
+        context?.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+        context?.setFillColor(red: 0.8, green: 0.75, blue: 0.55, alpha: 1)
+        context?.fillEllipse(in: CGRect(x: 40, y: 30, width: 320, height: 240))
+        guard let image = context?.makeImage() else { return model }
+        model.overview = Overview(mapId: UUID(), name: "Caera", image: image)
+        let pictures = [
+            MapAtlasPicture(name: "Freie Lande", pixelWidth: 4000, match: MapPictureMatch(rect: CGRect(x: 0.5, y: 0.25, width: 0.36, height: 0.3), score: 0.94)),
+            MapAtlasPicture(name: "Vandria", pixelWidth: 1956, match: MapPictureMatch(rect: CGRect(x: 0.2, y: 0.45, width: 0.2, height: 0.2), score: 0.93)),
+            MapAtlasPicture(name: "Kartenwerk, page 3", pixelWidth: 1214, match: nil)
+        ]
+        model.entries = MapPictureAtlas.entries(for: pictures, existing: [])
+        for picture in pictures { model.thumbnails[picture.id] = image }
+        model.phase = .review
+        return model
+    }
+
+    // MARK: - Reading
+
+    /// A picture to be looked for.
+    private struct Source: Sendable {
+        var name: String
+        var data: Data
+        var isPrintedOver = false
+    }
+
+    /// The pictures of one file: the file itself, or those of its pages.
+    @concurrent
+    private static func sources(at url: URL) async -> [Source] {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        let name = url.deletingPathExtension().lastPathComponent
+        guard url.pathExtension.localizedCaseInsensitiveCompare("pdf") == .orderedSame else {
+            return [Source(name: name, data: data)]
+        }
+        let pictures = (try? await PdfMapPictures.read(data)) ?? []
+        let perPage = Dictionary(grouping: pictures, by: \.page).mapValues(\.count)
+        var onPage: [Int: Int] = [:]
+        return pictures.map { picture in
+            onPage[picture.page, default: 0] += 1
+            var title = String(localized: "\(name), page \(picture.page)", bundle: .module)
+            if perPage[picture.page, default: 0] > 1 { title += " (\(onPage[picture.page, default: 1]))" }
+            return Source(name: title, data: picture.data, isPrintedOver: picture.isPrintedOver)
+        }
+    }
+
+    private func locate(_ sources: [Source], with locator: MapPictureLocator) async -> [MapAtlasPicture] {
+        var found = [Located?](repeating: nil, count: sources.count)
+        await withTaskGroup(of: (Int, Located?).self) { group in
+            var next = 0
+            func add() {
+                guard next < sources.count else { return }
+                let index = next
+                let source = sources[index]
+                next += 1
+                group.addTask { (index, await Self.located(source, with: locator)) }
+            }
+            for _ in 0..<Self.parallelSearches { add() }
+            for await (index, result) in group {
+                found[index] = result
+                completed += 1
+                add()
+            }
+        }
+        var pictures: [MapAtlasPicture] = []
+        for (source, result) in zip(sources, found) {
+            guard let result else { continue }
+            files[result.picture.id] = source.data
+            thumbnails[result.picture.id] = result.thumbnail
+            pictures.append(result.picture)
+        }
+        return pictures
+    }
+
+    private struct Located: Sendable {
+        var picture: MapAtlasPicture
+        var thumbnail: CGImage
+    }
+
+    /// `nil` for data that is no picture.
+    @concurrent
+    private static func located(_ source: Source, with locator: MapPictureLocator) async -> Located? {
+        guard let imageSource = CGImageSourceCreateWithData(source.data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let search = copy(of: imageSource, side: searchSide),
+              let thumbnail = copy(of: imageSource, side: thumbnailSide) else { return nil }
+        let picture = MapAtlasPicture(
+            name: source.name, pixelWidth: width, match: await locator.locate(search), isPrintedOver: source.isPrintedOver
+        )
+        return Located(picture: picture, thumbnail: thumbnail)
+    }
+
+    /// The picture upright, its longer side at most `side` pixels.
+    nonisolated private static func copy(of source: CGImageSource, side: Int) -> CGImage? {
+        CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: side
+        ] as CFDictionary)
+    }
+}
+
+#endif
