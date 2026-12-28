@@ -10,6 +10,9 @@ public enum MapPinLight: CaseIterable, Identifiable, Sendable {
 
     public var id: Double { meters }
 
+    /// Whether it burns with an open flame, whose light is warm.
+    var isFlame: Bool { self == .candle || self == .torch }
+
     public var meters: Double {
         switch self {
         case .none: 0
@@ -51,6 +54,8 @@ public struct MapLighting: Sendable {
         /// A light of the map, such as a fireplace: it lights for the players only what one of their pins has a clear line to.
         /// A pin's own light needs none.
         var needsSight = false
+        /// The light of a candle or torch, warm in colour.
+        var isFlame = false
     }
 
     private struct Segment: Sendable {
@@ -104,7 +109,8 @@ public struct MapLighting: Sendable {
             let radius = CGFloat(pin.lightMeters) * meter
             // On a hex map the players' pins open cells, whatever they carry.
             guard radius > 0 || (!cells.isEmpty && pin.isPlayer) else { return nil }
-            return Source(position: position(of: pin), radius: radius, isRemembered: pin.isPlayer)
+            let isFlame = MapPinLight.allCases.contains { $0.isFlame && $0.meters == pin.lightMeters }
+            return Source(position: position(of: pin), radius: radius, isRemembered: pin.isPlayer, isFlame: isFlame)
         }
         guard cells.isEmpty else {
             openCells = Self.ring(around: sources.filter(\.isRemembered).map(\.position), cells: cells)
@@ -116,7 +122,8 @@ public struct MapLighting: Sendable {
         sources += entries.compactMap { entry in
             guard entry.isBurning, let shine = entry.furnitureKind?.lightMeters, let bounds = entry.coordinates.bounds else { return nil }
             return Source(
-                position: CGPoint(x: bounds.midX, y: bounds.midY), radius: CGFloat(shine) * meter, isRemembered: true, needsSight: true
+                position: CGPoint(x: bounds.midX, y: bounds.midY), radius: CGFloat(shine) * meter, isRemembered: true, needsSight: true,
+                isFlame: entry.furnitureKind?.isFlameLight == true
             )
         }
 
@@ -226,6 +233,16 @@ public struct MapLighting: Sendable {
             guard isLit(point, by: source), !source.needsSight || isSeen else { return dark }
             let share = hypot(point.x - source.position.x, point.y - source.position.y) / source.radius
             return 1 - (1 - dark) * (1 - Self.brightness(at: share))
+        }
+    }
+
+    /// How much of a point's light is the warm light of a candle or torch, 0 where none falls; the strongest of them counts.
+    public func warmth(of point: CGPoint) -> Double {
+        guard !isHexMap else { return 0 }
+        let isSeen = isSeen(point)
+        return sources.reduce(0) { warmest, source in
+            guard source.isFlame, isLit(point, by: source), !source.needsSight || isSeen else { return warmest }
+            return max(warmest, Self.brightness(at: hypot(point.x - source.position.x, point.y - source.position.y) / source.radius))
         }
     }
 

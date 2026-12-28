@@ -14,6 +14,8 @@ public struct MapDarkness: Equatable, Sendable {
         let outline: [CGPoint]
         /// A light of the map: only what lies inside `sight` of it is seen.
         var needsSight = false
+        /// The light of a candle or torch, which colours what it falls on.
+        var isFlame = false
     }
 
     let canvas: CGSize
@@ -37,6 +39,9 @@ public struct MapDarkness: Equatable, Sendable {
     /// How dark ground is that is seen in the dark.
     static let darkSightDarkness = 0.3
     static let longSide: CGFloat = 1024
+    /// The orange-yellow of a candle or torch, and how strongly it colours the ground next to it.
+    static let flameColor = (red: 1.0, green: 0.6, blue: 0.08)
+    static let flameOpacity = 0.32
 
     /// `nil` while the flashlight mode is off.
     /// - Parameters:
@@ -59,7 +64,10 @@ public struct MapDarkness: Equatable, Sendable {
         lights = lighting.sources.compactMap { source in
             let outline = lighting.outline(of: source)
             return outline.count >= 3
-                ? Light(center: source.position, radius: source.radius, outline: outline, needsSight: source.needsSight)
+                ? Light(
+                    center: source.position, radius: source.radius, outline: outline, needsSight: source.needsSight,
+                    isFlame: source.isFlame
+                )
                 : nil
         }
         sight = lighting.sightOutlines()
@@ -73,7 +81,8 @@ public struct MapDarkness: Equatable, Sendable {
         CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
     }
 
-    /// The picture, its top row the top of the canvas; `strength` scales how dark it is, for the game master's faint view.
+    /// The picture, its top row the top of the canvas, with the warm glow of candles and torches; `strength` scales how dark
+    /// and how strong it is, for the game master's faint view.
     public func image(strength: Double = 1) -> CGImage? {
         guard let (context, space) = canvasContext() else { return nil }
         context.setAlpha(min(max(strength, 0), 1))
@@ -108,6 +117,7 @@ public struct MapDarkness: Equatable, Sendable {
             context.setBlendMode(.destinationOut)
             for light in lights { cut(light, out: context, space: space) }
             context.setBlendMode(.normal)
+            glow(in: context)
         }
         context.endTransparencyLayer()
         return context.makeImage()
@@ -136,14 +146,15 @@ public struct MapDarkness: Equatable, Sendable {
     }
 
     /// An empty picture of the whole canvas to draw into, in canvas points with the origin at the top left, like the rooms.
-    private func canvasContext() -> (context: CGContext, space: CGColorSpace)? {
+    private func canvasContext(
+        space: CGColorSpace? = CGColorSpace(name: CGColorSpace.sRGB), bitmapInfo: UInt32 = CGImageAlphaInfo.premultipliedLast.rawValue
+    ) -> (context: CGContext, space: CGColorSpace)? {
         let scale = Self.longSide / max(canvas.width, canvas.height)
         let width = max(1, Int((canvas.width * scale).rounded()))
         let height = max(1, Int((canvas.height * scale).rounded()))
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        guard let space,
               let context = CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: bitmapInfo
               ) else { return nil }
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: scale, y: -scale)
@@ -152,10 +163,40 @@ public struct MapDarkness: Equatable, Sendable {
 
     /// Takes the dark away where one light falls: all of it near the source, then less along the exponential curve.
     private func cut(_ light: Light, out context: CGContext, space: CGColorSpace) {
-        let steps = 24
-        let locations = (0...steps).map { CGFloat($0) / CGFloat(steps) }
-        let colors = locations.map { CGColor(srgbRed: 0, green: 0, blue: 0, alpha: MapLighting.brightness(at: Double($0))) }
-        guard let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: locations) else { return }
+        let colors = Self.steps.map { CGColor(srgbRed: 0, green: 0, blue: 0, alpha: MapLighting.brightness(at: Double($0))) }
+        guard let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: Self.steps) else { return }
+        draw(gradient, of: light, in: context)
+    }
+
+    /// Colours what candles and torches light. Where several overlap the strongest counts, so that a party standing together
+    /// does not turn the ground orange: their light is gathered in a grey picture first, which then masks the colour.
+    private func glow(in context: CGContext) {
+        let flames = lights.filter(\.isFlame)
+        guard !flames.isEmpty else { return }
+        let space = CGColorSpaceCreateDeviceGray()
+        guard let (mask, _) = canvasContext(space: space, bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+        let colors = Self.steps.compactMap {
+            CGColor(colorSpace: space, components: [MapLighting.brightness(at: Double($0)), 1])
+        }
+        guard let gradient = CGGradient(colorsSpace: space, colors: colors as CFArray, locations: Self.steps) else { return }
+        mask.setBlendMode(.lighten)
+        for light in flames { draw(gradient, of: light, in: mask) }
+        guard let image = mask.makeImage() else { return }
+        context.saveGState()
+        // A picture is drawn upside down in a flipped context, so it is flipped back.
+        context.translateBy(x: 0, y: canvas.height)
+        context.scaleBy(x: 1, y: -1)
+        context.clip(to: CGRect(origin: .zero, size: canvas), mask: image)
+        let color = Self.flameColor
+        context.setFillColor(CGColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: Self.flameOpacity))
+        context.fill(CGRect(origin: .zero, size: canvas))
+        context.restoreGState()
+    }
+
+    private static let steps = (0...24).map { CGFloat($0) / 24 }
+
+    /// Draws a gradient from the source of a light outwards, only where that light falls.
+    private func draw(_ gradient: CGGradient, of light: Light, in context: CGContext) {
         // A light of the map that nobody can see stays dark.
         if light.needsSight, sight.isEmpty { return }
         context.saveGState()

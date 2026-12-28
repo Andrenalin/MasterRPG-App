@@ -23,6 +23,16 @@ public extension MapFurnitureKind {
     }
 }
 
+extension MapFurnitureKind {
+    /// Candles and torches, whose light is warm.
+    var isFlameLight: Bool {
+        switch self {
+        case .candle, .candelabrum, .wallTorch: true
+        default: false
+        }
+    }
+}
+
 public extension MapEntryModel {
     var isLightSource: Bool { roomType == .furniture && furnitureKind?.lightMeters != nil }
 

@@ -210,12 +210,15 @@ struct MapFlashlightTests {
         map.mapPins[0].location = CGPoint(x: 70, y: 50)
         let image = try #require(MapDarkness(map: map)?.image())
         let data = try #require(image.dataProvider?.data as Data?)
-        func alpha(_ x: Double, _ y: Double) -> Int {
+        func component(_ index: Int, _ x: Double, _ y: Double) -> Int {
             let column = Int(x / 200 * Double(image.width))
             let row = Int(y / 100 * Double(image.height))
-            return Int(data[row * image.bytesPerRow + column * 4 + 3])
+            return Int(data[row * image.bytesPerRow + column * 4 + index])
         }
-        #expect(alpha(70, 50) < 5)
+        func alpha(_ x: Double, _ y: Double) -> Int { component(3, x, y) }
+        // Next to the torch there is no dark, only its orange-yellow glow.
+        #expect(alpha(70, 50) > 60 && alpha(70, 50) < 100)
+        #expect(component(0, 70, 50) > component(1, 70, 50) && component(1, 70, 50) > component(2, 70, 50))
         #expect(alpha(70, 80) > 40 && alpha(70, 80) < 200)
         // Where the torch stood before and is not now.
         #expect(alpha(5, 50) > 150 && alpha(5, 50) < 200)

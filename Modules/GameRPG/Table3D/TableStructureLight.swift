@@ -31,6 +31,11 @@ struct TableStructureLight: Sendable {
         return Self.darkSightBrightness
     }
 
+    /// How warm the light at a point is, from the candles and torches: 0 for none, 1 next to one.
+    func warmth(at point: CGPoint) -> Double {
+        lighting.warmth(of: point)
+    }
+
     /// Whether any of a structure is seen.
     func isSeen(_ outline: [CGPoint], step: CGFloat) -> Bool {
         brightest(outline, step: step) > 0.001
@@ -54,17 +59,36 @@ struct TableStructureLight: Sendable {
     }
 }
 
+/// How a strip of a face is lit: how bright, in steps of `levels`, and how warm, in steps of `warmthLevels`.
+struct TableStructureShade: Hashable, Sendable {
+    let level: Int
+    let warmth: Int
+
+    static let levels = 12
+    static let warmthLevels = 3
+
+    init(brightness: Double, warmth: Double) {
+        level = Int((min(max(brightness, 0), 1) * Double(Self.levels)).rounded())
+        self.warmth = level == 0 ? 0 : Int((min(max(warmth, 0), 1) * Double(Self.warmthLevels)).rounded())
+    }
+
+    /// The tint of the face's picture: grey as bright as the strip, turned orange-yellow by a candle or torch.
+    var tint: SIMD3<Double> {
+        let warm = Double(warmth) / Double(Self.warmthLevels)
+        return SIMD3(1, 1 - 0.14 * warm, 1 - 0.4 * warm) * (Double(level) / Double(Self.levels))
+    }
+}
+
 extension TableStructureMesh.Part {
-    /// The quads of a part of faces, cut along their length into strips no wider than `stripWidth` and sorted by how bright
-    /// each strip is, in `levels` steps from dark (0) to full (`levels`). `brightness` is asked for the middle of a strip and
-    /// the way it faces.
-    func shaded(
-        stripWidth: Float, levels: Int, brightness: (_ middle: SIMD3<Float>, _ normal: SIMD3<Float>) -> Double
-    ) -> [Int: TableStructureMesh.Part] {
-        var result: [Int: TableStructureMesh.Part] = [:]
+    /// The quads of a part of faces, cut along their length into strips no wider than `stripWidth` and sorted by how each
+    /// strip is lit. `shade` is asked for the middle of a strip and the way it faces.
+    func shaded<Shade: Hashable>(
+        stripWidth: Float, unshaded: Shade, shade: (_ middle: SIMD3<Float>, _ normal: SIMD3<Float>) -> Shade
+    ) -> [Shade: TableStructureMesh.Part] {
+        var result: [Shade: TableStructureMesh.Part] = [:]
         // Faces are made of quads: four corners (bottom, bottom, top, top) and two triangles.
-        guard positions.count % 4 == 0, indices.count == positions.count / 4 * 6, stripWidth > 0, levels > 0 else {
-            return [levels: self]
+        guard positions.count % 4 == 0, indices.count == positions.count / 4 * 6, stripWidth > 0 else {
+            return [unshaded: self]
         }
         for quad in 0..<(positions.count / 4) {
             let first = quad * 4
@@ -86,7 +110,7 @@ extension TableStructureMesh.Part {
                 }
                 let corners = cut(positions)
                 let middle = corners.reduce(SIMD3<Float>.zero, +) / 4
-                let level = Int((min(max(brightness(middle, normals[first]), 0), 1) * Double(levels)).rounded())
+                let level = shade(middle, normals[first])
                 let start = UInt32(result[level]?.positions.count ?? 0)
                 result[level, default: .init()].positions.append(contentsOf: corners)
                 result[level, default: .init()].normals.append(contentsOf: normals[first..<(first + 4)])

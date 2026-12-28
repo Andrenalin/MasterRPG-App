@@ -433,9 +433,10 @@ final class Board {
         descriptors.append(Self.descriptor(of: mesh.board, name: "StructureBoard", materialIndex: 0))
         materials.append(topMaterial)
         if !mesh.faces.isEmpty, let texture, let resource = await structureTexture(for: structure, image: texture) {
-            for (brightness, part) in Self.faces(mesh.faces, of: structure, layout: layout) {
+            for (tint, part) in Self.faces(mesh.faces, of: structure, layout: layout) {
                 var faceMaterial = UnlitMaterial()
-                faceMaterial.color = .init(tint: .init(white: CGFloat(brightness), alpha: 1), texture: .init(resource))
+                let color = AKColor(red: CGFloat(tint.x), green: CGFloat(tint.y), blue: CGFloat(tint.z), alpha: 1)
+                faceMaterial.color = .init(tint: color, texture: .init(resource))
                 faceMaterial.faceCulling = .none
                 descriptors.append(Self.descriptor(of: part, name: "StructureFaces-\(materials.count)", materialIndex: UInt32(materials.count)))
                 materials.append(faceMaterial)
@@ -456,25 +457,28 @@ final class Board {
         return entity
     }
 
-    /// The textured faces of a structure with how bright they are: as they are, or shaded strip by strip by the lights of
-    /// the flashlight mode.
+    /// The textured faces of a structure with the tint of their picture: as they are, or shaded strip by strip by the lights
+    /// of the flashlight mode.
     private static func faces(
         _ faces: TableStructureMesh.Part, of structure: BoardStructure, layout: StructureLayout
-    ) -> [(Double, TableStructureMesh.Part)] {
+    ) -> [(SIMD3<Double>, TableStructureMesh.Part)] {
         let plane = layout.plane
         let canvas = layout.canvas
-        guard let light = structure.light, plane.imagePlaneWidth > 0, plane.imagePlaneDepth > 0 else { return [(1, faces)] }
+        guard let light = structure.light, plane.imagePlaneWidth > 0, plane.imagePlaneDepth > 0 else {
+            return [(SIMD3(repeating: 1), faces)]
+        }
         let meter = Float(light.meter) * plane.metersPerPoint
-        let levels = 12
-        let shaded = faces.shaded(stripWidth: max(meter * 0.5, 0.004), levels: levels) { middle, normal in
+        let full = TableStructureShade(brightness: 1, warmth: 0)
+        let shaded = faces.shaded(stripWidth: max(meter * 0.5, 0.004), unshaded: full) { middle, normal in
             // A little before the face, where the light that falls on it is.
             let spot = middle + normal * meter * 0.2
-            return light.brightness(at: CGPoint(
+            let point = CGPoint(
                 x: Double(spot.x / plane.imagePlaneWidth + 0.5) * canvas.width,
                 y: Double(spot.z / plane.imagePlaneDepth + 0.5) * canvas.height
-            ))
+            )
+            return TableStructureShade(brightness: light.brightness(at: point), warmth: light.warmth(at: point))
         }
-        return shaded.sorted { $0.key < $1.key }.map { (Double($0.key) / Double(levels), $0.value) }
+        return shaded.sorted { ($0.key.level, $0.key.warmth) < ($1.key.level, $1.key.warmth) }.map { ($0.key.tint, $0.value) }
     }
 
     /// The pane of a window without a texture: light blue, see-through.

@@ -36,7 +36,7 @@ struct TableStructureLightTests {
         let ring: [SIMD2<Float>] = [[-1, 0], [1, 0], [1, 0.1], [-1, 0.1]]
         let mesh = try #require(TableStructureMesh.make(ring: ring, height: 0.3, board: board, faceTextureAspect: 1))
         // Bright on the left half, dark on the right.
-        let shaded = mesh.faces.shaded(stripWidth: 0.1, levels: 4) { middle, _ in middle.x < 0 ? 1 : 0 }
+        let shaded = mesh.faces.shaded(stripWidth: 0.1, unshaded: 4) { middle, _ in middle.x < 0 ? 4 : 0 }
 
         #expect(Set(shaded.keys) == [0, 4])
         let bright = try #require(shaded[4])
@@ -49,6 +49,20 @@ struct TableStructureLightTests {
         }
         // Nothing of the faces is lost.
         #expect(abs(area(bright) + area(dark) - area(mesh.faces)) < 0.000_1)
+    }
+
+    @Test("A torch turns a face orange-yellow, a lantern leaves it white")
+    func warmth() {
+        let near = CGPoint(x: 100, y: 55)
+        var lantern = MapPinModel(id: UUID(), name: "", location: CGPoint(x: 100, y: 50), isPlayer: true)
+        lantern.lightRadius = MapPinLight.lantern.meters
+        let white = MapLighting(entries: [], walls: [], pins: [lantern], canvas: canvas, pixelsPerMeter: 10)
+
+        #expect(light(pinAt: 100).warmth(at: near) == 1)
+        #expect(white.warmth(of: near) == 0)
+        let warm = TableStructureShade(brightness: 1, warmth: 1).tint
+        #expect(warm.x > warm.y && warm.y > warm.z)
+        #expect(TableStructureShade(brightness: 1, warmth: 0).tint == SIMD3(repeating: 1))
     }
 
     private func area(_ part: TableStructureMesh.Part) -> Float {
