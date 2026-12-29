@@ -42,22 +42,12 @@ struct CharacterTraitsSection: View {
     var body: some View {
         @Bindable var draft = draft
         Section {
+#if os(tvOS)
             ItemHeaderEditorTraitsSection(traits: $draft.traits)
                 .onSubmit(commit)
-#if !os(tvOS)
-            if root.ruleProvider != nil {
-                Button {
-                    commit()
-                    levelUp = levelUp ?? root.levelUpSteps.map { CharacterLevelUpModel(steps: $0) }
-                    levelUp?.begin(characterId: model.id)
-                } label: {
-                    Label {
-                        Text("Level Up…", bundle: .module)
-                    } icon: {
-                        Image(systemName: "arrow.up.circle")
-                    }
-                }
-            }
+#else
+            ItemHeaderEditorTraitsSection(traits: $draft.traits, onLevelUp: root.ruleProvider == nil ? nil : beginLevelUp)
+                .onSubmit(commit)
 #endif
         }
         .onChange(of: model.id, initial: true) { oldId, _ in
@@ -86,6 +76,14 @@ struct CharacterTraitsSection: View {
         }
 #endif
     }
+
+#if !os(tvOS)
+    private func beginLevelUp() {
+        commit()
+        levelUp = levelUp ?? root.levelUpSteps.map { CharacterLevelUpModel(steps: $0) }
+        levelUp?.begin(characterId: model.id)
+    }
+#endif
 
     private func commit() {
         let editController = root.editController

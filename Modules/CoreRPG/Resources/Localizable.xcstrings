@@ -81,6 +81,22 @@
         }
       }
     },
+    "Level Up…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe aufsteigen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลื่อนเลเวล…"
+          }
+        }
+      }
+    },
     "Night Vision" : {
       "localizations" : {
         "de" : {
@@ -141,6 +157,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ความสูงค่าเดียวหรือเป็นช่วง ใช้กับตัวหมากบนแผนที่"
+          }
+        }
+      }
+    },
+    "Only Change the Level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Stufe ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเฉพาะเลเวล"
+          }
+        }
+      }
+    },
+    "Raise to level %lld?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Stufe %lld erhöhen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มเป็นเลเวล %lld หรือไม่"
           }
         }
       }
@@ -269,22 +317,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลเวล %lld"
-          }
-        }
-      }
-    },
-    "Level Up %@…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ eine Stufe aufsteigen lassen…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลื่อนเลเวล %@…"
           }
         }
       }

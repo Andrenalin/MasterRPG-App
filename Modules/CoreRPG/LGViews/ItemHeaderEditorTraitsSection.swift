@@ -4,13 +4,16 @@ import SwiftUI
 
 /// The level and body height of a Character, in the header editor and in the Character's view.
 public struct ItemHeaderEditorTraitsSection: View {
-    public init(traits: Binding<CharacterTraits>) {
+    /// With `onLevelUp` the level has "Level Up…" next to it, and raising it asks which of the two is meant.
+    public init(traits: Binding<CharacterTraits>, onLevelUp: (@MainActor () -> Void)? = nil) {
         _traits = traits
+        self.onLevelUp = onLevelUp
     }
 
     // Scaled with Dynamic Type instead of fixed points. See CODE_AUDIT_29 §8.7.
     @ScaledMetric private var spacing6: CGFloat = 6
     @Binding var traits: CharacterTraits
+    private let onLevelUp: (@MainActor () -> Void)?
 
     public var body: some View {
         VStack(alignment: .leading, spacing: spacing6) {
@@ -23,8 +26,12 @@ public struct ItemHeaderEditorTraitsSection: View {
                 Text("Level", bundle: .module)
             }
 #else
-            Stepper(value: $traits.level, in: CharacterTraits.levelRange) {
-                Text("Level \(traits.level)", bundle: .module)
+            if let onLevelUp {
+                ItemHeaderEditorLevelUpRow(level: $traits.level, onLevelUp: onLevelUp)
+            } else {
+                Stepper(value: $traits.level, in: CharacterTraits.levelRange) {
+                    Text("Level \(traits.level)", bundle: .module)
+                }
             }
 #endif
             ItemHeaderEditorBodyHeight(bodyHeight: $traits.bodyHeight)
@@ -38,6 +45,58 @@ public struct ItemHeaderEditorTraitsSection: View {
         }
     }
 }
+
+#if !os(tvOS)
+/// The level with "Level Up…" next to it. "+" asks first: a level-up runs its Rule, or only the number changes.
+private struct ItemHeaderEditorLevelUpRow: View {
+    @Binding var level: Int
+    let onLevelUp: @MainActor () -> Void
+
+    @State private var isAsking = false
+
+    private var next: Int {
+        min(level + 1, CharacterTraits.levelRange.upperBound)
+    }
+
+    var body: some View {
+        HStack {
+            Text("Level \(level)", bundle: .module)
+                .accessibilityHidden(true)
+            Button(action: onLevelUp) {
+                Label {
+                    Text("Level Up…", bundle: .module)
+                } icon: {
+                    Image(systemName: "arrow.up.circle")
+                }
+            }
+            // Only the button itself is tapped, not the whole row.
+            .buttonStyle(.borderless)
+            Spacer()
+            Stepper {
+                Text("Level \(level)", bundle: .module)
+            } onIncrement: {
+                if level < CharacterTraits.levelRange.upperBound { isAsking = true }
+            } onDecrement: {
+                level = max(level - 1, CharacterTraits.levelRange.lowerBound)
+            }
+            .labelsHidden()
+            .confirmationDialog(Text("Raise to level \(next)?", bundle: .module), isPresented: $isAsking, titleVisibility: .visible) {
+                Button(action: onLevelUp) {
+                    Text("Level Up…", bundle: .module)
+                }
+                Button {
+                    level = next
+                } label: {
+                    Text("Only Change the Level", bundle: .module)
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Cancel", bundle: .module)
+                }
+            }
+        }
+    }
+}
+#endif
 
 /// The body height in centimeters or feet and inches, and the size category it belongs to. `bodyHeight` is in centimeters.
 private struct ItemHeaderEditorBodyHeight: View {

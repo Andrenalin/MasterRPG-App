@@ -33,7 +33,7 @@ A Rule tagged `level-up`. Its lines are applied once for every level above 1:
 - `ValueModel.level` (default 1) and `ValueModel.bodyHeight` (default "140-210", the normal size; a height or a range in centimeters) are properties of the Character, edited in its header editor. The editor shows cm or ft (the region's unit until one is chosen) and has the size categories Tiny to Giant as a segmented control (`CreatureSize`; the largest is labelled "Giant").
 - A Character stored without them reads them once from its sheet and its groups (`CharacterSheetTraits`: Level/Stufe, else CR/HG; Height/Größe, else Size). Stored empty means unread: rows from before, older packages and devices, Foundry actors (read right after the import). PDF imports and "Character with entries" read at creation. Older packages are read at the next launch.
 - Map pins read `bodyHeight` only. Left at the normal range it counts as not set: the pin's own size gives the height.
-- "Level Up…" in a Character's context menu runs a `level-up` Rule once on the Character: review first, then "Apply". Only the base of a number changes; an amount for a calculated value goes on top of its formula (`…*2+10` becomes `…*2+12`), and `set` leaves a formula alone.
+- "Level Up…" next to the level in a Character's view (also asked for by "+" there) runs a `level-up` Rule once on the Character: review first, then "Apply". Only the base of a number changes; an amount for a calculated value goes on top of its formula (`…*2+10` becomes `…*2+12`), and `set` leaves a formula alone.
 - The global level search and the generators read `level`, not sheet entries.
 
 ## Advice (model tiers)

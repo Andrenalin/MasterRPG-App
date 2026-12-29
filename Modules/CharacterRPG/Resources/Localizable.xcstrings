@@ -3137,22 +3137,6 @@
         }
       }
     },
-    "Level Up…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufe aufsteigen …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลื่อนเลเวล…"
-          }
-        }
-      }
-    },
     "Level-Up Rule" : {
       "comment" : "picker",
       "localizations" : {
