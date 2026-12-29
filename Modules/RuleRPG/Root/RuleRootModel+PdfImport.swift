@@ -28,10 +28,12 @@ extension RuleRootModel {
             },
             listChoice: { content in Self.listChoice(of: content) },
             save: { [weak self] content, chapters, lists, reporter in
-                await self?.importRules(content, chapters: chapters, lists: lists, reporter: reporter) ?? RulePdfImportResult()
+                await self?.saveRules(content, chapters: chapters, lists: lists, reporter: reporter) ?? RulePdfSavedRules()
+            },
+            finish: { [weak self] saved, content, addsMonsters, reporter in
+                await self?.finishImport(saved, content: content, addsMonsters: addsMonsters, reporter: reporter) ?? saved.result
             },
             title: { pdfId in pdfRoot.pdfName(of: pdfId) },
-            templateName: { itemId in characterRoot.templateName(for: itemId) },
             pages: { pdfId in await pdfRoot.pageSnapshotter(of: pdfId) },
             review: { [weak self] session, pages in
                 guard let self, let photoRoot else { return nil }
@@ -251,18 +253,27 @@ extension RuleRootModel {
         ImportedSummaryExtractor(module: .rule, itemController: itemController, editController: editController)
     }
 
-    /// Saves the tables, the creatures and the rules a PDF was read into, in the library also during a game. The Tables are the
-    /// ones "New Table from PDF" makes, the Characters the ones "New Monsters & NPCs from PDF" makes (read into the template
-    /// Character when one was chosen). Each chapter is a Rule tagged with its kind, an entry for each step with the links to the
-    /// Tables the step uses; two Rules go into a folder named like the PDF. Then they get their description and tags.
-    /// Nothing is saved before this call, so a cancelled import leaves nothing behind.
-    /// The Tables chosen in `lists` also become list Rules, one for each name.
+    /// Both steps of the save in one go, without the pause in which the blueprint is changed.
     @MainActor
     func importRules(
         _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
         reporter: RulePdfSaveReporter
     ) async -> RulePdfImportResult {
-        guard let tableRoot, let characterRoot, let photoRoot else { return RulePdfImportResult() }
+        let saved = await saveRules(content, chapters: chapters, lists: lists, reporter: reporter)
+        return await finishImport(saved, content: content, addsMonsters: true, reporter: reporter)
+    }
+
+    /// The first step of the save, in the library also during a game: the tables and the rules a PDF was read into. The Tables
+    /// are the ones "New Table from PDF" makes. Each chapter is a Rule tagged with its kind, an entry for each step with the
+    /// links to the Tables the step uses; two Rules go into a folder named like the PDF. Nothing is saved before this call, so
+    /// a cancelled import leaves nothing behind. The Tables chosen in `lists` also become list Rules, one for each name.
+    /// With monsters to add, the Rule for new characters gets its blueprint Character.
+    @MainActor
+    func saveRules(
+        _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
+        reporter: RulePdfSaveReporter
+    ) async -> RulePdfSavedRules {
+        guard let tableRoot, characterRoot != nil else { return RulePdfSavedRules() }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // What the import takes from the library: it is not filed, not described and never deleted with the import.
@@ -301,31 +312,6 @@ extension RuleRootModel {
             )
             tableItems.append(item)
             reporter.made(item)
-        }
-
-        // Each stat block is a Character; its portrait is a Photo.
-        var characterItems: [RuleReviewItem] = []
-        var described: [CharacterPdfImportedCreature] = []
-        if content.makesCharacters, !content.creatures.isEmpty {
-            var creatures = content.creatures
-            creatures.reusesExisting = content.reusesExisting
-            let saved = await characterRoot.importPdfCreatures(creatures, templateId: content.templateId)
-            for creature in content.creatures.creatures {
-                guard let imported = saved[creature.segmentIndex] else { continue }
-                described.append(imported)
-                reuse.record(imported.id, imported.origin)
-                if imported.isPhotoReused, let photoId = imported.photoId { reuse.record(photoId, .reused) }
-                let item = RuleReviewItem(
-                    kind: .character, itemId: imported.id, name: imported.name, page: imported.page ?? creature.page,
-                    areas: PdfPageArea.areas(ofSegments: [creature.segmentIndex], in: content.text, classification: content.classification),
-                    photoId: imported.photoId
-                )
-                characterItems.append(item)
-                reporter.made(item)
-            }
-            await photoRoot.fileImportedPhotos(
-                described.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: content.name
-            )
         }
 
         var ruleItems: [RuleReviewItem] = []
@@ -404,12 +390,100 @@ extension RuleRootModel {
             if let item = ruleItems.first(where: { $0.itemId == model.id }) { reporter.made(item) }
         }
 
+        var saved = RulePdfSavedRules(
+            madeRules: models.map {
+                RulePdfSavedRules.MadeRule(id: $0.model.id, kind: $0.written.chapter.kind, page: $0.written.chapter.firstPage)
+            },
+            tables: tables
+        )
+        var blueprintItems: [RuleReviewItem] = []
+        if content.makesCharacters, !content.creatures.isEmpty,
+           let item = blueprintItem(of: ruleItems, chapters: chapters, reuse: &reuse) {
+            saved.blueprintId = item.itemId
+            blueprintItems = [item]
+            reporter.made(item)
+        }
+        // Edits wait in a queue for the next save: what was saved and merged must not be lost when the app is closed while
+        // the blueprint is changed.
+        await itemController.save()
+
+        saved.result = RulePdfImportResult(items: ruleItems + blueprintItems + tableItems, reuse: reuse)
+        return saved
+    }
+
+    /// The blueprint of the Rule for new characters among `ruleItems`, made when it has none. One the Rule had is recorded as
+    /// reused: it stays when the import is discarded.
+    /// - Returns: its review item; `nil` without such a Rule or without steps to make a blueprint of.
+    @MainActor
+    private func blueprintItem(
+        of ruleItems: [RuleReviewItem], chapters: [RulePdfWrittenChapter], reuse: inout ImportReuse
+    ) -> RuleReviewItem? {
+        guard let characterRoot,
+              let place = chapters.firstIndex(where: { $0.chapter.kind == .creation }),
+              ruleItems.indices.contains(place) else { return nil }
+        let rule = ruleItems[place]
+        let id: UUID
+        if let named = characterRoot.namedBlueprint(ofRule: rule.itemId) {
+            id = named
+            reuse.record(id, .reused)
+        } else {
+            let entryIds = Set(itemController.itemSync(for: rule.itemId, noGame: true)?.entries.map(\.childId) ?? [])
+            guard let made = characterRoot.blueprintCharacter(ofRule: rule.itemId) else { return nil }
+            id = made
+            // The step that names the blueprint leaves a Rule of the library again with the import.
+            if reuse.keeps(rule.itemId) {
+                let added = (itemController.itemSync(for: rule.itemId, noGame: true)?.entries ?? [])
+                    .filter { !entryIds.contains($0.childId) }
+                    .map { ImportAddition(itemId: rule.itemId, entryId: $0.childId) }
+                if !added.isEmpty { reuse.record(rule.itemId, .merged(added: added)) }
+            }
+        }
+        return RuleReviewItem(
+            kind: .character, itemId: id, name: characterRoot.templateName(for: id), page: rule.page, areas: rule.areas
+        )
+    }
+
+    /// The second step of the save: each stat block becomes a Character, a copy of the blueprint with its values, or without a
+    /// blueprint the Character "New Monsters & NPCs from PDF" makes; its portrait is a Photo. Then everything the import made
+    /// gets its description and tags.
+    /// - Parameter addsMonsters: `false` when the user skipped the monsters.
+    @MainActor
+    func finishImport(
+        _ saved: RulePdfSavedRules, content: PdfRuleContent, addsMonsters: Bool, reporter: RulePdfSaveReporter
+    ) async -> RulePdfImportResult {
+        guard let tableRoot, let characterRoot, let photoRoot else { return saved.result }
+        let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var reuse = saved.result.reuse
+
+        var characterItems: [RuleReviewItem] = []
+        var described: [CharacterPdfImportedCreature] = []
+        if addsMonsters, content.makesCharacters, !content.creatures.isEmpty {
+            var creatures = content.creatures
+            creatures.reusesExisting = content.reusesExisting
+            let imported = await characterRoot.importPdfCreatures(creatures, blueprintId: saved.blueprintId)
+            for creature in content.creatures.creatures {
+                guard let imported = imported[creature.segmentIndex] else { continue }
+                described.append(imported)
+                reuse.record(imported.id, imported.origin)
+                if imported.isPhotoReused, let photoId = imported.photoId { reuse.record(photoId, .reused) }
+                let item = RuleReviewItem(
+                    kind: .character, itemId: imported.id, name: imported.name, page: imported.page ?? creature.page,
+                    areas: PdfPageArea.areas(ofSegments: [creature.segmentIndex], in: content.text, classification: content.classification),
+                    photoId: imported.photoId
+                )
+                characterItems.append(item)
+                reporter.made(item)
+            }
+            await photoRoot.fileImportedPhotos(
+                described.filter { !$0.isPhotoReused }.compactMap(\.photoId), folderName: content.name
+            )
+        }
+
         // The description replaces the tags: the kind tag goes back as soon as a description is there, not only at the end.
         func restoreKindTags() {
-            for (model, written) in models {
-                let tags = itemController.itemSync(for: model.id)?.tags ?? []
-                guard !written.chapter.kind.isTagged(in: tags) else { continue }
-                editController.reset(name: nil, description: nil, tags: tags + [written.chapter.kind.tag], itemId: model.id, forceSave: true)
+            for rule in saved.madeRules {
+                guard let model = itemController.itemSync(for: rule.id), !rule.kind.isTagged(in: model.tags) else { continue }
+                editController.reset(name: nil, description: nil, tags: model.tags + [rule.kind.tag], itemId: rule.id, forceSave: true)
             }
         }
 
@@ -419,7 +493,7 @@ extension RuleRootModel {
                 [
                     ImportedSummaryExtractor.Group(
                         extractor: summaryExtractor,
-                        items: models.map { ImportedSummaryExtractor.Item(id: $0.model.id, page: $0.written.chapter.firstPage) }
+                        items: saved.madeRules.map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
                     ),
                     photoRoot.summaryGroup(
                         of: described.filter { !$0.isPhotoReused }.compactMap { creature in creature.photoId.map { ($0, creature.page) } }
@@ -428,7 +502,7 @@ extension RuleRootModel {
                         extractor: characterRoot.summaryExtractor,
                         items: described.filter(\.origin.isMade).map { ImportedSummaryExtractor.Item(id: $0.id, page: $0.page) }
                     ),
-                    tableRoot.summaryGroup(of: tables.filter(\.origin.isMade)),
+                    tableRoot.summaryGroup(of: saved.tables.filter(\.origin.isMade)),
                 ],
                 pdfName: pdfName,
                 language: content.language,
@@ -440,10 +514,12 @@ extension RuleRootModel {
             )
         }
         restoreKindTags()
-        // Edits wait in a queue for the next save: the tags and what was merged must not be lost when the app is closed.
         await itemController.save()
 
-        return RulePdfImportResult(items: ruleItems + characterItems + tableItems, reuse: reuse)
+        let items = saved.result.items
+        return RulePdfImportResult(
+            items: items.filter { $0.kind != .table } + characterItems + items.filter { $0.kind == .table }, reuse: reuse
+        )
     }
 
     /// The list Rules of the saved Tables `tables`: one for each `name`, its entries linked to their rows. With

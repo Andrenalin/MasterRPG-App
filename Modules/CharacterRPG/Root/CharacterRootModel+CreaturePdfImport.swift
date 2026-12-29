@@ -67,14 +67,17 @@ extension CharacterRootModel {
     /// - Parameter filesPhotos: the portraits go into a Photo folder named like the PDF too; `false` when the caller files
     ///   them with the other Photos of its import.
     /// - Parameter templateId: the reference Character the entries of the stat blocks are put into (see `templated`); none by default.
+    /// - Parameter blueprintId: each creature is a monster on this blueprint Character instead (see `CharacterBlueprintMonster`).
     @MainActor
     func saveImportedCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil, filesPhotos: Bool = true,
+        _ content: PdfCreatureContent, templateId: UUID? = nil, blueprintId: UUID? = nil, filesPhotos: Bool = true,
         progress: AdventurePdfProgressHandler? = nil
     ) async -> CreaturePdfImportOutcome? {
         let content = await templated(content, with: templateId)
         let blocks = Self.statBlocks(of: content)
-        let saved = await saveStatBlocks(blocks, folderName: content.name, reuses: content.reusesExisting, progress: progress)
+        let saved = await saveStatBlocks(
+            blocks, folderName: content.name, reuses: content.reusesExisting, blueprintId: blueprintId, progress: progress
+        )
         let creatures = zip(content.creatures, blocks).compactMap { creature, block in
             saved.saved[block.key].map {
                 CharacterPdfImportedCreature(
@@ -104,9 +107,9 @@ extension CharacterRootModel {
     /// can link it.
     @MainActor
     public func importPdfCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil
+        _ content: PdfCreatureContent, templateId: UUID? = nil, blueprintId: UUID? = nil
     ) async -> [Int: CharacterPdfImportedCreature] {
-        let outcome = await saveImportedCreatures(content, templateId: templateId, filesPhotos: false)
+        let outcome = await saveImportedCreatures(content, templateId: templateId, blueprintId: blueprintId, filesPhotos: false)
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
     }
 

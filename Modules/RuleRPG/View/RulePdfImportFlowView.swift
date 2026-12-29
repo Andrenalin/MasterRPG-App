@@ -37,6 +37,11 @@ struct RulePdfImportFlowView: View {
                         RulePdfListChoiceView(model: model, choice: choice)
                             .transition(.opacity)
                     }
+                case .editingBlueprint:
+                    if let blueprintId = model.blueprintId, let characterRoot = root.characterRoot {
+                        RulePdfBlueprintView(model: model, characterRoot: characterRoot, blueprintId: blueprintId)
+                            .transition(.opacity)
+                    }
                 case .reviewing:
                     if let review = model.review {
                         RulePdfReviewView(model: review, root: root, notes: model.notes)
@@ -167,9 +172,6 @@ private struct RulePdfPrepareView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 RulePdfModelChoiceView(model: model)
-                if let characterRoot = root.characterRoot {
-                    CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
-                }
                 VStack(alignment: .leading) {
                     PdfImportSelectionToggle(.ruleTables, title: Text("Make Tables", bundle: .module))
                     PdfImportSelectionToggle(.ruleCharacters, title: Text("Make Monsters & NPCs", bundle: .module))

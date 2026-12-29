@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import Foundation
 import TableRPG
@@ -110,7 +111,14 @@ struct RulePdfReviewController {
             await itemRoot.editControllable.delete(itemId: itemId)
         }
         for item in items {
+            // The groups of a Character (a monster has those of its blueprint) stay when it is deleted: they go after it.
+            let groupIds = item.kind == .character && !reuse.keeps(item.itemId)
+                ? (characterRoot as? CharacterRootModel)?.groupIds(of: item.itemId) ?? []
+                : []
             await delete(item.itemId, in: root(of: item.kind))
+            for groupId in groupIds {
+                await delete(groupId, in: characterRoot)
+            }
             if let photoId = item.photoId {
                 await delete(photoId, in: photoRoot)
             }

@@ -62,7 +62,7 @@ struct RulePdfSaveTests {
     }
 
     /// A creature with a portrait, as the PDF module hands it over.
-    private func content(with creatureValues: [(String, String)], templateId: UUID? = nil) throws -> PdfRuleContent {
+    private func content(with creatureValues: [(String, String)]) throws -> PdfRuleContent {
         let entries = creatureValues.map { CharacterImportResult.Entry(name: $0.0, kind: .number, value: $0.1, diceId: nil) }
         let result = CharacterImportResult(sections: [CharacterImportResult.Section(id: UUID(), title: "", entries: entries)], pendingDice: [])
         let creature = AdventureCharacter(segmentIndex: 1, name: "Wolf", sectionIndex: 0, page: 13, result: result, description: "")
@@ -76,45 +76,86 @@ struct RulePdfSaveTests {
         #expect(CGImageDestinationFinalize(destination))
         let portrait = AdventurePicture(page: 13, name: "Wolf", use: .character(segment: 1), pixelWidth: 40, pixelHeight: 40, data: data as Data)
         let base = content().0
-        var content = PdfRuleContent(
+        return PdfRuleContent(
             name: base.name, text: base.text, tables: base.tables, chapters: base.chapters,
             creatures: PdfCreatureContent(name: base.name, creatures: [creature], portraits: [1: portrait])
         )
-        content.templateId = templateId
-        return content
     }
 
-    @Test("A stat block becomes a Character read into the template, and Discard deletes it with its portrait")
-    func creatures() async throws {
+    @Test("A stat block becomes a copy of the changed blueprint, and Discard deletes both with their groups and the portrait")
+    func monsters() async throws {
         let root = try await MockRoot.importTestData()
-        let template = ValueModel(id: UUID(), name: "Monster", entries: [
-            ValueEntryModel(id: UUID(), name: "Körper", type: .number, value: "0"),
-            ValueEntryModel(id: UUID(), name: "Lebenspunkte", type: .number, value: "0"),
-        ])
-        root.characterRoot.itemController.replaceImportedModel(model: template, isInsert: true, forceSave: true)
-        let content = try content(with: [("Lebenspunkte", "12"), ("körper", "5")], templateId: template.id)
+        let characters = root.characterRoot.itemController
+        let content = try content(with: [("Lebenskraft", "30"), ("KÖR", "8"), ("GEI", "2"), ("GE", "4"), ("HÄ", "3"), ("Gift", "5")])
+        let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
+        #expect(saved.result.items.map(\.kind) == [.rule, .rule, .character, .table])
+        let blueprintId = try #require(saved.blueprintId)
 
-        let result = await root.ruleRoot.importRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
+        // What the user sets up while the import waits.
+        let blueprint = try #require(characters.itemSync(for: blueprintId)).copy()
+        let group = ValueModel(id: UUID(), name: "Eigenschaften", groupId: blueprintId)
+        group.entries = [
+            ValueEntryModel(id: UUID(), name: "Härte", type: .number, value: "0"),
+            ValueEntryModel(id: UUID(), name: "Geschick", type: .number, value: "0"),
+        ]
+        let body = ValueEntryModel(id: UUID(), name: "Körper", type: .number, value: "0")
+        blueprint.entries += [
+            body,
+            ValueEntryModel(id: UUID(), name: "Geist", type: .number, value: "0"),
+            ValueEntryModel(id: UUID(), name: "Volk", type: .text, value: ""),
+            ValueEntryModel(
+                id: UUID(), name: "Lebenskraft", type: .number, value: "\(blueprint.url(linkNumber: 0, entryId: body.id)) + 10"
+            ),
+            ValueEntryModel(id: UUID(), name: "Eigenschaften", type: .text, value: "", valueId: group.id),
+        ]
+        characters.replaceImportedModel(model: group, isInsert: true, forceSave: true)
+        characters.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
 
-        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .table])
-        let item = try #require(result.items.first { $0.kind == .character })
-        let wolf = try #require(root.characterRoot.itemController.itemSync(for: item.itemId))
-        // The order of the template, not of the stat block.
-        #expect(wolf.entries.map(\.name) == ["körper", "Lebenspunkte"])
+        let result = await root.ruleRoot.finishImport(saved, content: content, addsMonsters: true, reporter: RulePdfSaveReporter())
+
+        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .character, .table])
+        let item = try #require(result.items.first { $0.kind == .character && $0.itemId != blueprintId })
+        let wolf = try #require(characters.itemSync(for: item.itemId))
+        #expect(wolf.category == .monster)
+        func value(_ name: String, of model: ValueModel) -> String? {
+            model.entries.first { $0.name == name }?.value
+        }
+        #expect(value("Körper", of: wolf) == "8")
+        #expect(value("Geist", of: wolf) == "2")
+        // The printed number stands instead of the formula.
+        #expect(value("Lebenskraft", of: wolf) == "30")
+        #expect(value("Volk", of: wolf) == "")
+        #expect(value("Gift", of: wolf) == "5")
+        #expect(wolf.entries.map(\.name).filter { ["KÖR", "GEI", "GE", "HÄ"].contains($0) }.isEmpty)
+        let groupId = try #require(wolf.entries.first { $0.name == "Eigenschaften" }?.valueId)
+        #expect(groupId != group.id)
+        let wolfGroup = try #require(characters.itemSync(for: groupId))
+        #expect(wolfGroup.groupId == wolf.id)
+        #expect(value("Härte", of: wolfGroup) == "3")
+        #expect(value("Geschick", of: wolfGroup) == "4")
+        // The blueprint keeps its own values.
+        #expect(characters.itemSync(for: group.id).flatMap { value("Härte", of: $0) } == "0")
         let photoId = try #require(item.photoId)
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
 
-        let review = RulePdfReviewModel(
-            session: RulePdfReviewSession(pdfId: UUID(), name: content.name, items: result.items),
-            controller: RulePdfReviewController(
-                ruleRoot: root.ruleRoot, tableRoot: root.tableRoot, characterRoot: root.characterRoot, photoRoot: root.photoRoot
-            ),
-            loadPage: { _ in nil }
-        )
-        await review.discardAll()
+        await review(of: result, in: root, name: content.name).discardAll()
 
-        #expect(root.characterRoot.itemController.itemSync(for: item.itemId) == nil)
+        for id in [wolf.id, groupId, blueprintId, group.id] {
+            #expect(characters.itemSync(for: id) == nil)
+        }
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) == nil)
+    }
+
+    @Test("Skipped monsters leave the Rules, the blueprint and the Tables")
+    func skippedMonsters() async throws {
+        let root = try await MockRoot.importTestData()
+        let content = try content(with: [("Lebenskraft", "30")])
+        let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
+
+        let result = await root.ruleRoot.finishImport(saved, content: content, addsMonsters: false, reporter: RulePdfSaveReporter())
+
+        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .table])
+        #expect(result.items.first { $0.kind == .character }?.itemId == saved.blueprintId)
     }
 
     private func review(of result: RulePdfImportResult, in root: AdventureRootModel, name: String) -> RulePdfReviewModel {
@@ -157,7 +198,8 @@ struct RulePdfSaveTests {
             }
             #expect(controllable.itemSync(for: item.itemId) != nil)
         }
-        let photoId = try #require(first.items.first { $0.kind == .character }?.photoId)
+        // The blueprint comes first and has no portrait.
+        let photoId = try #require(first.items.compactMap(\.photoId).first)
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
     }
 

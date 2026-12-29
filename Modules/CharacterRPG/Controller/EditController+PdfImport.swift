@@ -40,6 +40,7 @@ extension EditController {
     ///   - requiresMatchingValues: for a filled sheet, whose name is the file's and whose entries are those of every sheet of
     ///     its system: a Character is only the same when most of the values both have are the same.
     ///   - excluding: the Characters and Photos this import made or uses already.
+    ///   - blueprint: makes a monster, a copy of the blueprint Character with the values of `result` written over it.
     @MainActor
     func importCharacter(
         result: CharacterImportResult,
@@ -49,10 +50,12 @@ extension EditController {
         description: String = "",
         reuses: Bool = false,
         requiresMatchingValues: Bool = false,
-        excluding: Set<UUID> = []
+        excluding: Set<UUID> = [],
+        blueprint: CharacterBlueprintMonster.Blueprint? = nil
     ) async -> CharacterImportSaved {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let (character, groups) = makeImportedCharacter(result: result, name: name, description: description)
+        let (character, groups) = blueprint.flatMap { makeMonster(on: $0, result: result, name: name, description: description) }
+            ?? makeImportedCharacter(result: result, name: name, description: description)
 
         if reuses, let used = await useExisting(
             for: character, groups: groups, result: result, mayMerge: hasOwnName,
@@ -76,6 +79,25 @@ extension EditController {
         return CharacterImportSaved(
             id: character.id, name: name, origin: .made, photoId: photo?.id, isPhotoReused: photo?.isReused ?? false
         )
+    }
+
+    /// The monster and its groups as they would be saved, without a portrait; `nil` when the blueprint is gone.
+    @MainActor
+    private func makeMonster(
+        on blueprint: CharacterBlueprintMonster.Blueprint, result: CharacterImportResult, name: String, description: String
+    ) -> (character: ValueModel, groups: [ValueModel])? {
+        guard let (character, groups) = unsavedCopy(of: blueprint.id) else { return nil }
+        character.name = name
+        character.description = description
+        character.category = .monster
+        character.tags = []
+        character.photoId = nil
+        character.photos = []
+        CharacterBlueprintMonster.fill(
+            [character] + groups, with: result.sections.flatMap(\.entries), matches: blueprint.matches
+        )
+        character.takeSheetTraits { id in groups.first { $0.id == id } }
+        return (character, groups)
     }
 
     /// The Character and its groups as they would be saved, without a portrait.
@@ -291,7 +313,7 @@ extension EditController {
         }
     }
 
-    private static func valueType(of kind: CharacterTemplate.ValueKind) -> ValueEntryModel.ValueType {
+    static func valueType(of kind: CharacterTemplate.ValueKind) -> ValueEntryModel.ValueType {
         switch kind {
         case .text, .selection: .text
         case .number: .number

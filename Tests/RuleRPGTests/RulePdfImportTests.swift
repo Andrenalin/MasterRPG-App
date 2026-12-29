@@ -18,11 +18,20 @@ private func germanText(_ sections: [AdventureTextSection]) -> AdventureText {
     return AdventureText(sections: sections, report: report)
 }
 
-private func content(chapters: [RulePdfChapter]) -> PdfRuleContent {
+private func content(chapters: [RulePdfChapter], creatures: Int = 0) -> PdfRuleContent {
     let section = AdventureTextSection(title: "Regeln", content: "Text", firstPage: 1, lastPage: 1)
     let text = germanText([section])
     let table = PdfExtractedTable(name: "Völker", die: "W20", rows: [], page: 1)
-    return PdfRuleContent(name: "Regelwerk", text: text, tables: PdfTableContent(name: "Regelwerk", tables: [table]), chapters: chapters)
+    let monsters = (0..<creatures).map { number in
+        AdventureCharacter(
+            segmentIndex: number, name: "Wolf", sectionIndex: 0, page: 1,
+            result: CharacterImportResult(sections: [], pendingDice: []), description: ""
+        )
+    }
+    return PdfRuleContent(
+        name: "Regelwerk", text: text, tables: PdfTableContent(name: "Regelwerk", tables: [table]), chapters: chapters,
+        creatures: PdfCreatureContent(name: "Regelwerk", creatures: monsters, portraits: [:])
+    )
 }
 
 private let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaffung", paragraphs: [
@@ -35,7 +44,7 @@ private let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaff
 private final class Recorder {
     var saved: [RulePdfWrittenChapter]?
     var writers: [AdventureWriterModel] = []
-    var templateId: UUID?
+    var addsMonsters: Bool?
     var listNames: [String]?
 }
 
@@ -43,12 +52,12 @@ private final class Recorder {
 private func model(
     chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil, isPartlyPlain: Bool = false,
     available: [AdventureWriterModel] = [.onDevice, .privateCloud], read: (@MainActor () async throws -> Void)? = nil,
-    listChoice: CharacterRuleListImportChoice? = nil
+    listChoice: CharacterRuleListImportChoice? = nil, creatures: Int = 0, blueprintId: UUID? = nil
 ) -> RulePdfImportModel {
     RulePdfImportModel(steps: RulePdfImportSteps(
         read: { _, _, _ in
             try await read?()
-            return content(chapters: chapters)
+            return content(chapters: chapters, creatures: creatures)
         },
         write: { _, _, _, writer in
             recorder.writers.append(writer)
@@ -60,9 +69,13 @@ private func model(
         listChoice: { _ in listChoice },
         save: { content, written, lists, _ in
             recorder.listNames = lists.map { choice in choice.selection.sorted().map { choice.candidates[$0].name } }
-            recorder.templateId = content.templateId
             recorder.saved = written
-            return RulePdfImportResult(items: [RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)])
+            let item = RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)
+            return RulePdfSavedRules(result: RulePdfImportResult(items: [item]), blueprintId: blueprintId)
+        },
+        finish: { saved, _, addsMonsters, _ in
+            recorder.addsMonsters = addsMonsters
+            return saved.result
         },
         completionPause: .zero
     ))
@@ -124,21 +137,44 @@ struct RulePdfImportTests {
         #expect(model.notes.contains(.plainText(.failed)))
     }
 
-    @Test("The chosen template goes to the save; a new import starts without one")
-    func template() async {
+    @Test("The import waits for the blueprint, then adds the monsters", arguments: [true, false])
+    func editBlueprint(addsMonsters: Bool) async {
         let recorder = Recorder()
-        let model = model(chapters: [creation], recorder: recorder)
-        let templateId = UUID()
-        model.begin()
-        model.choosePdf(UUID())
-        #expect(await awaitCondition { !model.isDetectingLanguage })
-        model.chooseTemplate(templateId)
-        model.start()
-        #expect(await awaitCondition { model.phase != .running })
-        #expect(recorder.templateId == templateId)
-        model.close()
-        model.begin()
-        #expect(model.templateId == nil)
+        let blueprintId = UUID()
+        let model = model(chapters: [creation], recorder: recorder, creatures: 1, blueprintId: blueprintId)
+        model.start(pdfId: UUID())
+
+        #expect(await awaitCondition { model.phase == .editingBlueprint })
+        #expect(model.blueprintId == blueprintId)
+        // The Rules are saved, the monsters are not.
+        #expect(recorder.saved != nil && recorder.addsMonsters == nil)
+        if addsMonsters { model.addMonsters() } else { model.skipMonsters() }
+
+        #expect(await awaitCondition { model.phase == .reviewing })
+        #expect(recorder.addsMonsters == addsMonsters)
+    }
+
+    @Test("Cancel while the blueprint is changed keeps what was saved, without monsters")
+    func cancelAtTheBlueprint() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, creatures: 1, blueprintId: UUID())
+        model.start(pdfId: UUID())
+        #expect(await awaitCondition { model.phase == .editingBlueprint })
+
+        model.cancel()
+
+        #expect(model.phase == .reviewing)
+        #expect(recorder.addsMonsters == nil)
+    }
+
+    @Test("Without a blueprint the monsters are added without a pause")
+    func noBlueprint() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, creatures: 1)
+        model.start(pdfId: UUID())
+
+        #expect(await awaitCondition { model.phase == .reviewing })
+        #expect(recorder.addsMonsters == true)
     }
 
     private func listChoice() -> CharacterRuleListImportChoice {

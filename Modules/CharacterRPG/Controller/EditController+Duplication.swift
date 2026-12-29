@@ -52,6 +52,17 @@ extension EditController {
         return copyId
     }
 
+    /// A copy of the Character `id` under its name, with copies of its groups and its formulas linking the copies. Nothing is
+    /// saved: the caller changes it and saves it. `nil` when the Character is gone.
+    @MainActor
+    func unsavedCopy(of id: UUID) -> (character: ValueModel, groups: [ValueModel])? {
+        let (duplicates, copyId, mapper) = duplicateSubValue(id: id, withCopy: false)
+        guard copyId != id, let character = duplicates.first(where: { $0.id == copyId }) else { return nil }
+        root.linkController.repairDuplicateLinks(models: duplicates, mapper: mapper)
+        character.parentId = nil
+        return (character, duplicates.filter { $0.id != copyId })
+    }
+
     /// `visited` guards against a cycle in the item/value graph recursing
     /// indefinitely and crashing with a stack overflow; `RecursionLimits.maxValueLinkDepth`
     /// bounds legitimately-deep-but-acyclic nesting. See CODE_AUDIT_13 §5.2.

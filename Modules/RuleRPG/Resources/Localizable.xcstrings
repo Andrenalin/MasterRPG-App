@@ -257,6 +257,22 @@
         }
       }
     },
+    "Add Monsters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มมอนสเตอร์"
+          }
+        }
+      }
+    },
     "Add Rule Section" : {
       "localizations" : {
         "de" : {
@@ -339,6 +355,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "เพิ่ม \"%1$@\" ไปยัง \"%2$@\" แล้ว"
+          }
+        }
+      }
+    },
+    "Adding the monsters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster werden hinzugefügt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังเพิ่มมอนสเตอร์"
           }
         }
       }
@@ -1206,6 +1238,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โมเดล"
+          }
+        }
+      }
+    },
+    "Monsters found: %lld. Each one becomes a copy of this blueprint with the values of its stat block. Change the blueprint first, then add them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefundene Monster: %lld. Jedes wird eine Kopie dieser Vorlage mit den Werten seines Werteblocks. Ändere zuerst die Vorlage, dann füge sie hinzu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบมอนสเตอร์: %lld แต่ละตัวจะเป็นสำเนาของแม่แบบนี้พร้อมค่าจากบล็อกค่าสถานะของตัวเอง แก้ไขแม่แบบก่อน แล้วจึงเพิ่มมอนสเตอร์"
           }
         }
       }
@@ -2176,6 +2224,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แสดงกฎที่ตรงกับคำค้นหาในแอป"
+          }
+        }
+      }
+    },
+    "Skip Monsters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monster überspringen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ข้ามมอนสเตอร์"
           }
         }
       }

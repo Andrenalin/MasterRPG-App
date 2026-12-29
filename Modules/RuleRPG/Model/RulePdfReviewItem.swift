@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreRPG
+import TableRPG
 import Foundation
 import GeneratorRPG
 import PdfRPG
@@ -66,6 +67,25 @@ struct RulePdfImportResult: Sendable, Equatable {
     var items: [RuleReviewItem] = []
     /// What the import took from the library instead of making it.
     var reuse = ImportReuse()
+}
+
+/// What the first step of an import saved: the Tables, the Rules and the blueprint. The monsters and the descriptions come
+/// in the second step.
+struct RulePdfSavedRules {
+    /// What a Rule that was made needs for its description and tags.
+    struct MadeRule: Sendable, Equatable {
+        var id: UUID
+        var kind: RulePdfChapterKind
+        var page: Int
+    }
+
+    /// The items saved so far.
+    var result = RulePdfImportResult()
+    var madeRules: [MadeRule] = []
+    var tables: [TablePdfImportedTable] = []
+    /// The blueprint Character the monsters are copies of, to be changed before they are added; `nil` without monsters to
+    /// add or a blueprint.
+    var blueprintId: UUID?
 }
 
 /// What the review needs of a finished import.

@@ -474,18 +474,29 @@ extension CharacterRootModel {
     /// progress, Character by Character.
     @MainActor
     func saveStatBlocks(
-        _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, progress: AdventurePdfProgressHandler? = nil
+        _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, blueprintId: UUID? = nil,
+        progress: AdventurePdfProgressHandler? = nil
     ) async -> (folder: ValueModel?, ids: [Int: UUID], saved: [Int: CharacterImportSaved]) {
         guard !blocks.isEmpty else { return (nil, [:], [:]) }
         var saved: [Int: CharacterImportSaved] = [:]
         var made: [UUID] = []
         // The Characters and Photos of this import: it does not take one of its own for one of the library.
         var used = Set<UUID>()
+        // The blueprint is no monster of the library either.
+        if let blueprintId { used.insert(blueprintId) }
+        let blueprint = blueprintId.map { id in
+            CharacterBlueprintMonster.Blueprint(
+                id: id,
+                matches: CharacterBlueprintMonster.matches(
+                    of: blocks.flatMap { $0.result.sections.flatMap { $0.entries.map(\.name) } }, in: blueprintSlots(of: id)
+                )
+            )
+        }
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
         for (done, block) in blocks.enumerated() {
             let character = await editController.importCharacter(
                 result: block.result, name: block.name, hasOwnName: block.hasOwnName, portraitData: block.portraitData,
-                description: block.description, reuses: reuses, excluding: used
+                description: block.description, reuses: reuses, excluding: used, blueprint: blueprint
             )
             used.insert(character.id)
             if let photoId = character.photoId { used.insert(photoId) }
