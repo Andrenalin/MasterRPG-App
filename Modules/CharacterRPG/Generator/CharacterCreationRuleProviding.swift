@@ -45,6 +45,34 @@ public struct CharacterCreationRuleChoice: Sendable, Equatable, Identifiable {
     }
 }
 
+/// A list Rule ("Talente", "Zauber"): the entries a choice can take, each with who may take it.
+public struct CharacterRuleList: Sendable, Equatable, Identifiable {
+    public struct Entry: Sendable, Equatable, Identifiable {
+        public var id: UUID
+        public var name: String
+        /// The words of the entry; its lines "Name: Value" are the values a step can write.
+        public var text: String
+        public var requirements: [RuleStepRequirement]
+
+        public init(id: UUID, name: String, text: String = "", requirements: [RuleStepRequirement] = []) {
+            self.id = id
+            self.name = name
+            self.text = text
+            self.requirements = requirements
+        }
+    }
+
+    public var id: UUID
+    public var name: String
+    public var entries: [Entry]
+
+    public init(id: UUID, name: String, entries: [Entry]) {
+        self.id = id
+        self.name = name
+        self.entries = entries
+    }
+}
+
 /// Where the Character generator gets its Rules from. The Rule module depends on this one, so it hands itself in.
 @MainActor
 public protocol CharacterCreationRuleProviding: AnyObject {
@@ -55,10 +83,18 @@ public protocol CharacterCreationRuleProviding: AnyObject {
     func saveSteps(_ steps: [CharacterCreationRule.Step], ruleId: UUID)
     /// The Rules tagged for raising a level, by name.
     func levelUpRules() -> [CharacterCreationRuleChoice]
+    /// The Rules with list entries, by name.
+    func lists() -> [CharacterCreationRuleChoice]
+    func list(_ ruleId: UUID) -> CharacterRuleList?
+    /// Makes a Rule tagged as a list, without entries yet; `nil` when it cannot be made.
+    func createList(name: String) -> UUID?
 }
 
 public extension CharacterCreationRuleProviding {
     func levelUpRules() -> [CharacterCreationRuleChoice] { [] }
+    func lists() -> [CharacterCreationRuleChoice] { [] }
+    func list(_ ruleId: UUID) -> CharacterRuleList? { nil }
+    func createList(name: String) -> UUID? { nil }
 }
 
 #endif

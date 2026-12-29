@@ -26,6 +26,37 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         rules(of: .levelUp)
     }
 
+    func lists() -> [CharacterCreationRuleChoice] {
+        guard let root else { return [] }
+        return root.itemController.itemDataModel.items
+            .compactMap { root.itemController.itemSync(for: $0) }
+            .filter { rule in
+                !rule.isFolder && !rule.isHidden && rule.entries.contains { $0.step?.kind == .listEntry }
+            }
+            .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func list(_ ruleId: UUID) -> CharacterRuleList? {
+        guard let rule = root?.itemController.itemSync(for: ruleId, noGame: true), !rule.isHidden else { return nil }
+        return CharacterRuleList(
+            id: rule.id, name: rule.name,
+            entries: rule.entries.compactMap { entry in
+                guard let step = entry.step, step.kind == .listEntry else { return nil }
+                return CharacterRuleList.Entry(
+                    id: entry.id, name: entry.name, text: entry.content, requirements: step.requirements
+                )
+            }
+        )
+    }
+
+    func createList(name: String) -> UUID? {
+        guard let root else { return nil }
+        let rule = RuleModel(id: UUID(), name: name, tags: ["list"])
+        root.itemController.replaceImportedModel(model: rule, isInsert: true, forceSave: true)
+        return rule.id
+    }
+
     private func rules(of kind: RulePdfChapterKind) -> [CharacterCreationRuleChoice] {
         guard let root else { return [] }
         return root.itemController.itemDataModel.items

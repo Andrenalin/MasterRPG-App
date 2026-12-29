@@ -44,15 +44,18 @@ struct CharacterRuleStepDetailView: View {
                     }
                 }
                 if let step = Binding(draft.step) {
-                    CharacterRuleStepFields(step: step, tables: model.tables)
-                    if step.wrappedValue.kind != .blueprint {
+                    CharacterRuleStepFields(step: step, tables: model.tables, lists: model.lists, onAddList: addList)
+                    // A list entry is not run: its requirements say when it counts.
+                    if step.wrappedValue.kind != .blueprint, step.wrappedValue.kind != .listEntry {
                         CharacterRuleStepConditionsSection(conditions: step.conditions)
                         CharacterRuleStepLevelsSection(step: step)
                     }
                 }
-                CharacterRuleStepSubStepsSection(model: model, stepId: stepId, givesEntries: draft.wrappedValue.step?.kind.givesEntries == true) {
-                    commit()
-                    openedId = model.add(to: stepId)
+                if draft.wrappedValue.step?.kind != .listEntry, draft.wrappedValue.step?.kind != .write {
+                    CharacterRuleStepSubStepsSection(model: model, stepId: stepId, givesEntries: draft.wrappedValue.step?.kind.givesEntries == true) {
+                        commit()
+                        openedId = model.add(to: stepId)
+                    }
                 }
                 Section {
                     Button(role: .destructive) {
@@ -83,6 +86,17 @@ struct CharacterRuleStepDetailView: View {
         model.update(draft)
     }
 
+    /// A choice takes from a list Rule from now on; one without sub-steps gets the step that writes what it takes.
+    private func addList(_ list: CharacterRuleTableChoice) {
+        guard var step = draft?.step else { return }
+        step.tables.append(RuleStepTable(link: list.link))
+        if step.name.isEmpty { step.name = list.name }
+        draft?.step = step
+        if draft?.title.isEmpty == true { draft?.title = list.name }
+        commit()
+        if model.subSteps(of: stepId).isEmpty { model.addWrite(to: stepId, group: list.name) }
+    }
+
     /// The kind of the step; choosing one for plain text makes it a step, the values stay when the kind changes.
     private func kind(_ draft: Binding<CharacterCreationRule.Step>) -> Binding<RuleStep.Kind?> {
         Binding {
@@ -103,12 +117,14 @@ struct CharacterRuleStepDetailView: View {
 private struct CharacterRuleStepFields: View {
     @Binding var step: RuleStep
     let tables: [CharacterRuleTableChoice]
+    let lists: [CharacterRuleTableChoice]
+    let onAddList: (CharacterRuleTableChoice) -> Void
 
     var body: some View {
         switch step.kind {
         case .choice:
             CharacterRuleChoiceFields(step: $step)
-            CharacterRuleStepTablesSection(tables: $step.tables, choices: tables)
+            CharacterRuleStepTablesSection(tables: $step.tables, choices: tables, lists: lists, onAddList: onAddList)
             CharacterRuleStepNamesSection(names: $step.options, title: Text("Options", bundle: .module))
         case .take:
             Section {
@@ -168,6 +184,80 @@ private struct CharacterRuleStepFields: View {
             Section {
                 Text("The conditions and levels hold for the steps under this one.", bundle: .module)
                     .foregroundStyle(.secondary)
+            }
+        case .listEntry:
+            CharacterRuleStepRequirementsSection(requirements: $step.requirements)
+        case .write:
+            Section {
+                TextField(text: $step.name) {
+                    Text("Name of the group", bundle: .module)
+                }
+                TextField(text: $step.expression) {
+                    Text("Line of the entry (empty: the rank)", bundle: .module)
+                }
+            } footer: {
+                Text("Empty writes the rank of the entry. Otherwise the value of the line with this name is written, for example ZB.", bundle: .module)
+            }
+        }
+    }
+}
+
+private struct CharacterRuleStepRequirementsSection: View {
+    @Binding var requirements: [RuleStepRequirement]
+
+    var body: some View {
+        Section {
+            ForEach(requirements.indices, id: \.self) { index in
+                CharacterRuleStepRequirementRow(requirement: requirement(at: index))
+            }
+            .onDelete { requirements.remove(atOffsets: $0) }
+            Button {
+                requirements.append(RuleStepRequirement(name: requirements.last?.name ?? "", value: ""))
+            } label: {
+                Label {
+                    Text("Add Requirement", bundle: .module)
+                } icon: {
+                    Image(systemName: "plus")
+                }
+            }
+        } header: {
+            Text("Who can take it", bundle: .module)
+        } footer: {
+            Text("One requirement that matches is enough; without any, anyone can take it. Other values of the entry are lines of its words, for example ZB: 0.", bundle: .module)
+        }
+    }
+
+    private func requirement(at index: Int) -> Binding<RuleStepRequirement> {
+        Binding {
+            requirements.indices.contains(index) ? requirements[index] : RuleStepRequirement(name: "", value: "")
+        } set: { requirement in
+            if requirements.indices.contains(index) { requirements[index] = requirement }
+        }
+    }
+}
+
+private struct CharacterRuleStepRequirementRow: View {
+    @Binding var requirement: RuleStepRequirement
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            HStack {
+                TextField(text: $requirement.name) {
+                    Text("Name of the value", bundle: .module)
+                }
+                Text(verbatim: "=")
+                    .foregroundStyle(.secondary)
+                TextField(text: $requirement.value) {
+                    Text("Value", bundle: .module)
+                }
+            }
+            // Both are matched as typed; a corrected class name matches no Character.
+            .autocorrectionDisabled()
+            Stepper(value: $requirement.level, in: 1...CharacterRuleAction.largestLevel) {
+                Text("From level: \(requirement.level)", bundle: .module)
+            }
+            Stepper(value: $requirement.rank, in: 1...RuleStepLines.largestNumber) {
+                Text("Highest rank: \(requirement.rank)", bundle: .module)
             }
         }
     }
@@ -260,6 +350,9 @@ private struct CharacterRuleStepNamesSection: View {
 private struct CharacterRuleStepTablesSection: View {
     @Binding var tables: [RuleStepTable]
     let choices: [CharacterRuleTableChoice]
+    /// The list Rules a choice can take from; empty for the other kinds.
+    var lists: [CharacterRuleTableChoice] = []
+    var onAddList: (CharacterRuleTableChoice) -> Void = { _ in }
 
     var body: some View {
         Section {
@@ -277,6 +370,19 @@ private struct CharacterRuleStepTablesSection: View {
                 } label: {
                     Label {
                         Text("Add Table", bundle: .module)
+                    } icon: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            if !lists.isEmpty {
+                Menu {
+                    ForEach(lists) { list in
+                        Button(list.name) { onAddList(list) }
+                    }
+                } label: {
+                    Label {
+                        Text("Add List", bundle: .module)
                     } icon: {
                         Image(systemName: "plus")
                     }

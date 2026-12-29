@@ -49,6 +49,7 @@ struct CharacterLevelUpSteps {
     var rule: @MainActor (UUID) -> CharacterCreationRule?
     var tables: @MainActor (CharacterCreationRule) -> [CharacterRuleTable]
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
+    var allLists: @MainActor () -> [CharacterRuleTableChoice] = { [] }
     var saveSteps: @MainActor ([CharacterCreationRule.Step], UUID) -> Void = { _, _ in }
     var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
     var write: @MainActor (CharacterCreationRule, [CharacterRuleTable], AdventureWriterModel) async throws -> CharacterRuleReading = {
@@ -134,7 +135,9 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     func editSteps() {
         guard let ruleId else { return }
         cancelReading()
-        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveSteps)
+        stepEditor = CharacterRuleStepEditorModel(
+            ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), lists: steps.allLists(), save: steps.saveSteps
+        )
     }
 
     /// The model reads the level-up Rule into its steps.
@@ -221,8 +224,10 @@ final class CharacterLevelUpModel: CharacterRunEditing {
                 )
             }
             let old = character.values[key] ?? ""
-            guard new != old, character.values[key] != nil || (!new.isEmpty && new != "0") else { return nil }
             let entry = entryValues[key]
+            // What a `write` step gives is added also when it is 0 or has no value.
+            let isNewWritten = entry?.isWritten == true && character.values[key] == nil
+            guard isNewWritten || (new != old && (character.values[key] != nil || (!new.isEmpty && new != "0"))) else { return nil }
             return CharacterLevelUpChange(name: name, old: old, new: new, link: entry?.link, group: entry?.list)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

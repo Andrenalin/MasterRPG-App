@@ -2,20 +2,23 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import SwiftUI
 
-/// Hosts "New Rule from PDF" of the Rule list: it adds the choice to the list's "+" menu and shows the flow that follows
-/// (`RulePdfImportFlowView`: choose the PDF, read it, review the result) as a full screen cover on iOS and as a window on
-/// macOS and visionOS.
+/// Hosts the extra ways to make a Rule: it adds them to the Rule list's "+" menu. "New Rule from PDF" shows the flow that
+/// follows (`RulePdfImportFlowView`: choose the PDF, read it, review the result) as a full screen cover on iOS and as a
+/// window on macOS and visionOS; "New Rules from Tables" shows its review in a sheet.
 struct RuleFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdf"
+    static let tablesChoiceId = "tables"
 
     let root: RuleRootModel
     let model: RulePdfImportModel
 
     @Environment(\.routeActions) private var routeActions
     @Environment(ScenesManager.self) private var scenesManager
+    @State private var isChoosingTables = false
 
     func body(content: Content) -> some View {
         content
@@ -23,6 +26,11 @@ struct RuleFromPdfPresentationModifier: ViewModifier {
             .focusedValue(\.newItemSourceAction, action)
             .onAppear { connectRoute() }
             .onChange(of: routeActions) { connectRoute() }
+            .sizedSheet(isPresented: $isChoosingTables, idealSize: .panelSheet) {
+                if let characterRoot = root.characterRoot {
+                    CharacterRuleListImportSheet(characterRoot: characterRoot)
+                }
+            }
 #if os(iOS)
             .fullScreenCover(
                 isPresented: Binding(get: { model.isActive }, set: { if !$0 { model.close() } }),
@@ -40,16 +48,27 @@ struct RuleFromPdfPresentationModifier: ViewModifier {
     }
 
     private var action: NewItemSourceAction {
-        NewItemSourceAction(
-            id: .object(ObjectIdentifier(root)),
-            choices: [
-                NewItemSourceAction.Choice(
-                    id: Self.choiceId,
-                    title: LocalizedStringResource("New Rule from PDF…", bundle: .module),
-                    systemImage: "doc.text.magnifyingglass"
-                )
-            ]
-        ) { [weak model, scenesManager] _ in
+        var choices = [
+            NewItemSourceAction.Choice(
+                id: Self.choiceId,
+                title: LocalizedStringResource("New Rule from PDF…", bundle: .module),
+                systemImage: "doc.text.magnifyingglass"
+            )
+        ]
+        // The list Rules are read by the Character module.
+        if root.characterRoot != nil {
+            choices.append(NewItemSourceAction.Choice(
+                id: Self.tablesChoiceId,
+                title: LocalizedStringResource("New Rules from Tables…", bundle: .module),
+                systemImage: "tablecells.badge.ellipsis"
+            ))
+        }
+        let isChoosingTables = $isChoosingTables
+        return NewItemSourceAction(id: .object(ObjectIdentifier(root)), choices: choices) { [weak model, scenesManager] choice in
+            guard choice != Self.tablesChoiceId else {
+                isChoosingTables.wrappedValue = true
+                return
+            }
             guard let model else { return }
             model.begin()
 #if !os(iOS)

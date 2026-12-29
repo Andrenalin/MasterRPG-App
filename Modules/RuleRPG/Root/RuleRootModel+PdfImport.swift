@@ -26,8 +26,9 @@ extension RuleRootModel {
             write: { chapter, tables, language, model in
                 try await RulePdfStepWriter.write(chapter, tables: tables, language: language, model: model)
             },
-            save: { [weak self] content, chapters, reporter in
-                await self?.importRules(content, chapters: chapters, reporter: reporter) ?? RulePdfImportResult()
+            listChoice: { content in Self.listChoice(of: content) },
+            save: { [weak self] content, chapters, lists, reporter in
+                await self?.importRules(content, chapters: chapters, lists: lists, reporter: reporter) ?? RulePdfImportResult()
             },
             title: { pdfId in pdfRoot.pdfName(of: pdfId) },
             templateName: { itemId in characterRoot.templateName(for: itemId) },
@@ -42,6 +43,25 @@ extension RuleRootModel {
                     loadPage: { number in await pages?.snapshot(pageNumber: number, longSide: PdfPageSnapshot.reviewLongSide) }
                 )
             }
+        )
+    }
+
+    /// The Tables of a book as they can become list Rules, the dice tables first, then the lists, with those the chapters
+    /// on creation and level-up name proposed.
+    @MainActor
+    static func listChoice(of content: PdfRuleContent) -> CharacterRuleListImportChoice {
+        let candidates = content.tables.tables.map { table in
+            CharacterRuleListCandidate(name: table.name, rows: table.rows.map { ($0.key, $0.content) }, page: table.page, isDice: true)
+        } + content.tables.lists.map { list in
+            CharacterRuleListCandidate(name: list.name, rows: list.entries.map { ($0.name, $0.content) }, page: list.page, isDice: false)
+        }
+        let derivation = RulePdfStepDeriver.derive(
+            chapters: content.chapters, tables: derivationTables(of: content.tables), text: content.text, language: content.language.id
+        )
+        return CharacterRuleListImportChoice(
+            candidates: candidates,
+            texts: content.chapters.flatMap { $0.paragraphs.map(\.text) },
+            computed: (derivation.creation + derivation.levelUp).filter { $0.step.kind == .formula }.map(\.step.name)
         )
     }
 
@@ -178,13 +198,14 @@ extension RuleRootModel {
     }
 
     /// What is made with "Make Tables" off: only the Tables a step links to, so that character creation still has its
-    /// races, classes and points. The steps' table numbers (dice tables first, then lists) are rewritten to fit, those of
-    /// the derived steps too.
+    /// races, classes and points, and those of `keeping`. The steps' table numbers (dice tables first, then lists) are
+    /// rewritten to fit, those of the derived steps too.
     static func linkedTables(
-        of tables: PdfTableContent, in chapters: [RulePdfWrittenChapter], derivation: RulePdfDerivation = RulePdfDerivation()
+        of tables: PdfTableContent, in chapters: [RulePdfWrittenChapter], derivation: RulePdfDerivation = RulePdfDerivation(),
+        keeping: Set<Int> = []
     ) -> (tables: PdfTableContent, chapters: [RulePdfWrittenChapter], derivation: RulePdfDerivation) {
         let derived = (derivation.creation + derivation.levelUp).flatMap { $0.step.tables.compactMap { RulePdfStepDeriver.tableNumber($0.link) } }
-        let linked = Set(chapters.flatMap { $0.steps.flatMap(\.tables) } + derived)
+        let linked = Set(chapters.flatMap { $0.steps.flatMap(\.tables) } + derived).union(keeping)
         let kept = (0..<tables.count).filter(linked.contains)
         let numbers = Dictionary(uniqueKeysWithValues: kept.enumerated().map { ($0.element, $0.offset) })
         var needed = PdfTableContent(
@@ -235,9 +256,11 @@ extension RuleRootModel {
     /// Character when one was chosen). Each chapter is a Rule tagged with its kind, an entry for each step with the links to the
     /// Tables the step uses; two Rules go into a folder named like the PDF. Then they get their description and tags.
     /// Nothing is saved before this call, so a cancelled import leaves nothing behind.
+    /// The Tables chosen in `lists` also become list Rules, one for each name.
     @MainActor
     func importRules(
-        _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], reporter: RulePdfSaveReporter
+        _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
+        reporter: RulePdfSaveReporter
     ) async -> RulePdfImportResult {
         guard let tableRoot, let characterRoot, let photoRoot else { return RulePdfImportResult() }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -253,8 +276,14 @@ extension RuleRootModel {
         // The Tables first, so the steps can link them.
         var found = Self.adding(derivation.lists, to: content.tables)
         var chapters = chapters
+        // The choice counts the Tables as the book was read; those read from the text stand after them.
+        let chosen = (lists?.selection ?? []).sorted()
+        var positions = Dictionary(uniqueKeysWithValues: (0..<found.count).map { ($0, $0) })
         if !content.makesTables {
-            (found, chapters, derivation) = Self.linkedTables(of: found, in: chapters, derivation: derivation)
+            let linked = (derivation.creation + derivation.levelUp).flatMap { $0.step.tables.compactMap { RulePdfStepDeriver.tableNumber($0.link) } }
+            let kept = Set(chapters.flatMap { $0.steps.flatMap(\.tables) } + linked + chosen)
+            positions = Dictionary(uniqueKeysWithValues: (0..<found.count).filter(kept.contains).enumerated().map { ($0.element, $0.offset) })
+            (found, chapters, derivation) = Self.linkedTables(of: found, in: chapters, derivation: derivation, keeping: Set(chosen))
         }
         found.reusesExisting = content.reusesExisting
         let tables = await tableRoot.importPdfTables(found)
@@ -340,8 +369,26 @@ extension RuleRootModel {
             ))
         }
 
+        var listModels: [RuleModel] = []
+        if let lists {
+            // Named as in the book: a second Table of a name is saved with a number, which is nothing to name a list by.
+            let chosenTables = chosen.compactMap { index -> (name: String, table: RuleReviewItem)? in
+                guard let position = positions[index], tableItems.indices.contains(position) else { return nil }
+                let name = lists.candidates[index].name
+                return (name.isEmpty ? tableItems[position].name : name, tableItems[position])
+            }
+            let made = listRules(
+                of: chosenTables, choice: lists, pdfName: pdfName, language: content.language,
+                reusesExisting: content.reusesExisting, reuse: &reuse
+            )
+            listModels = made.models
+            ruleItems += made.items
+            // A list of the library is there already; the new ones are reported once they are saved.
+            made.items.filter { item in !made.models.contains { $0.id == item.itemId } }.forEach(reporter.made)
+        }
+
         var folder: RuleModel?
-        if models.count > 1 {
+        if models.count + listModels.count > 1 {
             let model = RuleModel(
                 id: UUID(),
                 name: pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName,
@@ -350,7 +397,7 @@ extension RuleRootModel {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             folder = model
         }
-        for model in models.map(\.model) {
+        for model in models.map(\.model) + listModels {
             // Registers the links to the Tables, so that they follow a rename and go with a deletion.
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
@@ -397,6 +444,52 @@ extension RuleRootModel {
         await itemController.save()
 
         return RulePdfImportResult(items: ruleItems + characterItems + tableItems, reuse: reuse)
+    }
+
+    /// The list Rules of the saved Tables `tables`: one for each `name`, its entries linked to their rows. With
+    /// `reusesExisting` a list of the library of that name gets the entries it lacks instead.
+    /// - Returns: the Rules that are still to be saved, and the review items of all of them.
+    @MainActor
+    private func listRules(
+        of tables: [(name: String, table: RuleReviewItem)], choice: CharacterRuleListImportChoice, pdfName: String,
+        language: OutputLanguage, reusesExisting: Bool, reuse: inout ImportReuse
+    ) -> (models: [RuleModel], items: [RuleReviewItem]) {
+        guard let characterRoot else { return ([], []) }
+        var models: [RuleModel] = []
+        var items: [RuleReviewItem] = []
+        let named = Dictionary(grouping: tables) { ImportMatcher.normalizedName($0.0) }
+        var seen = Set<String>()
+        for (name, table) in tables where seen.insert(ImportMatcher.normalizedName(name)).inserted {
+            let existing = reusesExisting
+                ? itemController.importCandidates(named: name, excluding: [])
+                    .first { rule in rule.entries.contains { $0.step?.kind == .listEntry } }
+                : nil
+            let known = (existing?.entries ?? []).map { CharacterCreationRule.Step(id: $0.id, title: $0.name, text: "") }
+            var steps: [CharacterCreationRule.Step] = []
+            for same in named[ImportMatcher.normalizedName(name)] ?? [] {
+                steps += characterRoot.listSteps(
+                    ofTable: same.table.itemId, link: same.table.link ?? "", choice: choice, existing: known + steps
+                )
+            }
+            let entries = steps.map { RuleEntryModel(id: $0.id, name: $0.title, content: $0.text, step: $0.step) }
+            let ruleId: UUID
+            if let existing {
+                let added = itemController.addImportedEntries(entries, to: existing.id)
+                reuse.record(existing.id, added.isEmpty ? .reused : .merged(added: added))
+                ruleId = existing.id
+            } else {
+                guard !entries.isEmpty else { continue }
+                let model = RuleModel(
+                    id: UUID(), name: name,
+                    description: ImportedSourceNote.text(page: table.page, pdfName: pdfName, language: language),
+                    tags: ["list"], entries: entries
+                )
+                models.append(model)
+                ruleId = model.id
+            }
+            items.append(RuleReviewItem(kind: .rule, itemId: ruleId, name: existing?.name ?? name, page: table.page, areas: table.areas))
+        }
+        return (models, items)
     }
 
     /// The Rule of the library that stands for a new one: one of the same name and chapter kind. It is kept as it is: the

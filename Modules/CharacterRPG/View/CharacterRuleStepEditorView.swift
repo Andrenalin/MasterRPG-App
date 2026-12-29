@@ -32,7 +32,9 @@ struct CharacterRuleStepEditorView: View {
                         }
                     }
                 } footer: {
-                    Text("Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes.", bundle: .module)
+                    if !model.isList {
+                        Text("Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes.", bundle: .module)
+                    }
                 }
                 Section {
                     Button {

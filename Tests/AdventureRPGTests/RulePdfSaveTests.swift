@@ -216,6 +216,67 @@ struct RulePdfSaveTests {
         #expect(links.contains { $0.source.itemId == creationId })
     }
 
+    @Test("A chosen Table also becomes a list Rule; a second import keeps it, and Discard of a first one deletes it")
+    func lists() async throws {
+        let root = try await MockRoot.importTestData()
+        let (base, written) = content()
+        let entries = [
+            PdfListEntry(name: "Akrobat", content: "KRI 4 (III)\nZB: +1"),
+            PdfListEntry(name: "Blocker", content: "KRI 1 (V)\nZB: +2"),
+        ]
+        var book = PdfRuleContent(
+            name: base.name, text: base.text,
+            tables: PdfTableContent(name: base.name, tables: base.tables.tables, lists: [PdfExtractedList(name: "Kniffe", entries: entries, page: 27)]),
+            chapters: base.chapters
+        )
+        book.reusesExisting = true
+        // "Make Tables" off: the chosen one is made all the same.
+        book.makesTables = false
+        let choice = RuleRootModel.listChoice(of: book)
+        choice.selection = [1]
+
+        let first = await root.ruleRoot.importRules(book, chapters: written, lists: choice, reporter: RulePdfSaveReporter())
+
+        #expect(first.items.map(\.kind) == [.rule, .rule, .rule, .table, .table])
+        let item = try #require(first.items.first { $0.kind == .rule && $0.name == "Kniffe" })
+        let rule = try #require(root.ruleRoot.itemController.itemSync(for: item.itemId))
+        #expect(rule.tags == ["list"])
+        #expect(rule.entries.map(\.name) == ["Akrobat", "Blocker"])
+        #expect(rule.entries.first?.step?.requirements == [RuleStepRequirement(name: "Class", value: "KRI", level: 4, rank: 3)])
+        #expect(rule.entries.first?.content.contains("RPG://") == true)
+        #expect(rule.entries.first?.content.hasSuffix("\nZB: +1") == true)
+
+        let second = await root.ruleRoot.importRules(book, chapters: written, lists: choice, reporter: RulePdfSaveReporter())
+
+        #expect(second.items.first { $0.kind == .rule && $0.name == "Kniffe" }?.itemId == item.itemId)
+        #expect(second.reuse.origin(of: item.itemId) == .reused)
+        #expect(root.ruleRoot.itemController.itemSync(for: item.itemId)?.entries.count == 2)
+
+        await review(of: first, in: root, name: book.name).discardAll()
+
+        #expect(root.ruleRoot.itemController.itemSync(for: item.itemId) == nil)
+    }
+
+    @Test("A list Rule is named as the book names its Table, also when the Table is saved with a number")
+    func listName() async throws {
+        let root = try await MockRoot.importTestData()
+        let (base, written) = content()
+        let lists = [("Alt", 5), ("Neu", 90)].map { prefix, page in
+            let entries = [PdfListEntry(name: "\(prefix) eins", content: "PA: +1"), PdfListEntry(name: "\(prefix) zwei", content: "PA: +2")]
+            return PdfExtractedList(name: "Plunder", entries: entries, page: page)
+        }
+        let book = PdfRuleContent(
+            name: base.name, text: base.text, tables: PdfTableContent(name: base.name, tables: [], lists: lists), chapters: base.chapters
+        )
+        let choice = RuleRootModel.listChoice(of: book)
+        choice.selection = [1]
+
+        let result = await root.ruleRoot.importRules(book, chapters: written, lists: choice, reporter: RulePdfSaveReporter())
+
+        let item = try #require(result.items.first { $0.kind == .rule && $0.name == "Plunder" })
+        #expect(root.ruleRoot.itemController.itemSync(for: item.itemId)?.entries.map(\.name) == ["Neu eins", "Neu zwei"])
+    }
+
     @Test("A removed Table leaves the steps, and Discard deletes everything")
     func review() async throws {
         let root = try await MockRoot.importTestData()

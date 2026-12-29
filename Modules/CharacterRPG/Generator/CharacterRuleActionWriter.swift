@@ -16,10 +16,12 @@ struct CharacterRuleTable: Sendable, Equatable {
     var rows: [(name: String, content: String)]
     /// The ids of the Table's entries by their names in lower case, to link what is taken from them.
     var entryIds: [String: UUID] = [:]
+    /// The entries when the link is one to a list Rule; a list has no `rows`.
+    var list: [CharacterRuleList.Entry] = []
 
     static func == (left: Self, right: Self) -> Bool {
         left.link == right.link && left.name == right.name && left.rows.elementsEqual(right.rows) { $0 == $1 }
-            && left.entryIds == right.entryIds
+            && left.entryIds == right.entryIds && left.list == right.list
     }
 
     /// What identifies the Table a link names: its id. The link text itself changes: a second link to one Table in a step is
@@ -285,7 +287,7 @@ extension RuleStep {
         switch kind {
         case .choice, .take, .set, .formula: name
         case .spread: options.joined(separator: ", ")
-        case .add, .pool, .spend, .blueprint, .group: nil
+        case .add, .pool, .spend, .blueprint, .group, .listEntry, .write: nil
         }
     }
 }

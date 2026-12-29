@@ -23,7 +23,7 @@ extension CharacterRuleRun {
                 }
             case .add:
                 for name in step.options where seen.insert(name.lowercased()).inserted { names.append(name) }
-            case .choice, .take, .set, .formula, .blueprint, .group:
+            case .choice, .take, .set, .formula, .blueprint, .group, .listEntry, .write:
                 break
             }
         }

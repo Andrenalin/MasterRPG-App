@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import SwiftUI
 
 /// The step editor of a Rule, for the screens of the Rule module.
@@ -52,8 +53,15 @@ extension CharacterRootModel {
             ruleId: ruleId,
             rule: { ruleProvider.creationRule($0) },
             tables: tableChoices(),
+            lists: listChoices(),
             save: { ruleProvider.saveSteps($0, ruleId: $1) }
         )
+    }
+
+    /// The list Rules a choice can take from.
+    @MainActor
+    func listChoices() -> [CharacterRuleTableChoice] {
+        (ruleProvider?.lists() ?? []).map { CharacterRuleTableChoice(id: $0.id, name: $0.name, module: .rule) }
     }
 }
 

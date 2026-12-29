@@ -367,7 +367,7 @@ private struct CharacterGeneratorSlotHeadline: View {
             Text("\(step.amount) points", bundle: .module)
         case .spend:
             Text("Spend \(step.name)", bundle: .module)
-        case .take, .set, .formula, .blueprint, .group:
+        case .take, .set, .formula, .blueprint, .group, .listEntry, .write:
             EmptyView()
         }
     }

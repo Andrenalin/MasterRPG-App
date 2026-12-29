@@ -15,6 +15,7 @@ extension CharacterRootModel {
             rule: { [weak self] id in self?.ruleProvider?.creationRule(id) },
             tables: { [weak self] rule in self?.ruleTables(of: rule) ?? [] },
             allTables: { [weak self] in self?.tableChoices() ?? [] },
+            allLists: { [weak self] in self?.listChoices() ?? [] },
             saveSteps: { [weak self] steps, ruleId in self?.ruleProvider?.saveSteps(steps, ruleId: ruleId) },
             character: { [weak self] id in self?.levelUpCharacter(id) },
             apply: { [weak self] result in self?.applyLevelUp(result) ?? false }

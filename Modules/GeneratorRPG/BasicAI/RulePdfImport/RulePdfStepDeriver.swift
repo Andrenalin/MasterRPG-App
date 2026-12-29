@@ -959,7 +959,8 @@ public enum RulePdfStepDeriver {
         case .pool: base = String(step.amount)
         case .add: base = "\(step.amount > 0 ? "+" : "")\(step.amount) \(step.options.joined(separator: ", "))"
         case .spend: base = step.name
-        case .blueprint, .group: base = ""
+        case .write: base = step.name
+        case .blueprint, .group, .listEntry: base = ""
         }
         return condition.isEmpty ? base : "\(base) (\(condition))"
     }

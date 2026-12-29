@@ -76,7 +76,7 @@ enum CharacterRuleComposer {
                 switch action.step.kind {
                 case .choice, .take: decided.insert(action.step.name.lowercased())
                 case .spread: decided.formUnion(action.step.options.map { $0.lowercased() })
-                case .pool, .spend, .add, .set, .formula, .blueprint, .group: break
+                case .pool, .spend, .add, .set, .formula, .blueprint, .group, .listEntry, .write: break
                 }
                 collect(action.substeps)
             }
@@ -100,7 +100,7 @@ extension CharacterCreationRule {
 
     /// The Rule has a step there is something to run with.
     var hasRunnableSteps: Bool {
-        steps.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group } == true }
+        steps.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group && $0.kind != .listEntry } == true }
     }
 }
 

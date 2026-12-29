@@ -6,6 +6,7 @@ import CoreRPG
 import Foundation
 import Testing
 
+@testable import CharacterRPG
 @testable import GeneratorRPG
 @testable import PdfRPG
 @testable import RuleRPG
@@ -35,12 +36,14 @@ private final class Recorder {
     var saved: [RulePdfWrittenChapter]?
     var writers: [AdventureWriterModel] = []
     var templateId: UUID?
+    var listNames: [String]?
 }
 
 @MainActor
 private func model(
     chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil, isPartlyPlain: Bool = false,
-    available: [AdventureWriterModel] = [.onDevice, .privateCloud], read: (@MainActor () async throws -> Void)? = nil
+    available: [AdventureWriterModel] = [.onDevice, .privateCloud], read: (@MainActor () async throws -> Void)? = nil,
+    listChoice: CharacterRuleListImportChoice? = nil
 ) -> RulePdfImportModel {
     RulePdfImportModel(steps: RulePdfImportSteps(
         read: { _, _, _ in
@@ -54,7 +57,9 @@ private func model(
             return RulePdfDraft(steps: [step], isPartlyPlain: isPartlyPlain)
         },
         availableModels: { available },
-        save: { content, written, _ in
+        listChoice: { _ in listChoice },
+        save: { content, written, lists, _ in
+            recorder.listNames = lists.map { choice in choice.selection.sorted().map { choice.candidates[$0].name } }
             recorder.templateId = content.templateId
             recorder.saved = written
             return RulePdfImportResult(items: [RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)])
@@ -134,6 +139,46 @@ struct RulePdfImportTests {
         model.close()
         model.begin()
         #expect(model.templateId == nil)
+    }
+
+    private func listChoice() -> CharacterRuleListImportChoice {
+        let rows = (1...8).map { (name: "Talent \($0)", content: "KRI \($0) (III)") }
+        return CharacterRuleListImportChoice(
+            candidates: [CharacterRuleListCandidate(name: "Talente", rows: rows, page: 1, isDice: false)],
+            texts: ["Wähle ein Talent. Jedes Talent kostet einen Punkt."], computed: []
+        )
+    }
+
+    @Test("The import waits for the Tables of the list Rules, and saves with them")
+    func chooseLists() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, listChoice: listChoice())
+        model.start(pdfId: UUID())
+
+        #expect(await awaitCondition { model.phase == .choosingLists })
+        #expect(model.listChoice?.selection == [0])
+        // Nothing is written or saved while the choice is up.
+        #expect(recorder.writers.isEmpty && recorder.saved == nil)
+        model.continueImport()
+
+        #expect(await awaitCondition { model.phase == .reviewing })
+        #expect(recorder.listNames == ["Talente"])
+    }
+
+    @Test("Cancel while the Tables are chosen saves nothing, and the next import starts")
+    func cancelAtTheChoice() async {
+        let recorder = Recorder()
+        let model = model(chapters: [creation], recorder: recorder, listChoice: listChoice())
+        model.start(pdfId: UUID())
+        #expect(await awaitCondition { model.phase == .choosingLists })
+
+        model.cancel()
+
+        #expect(model.phase == .idle)
+        #expect(model.listChoice == nil)
+        model.start(pdfId: UUID())
+        #expect(await awaitCondition { model.phase == .choosingLists })
+        #expect(recorder.saved == nil)
     }
 
     @Test("Cancel while the PDF is read saves nothing")

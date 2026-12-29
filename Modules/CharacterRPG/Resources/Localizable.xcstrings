@@ -1,6 +1,594 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld new entries" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld neuer Eintrag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld neue Einträge"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new entries"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "รายการใหม่ %lld รายการ"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rows, for example “%@”" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Zeile, zum Beispiel „%2$@“"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Zeilen, zum Beispiel „%2$@“"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld row, for example “%2$@”"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld rows, for example “%2$@”"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld แถว เช่น “%2$@”"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add List" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มลิสต์"
+          }
+        }
+      }
+    },
+    "Add Requirement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voraussetzung hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มเงื่อนไข"
+          }
+        }
+      }
+    },
+    "Anyone can take it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder kann es nehmen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใครก็เลือกได้"
+          }
+        }
+      }
+    },
+    "Class" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาชีพ"
+          }
+        }
+      }
+    },
+    "Classes in these Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassen in diesen Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาชีพในตารางเหล่านี้"
+          }
+        }
+      }
+    },
+    "Classes in this Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassen in dieser Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อาชีพในตารางนี้"
+          }
+        }
+      }
+    },
+    "Each row becomes an entry of this list, with a link to the row." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Zeile wird ein Eintrag dieser Liste, mit einem Link auf die Zeile."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แต่ละแถวจะเป็นหนึ่งรายการในลิสต์นี้ พร้อมลิงก์ไปยังแถวนั้น"
+          }
+        }
+      }
+    },
+    "Each Table becomes a Rule of its name, each row an entry with a link to it. A list of that name gets the new entries." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Tabelle wird eine Regel mit ihrem Namen, jede Zeile ein Eintrag mit einem Link auf sie. Eine Liste mit diesem Namen erhält die neuen Einträge."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แต่ละตารางจะเป็นกฎที่ใช้ชื่อเดียวกัน แต่ละแถวเป็นรายการพร้อมลิงก์ไปยังแถวนั้น ลิสต์ที่ใช้ชื่อนี้อยู่แล้วจะได้รับรายการใหม่"
+          }
+        }
+      }
+    },
+    "Each value that is switched on becomes a line of its entry. A level-up step can write it into the character." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder eingeschaltete Wert wird eine Zeile seines Eintrags. Ein Stufenaufstieg-Schritt kann ihn in den Charakter schreiben."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าที่เปิดไว้แต่ละค่าจะเป็นหนึ่งบรรทัดของรายการ ขั้นตอนเลื่อนระดับสามารถเขียนค่านั้นลงในตัวละครได้"
+          }
+        }
+      }
+    },
+    "Empty writes the rank of the entry. Otherwise the value of the line with this name is written, for example ZB." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer wird der Rang des Eintrags geschrieben. Sonst wird der Wert der Zeile mit diesem Namen geschrieben, zum Beispiel ZB."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้าว่างจะเขียนขั้นของรายการ ไม่เช่นนั้นจะเขียนค่าของบรรทัดที่ใช้ชื่อนี้ เช่น ZB"
+          }
+        }
+      }
+    },
+    "Fill from Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Tabelle füllen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติมจากตาราง"
+          }
+        }
+      }
+    },
+    "Highest rank: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchster Rang: %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้นสูงสุด: %lld"
+          }
+        }
+      }
+    },
+    "In %lld Rules" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld Regel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld Regeln"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld Rule"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "In %lld Rules"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ในกฎ %lld ข้อ"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Keep this value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Wert übernehmen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บค่านี้ไว้"
+          }
+        }
+      }
+    },
+    "level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับ %lld"
+          }
+        }
+      }
+    },
+    "Line of the entry (empty: the rank)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile des Eintrags (leer: der Rang)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดของรายการ (ว่าง: ขั้น)"
+          }
+        }
+      }
+    },
+    "List Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeneintrag"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการในลิสต์"
+          }
+        }
+      }
+    },
+    "Name of the group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der Gruppe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อกลุ่ม"
+          }
+        }
+      }
+    },
+    "New Rules from Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Regeln aus Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎใหม่จากตาราง"
+          }
+        }
+      }
+    },
+    "One requirement that matches is enough; without any, anyone can take it. Other values of the entry are lines of its words, for example ZB: 0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine passende Voraussetzung genügt; ohne Voraussetzung kann es jeder nehmen. Weitere Werte des Eintrags sind Zeilen seines Textes, zum Beispiel ZB: 0."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรงตามเงื่อนไขข้อเดียวก็พอ ถ้าไม่มีเงื่อนไขใครก็เลือกได้ ค่าอื่นของรายการเขียนเป็นบรรทัดในข้อความ เช่น ZB: 0"
+          }
+        }
+      }
+    },
+    "rank %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rang %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขั้น %lld"
+          }
+        }
+      }
+    },
+    "Say for each short name which value of a character holds it, and what it says there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib für jedes Kürzel an, in welchem Wert eines Charakters es steht und was dort steht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบุว่าชื่อย่อแต่ละชื่ออยู่ในค่าใดของตัวละคร และเขียนไว้ว่าอย่างไร"
+          }
+        }
+      }
+    },
+    "Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาราง"
+          }
+        }
+      }
+    },
+    "Who can take it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer es nehmen kann"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใครเลือกได้"
+          }
+        }
+      }
+    },
+    "Without a name in the Table, for example “%@”. Type a name to keep it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Namen in der Tabelle, zum Beispiel „%@“. Gib einen Namen ein, um den Wert zu übernehmen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีชื่อในตาราง เช่น “%@” พิมพ์ชื่อเพื่อเก็บค่านี้ไว้"
+          }
+        }
+      }
+    },
+    "Write Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag schreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนรายการ"
+          }
+        }
+      }
+    },
+    "Write into %@ with %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@ mit %2$@ schreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนลงใน %1$@ พร้อม %2$@"
+          }
+        }
+      }
+    },
+    "Write into %@ with its rank" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ mit seinem Rang schreiben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนลงใน %@ พร้อมขั้น"
+          }
+        }
+      }
+    },
     "…is this" : {
       "comment" : "condition value",
       "localizations" : {
@@ -699,6 +1287,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "บวก ลบ หรือตั้งค่าตัวเลขบนชีทตัวละคร เช่น ฮิตพอยต์ ค่าที่คำนวณจากสูตรจะยังคงใช้สูตรเดิม"
+          }
+        }
+      }
+    },
+    "All Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตารางทั้งหมด"
           }
         }
       }
@@ -1880,6 +2484,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การซื้อแต่ละครั้งเพิ่มค่าขึ้นหนึ่ง ขีดจำกัด 0 หมายถึงไม่จำกัด"
+          }
+        }
+      }
+    },
+    "Each ticked Table also becomes a Rule that lists its rows, for characters to take talents, spells or equipment from. The Tables named in the rules for new characters and level-up are ticked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede angehakte Tabelle wird auch eine Regel, die ihre Zeilen auflistet, aus der Charaktere Talente, Zauber oder Ausrüstung nehmen. Die in den Regeln für neue Charaktere und Stufenaufstieg genannten Tabellen sind angehakt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตารางที่เลือกแต่ละตารางจะกลายเป็นกฎที่แสดงรายการแถวของตารางด้วย เพื่อให้ตัวละครเลือกความสามารถพิเศษ คาถา หรืออุปกรณ์ได้ ตารางที่กฎการสร้างตัวละครและการเลื่อนระดับกล่าวถึงจะถูกเลือกไว้แล้ว"
           }
         }
       }
@@ -3604,6 +4224,22 @@
         }
       }
     },
+    "Page %lld, %lld entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %1$lld, %2$lld Einträge"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้า %1$lld, %2$lld รายการ"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "de" : {
@@ -3889,6 +4525,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กฎ"
+          }
+        }
+      }
+    },
+    "Rules from Tables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln aus Tabellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎจากตาราง"
           }
         }
       }

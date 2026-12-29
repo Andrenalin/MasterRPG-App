@@ -546,6 +546,22 @@
         }
       }
     },
+    "Continue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดำเนินการต่อ"
+          }
+        }
+      }
+    },
     "Create Rule" : {
       "localizations" : {
         "de" : {
@@ -1000,6 +1016,22 @@
         }
       }
     },
+    "Fill from Table…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Tabelle füllen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เติมจากตาราง…"
+          }
+        }
+      }
+    },
     "find" : {
       "localizations" : {
         "de" : {
@@ -1270,6 +1302,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กฎใหม่จาก PDF…"
+          }
+        }
+      }
+    },
+    "New Rules from Tables…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Regeln aus Tabellen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎใหม่จากตาราง…"
           }
         }
       }

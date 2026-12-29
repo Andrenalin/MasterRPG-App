@@ -26,6 +26,8 @@ struct CharacterGeneratorSteps {
     var levelUpRules: @MainActor () -> [CharacterCreationRuleChoice] = { [] }
     /// The Tables of the library, for the step editor.
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
+    /// The list Rules, for the step editor.
+    var allLists: @MainActor () -> [CharacterRuleTableChoice] = { [] }
     /// What a model prefers for a Character of a concept.
     var advise: @MainActor (CharacterAdvisor.Request, AdventureWriterModel) async throws -> CharacterAdvice = {
         try await CharacterAdvisor.advise($0, model: $1)
@@ -179,7 +181,9 @@ final class CharacterGeneratorModel: CharacterRunEditing {
 
     func editSteps(of ruleId: UUID) {
         cancelReading()
-        stepEditor = CharacterRuleStepEditorModel(ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), save: steps.saveSteps)
+        stepEditor = CharacterRuleStepEditorModel(
+            ruleId: ruleId, rule: steps.rule, tables: steps.allTables(), lists: steps.allLists(), save: steps.saveSteps
+        )
     }
 
     /// The level-up Rule that raises the Character above level 1.
@@ -359,8 +363,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
             let parents = Set(result.compactMap(\.parentId))
             result.removeAll { $0.parentId == entry.id && $0.step != nil && $0.text.isEmpty && !parents.contains($0.id) }
             guard let place = result.firstIndex(where: { $0.id == entry.id }) else { continue }
-            // A blueprint stays: the Character it names is the pattern.
-            let keepsStep = entry.step?.kind == .blueprint
+            // A blueprint stays: the Character it names is the pattern. So does an entry of a list.
+            let keepsStep = entry.step?.kind == .blueprint || entry.step?.kind == .listEntry
             if new.count == 1, !keepsStep {
                 result[place].step = new[0]
                 continue

@@ -24,7 +24,8 @@ extension CharacterRootModel {
             blueprint: { [weak self] link in self?.blueprintSheet(of: link) },
             create: { [weak self] result in await self?.createCharacter(from: result) },
             levelUpRules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
-            allTables: { [weak self] in self?.tableChoices() ?? [] }
+            allTables: { [weak self] in self?.tableChoices() ?? [] },
+            allLists: { [weak self] in self?.listChoices() ?? [] }
         )
     }
 
@@ -207,19 +208,34 @@ extension CharacterRootModel {
         ))
     }
 
-    /// The Tables the steps link to, in their words or their values, each once, with their rows.
+    /// The Tables the steps link to, in their words or their values, each once, with their rows; and the list Rules their
+    /// values link to, with their entries.
     @MainActor
     func ruleTables(of rule: CharacterCreationRule) -> [CharacterRuleTable] {
         var seen = Set<UUID>()
         let texts = rule.steps.flatMap { [$0.text] + ($0.step?.links ?? []) }
-        return texts.flatMap { LinkReplaceController.links(for: $0) }.compactMap { link in
-            guard link.module == .table, seen.insert(link.itemId).inserted,
-                  let table = tableRoot.itemControllable.itemSync(for: link.itemId) as? TableModel, !table.isHidden else { return nil }
-            return CharacterRuleTable(
-                link: link.originalMarkDown, name: table.name, rows: table.entries.map { ($0.name, $0.content) },
-                entryIds: Dictionary(table.entries.map { ($0.name.lowercased(), $0.id) }, uniquingKeysWith: { first, _ in first })
-            )
+        // Only a step's own list is taken from: a Rule its words link to is no list of it.
+        let lists = rule.steps.flatMap { $0.step?.tables.map(\.link) ?? [] }
+            .flatMap { LinkReplaceController.links(for: $0) }
+            .compactMap { link -> CharacterRuleTable? in
+                guard link.module == .rule, seen.insert(link.itemId).inserted,
+                      let list = ruleProvider?.list(link.itemId) else { return nil }
+                return CharacterRuleTable(link: link.originalMarkDown, name: list.name, rows: [], list: list.entries)
+            }
+        return lists + texts.flatMap { LinkReplaceController.links(for: $0) }.compactMap { link in
+            guard link.module == .table, seen.insert(link.itemId).inserted else { return nil }
+            return ruleTable(link.itemId, link: link.originalMarkDown)
         }
+    }
+
+    /// The Table `id` with its rows, under the link that names it; `nil` when it is gone.
+    @MainActor
+    func ruleTable(_ id: UUID, link: String) -> CharacterRuleTable? {
+        guard let table = tableRoot.itemControllable.itemSync(for: id) as? TableModel, !table.isHidden else { return nil }
+        return CharacterRuleTable(
+            link: link, name: table.name, rows: table.entries.map { ($0.name, $0.content) },
+            entryIds: Dictionary(table.entries.map { ($0.name.lowercased(), $0.id) }, uniquingKeysWith: { first, _ in first })
+        )
     }
 
     /// The blueprint Character of a creation Rule: the one the Rule names, else a new one made from its steps, which the
@@ -289,7 +305,7 @@ extension CharacterRootModel {
         let named = Set(formulas.flatMap { CharacterRuleSheet.names(in: $0.expression ?? "") }.map { $0.lowercased() })
         for field in missing where field.expression == nil {
             let value = result.values[field.id] ?? ""
-            guard named.contains(field.id) || (!value.isEmpty && value != "0") else { continue }
+            guard field.isWritten || named.contains(field.id) || (!value.isEmpty && value != "0") else { continue }
             Self.holder(ofGroup: field.group, in: models).entries.append(
                 ValueEntryModel(id: UUID(), name: field.link ?? field.name, type: field.type, value: value)
             )

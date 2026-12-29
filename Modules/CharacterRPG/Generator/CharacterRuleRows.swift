@@ -21,8 +21,18 @@ extension CharacterRuleRun {
         var maximumRank: Int?
         /// Who may take it, any one of them: "KRI 4 (III), SPÄ 1 (III)". Empty for everybody.
         var requirements: [Requirement] = []
-        /// The value as a link to the Table entry it comes from.
+        /// The value as a link to the Table entry, or the list entry, it comes from.
         var link: String?
+        /// What an entry of a list Rule says; `nil` for a row of a Table.
+        var listEntry: ListEntry?
+        /// The text of the Table entry.
+        var content = ""
+    }
+
+    /// Who may take an entry of a list, and its values by name in lower case.
+    struct ListEntry: Equatable, Sendable {
+        var requirements: [RuleStepRequirement] = []
+        var values: [String: String] = [:]
     }
 
     typealias Requirement = RuleTableText.Requirement
@@ -30,6 +40,7 @@ extension CharacterRuleRun {
     /// The rows of a Table. A dice table's entries are named by their rolls and hold the result; a list's entries are named
     /// by what they are.
     nonisolated static func rows(of table: CharacterRuleTable) -> [Row] {
+        if !table.list.isEmpty { return listRows(of: table) }
         let rolls = table.rows.map { row in
             row.name.wholeMatch(of: #/\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*/#).map { match in
                 // A die has no more faces than this; a longer number is not one.
@@ -47,15 +58,42 @@ extension CharacterRuleRun {
         }
         if !rolls.isEmpty, rolls.allSatisfy({ $0 != nil }) {
             return zip(table.rows, rolls).map { row, weight in
-                linked(described(Row(value: row.content, weight: weight ?? 1), content: ""), entry: row.name)
+                linked(described(Row(value: row.content, weight: weight ?? 1, content: row.content), content: ""), entry: row.name)
             }
         }
         return table.rows.map { row in
             linked(
-                described(Row(value: row.name, name: row.name, limits: limits(in: row.content)), content: row.content),
+                described(Row(value: row.name, name: row.name, limits: limits(in: row.content), content: row.content), content: row.content),
                 entry: row.name
             )
         }
+    }
+
+    /// The rows of a list Rule, each linked to its entry.
+    private nonisolated static func listRows(of table: CharacterRuleTable) -> [Row] {
+        let ruleId = UUID(uuidString: CharacterRuleTable.key(of: table.link))
+        var seen: Set<String> = []
+        return table.list.compactMap { entry in
+            let name = entry.name.withoutLink().trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty, seen.insert(name.lowercased()).inserted else { return nil }
+            var row = Row(value: name, name: name)
+            row.link = ruleId.map { LinkBuilder.markdown(name: name, module: .rule, itemId: $0, entryId: entry.id) }
+            row.listEntry = ListEntry(requirements: entry.requirements, values: values(in: entry.text))
+            return row
+        }
+    }
+
+    /// The lines "ZB: 0" or "ZB = 0" of an entry's text, by name in lower case; the first of a name counts.
+    nonisolated static func values(in text: String) -> [String: String] {
+        var values: [String: String] = [:]
+        for line in text.split(whereSeparator: \.isNewline) {
+            // A line with a link is no value: its address has a colon of its own.
+            guard !line.contains("]("), let match = line.wholeMatch(of: #/\s*([^:=]+?)\s*[:=]\s*(.+?)\s*/#) else { continue }
+            let name = match.1.trimmingCharacters(in: CharacterSet(charactersIn: "*-• ")).lowercased()
+            let value = match.2.trimmingCharacters(in: CharacterSet(charactersIn: "* "))
+            if !name.isEmpty, values[name] == nil { values[name] = value }
+        }
+        return values
     }
 
     /// The limits a row of a point pool gives its value: "4-8" anywhere in its text.

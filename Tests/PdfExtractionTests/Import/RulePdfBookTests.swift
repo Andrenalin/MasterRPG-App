@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 #if canImport(Testing) && !os(tvOS)
+import CharacterRPG
 import CoreRPG
 import Foundation
 import PDFKit
@@ -49,6 +50,26 @@ struct RulePdfBookTests {
         print("RULEPDF tables of pages 11-20 \(probes.filter { (11...20).contains($0.0) }.map { "\($0.1) p\($0.0)" })")
         #expect(!probes.isEmpty)
         #expect(marked.count * 4 >= probes.count * 3)
+    }
+
+    @Test("Talents, spells, armour and weapons are proposed as list Rules")
+    func proposedLists() async throws {
+        let url = try #require(ResourcesDebug.tablePdfFixtureUrl(named: "Dungeonslayers 4", extension: "pdf"))
+        let document = try #require(PDFDocument(url: url))
+        let text = try await AdventurePdfText.read(document, readsImageText: false)
+        let chapters = RulePdfChapterFinder.chapters(outline: PdfOutlineEntries.entries(of: document), text: text)
+        let found = try await TablePdfImport.readAll(document, pageNumbers: Set(1...document.pageCount), adventureText: text)
+        let content = PdfRuleContent(
+            name: "DS4", text: text, tables: PdfTableContent(name: "DS4", tables: found.dice, lists: found.lists), chapters: chapters
+        )
+
+        let choice = await RuleRootModel.listChoice(of: content)
+
+        let proposed = await MainActor.run {
+            choice.suggested.sorted().map { "\(choice.candidates[$0].name) p\(choice.candidates[$0].page)" }
+        }
+        print("RULELIST proposed \(proposed)")
+        #expect(proposed == ["Talentbeschreibungen p27", "Liste der Zaubersprüche p60", "Rüstungen p90", "Waffen p90"])
     }
 
     @Test("Code derives the typed steps of creation and level-up from the book")

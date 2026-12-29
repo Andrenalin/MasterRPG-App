@@ -189,6 +189,7 @@ public enum TablePdfImport {
     @concurrent
     private static func result(of page: PDFPage, number: Int, readsImageText: Bool) async throws -> PageResult {
         var words = TablePdfWordReader.words(of: page, number: number)
+        words.marks = words.marks.map { TablePdfMark.shaded($0, on: page) }.filter { $0.shade != nil }
         var result = find(in: words)
         guard readsImageText, !result.dice.isEmpty || result.grids.contains(where: \.isDamaged) else { return result }
         do {

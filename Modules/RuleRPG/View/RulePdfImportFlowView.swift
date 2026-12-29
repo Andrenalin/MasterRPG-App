@@ -32,6 +32,11 @@ struct RulePdfImportFlowView: View {
                 case .running:
                     RulePdfExtractionView(model: model)
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
+                case .choosingLists:
+                    if let choice = model.listChoice {
+                        RulePdfListChoiceView(model: model, choice: choice)
+                            .transition(.opacity)
+                    }
                 case .reviewing:
                     if let review = model.review {
                         RulePdfReviewView(model: review, root: root, notes: model.notes)
@@ -199,6 +204,28 @@ private struct RulePdfPrepareView: View {
             .disabled(model.isDetectingLanguage)
             .scenePadding()
         }
+    }
+}
+
+/// The PDF is read: which of its Tables also become list Rules.
+private struct RulePdfListChoiceView: View {
+    let model: RulePdfImportModel
+    let choice: CharacterRuleListImportChoice
+
+    var body: some View {
+        CharacterRuleListImportChoiceView(choice: choice)
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    model.continueImport()
+                } label: {
+                    Text("Continue", bundle: .module)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .scenePadding()
+            }
     }
 }
 

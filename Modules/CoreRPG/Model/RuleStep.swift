@@ -29,6 +29,11 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         case blueprint
         /// Nothing of its own: its conditions and levels hold for its sub-steps.
         case group
+        /// One talent or spell of a list Rule: `requirements` say who may take it. It is not run; a choice takes it.
+        case listEntry
+        /// A sub-step: the entry it runs for goes into the group `name`, with its rank as its value, or with the line
+        /// `expression` of its list entry.
+        case write
 
         public var id: String { rawValue }
 
@@ -40,7 +45,8 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         kind: Kind, name: String = "", options: [String] = [], tables: [RuleStepTable] = [], count: Int = 1,
         countFrom: String = "", sumsToLevel: Bool = false, isOptional: Bool = false, amount: Int = 0, minimum: Int = 0,
         maximum: Int = 0, expression: String = "", costs: [RuleStepCost] = [], conditions: [RuleStepCondition] = [],
-        fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0, entriesAreValues: Bool = false
+        fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0, entriesAreValues: Bool = false,
+        requirements: [RuleStepRequirement] = []
     ) {
         self.kind = kind
         self.name = name
@@ -60,6 +66,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         self.toLevel = toLevel
         self.everyLevels = everyLevels
         self.entriesAreValues = entriesAreValues
+        self.requirements = requirements
     }
 
     public var kind: Kind
@@ -100,6 +107,13 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
     }
     /// Stored only when set, so other steps encode as they did before.
     private var valueEntries: Bool?
+    /// Who may take the entry of a `listEntry`: any one of them is enough; everybody without one.
+    public var requirements: [RuleStepRequirement] {
+        get { listRequirements ?? [] }
+        set { listRequirements = newValue.isEmpty ? nil : newValue }
+    }
+    /// Stored only when set, as `valueEntries` is.
+    private var listRequirements: [RuleStepRequirement]?
 
     /// Whether the step counts for a Character that is at, or reaches, `level`.
     public func applies(atLevel level: Int) -> Bool {
@@ -111,7 +125,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
 
     private enum CodingKeys: CodingKey {
         case kind, name, options, tables, count, countFrom, sumsToLevel, isOptional, amount, minimum, maximum, expression
-        case costs, conditions, fromLevel, toLevel, everyLevels, valueEntries
+        case costs, conditions, fromLevel, toLevel, everyLevels, valueEntries, listRequirements
     }
 
     /// A missing value is its default, so a step stays readable when values are added.
@@ -135,6 +149,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         toLevel = try container.decodeIfPresent(Int.self, forKey: .toLevel) ?? 0
         everyLevels = try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0
         valueEntries = try container.decodeIfPresent(Bool.self, forKey: .valueEntries)
+        listRequirements = try container.decodeIfPresent([RuleStepRequirement].self, forKey: .listRequirements)
     }
 
     // MARK: - Links
@@ -153,6 +168,22 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         if step.kind == .blueprint { step.expression = change(step.expression) }
         return step
     }
+}
+
+/// Who may take a list entry: whoever has `value` in the value `name`, from `level` on, up to `rank`. Without a `name`
+/// everybody, with the same level and rank.
+public struct RuleStepRequirement: Codable, Equatable, Hashable, Sendable {
+    public init(name: String, value: String, level: Int = 1, rank: Int = 1) {
+        self.name = name
+        self.value = value
+        self.level = level
+        self.rank = rank
+    }
+
+    public var name: String
+    public var value: String
+    public var level: Int
+    public var rank: Int
 }
 
 /// When a step counts: the value `name` compared with `value`.

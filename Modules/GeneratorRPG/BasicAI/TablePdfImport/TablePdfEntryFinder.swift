@@ -25,7 +25,15 @@ enum TablePdfEntryFinder {
             fragments += found
             part += parts
         }
-        return lists(from: sections(from: withoutLabels(fragments), body: body), body: body)
+        let markNames = markNames(of: pages)
+        return lists(from: sections(from: withoutLabels(fragments), body: body), body: body, markNames: markNames)
+    }
+
+    /// The names of the circle colours, in the language of the pages; English where no page has a mark.
+    private static func markNames(of pages: [TablePdfEntryPage]) -> [TablePdfMark.Shade: String] {
+        guard pages.contains(where: { !$0.words.marks.isEmpty }) else { return TablePdfMark.englishNames }
+        let words = pages.lazy.flatMap(\.words.words).prefix(2000).map(\.text)
+        return TablePdfMark.names(forText: words.joined(separator: " "))
     }
 
     /// A bold word that starts lines all over the book ("Preis:", "Beispiel:") labels a value; it names no entry.
@@ -59,6 +67,21 @@ enum TablePdfEntryFinder {
         var page: Int
         /// Which column (part of the page) the fragment is in.
         var part: Int
+        /// The circled numbers beside a heading.
+        var marks: [TablePdfMark] = []
+    }
+
+    /// The marks in a row right of `line`: the first one close behind it, each next one close behind the one before.
+    private static func marks(beside line: TablePdfLine, of marks: [TablePdfMark]) -> [TablePdfMark] {
+        var end = line.rect.maxX
+        var found: [TablePdfMark] = []
+        for mark in marks.sorted(by: { $0.rect.minX < $1.rect.minX }) {
+            guard mark.rect.midY > line.rect.minY, mark.rect.midY < line.rect.maxY, mark.rect.minX > line.rect.minX else { continue }
+            guard mark.rect.minX - end < line.size * (found.isEmpty ? 4 : 1.5) else { break }
+            found.append(mark)
+            end = mark.rect.maxX
+        }
+        return found
     }
 
     /// The size of the body text: the size most letters are set in.
@@ -90,7 +113,9 @@ enum TablePdfEntryFinder {
             let ordered = items.map { lines[$0.id] }
             for (position, line) in ordered.enumerated() {
                 let next = position + 1 < ordered.count ? ordered[position + 1] : nil
-                result.append(Fragment(line: line, role: role(of: line, next: next, body: body), page: page.words.number, part: firstPart + index))
+                var fragment = Fragment(line: line, role: role(of: line, next: next, body: body), page: page.words.number, part: firstPart + index)
+                if fragment.role == .heading { fragment.marks = marks(beside: line, of: page.words.marks) }
+                result.append(fragment)
             }
         }
         return (result, parts.count)
@@ -130,6 +155,7 @@ enum TablePdfEntryFinder {
         var lines: [TablePdfLine] = []
         var rest = ""
         var minY: CGFloat
+        var marks: [TablePdfMark] = []
     }
 
     /// The entries and titles of the text, in order. A heading starts a section; a bold line or a bold lead-in
@@ -144,9 +170,10 @@ enum TablePdfEntryFinder {
                    last.part == fragment.part, abs(last.size - line.size) < 0.6, last.minY - line.rect.maxY < line.size * 1.6 {
                     last.name += " " + line.text
                     last.minY = line.rect.minY
+                    last.marks += fragment.marks
                     sections[sections.count - 1] = last
                 } else {
-                    sections.append(Section(name: line.text, kind: .heading(size: Int(line.size.rounded())), size: line.size, page: fragment.page, part: fragment.part, minY: line.rect.minY))
+                    sections.append(Section(name: line.text, kind: .heading(size: Int(line.size.rounded())), size: line.size, page: fragment.page, part: fragment.part, minY: line.rect.minY, marks: fragment.marks))
                 }
             case let .leadIn(name, rest):
                 if startsRun(of: .leadIn, in: sections) {
@@ -191,7 +218,7 @@ enum TablePdfEntryFinder {
         var lastPage: Int { sections.last?.page ?? 0 }
     }
 
-    private static func lists(from sections: [Section], body: CGFloat) -> [TablePdfListDraft] {
+    private static func lists(from sections: [Section], body: CGFloat, markNames: [TablePdfMark.Shade: String]) -> [TablePdfListDraft] {
         // A heading with no text of its own is a title. The titles in force are those larger than what follows.
         var titles: [(size: CGFloat, text: String, page: Int)] = []
         var runTitle = (text: "", page: 0)
@@ -218,7 +245,7 @@ enum TablePdfEntryFinder {
                 runs.append(Run(kind: section.kind, title: title, sections: [section]))
             }
         }
-        return merged(runs.filter { !$0.sections.isEmpty }).compactMap(draft)
+        return merged(runs.filter { !$0.sections.isEmpty }).compactMap { draft(from: $0, markNames: markNames) }
     }
 
     /// A catalogue of entries (talents, spells) may be interrupted by a page of another layout. Runs of one kind
@@ -252,13 +279,15 @@ enum TablePdfEntryFinder {
         return String(last).localizedStandardCompare(String(next)) != .orderedDescending
     }
 
-    private static func draft(from run: Run) -> TablePdfListDraft? {
+    private static func draft(from run: Run, markNames: [TablePdfMark.Shade: String]) -> TablePdfListDraft? {
         // A heading that is no name (a box of prices on the last page) is not an entry.
         let entries = run.sections.filter { $0.name.split(separator: " ").count <= maximumNameWords + 1 }
         guard entries.count >= minimumEntries, let first = entries.first else { return nil }
         let isHeading = run.kind.isHeading
         let list = entries.map { entry in
-            PdfListEntry(name: isHeading ? TablePdfNaming.cased(entry.name, abbreviationLength: 2) : entry.name, content: text(of: entry))
+            let marks = TablePdfMark.line(of: entry.marks, names: markNames)
+            let content = [marks, text(of: entry)].filter { !$0.isEmpty }.joined(separator: "\n")
+            return PdfListEntry(name: isHeading ? TablePdfNaming.cased(entry.name, abbreviationLength: 2) : entry.name, content: content)
         }
         // Headings of a catalogue go in alphabetical order (talents, spells) or define terms ("Stärke (ST):"); the
         // sections of a chapter go in the order of the subject.

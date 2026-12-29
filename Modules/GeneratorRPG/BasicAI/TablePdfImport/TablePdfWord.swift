@@ -25,6 +25,8 @@ struct TablePdfPageWords: Sendable, Equatable {
     var words: [TablePdfWord]
     /// The boxes and lines the page draws (the borders and bars of tables); a line has no width or height.
     var shapes: [CGRect] = []
+    /// The numbers that stand in circles beside headings; they are no words of the text.
+    var marks: [TablePdfMark] = []
 }
 
 extension TablePdfWord {
@@ -98,18 +100,23 @@ enum TablePdfWordReader {
     static func words(of page: PDFPage, number: Int) -> TablePdfPageWords {
         let size = PdfPageImage.bounds(of: page).size
         var words: [TablePdfWord] = []
+        var marks: [TablePdfMark] = []
         // The words of the text layer (`PdfLayerReader`).
         for word in PdfLayerReader.words(of: page).words {
             var rect = word.rect
             if word.fontSize > 0 {
-                if rect.height > word.fontSize * maximumHeightFactor { continue }
+                if rect.height > word.fontSize * maximumHeightFactor {
+                    // A small number in a tall box can be the number of a circle beside a heading.
+                    if word.text.count <= 2, let value = Int(word.text) { marks.append(TablePdfMark(value: value, rect: rect)) }
+                    continue
+                }
                 let plausible = CGFloat(word.text.count) * word.fontSize * maximumCharacterWidthFactor + word.fontSize
                 if rect.width > plausible { rect.size.width = CGFloat(word.text.count) * word.fontSize * typicalCharacterWidthFactor }
             }
             words.append(TablePdfWord(text: word.text, rect: rect, size: word.fontSize, isBold: word.isBold))
         }
         let shapes = CharacterSheetDrawingReader.shapes(of: page).map(\.rect)
-        return TablePdfPageWords(number: number, size: size, words: TablePdfWord.joiningRanges(words), shapes: shapes)
+        return TablePdfPageWords(number: number, size: size, words: TablePdfWord.joiningRanges(words), shapes: shapes, marks: marks)
     }
 
     /// A box taller than this many times its type is no word of that line.

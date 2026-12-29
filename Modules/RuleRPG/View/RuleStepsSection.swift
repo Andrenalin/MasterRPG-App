@@ -43,15 +43,32 @@ struct RuleStepsSection: View {
     let model: RuleModel
     @Binding var editing: RuleStepEditing?
 
-    /// Rules on creating a character or raising a level, and any that has steps.
+    /// Rules on creating a character or raising a level, any that has steps, and lists: those tagged `list`, and an empty
+    /// Rule, which can become one.
     static func isShown(for model: RuleModel) -> Bool {
-        model.entries.contains { $0.step != nil } || RulePdfChapterKind.allCases.contains { $0.isTagged(in: model.tags) }
+        model.entries.isEmpty || model.entries.contains { $0.step != nil } || isTaggedList(model)
+            || isTaggedAsRunRule(model)
+    }
+
+    /// A Rule of talents, spells or the like, that can be filled from a Table. An empty Rule can
+    /// become one, unless its tag says that it creates a Character or raises a level.
+    static func isList(_ model: RuleModel) -> Bool {
+        isTaggedList(model) || model.entries.contains { $0.step?.kind == .listEntry }
+            || model.entries.isEmpty && !isTaggedAsRunRule(model)
+    }
+
+    private static func isTaggedList(_ model: RuleModel) -> Bool {
+        model.tags.contains { $0.caseInsensitiveCompare("list") == .orderedSame }
+    }
+
+    private static func isTaggedAsRunRule(_ model: RuleModel) -> Bool {
+        RulePdfChapterKind.allCases.contains { $0.isTagged(in: model.tags) }
     }
 
     /// A Rule Characters are created with, with steps a blueprint can be made from.
     static func hasBlueprint(_ model: RuleModel) -> Bool {
         RulePdfChapterKind.creation.isTagged(in: model.tags)
-            && model.entries.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group } == true }
+            && model.entries.contains { $0.step.map { $0.kind != .blueprint && $0.kind != .group && $0.kind != .listEntry } == true }
     }
 
     var body: some View {
@@ -65,6 +82,9 @@ struct RuleStepsSection: View {
                     } icon: {
                         Image(systemName: "list.bullet.clipboard")
                     }
+                }
+                if Self.isList(model) {
+                    RuleListFillButton(characterRoot: characterRoot, ruleId: model.id)
                 }
                 if Self.hasBlueprint(model) {
                     RuleBlueprintButton(characterRoot: characterRoot, ruleId: model.id)
@@ -83,6 +103,29 @@ struct RuleStepsSection: View {
 
 struct RuleStepEditing: Equatable {
     var stepId: UUID?
+}
+
+/// Adds the rows of a Table to a list Rule.
+private struct RuleListFillButton: View {
+    let characterRoot: CharacterRootModel
+    let ruleId: UUID
+
+    @State private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            Label {
+                Text("Fill from Table…", bundle: .ruleModule)
+            } icon: {
+                Image(systemName: "tablecells.badge.ellipsis")
+            }
+        }
+        .sizedSheet(isPresented: $isPresented, idealSize: .panelSheet) {
+            CharacterRuleListFillSheet(characterRoot: characterRoot, ruleId: ruleId)
+        }
+    }
 }
 
 /// Opens the blueprint Character of a creation Rule, which is made first when the Rule has none yet.

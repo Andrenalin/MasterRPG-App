@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CharacterRPG
 import CoreRPG
 import Foundation
 import GeneratorRPG
@@ -30,8 +31,12 @@ struct RulePdfImportSteps {
     var write: @MainActor (RulePdfChapter, [RulePdfTableName], OutputLanguage, AdventureWriterModel) async throws -> RulePdfDraft
     /// The models this device can use.
     var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
+    /// Which of the Tables may become list Rules, with those proposed for it; `nil` asks nothing.
+    var listChoice: @MainActor (PdfRuleContent) -> CharacterRuleListImportChoice? = { _ in nil }
     /// Saves the Tables, the Characters and the Rules. Nothing is saved before this step.
-    var save: @MainActor (PdfRuleContent, [RulePdfWrittenChapter], RulePdfSaveReporter) async -> RulePdfImportResult
+    var save: @MainActor (
+        PdfRuleContent, [RulePdfWrittenChapter], CharacterRuleListImportChoice?, RulePdfSaveReporter
+    ) async -> RulePdfImportResult
     /// The name of a PDF item, for the header of the screen.
     var title: @MainActor (UUID) -> String = { _ in "" }
     /// The name of a Character chosen as the template of the creatures.
@@ -74,6 +79,8 @@ final class RulePdfImportModel {
         /// The PDF is chosen; the language of the items is asked for before it is read.
         case preparing
         case running
+        /// The PDF is read; which of its Tables become list Rules is asked for before anything is saved.
+        case choosingLists
         /// The items were saved and are checked.
         case reviewing
         case failed(String)
@@ -99,6 +106,9 @@ final class RulePdfImportModel {
     /// The review of what the run made, in the phase `reviewing`.
     private(set) var review: RulePdfReviewModel?
     private(set) var notes: [RulePdfImportNote] = []
+    /// The Tables that may become list Rules, in the phase `choosingLists`.
+    private(set) var listChoice: CharacterRuleListImportChoice?
+    @ObservationIgnored private var listAnswer: CheckedContinuation<Void, Never>?
     /// The PDF that is read, and its name for the header.
     private(set) var pdfId: UUID?
     private(set) var pdfTitle = ""
@@ -282,7 +292,7 @@ final class RulePdfImportModel {
     }
 
     func start(pdfId: UUID) {
-        guard !isRunning else { return }
+        guard !isRunning, phase != .choosingLists else { return }
         detection?.cancel()
         detectionId = UUID()
         pageLoader?.cancel()
@@ -304,7 +314,7 @@ final class RulePdfImportModel {
     /// saving, the items exist: the run stops describing them and the review comes.
     func cancel() {
         switch phase {
-        case .choosing, .preparing, .failed:
+        case .choosing, .preparing, .failed, .choosingLists:
             close()
         case .running where run.hasBegunSaving:
             run.cancel()
@@ -359,14 +369,28 @@ final class RulePdfImportModel {
             // Items marked to be removed stay (only Done deletes them); the links follow what was renamed.
             review?.cleanLinks()
             finishReview(opening: false)
-        case .choosing, .preparing, .running, .failed: close()
+        case .choosing, .preparing, .running, .choosingLists, .failed: close()
         }
         screenDidClose()
+    }
+
+    /// The Tables of the list Rules are chosen: the import goes on.
+    func continueImport() {
+        guard phase == .choosingLists else { return }
+        phase = .running
+        answerListChoice()
+    }
+
+    /// Lets the run that waits for the choice go on; after `run.abandon` it ends there.
+    private func answerListChoice() {
+        listAnswer?.resume()
+        listAnswer = nil
     }
 
     /// The screen closes: whatever is left of the flow is dropped.
     func close() {
         run.abandon()
+        answerListChoice()
         detection?.cancel()
         detection = nil
         detectionId = UUID()
@@ -385,6 +409,7 @@ final class RulePdfImportModel {
         pdfTitle = ""
         stage = .reading(nil)
         notes = []
+        listChoice = nil
         scanSnapshot = nil
         scanPage = nil
         scanAreas = []
@@ -421,6 +446,7 @@ final class RulePdfImportModel {
         findings.characters = content.creatures.count
         findings.chapters = content.chapters.count
 
+        try await chooseLists(content, runId: id)
         let written = try await write(content, runId: id)
         try Task.checkCancellation()
         guard run.isCurrent(id) else { return }
@@ -441,8 +467,8 @@ final class RulePdfImportModel {
                 showDescribed(itemId, page: page)
             }
         )
-        let saved = try await run.save(id) { [content] () -> Saved? in
-            let result = await steps.save(content, written, reporter)
+        let saved = try await run.save(id) { [content, listChoice] () -> Saved? in
+            let result = await steps.save(content, written, listChoice, reporter)
             return result.items.isEmpty ? nil : Saved(content: content, written: written, result: result)
         }
         guard saved != nil else { throw ImportError.notSaved }
@@ -468,6 +494,17 @@ final class RulePdfImportModel {
         case .cancelled:
             if isRunning { close() }
         }
+    }
+
+    /// Waits for the user to say which Tables become list Rules. Asks nothing for a book without Tables.
+    private func chooseLists(_ content: PdfRuleContent, runId id: UUID) async throws {
+        guard let choice = steps.listChoice(content), !choice.isEmpty else { return }
+        listChoice = choice
+        phase = .choosingLists
+        await withCheckedContinuation { listAnswer = $0 }
+        // Cancelled while the screen waited.
+        try Task.checkCancellation()
+        guard run.isCurrent(id) else { throw CancellationError() }
     }
 
     /// The steps of every chapter. A chapter the model cannot write is kept as it is written in the book.

@@ -127,6 +127,19 @@ struct TablePdfListEvaluationTests {
         #expect(spells.entries.contains { $0.name == "Ebenentor" })
     }
 
+    // Page 60: white, grey and black circles beside each spell say which class learns it at which level.
+    @Test("A spell starts with the levels of the circles beside its name", arguments: [
+        (name: "Allheilung", marks: "Weiß 10"),
+        (name: "Arkanes Schwert", marks: "Grau 10, Schwarz 8"),
+        (name: "Balancieren", marks: "Weiß 2, Grau 3, Schwarz 6"),
+        (name: "Bannen", marks: "Weiß 8, Grau 18, Schwarz 14")
+    ])
+    func spellMarks(name: String, marks: String) async throws {
+        let spells = try await list("Liste der Zaubersprüche", in: Self.catalogues)
+        let spell = try #require(spells.entries.first { $0.name == name })
+        #expect(spell.content.hasPrefix(marks + "\nPreis:"), "\(spell.content.prefix(60))")
+    }
+
     @Test("The talents and the spells are catalogues of more than a hundred entries")
     func catalogues() async throws {
         let lists = try await Self.catalogues.lists()

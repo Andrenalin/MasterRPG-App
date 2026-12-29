@@ -15,7 +15,8 @@ extension RuleStep {
         case .add: "\(amount.formatted(.number.sign(strategy: .always()))) \(options.formatted(.list(type: .and)))"
         case .spend: name
         case .blueprint: LinkBuilder.labels(in: expression)
-        case .group: ""
+        case .write: name
+        case .group, .listEntry: ""
         }
     }
 
@@ -60,6 +61,12 @@ extension RuleStep {
             return String(localized: "Blueprint \(LinkBuilder.labels(in: expression))", bundle: .module)
         case .group:
             return String(localized: "Sub-steps only", bundle: .module)
+        case .listEntry:
+            if requirements.isEmpty { return String(localized: "Anyone can take it", bundle: .module) }
+            return requirements.map(\.summary).joined(separator: "; ")
+        case .write:
+            if expression.isEmpty { return String(localized: "Write into \(name) with its rank", bundle: .module) }
+            return String(localized: "Write into \(name) with \(expression)", bundle: .module)
         }
     }
 
@@ -80,6 +87,17 @@ extension RuleStep {
     }
 }
 
+extension RuleStepRequirement {
+    /// "Klasse = Krieger, level 4, rank 3".
+    public var summary: String {
+        var parts: [String] = []
+        if !name.isEmpty { parts.append("\(name) = \(value)") }
+        parts.append(String(localized: "level \(max(1, level))", bundle: .module))
+        if rank > 1 { parts.append(String(localized: "rank \(rank)", bundle: .module)) }
+        return parts.joined(separator: ", ")
+    }
+}
+
 extension RuleStep.Kind {
     public var displayName: LocalizedStringResource {
         switch self {
@@ -93,6 +111,8 @@ extension RuleStep.Kind {
         case .spend: LocalizedStringResource("Spend Points", bundle: .module)
         case .blueprint: LocalizedStringResource("Blueprint Character", bundle: .module)
         case .group: LocalizedStringResource("Group of Steps", bundle: .module)
+        case .listEntry: LocalizedStringResource("List Entry", bundle: .module)
+        case .write: LocalizedStringResource("Write Entry", bundle: .module)
         }
     }
 
@@ -108,6 +128,8 @@ extension RuleStep.Kind {
         case .spend: "cart"
         case .blueprint: "person.crop.square"
         case .group: "folder"
+        case .listEntry: "list.star"
+        case .write: "square.and.pencil"
         }
     }
 }

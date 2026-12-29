@@ -21,6 +21,8 @@ struct CharacterRuleSheet: Equatable {
         var link: String?
         /// The group of the Character that holds a new entry of this value, when it has one by this name.
         var group: String?
+        /// A `write` step gives it: it is added whatever its value is.
+        var isWritten = false
 
         var id: String { name.lowercased() }
     }
@@ -60,7 +62,9 @@ struct CharacterRuleSheet: Equatable {
             switch step.kind {
             case .choice, .take:
                 // Entries that are values of their own have no list; they are added once they are chosen.
-                if !(step.kind == .choice && step.entriesAreValues) { add(step.name, .text, isPerEntry) }
+                if !(step.kind == .choice && (step.entriesAreValues || pools.isList(step))) {
+                    add(step.name, .text, isPerEntry)
+                }
                 add(step.countFrom, .number, isPerEntry)
             case .spread, .add: step.options.forEach { add($0, .number, isPerEntry) }
             case .pool:
@@ -75,7 +79,7 @@ struct CharacterRuleSheet: Equatable {
                 if !step.name.isEmpty, !formulas.contains(where: { $0.name.lowercased() == step.name.lowercased() }) {
                     formulas.append((step.name, step.expression, isPerEntry))
                 }
-            case .blueprint, .group: break
+            case .blueprint, .group, .listEntry, .write: break
             }
         }
         // A book's formulas write the short forms of the names ("KÖR" for "Körper").
@@ -107,8 +111,13 @@ struct CharacterRuleSheet: Equatable {
             if let place = sheet.fields.firstIndex(where: { $0.id == entry.name.lowercased() }) {
                 sheet.fields[place].link = entry.link
                 sheet.fields[place].group = entry.list
+                sheet.fields[place].isWritten = entry.isWritten
+                if entry.isText { sheet.fields[place].type = .text }
             } else {
-                sheet.fields.append(Field(name: entry.name, type: .number, isPerEntry: true, link: entry.link, group: entry.list))
+                sheet.fields.append(Field(
+                    name: entry.name, type: entry.isText ? .text : .number, isPerEntry: true, link: entry.link,
+                    group: entry.list, isWritten: entry.isWritten
+                ))
             }
         }
         return sheet

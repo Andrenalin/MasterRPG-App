@@ -56,7 +56,7 @@ extension CharacterRuleRun {
                 if let weighted, advice.weights[weighted.lowercased()] != nil {
                     set(.add(weighted), for: slot.id, using: &generator)
                 }
-            case .spread, .pool, .spend, .take, .set, .formula, .blueprint, .group:
+            case .spread, .pool, .spend, .take, .set, .formula, .blueprint, .group, .listEntry, .write:
                 break
             }
         }

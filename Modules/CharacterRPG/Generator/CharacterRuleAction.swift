@@ -31,7 +31,8 @@ struct CharacterRuleAction: Equatable, Sendable {
         case .choice, .take, .set, .formula, .spend: step.name
         case .spread, .add: step.options.formatted(.list(type: .and))
         case .pool: step.tables.map { LinkBuilder.labels(in: $0.link) }.formatted(.list(type: .and))
-        case .blueprint, .group: ""
+        case .write: step.name
+        case .blueprint, .group, .listEntry: ""
         }
     }
 
@@ -65,7 +66,8 @@ struct CharacterRuleAction: Equatable, Sendable {
             entries.flatMap { entry -> [CharacterRuleAction] in
                 guard visited.insert(entry.id).inserted else { return [] }
                 let below = children[entry.id] ?? []
-                guard var step = entry.step else {
+                // A list entry is not run: a choice takes it.
+                guard var step = entry.step, step.kind != .listEntry else {
                     return walk(below, conditions: conditions, from: from, to: to)
                 }
                 step.conditions = conditions + step.conditions

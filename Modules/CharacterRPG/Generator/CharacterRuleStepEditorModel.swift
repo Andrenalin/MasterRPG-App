@@ -11,14 +11,18 @@ public struct CharacterRuleTableChoice: Sendable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
 
-    public init(id: UUID, name: String) {
+    public init(id: UUID, name: String, module: NetworkModules = .table) {
         self.id = id
         self.name = name
+        self.module = module
     }
+
+    /// `.rule` for a list Rule.
+    public var module: NetworkModules
 
     /// The link to it, as a step holds it.
     public var link: String {
-        LinkBuilder.markdown(name: name, module: .table, itemId: id)
+        LinkBuilder.markdown(name: name, module: module, itemId: id)
     }
 }
 
@@ -35,10 +39,13 @@ struct CharacterRuleStepRow: Equatable, Identifiable {
 final class CharacterRuleStepEditorModel {
     init(
         ruleId: UUID, rule: @escaping @MainActor (UUID) -> CharacterCreationRule?,
-        tables: [CharacterRuleTableChoice], save: @escaping @MainActor ([CharacterCreationRule.Step], UUID) -> Void
+        tables: [CharacterRuleTableChoice], lists: [CharacterRuleTableChoice] = [],
+        save: @escaping @MainActor ([CharacterCreationRule.Step], UUID) -> Void
     ) {
         self.ruleId = ruleId
         self.tables = tables
+        // A Rule does not take from itself.
+        self.lists = lists.filter { $0.id != ruleId }
         self.save = save
         let loaded = rule(ruleId)
         ruleName = loaded?.name ?? ""
@@ -47,10 +54,16 @@ final class CharacterRuleStepEditorModel {
 
     let ruleName: String
     let tables: [CharacterRuleTableChoice]
+    let lists: [CharacterRuleTableChoice]
     private(set) var steps: [CharacterCreationRule.Step]
 
     private let ruleId: UUID
     private let save: @MainActor ([CharacterCreationRule.Step], UUID) -> Void
+
+    /// A list Rule, such as the talents: its entries are offered to a Character, not run.
+    var isList: Bool {
+        steps.contains { $0.step?.kind == .listEntry }
+    }
 
     /// The entries with their sub-steps under them.
     var rows: [CharacterRuleStepRow] {
@@ -88,10 +101,22 @@ final class CharacterRuleStepEditorModel {
     /// A new step at the end, or a sub-step of `parentId`.
     @discardableResult
     func add(to parentId: UUID? = nil) -> UUID {
-        let step = CharacterCreationRule.Step(id: UUID(), title: "", text: "", step: RuleStep(kind: .choice), parentId: parentId)
+        // In a list Rule the next section is another entry of the list.
+        let isListEntry = parentId == nil && isList
+        let step = CharacterCreationRule.Step(
+            id: UUID(), title: "", text: "", step: RuleStep(kind: isListEntry ? .listEntry : .choice), parentId: parentId
+        )
         steps.append(step)
         write()
         return step.id
+    }
+
+    /// The sub-step that writes what a choice takes into `group`, with its rank.
+    func addWrite(to parentId: UUID, group: String) {
+        steps.append(CharacterCreationRule.Step(
+            id: UUID(), title: group, text: "", step: RuleStep(kind: .write, name: group), parentId: parentId
+        ))
+        write()
     }
 
     /// The step with everything under it.

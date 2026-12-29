@@ -236,7 +236,7 @@ struct RuleRPGSnapshotTests {
             },
             write: { _, _, _, _ in throw CancellationError() },
             availableModels: { [.onDevice, .privateCloud] },
-            save: { _, _, _ in RulePdfImportResult() },
+            save: { _, _, _, _ in RulePdfImportResult() },
             title: { _ in "Rule Book" }
         ))
     }

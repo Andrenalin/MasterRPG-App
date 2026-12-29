@@ -141,9 +141,9 @@ struct CharacterRuleRunTests {
         run.rollAll(using: &random)
         #expect(["Gold", "Nichts"].contains(run.values["beute"]))
         #expect(CharacterRuleRun.rows(of: CharacterRuleTable(link: table, name: "W20", rows: [("1-3", "Gold"), ("4", "Ring")]))
-            == [CharacterRuleRun.Row(value: "Gold", weight: 3), CharacterRuleRun.Row(value: "Ring", weight: 1)])
+            == [CharacterRuleRun.Row(value: "Gold", weight: 3, content: "Gold"), CharacterRuleRun.Row(value: "Ring", weight: 1, content: "Ring")])
         #expect(CharacterRuleRun.rows(of: CharacterRuleTable(link: table, name: "Volk", rows: [("Elf", "…"), ("Zwerg", "…")]))
-            == [CharacterRuleRun.Row(value: "Elf", name: "Elf"), CharacterRuleRun.Row(value: "Zwerg", name: "Zwerg")])
+            == [CharacterRuleRun.Row(value: "Elf", name: "Elf", content: "…"), CharacterRuleRun.Row(value: "Zwerg", name: "Zwerg", content: "…")])
     }
 
     @Test("The elf wizard of the book gets its combat values from the formulas")
