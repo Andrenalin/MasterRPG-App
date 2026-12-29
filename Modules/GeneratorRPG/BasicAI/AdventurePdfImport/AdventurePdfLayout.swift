@@ -36,7 +36,7 @@ enum AdventurePdfPageReader {
     static func layout(of page: PDFPage, number: Int) -> AdventurePageLayout {
         let layer = PdfLayerReader.page(page, number: number)
         return AdventurePageLayout(
-            number: number, size: layer.size, lines: PdfLayerLines.lines(of: layer.words, boxes: layer.boxes), pictures: layer.pictures, rawText: layer.rawText,
+            number: number, size: layer.size, lines: PdfLayerLines.lines(of: AdventureStatIcons.named(layer.words), boxes: layer.boxes), pictures: layer.pictures, rawText: layer.rawText,
             images: PdfPageImageFinder.images(on: page, number: number).map(\.rect), boxes: layer.boxes
         )
     }

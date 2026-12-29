@@ -130,7 +130,7 @@ Für das Abenteuer 500 EP
 KÖR: 8 AGI: 6 GEI: 6
 ST: 3 BE: 1 VE: 1
 HÄ: 3 GE: 1 AU: 1
-21 13 6 4 13 7
+Lebenskraft: 21 Abwehr: 13 Initiative: 6 Laufen: 4 Schlagen: 13 Schießen: 7
 Bewaffnung Panzerung
 Axt (WB+1) Lederpanzer (+1)
 Talente: Kämpfer I, Parade I
@@ -139,7 +139,7 @@ GH: 3 GK: no EP: 55
 KÖR: 7 AGI: 8 GEI: 5
 ST: 1 BE: 3 VE: 0
 HÄ: 3 GE: 3 AU: 1
-23 11 11 5 8 11
+Lebenskraft: 23 Abwehr: 11 Initiative: 11 Laufen: 5 Schlagen: 8 Schießen: 11
 Bewaffnung Panzerung
 Hirtenstab (+0) Lumpen (+0)
 Talente: Ausweichen I, Dunkelsicht, Einstecker I, Zäh
@@ -149,7 +149,7 @@ GH: 1 GK: no EP: 54
 KÖR: 6 AGI: 8 GEI: 6
 ST: 0 BE: 4 VE: 2
 HÄ: 2 GE: 9 AU: 0
-24 12 15 6 6 21
+Lebenskraft: 24 Abwehr: 12 Initiative: 15 Laufen: 6 Schlagen: 6 Schießen: 21
 Bewaffnung Panzerung
 Kurzbogen+1 (WB+2, GA-1, Ini+1) Lederpanzer+1, -schienen (+3), Umhang (Parade I)
 Talente: Ausweichen II, Einstecker II, Fieser Schuss I, Flink I, Geschwind, Heimlichkeit III, Ich muss weg I, Klein, Langfinger I, Leichtfüßig, Schütze II
@@ -159,7 +159,7 @@ GH: 1 GK: kl EP: 79
 KÖR: 14 AGI: 7 GEI: 2
 ST: 10 BE: 2 VE: 1
 HÄ: 8 GE: 0 AU: 0
-64 27 4 4 28 7
+Lebenskraft: 64 Abwehr: 27 Initiative: 4 Laufen: 4 Schlagen: 28 Schießen: 7
 Bewaffnung Panzerung
 Gewaltige Streitaxt (WB+4, GA-4) dicke Schuppenhaut, Kettenpanzer, Helm (+5)
 Heftiger Angriff: Kann einmal pro Kampf einen Brutalen Hieb, Fiesen Schuss oder Zaubermacht-Angriff ausführen.
@@ -171,7 +171,7 @@ GH: 21 GK: gr EP: 182
 KÖR: 9 AGI: 8 GEI: 3
 ST: 8 BE: 2 VE: 2
 HÄ: 6 GE: 6 AU: 0
-25 19 7 4.5 19 16
+Lebenskraft: 25 Abwehr: 19 Initiative: 7 Laufen: 4.5 Schlagen: 19 Schießen: 16
 Bewaffnung Panzerung
 Hellebarde (WB+2), Langbogen (WB+2) Schuppenhaut, Kettenpanzer, Helm (+4)
 Heftiger Angriff: Kann einmal pro Kampf einen Brutalen Hieb, Fiesen Schuss oder Zaubermacht-Angriff ausführen.
@@ -183,7 +183,7 @@ GH: 11 GK: no EP: 100
 KÖR: 10 AGI: 9 GEI: 3
 ST: 9 BE: 2 VE: 2
 HÄ: 7 GE: 8 AU: 0
-27 22 8 4.5 22 18
+Lebenskraft: 27 Abwehr: 22 Initiative: 8 Laufen: 4.5 Schlagen: 22 Schießen: 18
 Bewaffnung Panzerung
 zweih. Krummschwert (WB+3, GA-4), Langbogen Schuppenhaut, Plattenpanzer, Helm (+5)
 Heftiger Angriff II: Kann zweimal pro Kampf einen Brutalen Hieb, Fiesen Schuss oder Zaubermacht-Angriff ausführen.
@@ -195,7 +195,7 @@ GH: 16 GK: no EP: 161
 KÖR: 6 AGI: 6 GEI: 8
 ST: 4 BE: 0 VE: 2
 HÄ: 4 GE: 9 AU: 9+1
-20 11 7 4 11 15
+Lebenskraft: 20 Abwehr: 11 Initiative: 7 Laufen: 4 Schlagen: 11 Schießen: 15
 Bewaffnung Panzerung
 Knochenstab (WB+1, ZZ+1, Zauberstab für Säurelanze) Schuppenhaut (+1), uralte Robe (+1 AU)
 18 Blitz, Duftnote, Niesanfall, Säurelanze (wie Feuerlanze), Säurewand (wie Feuerwand), Schatten, Springen, Stolpern 18

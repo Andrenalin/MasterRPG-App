@@ -77,6 +77,26 @@ struct AdventureStatBlockEvaluationTests {
         for (label, value) in expected { #expect(found[label] == value, "\(name) \(label)") }
     }
 
+    @Test("The values on the icons of the rule book are read by their place", arguments: [
+        ("Basilisk", ["Lebenskraft": "168", "Abwehr": "20", "Initiative": "10", "Laufen": "7", "Schlagen": "19"]),
+        ("Baumherr", ["Lebenskraft": "70", "Abwehr": "27", "Initiative": "1", "Laufen": "3.5", "Schlagen": "27"]),
+    ])
+    func ruleBookIconValues(name: String, expected: [String: String]) async throws {
+        let monster = try await character(name, in: Self.ruleBook)
+        let found = values(of: monster)
+        for (label, value) in expected { #expect(found[label] == value, "\(name) \(label)") }
+        // Their ranged attack icon is pale.
+        #expect(found["Schießen"] == nil)
+    }
+
+    @Test("Almost every stat block of the rule book has the values of its icons")
+    func ruleBookIconCount() async throws {
+        let all = try await Self.ruleBook.characters()
+        let complete = all.filter { Set(["Lebenskraft", "Abwehr", "Initiative", "Laufen"]).isSubset(of: values(of: $0).keys) }
+        let missing = all.filter { values(of: $0)["Lebenskraft"] == nil }.compactMap(\.name)
+        #expect(complete.count * 100 >= all.count * 90, "\(complete.count) of \(all.count); without: \(missing)")
+    }
+
     @Test("The named creatures of the bestiary are all there", arguments: [
         "Goblin", "Hobgoblin", "Kobold", "Oger", "Ork", "Skelett", "Zombie", "Wolf", "Unwolf", "Jungdrache", "Todesfee", "Schatten", "Gargyl", "Mumie"
     ])

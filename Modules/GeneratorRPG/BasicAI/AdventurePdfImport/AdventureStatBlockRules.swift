@@ -33,8 +33,13 @@ enum AdventureStatBlockRules {
         "beute", "trophae", "erfahrungspunkte", "rustungsklasse", "trefferpunkte", "lebenspunkte", "initiative",
         "bewegung", "geschwindigkeit", "fertigkeiten", "talente", "zauber", "sprachen", "sinne", "angriff",
         "verteidigung", "rettungswurfe", "immunitaten", "resistenzen", "schwachen", "herausforderungsgrad",
-        "speed", "skills", "feats", "languages", "senses", "challenge", "attacks", "defense", "saves", "loot", "treasure"
+        "speed", "skills", "feats", "languages", "senses", "challenge", "attacks", "defense", "saves", "loot", "treasure",
+        // The values of the icons (`AdventureStatIcons`).
+        "lebenskraft", "abwehr", "laufen", "schlagen", "schiessen"
     ]
+
+    /// Words of `colonWords` that have one value, like the abbreviations: what follows it is not part of it.
+    static let singleValueWords: Set<String> = ["lebenskraft", "abwehr", "laufen", "schlagen", "schiessen"]
 
     /// Words that name a value and may stand without a colon (a table header: "Bewaffnung Panzerung").
     static let bareWords: Set<String> = ["bewaffnung", "panzerung", "ruestung"]

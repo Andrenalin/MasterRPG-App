@@ -132,7 +132,8 @@ public enum AdventureStatBlockReader {
                         continue
                     }
                     close()
-                    let isShort = AdventureStatBlockRules.abbreviations.contains(AdventureStatBlockRules.fold(printed))
+                    let folded = AdventureStatBlockRules.fold(printed)
+                    let isShort = AdventureStatBlockRules.abbreviations.contains(folded) || AdventureStatBlockRules.singleValueWords.contains(folded)
                     open = (printed, isBare, isShort, tail.isEmpty ? [] : [String(tail)])
                 } else if let label = open, !(label.isShort && !label.words.isEmpty) {
                     open?.words.append(String(token))
