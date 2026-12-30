@@ -5,7 +5,6 @@
 import CoreRPG
 import AppIntents
 
-@AppIntent(schema: .system.search)
 public struct SearchAdventuresIntent: ShowInAppSearchResultsIntent {
     public static let title: LocalizedStringResource = "Search Adventures"
     public static let description = IntentDescription(
@@ -15,6 +14,7 @@ public struct SearchAdventuresIntent: ShowInAppSearchResultsIntent {
     )
     public static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     public var criteria: StringSearchCriteria
 
     @Dependency var root: AdventureRootModel

@@ -170,7 +170,6 @@ struct UpdatePhotoIntent: AppIntent {
     }
 }
 
-@AppIntent(schema: .system.search)
 struct SearchPhotosIntent: ShowInAppSearchResultsIntent {
     static let title: LocalizedStringResource = "Search Photos"
     static let description = IntentDescription(
@@ -180,6 +179,7 @@ struct SearchPhotosIntent: ShowInAppSearchResultsIntent {
     )
     static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     var criteria: StringSearchCriteria
 
     @Dependency var root: PhotoRootModel

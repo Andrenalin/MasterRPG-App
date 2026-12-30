@@ -173,7 +173,6 @@ struct UpdateTableIntent: AppIntent {
     }
 }
 
-@AppIntent(schema: .system.search)
 struct SearchTablesIntent: ShowInAppSearchResultsIntent {
     static let title: LocalizedStringResource = "Search Tables"
     static let description = IntentDescription(
@@ -183,6 +182,7 @@ struct SearchTablesIntent: ShowInAppSearchResultsIntent {
     )
     static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     var criteria: StringSearchCriteria
 
     @Dependency var root: TableRootModel

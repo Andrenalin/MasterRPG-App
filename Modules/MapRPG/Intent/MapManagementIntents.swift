@@ -172,7 +172,6 @@ struct UpdateMapIntent: AppIntent {
     }
 }
 
-@AppIntent(schema: .system.search)
 struct SearchMapsIntent: ShowInAppSearchResultsIntent {
     static let title: LocalizedStringResource = "Search Maps"
     static let description = IntentDescription(
@@ -182,6 +181,7 @@ struct SearchMapsIntent: ShowInAppSearchResultsIntent {
     )
     static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     var criteria: StringSearchCriteria
 
     @Dependency var root: MapRootModel

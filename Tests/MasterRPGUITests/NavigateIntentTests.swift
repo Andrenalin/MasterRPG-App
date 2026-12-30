@@ -79,4 +79,14 @@ final class NavigateIntentTests: AppIntentsUITestCase {
             isModuleTabSelected(token: "SEARCH", title: "Search")
         }
     }
+
+    /// Its twin for the OS 26 schema, the only other type of the app that claims a system search.
+    /// See CODE_AUDIT_32 §4.1.
+    func testSystemSearchShowsTheSearchTab() async throws {
+        try await definitions.intents["SystemSearchIntent"].makeIntent(criteria: "dragon").run()
+
+        await eventually("The system search did not select the search tab.") {
+            isModuleTabSelected(token: "SEARCH", title: "Search")
+        }
+    }
 }

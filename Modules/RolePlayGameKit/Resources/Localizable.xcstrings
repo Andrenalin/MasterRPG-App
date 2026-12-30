@@ -3239,6 +3239,22 @@
         }
       }
     },
+    "Search MasterRPG" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MasterRPG durchsuchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค้นหาใน MasterRPG"
+          }
+        }
+      }
+    },
     "Search Term" : {
       "comment" : "Title of the optional \"Search Term\" parameter of the \"Find by Level\" intent.",
       "localizations" : {

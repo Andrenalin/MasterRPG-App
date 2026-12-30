@@ -2706,6 +2706,22 @@
         }
       }
     },
+    "Search Term" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
     "Second segment complete. (Review, Object Capture)" : {
       "comment" : "Feedback title for when user has finished capturing second segment.",
       "extractionState" : "extracted_with_value",

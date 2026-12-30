@@ -174,7 +174,6 @@ struct UpdateSpaceIntent: AppIntent {
     }
 }
 
-@AppIntent(schema: .system.search)
 struct SearchSpacesIntent: ShowInAppSearchResultsIntent {
     static let title: LocalizedStringResource = "Search 3D Objects"
     static let description = IntentDescription(
@@ -184,6 +183,7 @@ struct SearchSpacesIntent: ShowInAppSearchResultsIntent {
     )
     static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     var criteria: StringSearchCriteria
 
     @Dependency var root: SpaceRootModel

@@ -1411,6 +1411,22 @@
         }
       }
     },
+    "Search Term" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
     "show" : {
       "localizations" : {
         "de" : {

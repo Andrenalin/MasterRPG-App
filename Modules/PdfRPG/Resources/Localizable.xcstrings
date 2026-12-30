@@ -1460,6 +1460,22 @@
         }
       }
     },
+    "Search Term" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
     "Select which extracted values you would like to apply on the PDF item." : {
       "localizations" : {
         "de" : {

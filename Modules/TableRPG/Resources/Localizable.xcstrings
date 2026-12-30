@@ -1390,6 +1390,22 @@
         }
       }
     },
+    "Search Term" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
     "Select every entry you need. Hide any unwanted entries." : {
       "localizations" : {
         "de" : {

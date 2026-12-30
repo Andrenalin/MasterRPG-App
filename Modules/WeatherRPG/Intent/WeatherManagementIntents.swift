@@ -160,7 +160,6 @@ struct UpdateWeatherIntent: AppIntent {
     }
 }
 
-@AppIntent(schema: .system.search)
 struct SearchWeatherIntent: ShowInAppSearchResultsIntent {
     static let title: LocalizedStringResource = "Search Weather"
     static let description = IntentDescription(
@@ -170,6 +169,7 @@ struct SearchWeatherIntent: ShowInAppSearchResultsIntent {
     )
     static let searchScopes: [StringSearchScope] = [.general]
 
+    @Parameter(title: "Search Term")
     var criteria: StringSearchCriteria
 
     @Dependency var root: WeatherRootModel

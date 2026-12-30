@@ -951,6 +951,22 @@
         "th" : { "stringUnit" : { "state" : "machine_translated", "value" : "สแกนหาพื้นผิว" } }
       }
     },
+    "Search Term" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriff"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
     "Select All" : {
       "localizations" : {
         "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle auswählen" } },
