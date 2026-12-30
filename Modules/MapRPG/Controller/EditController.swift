@@ -149,6 +149,17 @@ extension EditController {
         shareWithNextSend(itemId)
     }
 
+    /// Shows or hides a room from its row outside the editor. The switch changed the live item in memory only: it was lost
+    /// at the next launch, and a running game did not hear of it.
+    @MainActor func setRoomShown(_ isShown: Bool, entryId: UUID, itemId: UUID) {
+        guard let item = editModel(for: itemId),
+              let entry = item.entries.first(where: { $0.id == entryId }),
+              entry.isShown != isShown else { return }
+        item.toggle(entryId)
+        save(updated: item, message: String(localized: "Toggle map area visibility", bundle: .module), forceSave: false)
+        shareWithNextSend(itemId)
+    }
+
     /// A photo change from the item editor during a game changes the map on the game master's
     /// screen only. The map is marked like a structural edit made while sharing was paused, so the
     /// next shared edit on the 2D map or "Refresh Shared Map" sends its content (photo, rooms, pins)

@@ -15,6 +15,12 @@ extension BattleCombatant {
         hasCharacter && hitPointsEntryId == nil
     }
 
+    /// The players tell what damage they did to a foe, so its damage field is always there; a player's Character gets
+    /// it with its hit point row.
+    func offersDamageField(withHitPointRow: Bool) -> Bool {
+        !isPlayer || withHitPointRow
+    }
+
     func needsConfiguration(_ kind: BattleValueKind) -> Bool {
         switch kind {
         case .initiative: needsInitiativeConfiguration
@@ -37,7 +43,7 @@ struct BattleAttackerConfigRows: View {
         let showsValues = controller.showsValues(of: combatant)
         let showsInitiative = state.showsValueRow(.initiative, for: combatant)
         let showsHitPoints = showsValues && state.showsValueRow(.hitPoints, for: combatant)
-        let showsDamage = (showsHitPoints || !showsValues) && controller.hitPoints(for: combatant) != nil
+        let showsDamage = combatant.offersDamageField(withHitPointRow: showsHitPoints) && controller.hitPoints(for: combatant) != nil
         // No container at all when all are hidden, so the card's stack
         // doesn't space around an empty row.
         if showsInitiative || showsHitPoints || showsDamage {
@@ -76,7 +82,7 @@ struct BattleAttackerConfigRows: View {
 
 /// `Damage: [number] Apply`: the players roll and tell the damage, the game master types it. It comes off the hit points, and a
 /// foe that reaches zero falls.
-private struct BattleDamageRow: View {
+struct BattleDamageRow: View {
     let combatant: BattleCombatant
     let controller: BattleRoundController
 

@@ -55,6 +55,10 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
+#if os(macOS)
+            // Escape asks like the tap outside. The close button took it and dropped the typing.
+            .keyboardShortcut(.cancelAction)
+#endif
         }
         .confirmationDialog(
             Text("Discard your changes to this entry?", bundle: .module),

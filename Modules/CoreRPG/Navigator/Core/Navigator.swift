@@ -63,6 +63,8 @@ public final class Navigator {
 
     /// True if the current ManagedNavigationStack or navigationDismissible is presented.
     public internal(set) var isPresented: Bool = false
+    /// Whether it ever stood in a sheet or cover, which decides what goes when one closes.
+    @ObservationIgnored internal var wasPresented = false
 
     /// True if the current ManagedNavigationStack or navigationDismissible is presenting a child.
     public internal(set) var isPresenting: Bool = false
@@ -217,6 +219,7 @@ public final class Navigator {
         // always update dismissible closure
         child.dismissAction = dismissible
         child.isPresented = dismissible != nil
+        if child.isPresented { child.wasPresented = true }
         self.isPresenting = child.isPresented
         // exit if already added
         guard !_children.keys.contains(child.id) else {
@@ -238,10 +241,12 @@ public final class Navigator {
         set(current: child)
     }
 
-    /// Removes any presented children
+    /// Removes any presented children. The stacks of the tabs are children too and stay: a removed stack registers only
+    /// once, so routes no longer reached them after any sheet closed.
     internal func onDismissRemovePresentedChildren() {
         _children.values.forEach {
-            if let child = $0.object {
+            // `wasPresented`: a view going away may already read as not presented.
+            if let child = $0.object, child.wasPresented {
                 removeChild(child)
             }
         }

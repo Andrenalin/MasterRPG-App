@@ -27,6 +27,11 @@ final class Board {
     /// turns and resizes with it. Disabled while the map shows a still photo.
     private let overlayPlane: ModelEntity
     private var videoPlayer: MapAnimatedVideoPlayer?
+    /// Whether an animated map is heard: not from the editor's 3D view, which is silent like the editor, and not from the
+    /// external display's table, which would play a second copy.
+    var playsVideoSound = true {
+        didSet { videoPlayer?.player.isMuted = !playsVideoSound }
+    }
     /// The material of `videoPlayer`, kept across renders: every fog or room change renders the
     /// board again, and a new `VideoMaterial` per render opened a new video receiver each time
     /// (a burst of "Failed to sample image from video receiver" while the old one went away).
@@ -605,7 +610,7 @@ final class Board {
         if let videoPlayer {
             videoPlayer.replace(with: video)
         } else {
-            videoPlayer = MapAnimatedVideoPlayer(source: video, playsSound: true)
+            videoPlayer = MapAnimatedVideoPlayer(source: video, playsSound: playsVideoSound)
         }
         let player = videoPlayer
         player?.play()

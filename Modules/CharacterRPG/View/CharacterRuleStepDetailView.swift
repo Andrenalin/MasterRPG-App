@@ -204,13 +204,17 @@ private struct CharacterRuleStepFields: View {
 
 private struct CharacterRuleStepRequirementsSection: View {
     @Binding var requirements: [RuleStepRequirement]
+    @State private var rowIds = DraftRowIds()
 
     var body: some View {
         Section {
-            ForEach(requirements.indices, id: \.self) { index in
-                CharacterRuleStepRequirementRow(requirement: requirement(at: index))
+            ForEach(rowIds.rows(count: requirements.count)) { row in
+                CharacterRuleStepRequirementRow(requirement: requirement(at: row.index))
             }
-            .onDelete { requirements.remove(atOffsets: $0) }
+            .onDelete { offsets in
+                rowIds.remove(atOffsets: offsets)
+                requirements.remove(atOffsets: offsets)
+            }
             Button {
                 requirements.append(RuleStepRequirement(name: requirements.last?.name ?? "", value: ""))
             } label: {
@@ -315,15 +319,19 @@ private struct CharacterRuleChoiceFields: View {
 private struct CharacterRuleStepNamesSection: View {
     @Binding var names: [String]
     let title: Text
+    @State private var rowIds = DraftRowIds()
 
     var body: some View {
         Section {
-            ForEach(names.indices, id: \.self) { index in
-                TextField(text: name(at: index)) {
+            ForEach(rowIds.rows(count: names.count)) { row in
+                TextField(text: name(at: row.index)) {
                     Text("Name", bundle: .module)
                 }
             }
-            .onDelete { names.remove(atOffsets: $0) }
+            .onDelete { offsets in
+                rowIds.remove(atOffsets: offsets)
+                names.remove(atOffsets: offsets)
+            }
             Button {
                 names.append("")
             } label: {
@@ -353,13 +361,17 @@ private struct CharacterRuleStepTablesSection: View {
     /// The list Rules a choice can take from; empty for the other kinds.
     var lists: [CharacterRuleTableChoice] = []
     var onAddList: (CharacterRuleTableChoice) -> Void = { _ in }
+    @State private var rowIds = DraftRowIds()
 
     var body: some View {
         Section {
-            ForEach(tables.indices, id: \.self) { index in
-                CharacterRuleStepTableRow(table: table(at: index))
+            ForEach(rowIds.rows(count: tables.count)) { row in
+                CharacterRuleStepTableRow(table: table(at: row.index))
             }
-            .onDelete { tables.remove(atOffsets: $0) }
+            .onDelete { offsets in
+                rowIds.remove(atOffsets: offsets)
+                tables.remove(atOffsets: offsets)
+            }
             if !choices.isEmpty {
                 Menu {
                     ForEach(choices) { choice in
@@ -435,13 +447,17 @@ private struct CharacterRuleStepTableRow: View {
 
 private struct CharacterRuleStepCostsSection: View {
     @Binding var costs: [RuleStepCost]
+    @State private var rowIds = DraftRowIds()
 
     var body: some View {
         Section {
-            ForEach(costs.indices, id: \.self) { index in
-                CharacterRuleStepCostRow(cost: cost(at: index))
+            ForEach(rowIds.rows(count: costs.count)) { row in
+                CharacterRuleStepCostRow(cost: cost(at: row.index))
             }
-            .onDelete { costs.remove(atOffsets: $0) }
+            .onDelete { offsets in
+                rowIds.remove(atOffsets: offsets)
+                costs.remove(atOffsets: offsets)
+            }
             Button {
                 costs.append(RuleStepCost(name: "", cost: 1))
             } label: {
@@ -487,13 +503,17 @@ private struct CharacterRuleStepCostRow: View {
 
 private struct CharacterRuleStepConditionsSection: View {
     @Binding var conditions: [RuleStepCondition]
+    @State private var rowIds = DraftRowIds()
 
     var body: some View {
         Section {
-            ForEach(conditions.indices, id: \.self) { index in
-                CharacterRuleStepConditionRow(condition: condition(at: index))
+            ForEach(rowIds.rows(count: conditions.count)) { row in
+                CharacterRuleStepConditionRow(condition: condition(at: row.index))
             }
-            .onDelete { conditions.remove(atOffsets: $0) }
+            .onDelete { offsets in
+                rowIds.remove(atOffsets: offsets)
+                conditions.remove(atOffsets: offsets)
+            }
             Button {
                 conditions.append(RuleStepCondition(name: "", value: ""))
             } label: {

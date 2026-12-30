@@ -49,6 +49,7 @@ extension GameTableModel {
     func joinGame(of root: GameRoot, isExternalDisplay: Bool) {
         if isExternalDisplay {
             isGameMaster = false
+            setup.board.playsVideoSound = false
         } else {
             configureSession(from: root)
             root.gameModel.gameTableModel = self

@@ -146,7 +146,6 @@ public extension AKImage {
 
         let widthRatio = targetSize.width / size.width
         let heightRatio = targetSize.height / size.height
-        let minRatio = min(widthRatio, heightRatio)
         var sourceRect = CGRect(origin: .zero, size: targetSize * pixelScale)
         if topAligned {
             if widthRatio > heightRatio {
@@ -154,13 +153,9 @@ public extension AKImage {
                 let sizeSrc = CGSize(width: size.width * widthRatio, height: size.height * widthRatio)
                 sourceRect = CGRect(origin: originSrc, size: sizeSrc * pixelScale)
             } else {
-                let diff = (size.width - size.height)
-                var x = 0.0
-                if diff > 1.0 {
-                    x = diff / 2.0
-                }
-                let originSrc = CGPoint(x: -x * minRatio, y: 0.0)
                 let sizeSrc = CGSize(width: size.width * heightRatio, height: size.height * heightRatio)
+                // Centred with the scale the picture is drawn with: the width's scale put it left of the middle.
+                let originSrc = CGPoint(x: -max(0, sizeSrc.width - targetSize.width) / 2, y: 0.0)
                 sourceRect = CGRect(origin: originSrc * pixelScale, size: sizeSrc * pixelScale)
             }
         }

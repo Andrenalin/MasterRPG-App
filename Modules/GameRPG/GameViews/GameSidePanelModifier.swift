@@ -363,7 +363,9 @@ struct GameSidebarCardSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Clips the panels to the card's shape, as each panel did on its own.
-            .mask(alignment: .trailing) { frame }
+            .mask(alignment: .trailing) {
+                GameSidebarCardMask(width: width, reservation: gameScreenModel.quickDiceBottomReservation)
+            }
             .background(alignment: .trailing) {
                 Self.shape
                     .fill(.ultraThinMaterial)
@@ -374,10 +376,16 @@ struct GameSidebarCardSurface: ViewModifier {
             .opacity(isShown ? 1 : 0)
             .animation(accessibilityReduceMotion ? nil : .bouncy, value: isShown)
     }
+}
 
-    private var frame: some View {
-        Self.shape
-            .modifier(GameSidebarCardFrame(width: width, reservation: gameScreenModel.quickDiceBottomReservation))
+/// The card's outline, which the panels in it are clipped to.
+private struct GameSidebarCardMask: View {
+    let width: CGFloat
+    let reservation: CGFloat
+
+    var body: some View {
+        GameSidebarCardSurface.shape
+            .modifier(GameSidebarCardFrame(width: width, reservation: reservation))
     }
 }
 

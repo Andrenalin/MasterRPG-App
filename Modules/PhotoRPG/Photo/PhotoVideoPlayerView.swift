@@ -31,6 +31,8 @@ struct PhotoVideoPlayerView: View {
             if let source {
                 if let player {
                     player.replace(with: source)
+                    // The view coming back runs this again for the same video, which `onDisappear` paused.
+                    player.player.play()
                 } else {
                     let newPlayer = PhotoLoopingPlayer(source: source)
                     player = newPlayer

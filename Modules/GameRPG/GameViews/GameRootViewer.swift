@@ -186,7 +186,18 @@ struct GameRootViewer: View {
         .overlay(alignment: .bottom) {
             // A photo or weather the game master showed while the map was on screen, now full
             // screen: back onto the map, or closed.
-            if showsMapItemControls {
+            if showsSoloTableClose {
+                GlassButton(action: { root.coMasterController.showPartyMap() }) {
+                    Label {
+                        Text("Show Map", bundle: .module)
+                    } icon: {
+                        Image(systemName: "map")
+                    }
+                }
+                .padding()
+                .padding(.trailing, mapTrailingViewportReservation)
+                .padding(.bottom, mapBottomViewportReservation)
+            } else if showsMapItemControls {
                 MapPhotoFullScreenControls(
                     onShowOnMap: { playerController.requestMapPhotoMode(.popover) },
                     onClose: { playerController.requestMapPhotoMode(.closed) }
@@ -204,6 +215,11 @@ struct GameRootViewer: View {
         contentType == .externalPlayer
             ? playerController.gameModel.sharedUpdateType
             : playerController.gameModel.gameUpdateType
+    }
+
+    /// A Table rolled in a Solo Game covers the map until the host goes back to it.
+    private var showsSoloTableClose: Bool {
+        contentType != .externalPlayer && visibleUpdateType == .table && root.gameModel.coMaster?.partyMapId != nil
     }
 
     /// Not on the external display: nobody can tap them there, and the audience saw the GM's

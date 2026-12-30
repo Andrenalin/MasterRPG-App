@@ -166,7 +166,9 @@ final class GameTableModel: Sendable {
     /// game or the network. What the game master does on it (rooms, doors, pins) is done in the
     /// editor through this link, and the table draws itself again when the editor changes
     /// (`GameTableView(root:previewLink:)`).
-    var previewLink: MapTablePreviewLink?
+    var previewLink: MapTablePreviewLink? {
+        didSet { setup.board.playsVideoSound = previewLink == nil }
+    }
     var isPreview: Bool { previewLink != nil }
     /// The editor's working copy, which the preview shows.
     var previewMap: MapModel? { previewLink?.map }

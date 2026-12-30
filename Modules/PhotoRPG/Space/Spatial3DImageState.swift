@@ -2,6 +2,7 @@
 
 #if os(visionOS)
 import CoreRPG
+import ImageIO
 import RealityKit
 import SwiftUI
 import os.log
@@ -79,9 +80,22 @@ enum Spatial3DImageState {
         let securityScope = url.startSecurityScopedAccess()
         defer { securityScope.stop() }
         
+        // A video photo is shown as its poster frame, like in the 2D viewer: the video file is no image.
+        var poster: CGImageSource?
+        if PhotoMediaKind(pathExtension: url.pathExtension) == .video {
+            guard let (image, _) = await root.fetchPhotoImage(for: requestedItemId, useGame: false),
+                  let data = image.jpegData(compressionQuality: 0.9),
+                  !Task.isCancelled, selectedItemId == requestedItemId else { return }
+            poster = CGImageSourceCreateWithData(data as CFData, nil)
+        }
+
         let loadedSpatial3DImage: ImagePresentationComponent.Spatial3DImage
         do {
-            loadedSpatial3DImage = try await ImagePresentationComponent.Spatial3DImage(contentsOf: url)
+            if let poster {
+                loadedSpatial3DImage = try await ImagePresentationComponent.Spatial3DImage(imageSource: poster)
+            } else {
+                loadedSpatial3DImage = try await ImagePresentationComponent.Spatial3DImage(contentsOf: url)
+            }
         } catch {
             Logger.photoSpace.error("Unable to initialize spatial 3D image: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
             return

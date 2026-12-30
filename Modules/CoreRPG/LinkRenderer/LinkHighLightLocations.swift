@@ -51,6 +51,12 @@ struct LinkLayoutMeasurement: Sendable, Equatable {
     let link: LinkReplaceModel
     let runId: Int
     let rect: CGRect
+
+    /// One measured run of a text is told from another by where it is. Its glyph count was used, so a link that wrapped
+    /// into two equally long parts lost the tap area of one.
+    nonisolated static func runId(line: Int, run: Int) -> Int {
+        line * 100_000 + run
+    }
 }
 
 struct LinkHighLightLocation: Identifiable, Equatable, Hashable {

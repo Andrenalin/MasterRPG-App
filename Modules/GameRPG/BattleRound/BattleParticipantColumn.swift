@@ -192,6 +192,13 @@ struct BattleParticipantColumn: View {
                     fillsRow: role == .attacker
                 )
             }
+
+            // A target of the attacker whose turn it is: the damage it took is typed right here.
+            if role == .defender, isActive, !combatant.isPlayer, controller.hitPoints(for: combatant) != nil {
+                Grid {
+                    BattleDamageRow(combatant: combatant, controller: controller)
+                }
+            }
         }
         .opacity(combatant.isDead ? 0.62 : 1)
     }

@@ -150,9 +150,6 @@ private struct EntryEditorHeaderDismissButtonView: View {
         .buttonSizing(.fitted)
         .buttonBorderShape(.circle)
         .controlSize(.large)
-#if os(macOS)
-        .keyboardShortcut(.cancelAction)
-#endif
     }
 }
 

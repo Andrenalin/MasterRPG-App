@@ -31,7 +31,9 @@ struct DieViewerView: View {
             .padding(8)
             .background(.ultraThinMaterial)
             .clipShape(.circle)
-            .overlay(Circle().stroke(lineWidth: 4).foregroundStyle(.white))
+            .overlay {
+                Circle().stroke(lineWidth: 4).foregroundStyle(.white)
+            }
             .overlay(alignment: .top) {
                 if !withoutResult {
                     ForEach(result.indexed(), id: \.0) { index, result in
@@ -47,7 +49,9 @@ struct DieViewerView: View {
                             .frame(width: dieSize, height: dieSize)
                             .background(.ultraThinMaterial)
                             .clipShape(.circle)
-                            .overlay(Circle().stroke(lineWidth: 4).foregroundStyle(.white))
+                            .overlay {
+                                Circle().stroke(lineWidth: 4).foregroundStyle(.white)
+                            }
                             // Spaced with the die size, so stacked results don't overlap at large
                             // Dynamic Type sizes. See CODE_AUDIT_31 §8.4.
                             .offset(x: 0, y: -10 + CGFloat(index + 1) * 36 * dieSize / 44)

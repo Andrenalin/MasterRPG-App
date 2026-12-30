@@ -56,13 +56,17 @@ private struct RulePdfFindingsView: View {
     var body: some View {
         // Five numbers do not fit side by side on a narrow screen.
         ScrollView(.horizontal) {
-            tiles
+            RulePdfFindingTiles(findings: findings)
         }
         .scrollIndicators(.hidden)
         .animation(.smooth, value: findings)
     }
+}
 
-    private var tiles: some View {
+private struct RulePdfFindingTiles: View {
+    let findings: RulePdfFindings
+
+    var body: some View {
         HStack {
             RulePdfFindingView(systemImage: "doc.on.doc", color: .gray, count: findings.pages, title: Text("Pages", bundle: .module))
             RulePdfFindingView(systemImage: "text.alignleft", color: .teal, count: findings.words, title: Text("Words", bundle: .module))

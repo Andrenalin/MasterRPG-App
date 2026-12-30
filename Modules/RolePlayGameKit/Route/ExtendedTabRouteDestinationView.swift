@@ -22,7 +22,7 @@ struct ExtendedTabRouteDestinationView: View {
 
     var body: some View {
         Group {
-            content
+            ExtendedTabModuleView(route: route)
         }
         .onAppear {
             // The route can arrive by deep link or restore instead of a tap on the editors grid,
@@ -33,7 +33,13 @@ struct ExtendedTabRouteDestinationView: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
+}
+
+private struct ExtendedTabModuleView: View {
+    let route: ExtendedTabRoute
+    @Environment(AppModel.self) private var appModel
+
+    var body: some View {
         switch route {
         case .audios:
             AudioFactory.rootView()

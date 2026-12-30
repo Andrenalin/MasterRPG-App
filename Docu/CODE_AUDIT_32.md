@@ -124,6 +124,18 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 7.6 | FIXED | The closure is wrapped in `SheetEntryNoteAction`, compared by item. Test: `SheetEntryNoteActionTests`. |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
 | 8.2 | FIXED | `MapEditorKind.isAvailable`, and the empty editor has a Close button. Test: `editorNeedsPhotoOnIOS`. Not tried in a simulator. |
+| 8.3 | FIXED | The overlay takes the width its dice want, up to the width offered. Test: `cappedWidth`. Not tried in a simulator. |
+| 8.4 | FIXED | The switch saves through the edit controller and marks a running game's map as not yet sent, like a photo change there. Test: `roomShownFromRow`. |
+| 8.5 | FIXED | A measured run is identified by line and position. Test: `wrappedLink`. |
+| 8.6 | FIXED | Escape now goes through the backdrop's question; the X button stays immediate. Not tried on a Mac. |
+| 8.7 | FIXED | Closing a sheet removes only children that were presented. Test: `presentedChildrenOnly`. No deep link was run after a sheet in the app. |
+| 8.8 | FIXED | The offset uses the drawn size. Test: `thumbnailIsCentred`. |
+| 8.9 | FIXED | The editor's 3D view and the external display's table are silent. No test; not heard. |
+| 8.10 | FIXED | A foe's damage field is always shown, also on a target of the active card. Test: `damageField`. The layout was not seen. |
+| 8.11 | FIXED | "Show Map" under a Table in a Solo Game. No test; not tried. |
+| 8.12 | FIXED | A video photo is shown as its poster frame. visionOS only compiles; not run. |
+| 8.13 | FIXED | The player starts again when the view comes back. Not tried. |
+| 8.14 | PARTLY | Row identities of the step lists (test: `identitiesFollowTheValues`), views instead of computed properties, the overlay calls. The warnings, the unused line and the download list were fixed before. `ID`/`URL` casing is left for when those types are touched; several are stored keys. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |
 
 ---

@@ -6981,6 +6981,22 @@
         }
       }
     },
+    "Show Map" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte zeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แสดงแผนที่"
+          }
+        }
+      }
+    },
     "Show on Map" : {
       "localizations" : {
         "de" : {

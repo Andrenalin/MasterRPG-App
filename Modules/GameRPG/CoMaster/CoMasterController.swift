@@ -104,6 +104,14 @@ struct CoMasterController: Sendable {
         }
     }
 
+    /// Back to the map the party is on, after a Table took the screen: the solo screen has no menu that shows one.
+    func showPartyMap() {
+        guard let mapId = root.gameModel.coMaster?.partyMapId else { return }
+        root.scheduleNetworkAction {
+            await show(mapId)
+        }
+    }
+
     /// The co-master taps a door of the map.
     func tapDoor(_ doorId: UUID) {
         guard let model = root.gameModel.coMaster, !model.isWorking else { return }

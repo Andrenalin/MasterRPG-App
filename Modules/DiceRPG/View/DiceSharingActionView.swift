@@ -10,24 +10,37 @@ import SwiftUI
 struct DiceSharingActionView: View, Equatable {
     let itemId: UUID
 
-    @Environment(DiceRootModel.self) private var root
     @Environment(AppGameStateModel.self) private var appGameStateModel
-    @Environment(\.networkActions) private var networkActions
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if appGameStateModel.isGameRunning {
             if appGameStateModel.gameModus == .player {
-                playerRollButton
+                DicePlayerRollButton(itemId: itemId)
             } else {
-                masterMenu
+                DiceMasterShareMenu(itemId: itemId)
             }
         }
     }
 
-    private var masterMenu: some View {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.itemId == rhs.itemId
+    }
+}
+
+private struct DiceMasterShareMenu: View {
+    let itemId: UUID
+
+    @Environment(DiceRootModel.self) private var root
+    @Environment(\.networkActions) private var networkActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         MenuTV {
-            DiceGameMenuContent(itemId: itemId, resultCategory: nil, onRoll: rollAndShare)
+            DiceGameMenuContent(itemId: itemId, resultCategory: nil) {
+                withAnimation(Animation.default.reduced(if: reduceMotion)) {
+                    root.rollAndShare(diceId: itemId, networkActions: networkActions, resultCategory: nil)
+                }
+            }
         } label: {
             Label { Text("Share", bundle: .module) } icon: { Image(systemName: "square.and.arrow.up") }
         }
@@ -38,27 +51,28 @@ struct DiceSharingActionView: View, Equatable {
 #endif
     }
 
-    /// Like the player's button of `DiceInline`: focuses the dice, then rolls and shares them.
-    private var playerRollButton: some View {
+}
+
+/// Like the player's button of `DiceInline`: focuses the dice, then rolls and shares them.
+private struct DicePlayerRollButton: View {
+    let itemId: UUID
+
+    @Environment(DiceRootModel.self) private var root
+    @Environment(\.networkActions) private var networkActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         Button {
             withAnimation(Animation.default.reduced(if: reduceMotion)) {
                 root.gameController.gameModel.focusItemIds <=> [itemId]
             }
-            rollAndShare()
+            withAnimation(Animation.default.reduced(if: reduceMotion)) {
+                root.rollAndShare(diceId: itemId, networkActions: networkActions, resultCategory: nil)
+            }
         } label: {
             Label { Text("Roll", bundle: .module) } icon: { Image(systemName: root.itemController.config.module.icon) }
         }
         .selectedRoundButton(title: String(localized: "Roll", bundle: .module), module: .dice, isSelected: false)
-    }
-
-    private func rollAndShare() {
-        withAnimation(Animation.default.reduced(if: reduceMotion)) {
-            root.rollAndShare(diceId: itemId, networkActions: networkActions, resultCategory: nil)
-        }
-    }
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.itemId == rhs.itemId
     }
 }
 

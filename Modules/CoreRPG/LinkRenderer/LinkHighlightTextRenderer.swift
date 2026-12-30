@@ -32,8 +32,8 @@ struct LinkHighlightTextRenderer: TextRenderer {
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         var linkMeasurements: [LinkLayoutMeasurement] = []
 
-        for line in layout {
-            for run in line {
+        for (lineIndex, line) in layout.enumerated() {
+            for (runIndex, run) in line.enumerated() {
                 if run[SearchHighlightAttribute.self] != nil {
                     let copy = context
                     let rect = run.typographicBounds.rect
@@ -45,11 +45,10 @@ struct LinkHighlightTextRenderer: TextRenderer {
                     var rect = run.typographicBounds.rect
                     rect = CGRect(x: rect.origin.x, y: rect.origin.y, width: rect.width + 2, height: rect.height)
                     let location = rect
-                    let runId = run.indices.upperBound + 10000 + run.indices.upperBound
                     linkMeasurements.append(
                         LinkLayoutMeasurement(
                             link: link.linkModel,
-                            runId: runId,
+                            runId: LinkLayoutMeasurement.runId(line: lineIndex, run: runIndex),
                             rect: location
                         )
                     )
@@ -58,11 +57,10 @@ struct LinkHighlightTextRenderer: TextRenderer {
                     var rect = run.typographicBounds.rect
                     rect = CGRect(x: rect.origin.x - 2, y: rect.origin.y - 2, width: rect.width + 2, height: rect.height + 4)
                     let location = rect
-                    let runId = run.indices.upperBound + 10000 + run.indices.upperBound
                     linkMeasurements.append(
                         LinkLayoutMeasurement(
                             link: link.linkModel,
-                            runId: runId,
+                            runId: LinkLayoutMeasurement.runId(line: lineIndex, run: runIndex),
                             rect: location
                         )
                     )
