@@ -13,8 +13,10 @@ struct MapAtlasImportPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: isChoosing, allowedContentTypes: [.image, .pdf], allowsMultipleSelection: true) { result in
-                guard let mapId = model.choosingFor, case let .success(urls) = result else { return }
+                // Cleared on a failure too: the importer is only presented when this is set anew.
+                guard let mapId = model.choosingFor else { return }
                 model.choosingFor = nil
+                guard case let .success(urls) = result else { return }
                 model.start(mapId: mapId, urls: urls)
             } onCancellation: {
                 model.choosingFor = nil
@@ -202,6 +204,15 @@ private struct MapAtlasReviewList: View {
                     Text("Left Out", bundle: .module)
                 } footer: {
                     Text("To add one of these by hand, draw an area on the map and choose its picture.", bundle: .module)
+                }
+            }
+            if !model.unreadable.isEmpty {
+                Section {
+                    ForEach(Array(model.unreadable.enumerated()), id: \.offset) { file in
+                        Text(verbatim: file.element)
+                    }
+                } header: {
+                    Text("Not Read", bundle: .module)
                 }
             }
         }

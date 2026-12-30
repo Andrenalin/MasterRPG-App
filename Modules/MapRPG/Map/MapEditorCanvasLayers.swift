@@ -14,6 +14,8 @@ struct MapLogicalCanvasBaseLayer: View {
     let degrees: Double
     let interactionTransform: GestureState<ViewportTransform?>
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var canvasSize: CGSize { session.mapCanvasSize }
 
     /// The video of an animated map, in every mode but the tile editor, which picks its fog tile
@@ -32,17 +34,20 @@ struct MapLogicalCanvasBaseLayer: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            // With Reduce Motion the picture stands still; a video map is still heard.
+            if animatedVideo == nil || reduceMotion {
+                MapOrientedImage(image: image, degrees: degrees, canvasSize: canvasSize)
+                    .allowsHitTesting(false)
+            }
             if let video = animatedVideo {
                 MapAnimatedVideoView(
                     source: video,
                     posterSize: image.fixedSize,
                     degrees: degrees,
                     canvasSize: canvasSize,
-                    playsSound: playsVideoSound
+                    playsSound: playsVideoSound,
+                    showsPicture: !reduceMotion
                 )
-            } else {
-                MapOrientedImage(image: image, degrees: degrees, canvasSize: canvasSize)
-                    .allowsHitTesting(false)
             }
 
             // Keep an interaction surface in the logical canvas as well as
@@ -70,8 +75,6 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
     /// See `MapRoomHitLayer.hitCullingRect`.
     var roomHitCullingRect: CGRect = .infinite
     let interactionTransform: GestureState<ViewportTransform?>
-    /// See `MapPinLayer.skippedPinIds`.
-    var skippedPinIds: Set<UUID> = []
 
     private var canvasSize: CGSize { session.mapCanvasSize }
     private var activeEntryId: UUID? { session.editEntries.entries.first?.id }
@@ -99,19 +102,48 @@ struct MapLogicalCanvasHitAndOrdinaryPins: View {
                     interactionTransform: interactionTransform
                 )
 
-                MapPinLayer(
-                    pins: session.pins,
-                    kind: .ordinary,
-                    displayMode: session.displayMode,
-                    mapMode: session.mapMode,
-                    playerPinId: session.playerPinId,
-                    pinScale: session.pinScale,
-                    viewportScale: viewportScale,
-                    skippedPinIds: skippedPinIds
-                )
+                MapLogicalCanvasOrdinaryPins(session: session, map: map, viewportScale: viewportScale)
             }
         }
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+    }
+}
+
+/// The pins of the canvas, without those drawn elsewhere or left in the dark. Rays are cast to tell which are lit, so this
+/// is a view of its own whose inputs stay the same while the map is panned.
+///
+/// In the flashlight mode the players' pins are drawn above the dark instead, and a player's view leaves out what no light
+/// falls on: seen ground is dim, not dark enough to hide a monster. On a grouped map the party pin stands for the players' pins.
+struct MapLogicalCanvasOrdinaryPins: View {
+    let session: MapEditorSession
+    let map: MapModel
+    let viewportScale: CGFloat
+
+    private var skippedPinIds: Set<UUID> {
+        let isPartyShown = session.showsPartyPin(of: map)
+        guard map.liftsPlayerPins || isPartyShown else { return [] }
+        let players = Set(session.pins.mapPins.filter(\.isPlayer).map(\.id))
+        return map.isFlashlightOn && session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
+    }
+
+    var body: some View {
+        MapPinLayer(
+            pins: session.pins,
+            kind: .ordinary,
+            displayMode: session.displayMode,
+            mapMode: session.mapMode,
+            playerPinId: session.playerPinId,
+            pinScale: session.pinScale,
+            viewportScale: viewportScale,
+            skippedPinIds: skippedPinIds
+        )
+    }
+}
+
+extension MapModel {
+    /// Whether the players' pins are drawn above the dark and above the names of a landscape's places.
+    var liftsPlayerPins: Bool {
+        isFlashlightOn || category == .landscape
     }
 }
 

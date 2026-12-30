@@ -49,18 +49,20 @@ enum MapSystemTexture {
     /// looked at from close by.
     static let tilePixels = 1024
 
-    @MainActor private static var tiles: [MapGeneratorFloorTexture: CGImage] = [:]
+    /// A tile takes about 4 MB, so the system may drop them when memory runs short; they are made again.
+    @MainActor private static let tiles = NSCache<NSNumber, CGImage>()
 
     /// The picture of a texture: a tile of two squares of the plan on each side, made once. How large it is on a wall depends on
     /// the size of the id.
     @MainActor
     static func image(of texture: MapGeneratorFloorTexture) -> CGImage? {
-        if let tile = tiles[texture] { return tile }
+        let key = NSNumber(value: texture.rawValue)
+        if let tile = tiles.object(forKey: key) { return tile }
         let renderer = ImageRenderer(content: MapSystemTextureTile(texture: texture))
         renderer.scale = 1
         renderer.isOpaque = true
         guard let image = renderer.cgImage else { return nil }
-        tiles[texture] = image
+        tiles.setObject(image, forKey: key)
         return image
     }
 }

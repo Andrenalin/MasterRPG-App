@@ -145,6 +145,9 @@ extension GameController {
             pin.isDead = old.isDead
             pin.isHighlighted = old.isHighlighted
             pin.healthPercent = old.healthPercent
+            pin.lightRadius = old.lightRadius
+            pin.vision = old.vision
+            pin.heightRoll = old.heightRoll
             pin.timeInterval = now
         }
         for handover in handovers {

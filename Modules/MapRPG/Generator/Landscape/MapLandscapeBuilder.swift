@@ -448,7 +448,9 @@ struct MapLandscapeBuilder {
 
     mutating func markTaken(around point: CGPoint, radius: Double) {
         let spacing = raster.spacing
-        let reach = Int((radius / spacing).rounded(.up))
+        // A river of a stored record can be of any width.
+        guard radius.isFinite, radius >= 0 else { return }
+        let reach = Int(min((radius / spacing).rounded(.up), Double(max(raster.columns, raster.rows))))
         let center = raster.index(at: point)
         for dy in -reach...reach {
             for dx in -reach...reach {

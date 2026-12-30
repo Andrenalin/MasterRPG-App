@@ -63,6 +63,7 @@ struct MapDrilldownPresentation: ViewModifier {
             } message: { failure in
                 switch failure {
                 case .missing: Text("It is no longer in your library.", bundle: .module)
+                case .unreadable: Text("It could not be read.", bundle: .module)
                 case .cannotContinue: Text("This landscape was resized, so no map can be made to fit it.", bundle: .module)
                 }
             }

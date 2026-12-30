@@ -4795,6 +4795,22 @@
         }
       }
     },
+    "Add Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag hinzufügen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มรายการ"
+          }
+        }
+      }
+    },
     "Add furniture" : {
       "localizations" : {
         "de" : {
@@ -13413,6 +13429,22 @@
         }
       }
     },
+    "It could not be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es konnte nicht gelesen werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่านได้"
+          }
+        }
+      }
+    },
     "It is no longer in your library." : {
       "localizations" : {
         "de" : {
@@ -16049,6 +16081,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่พบบนแผนที่"
+          }
+        }
+      }
+    },
+    "Not Read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gelesen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อ่านไม่ได้"
           }
         }
       }
@@ -23049,6 +23097,22 @@
         }
       }
     },
+    "The map was saved, but its Adventure could not be written." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte wurde gesichert, ihr Abenteuer konnte aber nicht geschrieben werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บันทึกแผนที่แล้ว แต่ไม่สามารถเขียนการผจญภัยของแผนที่ได้"
+          }
+        }
+      }
+    },
     "The map needs at least two walls for that." : {
       "localizations" : {
         "de" : {
@@ -23931,6 +23995,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ภูมิประเทศนี้ถูกปรับขนาดแล้ว จึงสร้างแผนที่ที่ต่อกันพอดีไม่ได้"
+          }
+        }
+      }
+    },
+    "This PDF cannot be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses PDF kann nicht gelesen werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถอ่าน PDF นี้ได้"
           }
         }
       }

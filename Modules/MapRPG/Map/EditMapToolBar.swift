@@ -12,9 +12,6 @@ struct EditToolBarViewModifier: ViewModifier {
     let isTileEditor: Bool
 
     @ScaledMetric private var iconSize: CGFloat = 24
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.networkActions) private var networkActions
-    @Environment(ScenesManager.self) private var scenesManager
     @Environment(MapRootModel.self) private var root
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppWindowSizeModel.self) private var appSizeModel

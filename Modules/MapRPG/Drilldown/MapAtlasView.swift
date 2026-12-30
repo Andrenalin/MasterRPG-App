@@ -60,6 +60,8 @@ private struct MapAtlasView: View {
 
     @State private var map: MapModel?
     @State private var picture: (image: AKImage, degrees: Double)?
+    /// The map has no picture, or it is not on this device.
+    @State private var isUnavailable = false
     @State private var viewport = ViewportModel(configuration: ViewportConfiguration(
         id: UUID(), contentSize: .zero, containerSize: .zero, maximumScaleMultiplier: 8, panPolicy: .minimumVisible(44)
     ))
@@ -82,6 +84,15 @@ private struct MapAtlasView: View {
                     MapOrientedImage(image: picture.image, degrees: picture.degrees, canvasSize: content)
                         .modifier(MapLogicalTransformModifier(transform: shown))
                         .allowsHitTesting(false)
+                } else if isUnavailable {
+                    ContentUnavailableView {
+                        Label {
+                            Text("The picture of this map could not be read.", bundle: .module)
+                        } icon: {
+                            Image(systemName: "photo.badge.exclamationmark")
+                        }
+                    }
+                    .environment(\.colorScheme, .dark)
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -170,7 +181,10 @@ private struct MapAtlasView: View {
         map = found
         // Only the frames that lead on: filling one is done on the map itself.
         areas = model.loadAreas(of: found.id, else: found.generation).filter { $0.mapId != nil }
-        guard let fetched = await root.photoRoot.fetchPhotoImage(for: found.photoId, useGame: false) else { return }
+        guard let fetched = await root.photoRoot.fetchPhotoImage(for: found.photoId, useGame: false) else {
+            isUnavailable = true
+            return
+        }
         picture = (fetched.0, fetched.1)
         place()
     }

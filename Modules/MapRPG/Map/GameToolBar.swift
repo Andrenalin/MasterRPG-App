@@ -11,7 +11,6 @@ import CharacterRPG
 struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
     /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
     @ScaledMetric private var iconSize: CGFloat = 24
-    let editController: EditController
     let model: Session
     let isMaster: Bool
     /// A row above the buttons and below the scale controls, aligned with the buttons on the
@@ -19,20 +18,15 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
     let header: Header
 
     init(
-        editController: EditController,
         model: Session,
         isMaster: Bool,
         @ViewBuilder header: () -> Header
     ) {
-        self.editController = editController
         self.model = model
         self.isMaster = isMaster
         self.header = header()
     }
 
-    @Environment(MapRootModel.self) private var root
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.networkActions) private var networkActions
     @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -164,8 +158,8 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
 }
 
 extension GameToolBar where Header == EmptyView {
-    init(editController: EditController, model: Session, isMaster: Bool) {
-        self.init(editController: editController, model: model, isMaster: isMaster) {
+    init(model: Session, isMaster: Bool) {
+        self.init(model: model, isMaster: isMaster) {
             EmptyView()
         }
     }
@@ -521,7 +515,6 @@ private struct GameToolBarReshareButtonView<Session: GameToolBarSession>: View {
 }
 
 #Preview {
-    @Previewable var editController: EditController = .preview
     @Previewable var editorModel = MapEditorSession(
         map: .empty,
         image: AKImage(),
@@ -530,7 +523,7 @@ private struct GameToolBarReshareButtonView<Session: GameToolBarSession>: View {
         mapMode: .gameMaster
     )
     HStack {
-        GameToolBar(editController: editController, model: editorModel, isMaster: true)
+        GameToolBar(model: editorModel, isMaster: true)
             .environment(MapRootModel.preview)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

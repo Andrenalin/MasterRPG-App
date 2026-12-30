@@ -74,6 +74,17 @@ extension MapModel: nonisolated ItemLinkRegistrable {
             }
         }
 
+        if oldValue.sceneObjectId != sceneObjectId {
+            // Like the texture Photos of the entries, the 3D Object of a scanned map is used by the map.
+            let modelSource = ItemRowModel(itemId: id, typeId: .map)
+            if let sceneObjectId {
+                added.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: sceneObjectId, typeId: .space)))
+            }
+            if let oldId = oldValue.sceneObjectId {
+                removed.append(LinkRegisterModel(name: "", source: modelSource, destination: ItemRowModel(itemId: oldId, typeId: .space)))
+            }
+        }
+
         if oldValue.entries != entries {
             let addedEntryIds = Set(entries.map(\.id)).subtracting(Set(oldValue.entries.map(\.id)))
             let removedEntryIds = Set(oldValue.entries.map(\.id)).subtracting(Set(entries.map(\.id)))
@@ -88,8 +99,10 @@ extension MapModel: nonisolated ItemLinkRegistrable {
                 let oldEntry = oldValue[$0]
                 let newEntry = self[$0]
                 if oldEntry != newEntry {
-                    removed.append(contentsOf: linkRegisterModels(entry: oldEntry, valueChanged: oldEntry.content != newEntry.content))
-                    added.append(contentsOf: linkRegisterModels(entry: newEntry, valueChanged: oldEntry.content != newEntry.content))
+                    let isText = oldEntry.content != newEntry.content
+                    let isTexture = oldEntry.textureId != newEntry.textureId
+                    removed.append(contentsOf: linkRegisterModels(entry: oldEntry, valueChanged: isText, textureChanged: isTexture))
+                    added.append(contentsOf: linkRegisterModels(entry: newEntry, valueChanged: isText, textureChanged: isTexture))
                 }
             }
         }
@@ -97,13 +110,16 @@ extension MapModel: nonisolated ItemLinkRegistrable {
         return (added, removed)
     }
 
-    @MainActor func linkRegisterModels(entry: MapEntryModel, valueChanged: Bool = true) -> [LinkRegisterModel] {
+    @MainActor func linkRegisterModels(entry: MapEntryModel, valueChanged: Bool = true, textureChanged: Bool = true) -> [LinkRegisterModel] {
         let source = ItemRowModel(itemId: id, entryId: entry.id, typeId: .map)
         var total: [LinkRegisterModel] = []
         if valueChanged {
             total += LinkReplaceController.links(for: entry.content).map {
                 LinkRegisterModel(link: $0, source: source)
             }
+        }
+        if textureChanged, let textureId = entry.textureId, !MapSystemTexture.isSystem(textureId) {
+            total.append(LinkRegisterModel(name: "", source: source, destination: ItemRowModel(itemId: textureId, typeId: .photo)))
         }
         return total
     }

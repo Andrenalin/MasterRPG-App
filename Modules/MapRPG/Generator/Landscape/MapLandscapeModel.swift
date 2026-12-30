@@ -185,6 +185,8 @@ final class MapLandscapeModel {
         _ settings: MapLandscapeSettings, origin: MapLandscapeOrigin?, previewSide: Double
     ) async -> (landscape: MapLandscape, picture: CGImage?) {
         let landscape = MapLandscapeBuilder.build(settings, inheritance: origin?.inheritance(for: settings) ?? .none)
+        // Answers changed quickly: the picture of those that are old by now is not drawn.
+        guard !Task.isCancelled else { return (landscape, nil) }
         let canvas = landscape.raster.canvas
         let scale = previewSide / max(canvas.width, canvas.height)
         return (landscape, MapLandscapeRenderer.image(of: landscape, scale: scale))

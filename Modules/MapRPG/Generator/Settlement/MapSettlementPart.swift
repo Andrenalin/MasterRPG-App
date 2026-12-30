@@ -33,7 +33,6 @@ struct MapSettlementMaterial: Equatable, Sendable {
     static let deck = MapSettlementMaterial(texture: .deckPlate, rgb: 0x616B78)
     static let greenery = MapSettlementMaterial(texture: .greenery, rgb: 0x457338)
     static let paving = MapSettlementMaterial(texture: .paving, rgb: 0x99948F)
-    static let earth = MapSettlementMaterial(texture: .earth, rgb: 0x806345)
     static let water = MapSettlementMaterial(texture: nil, rgb: 0x5E93B8)
     static let red = MapSettlementMaterial(texture: nil, rgb: 0xC0392B)
     static let gold = MapSettlementMaterial(texture: nil, rgb: 0xE0AC2B)

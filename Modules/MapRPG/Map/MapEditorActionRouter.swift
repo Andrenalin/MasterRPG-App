@@ -219,7 +219,7 @@ final class MapEditorActionRouter {
 
         if session.configuration.isTileEditor {
             let coordinate = session.contentPoint(fromViewport: location)
-            mapEditController.addTileCoordinateFromCanvas(coordinate, editorModel: session)
+            mapEditController.addTileCoordinate(coordinate, editorModel: session)
         } else if session.mapMode == .edit {
             // The player display mode previews the players' view: no new outline points.
             guard session.canEditRoomOutline else { return }

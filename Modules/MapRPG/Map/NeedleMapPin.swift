@@ -139,10 +139,6 @@ struct NeedleMapPin: View {
     }
 #endif
 
-    func updateCoordinate() {
-        notifyCoordinatesChanged()
-    }
-
     private var previewOffset: CGSize {
         guard let previewCoordinate else { return .zero }
         return CGSize(

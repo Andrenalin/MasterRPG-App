@@ -276,7 +276,7 @@ enum MapDrilldownSources {
         var anchors: Set<UUID> = []
         // The map it goes on from comes first: where two disagree, it wins.
         for source in stored.sorted(by: { first, _ in first.id == map.id }) {
-            guard let terrain = source.terrain else { continue }
+            guard let terrain = source.terrain, terrain.isValid else { continue }
             let place = MapDrilldown.tile(of: source)
             let origin = CGPoint(x: Double(place.x - x) * step.width, y: Double(place.y - y) * step.height)
             let sourceRecord = source.generation?.landscape

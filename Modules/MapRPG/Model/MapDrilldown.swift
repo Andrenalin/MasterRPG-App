@@ -25,10 +25,14 @@ struct MapHexCell: Hashable, Sendable {
         // `MapHexGridGeometry` places a cell by its upper left corner: half a radius below its top, a hex above its bottom.
         let y = box.minY > 0 ? box.minY + radius / 2 : box.maxY - 1.5 * radius
         let x = box.minX > 0 ? box.minX : box.maxX - width
-        let row = Int((y / (1.5 * radius)).rounded())
+        // A crafted map can hold a radius near zero or corners far off: the cell stays a number that can be counted with.
+        func whole(_ value: Double) -> Int {
+            value.isFinite ? Int(min(max(value.rounded(), -1_000_000), 1_000_000)) : 0
+        }
+        let row = whole(y / (1.5 * radius))
         // Every second row lies half a hex to the left.
         let shift = row % 2 == 0 ? 0 : width / 2
-        self.init(column: Int(((x + shift) / width).rounded()), row: row)
+        self.init(column: whole((x + shift) / width), row: row)
     }
 
     func moved(columns: Int, rows: Int) -> MapHexCell {
@@ -208,7 +212,8 @@ enum MapDrilldown {
         let cell = MapHexCell(of: corners, radius: radius)
         guard let record = map.generation?.landscape else { return cell }
         let step = MapHexCell.step(for: record.settings.size)
-        return cell.moved(columns: record.tileX * step.columns, rows: record.tileY * step.rows)
+        let tile = tile(of: map)
+        return cell.moved(columns: tile.x * step.columns, rows: tile.y * step.rows)
     }
 
     /// The id of the map a target makes, the same every time.
@@ -238,7 +243,9 @@ enum MapDrilldown {
     @MainActor
     static func tile(of map: MapModel) -> (worldId: UUID, x: Int, y: Int) {
         guard let record = map.generation?.landscape else { return (map.id, 0, 0) }
-        return (record.worldId, record.tileX, record.tileY)
+        // A record of a crafted file can hold any number.
+        let limit = 1_000_000
+        return (record.worldId, min(max(record.tileX, -limit), limit), min(max(record.tileY, -limit), limit))
     }
 
     @MainActor

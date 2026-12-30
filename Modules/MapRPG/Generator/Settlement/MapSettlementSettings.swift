@@ -168,3 +168,28 @@ struct MapSettlementSettings: Equatable, Codable, Sendable {
         }
     }
 }
+
+extension MapSettlementSettings {
+    /// A setting added later is missing in the records saved before it: it keeps its default. A record that fails to decode
+    /// is dropped whole.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try values.decodeIfPresent(MapSettlementKind.self, forKey: .kind) ?? kind
+        size = try values.decodeIfPresent(MapLandscapeSize.self, forKey: .size) ?? size
+        period = try values.decodeIfPresent(MapPeriod.self, forKey: .period) ?? period
+        layout = try values.decodeIfPresent(MapSettlementLayout.self, forKey: .layout) ?? layout
+        look = try values.decodeIfPresent(MapSettlementLook.self, forKey: .look) ?? look
+        water = try values.decodeIfPresent(MapSettlementWater.self, forKey: .water) ?? water
+        hasWall = try values.decodeIfPresent(Bool.self, forKey: .hasWall) ?? hasWall
+        hasMarket = try values.decodeIfPresent(Bool.self, forKey: .hasMarket) ?? hasMarket
+        hasFields = try values.decodeIfPresent(Bool.self, forKey: .hasFields) ?? hasFields
+        hasParks = try values.decodeIfPresent(Bool.self, forKey: .hasParks) ?? hasParks
+        hasSlums = try values.decodeIfPresent(Bool.self, forKey: .hasSlums) ?? hasSlums
+        showsNumbers = try values.decodeIfPresent(Bool.self, forKey: .showsNumbers) ?? showsNumbers
+        showsOutlines = try values.decodeIfPresent(Bool.self, forKey: .showsOutlines) ?? showsOutlines
+        seed = try values.decodeIfPresent(UInt64.self, forKey: .seed) ?? seed
+        name = try values.decodeIfPresent(String.self, forKey: .name) ?? name
+        idea = try values.decodeIfPresent(String.self, forKey: .idea) ?? idea
+    }
+}

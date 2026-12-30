@@ -3,15 +3,9 @@
 import CoreRPG
 import SwiftUI
 
-enum HexMapScaleAppearance {
-    case editor
-    case gameOverlay
-}
-
 struct HexMapScaleView: View {
     @ScaledMetric private var iconSize: CGFloat = 24
     @Bindable var model: MapEditorSession
-    let appearance: HexMapScaleAppearance
     let onToggle: () -> Void
     let onScaleChanged: (Double) -> Void
     let onScaleEditingChanged: (Bool) -> Void
@@ -23,13 +17,11 @@ struct HexMapScaleView: View {
 
     init(
         model: MapEditorSession,
-        appearance: HexMapScaleAppearance = .editor,
         onToggle: @escaping () -> Void,
         onScaleChanged: @escaping (Double) -> Void,
         onScaleEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
         self.model = model
-        self.appearance = appearance
         self.onToggle = onToggle
         self.onScaleChanged = onScaleChanged
         self.onScaleEditingChanged = onScaleEditingChanged
@@ -54,12 +46,7 @@ struct HexMapScaleView: View {
                             : Text("Disabled", bundle: .module)
                     )
             }
-            .modifier(
-                HexMapScaleButtonModifier(
-                    appearance: appearance,
-                    isSelected: model.isHexMap
-                )
-            )
+            .buttonStyle(.bordered)
 
             Text("Hex Scale", bundle: .module)
                 .foregroundStyle(.primary)
@@ -90,23 +77,6 @@ struct HexMapScaleView: View {
         .allowsHitTesting(!model.hideCloseButton)
         .accessibilityHidden(model.hideCloseButton)
         .disabled(model.hideCloseButton)
-    }
-}
-
-private struct HexMapScaleButtonModifier: ViewModifier {
-    let appearance: HexMapScaleAppearance
-    let isSelected: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch appearance {
-        case .editor:
-            content.buttonStyle(.bordered)
-        case .gameOverlay:
-            content
-                .frame(minWidth: 44, minHeight: 44)
-                .gameOverlayControlStyle(isSelected: isSelected)
-        }
     }
 }
 

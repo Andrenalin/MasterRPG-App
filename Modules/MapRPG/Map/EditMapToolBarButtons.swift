@@ -25,7 +25,7 @@ struct EditToolBarViewModifierNextEntryButtonView: View {
             let symbolName = canIncrease ? "forward" : "plus"
             Image(systemName: symbolName)
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
-                .accessibilityLabel(Text("Next Entry", bundle: .module))
+                .accessibilityLabel(Text(canIncrease ? "Next Entry" : "Add Entry", bundle: .module))
         }
         .disabled(isTileEditor)
     }

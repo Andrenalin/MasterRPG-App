@@ -18,6 +18,8 @@ public final class MapWorldWizard {
     @ObservationIgnored private let saved: Saved
     /// The Adventure of each world map made, by the map's id.
     @ObservationIgnored private var adventures: [UUID: UUID] = [:]
+    /// The map of the last world was saved, but not its Adventure.
+    var isAdventureMissing = false
 
     public init(root: MapRootModel, saved: @escaping Saved) {
         self.root = root
@@ -58,8 +60,28 @@ public extension View {
     /// - Parameter open: opens the Adventure of the new world.
     func mapWorldWizard(_ wizard: MapWorldWizard, open: @escaping @MainActor (_ adventureId: UUID) -> Void) -> some View {
         modifier(MapLandscapePresentationModifier(model: wizard.landscape) { mapId in
-            if let adventureId = wizard.adventureId(of: mapId) { open(adventureId) }
+            if let adventureId = wizard.adventureId(of: mapId) {
+                open(adventureId)
+            } else {
+                wizard.isAdventureMissing = true
+            }
         })
+        .modifier(MapWorldAdventureAlert(wizard: wizard))
+    }
+}
+
+private struct MapWorldAdventureAlert: ViewModifier {
+    @Bindable var wizard: MapWorldWizard
+
+    func body(content: Content) -> some View {
+        content.alert(
+            Text("The map was saved, but its Adventure could not be written.", bundle: .module),
+            isPresented: $wizard.isAdventureMissing
+        ) {
+            Button {} label: {
+                Text("OK", bundle: .module)
+            }
+        }
     }
 }
 

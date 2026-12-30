@@ -62,7 +62,11 @@ final class MapAtlasImportModel {
     private static let parallelSearches = 3
 
     @ObservationIgnored private weak var root: MapRootModel?
-    @ObservationIgnored private var files: [UUID: Data] = [:]
+    /// The picture files, kept on disk through the review: a map book would fill the memory.
+    @ObservationIgnored private var files: [UUID: URL] = [:]
+    @ObservationIgnored private var folder: URL?
+    /// The files and pages no picture could be read from.
+    private(set) var unreadable: [String] = []
     /// The names the pictures came with, for one whose name was deleted in the review.
     @ObservationIgnored private var givenNames: [UUID: String] = [:]
     @ObservationIgnored private var existing: [MapAtlasRegion] = []
@@ -90,9 +94,11 @@ final class MapAtlasImportModel {
               // Frames are fractions of the map as it is shown, which may be turned.
               let image = await MapPicturePixels.turned(upright, degrees: root.shownDegrees(of: map, photoId: photoId)),
               let locator = MapPictureLocator(map: image) else {
-            phase = .failed(.noOverview)
+            if !Task.isCancelled { phase = .failed(.noOverview) }
             return
         }
+        // Every step below may end after the import was cancelled, or after another one began.
+        guard !Task.isCancelled else { return }
         overview = Overview(mapId: mapId, name: map.name, image: image)
 
         let books = urls.filter(Self.isBook)
@@ -101,16 +107,22 @@ final class MapAtlasImportModel {
             uniquingKeysWith: { first, _ in first }
         )
         var sources: [Source] = []
+        var empty: [String] = []
         for url in urls {
-            sources += await Self.sources(at: url, name: shortNames[url] ?? url.deletingPathExtension().lastPathComponent)
+            let found = await Self.sources(at: url, name: shortNames[url] ?? url.deletingPathExtension().lastPathComponent)
+            guard !Task.isCancelled else { return }
+            if found.isEmpty { empty.append(url.lastPathComponent) }
+            sources += found
         }
-        guard !Task.isCancelled else { return }
         guard !sources.isEmpty else {
             phase = .failed(.noPictures)
             return
         }
+        unreadable = empty
         total = sources.count
-        existing = await root.atlasRegions(of: mapId)
+        let regions = await root.atlasRegions(of: mapId)
+        guard !Task.isCancelled else { return }
+        existing = regions
         let pictures = await locate(sources, with: locator)
         guard !Task.isCancelled else { return }
         // A picture of the whole overview is no map within it.
@@ -138,7 +150,9 @@ final class MapAtlasImportModel {
             return (entry.id, typed.isEmpty ? givenNames[entry.id] ?? "" : typed)
         })
         let made = await root.saveAtlas(steps, overviewId: overview.mapId) { id in
-            guard let data = files[id], let name = names[id] else { return nil }
+            guard let file = files[id], let data = try? Data(contentsOf: file, options: .mappedIfSafe), let name = names[id] else {
+                return nil
+            }
             return (name, data)
         } progress: { done in
             completed = done
@@ -162,6 +176,9 @@ final class MapAtlasImportModel {
         phase = .idle
         entries = []
         files = [:]
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+        folder = nil
+        unreadable = []
         givenNames = [:]
         thumbnails = [:]
         overview = nil
@@ -230,6 +247,9 @@ final class MapAtlasImportModel {
 
     private func locate(_ sources: [Source], with locator: MapPictureLocator) async -> [MapAtlasPicture] {
         var found = [Located?](repeating: nil, count: sources.count)
+        // One folder for each run, so a run that was cancelled does not write among the files of the next.
+        let folder = URL.temporaryDirectory.appending(path: "MapAtlas-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         await withTaskGroup(of: (Int, Located?).self) { group in
             var next = 0
             func add() {
@@ -237,19 +257,27 @@ final class MapAtlasImportModel {
                 let index = next
                 let source = sources[index]
                 next += 1
-                group.addTask { (index, await Self.located(source, with: locator)) }
+                group.addTask { (index, await Self.located(source, with: locator, folder: folder)) }
             }
             for _ in 0..<Self.parallelSearches { add() }
-            for await (index, result) in group {
+            for await (index, result) in group where !Task.isCancelled {
                 found[index] = result
                 completed += 1
                 add()
             }
         }
+        guard !Task.isCancelled else {
+            try? FileManager.default.removeItem(at: folder)
+            return []
+        }
+        self.folder = folder
         var pictures: [MapAtlasPicture] = []
         for (source, result) in zip(sources, found) {
-            guard let result else { continue }
-            files[result.picture.id] = source.data
+            guard let result else {
+                unreadable.append(source.name)
+                continue
+            }
+            files[result.picture.id] = result.file
             thumbnails[result.picture.id] = result.thumbnail
             pictures.append(result.picture)
         }
@@ -259,20 +287,37 @@ final class MapAtlasImportModel {
     private struct Located: Sendable {
         var picture: MapAtlasPicture
         var thumbnail: CGImage
+        var file: URL
     }
 
     /// `nil` for data that is no picture.
     @concurrent
-    private static func located(_ source: Source, with locator: MapPictureLocator) async -> Located? {
+    private static func located(_ source: Source, with locator: MapPictureLocator, folder: URL) async -> Located? {
         guard let imageSource = CGImageSourceCreateWithData(source.data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let search = copy(of: imageSource, side: searchSide),
-              let thumbnail = copy(of: imageSource, side: thumbnailSide) else { return nil }
+              // Made from the search copy, so the picture is decoded once.
+              let thumbnail = scaled(search, side: thumbnailSide) else { return nil }
         let picture = MapAtlasPicture(
             name: source.name, pixelWidth: width, match: await locator.locate(search), isPrintedOver: source.isPrintedOver
         )
-        return Located(picture: picture, thumbnail: thumbnail)
+        let file = folder.appending(path: picture.id.uuidString)
+        guard (try? source.data.write(to: file)) != nil else { return nil }
+        return Located(picture: picture, thumbnail: thumbnail, file: file)
+    }
+
+    nonisolated private static func scaled(_ image: CGImage, side: Int) -> CGImage? {
+        let factor = min(1, Double(side) / Double(max(image.width, image.height, 1)))
+        let width = max(1, Int((Double(image.width) * factor).rounded()))
+        let height = max(1, Int((Double(image.height) * factor).rounded()))
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 
     /// The picture upright, its longer side at most `side` pixels.

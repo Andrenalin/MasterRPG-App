@@ -184,9 +184,8 @@ public final class MapRootModel {
     let photoRoot: PhotoRootModel
     let tableRoot: TableRootModel
     let characterRoot: CharacterRootModel
-    /// Keeps the 3D model of a scanned building as a 3D Object and shows it as the map's 3D scene. Set by the app once both
-    /// modules exist (it is not an init parameter: Map and 3D Objects do not need each other to be built); a map made from
-    /// a room scan then has a picture and rooms but no 3D scene while it is `nil`.
+    /// The 3D Objects module, which an export takes the 3D Object of a map from. Set by the app once both modules exist (it is
+    /// not an init parameter: Map and 3D Objects do not need each other to be built).
     @ObservationIgnored public var spaceRoot: SpaceRootModel?
     /// Draws a weather in the game map's photo popover (`MapPhotoPopoverContent`).
     let weatherRoot: WeatherRootModel
@@ -198,14 +197,14 @@ public final class MapRootModel {
     /// How the map editor shows its 3D preview. Set once at startup by the app (GameRPG owns the
     /// table); `nil` where there is no 3D preview, which hides the editor's 2D/3D button.
     @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
-    /// Writes the Adventure of a map of a world that was made or linked from another one, and says how the map belongs to
-    /// the world. Set by the Adventure module; `nil` where there is none.
     /// The part of a map to show when it opens, where zooming led to it.
     var zoomArrival: MapZoomArrival?
     /// For a map that was reached from another one: the map the way led from, which is where zooming out returns to. A map
     /// can be linked from several, and only the way taken says which one that is.
     @ObservationIgnored var wayBack: [UUID: UUID] = [:]
 
+    /// Writes the Adventure of a map of a world that was made or linked from another one, and says how the map belongs to
+    /// the world. Set by the Adventure module; `nil` where there is none.
     @ObservationIgnored public var worldChronicle: (@MainActor (_ mapId: UUID, _ parentMapId: UUID) async -> MapWorldMembership?)?
 #if os(visionOS)
     /// The map the editor's 3D preview window shows (visionOS), handed over by the editor.

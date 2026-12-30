@@ -53,7 +53,7 @@ struct MapDrilldownPictures: ViewModifier {
         Task {
             guard let data = await MapPictureFile.data(at: url) else {
                 model.picturing = nil
-                model.failure = .missing
+                model.failure = .unreadable
                 return
             }
             if url.pathExtension.localizedCaseInsensitiveCompare("pdf") == .orderedSame {
@@ -87,8 +87,17 @@ private struct MapPdfPageView: View {
     let file: MapPictureFile
     let picked: (Data, String) -> Void
 
+    init(file: MapPictureFile, picked: @escaping (Data, String) -> Void) {
+        self.file = file
+        self.picked = picked
+        _renderer = State(initialValue: MapPdfRenderer(data: file.data))
+    }
+
     @Environment(\.dismiss) private var dismiss
-    @State private var pageCount = 0
+    @State private var renderer: MapPdfRenderer
+    /// `nil` until the file is read; zero for a locked or damaged one.
+    @State private var pageCount: Int?
+    @State private var rendering: Task<Void, Never>?
     @State private var page: Int?
     @State private var preview: CGImage?
     /// The marked part, in fractions of the page.
@@ -116,15 +125,27 @@ private struct MapPdfPageView: View {
                             }
                         }
                 } else {
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))]) {
-                            ForEach(0..<pageCount, id: \.self) { index in
-                                MapPdfThumbnail(data: file.data, index: index) {
-                                    show(index)
+                    Group {
+                        if pageCount == 0 {
+                            ContentUnavailableView {
+                                Label {
+                                    Text("This PDF cannot be read.", bundle: .module)
+                                } icon: {
+                                    Image(systemName: "lock.doc")
                                 }
                             }
+                        } else {
+                            ScrollView {
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))]) {
+                                    ForEach(0..<(pageCount ?? 0), id: \.self) { index in
+                                        MapPdfThumbnail(renderer: renderer, index: index) {
+                                            show(index)
+                                        }
+                                    }
+                                }
+                                .padding()
+                            }
                         }
-                        .padding()
                     }
                     .navigationTitle(Text("Choose a Page", bundle: .module))
                 }
@@ -135,6 +156,8 @@ private struct MapPdfPageView: View {
                         if page == nil {
                             dismiss()
                         } else {
+                            rendering?.cancel()
+                            isWorking = false
                             page = nil
                             part = nil
                         }
@@ -148,21 +171,25 @@ private struct MapPdfPageView: View {
         .frame(minWidth: 560, minHeight: 620)
 #endif
         .task {
-            pageCount = await MapPdfRenderer.pageCount(of: file.data)
+            pageCount = await renderer.pageCount
+        }
+        // A sheet that was closed while a page was drawn makes no map.
+        .onDisappear {
+            rendering?.cancel()
         }
     }
 
     private func show(_ index: Int) {
         Task {
-            preview = await MapPdfRenderer.image(of: file.data, page: index, longerSide: 1600)
+            preview = await renderer.image(page: index, longerSide: 1600)
             page = index
         }
     }
 
     private func use(_ page: Int) {
         isWorking = true
-        Task {
-            guard let data = await MapPdfRenderer.jpeg(of: file.data, page: page, part: part) else {
+        rendering = Task {
+            guard let data = await renderer.jpeg(page: page, part: part), !Task.isCancelled else {
                 isWorking = false
                 return
             }
@@ -172,7 +199,7 @@ private struct MapPdfPageView: View {
 }
 
 private struct MapPdfThumbnail: View {
-    let data: Data
+    let renderer: MapPdfRenderer
     let index: Int
     let show: () -> Void
 
@@ -194,7 +221,7 @@ private struct MapPdfThumbnail: View {
         }
         .buttonStyle(.plain)
         .task {
-            image = await MapPdfRenderer.image(of: data, page: index, longerSide: 300)
+            image = await renderer.image(page: index, longerSide: 300)
         }
     }
 }
@@ -243,27 +270,34 @@ private struct MapPdfCropView: View {
     }
 }
 
-/// Draws the pages of a PDF.
-enum MapPdfRenderer {
+/// Draws the pages of one PDF, one after another. The file is parsed once for all its pictures.
+actor MapPdfRenderer {
     /// The longer side of the picture of a map taken from a PDF.
     static let mapSide = 4000.0
 
-    @concurrent
-    static func pageCount(of data: Data) async -> Int {
-        PDFDocument(data: data)?.pageCount ?? 0
+    private let data: Data
+    private lazy var document = PDFDocument(data: data)
+
+    init(data: Data) {
+        self.data = data
     }
 
-    @concurrent
-    static func image(of data: Data, page index: Int, longerSide: Double) async -> CGImage? {
-        render(data, page: index, longerSide: longerSide)
+    /// Zero for a file that is locked or no PDF.
+    var pageCount: Int {
+        guard let document, !document.isLocked else { return 0 }
+        return document.pageCount
+    }
+
+    func image(page index: Int, longerSide: Double) -> CGImage? {
+        render(page: index, longerSide: longerSide)
     }
 
     /// The page, or a part of it, as the picture of a map.
-    @concurrent
-    static func jpeg(of data: Data, page index: Int, part: CGRect?) async -> Data? {
+    func jpeg(page index: Int, part: CGRect?) -> Data? {
         // A part is drawn larger, so that it stays sharp, without the whole page growing beyond what memory holds.
         let share = part.map { max($0.width, $0.height) } ?? 1
-        guard var image = render(data, page: index, longerSide: min(mapSide / max(share, 0.1), mapSide * 1.75)) else { return nil }
+        let side = min(Self.mapSide / max(share, 0.1), Self.mapSide * 1.75)
+        guard var image = render(page: index, longerSide: side) else { return nil }
         if let part {
             let pixels = CGRect(
                 x: part.minX * Double(image.width), y: part.minY * Double(image.height),
@@ -278,8 +312,8 @@ enum MapPdfRenderer {
         return CGImageDestinationFinalize(destination) ? result as Data : nil
     }
 
-    private static func render(_ data: Data, page index: Int, longerSide: Double) -> CGImage? {
-        guard let page = PDFDocument(data: data)?.page(at: index) else { return nil }
+    private func render(page index: Int, longerSide: Double) -> CGImage? {
+        guard let page = document?.page(at: index) else { return nil }
         let box = page.bounds(for: .cropBox)
         // A page turned by a quarter is as wide as its box is high.
         let size = page.rotation % 180 == 0 ? box.size : CGSize(width: box.height, height: box.width)

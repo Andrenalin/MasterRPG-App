@@ -19,8 +19,8 @@ enum MapWallRaster {
     static func fill(_ polygon: [CGPoint], into mask: inout [Bool], width: Int, height: Int) {
         guard polygon.count >= 3, polygon.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
               let minY = polygon.map(\.y).min(), let maxY = polygon.map(\.y).max() else { return }
-        let first = max(0, Int((minY - 0.5).rounded(.down)))
-        let last = min(height - 1, Int((maxY - 0.5).rounded(.up)))
+        let first = pixel((minY - 0.5).rounded(.down), in: 0...height)
+        let last = pixel((maxY - 0.5).rounded(.up), in: -1...(height - 1))
         guard first <= last else { return }
         for y in first...last {
             let scan = Double(y) + 0.5
@@ -34,14 +34,20 @@ enum MapWallRaster {
             crossings.sort()
             var pair = 0
             while pair + 1 < crossings.count {
-                let from = max(0, Int((crossings[pair] - 0.5).rounded(.up)))
-                let to = min(width - 1, Int((crossings[pair + 1] - 0.5).rounded(.up)) - 1)
+                let from = pixel((crossings[pair] - 0.5).rounded(.up), in: 0...width)
+                let to = pixel((crossings[pair + 1] - 0.5).rounded(.up), in: 0...width) - 1
                 if from <= to {
                     for x in from...to { mask[y * width + x] = true }
                 }
                 pair += 2
             }
         }
+    }
+
+    /// `value` as a pixel index within `range`. A crafted map holds coordinates that are finite but too large for `Int`.
+    private static func pixel(_ value: Double, in range: ClosedRange<Int>) -> Int {
+        guard value > Double(range.lowerBound) else { return range.lowerBound }
+        return value < Double(range.upperBound) ? Int(value) : range.upperBound
     }
 
     /// How thick a long thin polygon is: twice its area over its perimeter, which is its width for a rectangle much longer

@@ -33,6 +33,7 @@ final class RoomScanSession {
     @ObservationIgnored let captureView: RoomCaptureView
     @ObservationIgnored private let delegate = RoomScanDelegate()
     @ObservationIgnored private var onFinished: (@MainActor (RoomScanOutcome) -> Void)?
+    @ObservationIgnored private var buildRun = UUID()
 
     static var isSupported: Bool {
         RoomCaptureSession.isSupported
@@ -72,11 +73,14 @@ final class RoomScanSession {
         guard phase == .reviewing, !rooms.isEmpty else { return }
         phase = .building
         let rooms = rooms
+        // A merge of an earlier try may still end; only the latest one delivers.
+        let run = UUID()
+        buildRun = run
         // A merge that RoomPlan never finishes must not leave the spinner up for ever: after the deadline the scan fails and
         // the rooms stay, so that the person can try again. A late result is dropped.
         let watchdog = Task {
             try await Task.sleep(for: Self.buildDeadline)
-            guard phase == .building else { return }
+            guard phase == .building, buildRun == run else { return }
             Logger.roomScan.error("Merging the rooms took longer than the deadline")
             phase = .failed(String(localized: "Merging the rooms took too long.", bundle: .module))
         }
@@ -85,14 +89,17 @@ final class RoomScanSession {
                 Logger.roomScan.info("Merging \(rooms.count) rooms")
                 var outcome = try await Self.build(from: rooms)
                 watchdog.cancel()
-                guard phase == .building else { return }
+                guard phase == .building, buildRun == run else { return }
                 Logger.roomScan.info("Merged the rooms, floor \(String(describing: self.floorTexture), privacy: .public)")
                 outcome.floorTexture = floorTexture
                 captureView.captureSession.stop()
-                onFinished?(outcome)
+                let deliver = onFinished
+                onFinished = nil
+                deliver?(outcome)
             } catch {
                 watchdog.cancel()
                 Logger.roomScan.error("Merging the rooms failed: \(error.localizedDescription, privacy: .public)")
+                guard buildRun == run else { return }
                 phase = .failed(error.localizedDescription)
             }
         }
@@ -105,6 +112,8 @@ final class RoomScanSession {
     func cancel() {
         captureView.captureSession.stop()
         onFinished = nil
+        // A merge that is under way delivers nothing.
+        buildRun = UUID()
     }
 
     /// Leaves the failed state: the rooms that were scanned stay.

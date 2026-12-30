@@ -56,6 +56,8 @@ public final class MapDrilldownModel {
     enum Failure: Equatable {
         /// The map is no longer in the library.
         case missing
+        /// The picked file or picture cannot be read.
+        case unreadable
         /// The landscape has a size no neighbour can be made for.
         case cannotContinue
     }
@@ -168,11 +170,22 @@ public final class MapDrilldownModel {
     public func longPressed(_ entryId: UUID, of map: MapModel) -> Bool {
         let targets = MapDrilldown.targets(for: entryId, on: map)
         guard !targets.isEmpty else { return false }
+#if os(tvOS)
+        // Nothing is made here, so a spot without a map opens nothing.
+        guard targets.contains(where: { hasStoredMap(for: $0, on: map) }) else { return false }
+#endif
         Task {
             await makeOffer(targets, entryId: entryId, of: map)
         }
         return true
     }
+
+#if os(tvOS)
+    private func hasStoredMap(for target: MapDrilldownTarget, on map: MapModel) -> Bool {
+        let ids = [links(of: map)[target.spot(on: map)], MapDrilldown.mapId(of: target, on: map)].compactMap { $0 }
+        return ids.contains { root?.itemController.itemSync(for: $0, noGame: true)?.isHidden == false }
+    }
+#endif
 
     /// The map a spot opens: the one linked to it by hand while that exists, else the one made for it.
     private func choice(of target: MapDrilldownTarget, on map: MapModel) async -> Choice {

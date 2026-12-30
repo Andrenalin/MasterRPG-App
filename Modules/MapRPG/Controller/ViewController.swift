@@ -178,7 +178,7 @@ public extension ViewController {
     @MainActor @ViewBuilder
     func gameToolBarView(root: MapRootModel, isMaster: Bool) -> some View {
         if let model = root.rootModel.gameEditorModel {
-            GameToolBar(editController: root.editController, model: model, isMaster: isMaster)
+            GameToolBar(model: model, isMaster: isMaster)
                 .environment(root)
         }
     }
@@ -192,7 +192,7 @@ public extension ViewController {
         @ViewBuilder header: () -> Header
     ) -> some View {
         if let model = root.rootModel.gameEditorModel {
-            GameToolBar(editController: root.editController, model: model, isMaster: isMaster, header: header)
+            GameToolBar(model: model, isMaster: isMaster, header: header)
                 .environment(root)
         } else {
             header()
@@ -207,7 +207,7 @@ public extension ViewController {
         session: Session,
         @ViewBuilder header: () -> Header
     ) -> some View {
-        GameToolBar(editController: root.editController, model: session, isMaster: isMaster, header: header)
+        GameToolBar(model: session, isMaster: isMaster, header: header)
             .environment(root)
     }
 
@@ -220,7 +220,7 @@ public extension ViewController {
         isMaster: Bool,
         session: Session
     ) -> some View {
-        GameToolBar(editController: root.editController, model: session, isMaster: isMaster)
+        GameToolBar(model: session, isMaster: isMaster)
             .environment(root)
     }
 

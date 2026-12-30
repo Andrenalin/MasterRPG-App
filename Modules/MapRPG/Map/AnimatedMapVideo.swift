@@ -59,7 +59,10 @@ struct MapAnimatedVideoView: View {
     let degrees: Double
     let canvasSize: CGSize
     let playsSound: Bool
+    /// `false` with Reduce Motion, where the picture below stands still and the video only gives its sound.
+    let showsPicture: Bool
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: MapAnimatedVideoPlayer?
 
     private var rotatedSize: CGSize {
@@ -78,7 +81,7 @@ struct MapAnimatedVideoView: View {
 
     var body: some View {
         Group {
-            if let model {
+            if let model, showsPicture {
                 MapAnimatedVideoLayerView(player: model.player)
             } else {
                 Color.clear
@@ -94,17 +97,32 @@ struct MapAnimatedVideoView: View {
         .onAppear {
             if let model {
                 model.replace(with: source)
-                model.play()
             } else {
-                let model = MapAnimatedVideoPlayer(source: source, playsSound: playsSound)
-                self.model = model
-                model.play()
+                model = MapAnimatedVideoPlayer(source: source, playsSound: playsSound)
             }
+            updatePlayback()
         }
         .onChange(of: source) {
             model?.replace(with: source)
         }
+        .onChange(of: showsPicture) {
+            updatePlayback()
+        }
+        .onChange(of: scenePhase) {
+            // The system pauses video in the background and does not start it again.
+            if scenePhase == .active {
+                updatePlayback()
+            }
+        }
         .onDisappear {
+            model?.pause()
+        }
+    }
+
+    private func updatePlayback() {
+        if showsPicture || playsSound {
+            model?.play()
+        } else {
             model?.pause()
         }
     }

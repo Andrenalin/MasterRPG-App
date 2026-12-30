@@ -66,10 +66,14 @@ extension MapRootModel {
                     links[frame.spot] = mapId
                     record.links = links
                 }
+                await addToWorld([mapId], openedFrom: parentId, isNew: true)
             }
             progress(done + 1)
         }
-        await fileAtlas(made, overviewId: overviewId)
+        // Maps of a world are in the world's folder by now.
+        if storedRecord(of: overviewId)?.world == nil {
+            await fileAtlas(made, overviewId: overviewId)
+        }
         return made
     }
 
@@ -79,11 +83,9 @@ extension MapRootModel {
         guard mapIds.count > 1 else { return }
         let overview = itemController.itemSync(for: overviewId, noGame: true)?.name ?? ""
         let name = String(localized: "\(overview) – Maps", bundle: .module)
-        let folder = MapModel(id: UUID(), name: name, category: .folder)
-        itemController.replace(model: folder, isInsert: true, forceSave: true)
-        for id in mapIds { editController.addItem(itemId: id, parentId: folder.id) }
+        let photoIds = mapIds.compactMap { itemController.itemSync(for: $0, noGame: true)?.photoId }
+        await fileGeneratedMaps(mapIds, photoIds: photoIds, folderName: name)
         await itemController.save()
-        await photoRoot.fileImportedPhotos(mapIds.compactMap { itemController.itemSync(for: $0, noGame: true)?.photoId }, folderName: name)
     }
 }
 

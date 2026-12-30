@@ -43,7 +43,7 @@ struct MapEditControllerTileTests {
         sut.prepareTileWorkingCopy(from: map, editorModel: editorModel)
 
         // When
-        sut.addTileCoordinateFromCanvas(existingCoordinate, editorModel: editorModel)
+        sut.addTileCoordinate(existingCoordinate, editorModel: editorModel)
 
         // Then
         let tileEntry = try #require(editorModel.editEntries.entries.first)
@@ -61,8 +61,8 @@ struct MapEditControllerTileTests {
         let editorModel = makeEditorModel(map: map)
         let sut = MapEditController(editController: .preview)
         sut.prepareTileWorkingCopy(from: map, editorModel: editorModel)
-        sut.addTileCoordinateFromCanvas(newCoordinate, editorModel: editorModel)
-        sut.addTileCoordinateFromCanvas(newCoordinate, editorModel: editorModel)
+        sut.addTileCoordinate(newCoordinate, editorModel: editorModel)
+        sut.addTileCoordinate(newCoordinate, editorModel: editorModel)
 
         // Then
         let tileEntry = try #require(editorModel.editEntries.entries.first)
@@ -138,14 +138,8 @@ struct MapEditControllerTileTests {
             session: editorModel
         )
 
-        // When: the drag gesture has updated the shared edit entry and ends.
+        // When: an accessibility move action moves the dragged point.
         editorModel.editEntries.update(coordinate: dragged, for: entryId, at: 0)
-        needle.updateCoordinate()
-
-        // Then
-        #expect(editorModel.workingCopy?.displayConfig.tileCoordinates == [dragged])
-
-        // When: an accessibility move action uses the same Needle callback.
         needle.movePointBy(x: 10, y: -5)
 
         // Then

@@ -118,7 +118,8 @@ extension MapRootModel {
         return MapPdfImportOutcome(
             folderId: folder?.id,
             firstMapId: first.id,
-            folderName: folder?.name ?? first.name,
+            // Not `first`, which may be a map the library had already.
+            folderName: folder?.name ?? models.first?.name ?? first.name,
             mapCount: models.count,
             maps: imported,
             pdfName: pdfName,
@@ -162,8 +163,10 @@ extension MapRootModel {
     /// review of an Adventure from PDF gives to a Map that has none).
     @MainActor
     public func setBackground(_ photoId: UUID, ofMap mapId: UUID) async {
-        guard let model = itemController.copy(of: mapId) else { return }
-        await editController.resetImageSize(photoId: photoId, updateModel: model)
+        let geometry = await photoRoot.fetchPhotoGeometry(for: photoId, useGame: false)
+        // The library's map as it is now: it may have changed, or be gone, while the picture was read.
+        guard let model = itemController.itemSync(for: mapId, noGame: true)?.copy() as? MapModel else { return }
+        if let (size, degrees) = geometry { model.resetImage(with: photoId, size: size, degrees: degrees) }
         if model.photoId == nil { model.photoId = photoId }
         itemController.replace(model: model, isInsert: false, forceSave: true)
     }

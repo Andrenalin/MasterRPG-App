@@ -22,7 +22,7 @@ extension MapRootModel {
             )
             drawn = await MapGeneratorImageRenderer.encodedPng(of: layout, picture: picture)
         } else {
-            drawn = RoomScanImageRenderer.pngData(of: layout)
+            drawn = await RoomScanImageRenderer.encodedPng(of: layout)
         }
         guard let picture = drawn,
               let photoId = await photoRoot.addPhoto(data: picture, name: name) else { return nil }

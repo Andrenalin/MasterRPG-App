@@ -49,6 +49,8 @@ extension MapEditController {
         }
         copy.hexMapScale = scale
         editorModel.hexScale = scale
+        // Without a grid only the size is kept, for when one is switched on.
+        guard copy.entries.contains(where: { $0.isHexGrid }) else { return }
         // The cells revealed in the editor stay revealed at the new scale, as in the game's own
         // rebuild (`EditController.createHexMap`). See CODE_AUDIT_26 §7.12.
         let grid = MapHexGridGeometry.grid(for: scale, in: CGRect(origin: .zero, size: CGSize(width: copy.width, height: copy.height)))

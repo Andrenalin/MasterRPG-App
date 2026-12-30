@@ -46,10 +46,30 @@ enum RoomScanImageRenderer {
     /// The PNG of the floor plan, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
     @MainActor
     static func pngData(of layout: RoomScanLayout, drawsDoors: Bool = false) -> Data? {
+        image(of: layout, drawsDoors: drawsDoors).flatMap(png(of:))
+    }
+
+    /// `pngData(of:drawsDoors:)` with the PNG written off the main actor: a building can be thousands of pixels wide.
+    @MainActor
+    static func encodedPng(of layout: RoomScanLayout) async -> Data? {
+        guard let image = image(of: layout, drawsDoors: false) else { return nil }
+        return await encoded(image)
+    }
+
+    @concurrent
+    private static func encoded(_ image: CGImage) async -> Data? {
+        png(of: image)
+    }
+
+    @MainActor
+    private static func image(of layout: RoomScanLayout, drawsDoors: Bool) -> CGImage? {
         let renderer = ImageRenderer(content: RoomScanFloorPlanView(layout: layout, drawsDoors: drawsDoors))
         renderer.scale = 1
         renderer.isOpaque = true
-        guard let image = renderer.cgImage else { return nil }
+        return renderer.cgImage
+    }
+
+    nonisolated private static func png(of image: CGImage) -> Data? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(destination, image, nil)

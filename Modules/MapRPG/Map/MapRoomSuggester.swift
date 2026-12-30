@@ -129,9 +129,17 @@ enum MapRoomSuggester {
         // Once a door leads into some room, an area none leads into is solid ground, not a room.
         let hasDoors = isRoom.indices.contains { isRoom[$0] && touchesDoor[$0] }
         var result = Areas()
+        // The box of every area, found in one pass over the bitmap instead of one for each room.
+        var boxes = [PixelBox](repeating: PixelBox(), count: sizes.count)
+        for index in owner.indices where owner[index] > 0 {
+            boxes[Int(owner[index]) - 1].add(x: index % width, y: index / width)
+        }
         for area in sizes.indices where isRoom[area] {
-            guard let room = outline(of: Int32(area + 1), owner: owner, wall: wall, width: width, height: height, grow: grow, epsilon: epsilon)
-            else { continue }
+            // A scan that was stopped.
+            guard !Task.isCancelled else { return Areas() }
+            guard let room = outline(
+                of: Int32(area + 1), in: boxes[area], owner: owner, wall: wall, width: width, height: height, grow: grow, epsilon: epsilon
+            ) else { continue }
             let points = room.map { CGPoint(x: $0.x / scale, y: $0.y / scale) }
             if hasDoors && !touchesDoor[area] { result.closed.append(points) } else { result.rooms.append(points) }
         }
@@ -142,6 +150,16 @@ enum MapRoomSuggester {
         result.rooms.sort(by: readingOrder)
         result.closed.sort(by: readingOrder)
         return result
+    }
+
+    /// The smallest box of bitmap pixels around an area.
+    private struct PixelBox {
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+
+        mutating func add(x: Int, y: Int) {
+            minX = min(minX, x); maxX = max(maxX, x)
+            minY = min(minY, y); maxY = max(maxY, y)
+        }
     }
 
     /// The area every pixel belongs to: a pixel of the free space to its own, a pixel of a wall to the nearest area (the 3-4
@@ -195,6 +213,7 @@ enum MapRoomSuggester {
     /// The outline of one room in bitmap pixels: its pixels (area and half walls) grown by `grow` pixels into the walls.
     private static func outline(
         of label: Int32,
+        in box: PixelBox,
         owner: [Int32],
         wall: [Bool],
         width: Int,
@@ -202,16 +221,10 @@ enum MapRoomSuggester {
         grow: Int,
         epsilon: Double
     ) -> [CGPoint]? {
-        var minX = width, minY = height, maxX = -1, maxY = -1
-        for index in owner.indices where owner[index] == label {
-            let x = index % width, y = index / width
-            minX = min(minX, x); maxX = max(maxX, x)
-            minY = min(minY, y); maxY = max(maxY, y)
-        }
-        guard maxX >= minX else { return nil }
+        guard box.maxX >= box.minX else { return nil }
         // The room's box, with room to grow.
-        let left = max(0, minX - grow), top = max(0, minY - grow)
-        let right = min(width - 1, maxX + grow), bottom = min(height - 1, maxY + grow)
+        let left = max(0, box.minX - grow), top = max(0, box.minY - grow)
+        let right = min(width - 1, box.maxX + grow), bottom = min(height - 1, box.maxY + grow)
         let boxWidth = right - left + 1, boxHeight = bottom - top + 1
         var mask = [Bool](repeating: false, count: boxWidth * boxHeight)
         var isWall = mask

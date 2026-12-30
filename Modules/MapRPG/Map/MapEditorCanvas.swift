@@ -21,21 +21,6 @@ struct MapEditorCanvas: View {
     @GestureState private var interactionTransform: ViewportTransform?
     @State private var safeAreaInsets = EdgeInsets()
 
-    /// In the flashlight mode the players' pins are drawn above the dark instead, and a player's view leaves out what no
-    /// light falls on: seen ground is dim, not dark enough to hide a monster.
-    /// On a grouped map the party pin stands for the players' pins.
-    private var skippedOrdinaryPinIds: Set<UUID> {
-        let isPartyShown = session.showsPartyPin(of: map)
-        guard liftsPlayerPins || isPartyShown else { return [] }
-        let players = Set(session.pins.mapPins.filter(\.isPlayer).map(\.id))
-        return map.isFlashlightOn && session.displayMode == .player ? players.union(session.unlitPinIds(of: map)) : players
-    }
-
-    /// Whether the players' pins are drawn above the dark and above the names of a landscape's places.
-    private var liftsPlayerPins: Bool {
-        map.isFlashlightOn || map.category == .landscape
-    }
-
     private var displayedTransform: ViewportTransform {
         interactionTransform ?? session.viewport.transform
     }
@@ -126,8 +111,7 @@ struct MapEditorCanvas: View {
                     map: map,
                     viewportScale: displayedTransform.scale,
                     roomHitCullingRect: MapRoomHitLayer.hitCullingRect(transform: displayedTransform, viewportSize: viewportSize),
-                    interactionTransform: $interactionTransform,
-                    skippedPinIds: skippedOrdinaryPinIds
+                    interactionTransform: $interactionTransform
                 )
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
@@ -165,7 +149,7 @@ struct MapEditorCanvas: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if liftsPlayerPins, !session.configuration.isTileEditor, !session.showsPartyPin(of: map) {
+                if map.liftsPlayerPins, !session.configuration.isTileEditor, !session.showsPartyPin(of: map) {
                     MapLogicalCanvasPlayerPins(
                         session: session,
                         viewportScale: displayedTransform.scale,

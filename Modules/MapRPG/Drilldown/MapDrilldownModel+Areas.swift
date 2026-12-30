@@ -95,7 +95,7 @@ extension MapDrilldownModel {
         var mapId = MapDrilldownId.id(parentId, spot)
         if await isTaken(mapId) { mapId = UUID() }
         guard await root.savePictureMap(data, name: name, mapId: mapId, parentMapId: parentId) else {
-            failure = .missing
+            failure = .unreadable
             return
         }
         await root.setLink(mapId, spot: spot, on: parentId)

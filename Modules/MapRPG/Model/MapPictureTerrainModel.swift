@@ -46,17 +46,25 @@ final class MapPictureTerrainModel {
         // Written onto the map as it is now: it may have changed, or be gone, while the picture was read.
         guard let target = root.editController.editModel(for: mapId), target.photoId == photoId else { return }
         target.terrain = terrain
-        root.editController.save(
-            updated: target, message: String(localized: "Create 3D Landscape", bundle: .module), forceSave: true
-        )
+        save(target, root: root, message: String(localized: "Create 3D Landscape", bundle: .module))
     }
 
     func remove(for mapId: UUID, root: MapRootModel) {
         guard let target = root.editController.editModel(for: mapId), Self.offer(for: target) == .remove else { return }
         target.terrain = .removedFromPicture
-        root.editController.save(
-            updated: target, message: String(localized: "Remove 3D Landscape", bundle: .module), forceSave: true
-        )
+        save(target, root: root, message: String(localized: "Remove 3D Landscape", bundle: .module))
+    }
+
+    /// Keeps the terrain of `map`, which may be the copy of a running game, in the library too. The forced save of a game
+    /// takes none of a map's own fields over, and wrote nothing at all for a map the game has not loaded.
+    private func save(_ map: MapModel, root: MapRootModel, message: String) {
+        guard root.itemController.itemDataModel.isGameMode,
+              let library = root.itemController.itemSync(for: map.id, noGame: true)?.copy() as? MapModel else {
+            root.editController.save(updated: map, message: message, forceSave: true)
+            return
+        }
+        library.terrain = map.terrain
+        root.editController.saveForced(library: library, game: map, message: message)
     }
 }
 

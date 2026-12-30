@@ -25,7 +25,7 @@ extension MapModel: ItemDuplicatable {
     public func duplicate() -> MapModel {
         let copyName = duplicateName(from: name)
         let copies = entries.map { $0.duplicate() }
-        let copy = MapModel(id: UUID(), name: copyName, description: description, tags: tags, category: category, displayState: displayState, entries: copies, displayConfig: displayConfig, photoId: photoId, width: width, height: height, mapPins: mapPins, walls: walls, pinScale: pinScale, hexMapScale: hexMapScale, scale: scale, degrees: degrees, parentId: nil, sceneObjectId: sceneObjectId, pixelsPerMeter: pixelsPerMeter, terrain: terrain, flashlight: flashlight.map { MapFlashlight(isOn: $0.isOn) })
+        let copy = MapModel(id: UUID(), name: copyName, description: description, tags: tags, category: category, displayState: displayState, entries: copies, displayConfig: displayConfig, photoId: photoId, width: width, height: height, mapPins: mapPins, walls: walls, pinScale: pinScale, hexMapScale: hexMapScale, scale: scale, degrees: degrees, parentId: nil, hasRecordedDegrees: hasRecordedDegrees, sceneObjectId: sceneObjectId, pixelsPerMeter: pixelsPerMeter, terrain: terrain, flashlight: flashlight.map { MapFlashlight(isOn: $0.isOn) })
         copyRecord(to: copy, entries: copies)
         return copy
     }

@@ -68,7 +68,7 @@ struct MapPictureLocator: Sendable {
         while share <= 1 + Self.margin {
             guard !Task.isCancelled else { return nil }
             let width = Int((share * coarse.width).rounded())
-            if width >= Self.smallestWidth, let template = Template(picture, width: width),
+            if width >= Self.smallestWidth, let template = Template(picture, width: width, maximumHeight: coarse.paddedHeight),
                let best = coarse.best(of: template) {
                 let origin = coarse.rect(x: best.x, y: best.y, of: template).origin
                 candidates.append((best.score + Self.sizeBonus * log(share), share, origin))
@@ -83,7 +83,7 @@ struct MapPictureLocator: Sendable {
             for step in -2...2 {
                 guard !Task.isCancelled else { return nil }
                 let share = candidate.share * pow(1.014, Double(step))
-                guard let template = Template(picture, width: Int((share * fine.width).rounded())),
+                guard let template = Template(picture, width: Int((share * fine.width).rounded()), maximumHeight: fine.paddedHeight),
                       let best = fine.best(of: template, near: (x, y), within: 10) else { continue }
                 let rank = best.score + Self.sizeBonus * log(share)
                 if rank > result?.rank ?? -.infinity {
@@ -148,10 +148,12 @@ struct MapPictureLocator: Sendable {
         /// The square root of the sum of the squares of `values`.
         var norm: Float
 
-        init?(_ image: CGImage, width: Int) {
+        /// - Parameter maximumHeight: a taller template fits nowhere. A strip of a picture would take a lot of memory to shrink
+        ///   only to be turned down.
+        init?(_ image: CGImage, width: Int, maximumHeight: Int) {
             guard width > 1, image.width > 0 else { return nil }
             let height = max(2, Int((Double(image.height) * Double(width) / Double(image.width)).rounded()))
-            guard let pixels = MapPictureLocator.pixels(of: image, width: width, height: height) else { return nil }
+            guard height <= maximumHeight, let pixels = MapPictureLocator.pixels(of: image, width: width, height: height) else { return nil }
             var values = MapPictureLocator.values(of: pixels)
             values = vDSP.add(-vDSP.mean(values), values)
             let norm = vDSP.sumOfSquares(values).squareRoot()
@@ -178,6 +180,9 @@ struct MapPictureLocator: Sendable {
         /// The sides of the FFT, powers of two.
         private let log2Columns: Int
         private let log2Rows: Int
+        private let setup: FFT
+        /// The height of the map with its margin.
+        var paddedHeight: Int { rows }
         private let real: [Float]
         private let imaginary: [Float]
         /// Sums of all values above and left of a pixel, and of their squares.
@@ -227,7 +232,9 @@ struct MapPictureLocator: Sendable {
             log2Rows = Int(log2(Double(rows)).rounded(.up))
             var real = Self.spread(padded, columns: columns, to: 1 << log2Columns, rows: 1 << log2Rows)
             var imaginary = [Float](repeating: 0, count: real.count)
-            guard Self.transform(&real, &imaginary, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Forward)) else { return nil }
+            guard let setup = FFT(log2Size: max(log2Columns, log2Rows)) else { return nil }
+            self.setup = setup
+            Self.transform(&real, &imaginary, setup: setup, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Forward))
             self.real = real
             self.imaginary = imaginary
         }
@@ -258,11 +265,11 @@ struct MapPictureLocator: Sendable {
             let fftRows = 1 << log2Rows
             var templateReal = Self.spread(template.values, columns: template.width, to: fftColumns, rows: fftRows)
             var templateImaginary = [Float](repeating: 0, count: templateReal.count)
-            guard Self.transform(&templateReal, &templateImaginary, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Forward)) else { return nil }
+            Self.transform(&templateReal, &templateImaginary, setup: setup, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Forward))
             // The map times the conjugate of the template is their correlation.
             var productReal = vDSP.add(vDSP.multiply(real, templateReal), vDSP.multiply(imaginary, templateImaginary))
             var productImaginary = vDSP.subtract(vDSP.multiply(imaginary, templateReal), vDSP.multiply(real, templateImaginary))
-            guard Self.transform(&productReal, &productImaginary, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Inverse)) else { return nil }
+            Self.transform(&productReal, &productImaginary, setup: setup, log2Columns: log2Columns, log2Rows: log2Rows, direction: FFTDirection(kFFTDirection_Inverse))
 
             let count = xs.count
             let area = Double(template.width * template.height)
@@ -324,17 +331,28 @@ struct MapPictureLocator: Sendable {
         }
 
         private static func transform(
-            _ real: inout [Float], _ imaginary: inout [Float], log2Columns: Int, log2Rows: Int, direction: FFTDirection
-        ) -> Bool {
-            guard let setup = vDSP_create_fftsetup(vDSP_Length(max(log2Columns, log2Rows)), FFTRadix(kFFTRadix2)) else { return false }
-            defer { vDSP_destroy_fftsetup(setup) }
+            _ real: inout [Float], _ imaginary: inout [Float], setup: FFT, log2Columns: Int, log2Rows: Int, direction: FFTDirection
+        ) {
             real.withUnsafeMutableBufferPointer { real in
                 imaginary.withUnsafeMutableBufferPointer { imaginary in
                     var split = DSPSplitComplex(realp: real.baseAddress!, imagp: imaginary.baseAddress!)
-                    vDSP_fft2d_zip(setup, &split, 1, 0, vDSP_Length(log2Columns), vDSP_Length(log2Rows), direction)
+                    vDSP_fft2d_zip(setup.setup, &split, 1, 0, vDSP_Length(log2Columns), vDSP_Length(log2Rows), direction)
                 }
             }
-            return true
+        }
+    }
+
+    /// The tables of the FFT of one level, made once. They are only read after that, so searches may share them.
+    private final class FFT: @unchecked Sendable {
+        let setup: FFTSetup
+
+        init?(log2Size: Int) {
+            guard let setup = vDSP_create_fftsetup(vDSP_Length(log2Size), FFTRadix(kFFTRadix2)) else { return nil }
+            self.setup = setup
+        }
+
+        deinit {
+            vDSP_destroy_fftsetup(setup)
         }
     }
 }

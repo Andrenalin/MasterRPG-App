@@ -105,11 +105,6 @@ extension MapEditController {
     }
 
     @MainActor
-    func addTileCoordinateFromCanvas(_ coordinate: CGPoint, editorModel: MapEditorSession) {
-        addTileCoordinate(coordinate, editorModel: editorModel)
-    }
-
-    @MainActor
     func syncTileCoordinates(
         _ coordinates: [CGPoint],
         editorModel: MapEditorSession,

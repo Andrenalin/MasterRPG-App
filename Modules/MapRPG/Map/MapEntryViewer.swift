@@ -224,10 +224,6 @@ final class MapEntryViewerModel {
         needlePointsByEntry[entryId] = points
     }
 
-    private var selectedNeedlePoint: MapNeedlePointModel? {
-        needlePointsByEntry.values.joined().first(where: \.isSelected)
-    }
-
     private func reconcileRoomNodes(with entries: [MapEntryModel]) {
         // First-wins, not a trapping `uniqueKeysWithValues`: the nodes mirror entries of a peer
         // or imported map, which can repeat an id. See CODE_AUDIT_21 §6.8.

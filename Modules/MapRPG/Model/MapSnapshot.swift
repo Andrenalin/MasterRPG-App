@@ -153,6 +153,8 @@ extension MapSnapshot {
             updatedPin.isPhotoShared = localPin.isPhotoShared
             updatedPin.isDead = localPin.isDead
             updatedPin.isHighlighted = localPin.isHighlighted
+            updatedPin.lightRadius = localPin.lightRadius
+            updatedPin.vision = localPin.vision
             updatedPin.timeInterval = localPin.timeInterval
             return updatedPin
         }

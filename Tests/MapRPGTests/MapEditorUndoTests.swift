@@ -147,7 +147,7 @@ struct MapEditorUndoTests {
         let added = CGPoint(x: 30, y: 40)
 
         // When
-        context.controller.addTileCoordinateFromCanvas(
+        context.controller.addTileCoordinate(
             added,
             editorModel: context.session
         )
