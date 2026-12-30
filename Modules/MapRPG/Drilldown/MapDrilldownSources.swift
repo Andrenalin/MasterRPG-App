@@ -134,7 +134,6 @@ enum MapDrilldownSources {
 
     static func area(entryId: UUID, on map: MapModel) -> (settings: MapLandscapeSettings, source: MapAreaSource)? {
         guard let entry = map.entries.first(where: { $0.id == entryId }) else { return nil }
-        let record = map.generation?.landscape
         let canvas = canvas(of: map)
         let radius = map.hexMapScale > 0 ? map.hexMapScale : MapLandscapeSettings.hexRadius
         let hexWidth = 3.0.squareRoot() * radius * (map.width > 0 ? canvas.width / map.width : 1)

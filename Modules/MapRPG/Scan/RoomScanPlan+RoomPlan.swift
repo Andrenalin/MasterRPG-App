@@ -48,7 +48,9 @@ extension RoomScanPlan {
             start: ground(center - half),
             end: ground(center + half),
             bottom: center.y - surface.dimensions.y / 2,
-            top: center.y + surface.dimensions.y / 2
+            top: center.y + surface.dimensions.y / 2,
+            // Without the floor, an upper wall was found in the ground-floor room below it and drawn there.
+            story: surface.story
         )
     }
 

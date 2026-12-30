@@ -4,12 +4,6 @@ import Foundation
 import FoundationModels
 
 struct FoundationModelInputLimiter {
-    struct PageText: Equatable, Sendable {
-        let pageNumber: Int
-        let text: String
-        let wasTruncated: Bool
-    }
-
     static let truncationMarker = "\n[Content truncated...]"
 
     /// The one characters-per-token estimate for Latin text, shared by every budget below.
@@ -38,14 +32,6 @@ struct FoundationModelInputLimiter {
     static func adjustedSuffix(_ text: String, maxCharacters: Int) -> String {
         guard maxCharacters > 0 else { return "" }
         return String(text.suffix(scriptAdjustedLimit(for: text.suffix(sampleLength), maxCharacters: maxCharacters)))
-    }
-
-    /// The characters of one page an extraction can send when the model writes the page back
-    /// as structured blocks: the page costs its tokens twice (in the prompt and in the answer),
-    /// next to the instructions, schema and framing (`overheadTokens`). A page that does not
-    /// fit overflows the context and is skipped. See CODE_AUDIT_28 §7.13.
-    static func reproducedPageCharacterBudget(overheadTokens: Int) -> Int {
-        max(1, (contextWindowTokens - overheadTokens) / 2 * charactersPerToken)
     }
 
     /// What the answer may use once the prompt of `inputCharacters` is in: the rest of the window.

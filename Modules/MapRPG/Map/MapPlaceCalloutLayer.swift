@@ -47,7 +47,7 @@ struct MapPlaceCalloutLayer: View {
                 if area.contains(point) {
                     MapPlacedCallout(
                         callout: callout, point: point,
-                        action: takesTaps && callout.isActionable ? { tapped(callout.id) } : nil
+                        action: takesTaps && callout.isActionable ? { @MainActor in tapped(callout.id) } : nil
                     )
                 }
             }

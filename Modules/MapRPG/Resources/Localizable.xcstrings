@@ -15845,6 +15845,22 @@
         }
       }
     },
+    "No Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Foto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีรูปภาพ"
+          }
+        }
+      }
+    },
     "No one has been here for years." : {
       "localizations" : {
         "de" : {

@@ -1,10 +1,6 @@
 # Change Log
 
-<<<<<<< Updated upstream
-## 3.2 (build 642) — changes since 3.1
-=======
 ## 3.2 (build 659) — changes since 3.1
->>>>>>> Stashed changes
 
 35 commits, from tag `fbe17fee4` to `c1522e2a2`.
 154 commits, from tag `3.1.0` to `fbe17fee4`.

@@ -13,6 +13,8 @@ struct CharacterRuleStepEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var openedId: UUID?
+    /// The step is opened once: the list appears again on every way back.
+    @State private var hasOpenedStep = false
 
     var body: some View {
         ManagedNavigationStack(name: "CharacterRuleStepEditor") {
@@ -63,6 +65,8 @@ struct CharacterRuleStepEditorView: View {
                 }
             }
             .onAppear {
+                guard !hasOpenedStep else { return }
+                hasOpenedStep = true
                 if let openStepId, model.step(openStepId) != nil { openedId = openStepId }
             }
         }

@@ -29,17 +29,6 @@ extension Transcript.Entry {
             return foundationLabEstimateTokens(String(describing: self))
         }
     }
-
-    public func foundationLabTokenCount(
-        using model: SystemLanguageModel = .default
-    ) async -> Int {
-        if #available(iOS 26.4, macOS 26.4, visionOS 26.4, *),
-           let realTokenCount = try? await model.tokenCount(for: [self]) {
-            return realTokenCount
-        }
-
-        return foundationLabEstimatedTokenCount
-    }
 }
 
 extension Transcript.Segment {
@@ -60,17 +49,6 @@ extension Transcript.Segment {
 public extension Transcript {
     var foundationLabEstimatedTokenCount: Int {
         reduce(0) { $0 + $1.foundationLabEstimatedTokenCount }
-    }
-
-    func foundationLabTokenCount(
-        using model: SystemLanguageModel = .default
-    ) async -> Int {
-        if #available(iOS 26.4, macOS 26.4, visionOS 26.4, *),
-           let realTokenCount = try? await model.tokenCount(for: Array(self)) {
-            return realTokenCount
-        }
-
-        return foundationLabEstimatedTokenCount
     }
 
     func foundationLabSafeTokenCount(

@@ -28,6 +28,17 @@ enum MapEditorKind: Equatable {
         }
     }
 
+    /// Whether the editor can be opened for `model`. The iOS editor is a full-screen cover that draws nothing, not even the
+    /// button to close it, without a photo; a window can always be closed. Every button that opens an editor asks here.
+    @MainActor
+    func isAvailable(for model: MapModel) -> Bool {
+#if os(iOS)
+        model.photoId != nil
+#else
+        true
+#endif
+    }
+
     /// Opens this editor for `model`. A window shows the item selected in the editor model, which
     /// is set to `model` before it opens; the navigation stack carries the id in its route.
     @MainActor

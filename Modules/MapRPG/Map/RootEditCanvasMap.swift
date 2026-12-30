@@ -55,6 +55,11 @@ struct RootEditCanvasMap: View {
                 )
                 .environment(dropPinModel)
             }
+#if os(iOS)
+            if model.photoId == nil {
+                EmptyMapEditorView()
+            }
+#endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
 #if os(iOS)
@@ -137,6 +142,27 @@ struct RootEditCanvasMap: View {
         degrees <=> updateDegrees
     }
 }
+
+#if os(iOS)
+/// What the editor shows for a map without a photo: the way out, which the editor's own toolbar would have been.
+private struct EmptyMapEditorView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text("No Photo", bundle: .module)
+            } icon: {
+                Image(systemName: "photo")
+            }
+        } actions: {
+            Button(role: .close) {
+                dismiss()
+            }
+        }
+    }
+}
+#endif
 
 fileprivate struct EditMapImageLoadIdentity: Hashable {
     let mapId: UUID

@@ -20,7 +20,7 @@ private struct GameTableCalloutBody: View {
             game.mapRoot.viewController.tablePopoverLabel(isInteractive: callout.isTappable) {
                 MapPlaceCalloutContent(
                     title: callout.title, isHidden: callout.isHidden,
-                    action: callout.isTappable ? { Task { await game.calloutTapped(callout.id) } } : nil
+                    action: callout.isTappable ? { @MainActor in Task { await game.calloutTapped(callout.id) } } : nil
                 )
             }
         case let .door(isOpen):

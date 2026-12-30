@@ -3292,23 +3292,6 @@
         }
       }
     },
-    "Hidden from Players" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für Spieler ausgeblendet"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ซ่อนจากผู้เล่น"
-          }
-        }
-      }
-    },
     "Hidden, Alive, Highlighted" : {
       "localizations" : {
         "de" : {

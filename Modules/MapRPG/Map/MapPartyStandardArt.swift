@@ -229,14 +229,32 @@ private struct PartyFigureArt: View {
                 .fill(PartyStandardColor.gold)
                 .stroke(PartyStandardColor.goldEdge, lineWidth: unit * 0.03)
                 .overlay {
-                    // A number only: nothing to translate.
-                    Text(verbatim: "+" + count.formatted())
-                        .font(.system(size: unit * 0.26, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.black)
+                    PartyCountArt(text: "+" + count.formatted(), height: unit * 0.31)
                 }
                 .padding(unit * 0.06)
                 .frame(maxHeight: .infinity, alignment: .bottom)
         }
+    }
+}
+
+/// A number that is part of the picture: it is drawn as high as the picture needs, not as large as the reader's text. A
+/// canvas scales it in one pass, so `ImageRenderer` draws the same for the 3D table.
+private struct PartyCountArt: View {
+    let text: String
+    let height: CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            let resolved = context.resolve(
+                Text(verbatim: text).font(.system(.largeTitle, design: .rounded, weight: .heavy)).foregroundStyle(.black)
+            )
+            let natural = resolved.measure(in: CGSize(width: .max, height: .max))
+            guard natural.height > 0 else { return }
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: height / natural.height, y: height / natural.height)
+            context.draw(resolved, at: .zero, anchor: .center)
+        }
+        .accessibilityLabel(Text(verbatim: text))
     }
 }
 

@@ -29,8 +29,7 @@ public struct GameTableView: View {
     /// `diceShowOptionModel`, which is likewise owned per-screen rather than
     /// shared through `GameRoot`.
     @State private var diceDisplayModel = DiceDisplayModel()
-    /// Backs `WindowOpenButton` and `GameTableSideMenu` (the game seat panel,
-    /// row 1) — mirrors `MasterGameScreen`/
+    /// Backs `WindowOpenButton` (the game seat panel, row 1) — mirrors `MasterGameScreen`/
     /// `PlayerGameScreen`'s own `gameScreenModel`, likewise owned per-screen
     /// rather than shared through `GameRoot`.
     @State private var gameScreenModel = GameScreenModel()

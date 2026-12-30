@@ -221,6 +221,7 @@ private struct TileCoordinatesView: View {
                 }
                 .buttonStyle(.borderless)
                 .moduleTint(root.configurable.module)
+                .disabled(!MapEditorKind.map.isAvailable(for: model))
 
             } label: {
                 Text("Cover tile", bundle: .module)
