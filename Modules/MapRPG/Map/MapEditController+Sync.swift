@@ -5,39 +5,50 @@ import CoreRPG
 // Split out of MapEditController.swift — see CODE_AUDIT §9.13.
 
 extension MapEditController {
+    /// Takes what was changed elsewhere in the stored map into the editor: into the working copy, the map as it was opened
+    /// and the undo steps, so that all of them differ from the stored map only by what the editor did. See
+    /// `MapExternalChange`. The stored map is read here: a view's value of it may be older than the last commit.
     @MainActor
-    func mergeExternalPins(newMap: MapModel, editorModel: MapEditorSession) {
-        guard let copy = editorModel.workingCopy else { return }
-        // Merge external pin changes via CRDT; local drag state (in pins UI model) wins for
-        // pins currently being positioned, since workingCopy will be saved on checkmark.
-        let merged = copy.mapPins_.merged(other: newMap.mapPins_)
-        copy.mapPins_ = merged
-        editorModel.pins.mapPins = copy.mapPins
+    func mergeExternalChanges(editorModel: MapEditorSession) {
+        guard let copy = editorModel.workingCopy, let baseline = editorModel.externalBaseline,
+              let stored = editController.itemController.itemSync(for: copy.id) else { return }
+        let change = MapExternalChange(from: baseline, to: stored)
+        guard !change.isEmpty else { return }
+        // What the editor shows goes into the working copy first: it is older than the change.
+        synchronizeWorkingCopy(editorModel: editorModel)
+        change.apply(to: copy, keeping: editorModel.editEntries.entries.first?.id)
+        if let atOpen = editorModel.mapAtOpen {
+            change.apply(to: atOpen)
+        }
+        editorModel.history.rebase { change.apply(to: $0) }
+        editorModel.externalBaseline = stored.copy()
+        showMergedWorkingCopy(editorModel: editorModel)
     }
 
+    /// Reads the editor's own state from the working copy again. It would otherwise write the older values back over the
+    /// merged ones with the next change. See CODE_AUDIT_32 §5.3, §5.19.
     @MainActor
-    func mergeExternalEntries(newMap: MapModel, editorModel: MapEditorSession) {
+    private func showMergedWorkingCopy(editorModel: MapEditorSession) {
         guard let copy = editorModel.workingCopy else { return }
-        let activeEntryId = editorModel.editEntries.entries.first?.id
-        let baseline = editorModel.externalEntryIds
-        // Merge each entry from the external map into the working copy. The room being edited
-        // is merged too: its outline and visibility come from the editor on the next flush, its
-        // name and text from here. See CODE_AUDIT_31 §5.23.
-        for externalEntry in newMap.entries {
-            if let index = copy.entries.firstIndex(where: { $0.id == externalEntry.id }) {
-                copy.entries[index] = copy.entries[index].merge(externalEntry)
-            } else if externalEntry.id != activeEntryId, !baseline.contains(externalEntry.id) {
-                // A room the external map held before and the working copy lacks was deleted
-                // locally; only a room that is new there is added. See CODE_AUDIT_23 §5.11.
-                copy.entries.append(externalEntry)
+        editorModel.pinScale = copy.pinScale
+        editorModel.hexScale = copy.hexMapScale
+        editorModel.isHexMap = copy.entries.contains(where: { $0.isHexGrid })
+        editorModel.maxWidthRatio = editController.maxWidthRatio(for: copy)
+        editorModel.maxHeightRatio = editController.maxHeightRatio(for: copy)
+        editorModel.isMapSizeOutOfSync = editController.isMapSizeOutOfSync(for: copy)
+        editorModel.pins.mapPins = MapPinPlacement.displayPins(copy.mapPins, in: copy, pinScale: copy.pinScale)
+        if var edited = editorModel.editEntries.entries.first {
+            if edited.id == copy.displayConfig.id {
+                edited.coordinates = copy.displayConfig.tileCoordinates
+            } else if copy.entries.contains(where: { $0.id == edited.id }) {
+                edited = copy[edited.id]
             }
+            editorModel.editEntries.setEntry(entry: edited)
         }
-        // Remove entries that were deleted externally (except active). Entries the external map
-        // never held are uncommitted local additions and stay.
-        let externalIds = Set(newMap.entries.map(\.id))
-        copy.entries.removeAll { entry in
-            entry.id != activeEntryId && baseline.contains(entry.id) && !externalIds.contains(entry.id)
+        if !editorModel.configuration.isTileEditor {
+            syncDisplayEntries(from: copy, editorModel: editorModel)
         }
-        editorModel.externalEntryIds = externalIds
+        editorModel.focusId = copy.entries.first(where: \.focused)?.id
+        editorModel.tableLink.noteChange()
     }
 }

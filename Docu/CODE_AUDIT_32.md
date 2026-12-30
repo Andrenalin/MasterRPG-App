@@ -27,7 +27,19 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 3.4 | FIXED | `startCoMaster` waits for the running stop first. Test: `SoloGameStartTests.startDuringTeardown` (fails without the fix). |
 | 4.1 | FIXED | One `.system.search` intent, `SystemSearchIntent`; the 11 module intents stay as Shortcuts actions. Built metadata has one claim per search schema. UI test `testSystemSearchShowsTheSearchTab`. Which intent Siri picks is to be tried on a device. |
 | 4.2 | FIXED | The two closures are `@MainActor`, the unused line is gone. The `@Entry` warning is §7.6, the schema warning §4.1. |
+| 5.1 | FIXED | A choice is offered without its own slot's earlier choice. Test: `choicePerClass`. |
+| 5.2 | FIXED | OCR boxes are scaled to page points. Test: `CharacterSheetScanPairingTests`. |
+| 5.3, 5.4 | FIXED | One baseline and a three-way merge (`MapExternalChange`) for everything changed outside the editor, applied on change, commit and discard. Tests: `CodeAudit32EditorTests`. Not tried with two windows in a simulator. |
 | 5.5 | FIXED | `story` is copied from RoomPlan. Test: `CodeAudit32QuickWinTests.wallsFollowTheirFloor` (the RoomPlan mapping itself cannot be built in a test). |
+| 5.6 | FIXED | RoomPlan's error is forwarded in both delegate paths. iOS with LiDAR only: no test, not run on a device. |
+| 5.7 | FIXED | Gate openings are collected around the whole wall ring. Test: `CodeAudit32TownWallTests` (fails on the old code). |
+| 5.8, 5.9 | FIXED | References need a word boundary and end the sentence or are joined on; a section name is a bare number or a section word. Tests: `AdventureGamebookTests`. |
+| 5.10 | FIXED | Padding (default 0.25) and background offset are subtracted. Tests: `FoundryCodeAudit32Tests`. Not compared with a real Foundry scene export. |
+| 5.11 | FIXED | No id as a name; table results are sorted by range. Test: `unnamedResults`. |
+| 5.12 | FIXED | A declared `x.db` falls back to the directory `x/`; a real NeDB pack gives no rule package, so the documents become Rules. Tests: two in `FoundryVTTImportReaderTests`. |
+| 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
+| 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
+| 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
 | 8.2 | FIXED | `MapEditorKind.isAvailable`, and the empty editor has a Close button. Test: `editorNeedsPhotoOnIOS`. Not tried in a simulator. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |

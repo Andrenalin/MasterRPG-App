@@ -129,7 +129,12 @@ private extension FoundrySystemPackageReader {
         
         for pack in manifest.packs {
             try Task.checkCancellation()
-            let packPath = try FoundryPackagePath.join(basePath, pack.path)
+            let packPath = source.packPath(declared: try FoundryPackagePath.join(basePath, pack.path))
+            // A NeDB pack is decoded as documents only. Without a rule package the import turns those into Rules; a rule
+            // package without the pack would import none of them. See CODE_AUDIT_32 §5.12.
+            if packPath.lowercased().hasSuffix(".db"), source.contains(path: packPath) {
+                throw FoundryImportError.legacyPack(pack.name)
+            }
             let packPrefix = packPath.hasSuffix("/") ? packPath : packPath + "/"
             // The world reader's live-file path: CURRENT, MANIFEST, every live table and log.
             // See CODE_AUDIT_30 §5.38.

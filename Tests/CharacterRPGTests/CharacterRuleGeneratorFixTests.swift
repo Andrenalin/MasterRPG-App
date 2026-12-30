@@ -65,6 +65,24 @@ struct CharacterRuleRunFixTests {
         #expect(result.results[result.slots[0].id] != nil)
     }
 
+    @Test("A list per class offers all of its options when another class's line comes first")
+    func choicePerClass() {
+        var random = SeededGenerator(seed: 7)
+        var run = run([
+            "⚙ choose Volk from Zwerg",
+            "⚙ choose Sprache from Alt; Neu if Volk = Elf",
+            "⚙ choose Sprache from Zwergisch; Trollisch if Volk = Zwerg",
+        ])
+        let sprache = run.slots[1]
+
+        for pick in ["Trollisch", "Zwergisch", "Trollisch"] {
+            run.change(sprache.id, to: .choice([pick]), using: &random)
+
+            #expect(run.values["sprache"] == pick)
+            #expect(run.options(of: sprache).sorted() == ["Trollisch", "Zwergisch"])
+        }
+    }
+
     @Test("Huge numbers of a shared Rule are cut down")
     func clampedNumbers() throws {
         let spread = try #require(RuleStepLines.step(line: "⚙ spread 999999999999 on A, B (0-999999999)"))

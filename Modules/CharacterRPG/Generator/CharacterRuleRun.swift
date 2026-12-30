@@ -287,7 +287,9 @@ struct CharacterRuleRun: Equatable {
         if step.kind == .add {
             return step.options.map { Offer(name: $0, copies: 1) }
         }
-        let before = evaluated(items, knowing: [:], upTo: first)
+        // Without the slot's own result: it is applied at the slot's first step, which may lie before the first one that holds,
+        // and the current choice would then count as already held.
+        let before = evaluated(items, knowing: [:], upTo: first, without: slot.id)
         var offers: [Offer] = []
         var places: [String: Int] = [:]
         for index in active {
@@ -798,7 +800,9 @@ struct CharacterRuleRun: Equatable {
         return parts.joined(separator: ", ")
     }
 
-    private func evaluated(_ items: [Item], knowing known: [String: String], upTo end: Int? = nil) -> [String: String] {
+    private func evaluated(
+        _ items: [Item], knowing known: [String: String], upTo end: Int? = nil, without excluded: String? = nil
+    ) -> [String: String] {
         var values = base
         let slots = slots(of: items)
         var choiceSlots: [Int: Slot] = [:]
@@ -815,7 +819,7 @@ struct CharacterRuleRun: Equatable {
             case .choice:
                 // The result belongs to the slot, wherever its first step stands. A kept choice whose condition no longer
                 // holds gives nothing.
-                guard let slot, !activeActions(of: slot, in: items, values: seen).isEmpty,
+                guard let slot, slot.id != excluded, !activeActions(of: slot, in: items, values: seen).isEmpty,
                       case let .choice(chosen) = results[slot.id], !chosen.isEmpty else { continue }
                 if isList(step) {
                     // What is written of the entries is for the sub-steps to say.

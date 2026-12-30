@@ -46,14 +46,19 @@ enum AdventureGamebook {
         return result
     }
 
-    /// "12", "Section 12", "Abschnitt 12", "§12", "12.".
+    /// "12", "Section 12", "Abschnitt 12", "§12", "12.". Any other word before the number makes it no section: the name of
+    /// an untitled page ("Page 1", "Seite 3") or a "Level 1" is not one. See CODE_AUDIT_32 §5.9.
     static func sectionNumber(of name: String) -> Int? {
-        let match = name.trimmingCharacters(in: .whitespaces).wholeMatch(of: #/(?:[\p{L}§.]+\s*)?(\d{1,4})\.?/#)
-        return match.flatMap { Int($0.output.1) }
+        let pattern = #/(?:(?:section|paragraph|abschnitt|absatz|nr\.?|nummer|§)\s*)?(\d{1,4})\.?/#.ignoresCase()
+        return name.trimmingCharacters(in: .whitespaces).wholeMatch(of: pattern).flatMap { Int($0.output.1) }
     }
 
+    /// A verb that sends the reader on, or an arrow, and the number; "see" and "siehe" only with "section" or an arrow, since
+    /// "see 2 guards" is a sentence of the story. The number ends the reference: a word after it has to be one that joins or
+    /// continues ("turn to 5 if you win"), so that "you return to 3 old friends" and "see 3d6" are none. See
+    /// CODE_AUDIT_32 §5.8.
     private static var reference: Regex<(Substring, Substring)> {
-        #/(?:turn to|go to|goto|continue (?:at|with|to)|proceed to|read on at|gehe (?:weiter )?(?:zu|nach)|weiter (?:bei|mit|zu|auf)|lies weiter (?:bei|auf)|blättere (?:weiter )?(?:zu|auf)|siehe|see|→|->)\s*(?:section|paragraph|abschnitt|absatz|nr\.?|nummer|§)?\s*(\d{1,4})/#.ignoresCase()
+        #/(?:(?:\b(?:turn to|go to|goto|continue (?:at|with|to)|proceed to|read on at|gehe (?:weiter )?(?:zu|nach)|weiter (?:bei|mit|zu|auf)|lies weiter (?:bei|auf)|blättere (?:weiter )?(?:zu|auf))|→|->)\s*(?:(?:section|paragraph|abschnitt|absatz|nr\.?|nummer|§)\s*)?|\b(?:siehe|see)\s+(?:(?:section|paragraph|abschnitt|absatz|nr\.?|nummer)\s+|§\s*|→\s*))(\d{1,4})(?![\p{L}\d])(?!\s+(?!(?:if|or|and|otherwise|instead|to|now|then|immediately|wenn|oder|und|sonst|falls|um|dann|andernfalls|ansonsten|sofort)\b)\p{L})/#.ignoresCase()
     }
 
     /// The text without the sentences that send the reader on, and those as (label, section number). A sentence that names a

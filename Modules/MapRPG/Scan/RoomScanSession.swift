@@ -122,6 +122,8 @@ final class RoomScanSession {
 
     fileprivate func roomFailed(_ error: Error) {
         Logger.roomScan.error("A room could not be built: \(error.localizedDescription, privacy: .public)")
+        // RoomPlan can report one failure twice, and a scan that is already merging is not stopped by it.
+        guard phase == .scanning || phase == .processing else { return }
         phase = .failed(error.localizedDescription)
     }
 
@@ -161,7 +163,17 @@ final class RoomScanDelegate: NSObject, RoomCaptureViewDelegate, RoomCaptureSess
     nonisolated func encode(with coder: NSCoder) {}
 
     nonisolated func captureView(shouldPresent roomDataForProcessing: CapturedRoomData, error: (any Error)?) -> Bool {
-        error == nil
+        guard let error else { return true }
+        // RoomPlan then presents nothing for this room: without the error the scanner stays on "Finish Room", and the only
+        // way out throws all scanned rooms away. See CODE_AUDIT_32 §5.6.
+        Task { @MainActor in session?.roomFailed(error) }
+        return false
+    }
+
+    /// RoomPlan ends a scan on its own when the scene grows too large, tracking is lost or the device is too hot.
+    nonisolated func captureSession(_ captureSession: RoomCaptureSession, didEndWith data: CapturedRoomData, error: (any Error)?) {
+        guard let error else { return }
+        Task { @MainActor in session?.roomFailed(error) }
     }
 
     nonisolated func captureView(didPresent processedResult: CapturedRoom, error: (any Error)?) {

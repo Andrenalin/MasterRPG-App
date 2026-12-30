@@ -26,8 +26,14 @@ extension MapEditController {
     func prepareWorkingCopy(from map: MapModel, editorModel: MapEditorSession) {
         guard editorModel.workingCopy?.id != map.id else { return }
         editorModel.workingCopy = map.copy()
-        editorModel.externalEntryIds = Set(map.entries.map(\.id))
+        editorModel.externalBaseline = map.copy()
         editorModel.mapAtOpen = map.copy()
+        // An entry selected on the map the editor was switched from is none of this one's: it would be edited as an empty
+        // room that is never saved. See CODE_AUDIT_32 §5.22.
+        if let selected = editController.editorModel.sheetEditorModel.entryId, selected != map.displayConfig.id,
+           !map.entries.contains(where: { $0.id == selected }) {
+            editController.editorModel.sheetEditorModel.entryId = nil
+        }
         if let copy = editorModel.workingCopy {
             editorModel.pinScale = copy.pinScale
             editorModel.hexScale = copy.hexMapScale
@@ -48,15 +54,20 @@ extension MapEditController {
 
     @MainActor
     func commitChanges(editorModel: MapEditorSession) {
-        guard let copy = editorModel.workingCopy else { return }
+        guard let copy = editorModel.workingCopy,
+              // A map deleted for good while its editor was open stays deleted.
+              let stored = editController.itemController.itemSync(for: copy.id) else { return }
+        // What was changed elsewhere first: the editor's fields are written whole.
+        mergeExternalChanges(editorModel: editorModel)
         synchronizeWorkingCopy(editorModel: editorModel)
 
         // The editor owns rooms, tile coordinates, pins, and map presentation
         // scales. Merge only those fields into the latest stored model so a
         // working copy opened before a photo/cache update cannot clear the
         // map's photo metadata when the editor is dismissed.
-        let updated = editController.itemController.itemSync(for: copy.id)?.copy() ?? copy.copy()
+        let updated = stored.copy()
         Self.applyEditorFields(of: copy, to: updated)
+        editorModel.externalBaseline = updated.copy()
         // Map content stays in game memory while a game runs (user decision; CODE_AUDIT_Edit_Save §5.13).
         editController.save(
             updated: updated,
@@ -71,6 +82,8 @@ extension MapEditController {
     /// and once the stack dropped old steps some editor changes stayed. See CODE_AUDIT_31 §5.22.
     @MainActor
     func discardChanges(editorModel: MapEditorSession) {
+        // Cancel keeps what was changed elsewhere. See CODE_AUDIT_32 §5.4.
+        mergeExternalChanges(editorModel: editorModel)
         guard let original = editorModel.mapAtOpen,
               let current = editController.itemController.itemSync(for: original.id)?.copy(),
               !Self.hasSameEditorFields(original, current)

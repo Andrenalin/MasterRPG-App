@@ -277,7 +277,7 @@ private extension FoundryVTTDecoder {
                 guard let object = declaration.objectValue else { continue }
                 let name = object["name"]?.stringValue ?? object["id"]?.stringValue ?? fallbackName ?? "pack-\(specs.count + 1)"
                 let relativePath = object["path"]?.stringValue ?? "packs/\(name)"
-                let path = try FoundryPackagePath.join(basePath, relativePath)
+                let path = source.packPath(declared: try FoundryPackagePath.join(basePath, relativePath))
                 let typeName = object["type"]?.stringValue
                     ?? object["documentName"]?.stringValue
                     ?? object["documentType"]?.stringValue

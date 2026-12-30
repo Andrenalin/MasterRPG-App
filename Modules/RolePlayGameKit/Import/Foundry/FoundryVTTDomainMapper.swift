@@ -87,7 +87,24 @@ enum FoundryProjectionGeometry {
             defaultValue: 100,
             allowedRange: 0...maximumMagnitude
         ) else { return nil }
-        return FoundrySceneProjectionGeometry(width: width, height: height, gridSize: gridSize)
+        // Foundry places tokens and walls on a canvas that is larger than the picture: the picture starts after the padding,
+        // rounded up to whole grid cells, less the offset of the background. See CODE_AUDIT_32 §5.10.
+        let padding = number(rawData["padding"] ?? .number(0.25), allowedRange: 0...1) ?? 0.25
+        func origin(of side: Double, offset: String, legacy: String) -> Double {
+            let margin = side * padding
+            let aligned = gridSize > 0 ? (margin / gridSize).rounded(.up) * gridSize : margin
+            let shift = rawData.value(at: "background.\(offset)") ?? rawData[legacy]
+            return aligned - (shift.flatMap { coordinate($0) } ?? 0)
+        }
+        return FoundrySceneProjectionGeometry(
+            width: width,
+            height: height,
+            gridSize: gridSize,
+            origin: CGPoint(
+                x: origin(of: width, offset: "offsetX", legacy: "shiftX"),
+                y: origin(of: height, offset: "offsetY", legacy: "shiftY")
+            )
+        )
     }
 
     static func coordinate(_ value: FoundryJSONValue) -> Double? {
@@ -154,6 +171,8 @@ struct FoundrySceneProjectionGeometry: Equatable, Sendable {
     let width: Double
     let height: Double
     let gridSize: Double
+    /// Where the picture starts on the canvas of Foundry.
+    let origin: CGPoint
 }
 
 enum FoundryGeometryWarning: Hashable {

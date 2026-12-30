@@ -173,7 +173,13 @@ extension MapEditorSession {
     /// whole map, so they are skipped: a pin dropped on a hex map belongs to the room it sits in,
     /// and a cell would lose its content on the next rescale. See CODE_AUDIT_26 §5.22.
     func entry(for location: CGPoint, in _: MapModel) -> MapEntryModel? {
-        entries.roomNodes.last { $0.entry.isRoom && $0.path.contains(location) }?.entry
+        // The room being edited is drawn on its own, on top: the canvas rooms lack it, or hold the outline it had before.
+        // See CODE_AUDIT_32 §5.20.
+        if let edited = editEntries.entries.first(where: { $0.isRoom && $0.contains(location) }) { return edited }
+        let editedIds = Set(editEntries.entries.map(\.id))
+        return entries.roomNodes.last {
+            $0.entry.isRoom && !editedIds.contains($0.entry.id) && $0.path.contains(location)
+        }?.entry
     }
 
     // MARK: - Pointer (game mode)

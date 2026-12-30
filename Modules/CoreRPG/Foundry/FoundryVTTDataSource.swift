@@ -110,6 +110,14 @@ enum FoundryVTTDataSource: Sendable {
         }
     }
 
+    /// The path a declared pack is read from: a manifest may still name `x.db` while the package ships the LevelDB
+    /// directory `x/`, which Foundry accepts. See CODE_AUDIT_32 §5.12.
+    func packPath(declared path: String) -> String {
+        guard path.lowercased().hasSuffix(".db"), !contains(path: path) else { return path }
+        let directory = String(path.dropLast(3))
+        return paths(withPrefix: directory + "/").isEmpty ? path : directory
+    }
+
     func data(forPath path: String) throws -> Data? {
         switch self {
         case .archive(let archive, _):

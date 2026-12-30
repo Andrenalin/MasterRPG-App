@@ -14,11 +14,35 @@ extension MapEditController {
     /// drag state locally; this is the only point that updates the working copy.
     @MainActor @discardableResult
     func commitPinMutation(editorModel: MapEditorSession) -> Bool {
-        editorModel.workingCopy?.mapPins = editorModel.pins.mapPins
+        writePins(editorModel: editorModel)
         return recordMutation(
             String(localized: "Edit map pin", bundle: .module),
             editorModel: editorModel
         )
+    }
+
+    /// Writes the pins the editor shows into the working copy. A pin the user did not move stays unplaced. See
+    /// CODE_AUDIT_31 §5.21.
+    @MainActor
+    func writePins(editorModel: MapEditorSession) {
+        guard let copy = editorModel.workingCopy else { return }
+        copy.mapPins = MapPinPlacement.storedPins(editorModel.pins.mapPins, stored: copy.mapPins, in: copy, pinScale: copy.pinScale)
+    }
+
+    /// Adds pins to the working copy and shows all of them where every map draws them, so that one without a location is
+    /// not drawn in the corner of the map. See CODE_AUDIT_32 §5.21.
+    @MainActor
+    private func add(_ pins: [MapPinModel], to copy: MapModel, editorModel: MapEditorSession) {
+        copy.mapPins += pins
+        editorModel.pins.mapPins = MapPinPlacement.displayPins(copy.mapPins, in: copy, pinScale: copy.pinScale)
+    }
+
+    /// The room that pins added by selection go into: the selected entry when it is a room with an outline, not a wall or a
+    /// piece of furniture; otherwise the room unplaced pins belong to. `nil` when there is none.
+    @MainActor
+    private func targetRoom(selected: UUID?, in copy: MapModel) -> MapEntryModel? {
+        let room = copy.entries.first { $0.id == selected && $0.isRoom && !$0.coordinates.isEmpty }
+        return room ?? MapPinPlacement.defaultRoom(in: copy)
     }
 
     @MainActor
@@ -125,17 +149,16 @@ extension MapEditController {
         var pins = MapPinPlacement.spawnPhotoPins(photos: photos, location: location)
 
         let selectedEntryId = entryId ?? editController.editorModel.sheetEditorModel.entryId
-        let targetEntryId = selectedEntryId ?? copy.entries.first(where: \.isRoom)?.id
-        if location == nil, let targetEntryId {
+        if location == nil, let target = targetRoom(selected: selectedEntryId, in: copy) {
             pins = MapPinPlacement.cascade(
                 pins: pins,
-                in: copy[targetEntryId],
+                in: target,
                 pinScale: copy.pinScale,
                 occupied: copy.mapPins.map(\.location)
             )
         }
 
-        editorModel.pins.mapPins = copy.mapPins + pins
+        add(pins, to: copy, editorModel: editorModel)
         recordPins(records, editorModel: editorModel)
     }
 
@@ -146,7 +169,7 @@ extension MapEditController {
         if records {
             commitPinMutation(editorModel: editorModel)
         } else {
-            editorModel.workingCopy?.mapPins = editorModel.pins.mapPins
+            writePins(editorModel: editorModel)
         }
     }
 }
@@ -165,15 +188,18 @@ extension MapEditController {
             characterRoot: editController.root.characterRoot
         )
 
-        // Without a selected room, pins added by selection go into the first room.
-        let targetEntryId = entryId ?? (location == nil ? copy.entries.first(where: \.isRoom)?.id : nil)
-        if let targetEntryId, location == nil {
+        // Without a selected room, pins added by selection go into the room unplaced pins belong to. Only a room is written
+        // the links: a wall or piece of furniture hides its text.
+        let target = location == nil
+            ? targetRoom(selected: entryId, in: copy)
+            : copy.entries.first { $0.id == entryId && $0.isRoom }
+        if let target, location == nil {
             // Around the pins already there. See CODE_AUDIT_30 §5.43.
-            pins = MapPinPlacement.cascade(pins: pins, into: targetEntryId, of: copy)
+            pins = MapPinPlacement.cascade(pins: pins, into: target.id, of: copy)
         }
 
-        editorModel.pins.mapPins = copy.mapPins + pins
-        appendCharacterLinks(monsters.map(\.itemId), to: targetEntryId, editorModel: editorModel)
+        add(pins, to: copy, editorModel: editorModel)
+        appendCharacterLinks(monsters.map(\.itemId), to: target.flatMap { $0.isRoom ? $0.id : nil }, editorModel: editorModel)
         recordPins(records, editorModel: editorModel)
     }
 }

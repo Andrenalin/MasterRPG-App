@@ -154,7 +154,7 @@ extension FoundryMappingState {
         warnings.append(warning.message)
     }
 
-    func tokenPin(_ token: FoundryDocument, gridSize: Double) -> MapPinModel? {
+    func tokenPin(_ token: FoundryDocument, gridSize: Double, origin: CGPoint) -> MapPinModel? {
         guard let x = FoundryProjectionGeometry.coordinate(token.rawData["x"], defaultValue: 0),
               let y = FoundryProjectionGeometry.coordinate(token.rawData["y"], defaultValue: 0),
               let width = FoundryProjectionGeometry.tokenDimension(
@@ -192,7 +192,7 @@ extension FoundryMappingState {
             name: inertText(token.name),
             photoId: mediaId(path: texture, module: .photo),
             characterId: actorId,
-            location: CGPoint(x: centerX, y: centerY),
+            location: CGPoint(x: centerX - origin.x, y: centerY - origin.y),
             size: size,
             isShown: !(token.rawData["hidden"]?.boolValue ?? false),
             isDead: token.rawData.value(at: "overlayEffect")?.stringValue?.localizedCaseInsensitiveContains("dead") ?? false
@@ -201,6 +201,7 @@ extension FoundryMappingState {
 
     func mapWall(
         _ wall: FoundryDocument,
+        origin: CGPoint,
         minimumElevation: Double? = nil,
         maximumElevation: Double? = nil,
         levelIdentifier: String? = nil,
@@ -270,8 +271,8 @@ extension FoundryMappingState {
         return MapWallModel(
             id: stableId(identity),
             sourceIdentifier: sourceIdentifier,
-            start: CGPoint(x: coordinates[0], y: coordinates[1]),
-            end: CGPoint(x: coordinates[2], y: coordinates[3]),
+            start: CGPoint(x: coordinates[0] - origin.x, y: coordinates[1] - origin.y),
+            end: CGPoint(x: coordinates[2] - origin.x, y: coordinates[3] - origin.y),
             movementRestriction: .init(rawValue: movementRestriction),
             sightRestriction: .init(rawValue: sightRestriction),
             doorType: .init(rawValue: doorType),

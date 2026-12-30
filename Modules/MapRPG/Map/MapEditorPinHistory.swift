@@ -73,6 +73,13 @@ final class MapEditorHistory {
         return true
     }
 
+    /// Brings a change made elsewhere into every checkpoint, so that undoing and redoing keep it.
+    func rebase(_ apply: (MapModel) -> Void) {
+        for snapshot in undoStack + [current] + redoStack {
+            apply(snapshot.map)
+        }
+    }
+
     func undo() -> MapEditorSnapshot? {
         guard let previous = undoStack.popLast() else { return nil }
         redoStack.append(current)

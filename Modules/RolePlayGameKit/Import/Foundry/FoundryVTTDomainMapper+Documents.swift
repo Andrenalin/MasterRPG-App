@@ -168,11 +168,19 @@ extension FoundryMappingState {
         model.tableType = diceId == nil ? .list : .dice
         model.diceId = diceId
         model.parentId = folderId(for: document, module: .table)
-        model.entries = document.embeddedDocuments
+        // Results have no `sort`: their range says where they stand. See CODE_AUDIT_32 §5.11.
+        let results = document.embeddedDocuments
             .filter { $0.documentType == .tableResult }
+            .sorted { ($0.rawData["range"]?.arrayValue?.first.flatMap(number) ?? 0) < ($1.rawData["range"]?.arrayValue?.first.flatMap(number) ?? 0) }
+        model.entries = results
             .map { result in
                 var entry = TableEntryModel.empty(stableId("\(result.id)#table-entry"))
                 entry.name = inertText(result.name)
+                // A result that names a document holds its name as text; a text result is the content alone.
+                let kind = result.rawData["type"]
+                if entry.name.isEmpty, kind?.stringValue == "document" || kind?.stringValue == "compendium" || (kind?.integerValue ?? 0) > 0 {
+                    entry.name = inertText(result.rawData["text"]?.stringValue ?? "")
+                }
                 let range = result.rawData["range"]?.arrayValue?.compactMap(number).map(FoundryStoredText.number).joined(separator: "–")
                 let weight = number(result.rawData["weight"])
                 var details = safeText(result.descriptionHTML)

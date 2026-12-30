@@ -829,6 +829,46 @@ struct CodeAudit31FoundryArchiveTests {
         #expect(rulePackage.rules.map(\.name) == ["Spark"])
         #expect(rulePackage.diagnostics.contains { $0.code == "missing-pack" && $0.packName == "monsters" })
     }
+
+    /// §5.12 of audit 32: a manifest may still name `x.db` while the package ships the LevelDB directory `x/`.
+    @Test("A pack declared as a database but shipped as a directory is read")
+    func packDeclaredAsDatabase() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manifest = #"{"id":"ds4","title":"Synthetic DS4","version":"1.0.0","packs":[{"name":"spells","label":"Spells","path":"packs/spells.db","type":"Item","system":"ds4"}]}"#
+        let rule = #"{"_id":"spell001","name":"Spark","type":"spell","system":{"description":""}}"#
+        let table = FoundryLevelDBFixture.table(records: [
+            FoundryLevelDBRecord(key: "!items!spell001", sequence: 1, operation: .value, value: Data(rule.utf8)),
+        ])
+        let zipUrl = directory.appending(path: "ds4.zip")
+        try makeFoundryZIPArchive(entries: [
+            (path: "system.json", data: Data(manifest.utf8)),
+            (path: "packs/spells/000005.ldb", data: table),
+        ]).write(to: zipUrl)
+
+        let package = try await FoundryVTTImportReader().read(from: zipUrl)
+
+        #expect(package.rulePackage?.rules.map(\.name) == ["Spark"])
+        #expect(!package.diagnostics.contains { $0.code == "missing-collection" })
+    }
+
+    /// §5.12 of audit 32: without a rule package the import makes Rules from the documents of a NeDB pack.
+    @Test("A system with a NeDB pack has no rule package and keeps its documents")
+    func legacyPackGivesNoRulePackage() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manifest = #"{"id":"ds4","title":"Synthetic DS4","version":"1.0.0","packs":[{"name":"spells","label":"Spells","path":"packs/spells.db","type":"Item","system":"ds4"}]}"#
+        let zipUrl = directory.appending(path: "ds4.zip")
+        try makeFoundryZIPArchive(entries: [
+            (path: "system.json", data: Data(manifest.utf8)),
+            (path: "packs/spells.db", data: Data(#"{"_id":"spell001","name":"Spark","type":"spell","system":{}}"#.utf8)),
+        ]).write(to: zipUrl)
+
+        let package = try await FoundryVTTImportReader().read(from: zipUrl)
+
+        #expect(package.rulePackage == nil)
+        #expect(package.collections.flatMap(\.documents).map(\.name) == ["Spark"])
+    }
 }
 
 struct BridgeContractTestCase: Sendable, CustomTestStringConvertible {

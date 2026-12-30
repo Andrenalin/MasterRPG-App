@@ -207,10 +207,45 @@ struct MapSettlementBuilder {
             guard !result.towers.contains(where: { hypot($0.center.x - point.x, $0.center.y - point.y) < thickness * 1.6 }) else { return }
             result.towers.append(MapSettlementBox(center: point, width: thickness * 1.9, depth: thickness * 1.9, angle: 0))
         }
+        // The wall as one ring: how long each side is and where it starts along the ring.
+        let lengths = points.indices.map { corner in
+            let next = points[(corner + 1) % sides]
+            return hypot(next.x - points[corner].x, next.y - points[corner].y)
+        }
+        var starts: [Double] = []
+        var total = 0.0
+        for length in lengths {
+            starts.append(total)
+            total += length
+        }
+        let openings = wallOpenings(through: points, starts: starts, total: total, touching: thickness)
+
+        /// The place at a distance along the ring, and which way the wall runs there.
+        func place(_ distance: Double) -> (point: CGPoint, angle: Double) {
+            let within = (distance.truncatingRemainder(dividingBy: total) + total).truncatingRemainder(dividingBy: total)
+            let corner = starts.lastIndex { $0 <= within } ?? 0
+            let start = points[corner]
+            let end = points[(corner + 1) % sides]
+            let share = (within - starts[corner]) / max(lengths[corner], 1)
+            return (
+                CGPoint(x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share),
+                atan2(end.y - start.y, end.x - start.x)
+            )
+        }
+        for opening in openings {
+            tower(place(opening.lowerBound).point)
+            tower(place(opening.upperBound).point)
+            let middle = place((opening.lowerBound + opening.upperBound) / 2)
+            if !isWet(middle.point, margin: thickness), isOnCanvas(middle.point, margin: thickness) {
+                result.gates.append(MapSettlementBox(
+                    center: middle.point, width: opening.upperBound - opening.lowerBound, depth: thickness * 1.3, angle: middle.angle
+                ))
+            }
+        }
         for corner in 0..<sides {
             let start = points[corner]
             let end = points[(corner + 1) % sides]
-            let length = hypot(end.x - start.x, end.y - start.y)
+            let length = lengths[corner]
             guard length > 1 else { continue }
             let angle = atan2(end.y - start.y, end.x - start.x)
             func along(_ share: Double) -> CGPoint {
@@ -240,41 +275,59 @@ struct MapSettlementBuilder {
                 }
                 if let start = open { wall(start, to) }
             }
-            // Where roads pass through this side, merged where their openings touch.
-            var openings: [(from: Double, to: Double)] = []
+            // The openings that reach into this side, from whichever side their road crosses, as shares of its length.
+            var cuts: [(from: Double, to: Double)] = []
+            for opening in openings {
+                // Also a turn of the ring back and ahead: an opening at the first corner reaches into the last side.
+                for turn in [-total, 0, total] {
+                    let from = opening.lowerBound + turn - starts[corner]
+                    let to = opening.upperBound + turn - starts[corner]
+                    if to > 0, from < length { cuts.append((from / length, to / length)) }
+                }
+            }
+            cuts.sort { $0.from < $1.from }
+            var built = 0.0
+            for cut in cuts {
+                stretch(from: built, to: cut.from)
+                built = max(built, cut.to)
+            }
+            stretch(from: built, to: 1)
+            if cuts.isEmpty, corner % 6 == 0 { tower(start) }
+        }
+    }
+
+    /// Where roads pass through the wall, as stretches of its length from the first corner, merged where they touch. The
+    /// wall is a ring: an opening beside a corner reaches into the next side, also across the first corner. See
+    /// CODE_AUDIT_32 §5.7.
+    private func wallOpenings(through points: [CGPoint], starts: [Double], total: Double, touching: Double) -> [ClosedRange<Double>] {
+        var found: [ClosedRange<Double>] = []
+        for corner in points.indices {
+            let start = points[corner]
+            let end = points[(corner + 1) % points.count]
+            let length = hypot(end.x - start.x, end.y - start.y)
             for road in result.streets {
                 for (from, to) in zip(road.points, road.points.dropFirst()) {
                     guard let share = MapSettlementGeometry.crossing(start, end, from, to) else { continue }
-                    let half = (road.width / 2 + 1.5 * meter) / length
-                    openings.append((share - half, share + half))
+                    let middle = starts[corner] + share * length
+                    let half = road.width / 2 + 1.5 * meter
+                    found.append((middle - half)...(middle + half))
                 }
             }
-            openings.sort { $0.from < $1.from }
-            var merged: [(from: Double, to: Double)] = []
-            for opening in openings {
-                if let last = merged.last, opening.from <= last.to + thickness / length {
-                    merged[merged.count - 1].to = max(last.to, opening.to)
-                } else {
-                    merged.append(opening)
-                }
-            }
-            var built = 0.0
-            for opening in merged {
-                stretch(from: built, to: opening.from)
-                let from = max(0, opening.from)
-                let to = min(1, opening.to)
-                tower(along(from))
-                tower(along(to))
-                if !isWet(along((from + to) / 2), margin: thickness), isOnCanvas(along((from + to) / 2), margin: thickness) {
-                    result.gates.append(MapSettlementBox(
-                        center: along((from + to) / 2), width: (to - from) * length, depth: thickness * 1.3, angle: angle
-                    ))
-                }
-                built = opening.to
-            }
-            stretch(from: built, to: 1)
-            if merged.isEmpty, corner % 6 == 0 { tower(start) }
         }
+        var merged: [ClosedRange<Double>] = []
+        for opening in found.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = merged.last, opening.lowerBound <= last.upperBound + touching {
+                merged[merged.count - 1] = last.lowerBound...max(last.upperBound, opening.upperBound)
+            } else {
+                merged.append(opening)
+            }
+        }
+        // The last opening may reach over the first corner into the first ones: they are one gate.
+        while merged.count > 1, let last = merged.last, last.upperBound + touching >= merged[0].lowerBound + total {
+            let first = merged.removeFirst()
+            merged[merged.count - 1] = last.lowerBound...max(last.upperBound, first.upperBound + total)
+        }
+        return merged
     }
 
     // MARK: - Numbers

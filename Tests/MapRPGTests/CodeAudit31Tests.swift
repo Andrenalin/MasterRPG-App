@@ -125,7 +125,7 @@ struct CodeAudit31MapBugTests {
         edited.content = "New description"
         external[room.id] = edited
         root.editController.save(updated: external, message: "text", forceSave: false)
-        mapEditController.mergeExternalEntries(newMap: external, editorModel: session)
+        mapEditController.mergeExternalChanges(editorModel: session)
 
         mapEditController.commitChanges(editorModel: session)
 

@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import ImageIO
 import os.log
 import PDFKit
 
@@ -78,9 +79,10 @@ public enum CharacterSheetGeometryReader {
             } else {
                 // No text layer: the page is a picture.
                 guard let image = PdfPageImage.render(page) else { continue }
-                let pieces = try await recognizedPieces(image: image)
+                let size = PdfPageImage.bounds(of: page).size
+                let pieces = pieces(of: try await PdfTextRecognizer.lines(in: image), pageSize: size)
                 pieceCount += pieces.count
-                append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seenLabels)
+                append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: size), to: &pairs, seen: &seenLabels)
             }
         }
         return CharacterSheetGeometry(pairs: pairs, source: textLayerPages > 0 ? .textLayer : .ocr, pieceCount: pieceCount)
@@ -89,10 +91,12 @@ public enum CharacterSheetGeometryReader {
     /// The pairs of a photo or scan of a sheet.
     @concurrent
     public static func pairs(ofImageAt url: URL) async throws -> CharacterSheetGeometry {
-        let pieces = try await recognizedPieces(url: url)
+        let lines = try await PdfTextRecognizer.lines(inImageAt: url)
+        let size = pageSize(ofImageAt: url)
+        let pieces = pieces(of: lines, pageSize: size)
         var pairs: [CharacterSheetPair] = []
         var seen: Set<String> = []
-        append(CharacterSheetPairing.pairs(of: pieces, page: 1, pageSize: CGSize(width: 1, height: 1)), to: &pairs, seen: &seen)
+        append(CharacterSheetPairing.pairs(of: pieces, page: 1, pageSize: size), to: &pairs, seen: &seen)
         return CharacterSheetGeometry(pairs: pairs, source: .ocr, pieceCount: pieces.count)
     }
 
@@ -281,16 +285,35 @@ public enum CharacterSheetGeometryReader {
 
     // The page picture and the text recognition are general PDF code: `PdfPageImage` and `PdfTextRecognizer`.
 
-    private static func recognizedPieces(image: CGImage) async throws -> [CharacterSheetPiece] {
-        pieces(of: try await PdfTextRecognizer.lines(in: image))
+    /// The long side of the page a photo of a sheet stands for, in points: an A4 page.
+    static let pictureLongSide: CGFloat = 842
+
+    /// What Vision read, as pieces on a page of `pageSize` points. Vision places a line between 0 and 1, and the distances
+    /// of the pairing are written in points: in 0...1 one of them spans the whole page.
+    static func pieces(of lines: [PdfRecognizedLine], pageSize: CGSize) -> [CharacterSheetPiece] {
+        lines.map { line in
+            let rect = line.rect.applying(CGAffineTransform(scaleX: pageSize.width, y: pageSize.height))
+            return CharacterSheetPiece(text: line.text, rect: rect, role: .text)
+        }
     }
 
-    private static func recognizedPieces(url: URL) async throws -> [CharacterSheetPiece] {
-        pieces(of: try await PdfTextRecognizer.lines(inImageAt: url))
+    /// The page a picture of `pixelSize` stands for: its shape, with the long side of `pictureLongSide`.
+    static func pageSize(ofPicture pixelSize: CGSize) -> CGSize {
+        let longSide = max(pixelSize.width, pixelSize.height)
+        guard longSide > 0 else { return CGSize(width: 595, height: pictureLongSide) }
+        let scale = pictureLongSide / longSide
+        return CGSize(width: pixelSize.width * scale, height: pixelSize.height * scale)
     }
 
-    private static func pieces(of lines: [PdfRecognizedLine]) -> [CharacterSheetPiece] {
-        lines.map { CharacterSheetPiece(text: $0.text, rect: $0.rect, role: .text) }
+    /// The same for the picture at `url`, upright as Vision reads it.
+    private static func pageSize(ofImageAt url: URL) -> CGSize {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Double,
+              let height = properties[kCGImagePropertyPixelHeight] as? Double else { return pageSize(ofPicture: .zero) }
+        // The orientations from 5 on turn the picture by a quarter.
+        let isSideways = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return pageSize(ofPicture: CGSize(width: isSideways ? height : width, height: isSideways ? width : height))
     }
 }
 

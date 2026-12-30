@@ -69,6 +69,23 @@ struct AdventureGamebookTests {
         #expect(converted[1].content == "The door is shut. Turn to 99.")
     }
 
+    @Test("Ordinary sentences with numbers stay in the story", arguments: [
+        "You see 2 guards.", "You return to 3 old friends.", "Roll to see 3d6 fall.", "The trap (see 3) is armed.",
+        "You go to 3 shops before noon.", "Du siehst 2 Wachen.",
+    ])
+    func sentencesAreNoReferences(sentence: String) {
+        let split = AdventureGamebook.split(sentence, knownNumbers: Set(1...12))
+        #expect(split.references.isEmpty)
+        #expect(split.text == sentence)
+    }
+
+    @Test("References with a section word, an arrow or a word that joins them are read", arguments: [
+        "Turn to 5 if you win.", "See section 5.", "Siehe §5.", "If you run → 5", "Turn to 5 to continue.",
+    ])
+    func referencesAreRead(sentence: String) {
+        #expect(AdventureGamebook.split(sentence, knownNumbers: Set(1...12)).references.map(\.number) == [5])
+    }
+
     @Test("Section names are numbers, with or without a word before them")
     func sectionNumbers() {
         #expect(AdventureGamebook.sectionNumber(of: "112") == 112)
@@ -77,6 +94,10 @@ struct AdventureGamebookTests {
         #expect(AdventureGamebook.sectionNumber(of: "§ 3") == 3)
         #expect(AdventureGamebook.sectionNumber(of: "Introduction") == nil)
         #expect(AdventureGamebook.sectionNumber(of: "Page 3 of the story") == nil)
+        // The names of untitled sections and of places are no section numbers.
+        for name in ["Page 1", "Seite 3", "Level 1", "Room 2"] {
+            #expect(AdventureGamebook.sectionNumber(of: name) == nil)
+        }
     }
 
     @Test("An adventure with few numbered sections, or without ways on, is no gamebook")

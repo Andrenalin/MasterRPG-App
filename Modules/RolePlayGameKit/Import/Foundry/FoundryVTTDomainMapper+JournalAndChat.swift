@@ -98,7 +98,7 @@ extension FoundryMappingState {
             .map { combatant in
                 let entry = AdventureEntryModel(
                     id: stableId("\(combatant.id)#combat-entry"),
-                    name: inertText(combatant.name),
+                    name: combatant.name.isEmpty ? "Combatant" : inertText(combatant.name),
                     content: combatantSummary(combatant)
                 )
                 recordMapping(sourceId: combatant.id, module: .adventure, itemId: id, entryId: entry.id)
@@ -138,15 +138,16 @@ extension FoundryMappingState {
             let timestamp = message.rawData["timestamp"]?.integerValue
             let content = message.rawData["content"]?.stringValue ?? message.descriptionHTML ?? ""
             let dateText = timestamp.map { FoundryStoredText.date(Date(timeIntervalSince1970: TimeInterval($0 / 1_000))) }
+            let title = [speaker, dateText]
+                .compactMap { $0 }
+                // The speaker alias is a name: inert, so it cannot form a link.
+                // See CODE_AUDIT_31 §6.1.
+                .map(inertText)
+                .filter { !$0.isEmpty }
+                .joined(separator: " – ")
             let entry = AdventureEntryModel(
                 id: stableId("\(message.id)#chat-entry"),
-                name: [speaker, dateText]
-                    .compactMap { $0 }
-                    // The speaker alias is a name: inert, so it cannot form a link.
-                    // See CODE_AUDIT_31 §6.1.
-                    .map(inertText)
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " – "),
+                name: title.isEmpty ? "Message" : title,
                 content: safeText(content)
             )
             recordMapping(sourceId: message.id, module: .adventure, itemId: id, entryId: entry.id)

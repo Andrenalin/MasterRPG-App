@@ -275,6 +275,26 @@ extension MapEntryModel: EntryDataAccessible {
     public func linkContent() -> String { content }
 }
 
+extension MapEntryModel {
+    /// The entry with what another place changed from `old` to `new`: every field that differs is taken, every other one
+    /// stays as it is here. Unlike `merge`, a value only this entry changed is kept.
+    func applying(changesFrom old: MapEntryModel, to new: MapEntryModel) -> MapEntryModel {
+        var result = self
+        if old.name != new.name { result._name = new._name }
+        if old.content != new.content { result._content = new._content }
+        if old.coordinates != new.coordinates { result._coordinates = new._coordinates }
+        if old.roomType != new.roomType { result.roomType = new.roomType }
+        if old.textureId != new.textureId { result.textureId = new.textureId }
+        if old.standingHeight != new.standingHeight { result.standingHeight = new.standingHeight }
+        if old.standingBase != new.standingBase { result.standingBase = new.standingBase }
+        if old.furnitureKind != new.furnitureKind { result.furnitureKind = new.furnitureKind }
+        if old.isShown != new.isShown { result.isShown = new.isShown }
+        if old.focused != new.focused { result.focused = new.focused }
+        if old.displayState != new.displayState { result.displayState = new.displayState }
+        return result
+    }
+}
+
 extension MapEntryModel: ItemDiffComparable {
     public func merge(_ other: MapEntryModel) -> MapEntryModel {
         MapEntryModel(

@@ -78,10 +78,10 @@ final class MapEditorSession {
 
     // Working copy of MapModel — owned here, mutated by MapEditController
     var workingCopy: MapModel?
-    /// Entry ids the external map held when the working copy was last aligned with it.
-    /// Only these may be removed by an external merge; other entries are uncommitted local additions.
-    var externalEntryIds: Set<UUID> = []
-    /// The map as the editor opened it. Cancel writes its editor-owned fields back.
+    /// The stored map as the editor last saw it: when it opened, after its own commit and after taking a change from
+    /// elsewhere. What differs from it was changed elsewhere (`MapExternalChange`).
+    var externalBaseline: MapModel?
+    /// The map as the editor opened it, with what was changed elsewhere since. Cancel writes its editor-owned fields back.
     /// See CODE_AUDIT_31 §5.22.
     var mapAtOpen: MapModel?
     let history: MapEditorHistory

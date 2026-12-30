@@ -341,7 +341,7 @@ private extension MapEditor {
 
     func handleExternalPinChange() {
         guard session.mapId == map.id else { return }
-        mapEditController.mergeExternalPins(newMap: map, editorModel: session)
+        mapEditController.mergeExternalChanges(editorModel: session)
         let pins = session.mapMode == .edit
             ? session.workingCopy?.mapPins ?? map.mapPins
             : map.mapPins
@@ -350,8 +350,12 @@ private extension MapEditor {
 
     func handleExternalEntryChange() {
         guard session.mapId == map.id else { return }
-        session.resetEntries(newEntries: map.entries, map: map)
-        mapEditController.mergeExternalEntries(newMap: map, editorModel: session)
+        // The editor's canvas shows its working copy, which takes the change; a game shows the map itself.
+        if session.workingCopy == nil {
+            session.resetEntries(newEntries: map.entries, map: map)
+        } else {
+            mapEditController.mergeExternalChanges(editorModel: session)
+        }
     }
 
     func dropPin() {

@@ -8975,6 +8975,23 @@
         }
       }
     },
+    "The Foundry compendium %@ is a database of an old Foundry version." : {
+      "comment" : "An import error message.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foundry-Kompendium %@ ist eine Datenbank einer alten Foundry-Version."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คอมเพนเดียม Foundry %@ เป็นฐานข้อมูลของ Foundry เวอร์ชันเก่า"
+          }
+        }
+      }
+    },
     "The Foundry compendium %@ is missing." : {
       "comment" : "An import error message.",
       "localizations" : {

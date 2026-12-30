@@ -90,6 +90,7 @@ public enum FoundryImportError: Error, Equatable, LocalizedError, Sendable {
     case invalidManifest(String)
     case invalidDocument(pack: String, key: String)
     case missingPack(String)
+    case legacyPack(String)
     case tooManyDocuments(Int)
     case tooManyUniversalVTTElements(Int)
     case resourceUnavailable(String)
@@ -127,6 +128,8 @@ public enum FoundryImportError: Error, Equatable, LocalizedError, Sendable {
             String(localized: "The Foundry compendium \(pack) contains an invalid document at \(key).", bundle: .module)
         case .missingPack(let name):
             String(localized: "The Foundry compendium \(name) is missing.", bundle: .module)
+        case .legacyPack(let name):
+            String(localized: "The Foundry compendium \(name) is a database of an old Foundry version.", bundle: .module)
         case .tooManyDocuments(let count):
             String(localized: "The Foundry package contains too many documents (\(count)).", bundle: .module)
         case .tooManyUniversalVTTElements(let count):

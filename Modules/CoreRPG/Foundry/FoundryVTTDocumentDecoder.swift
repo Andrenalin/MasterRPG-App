@@ -228,7 +228,10 @@ extension FoundryVTTDocumentDecoder {
             subtype: raw["type"]?.stringValue.flatMap {
                 FoundryDocumentType.inferred(from: $0) == .unknown ? $0 : nil
             },
-            name: raw["name"]?.stringValue ?? documentId,
+            // A table result before Foundry 13, an ambient sound, and a combatant or message shown by its token or speaker
+            // have no name of their own; their random id is none. See CODE_AUDIT_32 §5.11.
+            name: raw["name"]?.stringValue
+                ?? ([.tableResult, .ambientSound, .combatant, .chatMessage].contains(type) ? "" : documentId),
             folderId: raw["folder"]?.foundryIdentifier,
             sort: raw["sort"]?.integerValue,
             imagePath: raw["img"]?.stringValue ?? raw["image"]?.stringValue ?? raw.value(at: "texture.src")?.stringValue,

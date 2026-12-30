@@ -39,7 +39,7 @@ extension FoundryMappingState {
         )
         let tokens = document.embeddedDocuments.filter { $0.documentType == .token }
         let mappedPins = tokens.compactMap { token -> (source: FoundryDocument, model: MapPinModel)? in
-            guard let pin = tokenPin(token, gridSize: geometry.gridSize) else {
+            guard let pin = tokenPin(token, gridSize: geometry.gridSize, origin: geometry.origin) else {
                 emitGeometryWarning(.token)
                 rawOnlyDocumentIds.insert(token.id)
                 return nil
@@ -48,7 +48,7 @@ extension FoundryMappingState {
         }
         let wallDocuments = document.embeddedDocuments.filter { $0.documentType == .wall }
         let mappedWalls = wallDocuments.compactMap { wall in
-            mapWall(wall).map { (source: wall, model: $0) }
+            mapWall(wall, origin: geometry.origin).map { (source: wall, model: $0) }
         }
         let walls = mappedWalls.map(\.model)
         let model = MapModel(
@@ -154,7 +154,7 @@ extension FoundryMappingState {
             let maximumElevation = projectedLevelElevation(level.rawData.value(at: "elevation.top"))
             let tokens = tokensByLevel[level.id] ?? []
             let mappedPins = tokens.compactMap { token -> (source: FoundryDocument, model: MapPinModel)? in
-                guard let pin = tokenPin(token, gridSize: geometry.gridSize) else {
+                guard let pin = tokenPin(token, gridSize: geometry.gridSize, origin: geometry.origin) else {
                     emitGeometryWarning(.token)
                     rawOnlyDocumentIds.insert(token.id)
                     return nil
@@ -164,6 +164,7 @@ extension FoundryMappingState {
             let mappedWalls = (wallsByLevel[level.id] ?? []).compactMap { wall in
                 mapWall(
                     wall,
+                    origin: geometry.origin,
                     minimumElevation: minimumElevation,
                     maximumElevation: maximumElevation,
                     levelIdentifier: level.documentId,
