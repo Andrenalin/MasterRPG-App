@@ -17,17 +17,38 @@ public struct SheetEntryNote: Equatable, Sendable {
     public let text: String
 }
 
+/// Opens what the note of an entry is about, for the sheet of one item. A value compared by that item, so the screen
+/// around the sheet can set it on every pass without the rows counting it as a change.
+public struct SheetEntryNoteAction: Equatable {
+    public init(itemId: UUID, perform: @escaping @MainActor (ItemRowModel) -> Void) {
+        self.itemId = itemId
+        self.perform = perform
+    }
+
+    /// The item whose entries the action opens. The handler may capture only what stays the same for it.
+    public let itemId: UUID
+    private let perform: @MainActor (ItemRowModel) -> Void
+
+    @MainActor
+    public func callAsFunction(_ entry: ItemRowModel) {
+        perform(entry)
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.itemId == rhs.itemId
+    }
+}
+
 /// The note under an entry. It is a button when the screen around the sheet can open it.
 struct SheetEntryNoteRowView: View {
     let entryModel: SheetModel
 
     @Environment(\.sheetEntryNoteAction) private var action
-    @Environment(\.sheetRootItemId) private var rootItemId
 
     var body: some View {
         if let note = entryModel.note {
             // The action is about the item the sheet shows, not about one that is unfolded in it.
-            if let action, rootItemId == nil || rootItemId == entryModel.source.itemId {
+            if let action, action.itemId == entryModel.source.itemId {
                 Button {
                     action(entryModel.source)
                 } label: {

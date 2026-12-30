@@ -166,16 +166,23 @@ public final class MapModel: nonisolated Identifiable {
     public var mapPins: [MapPinModel] {
         get { mapPins_.wrappedValue }
         set {
+            let before = mapPins_.wrappedValue
             mapPins_.wrappedValue = newValue
-            // A player who moves takes their light along.
-            exploreByLight()
+            // A player who moves takes their light along. Health, highlight and the like move none, and finding what
+            // the lights reach is expensive.
+            if Self.explorers(among: before) != Self.explorers(among: newValue) {
+                exploreByLight()
+            }
         }
     }
     var mapPins_: CRDTDataUpdate<[MapPinModel]>
 
     public var walls: [MapWallModel] {
         get { walls_.wrappedValue }
-        set { walls_.wrappedValue = newValue }
+        set {
+            walls_.wrappedValue = newValue
+            exploreByLight()
+        }
     }
     var walls_: CRDTDataUpdate<[MapWallModel]>
 
@@ -226,6 +233,9 @@ public final class MapModel: nonisolated Identifiable {
 
     /// Set while `exploreByLight` writes what it found, which would otherwise call it again.
     @ObservationIgnored var isExploring = false
+
+    /// What `lighting` was last built from, and what it gave. The sync, the table and its fixtures all ask after one change.
+    @ObservationIgnored var lightingCache: (inputs: LightingInputs, lighting: MapLighting)?
 }
 
 // `encode(to:)` reads `@Observable`'s macro-synthesized private backing

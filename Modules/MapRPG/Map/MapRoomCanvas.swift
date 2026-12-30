@@ -13,6 +13,12 @@ public enum MapShadedHexCell {
 enum MapRoomCanvasPhase: Equatable {
     case base
     case fog
+
+    /// Whether the pass draws anything: the fog is the players', the borders and tints are the game master's and a
+    /// reader's. A canvas of the other pass would cull every room on every frame for an empty layer.
+    func draws(in displayMode: MapDisplayMode) -> Bool {
+        (self == .fog) == (displayMode == .player)
+    }
 }
 
 struct MapPassiveRoomCanvas: View {
@@ -103,7 +109,8 @@ struct MapPassiveRoomCanvas: View {
             let snapshot = MapRoomSnapshot(
                 path: node.path, bounds: node.bounds, isShown: node.entry.isShown,
                 color: node.entry.roomType.editorColor(highlighting: highlightedType),
-                outline: node.entry.isFill ? MapFillOutline.path(of: node.entry.coordinates) : nil,
+                // Only the borders are stroked; the fog fills the path.
+                outline: node.entry.isFill && phase == .base ? MapFillOutline.cachedPath(of: node.entry.coordinates) : nil,
                 isShaded: shadesHexCells && node.entry.isHexGrid
             )
             if snapshot.isShown {

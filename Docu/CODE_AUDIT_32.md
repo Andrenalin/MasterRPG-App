@@ -105,7 +105,7 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.82 | FIXED | All items. Chosen: stat blocks from a PDF are saved as monsters, filled sheets and generated Characters as Characters; items already stored keep their category. Steps are reordered with "Move Up"/"Move Down" in their context menu. The two story prompts are fenced; how the models answer them was not checked. Views not tried in a simulator. Tests: `CodeAudit32CharacterSmallTests`, `CharacterPdfImportTests`, `TablePdfImportTests`. |
 | 5.83 | FIXED | All items. Universal VTT files name no length, so a grid square counts as 5 ft. Not tried with a real Foundry export. Tests: `FoundryCodeAudit32Tests`. |
 | 5.84 | FIXED | All items. The header editor now scrolls on every platform but tvOS; name comparison during imports keeps normalized names instead of an index; a damaged source index is kept as `sources.damaged.json`. Views not tried in a simulator. Tests: `ExternalImportSourceRegistryTests`, `CharacterHeightTests`, `CloudDownloadAudioTests`. |
-| 5.85 | PARTLY | All fixed but one: the two dead SpaceRPG files (`SpaceSceneView.swift`, `SpaceRootModel+Import.swift`) stay until you say to delete them. Item sounds are read memory-mapped rather than cached; `stopAll()` is removed. A texture scan reads pictures up to 2560 px. Audio output, the scan and the views were not tried. |
+| 5.85 | FIXED | The two dead SpaceRPG files were deleted with §2. Item sounds are read memory-mapped rather than cached; `stopAll()` is removed. A texture scan reads pictures up to 2560 px. Audio output, the scan and the views were not tried. |
 | 6.1 | FIXED | The fields kept in the memo count against the same total budget. Test: `FoundryTemplateDecoderTests`. |
 | 6.2 | FIXED | One remembered `>` for the block openers; reference labels are read to 500 characters and the scan stops on cancel. Test: `unclosedOpeners`. |
 | 6.3, 6.4 | FIXED | Every number of a step, cost and requirement is clamped when built and decoded; bonus rows with absurd amounts are not read; bonuses are added with the sheet's bounded sum. Test: `CodeAudit32CharacterSecurityTests`. |
@@ -116,6 +116,12 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 6.9 | FIXED | Atlas and Adventure PDF thumbnails go through `ImageDownsampler`. |
 | 6.10 | OPEN | Waits for the privacy policy URL. |
 | 6.11 | PARTLY | All but the macOS share extension, which needs a decision (embed it, or delete its macOS code). The StoreKit copy the tests read moved into `RolePlayGameKitTests`; the scheme's copy is left out of the framework. The verify scripts already passed. Bookmarks after a relaunch, the widget and the window width were not tried. |
+| 7.1 | FIXED | Limits and cancellation checks in the grid finders, table marks, column splitting and stat icons; the grid's right edge is found in one pass. No new test. |
+| 7.2 | FIXED | A room canvas is mounted only in the pass it draws in; outlines are computed once and fill paths cached. Test: `canvasPhases`. Not tried in a simulator. |
+| 7.3 | FIXED | The overview picture is prepared off the main actor. No new test. |
+| 7.4 | FIXED | One lighting answers for all pins; a pin write explores only when a player's light changed. Tests: `visiblePins`, `explorers`, `cacheFollowsChanges`. |
+| 7.5 | PARTLY | The map caches its lighting until entries, walls, pins or size change, and the 3D table keeps the structure meshes that did not change. Lit structures (players' flashlight view) and landscape ones are still rebuilt, on the main actor. Not seen on the 3D table. |
+| 7.6 | FIXED | The closure is wrapped in `SheetEntryNoteAction`, compared by item. Test: `SheetEntryNoteActionTests`. |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
 | 8.2 | FIXED | `MapEditorKind.isAvailable`, and the empty editor has a Close button. Test: `editorNeedsPhotoOnIOS`. Not tried in a simulator. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |

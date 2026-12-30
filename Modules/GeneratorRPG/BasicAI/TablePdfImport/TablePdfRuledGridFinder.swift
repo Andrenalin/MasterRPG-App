@@ -20,7 +20,8 @@ enum TablePdfRuledGridFinder {
             .map { Rule(min: $0.minX, max: $0.maxX, position: $0.midY) }
         let vertical = page.shapes.filter { $0.width < thinness && $0.height >= minimumColumnRule }
             .map { Rule(min: $0.minY, max: $0.maxY, position: $0.midX) }
-        guard horizontal.count > minimumRows else { return [] }
+        // Rules are compared with each other: a hatched drawing has no table to find and would take minutes.
+        guard horizontal.count > minimumRows, horizontal.count + vertical.count <= PdfLayerBoxes.maximumShapes else { return [] }
         var drafts: [TablePdfListDraft] = []
         for block in blocks(of: horizontal, vertical: vertical) {
             let region = CGRect(x: block.minX, y: block.minY, width: block.maxX - block.minX, height: block.maxY - block.minY)
@@ -48,7 +49,8 @@ enum TablePdfRuledGridFinder {
     /// separates two tables.
     private static func blocks(of rules: [Rule], vertical: [Rule]) -> [Block] {
         var groups: [[Rule]] = []
-        for rule in rules {
+        for (number, rule) in rules.enumerated() {
+            if number.isMultiple(of: 512), Task.isCancelled { return [] }
             if let index = groups.firstIndex(where: { abs($0[0].min - rule.min) <= tolerance && abs($0[0].max - rule.max) <= tolerance }) {
                 groups[index].append(rule)
             } else {
@@ -88,7 +90,7 @@ enum TablePdfRuledGridFinder {
     private static func merged(_ blocks: [Block]) -> [Block] {
         var pending = blocks.sorted { $0.maxY != $1.maxY ? $0.maxY > $1.maxY : $0.minX < $1.minX }
         var result: [Block] = []
-        while !pending.isEmpty {
+        while !pending.isEmpty, !Task.isCancelled {
             var current = pending.removeFirst()
             while let index = pending.firstIndex(where: { isNext($0, after: current) }) {
                 let next = pending.remove(at: index)

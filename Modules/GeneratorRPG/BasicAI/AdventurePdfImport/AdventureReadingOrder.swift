@@ -102,6 +102,8 @@ enum AdventureReadingOrder {
         var lowest = sorted[0].rect.minY
         var candidates: [(gap: CGFloat, index: Int)] = []
         for index in 1..<sorted.count {
+            // Each step looks at the whole page: stop when the import is cancelled.
+            if Task.isCancelled { return nil }
             let gap = lowest - sorted[index].rect.maxY
             if gap >= rowGap * narrowGapShare {
                 candidates.append((gap, index))
@@ -116,6 +118,7 @@ enum AdventureReadingOrder {
             lowest = min(lowest, sorted[index].rect.minY)
         }
         for candidate in candidates.sorted(by: { $0.gap > $1.gap }) {
+            if Task.isCancelled { return nil }
             let first = Array(sorted[..<candidate.index])
             let second = Array(sorted[candidate.index...])
             let hasColumns = [first, second].contains { side in

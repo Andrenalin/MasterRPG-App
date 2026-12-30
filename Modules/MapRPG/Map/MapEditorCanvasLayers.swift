@@ -264,7 +264,7 @@ struct MapRoomOverlayCanvas: View {
     }
 
     var body: some View {
-        if !session.configuration.isTileEditor, !isFogReplaced {
+        if !session.configuration.isTileEditor, !isFogReplaced, phase.draws(in: session.displayMode) {
             MapPassiveRoomCanvas(
                 rooms: session.entries,
                 displayMode: session.displayMode,

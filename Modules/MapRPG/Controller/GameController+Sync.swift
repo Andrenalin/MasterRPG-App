@@ -43,7 +43,7 @@ extension GameController {
     static func pinsVisibleToPlayers(in model: MapModel) -> [MapPinModel] {
         // Without the memory-only `mapId`: it is no part of what players see, and comparing it
         // made an unchanged live state look new. See CODE_AUDIT_30 §5.43.
-        model.mapPins.filter { model.isPinVisibleToPlayers($0) }.map { pin in
+        model.pinsVisibleToPlayers.map { pin in
             guard pin.mapId != nil else { return pin }
             var visible = pin
             visible.mapId = nil

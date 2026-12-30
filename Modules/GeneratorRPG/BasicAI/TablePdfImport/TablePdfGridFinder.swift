@@ -261,13 +261,11 @@ enum TablePdfGridFinder {
         }
         // Start at the cell of the first roll.
         guard var edge = rows.filter({ $0.minX <= column.minX + slack && $0.maxX >= column.maxX - slack }).map(\.maxX).max() else { return nil }
-        var extended = true
-        while extended {
-            extended = false
-            for shape in rows where shape.minX <= edge + slack && shape.maxX > edge + slack {
-                edge = shape.maxX
-                extended = true
-            }
+        // In the order they start: the first one that starts beyond the edge ends the row. One pass, however many
+        // pieces the lines are drawn in.
+        for shape in rows.sorted(by: { $0.minX < $1.minX }) {
+            guard shape.minX <= edge + slack else { break }
+            if shape.maxX > edge + slack { edge = shape.maxX }
         }
         return edge > column.maxX + 4 ? edge : nil
     }

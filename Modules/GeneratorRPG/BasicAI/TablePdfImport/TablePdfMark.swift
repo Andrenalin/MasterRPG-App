@@ -45,6 +45,9 @@ struct TablePdfMark: Sendable, Equatable {
         NLLanguageRecognizer.dominantLanguage(for: text) == .german ? [.white: "Weiß", .grey: "Grau", .black: "Schwarz"] : englishNames
     }
 
+    /// A list page marks a few dozen entries at most.
+    static let maximumPerPage = 200
+
     private static let fillRadius: CGFloat = 6
     private static let borderRadius: CGFloat = 10
     private static let darkest: CGFloat = 0.3

@@ -51,6 +51,12 @@ struct MapPictureLocator: Sendable {
         isMapInColor = Self.saturation(of: map) >= Self.graySaturation
     }
 
+    /// `init` off the caller's actor: it draws the map, builds two padded copies and runs two FFTs.
+    @concurrent
+    static func prepared(for map: CGImage) async -> MapPictureLocator? {
+        MapPictureLocator(map: map)
+    }
+
     /// Whether a picture can show a part of the map at all: a gray drawing is none of a colored map.
     func canShowMap(_ picture: CGImage) -> Bool {
         !isMapInColor || Self.saturation(of: picture) >= Self.graySaturation

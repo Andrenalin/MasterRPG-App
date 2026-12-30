@@ -32,6 +32,13 @@ public extension MapModel {
         pin.isVisibleToPlayers(hiddenBy: entries, lighting: isFlashlightOn ? lighting : nil)
     }
 
+    /// The pins `isPinVisibleToPlayers` allows. Asked for all at once, the lighting of the flashlight mode is built once
+    /// and not once for every pin.
+    var pinsVisibleToPlayers: [MapPinModel] {
+        let lighting = isFlashlightOn ? lighting : nil
+        return mapPins.filter { $0.isVisibleToPlayers(hiddenBy: entries, lighting: lighting) }
+    }
+
     /// Whether `pin` stands in `room`. A pin without a location is drawn in
     /// `MapPinPlacement.defaultRoom` (`displayPins`), so it belongs there and nowhere else.
     /// See CODE_AUDIT_28 §5.6, CODE_AUDIT_30 §5.3.

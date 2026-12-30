@@ -91,6 +91,21 @@ public enum MapFillOutline {
     /// fill and the room next to it: the 3D board strokes the outline of a fill this far (on each side) in the colour of the fog.
     public static let reach: CGFloat = MapGeneratorSurroundings.overlap + 1
 
+    /// The outlines the canvases asked for last: they draw again on every pan and zoom frame, and a generated fill has
+    /// many points.
+    @MainActor private static var recent: [[CGPoint]: Path] = [:]
+    private static let maximumRecent = 32
+
+    /// `path(of:)`, built once for a fill the canvases keep drawing.
+    @MainActor
+    static func cachedPath(of polygon: [CGPoint]) -> Path {
+        if let path = recent[polygon] { return path }
+        if recent.count >= maximumRecent { recent.removeAll(keepingCapacity: true) }
+        let path = path(of: polygon)
+        recent[polygon] = path
+        return path
+    }
+
     /// The polygon's edges, without the ones that are walked in both directions.
     public static func path(of polygon: [CGPoint]) -> Path {
         var path = Path()

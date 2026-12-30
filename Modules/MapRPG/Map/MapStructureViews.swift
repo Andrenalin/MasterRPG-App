@@ -62,7 +62,7 @@ struct MapStructureLayer: View {
                 let isSelected = selectedIds.contains(entry.id)
                 if isSelected { context.fill(path, with: .color(color.opacity(0.55))) }
                 // The lines that join the loops of a fill are no outline.
-                let outline = entry.isFill ? MapFillOutline.path(of: entry.coordinates) : path
+                let outline = entry.isFill ? MapFillOutline.cachedPath(of: entry.coordinates) : path
                 context.stroke(
                     outline,
                     with: .color(color.opacity(isHighlighted ? 0.9 : 0.5)),
@@ -83,7 +83,7 @@ struct MapStructureLayer: View {
                     context.fill(Self.path(of: wall.coordinates), with: .color(.blue.opacity(wall.id == selectedId ? 0.25 : 0.12)))
                 }
                 context.stroke(
-                    wall.isFill ? MapFillOutline.path(of: wall.coordinates) : Self.path(of: wall.coordinates),
+                    wall.isFill ? MapFillOutline.cachedPath(of: wall.coordinates) : Self.path(of: wall.coordinates),
                     with: .color(.blue),
                     style: StrokeStyle(lineWidth: width, dash: [width * 4, width * 3])
                 )

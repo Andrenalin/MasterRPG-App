@@ -15,5 +15,5 @@ public extension EnvironmentValues {
     @Entry var sheetRootItemId: UUID? = nil
 
     /// Opens what the note of an entry is about (`SheetModel.note`), called with the entry.
-    @Entry var sheetEntryNoteAction: (@MainActor (ItemRowModel) -> Void)? = nil
+    @Entry var sheetEntryNoteAction: SheetEntryNoteAction? = nil
 }

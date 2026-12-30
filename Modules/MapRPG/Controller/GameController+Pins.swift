@@ -20,7 +20,7 @@ extension GameController {
     @MainActor func awaitMapFiles(itemId: UUID) async -> Bool {
         let model = gameItem(for: itemId)
         // Hidden pins stay out: their photo must not be touched before the game master reveals them.
-        var photoIds = model.mapPins.filter { model.isPinVisibleToPlayers($0) }.compactMap { $0.photoId }
+        var photoIds = model.pinsVisibleToPlayers.compactMap { $0.photoId }
         if let backgroundPhotoId = model.photoId { photoIds.insert(backgroundPhotoId, at: 0) }
         var seen: Set<UUID> = []
         let uniqueIds = photoIds.filter { seen.insert($0).inserted }
@@ -47,7 +47,7 @@ extension GameController {
         // Hidden pins are excluded outright — their photo must never be
         // proactively shared ahead of the GM revealing them. See CODE_AUDIT §6.1.
         // The textures of the walls, doors and windows are asked for the same way: they are drawn on the map.
-        let photoIds = model.mapPins.filter { model.isPinVisibleToPlayers($0) }.compactMap { $0.photoId }
+        let photoIds = model.pinsVisibleToPlayers.compactMap { $0.photoId }
             + model.entries.filter { $0.isStructure || $0.isRoom }.compactMap(\.textureId).filter { !MapSystemTexture.isSystem($0) }
         var result: [NetworkCodableDataType] = []
         var uniquePhotoIds: Set<UUID> = []

@@ -93,7 +93,7 @@ final class MapAtlasImportModel {
               let upright = await root.photoRoot.fetchPhotoAnalysisImage(for: photoId),
               // Frames are fractions of the map as it is shown, which may be turned.
               let image = await MapPicturePixels.turned(upright, degrees: root.shownDegrees(of: map, photoId: photoId)),
-              let locator = MapPictureLocator(map: image) else {
+              let locator = await MapPictureLocator.prepared(for: image) else {
             if !Task.isCancelled { phase = .failed(.noOverview) }
             return
         }

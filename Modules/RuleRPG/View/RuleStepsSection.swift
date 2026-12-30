@@ -29,10 +29,10 @@ struct RuleSectionsView: View {
     }
 
     /// `nil` without the module that edits the steps.
-    private var noteAction: (@MainActor (ItemRowModel) -> Void)? {
+    private var noteAction: SheetEntryNoteAction? {
         guard root.characterRoot != nil else { return nil }
-        return { entry in
-            if entry.itemId == model.id, let stepId = entry.entryId { editing = RuleStepEditing(stepId: stepId) }
+        return SheetEntryNoteAction(itemId: model.id) { entry in
+            if let stepId = entry.entryId { editing = RuleStepEditing(stepId: stepId) }
         }
     }
 }

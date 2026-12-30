@@ -20,11 +20,47 @@ public extension MapModel {
 
     /// What the lights of the map reach right now.
     var lighting: MapLighting {
-        MapLighting(entries: entries, walls: walls, pins: mapPins, canvas: CGSize(width: width, height: height), pixelsPerMeter: pixelsPerMeter)
+        // Comparing the inputs costs little (an unchanged array is compared by its storage); building cuts every wall.
+        let inputs = LightingInputs(
+            entries: entries, walls: walls, pins: mapPins,
+            canvas: CGSize(width: width, height: height), pixelsPerMeter: pixelsPerMeter
+        )
+        if let lightingCache, lightingCache.inputs == inputs { return lightingCache.lighting }
+        let lighting = MapLighting(
+            entries: inputs.entries, walls: inputs.walls, pins: inputs.pins,
+            canvas: inputs.canvas, pixelsPerMeter: inputs.pixelsPerMeter
+        )
+        lightingCache = (inputs, lighting)
+        return lighting
     }
 }
 
 extension MapModel {
+    /// Everything `MapLighting` is built from.
+    struct LightingInputs: Equatable {
+        let entries: [MapEntryModel]
+        let walls: [MapWallModel]
+        let pins: [MapPinModel]
+        let canvas: CGSize
+        let pixelsPerMeter: Double
+    }
+}
+
+extension MapModel {
+    /// What `exploreByLight` reads of a pin: only the players' pins remember and open what they see.
+    struct Explorer: Equatable {
+        let id: UUID
+        let location: CGPoint
+        let isShown: Bool
+        let lightMeters: Double
+    }
+
+    static func explorers(among pins: [MapPinModel]) -> [Explorer] {
+        pins.filter(\.isPlayer).map {
+            Explorer(id: $0.id, location: $0.location, isShown: $0.isShown, lightMeters: Double($0.lightMeters))
+        }
+    }
+
     /// Remembers what the players' lights pass over: on a hex map the open cells are revealed for good, elsewhere the ground
     /// is noted in the flashlight's memory. Called whenever pins or entries change, on every device alike; it changes nothing
     /// that is already known.

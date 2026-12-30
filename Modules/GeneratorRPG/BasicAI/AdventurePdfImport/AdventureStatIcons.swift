@@ -46,7 +46,9 @@ enum AdventureStatIcons {
 
     /// The grids of the stat blocks of a page: a "KÖR: 5 AGI: 5 GEI: 5" row with a "HÄ:" row below it.
     private static func grids(in words: [PdfLayerWord]) -> [Grid] {
-        words.filter { folded($0.text) == "kor:" }.compactMap { start in
+        // Each block is searched in all words of the page; a page has a handful of them.
+        words.filter { folded($0.text) == "kor:" }.prefix(maximumBlocks).compactMap { start in
+            guard !Task.isCancelled else { return nil }
             let row = words.filter { abs($0.rect.midY - start.rect.midY) < start.rect.height / 2 && $0.rect.minX > start.rect.minX }
                 .sorted { $0.rect.minX < $1.rect.minX }
                 .prefix(5)
@@ -68,6 +70,7 @@ enum AdventureStatIcons {
         }
     }
 
+    private static let maximumBlocks = 100
     /// The icon values are at most this many icon distances below the HÄ row.
     private static let depth: CGFloat = 2.5
     /// A value belongs to an icon when its middle is at most this share of the icon distance from the icon's.

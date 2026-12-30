@@ -34,6 +34,8 @@ final class Board {
     /// The walls, doors and windows standing on the board, a child of `imagePlane` so they turn and scale with it.
     private let structureRoot: Entity
     private var structureLayout: StructureLayout?
+    /// The entities standing on the board that the next render can keep.
+    private var structureEntities: [StructureKey: [ModelEntity]] = [:]
     /// The trees, rocks and houses of a landscape map, a child of `imagePlane` like the structures.
     private let sceneryRoot: Entity
     /// The walls, doors and windows that the cutaway can lower, with what the decision needs of each.
@@ -336,6 +338,37 @@ final class Board {
         let ground: TableTerrain?
     }
 
+    /// What the mesh of a structure and the pictures on its faces are built from.
+    private struct StructureKey: Hashable {
+        let coordinates: [CGPoint]
+        let height: Double
+        let base: Double
+        let textureId: UUID?
+        let texture: CGImage?
+        let colorSource: CGPoint?
+        let faceTextureHeight: Double?
+        let faceTextureSide: Double?
+        let isGlass: Bool
+        let plane: SIMD3<Float>
+        let canvas: CGSize
+
+        /// `nil` for a structure that is built anew every time: the light on it or the ground under it may have changed.
+        init?(_ structure: BoardStructure, layout: StructureLayout) {
+            guard structure.light == nil, layout.ground == nil else { return nil }
+            coordinates = structure.coordinates
+            height = structure.height
+            base = structure.base
+            textureId = structure.textureId
+            texture = structure.texture
+            colorSource = structure.colorSource
+            faceTextureHeight = structure.faceTextureHeight
+            faceTextureSide = structure.faceTextureSide
+            isGlass = structure.isGlass
+            plane = SIMD3(layout.plane.imagePlaneWidth, layout.plane.imagePlaneDepth, layout.plane.metersPerPoint)
+            canvas = layout.canvas
+        }
+    }
+
     /// Whether a plane's texture has the picture's top row at vertical coordinate 0 (otherwise at 1) on the far edge. Read from
     /// RealityKit's own plane, which `TableStructureMeshTests` checks.
     static let planeTopV: Float = 1
@@ -347,8 +380,21 @@ final class Board {
         guard let layout = structureLayout else { return true }
         var built: [ModelEntity] = []
         var cutaway: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
+        // A room revealed or focused changes the board's picture, not the walls: their meshes are kept.
+        var reusable = structureEntities
+        var kept: [StructureKey: [ModelEntity]] = [:]
+        var reused: [(entity: ModelEntity, structure: BoardStructure)] = []
         for structure in structures {
-            guard let entity = await structureEntity(for: structure, layout: layout) else { continue }
+            let key = StructureKey(structure, layout: layout)
+            let entity: ModelEntity
+            if let key, let old = reusable[key]?.popLast() {
+                entity = old
+                reused.append((old, structure))
+            } else {
+                guard let new = await structureEntity(for: structure, layout: layout) else { continue }
+                entity = new
+            }
+            if let key { kept[key, default: []].append(entity) }
             built.append(entity)
             if structure.isCutaway, let piece = TableCutaway.piece(id: structure.id, ring: Self.ring(of: structure, layout: layout)) {
                 cutaway.append((entity, piece))
@@ -358,9 +404,20 @@ final class Board {
         for child in structureRoot.children.map({ $0 }) {
             child.removeFromParent()
         }
+        for (entity, structure) in reused {
+            // Standing again, with the board's new picture on top.
+            entity.scale.y = 1
+            if !(structure.isGlass && structure.texture == nil), var model = entity.model, !model.materials.isEmpty {
+                var top = layout.topMaterial
+                top.faceCulling = .none
+                model.materials[0] = top
+                entity.model = model
+            }
+        }
         for entity in built {
             structureRoot.addChild(entity)
         }
+        structureEntities = kept
         cutawayEntries = cutaway
         cutawayPieces = cutaway.map(\.piece)
         loweredIds = []
@@ -604,6 +661,7 @@ final class Board {
     /// Hides the board when no map photo is available.
     func clearMap() {
         structureLayout = nil
+        structureEntities = [:]
         cutawayEntries = []
         cutawayPieces = []
         loweredIds = []
