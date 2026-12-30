@@ -20,6 +20,14 @@ public struct MapStructureTextureKey: Hashable, Sendable {
     let contentHash: String?
     let hasInlineData: Bool
 
+    init(photoId: UUID, version: Int?) {
+        self.photoId = photoId
+        self.version = version
+        fileId = nil
+        contentHash = nil
+        hasInlineData = false
+    }
+
     @MainActor
     public init(photoId: UUID, photoRoot: PhotoRootModel) {
         let photo = photoRoot.itemControllable.itemSync(for: photoId) as? PhotoModel
@@ -38,7 +46,10 @@ public final class MapStructureTextureStore {
     public init() {}
 
     public private(set) var images: [UUID: CGImage] = [:]
-    @ObservationIgnored private var loadingKeys: [UUID: MapStructureTextureKey] = [:]
+    /// The loads that are running, by photo. A later call waits for the same one instead of skipping the photo.
+    @ObservationIgnored private var loading: [UUID: (key: MapStructureTextureKey, task: Task<CGImage?, Never>)] = [:]
+    /// The state each photo was last asked for, so that a slower load of an older state does not replace a newer picture.
+    @ObservationIgnored private var requestedKeys: [UUID: MapStructureTextureKey] = [:]
     @ObservationIgnored private var failedKeys: [UUID: MapStructureTextureKey] = [:]
 
     /// The texture photo ids of the entries that have one: the faces of a wall, door, window or piece of furniture, the floor of
@@ -57,6 +68,20 @@ public final class MapStructureTextureStore {
     /// - Returns: whether the pictures changed.
     @discardableResult
     public func load(_ photoIds: Set<UUID>, from photoRoot: PhotoRootModel) async -> Bool {
+        await load(
+            photoIds,
+            key: { MapStructureTextureKey(photoId: $0, photoRoot: photoRoot) },
+            picture: { await photoRoot.structureTexture(for: $0) }
+        )
+    }
+
+    /// `load(_:from:)` with where the pictures come from passed in.
+    @discardableResult
+    func load(
+        _ photoIds: Set<UUID>,
+        key makeKey: (UUID) -> MapStructureTextureKey,
+        picture: @escaping @MainActor (UUID) async -> CGImage?
+    ) async -> Bool {
         var changed = false
         for photoId in images.keys where !photoIds.contains(photoId) {
             images[photoId] = nil
@@ -71,12 +96,21 @@ public final class MapStructureTextureStore {
                 }
                 continue
             }
-            let key = MapStructureTextureKey(photoId: photoId, photoRoot: photoRoot)
-            guard failedKeys[photoId] != key, loadingKeys[photoId] != key else { continue }
-            loadingKeys[photoId] = key
-            let image = await photoRoot.structureTexture(for: photoId)
-            if loadingKeys[photoId] == key { loadingKeys[photoId] = nil }
-            guard !Task.isCancelled else { return changed }
+            let key = makeKey(photoId)
+            guard failedKeys[photoId] != key else { continue }
+            // The load is a task of its own: a caller that is replaced while it waits does not take the picture with it.
+            let task: Task<CGImage?, Never>
+            if let running = loading[photoId], running.key == key {
+                task = running.task
+            } else {
+                task = Task { await picture(photoId) }
+                loading[photoId] = (key, task)
+            }
+            requestedKeys[photoId] = key
+            let image = await task.value
+            // A newer state of the photo was asked for meanwhile: this picture is already old.
+            guard requestedKeys[photoId] == key else { continue }
+            loading[photoId] = nil
             if let image {
                 images[photoId] = image
                 failedKeys[photoId] = nil
@@ -84,6 +118,8 @@ public final class MapStructureTextureStore {
             } else {
                 failedKeys[photoId] = key
             }
+            // Kept before this check: the next call needs the picture also when this one is no longer wanted.
+            guard !Task.isCancelled else { return changed }
         }
         return changed
     }

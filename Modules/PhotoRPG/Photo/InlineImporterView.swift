@@ -174,13 +174,15 @@ private struct InlineImporterContentView: View {
     private func startVideoImport(of url: URL) {
         videoImportTask?.cancel()
         videoImportTask = Task {
-            await importVideo(at: url, removesSource: false)
+            guard let replaced = await askAboutReplacedVideoFile() else { return }
+            await importVideo(at: url, replaced: replaced, removesSource: false)
         }
     }
 
     private func startLibraryVideoImport(of item: PhotosPickerItem) {
         videoImportTask?.cancel()
         videoImportTask = Task {
+            guard let replaced = await askAboutReplacedVideoFile() else { return }
             videoImportProgress = 0
             let movie: PhotoPickedMovie?
             do {
@@ -195,11 +197,17 @@ private struct InlineImporterContentView: View {
                 importErrorMessage = String(localized: "The selected video could not be loaded.", bundle: .module)
                 return
             }
-            await importVideo(at: movie.url, removesSource: true)
+            await importVideo(at: movie.url, replaced: replaced, removesSource: true)
         }
     }
 
-    private func importVideo(at url: URL, removesSource: Bool) async {
+    /// Asked before the conversion: it takes long, and the question belongs to the alert of this view, which may be gone by
+    /// the time the video is ready. `nil` when the user keeps the old file.
+    private func askAboutReplacedVideoFile() async -> ReplacedFileDisposal? {
+        await replacementConfirmation.disposal(forReplacingFileOf: itemId, editControllable: root.editController)
+    }
+
+    private func importVideo(at url: URL, replaced: ReplacedFileDisposal, removesSource: Bool) async {
         videoImportProgress = 0
         defer {
             videoImportProgress = nil
@@ -213,7 +221,7 @@ private struct InlineImporterContentView: View {
             }
             defer { prepared.cleanUp() }
             try Task.checkCancellation()
-            await replacementConfirmation.resetFile(url: prepared.url, itemId: itemId, editControllable: root.editController)
+            await root.editController.resetFile(url: prepared.url, itemId: itemId, replaced: replaced, forceSave: true)
         } catch is CancellationError {
             return
         } catch {

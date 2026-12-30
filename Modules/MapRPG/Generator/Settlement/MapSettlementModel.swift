@@ -119,9 +119,12 @@ final class MapSettlementModel {
     nonisolated private static func build(
         _ settings: MapSettlementSettings, previewSide: Double
     ) async -> (place: MapSettlement, picture: CGImage?) {
-        let place = MapSettlementBuilder.build(settings)
+        let place = MapSettlementBuilder.build(settings, stopsWhenCancelled: true)
+        // A newer answer has cancelled this one: nothing is drawn for it.
+        guard !Task.isCancelled else { return (place, nil) }
         let scale = previewSide / max(place.canvas.width, place.canvas.height)
         let tiles = await MapSettlementRenderer.tiles(for: place)
+        guard !Task.isCancelled else { return (place, nil) }
         return (place, MapSettlementRenderer.image(of: place, scale: scale, tiles: tiles))
     }
 

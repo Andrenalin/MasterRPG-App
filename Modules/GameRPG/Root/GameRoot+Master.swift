@@ -25,6 +25,9 @@ extension GameRoot {
     /// - Returns: whether the game started.
     @discardableResult
     func startCoMaster(adventureId: UUID, supporterTier: SupporterTier = .none) async -> Bool {
+        // A stop that is still tearing the last game down would clear the story set below, and the host would get a plain
+        // master game with everything visible.
+        await awaitInFlightStop()
         // A start that is running is not joined: its game would be taken for a plain one.
         guard gameModel.gameConfig.state == .stopped, !isStartingMaster, !isStartingGame,
               let tree = adventureRoot.coMasterTree(for: adventureId) else { return false }

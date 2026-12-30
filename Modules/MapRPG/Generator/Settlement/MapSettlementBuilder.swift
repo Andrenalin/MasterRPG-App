@@ -42,6 +42,11 @@ struct MapSettlementBuilder {
     let radiusY: Double
     private let edgePhases: [Double]
 
+    /// Whether a cancelled task may stop the build, for a preview that is thrown away.
+    private var stopsWhenCancelled = false
+    /// Whether nobody waits for this place any more. The steps and their long loops ask it.
+    var isAbandoned: Bool { stopsWhenCancelled && Task.isCancelled }
+
     var meter: Double { settings.pixelsPerMeter }
     var isCity: Bool { settings.kind == .city }
     var isOld: Bool { settings.period == .fantasy }
@@ -68,24 +73,21 @@ struct MapSettlementBuilder {
         self.random = random
     }
 
-    static func build(_ settings: MapSettlementSettings) -> MapSettlement {
+    /// - Parameter stopsWhenCancelled: whether a cancelled task stops between the steps and returns the half built place, for
+    ///   a preview that is thrown away. A place that is saved is built to the end.
+    static func build(_ settings: MapSettlementSettings, stopsWhenCancelled: Bool = false) -> MapSettlement {
         var builder = MapSettlementBuilder(settings: settings)
-        builder.layWater()
-        builder.laySquare()
-        builder.layStreets()
-        builder.layWall()
-        builder.layBridges()
-        builder.placeLandmarks()
-        builder.layWaterfront()
-        builder.placeImportant()
-        builder.layGraveyard()
-        builder.buildHouses()
-        builder.buildSlum()
-        builder.furnishParks()
-        builder.furnishSquare()
-        builder.layOutskirts()
-        builder.plant()
-        builder.number()
+        builder.stopsWhenCancelled = stopsWhenCancelled
+        let steps: [(inout MapSettlementBuilder) -> Void] = [
+            { $0.layWater() }, { $0.laySquare() }, { $0.layStreets() }, { $0.layWall() }, { $0.layBridges() },
+            { $0.placeLandmarks() }, { $0.layWaterfront() }, { $0.placeImportant() }, { $0.layGraveyard() },
+            { $0.buildHouses() }, { $0.buildSlum() }, { $0.furnishParks() }, { $0.furnishSquare() },
+            { $0.layOutskirts() }, { $0.plant() }, { $0.number() }
+        ]
+        for step in steps {
+            if builder.isAbandoned { break }
+            step(&builder)
+        }
         return builder.result
     }
 

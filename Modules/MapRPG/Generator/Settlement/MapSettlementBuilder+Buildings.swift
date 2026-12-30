@@ -84,7 +84,7 @@ extension MapSettlementBuilder {
         if !result.sea.isEmpty, settings.period != .future {
             kinds += isCity ? [.fishMarket, .shipyard] : [.fishMarket]
         }
-        for kind in kinds {
+        for kind in kinds where !isAbandoned {
             let preferred = plots.map { score($0, for: kind) + random.double(0...0.25) }
             let order = plots.indices.sorted { preferred[$0] < preferred[$1] }
             guard let found = lot(for: kind, among: plots.map { $0.isBehind ? nil : $0.box }, order: order, apartFrom: centers) else {
@@ -204,6 +204,7 @@ extension MapSettlementBuilder {
         case .future: .pod
         }
         for spot in plots.indices.sorted(by: { preferred[$0] < preferred[$1] }) where result.buildings.count < settings.buildingCount {
+            if isAbandoned { return }
             let planned = plots[spot]
             var small = planned.box
             small.width *= 0.82 / planned.house.lotFactor.width
@@ -224,6 +225,7 @@ extension MapSettlementBuilder {
     /// What the street fronts left over: small houses and sheds in the yards behind them, turned as the nearest street runs.
     private mutating func fillGaps(with plain: MapSettlementHouse) {
         for _ in 0..<(settings.buildingCount * 12) where result.buildings.count < settings.buildingCount {
+            if isAbandoned { return }
             let angle = random.double(0...(2 * .pi))
             let share = random.double(0...1).squareRoot() * edge(angle)
             let point = CGPoint(x: center.x + cos(angle) * radiusX * share, y: center.y + sin(angle) * radiusY * share)

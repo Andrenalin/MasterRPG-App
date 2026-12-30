@@ -65,6 +65,22 @@ struct SoloGameStartTests {
         #expect(root.gameModel.tablePlayers.isEmpty)
     }
 
+    @Test("A Solo Game started while the last game is still torn down stays a Solo Game")
+    func startDuringTeardown() async throws {
+        let (root, adventureId, _) = try await makeRoot()
+        await root.startMaster()
+        let stop = Task { await root.stopGame() }
+        // The game is off, but its connections are still closing.
+        while root.gameModel.gameConfig.state != .stopped { await Task.yield() }
+
+        let started = await root.startCoMaster(adventureId: adventureId)
+        await stop.value
+
+        #expect(started)
+        #expect(root.gameModel.coMaster != nil)
+        await root.stopGame()
+    }
+
     @Test("Restart starts a new game at the beginning, with one host pin")
     func restart() async throws {
         let (root, adventureId, characterId) = try await makeRoot()

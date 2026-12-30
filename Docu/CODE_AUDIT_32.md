@@ -21,6 +21,10 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | § | Status | Note |
 |---|---|---|
 | 2 | FIXED | All quick wins. Debug print, changelog markers, verify scripts (both pass), dead files, warnings. |
+| 3.1 | FIXED | One load task per photo that later callers wait for; a slower load of an older state is dropped. Tests: `CodeAudit32ConcurrencyTests` (two). |
+| 3.2 | FIXED | The preview build stops between steps and in the house and important-place loops, and is not drawn. Saving still builds to the end. Test: `cancelledSettlementStops`. |
+| 3.3 | FIXED | "Replace File?" is asked before the conversion. No unit test (view code); not tried in a simulator. |
+| 3.4 | FIXED | `startCoMaster` waits for the running stop first. Test: `SoloGameStartTests.startDuringTeardown` (fails without the fix). |
 | 4.2 | FIXED | The two closures are `@MainActor`, the unused line is gone. The `@Entry` warning is §7.6, the schema warning §4.1. |
 | 5.5 | FIXED | `story` is copied from RoomPlan. Test: `CodeAudit32QuickWinTests.wallsFollowTheirFloor` (the RoomPlan mapping itself cannot be built in a test). |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
