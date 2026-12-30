@@ -16,6 +16,16 @@ public struct CharacterTraits: Equatable, Sendable {
     /// Centimeters ("175"), a range ("155-200") or a size word ("Large").
     public var bodyHeight: String
     public var vision: CharacterVision
+
+    /// `current` with what was changed from `initial` to these. An editor saves only that: a trait that changed
+    /// elsewhere while it was open stays.
+    public func applying(changesSince initial: Self, to current: Self) -> Self {
+        Self(
+            level: level != initial.level ? level : current.level,
+            bodyHeight: bodyHeight != initial.bodyHeight ? bodyHeight : current.bodyHeight,
+            vision: vision != initial.vision ? vision : current.vision
+        )
+    }
 }
 
 /// An item that has a level, a body height and a sight: a Character.

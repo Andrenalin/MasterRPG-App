@@ -402,6 +402,16 @@ public extension FileUrlDataController {
         }
     }
 
+    /// Whether the stored file is a web page instead of the file that was asked for.
+    func isWebPage(_ fileUrl: FileUrl) async throws -> Bool {
+        try await url(for: fileUrl) { url async throws -> Bool? in
+            guard let url else { return nil }
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            return FileUrl.isStartOfWebPage(try handle.read(upToCount: 1_024) ?? Data())
+        } ?? false
+    }
+
     /// The content hash of the file's bytes, never on the caller's actor: a stored file is read
     /// from disk in blocks, bytes held in memory are hashed on the concurrent executor. Loading
     /// a large file whole and hashing it on the main actor cost a full SHA-256 pass there.

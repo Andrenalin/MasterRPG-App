@@ -54,7 +54,7 @@ public struct TextIntEditor: View {
         }
         .onChange(of: model.value) {
             text = model.value.formatted(.number.precision(.fractionLength(0)))
-            if !isSliding { model.save() }
+            if !isSliding { model.saveUserChange() }
         }
     }
 }

@@ -386,6 +386,27 @@ extension RuleModel: nonisolated Equatable, nonisolated Hashable {
     }
 }
 
+/// An entry with its values only: the registers behind them carry a clock and an actor that are new on every load.
+private struct CanonicalRuleEntry: Codable, Sendable {
+    let id: UUID
+    let name: String
+    let content: String
+    let kind: RuleEntryKind
+    let displayState: Int
+    let parentId: UUID?
+    let step: RuleStep?
+
+    init(_ entry: RuleEntryModel) {
+        id = entry.id
+        name = entry.name
+        content = entry.content
+        kind = entry.kind
+        displayState = entry.displayState
+        parentId = entry.parentId
+        step = entry.step
+    }
+}
+
 private struct CanonicalRuleContent: Codable, Sendable {
     let id: UUID
     let name: String
@@ -393,7 +414,7 @@ private struct CanonicalRuleContent: Codable, Sendable {
     let tags: [String]
     let category: ItemListCategory
     let displayState: Int
-    let entries: [RuleEntryModel]
+    let entries: [CanonicalRuleEntry]
     let sourceMetadata: RuleSourceMetadata
     let parentId: UUID?
 
@@ -405,7 +426,7 @@ private struct CanonicalRuleContent: Codable, Sendable {
         tags = model.tags
         category = model.category
         displayState = model.displayState
-        entries = model.entries
+        entries = model.entries.map(CanonicalRuleEntry.init)
         sourceMetadata = model.sourceMetadata
         parentId = model.parentId
     }

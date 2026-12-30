@@ -22,10 +22,12 @@ struct SheetEntryNoteRowView: View {
     let entryModel: SheetModel
 
     @Environment(\.sheetEntryNoteAction) private var action
+    @Environment(\.sheetRootItemId) private var rootItemId
 
     var body: some View {
         if let note = entryModel.note {
-            if let action {
+            // The action is about the item the sheet shows, not about one that is unfolded in it.
+            if let action, rootItemId == nil || rootItemId == entryModel.source.itemId {
                 Button {
                     action(entryModel.source)
                 } label: {

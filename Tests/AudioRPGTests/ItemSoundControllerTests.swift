@@ -51,6 +51,24 @@ struct ItemSoundControllerTests {
         #expect(controller.loopingItemIds.isEmpty)
     }
 
+    @Test("After a media reset the wanted loops get new players")
+    func rebuildsLoops() async throws {
+        let data = try Self.shortAudio()
+        let audioId = UUID()
+        let loads = LoadCounter()
+        let controller = ItemSoundController { _ in
+            loads.count += 1
+            return data
+        }
+        await controller.startLoop(itemId: audioId, ownerId: UUID())
+
+        await controller.rebuildLoops()
+
+        #expect(controller.loopingItemIds == [audioId])
+        #expect(loads.count == 2)
+        controller.stopAll()
+    }
+
     @Test("A loop whose owner stopped while its file loaded never starts")
     func stoppedWhileLoading() async throws {
         let data = try Self.shortAudio()

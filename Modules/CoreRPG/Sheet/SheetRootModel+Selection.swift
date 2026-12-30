@@ -78,10 +78,12 @@ extension SheetRootModel {
     /// game view only displays the sheet (it mirrors its host player's character), so it
     /// has none.
     var offersInlineEditing: Bool {
+        // The review of an import shows what would be stored: the controls would write to the library before "Apply".
+        guard rootManager.reviewSheetMemory == nil else { return false }
 #if os(tvOS)
-        !isGameEditor
+        return !isGameEditor
 #else
-        true
+        return true
 #endif
     }
 

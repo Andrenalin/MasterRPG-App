@@ -412,6 +412,7 @@ public extension EntryDataEditable {
         asOneUndoStep(String(localized: "move entry", bundle: .module)) {
             save(updated: item, message: String(localized: "remove entry", bundle: .module), forceSave: forceSave)
             save(updated: group, message: String(localized: "move entry", bundle: .module), forceSave: forceSave)
+            didMoveEntry(entryId: sourceEntryId, into: folder.id, forceSave: forceSave)
             repairLinks(toMovedEntry: sourceEntryId, from: itemId)
         }
     }
@@ -434,6 +435,7 @@ public extension EntryDataEditable {
         asOneUndoStep(String(localized: "move entry out", bundle: .module)) {
             save(updated: group, message: String(localized: "remove entry", bundle: .module), forceSave: forceSave)
             save(updated: parentItem, message: String(localized: "move entry out", bundle: .module), forceSave: forceSave)
+            didMoveEntry(entryId: sourceEntryId, into: parent.id, forceSave: forceSave)
             repairLinks(toMovedEntry: sourceEntryId, from: itemId)
         }
     }

@@ -80,6 +80,20 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.59 | FIXED | The portrait is written to the library Character and registered; a deleted Character gets none. Test: `portraitLink`. |
 | 5.60 | FIXED | Link validation assigns only what it repairs. Test: `RuleWorkflowTests` (second repair). |
 | 5.61 | FIXED | Imported Tables register their Dice link. Test: `registersDiceLink`. |
+| 5.62 | FIXED | The Rule version is taken from the entries' values, not their registers. Test: `versionWithEntries`; the golden value of a Rule without entries is unchanged. |
+| 5.63 | FIXED | Face text is added to the entry and the face or back picture is linked. Test: `cardFaces`. Not run against a real Foundry export. |
+| 5.64 | FIXED | Links, and opened VTT or gmz files, wait while an import or repair runs. No test: needs a navigator. |
+| 5.65 | FIXED | A web page is not stored as the item's file: the address stays and the item is reported as failed. Test: `webPage` (the check itself). |
+| 5.66 | FIXED | A forced level-up records the game copy's own before and after, and undo and redo use them. Test: `levelUpDuringGame`. |
+| 5.67 | FIXED | An unset register loses against one this build cannot read. Test: `unsetLosesToUnreadable`. |
+| 5.68 | FIXED | Only traits changed in the header editor are written. Test: `changedTraitsOnly`. |
+| 5.69 | FIXED | The review sheet has no quick value editor. No test: view. |
+| 5.70 | FIXED | An unfolded item follows the sheet's mode, and a note is a button only for the shown item. No test for the button. |
+| 5.71 | FIXED | "Move into" and "Move out to" update the moved group like the drag path. No test. |
+| 5.72 | FIXED | The picker, toggle and number editors save only what differs from the last reset or save. No test: view. |
+| 5.73 | FIXED | A single die tap is remembered for the value entry. No test: view. |
+| 5.74 | FIXED | The copy made for a new compare value keeps the entry it rolls for. Test: `gameSessionStateAndPlayerDice`. |
+| 5.75 | FIXED | Looping sounds resume after an interruption and are rebuilt after a media reset. Test: `rebuildsLoops`. Not tried with a real interruption. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
 | 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |

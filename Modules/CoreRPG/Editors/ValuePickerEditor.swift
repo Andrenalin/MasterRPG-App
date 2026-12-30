@@ -37,7 +37,8 @@ public struct ValuePickerEditor<Value: Hashable, Content: View>: View where Valu
         }
         .onChange(of: selection) {
             model.value <=> selection
-            model.save()
+            // Not for the value a reset brought in: that is the item's own, or a game copy's.
+            model.saveUserChange()
         }
     }
 }

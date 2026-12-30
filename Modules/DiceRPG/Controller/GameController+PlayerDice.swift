@@ -76,6 +76,8 @@ extension GameController {
         let item = source.copy(withId: UUID())
         item.compareValue = Double(value)
         setGame(item: item, itemId: item.id)
+        // The copy still rolls for the value entry the dice came from.
+        diceGameModel.rollEntryKeys[item.id] = diceGameModel.rollEntryKeys[source.id]
         await focus(on: [item.id])
     }
     

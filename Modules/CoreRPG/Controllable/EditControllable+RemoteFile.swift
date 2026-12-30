@@ -41,6 +41,13 @@ extension EditControllable {
         guard let newFileUrl = try await fileUrlDataController.copyFile(source, fileId: item.id, to: destination) else {
             return false
         }
+        // A share page, login wall or captive portal answers with a web page: the item keeps its address.
+        if try await fileUrlDataController.isWebPage(newFileUrl) {
+            fileUrlDataController.delete(newFileUrl)
+            // Not kept as the file of the address either: the next try loads it again.
+            _ = await fileUrlDataController.removeRemoteCache(for: source)
+            return false
+        }
         afterCopy()
         guard let current = editModel(for: itemId), current.fileUrl == source else {
             // The item changed or went while the file was copied: nothing references the copy.
@@ -57,6 +64,13 @@ extension EditControllable {
 }
 
 extension FileUrl {
+    /// Whether the start of a file is that of an HTML page.
+    static func isStartOfWebPage(_ head: Data) -> Bool {
+        let text = String(decoding: head, as: UTF8.self).lowercased()
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
+        return text.hasPrefix("<") && (text.contains("<!doctype html") || text.contains("<html"))
+    }
+
     /// The extension the copy of a remote file gets: the one the address has when it is a type the
     /// module takes, the module's own otherwise (an address like `…/download?id=7` has none).
     func copyExtension(fileTypes: [UTType], fallback: String) -> String {

@@ -29,7 +29,7 @@ public struct ToggleEditor: View {
         ToggleEditorContentView(model: model, title: title, bundle: bundle, icon: icon)
             .disabled(!canToggle)
             .onChange(of: model.value) {
-                model.save()
+                model.saveUserChange()
             }
     }
 }

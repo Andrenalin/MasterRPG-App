@@ -137,7 +137,7 @@ public struct TextDoubleEditor: View {
         }
         .onChange(of: model.value) {
             text = Self.format(number: model.value)
-            if !isSliding { model.save() }
+            if !isSliding { model.saveUserChange() }
         }
 
         LabeledContent {

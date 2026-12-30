@@ -122,9 +122,10 @@ public struct CRDT<T: Codable> {
 
     public func merged(other: Self) -> Self {
         // An unreadable register carries no value: the readable side is the result, and when
-        // neither is readable this side keeps its text.
-        if other.unreadableRawValue != nil { return self }
-        if unreadableRawValue != nil { return other }
+        // neither is readable this side keeps its text. A side nobody has set has no value either:
+        // then the text of a newer build is what there is.
+        if other.unreadableRawValue != nil { return isUnset ? other : self }
+        if unreadableRawValue != nil { return other.isUnset ? self : other }
         return CRDT(crdtValue: _crdtValue.merged(with: other._crdtValue))
     }
 }

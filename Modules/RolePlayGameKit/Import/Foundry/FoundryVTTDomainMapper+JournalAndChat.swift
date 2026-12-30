@@ -70,8 +70,16 @@ extension FoundryMappingState {
             .map { card in
                 var entry = TableEntryModel.empty(stableId("\(card.id)#card-entry"))
                 entry.name = inertText(card.name)
+                // Since Foundry 10 a card has no picture or words of its own: they are on its faces and its back.
+                let faces = card.rawData["faces"]?.arrayValue ?? []
+                let shownFace = card.rawData["face"]?.integerValue.map { Int(clamping: $0) } ?? 0
+                let face = faces.indices.contains(shownFace) ? faces[shownFace] : faces.first
+                let picture = card.imagePath ?? face?["img"]?.stringValue ?? card.rawData.value(at: "back.img")?.stringValue
                 var content = safeText(card.descriptionHTML)
-                if let link = assetLink(path: card.imagePath) {
+                for text in faces.map({ safeText($0["text"]?.stringValue) }) where !text.isEmpty && !content.contains(text) {
+                    content += "\(content.isEmpty ? "" : "\n\n")\(text)"
+                }
+                if let link = assetLink(path: picture) {
                     content += "\(content.isEmpty ? "" : "\n")\(link)"
                 }
                 let state = [

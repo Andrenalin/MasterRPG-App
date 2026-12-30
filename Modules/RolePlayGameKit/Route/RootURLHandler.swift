@@ -28,7 +28,9 @@ public struct RootURLHandler: NavigationURLHandler {
         let module = url.moduleIdentifier
         guard module != .none else { return false }
 
-        guard appModel.appNavigationModel.initialRouteType == .ready else {
+        // Before the database is ready, and while an import or repair runs: the route resets the navigation, which
+        // would dismiss a running import and roll it back.
+        guard appModel.appNavigationModel.initialRouteType == .ready, !DataMutationCoordinator.shared.isActive else {
             appModel.routeToModuleWhenReady(
                 module,
                 itemId: url.itemId,

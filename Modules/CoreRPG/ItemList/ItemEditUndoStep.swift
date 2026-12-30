@@ -25,6 +25,10 @@ public struct ItemEditUndoStep {
         public let before: any ModelType
         public let after: any ModelType
         public let scope: ItemEditUndoScope
+        /// The game copy before and after, when it was changed on its own beside the library (`saveForced`): the library's
+        /// change would take the session's state with it.
+        public var gameBefore: (any ModelType)? = nil
+        public var gameAfter: (any ModelType)? = nil
     }
 
     public var changes: [Change]

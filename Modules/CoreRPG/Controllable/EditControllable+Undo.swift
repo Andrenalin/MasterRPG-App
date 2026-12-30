@@ -31,7 +31,7 @@ public extension EditControllable {
         _ = editorModel.undoManaged.undo()
         for change in step.changes.reversed() {
             guard let before = change.before as? Model, let after = change.after as? Model else { continue }
-            apply(change, from: after, to: before)
+            apply(change, from: after, to: before, game: (change.gameAfter, change.gameBefore))
         }
     }
 
@@ -45,14 +45,16 @@ public extension EditControllable {
         _ = editorModel.undoManaged.redo()
         for change in step.changes {
             guard let before = change.before as? Model, let after = change.after as? Model else { continue }
-            apply(change, from: before, to: after)
+            apply(change, from: before, to: after, game: (change.gameBefore, change.gameAfter))
         }
     }
 
     /// Writes what `base` → `target` changes onto the item, where the change was written. An item
     /// that is gone is skipped: undo used to insert it again. See CODE_AUDIT_Edit_Save §5.4.
     @MainActor
-    private func apply(_ change: ItemEditUndoStep.Change, from base: Model, to target: Model) {
+    private func apply(
+        _ change: ItemEditUndoStep.Change, from base: Model, to target: Model, game: ((any ModelType)?, (any ModelType)?)
+    ) {
         switch change.scope {
         case .library:
             // A folder edit made on the library goes back to the library, also during a game.
@@ -61,7 +63,7 @@ public extension EditControllable {
             library.applyEdit(from: base, to: target, includingSessionContent: true, includingFile: false)
             itemControllable.persistMembershipChange(model: library)
         case .forced:
-            applyForced(itemId: change.itemId, from: base, to: target)
+            applyForced(itemId: change.itemId, from: base, to: target, gameFrom: game.0 as? Model, gameTo: game.1 as? Model)
         case .current:
             guard var current = editModel(for: change.itemId) else { return }
             current.applyEdit(from: base, to: target, includingSessionContent: true, includingFile: false)
@@ -79,8 +81,10 @@ public extension EditControllable {
     /// A step the editor saved with `forceSave` (the editor window during a game) is undone like
     /// it was saved: into the library and the game copy. The library gets the change without
     /// the game's session state; the game copy gets all of it. See CODE_AUDIT_Edit_Save §5.7.
+    /// - Parameters:
+    ///   - gameFrom: With `gameTo`, the game copy's own change, when it was made beside the library's.
     @MainActor
-    private func applyForced(itemId: UUID, from base: Model, to target: Model) {
+    private func applyForced(itemId: UUID, from base: Model, to target: Model, gameFrom: Model?, gameTo: Model?) {
         guard let stored = itemControllable.itemSync(for: itemId, noGame: true) as? Model else { return }
         let gameValue = gameCopy(of: itemId)?.copy()
         var library = stored.copy()
@@ -90,7 +94,7 @@ public extension EditControllable {
         updateTagCounts(to: library, from: stored)
         itemControllable.replace(model: library, isInsert: false, forceSave: true, syncGameMemory: false)
         if var gameValue {
-            gameValue.applyEdit(from: base, to: target, includingSessionContent: true, includingFile: false)
+            gameValue.applyEdit(from: gameFrom ?? base, to: gameTo ?? target, includingSessionContent: true, includingFile: false)
             itemControllable.replaceInGameMemory(model: gameValue)
         }
     }

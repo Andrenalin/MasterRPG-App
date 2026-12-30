@@ -102,9 +102,12 @@ struct GameControllerTests {
         sut.resetPlayerDice(keepingSenders: [], names: ["B"])
         #expect(sut.diceGameModel.playerDice.map(\.name) == ["B"])
 
+        let entryKey = EntryRollKey(itemId: UUID(), entryId: UUID())
+        sut.diceGameModel.rollEntryKeys[dice.id] = entryKey
         await sut.resetCompareValue(of: dice.id, value: 9)
         let focusedId = try #require(sut.gameModel.focusItemIds.first)
         #expect(sut.gameItem(for: focusedId).compareValue == 9)
+        #expect(sut.diceGameModel.rollEntryKeys[focusedId] == entryKey, "the copy still rolls for the entry")
 
         let removableDie = activeDice.dice[0]
         let count = activeDice.dice.count

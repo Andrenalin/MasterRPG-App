@@ -37,7 +37,7 @@ public extension EditControllable {
         recordOperation("EditControllable.saveForced(library:game:message:)")
         validateBeforeSave(model: library)
         if let previous = itemControllable.itemSync(for: library.id, noGame: true)?.copy() as? Model {
-            recordUndo(before: previous, after: library, scope: .forced, title: message)
+            recordUndo(before: previous, after: library, scope: .forced, title: message, game: gameCopy(of: library.id).map { ($0, game) })
             updateLinkRegister(to: library, from: previous)
         }
         itemControllable.replace(model: library, isInsert: false, forceSave: true, syncGameMemory: false)
@@ -82,12 +82,17 @@ public extension EditControllable {
     /// Records one saved change for undo: the value before and after it, and where it was
     /// written. A change of only the file leaves no step (undo never touches files).
     /// See CODE_AUDIT_Edit_Save §5.1-§5.3.
-    @MainActor func recordUndo(before: Model, after: Model, scope: ItemEditUndoScope, title: String) {
+    @MainActor func recordUndo(
+        before: Model, after: Model, scope: ItemEditUndoScope, title: String, game: (before: Model, after: Model)? = nil
+    ) {
         let before = before.copy()
         let after = after.copy()
         guard Model.hasUndoableChange(from: before, to: after) else { return }
         editorModel.recordUndo(
-            ItemEditUndoStep.Change(itemId: after.id, before: before, after: after, scope: scope),
+            ItemEditUndoStep.Change(
+                itemId: after.id, before: before, after: after, scope: scope,
+                gameBefore: game?.before.copy(), gameAfter: game?.after.copy()
+            ),
             title: title,
             gameGeneration: itemControllable.itemDataModel.gameGeneration
         )

@@ -30,6 +30,15 @@ struct CRDTUnreadableRegisterTests {
         #expect(real.merged(other: unreadable).wrappedValue == ["a"])
     }
 
+    @Test("A register nobody set does not win over a newer build's value")
+    func unsetLosesToUnreadable() {
+        let unreadable = CRDT<[String]>(string: newerText, defaultValue: [])
+        let unset = CRDT<[String]>.unset([])
+
+        #expect(unreadable.merged(other: unset).rawValue == newerText)
+        #expect(unset.merged(other: unreadable).rawValue == newerText)
+    }
+
     @Test("A local edit replaces the unreadable text")
     func editReplaces() {
         var register = CRDT<[String]>(string: newerText, defaultValue: [])

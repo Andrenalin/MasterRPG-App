@@ -180,6 +180,12 @@ struct CharacterRuleLimitTests {
         #expect(saved == ["LK": "20"], "\(saved)")
         let inGame = try #require(party.root.itemController.itemSync(for: party.groupId))
         #expect(inGame.entries[0].value == "20|-3", "the damage of the game stays")
+
+        while party.root.editController.canUndo { party.root.editController.undo() }
+
+        #expect(try values(of: library(party.groupId, in: party)) == ["LK": "18"])
+        let undone = try #require(party.root.itemController.itemSync(for: party.groupId))
+        #expect(undone.entries[0].value == "18|-3", "the undo gives the game its own value back")
     }
 }
 #endif

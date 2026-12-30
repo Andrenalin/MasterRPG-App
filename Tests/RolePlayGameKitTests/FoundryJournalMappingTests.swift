@@ -110,6 +110,20 @@ struct FoundryJournalMappingTests {
         #expect(content.hasSuffix("Drawn: yes; Sort: 3"))
     }
 
+    @Test("The picture and words of a card with faces reach its entry")
+    func cardFaces() async throws {
+        let face = FoundryJSONValue.object(["img": .string("art/gate.png"), "text": .string("<p>The gate opens.</p>")])
+        let card = document("c1", .card, name: "Gate", raw: ["faces": .array([face]), "face": .integer(0)])
+        let deck = document("d1", .cards, name: "Fate", embedded: [card])
+
+        let mapped = try await map([deck], categories: [.cards, .assets])
+
+        let table = try #require(mapped.batch.items.first { $0.module == .table }?.model as? TableModel)
+        let content = try #require(table.entries.first?.content)
+        #expect(content.contains("The gate opens."))
+        #expect(content.contains("RPG://"))
+    }
+
     @Test("A combat is kept as reference text, a macro as code that never runs")
     func combatAndMacro() async throws {
         let goblin = document("cb1", .combatant, name: "Goblin", raw: ["initiative": .integer(12), "defeated": .bool(true)])

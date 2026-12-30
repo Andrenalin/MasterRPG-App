@@ -286,7 +286,7 @@ struct SheetControllerTests {
         #expect(linkedSheet.isFolded)
         #expect(linkedSheet.entries.isEmpty)
 
-        sut.unfold(root: rootManager, sheetModel: linkedSheet)
+        sut.unfold(root: rootManager, sheetModel: linkedSheet, isEditor: true)
 
         #expect(!linkedSheet.isFolded)
         #expect(linkedSheet.entries.map(\.source.entryId) == [childEntry.id])

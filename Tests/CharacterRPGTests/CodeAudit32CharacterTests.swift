@@ -2,11 +2,11 @@
 
 #if canImport(Testing) && !os(tvOS)
 
-import CoreRPG
 import Foundation
 import Testing
 
 @testable import CharacterRPG
+@testable import CoreRPG
 @testable import DiceRPG
 @testable import PdfRPG
 @testable import PhotoRPG
@@ -107,6 +107,24 @@ struct CodeAudit32CharacterTests {
         let register = root.itemController.linkRegisterController.model
         #expect(register.sourceItems[id]?.map(\.destination.itemId) == [photoId])
         #expect(!root.itemController.itemDataModel.items.contains(missing))
+    }
+
+    @Test("The header editor saves only the traits that were changed in it")
+    func changedTraitsOnly() {
+        let opened = CharacterTraits(level: 1, bodyHeight: "170", vision: .normal)
+        var edited = opened
+        edited.vision = .dark
+        let now = CharacterTraits(level: 2, bodyHeight: "180", vision: .normal)
+
+        #expect(edited.applying(changesSince: opened, to: now) == CharacterTraits(level: 2, bodyHeight: "180", vision: .dark))
+    }
+
+    @Test("A page of a web site is told from a file")
+    func webPage() {
+        #expect(FileUrl.isStartOfWebPage(Data("\u{FEFF}\n <!DOCTYPE html><html>".utf8)))
+        #expect(FileUrl.isStartOfWebPage(Data("<html lang=\"de\">".utf8)))
+        #expect(!FileUrl.isStartOfWebPage(Data("<?xml version=\"1.0\"?><svg>".utf8)))
+        #expect(!FileUrl.isStartOfWebPage(Data("%PDF-1.7 <html>".utf8)))
     }
 
     private func makeRoot() -> CharacterRootModel {

@@ -168,6 +168,6 @@ extension SheetRootModel {
 
     func unfold(sheetModel: SheetModel) {
         guard let sheetController = rootManager.rootModel(for: sheetModel.source.typeId)?.sheetControllable else { return }
-        sheetController.unfold(root: rootManager, sheetModel: sheetModel)
+        sheetController.unfold(root: rootManager, sheetModel: sheetModel, isEditor: isEditor)
     }
 }

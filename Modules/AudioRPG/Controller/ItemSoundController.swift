@@ -32,6 +32,30 @@ final class ItemSoundController {
 
     init(loadData: @escaping DataLoader) {
         self.loadData = loadData
+        observeAudioSession()
+    }
+
+    /// A call or an alarm stops the players, and a reset of the media server leaves them dead: nothing else starts a loop
+    /// again while its owner stays on screen. macOS has no interruptions.
+    private func observeAudioSession() {
+#if !os(macOS)
+        Task { [weak self] in
+            for await note in NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification) {
+                guard let self else { return }
+                let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+                let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
+                if type == .ended, AVAudioSession.InterruptionOptions(rawValue: options ?? 0).contains(.shouldResume) {
+                    resumeLoops()
+                }
+            }
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: AVAudioSession.mediaServicesWereResetNotification) {
+                guard let self else { return }
+                await rebuildLoops()
+            }
+        }
+#endif
     }
 
     /// The items that loop now.
@@ -46,6 +70,10 @@ final class ItemSoundController {
         guard loopOwners[ownerId] != itemId else { return }
         stopLoop(ownerId: ownerId)
         loopOwners[ownerId] = itemId
+        await loadLoop(itemId: itemId)
+    }
+
+    private func loadLoop(itemId: UUID) async {
         guard loops[itemId] == nil, !loadingLoops.contains(itemId) else { return }
 
         loadingLoops.insert(itemId)
@@ -67,6 +95,22 @@ final class ItemSoundController {
     func stopLoop(ownerId: UUID) {
         guard let itemId = loopOwners.removeValue(forKey: ownerId), !isWanted(itemId) else { return }
         loops.removeValue(forKey: itemId)?.stop()
+    }
+
+    /// Plays the loops that were stopped from outside.
+    func resumeLoops() {
+        for (itemId, player) in loops where !player.isPlaying && !player.play() {
+            Logger.audioController.error("ItemSoundController: The looping sound \(itemId, privacy: .public) did not start again")
+        }
+    }
+
+    /// Makes new players for the loops the owners want.
+    func rebuildLoops() async {
+        loops.values.forEach { $0.stop() }
+        loops.removeAll()
+        for itemId in Set(loopOwners.values) {
+            await loadLoop(itemId: itemId)
+        }
     }
 
     /// Plays `itemId` once. Sounds may overlap; the oldest stops when too many play. Returns

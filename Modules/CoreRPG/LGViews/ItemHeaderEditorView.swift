@@ -154,8 +154,12 @@ public struct ItemHeaderEditorView: View {
             forceSave: true
         )
 
-        if let traits, traits != initialValues.traits {
-            (editControllable as? any CharacterTraitsEditable)?.updateTraits(traits, itemId: model.id, forceSave: true)
+        if let traits, let initial = initialValues.traits, traits != initial {
+            // Onto the item as it is now: a level or height that changed while the editor was open stays.
+            let current = (editControllable.itemControllable.itemSync(for: model.id) as? any CharacterTraitsModel)?.traits ?? initial
+            (editControllable as? any CharacterTraitsEditable)?.updateTraits(
+                traits.applying(changesSince: initial, to: current), itemId: model.id, forceSave: true
+            )
         }
 
         saveCount += 1

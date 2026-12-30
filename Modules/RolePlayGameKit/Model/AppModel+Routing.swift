@@ -17,7 +17,22 @@ extension AppModel {
             pendingImportNavigator = navigator
             return
         }
-        navigator.navigate(to: SettingsRoute.importData, method: .managedCover)
+        guard DataMutationCoordinator.shared.isActive else {
+            navigator.navigate(to: SettingsRoute.importData, method: .managedCover)
+            return
+        }
+        // Not over a running import or repair.
+        Task { @MainActor in
+            await waitForDataMutations()
+            guard pendingImportUrl == url else { return }
+            navigator.navigate(to: SettingsRoute.importData, method: .managedCover)
+        }
+    }
+
+    private func waitForDataMutations() async {
+        while DataMutationCoordinator.shared.isActive {
+            await DataMutationCoordinator.shared.waitUntilIdle()
+        }
     }
 
     @MainActor public func presentVTTImport(_ url: URL, with navigator: Navigator) {
@@ -150,6 +165,8 @@ extension AppModel {
 #endif
 
         Task { @MainActor in
+            // The settings route resets the navigation, which would dismiss a running import and roll it back.
+            await waitForDataMutations()
             // A route sent before the target window's stack mounted is buffered and replayed
             // when it mounts (CODE_AUDIT_18 §3.17). The short delay is kept only so the
             // settings route has applied before the import cover is presented on top of it.
