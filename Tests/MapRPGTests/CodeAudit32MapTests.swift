@@ -148,6 +148,51 @@ struct CodeAudit32MapTests {
         #expect(merged.links == [first.spot: one, second.spot: two])
     }
 
+    @Test("A hex lit by the flashlight shows the hidden room on it, as a hex revealed by hand does")
+    func revealsRoomsUnderLitCells() throws {
+        func box(_ type: MapRoomType, _ x: Double, _ y: Double, _ side: Double) -> MapEntryModel {
+            MapEntryModel(
+                id: UUID(), name: "", content: "",
+                coordinates: [CGPoint(x: x, y: y), CGPoint(x: x + side, y: y), CGPoint(x: x + side, y: y + side), CGPoint(x: x, y: y + side)],
+                roomType: type, isShown: false
+            )
+        }
+        let cell = box(.hexGrid, 0, 0, 40), room = box(.room, 10, 10, 20)
+        let player = MapPinModel(id: UUID(), name: "P", location: CGPoint(x: 20, y: 20), isPlayer: true, lightRadius: 10)
+        let map = MapModel(id: UUID(), name: "M", entries: [cell, room], mapPins: [player])
+        map.width = 100
+        map.height = 100
+        map.pixelsPerMeter = 10
+
+        map.setFlashlight(true)
+        map.exploreByLight()
+
+        #expect(map.entries.first { $0.id == cell.id }?.isShown == true)
+        #expect(map.entries.first { $0.id == room.id }?.isShown == true)
+    }
+
+    @Test("Removing the active combatant passes the turn over the pins left out")
+    func removalSkipsHiddenPins() throws {
+        func combatant(_ name: String, initiative: Int, isPlayer: Bool = false) -> BattleCombatant {
+            let characterId = UUID()
+            return BattleCombatant(
+                pin: MapPinModel(id: UUID(), name: name, characterId: characterId, isPlayer: isPlayer),
+                sourceCharacterId: characterId, gameCharacterId: characterId, initiative: initiative, isPlayer: isPlayer
+            )
+        }
+        let battle = BattleRoundModel()
+        let hero = combatant("Hero", initiative: 12, isPlayer: true)
+        let hidden = combatant("Lurker", initiative: 10)
+        let orc = combatant("Orc", initiative: 8)
+        battle.begin(mapId: UUID(), players: [hero], roomCombatants: [hidden, orc], initiativeOrder: .descending)
+        #expect(battle.nextRound())
+        #expect(battle.activeAttackerId == hero.id)
+
+        #expect(battle.removeCombatant(hero.id, skippingPins: [hidden.pinId]))
+
+        #expect(battle.activeAttackerId == orc.id)
+    }
+
     @Test("A duplicated map keeps its frames and village rooms, and they open the maps the original opens")
     func duplicatesTheRecord() async throws {
         let root = MapRootModel.previewFixture(models: [])

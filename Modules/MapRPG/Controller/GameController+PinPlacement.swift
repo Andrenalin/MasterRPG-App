@@ -176,7 +176,9 @@ extension GameController {
             }
             battleRoundModel.rekeyPin(from: handover.oldPin.id, to: carried)
         }
-        battleRoundModel.dropPlayerCombatants(withoutPinIn: Set(mapGameModel.playerPins.map(\.id)))
+        battleRoundModel.dropPlayerCombatants(
+            withoutPinIn: Set(mapGameModel.playerPins.map(\.id)), skippingPins: battleHiddenPinIds()
+        )
     }
 
     /// Lists who may move each player pin, besides its own player: `controllers` maps a pin id

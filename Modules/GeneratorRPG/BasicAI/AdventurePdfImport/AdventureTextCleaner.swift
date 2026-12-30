@@ -109,10 +109,17 @@ enum AdventureTextCleaner {
         return previous + " " + next
     }
 
+    /// `joined(_:_:)` when the line broke behind the hyphen of a word; `nil` for lines that go together in another way.
+    static func joinedAtHyphen(_ previous: String, _ next: String) -> String? {
+        guard let last = previous.last, hyphens.contains(last), previous.dropLast().last?.isLetter == true,
+              let first = next.first, first.isLetter || first.isNumber else { return nil }
+        return joined(previous, next)
+    }
+
     private static let hyphens: Set<Character> = ["-", "\u{2010}", "\u{2011}"]
 
     /// A word after a suspended hyphen ("Kultur- und Klassenbonus").
-    private static let conjunctions: Set<String> = ["und", "oder", "bzw", "sowie", "als", "and", "or", "to", "bis"]
+    static let conjunctions: Set<String> = ["und", "oder", "bzw", "sowie", "als", "and", "or", "to", "bis"]
 
     // MARK: - Sentences
 

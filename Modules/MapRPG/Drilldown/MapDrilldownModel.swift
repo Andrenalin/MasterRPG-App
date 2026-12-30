@@ -110,9 +110,11 @@ public final class MapDrilldownModel {
         return mapId
     }
 
-    @ObservationIgnored private(set) lazy var houseWizard = MapGeneratorModel { [weak self] result in
+    @ObservationIgnored private(set) lazy var houseWizard = MapGeneratorModel { [weak self] result, languageCode in
         guard let self, let pending,
-              let saved = await root?.saveGeneratedPlace(result, mainMapId: pending.mapId, parentMapId: pending.parentId)
+              let saved = await root?.saveGeneratedPlace(
+                  result, mainMapId: pending.mapId, parentMapId: pending.parentId, languageCode: languageCode
+              )
         else { return nil }
         await finishSaving([saved.mainMapId] + saved.mapIds.filter { $0 != saved.mainMapId }, pending)
         return saved.mainMapId

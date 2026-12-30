@@ -311,9 +311,8 @@ enum TablePdfEntryFinder {
                 result = text
             } else if let previous, previous.rect.minY - line.rect.maxY > line.size * paragraphGap || abs(previous.size - line.size) > 0.5 {
                 result += "\n" + text
-            } else if result.hasSuffix("-"), let first = text.first, first.isLowercase, let before = result.dropLast().last, before.isLetter {
-                result.removeLast()
-                result += text
+            } else if let joined = AdventureTextCleaner.joinedAtHyphen(result, text) {
+                result = joined
             } else {
                 result += " " + text
             }

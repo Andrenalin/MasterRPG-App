@@ -166,7 +166,9 @@ extension MapRootModel {
     @MainActor
     public func savePlace(_ draft: MapPlaceDraft, fill: MapPlaceFill, mainMapId: UUID? = nil, parentMapId: UUID? = nil) async -> MapPlaceSaved? {
         await MapGeneratorLanguage.withAsync(code: draft.languageCode) {
-            await saveGeneratedPlace(draft.result, fill: fill, mainMapId: mainMapId, parentMapId: parentMapId)
+            await saveGeneratedPlace(
+                draft.result, fill: fill, mainMapId: mainMapId, parentMapId: parentMapId, languageCode: draft.languageCode
+            )
         }
     }
 

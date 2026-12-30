@@ -28,11 +28,13 @@ enum TablePdfValidator {
     /// after the last roll of the table before, and it has no die or header of its own, or the same ones.
     static func merged(_ drafts: [TablePdfDraft]) -> [TablePdfDraft] {
         var result = drafts
+        // The last part of each table: a further part goes on from where that one stands, not the first one.
+        var tails = drafts
         var changed = true
         while changed {
             changed = false
             outer: for base in result.indices {
-                for other in result.indices where other != base && continues(result[other], after: result[base]) {
+                for other in result.indices where other != base && continues(result[other], after: result[base], endingWith: tails[base]) {
                     var joined = result[base]
                     joined.rows += result[other].rows
                     joined.bounds = joined.bounds.union(result[other].bounds)
@@ -40,7 +42,9 @@ enum TablePdfValidator {
                     if joined.header == nil { joined.header = result[other].header }
                     if joined.die == nil { joined.die = result[other].die }
                     result[base] = joined
+                    tails[base] = tails[other]
                     result.remove(at: other)
+                    tails.remove(at: other)
                     changed = true
                     break outer
                 }
@@ -49,19 +53,21 @@ enum TablePdfValidator {
         return result
     }
 
-    private static func continues(_ draft: TablePdfDraft, after base: TablePdfDraft) -> Bool {
+    private static func continues(_ draft: TablePdfDraft, after base: TablePdfDraft, endingWith tail: TablePdfDraft) -> Bool {
         guard let last = base.rows.last?.range, let first = draft.rows.first?.range, first.lowerBound == last.upperBound + 1 else { return false }
         guard draft.die == nil || draft.die == base.die, draft.header == nil || draft.header == base.header else { return false }
         // A table that already has every roll of its die is complete.
         if let die = base.die.flatMap(parse(die:)), last.upperBound >= die.count * die.sides { return false }
-        if draft.page == base.page {
+        if draft.page == tail.page {
             // The next column of the same table: to the right of it, starting at the same height.
-            return draft.bounds.minX >= base.bounds.maxX - 4 && abs(draft.bounds.maxY - base.bounds.maxY) < base.bodySize * 4
+            return draft.bounds.minX >= tail.bounds.maxX - 4 && abs(draft.bounds.maxY - tail.bounds.maxY) < base.bodySize * 4
         }
-        // The next page: the table starts at the top and stands where the first part stood. Its first part ended at the bottom.
-        // A part may print the heading of the table again (die and header, or its title): it is the same table when it
-        // says the same, and the first roll follows the last one.
-        guard draft.page == base.page + 1, abs(draft.keyColumn.lowerBound - base.keyColumn.lowerBound) < maximumColumnShift else { return false }
+        // The next page: the table starts at the top and stands where the part before stood, or, after a right column, in a
+        // column further left that starts no lower. A part may print the heading of the table again (die and header, or its
+        // title): it is the same table when it says the same, and the first roll follows the last one.
+        let shift = draft.keyColumn.lowerBound - tail.keyColumn.lowerBound
+        let isBackToTheLeft = shift <= -maximumColumnShift && draft.bounds.maxY >= tail.bounds.maxY - base.bodySize * 4
+        guard draft.page == tail.page + 1, abs(shift) < maximumColumnShift || isBackToTheLeft else { return false }
         return draft.title == nil || sameHeading(draft.title, base.title) || sameHeading(draft.title, base.header)
     }
 

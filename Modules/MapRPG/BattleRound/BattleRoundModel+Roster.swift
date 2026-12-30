@@ -65,8 +65,10 @@ extension BattleRoundModel {
     /// every appearance as another entry's defender — rather than just
     /// flagging it dead. The map pin itself is untouched, so highlighting it
     /// again re-adds it as a fresh combatant.
+    ///
+    /// - Parameter skippedPinIds: the pins "Next Turn" passes over, which the turn does not go to here either.
     @discardableResult
-    func removeCombatant(_ combatantId: UUID, forgettingPlayer: Bool = true) -> Bool {
+    func removeCombatant(_ combatantId: UUID, forgettingPlayer: Bool = true, skippingPins skippedPinIds: Set<UUID> = []) -> Bool {
         guard let combatant = combatant(id: combatantId) else { return false }
         // The active attacker leaves: its turn passes on to the next living
         // attacker, as "Next Turn" would. Clearing the turn instead sent the
@@ -74,7 +76,7 @@ extension BattleRoundModel {
         // preparing the surprise round).
         if activeAttackerId == combatantId {
             let index = entries.firstIndex { $0.attackerId == combatantId }
-            if index.map({ advanceTurn(after: $0, excluding: combatantId) }) != true {
+            if index.map({ advanceTurn(after: $0, excluding: combatantId, skippingPins: skippedPinIds) }) != true {
                 activeAttackerId = nil
                 presentedActivePinId = nil
             }
@@ -119,14 +121,14 @@ extension BattleRoundModel {
     /// Drops the player combatants of a running battle whose pin is gone. The player's initiative
     /// is kept for a later battle. See CODE_AUDIT_24 §5.1.
     @discardableResult
-    func dropPlayerCombatants(withoutPinIn pinIds: Set<UUID>) -> Bool {
+    func dropPlayerCombatants(withoutPinIn pinIds: Set<UUID>, skippingPins skippedPinIds: Set<UUID> = []) -> Bool {
         guard isRunning else { return false }
         let gone = combatants.filter { $0.isPlayer && !pinIds.contains($0.pinId) }
         for combatant in gone {
             if let initiative = combatant.initiative {
                 retainedPlayerInitiatives[retentionKey(for: combatant)] = initiative
             }
-            removeCombatant(combatant.id, forgettingPlayer: false)
+            removeCombatant(combatant.id, forgettingPlayer: false, skippingPins: skippedPinIds)
         }
         return !gone.isEmpty
     }

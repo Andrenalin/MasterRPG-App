@@ -184,6 +184,42 @@ struct TablePdfValidatorTests {
         #expect(merged[0].rows.map(\.range.upperBound) == [10, 20])
     }
 
+    @Test("A table over three pages is one table")
+    func joinsThreePages() {
+        let parts = [
+            draft(rows([1...30]), die: "W100", page: 4, x: 100), draft(rows([31...60]), die: nil, page: 5, x: 100),
+            draft(rows([61...100]), die: nil, page: 6, x: 100)
+        ]
+        #expect(TablePdfValidator.merged(parts).map(\.rows.count) == [3])
+    }
+
+    @Test("A part is compared with the one before it: a right column, then the left one of the next page")
+    func joinsColumnsAcrossPages() {
+        let left = draft(rows([1...5]), die: "W20", page: 1, x: 60)
+        let right = draft(rows([6...10]), die: nil, page: 1, x: 320)
+        let nextLeft = draft(rows([11...15]), die: nil, page: 2, x: 62, top: 780)
+        let nextRight = draft(rows([16...20]), die: nil, page: 2, x: 322, top: 780)
+
+        #expect(TablePdfValidator.merged([left, right, nextLeft, nextRight]).map(\.rows.count) == [4])
+    }
+
+    @Test("A column further left and lower on the next page is not the same table")
+    func lowerColumnOnNextPageIsNotJoined() {
+        let first = draft(rows([1...10]), die: "W20", page: 1, x: 320)
+        let second = draft(rows([11...20]), die: nil, page: 2, x: 60, top: 400)
+        #expect(TablePdfValidator.merged([first, second]).count == 2)
+    }
+
+    @Test("A word broken in a table cell is mended, and a suspended hyphen stays", arguments: [
+        ("Volks-", "und Klassenbonus", "Volks- und Klassenbonus"),
+        ("Kultur-", "und Stand", "Kultur- und Stand"),
+        ("Fallen-", "Schriftrolle", "Fallen-Schriftrolle"),
+        ("Werk-", "bank", "Werkbank")
+    ])
+    func joinsBrokenWords(first: String, second: String, whole: String) {
+        #expect(AdventureTextCleaner.joinedAtHyphen(first, second) == whole)
+    }
+
     @Test("The part on the next page that prints the heading of the table again goes on the table")
     func joinsPagesWithRepeatedHeading() {
         let first = draft(rows([1...7]), die: "W20", header: "ZUFALLSBEGEGNUNGEN", page: 19, x: 59)

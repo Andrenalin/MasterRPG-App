@@ -140,17 +140,16 @@ public struct MapRoomWriter: Sendable {
             isLanguageRefused = true
         }
         if usesOnDevice {
-            var isFirst = true
             // A second round for the rooms the first one left out: the small model often skips a room or two, and a room it
             // never wrote keeps the generator's own words.
-            for round in 0..<2 {
+            rounds: for round in 0..<2 {
                 let wanted = request.rooms.filter { result.rooms[$0.number] == nil }
                 if round > 0, wanted.isEmpty { break }
                 for start in stride(from: 0, to: wanted.count, by: Self.onDeviceChunk) {
                     try Task.checkCancellation()
                     let chunk = Array(wanted[start..<min(start + Self.onDeviceChunk, wanted.count)])
-                    let prompt = Self.prompt(request, describing: chunk, includesPlace: isFirst)
-                    isFirst = false
+                    // Asked for until the place has its title: the first answer may fail or leave the line out.
+                    let prompt = Self.prompt(request, describing: chunk, includesPlace: result.title == nil)
                     do {
                         let answer = try await Self.onDevice(instructions: Self.instructions(request), prompt: prompt)
                         Self.merge(Self.parse(answer, wanted: Set(chunk.map(\.number))), into: &result)
@@ -160,6 +159,8 @@ public struct MapRoomWriter: Sendable {
                     } catch {
                         result.failure = result.failure ?? error.localizedDescription
                         Logger.generatorRPG.notice("Map room writer: on-device request failed: \(error.localizedDescription, privacy: .private)")
+                        // Every further request would fail the same way.
+                        if AdventureWriterFailure(error).stopsTheRun { break rounds }
                     }
                 }
             }

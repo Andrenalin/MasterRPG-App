@@ -55,8 +55,8 @@ extension MapRootModel {
     /// made or written: the pictures of the floors before it are deleted again.
     /// - Returns: the id of the first map (the ground floor); `nil` when a picture could not be made or saved.
     @MainActor
-    func saveGeneratedMap(_ result: MapGeneratorResult) async -> UUID? {
-        await saveGeneratedPlace(result)?.mapIds.first
+    func saveGeneratedMap(_ result: MapGeneratorResult, languageCode: String? = nil) async -> UUID? {
+        await saveGeneratedPlace(result, languageCode: languageCode)?.mapIds.first
     }
 
     /// `saveGeneratedMap` that gives every map it made, and adds what `fill` holds to the rooms before they are saved: more
@@ -64,7 +64,7 @@ extension MapRootModel {
     @MainActor
     func saveGeneratedPlace(
         _ result: MapGeneratorResult, fill: MapPlaceFill = MapPlaceFill(), pictureStore: GeneratedPictureStore? = nil,
-        mainMapId: UUID? = nil, parentMapId: UUID? = nil
+        mainMapId: UUID? = nil, parentMapId: UUID? = nil, languageCode: String? = nil
     ) async -> MapPlaceSaved? {
         let store = pictureStore ?? GeneratedPictureStore(
             add: { [photoRoot] data, name in await photoRoot.addPhoto(data: data, name: name) },
@@ -113,7 +113,7 @@ extension MapRootModel {
             // installed, so that installing the photo does not stretch them.
             model.width = layout.canvasSize.width
             model.height = layout.canvasSize.height
-            model.generation = MapGeneratorRecord(parentMapId: parentMapId, place: result.settings)
+            model.generation = MapGeneratorRecord(parentMapId: parentMapId, language: languageCode, place: result.settings)
             await editController.resetImageSize(photoId: photoId, updateModel: model)
             if model.photoId == nil { model.photoId = photoId }
             models.append(model)

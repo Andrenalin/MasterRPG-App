@@ -717,7 +717,7 @@ struct EditToolBarViewModifierRefreshSharedMapButtonView: View {
                 guard let editedMap = editorModel.workingCopy,
                       networkActions != nil else { return }
                 mapEditController.commitChanges(editorModel: editorModel)
-                guard root.gameController.refreshSharedMap(from: editedMap) else { return }
+                guard root.gameController.isInGame(mapId: editedMap.id) else { return }
                 let root = root
                 let networkActions = networkActions
                 let mapId = editedMap.id

@@ -52,6 +52,15 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.31 | FIXED | Records are merged; a new `editedAt` stamp decides frames, links and world. Tests: `mergesChangedRecords`, `mergesUndatedRecords`. |
 | 5.32 | FIXED | A duplicate gets the record with its new room ids, and links where the maps followed from the original's id; not the world membership. Test: `duplicatesTheRecord`. |
 | 5.33 | WON'T FIX | User decision: keep the current behaviour. |
+| 5.34 | FIXED | A hex lit by the flashlight reveals the hidden rooms on it. Test: `revealsRoomsUnderLitCells`. |
+| 5.35 | FIXED | "Refresh Shared Map" no longer writes the editor's whole working copy into the game map; the commit has written the editor's fields. No test; not tried in a simulator. |
+| 5.36 | FIXED | Removing a combatant passes the turn over hidden pins. Test: `removalSkipsHiddenPins`. |
+| 5.37 | FIXED | A further or rewritten place is the first one of a new name. No test: the answer comes from the model. |
+| 5.38 | FIXED | The place's title is asked for until there is one, and a failure that would repeat stops the run. No test: on-device model. |
+| 5.39 | FIXED | The wizard builds and saves in the picked language (or the map's) and records it. Test: `ownWordsFollowThePickedLanguage`. |
+| 5.40 | FIXED | Parts are trimmed to the rooms there are to hand out. Test: `partsGetRooms`. |
+| 5.41 | FIXED | A further part is compared with the part before it, and may go back left on the next page. Tests: `joinsThreePages`, `joinsColumnsAcrossPages`, `lowerColumnOnNextPageIsNotJoined`. |
+| 5.42 | FIXED | Table cells mend broken words like Adventure text. Test: `joinsBrokenWords`. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
 | 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |

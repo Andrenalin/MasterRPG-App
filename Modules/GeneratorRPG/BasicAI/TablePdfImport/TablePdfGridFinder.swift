@@ -385,9 +385,8 @@ enum TablePdfGridFinder {
             guard !text.isEmpty else { continue }
             if let previous {
                 let wrapped = previous.rect.width >= wrapWidth * 0.88
-                if result.hasSuffix("-"), let first = text.first, first.isLowercase, result.dropLast().last?.isLetter == true {
-                    result.removeLast()
-                    result += text
+                if let joined = AdventureTextCleaner.joinedAtHyphen(result, text) {
+                    result = joined
                 } else {
                     result += (wrapped ? " " : "\n") + text
                 }

@@ -37,7 +37,8 @@ extension MapModel {
             let opened = Set(lighting.openCells.filter { !$0.isShown }.map(\.id))
             guard !opened.isEmpty else { return }
             var updated = entries
-            for index in updated.indices where opened.contains(updated[index].id) { updated[index].isShown = true }
+            // As a cell revealed by hand: the hidden rooms on it are shown too.
+            for cellId in opened { Self.toggle(cellId, in: &updated) }
             entries = updated
         } else {
             let canvas = CGSize(width: width, height: height)

@@ -451,14 +451,12 @@ extension GameController: MapGameStorable {
         return true
     }
 
-    /// Commits an editor working copy into the already-observed game map before
-    /// the toolbar creates a structural update. Maps that are not in the active
-    /// game are deliberately left alone.
+    /// Whether the map is one of the active game, so that "Refresh Shared Map" has something to send. The game's copy is
+    /// not written from an editor's working copy: the commit has written the fields the editor owns, and the rest of the
+    /// working copy (flashlight, party pin, walls, photo) may be older than the game.
     @MainActor
-    func refreshSharedMap(from editedMap: MapModel) -> Bool {
-        guard let gameMap = gameModel.itemData[editedMap.id] as? MapModel else { return false }
-        MapSnapshot(editedMap).apply(to: gameMap)
-        return true
+    func isInGame(mapId: UUID) -> Bool {
+        gameModel.itemData[mapId] is MapModel
     }
 
     @MainActor func startGameAsMaster() {

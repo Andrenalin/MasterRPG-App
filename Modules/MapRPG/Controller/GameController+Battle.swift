@@ -279,7 +279,7 @@ extension GameController {
     @MainActor
     func removeBattleCombatant(itemId: UUID, combatantId: UUID) -> Bool {
         guard battleRoundModel.mapId == itemId,
-              battleRoundModel.removeCombatant(combatantId) else {
+              battleRoundModel.removeCombatant(combatantId, skippingPins: battleHiddenPinIds()) else {
             return false
         }
         applyActiveBattleHighlights(itemId: itemId)

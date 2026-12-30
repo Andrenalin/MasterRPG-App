@@ -15,6 +15,8 @@ struct MapGeneratorModelTests {
     @MainActor
     private final class Log {
         var saved = 0
+        var savedPlace: MapGeneratorResult?
+        var savedLanguageCode: String?
         var ideas: [String] = []
         /// The writer says that it was asked, and answers when the test lets it (or its task is cancelled). Signals, not
         /// timeouts: other suites build hundreds of places at once and can hold the thread pool for minutes.
@@ -26,7 +28,9 @@ struct MapGeneratorModelTests {
         let asked = log.asked.continuation
         let answer = log.answer.stream
         return MapGeneratorModel(
-            save: { _ in
+            save: { place, languageCode in
+                log.savedPlace = place
+                log.savedLanguageCode = languageCode
                 log.saved += 1
                 return UUID()
             },
@@ -70,6 +74,44 @@ struct MapGeneratorModelTests {
         #expect(log.ideas == ["a smugglers' den"])
         #expect(log.saved == 1)
         #expect(sut.mapIdToOpen != nil)
+    }
+
+    @Test("The generator's own words are in the language picked for the writer, in the preview and in the save")
+    func ownWordsFollowThePickedLanguage() async throws {
+        let log = Log()
+        let sut = model(log)
+        sut.begin()
+        sut.language = try #require(OutputLanguage.supported.first { $0.id == "de" })
+        await sut.waitForPreview()
+        let german = MapGeneratorLanguage.with(code: "de") { MapGeneratorBuilder.generate(sut.settings) }
+        let english = MapGeneratorLanguage.with(code: "en") { MapGeneratorBuilder.generate(sut.settings) }
+        #expect(sut.result?.rooms.map(\.title) == german.rooms.map(\.title))
+        #expect(german.rooms.map(\.title) != english.rooms.map(\.title))
+
+        sut.create()
+        await sut.task?.value
+
+        #expect(log.savedLanguageCode == "de")
+        #expect(log.savedPlace?.rooms.map(\.title) == german.rooms.map(\.title))
+    }
+
+    @Test("The parts of a building never need more rooms than there are to hand out", arguments: MapGeneratorBuildingShape.allCases)
+    func partsGetRooms(shape: MapGeneratorBuildingShape) {
+        for roomCount in 5...20 {
+            for seed in 1...40 {
+                var settings = MapGeneratorSettings()
+                settings.purpose = .tavern
+                settings.buildingShape = shape
+                settings.roomCount = roomCount
+                settings.floors = 3
+                settings.hasCellar = true
+                settings = settings.normalized()
+                var random = MapGeneratorRandom(seed: UInt64(seed))
+                let wings = MapGeneratorWingPlanner.plan(settings: settings, hubCounts: true, random: &random)
+                let needed = MapGeneratorWingPlanner.requiredRooms(wings, hasCellar: settings.hasCellar, hubCounts: true)
+                #expect(wings.count == 1 || needed <= settings.roomCount - 1, "\(roomCount) rooms, seed \(seed)")
+            }
+        }
     }
 
     @Test("Cancel while the rooms are written saves nothing, even when the answer still arrives")

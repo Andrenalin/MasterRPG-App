@@ -210,7 +210,9 @@ enum MapGeneratorWingPlanner {
         }
 
         // With too few rooms for every part: the towers go first, then the side buildings, the last first.
-        while requiredRooms(wings, hasCellar: settings.hasCellar, hubCounts: hubCounts) > settings.roomCount, wings.count > 1 {
+        // The room in the middle of the main floor is counted by the room count, but is not one to hand out to the parts.
+        let available = settings.roomCount - (hubCounts ? 1 : 0)
+        while requiredRooms(wings, hasCellar: settings.hasCellar, hubCounts: hubCounts) > available, wings.count > 1 {
             wings.removeLast()
         }
         // Part numbers follow the order again.

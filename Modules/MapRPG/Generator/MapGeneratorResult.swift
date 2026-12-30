@@ -129,8 +129,13 @@ struct MapGeneratorResult: Equatable, Sendable {
 
     /// "Ceiling height: 2.5 m."
     private func ceilingLine(of ceiling: Double) -> String {
+        let locale = MapGeneratorLanguage.locale
         let height = Measurement(value: ceiling, unit: UnitLength.meters).formatted(
-            .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1)))
+            .measurement(
+                width: .abbreviated, usage: .asProvided,
+                numberFormatStyle: .number.precision(.fractionLength(0...1)).locale(locale)
+            )
+            .locale(locale)
         )
         return MapGeneratorLanguage.text("Ceiling height: \(height).")
     }

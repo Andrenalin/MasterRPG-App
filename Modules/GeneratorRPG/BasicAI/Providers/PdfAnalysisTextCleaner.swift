@@ -100,14 +100,11 @@ enum PdfAnalysisTextCleaner {
             return nil
         }
         let firstWord = next.prefix { $0.isLetter }.lowercased()
-        if conjunctions.contains(firstWord) {
+        if AdventureTextCleaner.conjunctions.contains(firstWord) {
             return previous + " " + next
         }
         return String(previous.dropLast()) + next
     }
-
-    /// Words after a suspended hyphen ("Kultur- und Klassenbonus").
-    private static let conjunctions: Set<String> = ["und", "oder", "bzw", "sowie", "als", "and", "or", "to"]
 
     // MARK: - Boilerplate pages
 

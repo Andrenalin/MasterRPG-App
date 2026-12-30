@@ -135,7 +135,7 @@ public struct AdventureOutlineWriter: Sendable {
             for _ in 0..<Self.attempts where following == nil {
                 do {
                     let answer = try await request.model.respond(instructions: Self.instructions(request), prompt: prompt, temperature: 1.0)
-                    following = Self.parse(answer, request: changed, allowsMissingStory: true)?.locations.first
+                    following = Self.newLocation(in: answer, request: changed, besides: outline)
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
@@ -224,8 +224,7 @@ public struct AdventureOutlineWriter: Sendable {
         for _ in 0..<Self.attempts {
             do {
                 let answer = try await request.model.respond(instructions: Self.instructions(changed), prompt: prompt, temperature: 1.0)
-                let parsed = Self.parse(answer, request: changed, allowsMissingStory: true)
-                if let location = parsed?.locations.first { return location }
+                if let location = Self.newLocation(in: answer, request: changed, besides: outline) { return location }
             } catch is CancellationError {
                 throw CancellationError()
             } catch AdventureWriterError.unavailable {
@@ -311,6 +310,19 @@ public struct AdventureOutlineWriter: Sendable {
     }
 
     // MARK: - Reading the answer
+
+    /// The one new place an answer to "write another place" holds. The prompt lists the places there are in the layout of
+    /// an answer, and the small model often repeats them before the new one, so a place of a name the outline has is not it.
+    static func newLocation(
+        in answer: String, request: AdventureOutlineRequest, besides outline: AdventureOutline
+    ) -> AdventureOutline.Location? {
+        var request = request
+        // Room for every repeated line before the new one.
+        request.locationCount = outline.locations.count + 1
+        return parse(answer, request: request, allowsMissingStory: true)?.locations.first { location in
+            !outline.locations.contains { $0.name.localizedCaseInsensitiveCompare(location.name) == .orderedSame }
+        }
+    }
 
     /// The outline of an answer, or `nil` when no location is usable. A location line is kept only when its place is one the
     /// request allowed and its name and text look like a name and a text. Locations beyond the number asked for are dropped.

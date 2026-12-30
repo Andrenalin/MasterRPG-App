@@ -36,8 +36,8 @@ struct MapFromPdfPresentationModifier: ViewModifier {
         _scan = State(initialValue: MapRoomScanModel { [weak root] outcome, name in
             await root?.saveScannedMap(outcome, name: name)
         })
-        _generator = State(initialValue: MapGeneratorModel { [weak root] result in
-            await root?.saveGeneratedMap(result)
+        _generator = State(initialValue: MapGeneratorModel { [weak root] result, languageCode in
+            await root?.saveGeneratedMap(result, languageCode: languageCode)
         })
         _landscape = State(initialValue: MapLandscapeModel { [weak root] made in
             await root?.saveLandscapeMap(
