@@ -61,6 +61,15 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.40 | FIXED | Parts are trimmed to the rooms there are to hand out. Test: `partsGetRooms`. |
 | 5.41 | FIXED | A further part is compared with the part before it, and may go back left on the next page. Tests: `joinsThreePages`, `joinsColumnsAcrossPages`, `lowerColumnOnNextPageIsNotJoined`. |
 | 5.42 | FIXED | Table cells mend broken words like Adventure text. Test: `joinsBrokenWords`. |
+| 5.43 | FIXED | The external display also follows the pin size, the map's photo file and the structure textures. Test: `followsThePinSize`. |
+| 5.44 | FIXED | In flashlight mode the village relief shows what is lit; what was seen before is dimmed, the rest is left out. Tests: `flashlightTerrain`, `rememberedBuildingIsDimmed`. |
+| 5.45 | FIXED | A map package too large for one network message is answered with `.failed`. No test: needs a map of about 75 MB. |
+| 5.46 | FIXED | A deleted Character no longer counts as chosen on the game start views. No test: view gating. |
+| 5.47 | FIXED | Choice and check ids include the option's label. Test: `twoChoicesToOneStep`. |
+| 5.48 | FIXED | A duplicated story Adventure links its own copies and entries. Test: `duplicateRelinksItsOwnEntries`. |
+| 5.49 | FIXED | A text box that holds story beside a stat block keeps its text and gets the link appended. Test: `storyBesideStatBlock`. |
+| 5.50 | FIXED | Conditions, class restrictions and ranks read linked values by their words; a raised entry keeps its link. Test: `linkedValues`. |
+| 5.51 | FIXED | A value a point pool gives does not start at the blueprint's value. Test: `poolOverBlueprint`. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
 | 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |

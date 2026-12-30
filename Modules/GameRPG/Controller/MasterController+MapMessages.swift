@@ -58,6 +58,18 @@ extension MasterController {
                 return nil
             }
             let package = try await cachedMapPackage(for: model.data.id)
+            // Over the network a message is one frame: a larger package would be dropped on the way, and the player would
+            // wait for a map that never arrives. Thrown, the request is answered with `.failed`. See CODE_AUDIT_32 §5.45.
+            // Without an origin the answer goes to every connection, those of the network among them.
+            switch origin {
+            case .direct, .proxy, nil:
+                let byteCount = package.data?.count ?? 0
+                guard GameLimits.fitsOneMessage(payloadBytes: byteCount) else {
+                    throw AssetRequestUnavailable.tooLarge(byteCount: byteCount)
+                }
+            case .sharePlay?, .file?:
+                break
+            }
             await send(
                 type: .reveal,
                 subtype: .show,

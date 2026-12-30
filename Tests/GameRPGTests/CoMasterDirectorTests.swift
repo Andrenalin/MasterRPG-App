@@ -30,6 +30,20 @@ struct CoMasterDirectorTests {
         #expect(CoMasterDirector.choices(for: node(map: false, go: 0), in: situation) == [.finish])
     }
 
+    @Test("Two choices to one step are two buttons; the same choice written twice is one")
+    func twoChoicesToOneStep() {
+        let door = CoMasterTree.Option(label: "Open the door", targetId: goTarget)
+        let window = CoMasterTree.Option(label: "Climb through the window", targetId: goTarget)
+        let step = CoMasterTree.Node(
+            id: UUID(), name: "Step", text: "Text", options: [door, window, door], mapIds: [], startRoomId: nil
+        )
+
+        let choices = CoMasterDirector.choices(for: step, in: CoMasterSituation())
+
+        #expect(choices == [.option(door), .option(window)])
+        #expect(Set(choices.map(\.id)).count == 2)
+    }
+
     @Test("A step whose Map cannot be entered offers its choices and the way out")
     func missingMap() {
         let step = node(map: true, go: 1, retreat: 1)

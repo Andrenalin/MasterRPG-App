@@ -337,6 +337,11 @@ public final class GameRoot {
         }
     }
 
+    /// Whether a Character is picked and still there: the id of a deleted one is no choice. See CODE_AUDIT_32 §5.46.
+    var hasSelectedCharacter: Bool {
+        characterRoot.linkControllable.validateLink(itemId: gameModel.selectedCharacter ?? UUID())
+    }
+
     var characterName: String {
         if let selectedCharacter = gameModel.selectedCharacter {
             return characterRoot.linkControllable.name(for: selectedCharacter)

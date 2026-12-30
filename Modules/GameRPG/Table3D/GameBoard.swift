@@ -150,7 +150,7 @@ final class Board {
         // A landscape map raises its picture to its relief. Read with the texture's input, so that the fog painted on a
         // hidden cell and the flat ground under it belong together. A video has no relief.
         let ground = video == nil
-            ? TableTerrain(mapModel: mapModel, canvas: input.coordinateSize, isGameMaster: isGameMaster)
+            ? TableTerrain(mapModel: mapModel, canvas: input.coordinateSize, isGameMaster: isGameMaster, viewers: viewers)
             : nil
         let compositeImage = await BoardTextureRenderer.render(input)
         guard !Task.isCancelled, shouldApply() else { return false }
@@ -288,19 +288,24 @@ final class Board {
         var descriptors: [MeshDescriptor] = []
         var materials: [any RealityKit.Material] = []
         for (color, part) in scenery.parts.sorted(by: { $0.key < $1.key }) where !part.isEmpty {
-            let value = color.components + (paper - color.components) * amount
+            let dim: Float = color.isRemembered ? Float(TableStructureLight.rememberedBrightness) : 1
+            let value = (color.components + (paper - color.components) * amount) * dim
             var material = UnlitMaterial()
             material.color = .init(tint: .init(red: CGFloat(value.x), green: CGFloat(value.y), blue: CGFloat(value.z), alpha: 1))
             material.faceCulling = .none
-            descriptors.append(descriptor(of: part, name: "Scenery-\(color.rgb)", materialIndex: UInt32(materials.count)))
+            descriptors.append(descriptor(of: part, name: "Scenery-\(materials.count)-\(color.rgb)", materialIndex: UInt32(materials.count)))
             materials.append(material)
         }
         let sampler = repeatingSampler
-        let surfaces = scenery.textured.sorted { ($0.key.textureId.uuidString, $0.key.isShaded ? 1 : 0) < ($1.key.textureId.uuidString, $1.key.isShaded ? 1 : 0) }
+        func order(_ surface: TableTerrainSceneryMesh.Surface) -> (String, Int, Int) {
+            (surface.textureId.uuidString, surface.isShaded ? 1 : 0, surface.isRemembered ? 1 : 0)
+        }
+        let surfaces = scenery.textured.sorted { order($0.key) < order($1.key) }
         for (surface, part) in surfaces where !part.isEmpty {
             // Without its picture a face stays grey rather than missing.
             var material = UnlitMaterial()
-            let light: Float = surface.isShaded ? 0.72 : 1
+            let dim: Float = surface.isRemembered ? Float(TableStructureLight.rememberedBrightness) : 1
+            let light: Float = (surface.isShaded ? 0.72 : 1) * dim
             let tint = SIMD3<Float>(repeating: light) * (SIMD3<Float>(repeating: 1) + (paper - 1) * amount)
             let color = AKColor(red: CGFloat(tint.x), green: CGFloat(tint.y), blue: CGFloat(tint.z), alpha: 1)
             if let resource = textures[surface.textureId] {

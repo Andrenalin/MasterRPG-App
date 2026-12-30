@@ -53,6 +53,31 @@ struct CharacterRulesEngineTests {
         #expect(numbers.allSatisfy { (4...8).contains($0) })
     }
 
+    @Test("A point pool replaces the blueprint's value and does not add to it", arguments: 1...10)
+    func poolOverBlueprint(seed: Int) {
+        let blueprintLink = "[Blueprint](RPG://VALUES/0/22222222-2222-3333-4444-555555555555)"
+        let creation = creationRule(["⚙ spread 20 on \(Self.attributesLink)"])
+        var rule = creation
+        rule.steps.append(CharacterCreationRule.Step(
+            id: UUID(), title: "Blueprint", text: "", step: RuleStep(kind: .blueprint, expression: blueprintLink)
+        ))
+        var sheet = CharacterRuleSheet(actions: [])
+        sheet.fields = [CharacterRuleSheet.Field(name: "Body", type: .number, start: "8")]
+        var composed = CharacterRuleComposer.compose(
+            creation: rule, levelUp: nil, level: 1,
+            tables: [CharacterRuleTable(
+                link: Self.attributesLink, name: "Attributes", rows: [("Body", "4-8"), ("Agility", "4-8"), ("Mind", "4-8")]
+            )],
+            blueprint: { _ in sheet }
+        )
+        var generator = SeededGenerator(seed: UInt64(seed))
+
+        composed.run.rollAll(using: &generator)
+
+        let numbers = ["body", "agility", "mind"].compactMap { composed.run.values[$0].flatMap { Int($0) } }
+        #expect(numbers.reduce(0, +) == 20, "\(composed.run.values)")
+    }
+
     @Test("A level adds points up to the maximum and gives something new", arguments: 1...10)
     func levelUp(seed: Int) {
         var generator = SeededGenerator(seed: UInt64(seed))

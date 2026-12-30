@@ -23,6 +23,8 @@ extension GameTableModel {
         var pointer: MapPinModel?
         var healthPercents: [Double?]
         var activeAttackerPinId: UUID?
+        /// The size of the pins, which the toolbar's slider changes without touching a pin.
+        var pinScale: CGFloat = 1
 
         /// What a change redraws the fog and structures for; a change of the pins alone only
         /// moves the pawns.
@@ -30,9 +32,11 @@ extension GameTableModel {
             var photoId: UUID?
             var width: CGFloat
             var height: CGFloat
-            /// The photo's version and rotation, which the board is rendered with.
-            var photoVersion: Int?
+            /// The photo's item and file: the bytes of a photo can arrive on this device after the map that shows it.
+            var photoFile: PinPhotoLoadAttempt?
             var photoDegrees: Double?
+            /// The pictures of the walls, doors and floors, which can arrive after the map too.
+            var textures: [MapStructureTextureKey] = []
             var entries: [MapEntryModel]
             var displayConfig: DisplayConfigModel
             /// The flashlight mode and the ground seen in it.
@@ -71,8 +75,9 @@ extension GameTableModel {
                 photoId: mapModel.photoId,
                 width: mapModel.width,
                 height: mapModel.height,
-                photoVersion: photo?.version,
+                photoFile: mapModel.photoId.map(pinPhotoLoadAttempt(photoId:)),
                 photoDegrees: photo?.degrees,
+                textures: MapStructureTextureStore.keys(of: mapModel.entries, photoRoot: photoRoot),
                 entries: mapModel.entries,
                 displayConfig: mapModel.displayConfig,
                 flashlight: mapModel.flashlight
@@ -80,7 +85,8 @@ extension GameTableModel {
             pins: pins,
             pointer: mapModel.pointer,
             healthPercents: pins.map { healthPercent(for: $0) },
-            activeAttackerPinId: battleRound.isRunning ? battleRound.activePinId : nil
+            activeAttackerPinId: battleRound.isRunning ? battleRound.activePinId : nil,
+            pinScale: mapModel.pinScale
         )
     }
 

@@ -92,6 +92,20 @@ struct GameTableExternalDisplayTests {
         #expect(root.mapRoot.rootModel.gameDisplayMode == lens)
     }
 
+    @Test("The pin size is part of what the external display follows")
+    func followsThePinSize() throws {
+        let map = MapModel(id: MapModel.previewId, name: "Shared", width: 600, height: 400)
+        let mapRoot = MapRootModel.previewFixture(models: [map])
+        let liveMap = try #require(mapRoot.mapGameControllable.gameModel.itemData[map.id] as? MapModel)
+        let table = GameTableModel(mapRoot: mapRoot, photoRoot: mapRoot.photoRoot)
+        table.currentMapId = map.id
+        let before = table.externalDisplayState()
+
+        liveMap.pinScale = 2
+
+        #expect(table.externalDisplayState() != before)
+    }
+
     @Test("The external display follows the map and never shows a hidden pin")
     func followsTheMap() async throws {
         let map = MapModel(id: MapModel.previewId, name: "Shared", width: 600, height: 400)

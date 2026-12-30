@@ -20,7 +20,7 @@ struct GameSetupRoleContent: View {
             case .coMaster:
                 // The Character comes first: the story and the start buttons appear once one is chosen.
                 SelectedPlayerView(root: root, isSolo: true)
-                if root.gameModel.selectedCharacter != nil {
+                if root.hasSelectedCharacter {
                     SelectedAdventureView(root: root)
                     CoMasterStartView(root: root)
                 }

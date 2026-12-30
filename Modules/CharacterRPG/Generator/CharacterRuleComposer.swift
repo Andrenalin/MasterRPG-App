@@ -62,13 +62,16 @@ enum CharacterRuleComposer {
             tables.map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
         let sheet = creation.blueprintLink.flatMap(blueprint)
-        let run = CharacterRuleRun(actions: actions, tables: rows, base: base(of: sheet, creation: creationActions))
+        let pools = CharacterRuleRun(actions: [], tables: rows)
+        let run = CharacterRuleRun(actions: actions, tables: rows, base: base(of: sheet, creation: creationActions, pools: pools))
         return Composed(run: run, blueprint: sheet, rows: rows)
     }
 
     /// The values a run starts from: those of the blueprint, so that bonuses and bought points come on top of them and
     /// conditions see them. What the creation Rule chooses, takes or spreads points on starts empty: there the Rule decides.
-    private static func base(of blueprint: CharacterRuleSheet?, creation: [CharacterRuleAction]) -> [String: String] {
+    private static func base(
+        of blueprint: CharacterRuleSheet?, creation: [CharacterRuleAction], pools: CharacterRuleRun
+    ) -> [String: String] {
         guard let blueprint else { return [:] }
         var decided: Set<String> = []
         func collect(_ actions: [CharacterRuleAction]) {
@@ -76,7 +79,12 @@ enum CharacterRuleComposer {
                 switch action.step.kind {
                 case .choice, .take: decided.insert(action.step.name.lowercased())
                 case .spread: decided.formUnion(action.step.options.map { $0.lowercased() })
-                case .pool, .spend, .add, .set, .formula, .blueprint, .group, .listEntry, .write: break
+                case .pool:
+                    // What a pool rolls is the whole value, within the limits of its row.
+                    for table in action.step.tables {
+                        decided.formUnion(pools.poolEntries(ofTable: table.link).map { $0.name.lowercased() })
+                    }
+                case .spend, .add, .set, .formula, .blueprint, .group, .listEntry, .write: break
                 }
                 collect(action.substeps)
             }

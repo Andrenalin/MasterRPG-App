@@ -63,7 +63,7 @@ struct CoMasterStartView: View {
 
     private func start(_ adventureId: UUID?) {
         // A Solo Game needs a Character, whichever way it is started.
-        guard let adventureId, !isStarting, root.gameModel.selectedCharacter != nil else { return }
+        guard let adventureId, !isStarting, root.hasSelectedCharacter else { return }
         isStarting = true
         Task {
             let started = await root.startCoMaster(adventureId: adventureId, supporterTier: supporterTier)

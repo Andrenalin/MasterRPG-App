@@ -344,7 +344,7 @@ struct CharacterRuleRun: Equatable {
         if rows.first?.listEntry != nil { return Self.listOffers(rows: rows, level: level, values: values) }
         var identity: Set<String> = []
         for name in identityNames.union(Self.classNames) {
-            identity.formUnion(Self.parts(values[name]).map { $0.lowercased() })
+            identity.formUnion(Self.parts(values[name]).map { $0.withoutLink().lowercased() })
         }
         let candidates = knownNames.union(identity)
         var resolved: [String: String?] = [:]
@@ -789,10 +789,13 @@ struct CharacterRuleRun: Equatable {
         var parts = Self.parts(current)
         for word in words {
             let key = word.lowercased()
-            if let place = parts.firstIndex(where: { Self.ranked($0).name.lowercased() == key }) {
+            // An entry may be held as a link ("[Schütze](RPG://…) II").
+            if let place = parts.firstIndex(where: { Self.ranked($0.withoutLink()).name.lowercased() == key }) {
                 guard ranked.contains(key) else { continue }
-                let rank = min(Self.ranked(parts[place]).rank, RuleTableText.romanNumerals.count - 1)
-                parts[place] = "\(word) \(RuleTableText.romanNumerals[rank])"
+                let rank = min(Self.ranked(parts[place].withoutLink()).rank, RuleTableText.romanNumerals.count - 1)
+                // A linked entry keeps its link.
+                let name = parts[place].withoutLink() == parts[place] ? word : Self.ranked(parts[place]).name
+                parts[place] = "\(name) \(RuleTableText.romanNumerals[rank])"
             } else {
                 parts.append(word)
             }
@@ -902,7 +905,8 @@ struct CharacterRuleRun: Equatable {
         conditions.allSatisfy { condition in
             let name = condition.name.lowercased()
             let value = values[name] ?? (name == "entry" ? entry : nil)
-            guard let value else { return false }
+            // The values of a Character may be links ("[Krieger](RPG://…)"), which stand for their words.
+            guard let value = value?.withoutLink() else { return false }
             switch condition.comparison {
             case .atLeast, .atMost:
                 guard let number = Int(value), let bound = Int(condition.value) else { return false }

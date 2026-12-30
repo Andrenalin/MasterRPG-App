@@ -143,6 +143,45 @@ struct TableTerrainTests {
         #expect(abs(open.highest - 14) < 0.000_1)
     }
 
+    @Test("In the flashlight mode only the lit buildings and scenery stand on the ground, and the lit roof carries a pin")
+    func flashlightTerrain() {
+        func house(_ x: Double) -> MapTerrainBuilding {
+            MapTerrainBuilding(
+                x: x, y: 0.5, width: 0.1, depth: 0.06, angle: 0, height: 0.05, roof: 0, wallColor: 0xE2D5B8, roofColor: 0xA8503A
+            )
+        }
+        let terrain = MapTerrain.flat(
+            buildings: [house(0.25), house(0.9)], scenery: [MapTerrainScenery(kind: .conifer, x: 0.9, y: 0.8, radius: 0.02)]
+        )
+        // A light of 4 m at the west house; 10 units are a meter.
+        let lantern = MapPinModel(id: UUID(), name: "P", location: CGPoint(x: 50, y: 50), isPlayer: true, lightRadius: 4)
+        let light = TableStructureLight(
+            lighting: MapLighting(entries: [], walls: [], pins: [lantern], canvas: canvas, pixelsPerMeter: 10),
+            memory: nil, canvas: canvas, meter: 10
+        )
+
+        let seen = TableTerrain(terrain: terrain, canvas: canvas).seen(in: light)
+
+        #expect(seen.terrain.buildings?.map(\.x) == [0.25])
+        #expect(seen.terrain.scenery.isEmpty)
+        #expect(seen.remembered?.buildings == [])
+        #expect(seen.surfaceHeight(at: CGPoint(x: 50, y: 50)) > 0)
+        #expect(seen.surfaceHeight(at: CGPoint(x: 180, y: 50)) == 0)
+    }
+
+    @Test("A building seen before stands dimmed")
+    func rememberedBuildingIsDimmed() {
+        var terrain = MapTerrain.flat(buildings: [])
+        terrain.scenery = [MapTerrainScenery(kind: .conifer, x: 0.5, y: 0.5, radius: 0.02)]
+        var seen = TableTerrain(terrain: MapTerrain.flat(buildings: []), canvas: canvas)
+        seen.remembered = terrain
+
+        let mesh = TableTerrainSceneryMesh.make(terrain: seen, size: SIMD2(2, 1), metersPerPoint: 0.01)
+
+        #expect(!mesh.parts.isEmpty)
+        #expect(mesh.parts.keys.filter { !$0.isRemembered }.isEmpty)
+    }
+
     @Test("Buildings wear their textures, have windows and take every roof", arguments: MapTerrainBuilding.Roof.allCases, [false, true])
     func buildingShapes(roof: MapTerrainBuilding.Roof, isRound: Bool) throws {
         let building = MapTerrainBuilding(

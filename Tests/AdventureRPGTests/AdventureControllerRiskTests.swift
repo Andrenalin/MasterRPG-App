@@ -50,6 +50,31 @@ struct AdventureControllerRiskTests {
         #expect(controller.itemSync(for: groupId, noGame: true)?.groupId == parentId)
     }
 
+    @Test("The links between the entries of a duplicated adventure lead to the entries of the copy")
+    func duplicateRelinksItsOwnEntries() async throws {
+        let root = try await makeRoot()
+        let controller = root.itemController
+        let id = await controller.addNew(type: .adventure)
+        let model = try #require(controller.itemSync(for: id, noGame: true))
+        let endId = UUID()
+        let link = LinkBuilder.markdown(name: "Go", module: .adventure, itemId: id, entryId: endId)
+        model.entries = [
+            AdventureEntryModel(id: UUID(), name: "Start", content: "→ \(link)"),
+            AdventureEntryModel(id: endId, name: "End", content: "Done.")
+        ]
+        controller.replace(model: model, isInsert: false)
+        let before = Set(controller.itemDataModel.items)
+
+        await root.editController.duplicate(item: model)
+
+        let copyId = try #require(Set(controller.itemDataModel.items).subtracting(before).first)
+        let copy = try #require(controller.itemSync(for: copyId, noGame: true))
+        let copyEndId = try #require(copy.entries.last?.id)
+        #expect(copyEndId != endId)
+        let expected = LinkBuilder.markdown(name: "Go", module: .adventure, itemId: copyId, entryId: copyEndId)
+        #expect(copy.entries.first?.content == "→ \(expected)")
+    }
+
     @Test("Duplicating a folder copies its sub-folder and their members, each under its own copy")
     func duplicateFolderWithSubFolder() async throws {
         let root = try await makeRoot()

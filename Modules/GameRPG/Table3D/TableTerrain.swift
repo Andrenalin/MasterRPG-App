@@ -54,6 +54,9 @@ struct TableTerrain: Sendable, Equatable {
     let cells: [Cell]
     /// Hidden rooms that are no hex cells, fills among them.
     let hiddenRooms: [Outline]
+    /// In the flashlight mode of a room map: the buildings and scenery that were seen before and are not lit now, which
+    /// stand dimmed. `nil` outside that mode.
+    var remembered: MapTerrain? = nil
 
     init(terrain: MapTerrain, canvas: CGSize, cells: [Cell] = [], hiddenRooms: [Outline] = []) {
         self.terrain = terrain
@@ -63,9 +66,16 @@ struct TableTerrain: Sendable, Equatable {
     }
 
     /// `nil` for a flat map. The game master sees all of the relief.
+    /// - Parameter viewers: whose night vision and darkvision count; `nil` for every pin of the party.
     @MainActor
-    init?(mapModel: MapModel?, canvas: CGSize, isGameMaster: Bool) {
+    init?(mapModel: MapModel?, canvas: CGSize, isGameMaster: Bool, viewers: Set<UUID>? = nil) {
         guard let mapModel, let terrain = mapModel.terrain, terrain.isValid, canvas.width > 0, canvas.height > 0 else { return nil }
+        // In the flashlight mode of a room map the light alone decides what stands there, as for the walls and the picture:
+        // the rooms' reveal state does not count.
+        if let light = TableStructureVisibility(mapModel: mapModel, isGameMaster: isGameMaster, viewers: viewers).light {
+            self = TableTerrain(terrain: terrain, canvas: canvas).seen(in: light)
+            return
+        }
         self.init(
             terrain: terrain,
             canvas: canvas,
@@ -76,6 +86,45 @@ struct TableTerrain: Sendable, Equatable {
                 .filter { !$0.isHexGrid && !$0.isStructure && !$0.isShown }
                 .map { Outline($0.coordinates) }
         )
+    }
+
+    /// The terrain as the players see it in the flashlight mode: what is lit stands as it is, what was only seen before is
+    /// kept apart to be dimmed, and the rest is left out.
+    func seen(in light: TableStructureLight) -> TableTerrain {
+        let step = light.meter
+        var litBuildings: [MapTerrainBuilding] = []
+        var dimBuildings: [MapTerrainBuilding] = []
+        for building in terrain.buildings ?? [] {
+            let middle = CGPoint(x: building.x * canvas.width, y: building.y * canvas.height)
+            // The middle counts too: a light inside a house may reach none of its walls.
+            let brightness = max(
+                light.brightest(building.footprint(canvas: canvas), step: step), light.brightness(at: middle)
+            )
+            if brightness > TableStructureLight.rememberedBrightness + 0.001 {
+                litBuildings.append(building)
+            } else if brightness > 0.001 {
+                dimBuildings.append(building)
+            }
+        }
+        var litScenery: [MapTerrainScenery] = []
+        var dimScenery: [MapTerrainScenery] = []
+        for item in terrain.scenery {
+            let brightness = light.brightness(at: CGPoint(x: item.x * canvas.width, y: item.y * canvas.height))
+            if brightness > TableStructureLight.rememberedBrightness + 0.001 {
+                litScenery.append(item)
+            } else if brightness > 0.001 {
+                dimScenery.append(item)
+            }
+        }
+        var lit = terrain
+        lit.buildings = litBuildings
+        lit.scenery = litScenery
+        var dim = terrain
+        dim.buildings = dimBuildings
+        dim.scenery = dimScenery
+        var result = TableTerrain(terrain: lit, canvas: canvas)
+        result.remembered = dim
+        return result
     }
 
     func isHidden(_ point: CGPoint) -> Bool {
@@ -98,13 +147,17 @@ struct TableTerrain: Sendable, Equatable {
 
     /// How high a pin stands at a point for this viewer: on the ground, or on the roof of a building there.
     func surfaceHeight(at point: CGPoint) -> Double {
-        isHidden(point) ? 0 : relief(at: point) + terrain.buildingTop(at: point, canvas: canvas)
+        guard !isHidden(point) else { return 0 }
+        let roof = max(
+            terrain.buildingTop(at: point, canvas: canvas), remembered?.buildingTop(at: point, canvas: canvas) ?? 0
+        )
+        return relief(at: point) + roof
     }
 
     /// The highest a pin can stand, in the map's own unit.
     var highest: Double {
         let longer = max(canvas.width, canvas.height)
-        let roofs = (terrain.buildings ?? []).reduce(0) { max($0, $1.top) }
+        let roofs = ((terrain.buildings ?? []) + (remembered?.buildings ?? [])).reduce(0) { max($0, $1.top) }
         return (terrain.relief + roofs) * longer
     }
 

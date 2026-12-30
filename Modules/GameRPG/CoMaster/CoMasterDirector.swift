@@ -89,10 +89,10 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
         case .endBattle: "endBattle"
         case .stairs: "stairs"
         case .finish: "finish"
-        case .option(let option): "option-\(option.targetId)-\(option.kind)"
+        case .option(let option): "option-\(option.targetId)-\(option.kind)-\(option.label)"
         case .room(let exit): "room-\(exit.doorId)"
         case .act(let action): "act-\(action.id)"
-        case .check(let title, let isSuccess, let option): "check-\(title)-\(isSuccess)-\(option.targetId)"
+        case .check(let title, let isSuccess, let option): "check-\(title)-\(isSuccess)-\(option.targetId)-\(option.label)"
         case .risk(let label, let isSuccess): "risk-\(label)-\(isSuccess)"
         }
     }
@@ -119,6 +119,12 @@ enum CoMasterDirector {
     /// The buttons of a step. Creatures in the room leave the fight and, where the story allows it, the way out; a battle leaves
     /// nothing but its end. A step without a choice ends the story.
     static func choices(for node: CoMasterTree.Node, in situation: CoMasterSituation) -> [CoMasterChoice] {
+        // The same button written twice is one button: two equal ids would confuse the list.
+        var seen: Set<String> = []
+        return writtenChoices(for: node, in: situation).filter { seen.insert($0.id).inserted }
+    }
+
+    private static func writtenChoices(for node: CoMasterTree.Node, in situation: CoMasterSituation) -> [CoMasterChoice] {
         func isNew(_ option: CoMasterTree.Option) -> Bool { !situation.visitedIds.contains(option.targetId) }
         let questions = node.options.filter { $0.kind == .question && isNew($0) }.map(CoMasterChoice.option)
         // A check is rolled once: coming back to the step, it is gone.

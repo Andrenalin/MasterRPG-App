@@ -14,12 +14,17 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
     struct Color: Hashable, Comparable, Sendable {
         /// Red, green and blue as 0xRRGGBB.
         let rgb: UInt32
+        /// Seen before in the flashlight mode and not lit now: drawn as dark as remembered ground.
+        let isRemembered: Bool
 
-        init(_ rgb: UInt32) {
+        init(_ rgb: UInt32, isRemembered: Bool = false) {
             self.rgb = rgb
+            self.isRemembered = isRemembered
         }
 
-        static func < (lhs: Color, rhs: Color) -> Bool { lhs.rgb < rhs.rgb }
+        static func < (lhs: Color, rhs: Color) -> Bool {
+            (lhs.rgb, lhs.isRemembered ? 1 : 0) < (rhs.rgb, rhs.isRemembered ? 1 : 0)
+        }
 
         /// The same colour on the side away from the light.
         var shaded: Color {
@@ -82,7 +87,23 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
             guard building.x >= 0, building.x <= 1, building.y >= 0, building.y <= 1, !terrain.isHidden(point) else { continue }
             mesh.add(building, at: point, terrain: terrain, size: size, metersPerPoint: metersPerPoint)
         }
+        if let remembered = terrain.remembered {
+            mesh.addRemembered(
+                make(terrain: TableTerrain(terrain: remembered, canvas: canvas), size: size, metersPerPoint: metersPerPoint)
+            )
+        }
         return mesh
+    }
+
+    /// Takes on the solids of `other` as seen before.
+    private mutating func addRemembered(_ other: TableTerrainSceneryMesh) {
+        for (color, part) in other.parts {
+            parts[Color(color.rgb, isRemembered: true), default: .init()].add(part)
+        }
+        for (surface, part) in other.textured {
+            textured[Surface(textureId: surface.textureId, isShaded: surface.isShaded, isRemembered: true), default: .init()]
+                .add(part)
+        }
     }
 
     private mutating func add(_ kind: MapTerrainScenery.Kind, at base: SIMD3<Float>, radius r: Float, turn: Float) {
@@ -213,6 +234,17 @@ struct TableTerrainSceneryMesh: Equatable, Sendable {
         triangle(d + wall, a + wall, back, color: Color(0xE2D5B8))
         quad(a + wall, b + wall, front, back, color: Color(0xBA6446))
         quad(c + wall, d + wall, back, front, color: Color(0x86412F))
+    }
+}
+
+private extension TableStructureMesh.Part {
+    /// Takes on the triangles of `other`.
+    mutating func add(_ other: TableStructureMesh.Part) {
+        let start = UInt32(positions.count)
+        positions.append(contentsOf: other.positions)
+        normals.append(contentsOf: other.normals)
+        coordinates.append(contentsOf: other.coordinates)
+        indices.append(contentsOf: other.indices.map { $0 + start })
     }
 }
 

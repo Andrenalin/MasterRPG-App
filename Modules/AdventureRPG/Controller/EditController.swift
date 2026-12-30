@@ -133,7 +133,20 @@ extension EditController {
     /// Copies `model` with its groups and stores every copy; returns the copy's id. Persisted
     /// also during a running game. See CODE_AUDIT_Folder §5.21.
     @MainActor private func storeSubAdventureCopies(of model: AdventureModel, withCopy: Bool, parentId: UUID?) -> UUID {
-        let (copies, copyId) = duplicateSubAdventure(model: model, withCopy: withCopy, parentId: parentId, visited: [model.id])
+        var replacements: [String: String] = [:]
+        let (copies, copyId) = duplicateSubAdventure(
+            model: model, withCopy: withCopy, parentId: parentId, visited: [model.id], replacements: &replacements
+        )
+        // The links of the copies lead to the copies, not back to what was copied: a Solo Game or gamebook story whose
+        // choices point at the original has none in its copy. See CODE_AUDIT_32 §5.48.
+        for copy in copies {
+            for (old, new) in replacements {
+                copy.description = copy.description.replacing(old, with: new)
+                for index in copy.entries.indices {
+                    copy.entries[index].content = copy.entries[index].content.replacing(old, with: new)
+                }
+            }
+        }
         for copy in copies {
             itemControllable.replace(model: copy, isInsert: true, forceSave: true)
         }
@@ -142,9 +155,13 @@ extension EditController {
 
     /// The copy gets its folder parent before it is stored: setting it on the stored instance
     /// afterwards is never persisted. See CODE_AUDIT_Folder §5.5.
-    @MainActor private func duplicateSubAdventure(model: AdventureModel, withCopy: Bool, parentId: UUID?, visited: Set<UUID>) -> ([AdventureModel], UUID) {
+    /// - Parameter replacements: the ids of what is copied and of its copy, as they stand in links.
+    @MainActor private func duplicateSubAdventure(
+        model: AdventureModel, withCopy: Bool, parentId: UUID?, visited: Set<UUID>, replacements: inout [String: String]
+    ) -> ([AdventureModel], UUID) {
         let copyItem = withCopy ? model.duplicate() : model.duplicateWithoutCopy()
         copyItem.parentId = parentId
+        replacements[model.id.uuidString] = copyItem.id.uuidString
         var copies: [AdventureModel] = [copyItem]
         if model.category.isCollection {
             // A collection's copy references the same members. See CODE_AUDIT_Folder §5.16.
@@ -158,11 +175,14 @@ extension EditController {
                let childModel = itemControllable.itemSync(for: adventureId, noGame: true) as? AdventureModel {
                 var visited = visited
                 visited.insert(adventureId)
-                let (childCopies, childCopyId) = duplicateSubAdventure(model: childModel, withCopy: false, parentId: nil, visited: visited)
+                let (childCopies, childCopyId) = duplicateSubAdventure(
+                    model: childModel, withCopy: false, parentId: nil, visited: visited, replacements: &replacements
+                )
                 childCopies.first?.groupId = copyItem.id
                 copies.append(contentsOf: childCopies)
                 duplicatedEntry.adventureId = childCopyId
             }
+            replacements[entry.id.uuidString] = duplicatedEntry.id.uuidString
             newEntries.append(duplicatedEntry)
         }
         copyItem.entries = newEntries

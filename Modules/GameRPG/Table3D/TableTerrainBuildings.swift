@@ -14,6 +14,8 @@ extension TableTerrainSceneryMesh {
     struct Surface: Hashable, Sendable {
         let textureId: UUID
         let isShaded: Bool
+        /// Seen before in the flashlight mode and not lit now.
+        var isRemembered = false
     }
 
     /// The length of one repeat of a texture on a building, in meters of the map.

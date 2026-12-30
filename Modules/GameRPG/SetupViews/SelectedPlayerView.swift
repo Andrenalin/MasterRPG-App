@@ -37,8 +37,8 @@ struct SelectedPlayerView: View {
                 if isCompactLayout {
                     VStack(alignment: .leading, spacing: spacing12) {
                         SelectedPlayerViewCharacterSelectionView(root: root, selection: selection)
-                        
-                        if root.gameModel.selectedCharacter != nil, !isSolo {
+
+                        if root.hasSelectedCharacter, !isSolo {
                             SelectedPlayerViewSharePlayStartView(root: root, isCompactLayout: isCompactLayout)
                         }
                     }
@@ -49,7 +49,7 @@ struct SelectedPlayerView: View {
                         HStack(alignment: .top, spacing: spacing12) {
                             SelectedPlayerViewCharacterSelectionView(root: root, selection: selection)
                         }
-                        if root.gameModel.selectedCharacter != nil, !isSolo {
+                        if root.hasSelectedCharacter, !isSolo {
                             SelectedPlayerViewSharePlayStartView(root: root, isCompactLayout: isCompactLayout)
                         }
                     }
@@ -61,9 +61,9 @@ struct SelectedPlayerView: View {
             Label {
                 Group {
                     if isSolo {
-                        Text(root.gameModel.selectedCharacter != nil ? "Selected Character" : "Character missing", bundle: .module)
+                        Text(root.hasSelectedCharacter ? "Selected Character" : "Character missing", bundle: .module)
                     } else {
-                        Text(root.gameModel.selectedCharacter != nil ? "Selected Player" : "Player missing", bundle: .module)
+                        Text(root.hasSelectedCharacter ? "Selected Player" : "Player missing", bundle: .module)
                     }
                 }
                 .font(.headline)

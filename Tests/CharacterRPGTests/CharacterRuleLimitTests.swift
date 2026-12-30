@@ -81,6 +81,25 @@ struct CharacterRuleLimitTests {
         #expect(levels.reduce(0, +) <= 5, "\(chosen)")
     }
 
+    @Test("A value held as a link stands for its words: in a condition, and when its entry gets a rank")
+    func linkedValues() {
+        let klasse = "[Krieger](RPG://TABLES/0/99999999-2222-3333-4444-555555555555)"
+        let talent = "[Strike](RPG://TABLES/0/99999999-2222-3333-4444-555555555555)"
+        let rows = [CharacterRuleRun.Row(value: "Strike", maximumRank: 3)]
+        let step = RuleStep(
+            kind: .choice, name: "Talent", tables: [RuleStepTable(link: Self.link)],
+            conditions: [RuleStepCondition(name: "Klasse", value: "Krieger")]
+        )
+        var generator = SeededGenerator(seed: 1)
+        var run = CharacterRuleRun(
+            actions: [CharacterRuleAction(step)], tables: [Self.link: rows], base: ["klasse": klasse, "talent": talent]
+        )
+
+        run.rollAll(using: &generator)
+
+        #expect(run.values["talent"] == "\(talent) II")
+    }
+
     // MARK: - Level-up
 
     private struct Party {

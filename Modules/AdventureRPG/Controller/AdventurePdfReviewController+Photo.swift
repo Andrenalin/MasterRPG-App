@@ -122,6 +122,14 @@ extension AdventurePdfReviewController {
         )
     }
 
+    /// The most words beside its values a stat block may have to count as one and nothing more.
+    static let mostWordsBesideValues = 30
+
+    /// Whether the text a creature was read from tells more than its values.
+    static func holdsMoreThanStatBlock(_ creature: AdventureCharacter) -> Bool {
+        creature.description.split(whereSeparator: \.isWhitespace).count > mostWordsBesideValues
+    }
+
     /// A Character with the Photo as its portrait. The text box next to the Photo that is a stat block gives the values (and
     /// is the Character's entry of the Adventure from then on, like for an entry made a Character); without one it is a
     /// Character with a name and the portrait only.
@@ -131,12 +139,15 @@ extension AdventurePdfReviewController {
         var creature: AdventureCharacter?
         var box: AdventureReviewItem?
         var boxText = ""
+        /// Whether the box holds more than a stat block, so that its text stays in the Adventure.
+        var keepsText = false
         for candidate in Self.entriesNext(to: photo, in: items) {
             guard let entry = entry(of: candidate, adventureId: adventureId),
                   let read = AdventureStatBlockReader.character(from: entry.content, name: entry.name, page: candidate.page) else { continue }
             creature = read
             box = candidate
             boxText = entry.content
+            keepsText = Self.holdsMoreThanStatBlock(read)
             break
         }
         let name = creature?.name ?? photo.name
@@ -151,15 +162,17 @@ extension AdventurePdfReviewController {
         root.characterRoot.setPortrait(photoId, ofCharacter: imported.id)
         let link = LinkBuilder.markdown(name: imported.name, module: .value, itemId: imported.id)
         if let box, let entryId = box.entryId {
-            // The Photo's link leaves the Adventure; the text box that became the Character holds the link instead of its text.
+            // The Photo's link leaves the Adventure; the text box that became the Character holds the link instead of its
+            // text, or behind it where the box tells more than the stat block: the story would be lost. See CODE_AUDIT_32 §5.49.
             takeOut(photo, adventureId: adventureId, restoring: "")
-            setContent(of: entryId, to: link, adventureId: adventureId)
+            setContent(of: entryId, to: keepsText ? "\(boxText)\n\n\(link)" : link, adventureId: adventureId)
         } else if let old = photo.link {
             replaceLink(old, with: link, adventureId: adventureId)
         }
         return AdventureReviewItem(
             kind: .character, itemId: imported.id, name: imported.name, page: photo.page, areas: photo.areas + (box?.areas ?? []),
-            link: link, sourceText: boxText, photoId: photoId
+            // Text that stayed in the Adventure is not given back when the Character is deleted.
+            link: link, sourceText: keepsText ? "" : boxText, photoId: photoId
         )
     }
 

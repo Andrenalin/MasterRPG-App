@@ -901,6 +901,16 @@ struct AdventurePdfReviewTests {
         #expect(!adventure.entries.contains { $0.content.contains(try! #require(photo.link)) })
     }
 
+    @Test("A box that tells a story beside the stat block is more than a stat block")
+    func storyBesideStatBlock() throws {
+        let alone = try #require(AdventureStatBlockReader.character(from: AdventurePdfImportTests.wolfStats, name: "Der Wolf", page: 3))
+        let story = String(repeating: "Die Gruppe hört hinter der Tür ein leises Knurren aus der Dunkelheit. ", count: 5)
+        let mixed = try #require(AdventureStatBlockReader.character(from: story + "\n\n" + AdventurePdfImportTests.wolfStats, name: "Der Wolf", page: 3))
+
+        #expect(!AdventurePdfReviewController.holdsMoreThanStatBlock(alone))
+        #expect(AdventurePdfReviewController.holdsMoreThanStatBlock(mixed))
+    }
+
     @Test("A Photo made a new Character without a stat block next to it is a Character with its name and portrait; a new Map has the Photo as background")
     func photoToNewCharacterAndMapWithoutText() async throws {
         let root = try await MockRoot.importTestData()
