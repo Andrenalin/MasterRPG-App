@@ -13,7 +13,8 @@ public struct RuleBonusRow: Equatable, Sendable {
     public static func rows(of table: [(name: String, content: String)]) -> [RuleBonusRow]? {
         let rows = table.compactMap { row -> RuleBonusRow? in
             let text = row.content.split(separator: ":").last.map(String.init) ?? row.content
-            guard let match = text.wholeMatch(of: #/\s*(.+?)\s*\+\s*(\d+)\.?\s*/#), let amount = Int(match.2) else { return nil }
+            guard let match = text.wholeMatch(of: #/\s*(.+?)\s*\+\s*(\d+)\.?\s*/#), let amount = Int(match.2),
+                  amount <= RuleStepLines.largestNumber else { return nil }
             let words = String(match.1)
             // "A, B und C +1" adds to all of them: not a choice this reads.
             guard words.firstMatch(of: #/\s(?:und|and|&)\s/#) == nil else { return nil }

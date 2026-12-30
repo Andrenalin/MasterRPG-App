@@ -365,6 +365,15 @@ struct AdventureImageTextTests {
         #expect(AdventureImageText.mended("DEFORMIERTER", vocabulary: forms) == "DEFORMIERTER")
     }
 
+    /// A mask per letter of a word is kept: unbounded, this one would be 10 GB.
+    @Test("A run of thousands of letters is left out of the vocabulary", .timeLimit(.minutes(1)))
+    func longRunOfLetters() {
+        let run = String(repeating: "a", count: 100_000)
+        let vocabulary = AdventureOcrVocabulary("Im Dachgeschoss \(run) wartet ein Drachenwelpe.")
+        #expect(AdventureImageText.mended("DAGHGESCHOSS", vocabulary: vocabulary) == "DACHGESCHOSS")
+        #expect(vocabulary.correction(of: run + "b") == nil)
+    }
+
     @Test("A lost umlaut and a letter too many are mended; a word the text layer has stays, and so does another form of a word")
     func mendedUmlautAndExtraLetter() {
         let vocabulary = AdventureOcrVocabulary("Die Übersichtskarte zeigt das Zwergenviertel Kohlesenke. Die Taverne, die Mutter und die Mütter.")

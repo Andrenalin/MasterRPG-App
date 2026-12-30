@@ -133,9 +133,12 @@ private extension FoundryTextDecoder {
         // cannot find one either.
         var exhaustedNames: Set<Int> = []
         var index = 0
+        // The `>` found for an earlier opener; once there is none ahead, no later opener has one.
+        var lastClose = -1
+        var hasNoCloseAhead = false
         while index < bytes.count {
-            if bytes[index] == UInt8(ascii: "<"),
-               let opener = invisibleOpener(in: bytes, at: index),
+            if bytes[index] == UInt8(ascii: "<"), !hasNoCloseAhead,
+               let opener = invisibleOpener(in: bytes, at: index, lastClose: &lastClose, hasNoCloseAhead: &hasNoCloseAhead),
                !exhaustedNames.contains(opener.nameIndex) {
                 if let end = closerEnd(of: opener.nameIndex, in: bytes, from: opener.end) {
                     index = end
@@ -150,13 +153,23 @@ private extension FoundryTextDecoder {
     }
 
     /// `<\s*name\b[^>]*>` at `start`: the index in `invisibleBlockNames` and the index after `>`.
-    static func invisibleOpener(in bytes: [UInt8], at start: Int) -> (nameIndex: Int, end: Int)? {
+    /// The `>` of the last opener is kept in `lastClose`: openers in a row without one of their own would each search
+    /// the whole text again.
+    static func invisibleOpener(
+        in bytes: [UInt8], at start: Int, lastClose: inout Int, hasNoCloseAhead: inout Bool
+    ) -> (nameIndex: Int, end: Int)? {
         var index = skippingWhitespace(in: bytes, from: start + 1)
         guard let nameIndex = matchedName(in: bytes, at: index) else { return nil }
         index += invisibleBlockNames[nameIndex].count
-        guard !isWordByte(bytes, at: index),
-              let close = bytes[index...].firstIndex(of: UInt8(ascii: ">")) else { return nil }
-        return (nameIndex, close + 1)
+        guard !isWordByte(bytes, at: index) else { return nil }
+        if lastClose < index {
+            guard let close = bytes[index...].firstIndex(of: UInt8(ascii: ">")) else {
+                hasNoCloseAhead = true
+                return nil
+            }
+            lastClose = close
+        }
+        return (nameIndex, lastClose + 1)
     }
 
     /// The end of the first `<\s*/\s*name\s*>` at or after `start`.

@@ -146,8 +146,14 @@ public final class ValueModel: nonisolated Identifiable {
 
     /// The character level, or the level of a monster. What the level search and the generators read.
     public var level: Int {
-        get { level_.wrappedValue }
-        set { level_.wrappedValue = newValue }
+        // Bounded where it is read: a package or a synced row can hold any number, which the level search and Level Up
+        // would overflow on.
+        get { Self.clamped(level: level_.wrappedValue) }
+        set { level_.wrappedValue = Self.clamped(level: newValue) }
+    }
+
+    private static func clamped(level: Int) -> Int {
+        min(max(level, levelRange.lowerBound), levelRange.upperBound)
     }
     var level_: CRDT<Int>
 

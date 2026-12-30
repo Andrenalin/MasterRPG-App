@@ -21,6 +21,9 @@ enum PdfEmbeddedImageExtractor {
     /// Least pixels of the shorter side; smaller images are icons and decorations. A portrait on a
     /// sheet is often small: the Call of Cthulhu sheets hold theirs as 76 x 111 pixels.
     static let minimumSide = 64
+    /// Most pixels of one side, and in all, of an image that is decoded; 40 million pixels are about 160 MB.
+    static let maximumSide = 12_000
+    static let maximumPixels = 40_000_000
     /// Longest side over shortest side of a portrait at most. Banners, rules and the slices a
     /// designer cuts a page decoration into (732 x 139, 13 x 1170) are more elongated.
     static let maximumAspect = 2.5
@@ -105,7 +108,9 @@ enum PdfEmbeddedImageExtractor {
         guard min(pixelWidth, pixelHeight) >= minimumSide,
               Candidate.product(pixelWidth, pixelHeight) > minimumArea,
               isPortraitShaped(pixelWidth: pixelWidth, pixelHeight: pixelHeight),
-              !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize) else { return nil }
+              !isBackground(pixelWidth: pixelWidth, pixelHeight: pixelHeight, pageSize: pageSize),
+              // Before anything is copied, which inflates the whole stream.
+              isWithinSizeLimit(pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
 
         var format = CGPDFDataFormat.raw
         guard let data = CGPDFStreamCopyData(stream, &format) as Data?, !data.isEmpty else { return nil }
@@ -133,6 +138,11 @@ enum PdfEmbeddedImageExtractor {
             return nil
         }
         return hasContrast(candidate.data) ? candidate : nil
+    }
+
+    /// Whether an image of this size is small enough to decode as a portrait: a PDF can declare any size.
+    static func isWithinSizeLimit(pixelWidth: Int, pixelHeight: Int) -> Bool {
+        max(pixelWidth, pixelHeight) <= maximumSide && Candidate.product(pixelWidth, pixelHeight) <= maximumPixels
     }
 
     /// Whether an image of this size has a portrait's shape and not a banner's or a slice's.

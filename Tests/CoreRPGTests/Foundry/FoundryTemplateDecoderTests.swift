@@ -63,6 +63,41 @@ struct FoundryTemplateDecoderTests {
         }
     }
 
+    /// CODE_AUDIT_32 §6.1: each template is resolved at depth 2 here, so only counting what is kept stops it.
+    @Test("A chain resolved one link at a time is rejected before it fills the memory", .timeLimit(.minutes(1)))
+    func memoisedChainIsBounded() {
+        func name(_ level: Int) -> String { "t\(String(format: "%04d", level))" }
+        var templates: [String: FoundryJSONValue] = [:]
+        for level in 0..<FoundryTemplateDecoder.maximumTemplateCount {
+            var object: [String: FoundryJSONValue] = level > 0 ? ["templates": .array([.string(name(level - 1))])] : [:]
+            for field in 0..<20 {
+                object["field_\(level)_\(field)"] = .integer(1)
+            }
+            templates[name(level)] = .object(object)
+        }
+        let all = templates.keys.sorted().map { FoundryJSONValue.string($0) }
+        let template = FoundryJSONValue.object(["Actor": .object([
+            "types": .array([.string("character")]),
+            "templates": .object(templates),
+            "character": .object(["templates": .array(all)]),
+        ])])
+
+        #expect(throws: FoundryImportError.self) {
+            try FoundryTemplateDecoder().decode(template)
+        }
+    }
+
+    @Test("Openers and references that are never closed are read in one pass", .timeLimit(.minutes(1)))
+    func unclosedOpeners() {
+        let scripts = String(repeating: "<script ", count: 150_000)
+        // The block scanner leaves them; the tag stripper behind it decides what is shown.
+        _ = FoundryTextDecoder.plainText(fromHTML: scripts)
+
+        let references = FoundryReferenceDecoder.decode(in: .object(["text": .string(String(repeating: "@Item[a]{", count: 100_000))]))
+        // All the same reference.
+        #expect(references.map(\.rawToken) == ["@Item[a]"])
+    }
+
     @Test("A real cycle is still reported")
     func cycleIsRejected() {
         #expect(throws: FoundryImportError.self) {

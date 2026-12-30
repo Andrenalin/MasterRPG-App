@@ -515,12 +515,7 @@ final class AdventurePdfImportModel {
     @concurrent
     private static func thumbnail(of data: Data) async -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 400
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        return ImageDownsampler.downsampledImage(from: source, maxPixelSize: 400)
     }
 
     /// The text must have something to make an Adventure of. A scan and a PDF with a broken font

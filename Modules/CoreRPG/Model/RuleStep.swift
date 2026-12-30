@@ -52,19 +52,21 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         self.name = name
         self.options = options
         self.tables = tables
-        self.count = count
+        // Bounded here and in decoding: a number of a shared Rule or of a book's text must not make the generator
+        // count for minutes or overflow.
+        self.count = RuleStepLines.clamped(count)
         self.countFrom = countFrom
         self.sumsToLevel = sumsToLevel
         self.isOptional = isOptional
-        self.amount = amount
-        self.minimum = minimum
-        self.maximum = maximum
+        self.amount = RuleStepLines.clamped(amount)
+        self.minimum = RuleStepLines.clamped(minimum)
+        self.maximum = RuleStepLines.clamped(maximum)
         self.expression = expression
         self.costs = costs
         self.conditions = conditions
-        self.fromLevel = fromLevel
-        self.toLevel = toLevel
-        self.everyLevels = everyLevels
+        self.fromLevel = RuleStepLines.clamped(fromLevel)
+        self.toLevel = RuleStepLines.clamped(toLevel)
+        self.everyLevels = RuleStepLines.clamped(everyLevels)
         self.entriesAreValues = entriesAreValues
         self.requirements = requirements
     }
@@ -135,19 +137,19 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
         options = try container.decodeIfPresent([String].self, forKey: .options) ?? []
         tables = try container.decodeIfPresent([RuleStepTable].self, forKey: .tables) ?? []
-        count = try container.decodeIfPresent(Int.self, forKey: .count) ?? 1
+        count = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
         countFrom = try container.decodeIfPresent(String.self, forKey: .countFrom) ?? ""
         sumsToLevel = try container.decodeIfPresent(Bool.self, forKey: .sumsToLevel) ?? false
         isOptional = try container.decodeIfPresent(Bool.self, forKey: .isOptional) ?? false
-        amount = try container.decodeIfPresent(Int.self, forKey: .amount) ?? 0
-        minimum = try container.decodeIfPresent(Int.self, forKey: .minimum) ?? 0
-        maximum = try container.decodeIfPresent(Int.self, forKey: .maximum) ?? 0
+        amount = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .amount) ?? 0)
+        minimum = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .minimum) ?? 0)
+        maximum = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .maximum) ?? 0)
         expression = try container.decodeIfPresent(String.self, forKey: .expression) ?? ""
         costs = try container.decodeIfPresent([RuleStepCost].self, forKey: .costs) ?? []
         conditions = try container.decodeIfPresent([RuleStepCondition].self, forKey: .conditions) ?? []
-        fromLevel = try container.decodeIfPresent(Int.self, forKey: .fromLevel) ?? 0
-        toLevel = try container.decodeIfPresent(Int.self, forKey: .toLevel) ?? 0
-        everyLevels = try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0
+        fromLevel = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .fromLevel) ?? 0)
+        toLevel = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .toLevel) ?? 0)
+        everyLevels = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0)
         valueEntries = try container.decodeIfPresent(Bool.self, forKey: .valueEntries)
         listRequirements = try container.decodeIfPresent([RuleStepRequirement].self, forKey: .listRequirements)
     }
@@ -176,8 +178,16 @@ public struct RuleStepRequirement: Codable, Equatable, Hashable, Sendable {
     public init(name: String, value: String, level: Int = 1, rank: Int = 1) {
         self.name = name
         self.value = value
-        self.level = level
-        self.rank = rank
+        self.level = RuleStepLines.clamped(level)
+        self.rank = RuleStepLines.clamped(rank)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try container.decode(String.self, forKey: .name), value: try container.decode(String.self, forKey: .value),
+            level: try container.decode(Int.self, forKey: .level), rank: try container.decode(Int.self, forKey: .rank)
+        )
     }
 
     public var name: String
@@ -234,8 +244,16 @@ public struct RuleStepTable: Codable, Equatable, Hashable, Sendable {
 public struct RuleStepCost: Codable, Equatable, Hashable, Sendable {
     public init(name: String, cost: Int, maximum: Int = 0) {
         self.name = name
-        self.cost = cost
-        self.maximum = maximum
+        self.cost = RuleStepLines.clamped(cost)
+        self.maximum = RuleStepLines.clamped(maximum)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try container.decode(String.self, forKey: .name), cost: try container.decode(Int.self, forKey: .cost),
+            maximum: try container.decode(Int.self, forKey: .maximum)
+        )
     }
 
     public var name: String

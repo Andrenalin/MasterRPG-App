@@ -348,7 +348,7 @@ public enum RulePdfStepDeriver {
                     let name = fullName(short)
                     var maximum = 0
                     if let limit, properties.contains(name) {
-                        maximum = limit + limitBonuses.filter { RuleBonusRow.isSameWord($0.option, label) && $0.names.contains(name) }
+                        maximum = RuleStepLines.clamped(limit) + limitBonuses.filter { RuleBonusRow.isSameWord($0.option, label) && $0.names.contains(name) }
                             .reduce(0) { $0 + $1.amount }
                     }
                     return RuleStepCost(name: name, cost: cost, maximum: maximum)
@@ -507,6 +507,7 @@ public enum RulePdfStepDeriver {
     private static func limitBonus(of row: RulePdfTableContent.Row) -> (option: String, names: [String], amount: Int)? {
         let text = row.content.split(separator: ":").last.map(String.init) ?? row.content
         guard let match = text.wholeMatch(of: #/\s*(.+?)\s*\+\s*(\d+)\.?\s*/#), let amount = Int(match.2),
+              amount <= RuleStepLines.largestNumber,
               String(match.1).contains(#/\s(?:und|and)\s/#) else { return nil }
         let names = String(match.1).replacing(#/\s+(?:und|and)\s+/#, with: ",").split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }

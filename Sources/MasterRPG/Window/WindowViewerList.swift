@@ -134,28 +134,30 @@ struct WindowViewerSetUpViewModifier: ViewModifier {
     /// while resyncing — which is what made a stalled spatial photo look
     /// like a black gradient instead of passthrough.
     let appliesBackground: Bool
+    /// How narrow the window can be made. A window with a narrower content of its own passes it here.
+    let minimumWidth: CGFloat
 
     init(
         model: AppModel,
         module: NetworkModules,
         showsWindowToolbarBackground: Bool = false,
         isImmersiveSpace: Bool = false,
-        appliesBackground: Bool? = nil
+        appliesBackground: Bool? = nil,
+        minimumWidth: CGFloat = 600
     ) {
         self.model = model
         self.module = module
         self.showsWindowToolbarBackground = showsWindowToolbarBackground
         self.isImmersiveSpace = isImmersiveSpace
         self.appliesBackground = appliesBackground ?? !isImmersiveSpace
+        self.minimumWidth = minimumWidth
     }
-
-    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content
             .resetAppColorScheme()
             .applyIf(!isImmersiveSpace) {
-                $0.frame(minWidth: 600, minHeight: 400)
+                $0.frame(minWidth: minimumWidth, minHeight: 400)
                     .handlesExternalEvents(preferring: [], allowing: [])
             }
             .moduleTint(module)

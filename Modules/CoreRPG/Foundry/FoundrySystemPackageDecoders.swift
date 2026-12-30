@@ -142,7 +142,7 @@ struct FoundryTemplateDecoder {
             }
             // Each template is resolved once for the whole document type, however many
             // templates and subtypes list it.
-            var memo: [String: [String: FoundryJSONValue]] = [:]
+            var memo = ResolvedTemplates()
             let declaredTypes = document["types"]?.arrayValue?.compactMap(\.stringValue) ?? []
             totalSubtypeCount += declaredTypes.count
             guard totalSubtypeCount <= Self.maximumSubtypeCount else {
@@ -183,14 +183,25 @@ struct FoundryTemplateDecoder {
 }
 
 private extension FoundryTemplateDecoder {
+    /// The templates resolved so far, and the fields they hold together: each keeps its own copy of what it inherits, so
+    /// a chain of templates grows with the square of its length, whatever the depth of each resolution.
+    struct ResolvedTemplates {
+        var templates: [String: [String: FoundryJSONValue]] = [:]
+        var fieldCount = 0
+    }
+
+    static func fieldCount(of object: [String: FoundryJSONValue]) -> Int {
+        object.values.reduce(0) { $0 + ($1.objectValue.map(fieldCount(of:)) ?? 1) }
+    }
+
     func resolveTemplate(
         named name: String,
         templates: [String: FoundryJSONValue],
         stack: Set<String>,
-        memo: inout [String: [String: FoundryJSONValue]]
+        memo: inout ResolvedTemplates
     ) throws -> [String: FoundryJSONValue] {
         try Task.checkCancellation()
-        if let cached = memo[name] { return cached }
+        if let cached = memo.templates[name] { return cached }
         guard !stack.contains(name) else {
             throw FoundryImportError.invalidArchive("template.json contains an inheritance cycle at \(name).")
         }
@@ -208,7 +219,11 @@ private extension FoundryTemplateDecoder {
             result = deepMerge(result, try resolveTemplate(named: parent, templates: templates, stack: nextStack, memo: &memo))
         }
         result = deepMerge(result, object.filter { $0.key != "templates" })
-        memo[name] = result
+        memo.fieldCount += Self.fieldCount(of: result)
+        guard memo.fieldCount <= Self.maximumTotalFieldCount else {
+            throw FoundryImportError.invalidArchive("template.json expands to more than \(Self.maximumTotalFieldCount) fields.")
+        }
+        memo.templates[name] = result
         return result
     }
 
@@ -261,6 +276,9 @@ enum FoundryReferenceDecoder {
         }
     }
 
+    /// The longest `{label}` of a reference that is read.
+    private static let maximumLabelLength = 500
+
     private static func references(in text: String, sourcePath: String) -> [FoundryRuleReference] {
         let markers: [(String, FoundryRuleReference.Kind)] = [
             ("@Compendium[", .compendium),
@@ -273,13 +291,14 @@ enum FoundryReferenceDecoder {
         var result: [FoundryRuleReference] = []
         for (marker, kind) in markers {
             var searchStart = text.startIndex
-            while let markerRange = text.range(of: marker, range: searchStart..<text.endIndex),
+            while !Task.isCancelled, let markerRange = text.range(of: marker, range: searchStart..<text.endIndex),
                   let closingBracket = text[markerRange.upperBound...].firstIndex(of: "]") {
                 let target = String(text[markerRange.upperBound..<closingBracket])
                 var tokenEnd = text.index(after: closingBracket)
                 var label: String?
+                // A label is short: searched to the end of the text, one that is never closed cost that for every marker.
                 if tokenEnd < text.endIndex, text[tokenEnd] == "{",
-                   let closingBrace = text[text.index(after: tokenEnd)...].firstIndex(of: "}") {
+                   let closingBrace = text[text.index(after: tokenEnd)...].prefix(maximumLabelLength).firstIndex(of: "}") {
                     label = String(text[text.index(after: tokenEnd)..<closingBrace])
                     tokenEnd = text.index(after: closingBrace)
                 }

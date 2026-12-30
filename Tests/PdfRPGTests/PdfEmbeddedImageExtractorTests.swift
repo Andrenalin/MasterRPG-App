@@ -138,6 +138,14 @@ struct PdfEmbeddedImageExtractorTests {
         #expect(PdfEmbeddedImageExtractor.largestImageData(in: onlyFlat) == nil)
     }
 
+    @Test("A picture that declares more than a portrait needs is not decoded")
+    func sizeLimit() {
+        #expect(PdfEmbeddedImageExtractor.isWithinSizeLimit(pixelWidth: 4_000, pixelHeight: 6_000))
+        #expect(!PdfEmbeddedImageExtractor.isWithinSizeLimit(pixelWidth: 8_000, pixelHeight: 8_000))
+        #expect(!PdfEmbeddedImageExtractor.isWithinSizeLimit(pixelWidth: 20_000, pixelHeight: 100))
+        #expect(!PdfEmbeddedImageExtractor.isWithinSizeLimit(pixelWidth: .max, pixelHeight: .max))
+    }
+
     @Test("Shape and contrast rules")
     func rules() throws {
         #expect(PdfEmbeddedImageExtractor.isPortraitShaped(pixelWidth: 76, pixelHeight: 111))

@@ -922,7 +922,7 @@ struct CharacterRuleRun: Equatable {
                 if let slot, case let .add(chosen) = results[slot.id] { name = chosen }
                 guard holds, let name else { continue }
                 guard let held = Self.number(in: values[name.lowercased()]) else { continue }
-                values[name.lowercased()] = String(held + step.amount)
+                values[name.lowercased()] = String(SheetNumberLimit.sum(held, step.amount))
             case .set:
                 if holds { values[key] = step.expression }
             case .write:

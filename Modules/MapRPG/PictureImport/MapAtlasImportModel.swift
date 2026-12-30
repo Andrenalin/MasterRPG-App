@@ -320,13 +320,9 @@ final class MapAtlasImportModel {
         return context.makeImage()
     }
 
-    /// The picture upright, its longer side at most `side` pixels.
+    /// The picture upright, its longer side at most `side` pixels; `nil` for one that declares more than can be decoded.
     nonisolated private static func copy(of source: CGImageSource, side: Int) -> CGImage? {
-        CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: side
-        ] as CFDictionary)
+        ImageDownsampler.downsampledImage(from: source, maxPixelSize: CGFloat(side))
     }
 }
 

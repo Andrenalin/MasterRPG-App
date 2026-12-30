@@ -183,7 +183,7 @@ struct WindowUtilityList: Scene {
                         )
 #endif
                         .sceneTracker(for: SceneId.tablePlayers)
-                        .modifier(WindowViewerSetUpViewModifier(model: appModel, module: .game))
+                        .modifier(WindowViewerSetUpViewModifier(model: appModel, module: .game, minimumWidth: 340))
                 }
                 .environment(appModel.scenesManager)
                 .environment(appModel)

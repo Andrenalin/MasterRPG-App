@@ -3,3 +3,7 @@ MasterRPG.xcodeproj/xcuserdata
 MasterRPG.xcworkspace/xcuserdata
 MasterRPG.xcodeproj/project.xcworkspace/xcuserdata
 Modules/.DS_Store
+
+# Build state and per-user Xcode files
+.build/
+xcuserdata/

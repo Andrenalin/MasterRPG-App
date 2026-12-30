@@ -25,10 +25,15 @@ struct AccessoryDiceView: View {
                         Image(systemName: diceSymbol(for: lastRoll.dice.sides))
                             .font(.title3)
                             .accessibilityHidden(true)
+                        Text(verbatim: "\(lastRoll.sum)")
+                            .font(.caption)
+                            .bold()
+                    } else {
+                        // No number: nothing has been rolled yet.
+                        Image(systemName: "dice.fill")
+                            .font(.title3)
+                            .accessibilityHidden(true)
                     }
-                    Text(verbatim: "\(entry.snapshot.lastRoll?.sum ?? 0)")
-                        .font(.caption)
-                        .bold()
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -38,8 +43,8 @@ struct AccessoryDiceView: View {
                         ?? String(localized: "No rolls yet", bundle: .main)
                 )
             )
-            .accessibilityValue(Text(verbatim: "\(entry.snapshot.lastRoll?.sum ?? 0)"))
-            
+            .accessibilityValue(Text(verbatim: entry.snapshot.lastRoll.map { "\($0.sum)" } ?? ""))
+
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 if let lastRoll = entry.snapshot.lastRoll {

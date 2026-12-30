@@ -106,6 +106,16 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.83 | FIXED | All items. Universal VTT files name no length, so a grid square counts as 5 ft. Not tried with a real Foundry export. Tests: `FoundryCodeAudit32Tests`. |
 | 5.84 | FIXED | All items. The header editor now scrolls on every platform but tvOS; name comparison during imports keeps normalized names instead of an index; a damaged source index is kept as `sources.damaged.json`. Views not tried in a simulator. Tests: `ExternalImportSourceRegistryTests`, `CharacterHeightTests`, `CloudDownloadAudioTests`. |
 | 5.85 | PARTLY | All fixed but one: the two dead SpaceRPG files (`SpaceSceneView.swift`, `SpaceRootModel+Import.swift`) stay until you say to delete them. Item sounds are read memory-mapped rather than cached; `stopAll()` is removed. A texture scan reads pictures up to 2560 px. Audio output, the scan and the views were not tried. |
+| 6.1 | FIXED | The fields kept in the memo count against the same total budget. Test: `FoundryTemplateDecoderTests`. |
+| 6.2 | FIXED | One remembered `>` for the block openers; reference labels are read to 500 characters and the scan stops on cancel. Test: `unclosedOpeners`. |
+| 6.3, 6.4 | FIXED | Every number of a step, cost and requirement is clamped when built and decoded; bonus rows with absurd amounts are not read; bonuses are added with the sheet's bounded sum. Test: `CodeAudit32CharacterSecurityTests`. |
+| 6.5 | FIXED | The level is clamped where it is read and written. Test: `CodeAudit32CharacterSecurityTests`. |
+| 6.6 | FIXED | Words over 40 letters stay out of the OCR vocabulary. Test: `longRunOfLetters`. |
+| 6.7 | FIXED | Numbers the deriver takes from text are bounded. |
+| 6.8 | FIXED | A picture over 12,000 px a side or 40 MP is skipped before its stream is copied. A stream that declares a small size and inflates far beyond it cannot be bounded with CGPDF. Test: `sizeLimit`. |
+| 6.9 | FIXED | Atlas and Adventure PDF thumbnails go through `ImageDownsampler`. |
+| 6.10 | OPEN | Waits for the privacy policy URL. |
+| 6.11 | PARTLY | All but the macOS share extension, which needs a decision (embed it, or delete its macOS code). The StoreKit copy the tests read moved into `RolePlayGameKitTests`; the scheme's copy is left out of the framework. The verify scripts already passed. Bookmarks after a relaunch, the widget and the window width were not tried. |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
 | 8.2 | FIXED | `MapEditorKind.isAvailable`, and the empty editor has a Close button. Test: `editorNeedsPhotoOnIOS`. Not tried in a simulator. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |

@@ -402,12 +402,16 @@ struct AdventureOcrVocabulary: Sendable {
 
     /// A word is mended only with this many letters or more.
     static let minimumLetters = 5
+    /// And with no more than this: a mask per letter of a word is kept, so a run of thousands of letters (a broken
+    /// PDF, or a script written without spaces) would take gigabytes.
+    static let maximumLetters = 40
 
     /// The words as the text layer writes them, in lower case: a word that is one of them is right as it is.
     private var written: Set<String> = []
 
     init(_ text: String) {
         for token in text.split(whereSeparator: { !$0.isLetter }) {
+            guard token.count <= Self.maximumLetters else { continue }
             let folded = AdventureImageText.foldedLetters(String(token))
             if folded.count >= Self.minimumLetters { written.insert(token.lowercased()) }
             guard folded.count >= Self.minimumLetters, spelling[folded] == nil else { continue }
@@ -421,7 +425,7 @@ struct AdventureOcrVocabulary: Sendable {
     /// (that is another form of the word: "deformierter", "deformierten"). `nil` otherwise.
     func correction(of word: String) -> String? {
         let folded = AdventureImageText.foldedLetters(word)
-        guard folded.count >= Self.minimumLetters else { return nil }
+        guard folded.count >= Self.minimumLetters, folded.count <= Self.maximumLetters else { return nil }
         if let known = spelling[folded] {
             // The word is a word of the text layer; Vision may have lost its umlaut ("Ubersichtskarte" for "Übersichtskarte").
             let lost = !written.contains(word.lowercased()) && word.lowercased() == folded

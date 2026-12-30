@@ -17,8 +17,12 @@ struct ContentWidgetEntry: TimelineEntry {
         snapshot.module == .value ? "person.crop.circle" : "book.closed"
     }
 
+    /// The word for the count shown next to it. The app's languages know one and several only.
     var countLabel: LocalizedStringKey {
-        snapshot.module == .value ? "characters" : "adventures"
+        if snapshot.totalCount == 1 {
+            return snapshot.module == .value ? "character" : "adventure"
+        }
+        return snapshot.module == .value ? "characters" : "adventures"
     }
 }
 

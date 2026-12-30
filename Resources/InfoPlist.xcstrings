@@ -362,91 +362,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MasterRPG benutzt die Kamera um Fotos aufzunehmen und im Foto Modul hinzu zufügen. Diese Fotos können dann als Charakterbilder, Karten oder im Abenteuer verwendet werden."
+            "value" : "MasterRPG nutzt die Kamera, um Fotos für deine Abenteuer, Charaktere und Karten aufzunehmen und um Räume mit dem LiDAR-Scanner als Karten zu erfassen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "MasterRPG uses the camera to take photos for the photo module and other modules to show photos and maps"
+            "value" : "MasterRPG uses the camera to take photos for your adventures, characters and maps, and to scan rooms into maps with the LiDAR scanner."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "MasterRPG ใช้กล้องเพื่อถ่ายภาพสำหรับโมดูลภาพถ่ายและโมดูลอื่น ๆ เพื่อแสดงภาพถ่ายและแผนที่"
-          }
-        }
-      }
-    },
-    "NSDesktopFolderUsageDescription" : {
-      "comment" : "Privacy - Desktop Folder Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MasterRPG möchte auf die Dateien von deinem Schreibtisch zugreifen. Die ausgewählten Dateien können 3D Objekt Modelle, PDFs, Bilder oder Musik sein."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "MasterRPG reads from the Desktop folder if the user select files like pdfs, images or audio for the game."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "MasterRPG อ่านข้อมูลจากโฟลเดอร์เดสก์ท็อปเมื่อผู้ใช้เลือกไฟล์ เช่น PDF รูปภาพ หรือเสียงสำหรับเกม"
-          }
-        }
-      }
-    },
-    "NSDocumentsFolderUsageDescription" : {
-      "comment" : "Privacy - Documents Folder Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MasterRPG möchte auf die Dateien von deinem Dokumenten Ordner zugreifen. Die ausgewählten Dateien können 3D Objekt Modelle, PDFs, Bilder oder Musik sein."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "MasterRPG reads from the Documents folder if the user select files like pdfs, images or audio for the game."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "MasterRPG อ่านข้อมูลจากโฟลเดอร์เอกสารเมื่อผู้ใช้เลือกไฟล์ เช่น PDF รูปภาพ หรือเสียงสำหรับเกม"
-          }
-        }
-      }
-    },
-    "NSDownloadsFolderUsageDescription" : {
-      "comment" : "Privacy - Downloads Folder Usage Description",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MasterRPG möchte auf die Dateien von deinem Download Ordner zugreifen. Die ausgewählten Dateien können 3D Objekt Modelle, PDFs, Bilder oder Musik sein."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "MasterRPG reads from the Download folder if the user select files like pdfs, images or audio for the game."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "MasterRPG อ่านข้อมูลจากโฟลเดอร์ดาวน์โหลดเมื่อผู้ใช้เลือกไฟล์ เช่น PDF รูปภาพ หรือเสียงสำหรับเกม"
+            "value" : "MasterRPG ใช้กล้องเพื่อถ่ายภาพสำหรับการผจญภัย ตัวละคร และแผนที่ของคุณ และเพื่อสแกนห้องเป็นแผนที่ด้วยเครื่องสแกน LiDAR"
           }
         }
       }
@@ -506,19 +434,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MasterRPG möchte auf dein lokales Netzwerk zugreifen um ein Spiel als Spielleiter anzukündigen. Andere Spieler von anderen Geräten können dann einem Spiel im lokalen Netzwerk beitreten."
+            "value" : "MasterRPG nutzt das lokale Netzwerk, um ein Spiel anzukündigen oder ihm beizutreten und um Karten des Spielleiters mit anderen Spielern in deiner Nähe zu teilen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "MasterRPG uses the local network to connect with other player around you to share maps from the GameMaster"
+            "value" : "MasterRPG uses the local network to connect with other players around you and to share maps from the Game Master."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "MasterRPG ใช้เครือข่ายในพื้นที่เพื่อเชื่อมต่อกับผู้เล่นคนอื่นรอบตัวคุณ เพื่อแชร์แผนที่จากเกมมาสเตอร์"
+            "value" : "MasterRPG ใช้เครือข่ายในพื้นที่เพื่อเชื่อมต่อกับผู้เล่นคนอื่นรอบตัวคุณ และเพื่อแชร์แผนที่จากเกมมาสเตอร์"
           }
         }
       }
@@ -530,19 +458,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MasterRPG möchte auf deine Fotos in der Fotobibliothek zugreifen. Die ausgewählten Fotos können dann als Charakterbilder, Karten oder in Abenteuern verwendet werden."
+            "value" : "MasterRPG nutzt deine Fotomediathek, um Fotos für deine Abenteuer, Charaktere und Karten zu importieren."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "MasterRPG uses the photo library to import photos for the photo module and other modules to show photos and maps"
+            "value" : "MasterRPG uses the photo library to import photos for your adventures, characters and maps."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "MasterRPG ใช้คลังภาพเพื่อนำเข้าภาพถ่ายสำหรับโมดูลภาพถ่ายและโมดูลอื่น ๆ เพื่อแสดงภาพถ่ายและแผนที่"
+            "value" : "MasterRPG ใช้คลังรูปภาพเพื่อนำเข้าภาพถ่ายสำหรับการผจญภัย ตัวละคร และแผนที่ของคุณ"
           }
         }
       }

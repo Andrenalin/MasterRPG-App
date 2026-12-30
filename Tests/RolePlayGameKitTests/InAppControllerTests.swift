@@ -3,7 +3,6 @@
 #if canImport(Testing)
 import CoreRPG
 import Foundation
-import RPGResources
 import StoreKit
 import StoreKitTest
 import Testing
@@ -124,8 +123,9 @@ struct InAppControllerTests {
 
     @Test("StoreKit configuration contains three non-consumable supporter products")
     func storeKitConfigurationIsValid() throws {
+        // A copy of the scheme's configuration that only the tests carry: the app does not ship one.
         let configurationURL = try #require(
-            RPGResources.Resources.bundle.url(forResource: "MasterRPG", withExtension: "storekit")
+            Bundle(for: SupporterEntitlementFixture.self).url(forResource: "MasterRPG", withExtension: "storekit")
         )
 
         _ = try SKTestSession(contentsOf: configurationURL)

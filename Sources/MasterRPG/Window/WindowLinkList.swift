@@ -71,9 +71,7 @@ struct WindowLinkList: Scene {
 struct WindowLinkSetUpViewModifier: ViewModifier {
     let model: AppModel
     let module: NetworkModules
-    
-    @Environment(\.colorScheme) private var colorScheme
-    
+
     func body(content: Content) -> some View {
         content
             .resetAppColorScheme()
