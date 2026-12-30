@@ -199,19 +199,23 @@ enum MapDrilldownSources {
     static func villages(
         on map: MapModel, at middle: CGPoint
     ) -> [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] {
-        guard let record = map.generation?.landscape else { return [] }
-        return record.villages
+        standing(on: map)
             .map { ($0.entryId, $0.anchorId, $0.settlement) }
             .filter { MapDrilldown.contains($0.2.outline, middle) }
+    }
+
+    /// The recorded villages whose room is still on the map: the record keeps those of deleted rooms too.
+    private static func standing(on map: MapModel) -> [MapLandscapeRecord.Village] {
+        let entryIds = Set(map.entries.map(\.id))
+        return (map.generation?.landscape?.villages ?? []).filter { entryIds.contains($0.entryId) }
     }
 
     /// The villages of a landscape whose middle lies in a frame.
     static func villages(
         on map: MapModel, in frame: CGRect
     ) -> [(entryId: UUID, anchorId: UUID, settlement: MapLandscapeSettlement)] {
-        guard let record = map.generation?.landscape else { return [] }
         let held = held(by: frame, canvas: canvas(of: map))
-        return record.villages
+        return standing(on: map)
             .filter { held.contains($0.center) }
             .map { ($0.entryId, $0.anchorId, $0.settlement) }
     }

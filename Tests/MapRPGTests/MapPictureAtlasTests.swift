@@ -170,11 +170,19 @@ struct MapPictureAtlasTests {
         let data = try MapPdfImportTests.jpegData()
         let names = [country.id: country.name, town.id: town.name]
 
-        let made = await root.saveAtlas(steps, overviewId: overviewId) { id in names[id].map { ($0, data) } }
+        var framedAfterFirst: Int?
+        let made = await root.saveAtlas(steps, overviewId: overviewId) { id in
+            names[id].map { ($0, data) }
+        } progress: { done in
+            // The frame is written with its map, not after the last one.
+            if done == 1 { framedAfterFirst = root.storedRecord(of: overviewId)?.areas?.count }
+        }
 
         #expect(made.count == 2)
+        #expect(framedAfterFirst == 1)
         let regions = await root.atlasRegions(of: overviewId)
         #expect(regions.map(\.name).sorted() == ["Country", "Town"])
+        #expect(regions.count { $0.canHoldMaps } == 2)
         let found = try #require(regions.first { $0.name == "Town" })
         #expect(abs(found.rect.minX - 0.6) < 0.0001)
         #expect(abs(found.rect.width - 0.1) < 0.0001)

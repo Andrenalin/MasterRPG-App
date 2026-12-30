@@ -41,7 +41,9 @@ extension MapDrilldownModel {
         guard let record = root?.storedRecord(of: mapId) ?? shown else { return [] }
         return (record.areas ?? []).map { frame in
             let target = record.links?[frame.spot] ?? MapDrilldownId.id(mapId, frame.spot)
-            guard let found = root?.itemController.itemSync(for: target, noGame: true) else { return Area(frame: frame) }
+            guard let found = root?.itemController.itemSync(for: target, noGame: true), !found.isHidden else {
+                return Area(frame: frame)
+            }
             return Area(frame: frame, mapId: target, name: found.name)
         }
     }
@@ -82,14 +84,16 @@ extension MapDrilldownModel {
     }
 
     /// Makes a map of a picture, links it to the frame being picked for, and opens it.
-    func addPictureMap(_ data: Data, name: String) async {
-        guard let root, let picturing else { return }
+    ///
+    /// - Parameter taken: what was being picked for, for a view that has ended the picking already.
+    func addPictureMap(_ data: Data, name: String, for taken: Picturing? = nil) async {
+        guard let root, let picturing = taken ?? self.picturing else { return }
         self.picturing = nil
         let spot = picturing.frame.spot
         let parentId = picturing.map.id
         // A frame that had a map once gets a new id, so that the old map is not written over.
         var mapId = MapDrilldownId.id(parentId, spot)
-        if await exists(mapId) { mapId = UUID() }
+        if await isTaken(mapId) { mapId = UUID() }
         guard await root.savePictureMap(data, name: name, mapId: mapId, parentMapId: parentId) else {
             failure = .missing
             return
@@ -123,7 +127,7 @@ extension MapDrilldownModel {
                 isPrivate: true
             )
         } else if wasAtFit, magnification < MapZoomSwitch.pinchOut, let parent = parent(of: map),
-                  root?.itemController.itemSync(for: parent, noGame: true) != nil {
+                  root?.itemController.itemSync(for: parent, noGame: true)?.isHidden == false {
             let frame = loadAreas(of: parent, else: nil).first { $0.mapId == map.id }?.frame
             request = Request(mapId: parent, arrival: frame.map(MapZoomSwitch.arrival(leaving:)), isPrivate: true, isBack: true)
         }

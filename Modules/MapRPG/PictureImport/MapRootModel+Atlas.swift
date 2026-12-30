@@ -13,17 +13,19 @@ extension MapRootModel {
     func atlasRegions(of overviewId: UUID) async -> [MapAtlasRegion] {
         var regions: [MapAtlasRegion] = []
         var visited: Set<UUID> = [overviewId]
-        var open = [(mapId: overviewId, rect: CGRect(x: 0, y: 0, width: 1, height: 1))]
+        var open = [(mapId: overviewId, rect: CGRect(x: 0, y: 0, width: 1, height: 1), canHoldMaps: true)]
         while let next = open.popLast() {
             let record = storedRecord(of: next.mapId)
             for frame in record?.areas ?? [] {
                 let target = record?.links?[frame.spot] ?? MapDrilldownId.id(next.mapId, frame.spot)
                 guard visited.insert(target).inserted else { continue }
                 _ = await itemControllable.item(for: target)
-                guard let map = itemController.itemSync(for: target, noGame: true) else { continue }
+                guard let map = itemController.itemSync(for: target, noGame: true), !map.isHidden else { continue }
                 let rect = MapPictureAtlas.absolute(frame.rect, in: next.rect)
-                regions.append(MapAtlasRegion(mapId: target, name: map.name, rect: rect))
-                open.append((target, rect))
+                // A map the import did not make shows more or less than its frame, so nothing is placed on it.
+                let canHoldMaps = next.canHoldMaps && frame.coveredBy == target
+                regions.append(MapAtlasRegion(mapId: target, name: map.name, rect: rect, canHoldMaps: canHoldMaps))
+                open.append((target, rect, canHoldMaps))
             }
         }
         return regions
@@ -42,7 +44,6 @@ extension MapRootModel {
     ) async -> [UUID] {
         var mapIds: [UUID: UUID] = [:]
         var made: [UUID] = []
-        var frames: [UUID: [(frame: MapAreaFrame, mapId: UUID)]] = [:]
         for (done, step) in steps.enumerated() {
             guard !Task.isCancelled else { break }
             let parentId: UUID? = switch step.parent {
@@ -52,22 +53,21 @@ extension MapRootModel {
             }
             // A map whose parent could not be made is left out with it.
             guard let parentId, let source = picture(step.pictureId) else { continue }
-            let frame = MapAreaFrame(rect: step.rect)
+            var frame = MapAreaFrame(rect: step.rect)
             let mapId = MapDrilldownId.id(parentId, frame.spot)
+            frame.coveredBy = mapId
             if await savePictureMap(source.data, name: source.name, mapId: mapId, parentMapId: parentId) {
                 mapIds[step.pictureId] = mapId
                 made.append(mapId)
-                frames[parentId, default: []].append((frame, mapId))
+                // Right after the map: an import that ends early, even by a crash, leaves no map without its frame.
+                await updateRecord(of: parentId) { [frame] record in
+                    record.areas = (record.areas ?? []) + [frame]
+                    var links = record.links ?? [:]
+                    links[frame.spot] = mapId
+                    record.links = links
+                }
             }
             progress(done + 1)
-        }
-        for (parentId, added) in frames {
-            await updateRecord(of: parentId) { record in
-                record.areas = (record.areas ?? []) + added.map(\.frame)
-                var links = record.links ?? [:]
-                for item in added { links[item.frame.spot] = item.mapId }
-                record.links = links
-            }
         }
         await fileAtlas(made, overviewId: overviewId)
         return made

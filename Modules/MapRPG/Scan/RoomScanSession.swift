@@ -98,7 +98,7 @@ final class RoomScanSession {
         }
     }
 
-    /// How long merging the rooms and writing the model may take.
+    /// How long merging the rooms may take.
     private static let buildDeadline: Duration = .seconds(180)
 
     /// Ends the scan without a result.
@@ -129,16 +129,12 @@ final class RoomScanSession {
 
     // MARK: - Merging
 
-    /// Merges the rooms into one structure and writes its 3D model; the work leaves the main actor.
+    /// Merges the rooms into one structure; the work leaves the main actor.
     @concurrent
     private static func build(from rooms: [CapturedRoom]) async throws -> RoomScanOutcome {
         let builder = StructureBuilder(options: [.beautifyObjects])
         let structure = try await builder.capturedStructure(from: rooms)
-        let folder = FileManager.default.temporaryDirectory.appending(path: "RoomScan-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let modelUrl = folder.appending(path: "Rooms.usdz")
-        try structure.export(to: modelUrl, metadataURL: nil, modelProvider: nil, exportOptions: [.mesh])
-        return RoomScanOutcome(plan: RoomScanPlan(structure: structure), modelUrl: modelUrl, roomCount: rooms.count)
+        return RoomScanOutcome(plan: RoomScanPlan(structure: structure), roomCount: rooms.count)
     }
 }
 

@@ -71,11 +71,9 @@ struct RoomScanPlan: Equatable, Sendable {
     }
 }
 
-/// What a finished scan gives the map: the plan to lay out, and the 3D model of the whole building.
+/// What a finished scan gives the map: the plan to lay out. The map's 3D view is built from the map itself.
 struct RoomScanOutcome: Sendable {
     var plan: RoomScanPlan
-    /// The USDZ file of the merged rooms, in a temporary folder of its own that the saving of the map removes.
-    var modelUrl: URL
     var roomCount: Int
     /// What the floors of the rooms look like on the picture of the map; `nil` leaves them plain.
     var floorTexture: MapGeneratorFloorTexture?

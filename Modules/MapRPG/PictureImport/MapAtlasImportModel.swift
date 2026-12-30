@@ -86,7 +86,9 @@ final class MapAtlasImportModel {
         phase = .reading
         guard let root, await root.itemControllable.item(for: mapId) != nil,
               let map = root.itemController.itemSync(for: mapId, noGame: true), let photoId = map.photoId,
-              let image = await root.photoRoot.fetchPhotoAnalysisImage(for: photoId),
+              let upright = await root.photoRoot.fetchPhotoAnalysisImage(for: photoId),
+              // Frames are fractions of the map as it is shown, which may be turned.
+              let image = await MapPicturePixels.turned(upright, degrees: root.shownDegrees(of: map, photoId: photoId)),
               let locator = MapPictureLocator(map: image) else {
             phase = .failed(.noOverview)
             return

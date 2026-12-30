@@ -50,4 +50,21 @@ struct MapPicturePixels: Sendable {
         guard isDrawn else { return nil }
         self.init(width: width, height: height, bytes: bytes)
     }
+
+    /// The picture as a map shows it, turned `degrees` clockwise; the picture itself when it is not turned.
+    @concurrent
+    static func turned(_ image: CGImage, degrees: Double) async -> CGImage? {
+        guard degrees.truncatingRemainder(dividingBy: 360) != 0 else { return image }
+        return MapPicturePixels(image: image, degrees: degrees, maximumSide: .max)?.cgImage
+    }
+
+    private var cgImage: CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider,
+            decode: nil, shouldInterpolate: true, intent: .defaultIntent
+        )
+    }
 }

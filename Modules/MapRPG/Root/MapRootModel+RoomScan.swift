@@ -6,16 +6,11 @@ import PhotoRPG
 
 extension MapRootModel {
     /// Saves a scanned building as a new Map, also during a game. The map has the floor plan as its picture (a Photo, made
-    /// here), the rooms of the scan as its rooms and the walls and doors as its walls. The 3D model of the scan is not
-    /// kept: the 3D table builds the map's own 3D view. The map has no hex grid (the picture is a floor plan).
-    /// Nothing stays behind when the picture cannot be written.
+    /// here), the rooms of the scan as its rooms and the walls and doors as its walls. The 3D table builds the map's own
+    /// 3D view. The map has no hex grid (the picture is a floor plan).
     /// - Returns: the id of the new map; `nil` when the picture could not be made or saved.
     @MainActor
     func saveScannedMap(_ outcome: RoomScanOutcome, name: String) async -> UUID? {
-        defer {
-            // The model of the scan lives in a folder of its own that nothing keeps.
-            try? FileManager.default.removeItem(at: outcome.modelUrl.deletingLastPathComponent())
-        }
         let layout = RoomScanLayout(plan: outcome.plan)
         let drawn: Data?
         if let texture = outcome.floorTexture {

@@ -37,11 +37,7 @@ final class MapPictureTerrainModel {
         workingMapIds.insert(mapId)
         defer { workingMapIds.remove(mapId) }
 
-        var degrees = map.degrees
-        if !map.hasRecordedDegrees,
-           let geometry = await root.photoRoot.fetchPhotoGeometry(for: photoId, useGame: false) {
-            degrees = geometry.degrees
-        }
+        let degrees = await root.shownDegrees(of: map, photoId: photoId)
         guard let image = await root.photoRoot.fetchPhotoAnalysisImage(for: photoId),
               let terrain = await MapPictureTerrainAnalyzer.terrain(of: image, degrees: degrees) else {
             isFailed = true

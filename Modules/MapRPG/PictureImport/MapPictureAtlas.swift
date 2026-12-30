@@ -22,6 +22,8 @@ struct MapAtlasRegion: Equatable, Sendable {
     var name: String
     /// In fractions of the overview map.
     var rect: CGRect
+    /// Whether the map is known to show exactly this part, so that smaller pictures within it can be placed on it.
+    var canHoldMaps = true
 }
 
 /// What becomes of one picture.
@@ -148,7 +150,7 @@ enum MapPictureAtlas {
 
     /// The maps to make of the chosen entries, the larger ones first, so that a parent is made before what lies on it.
     static func steps(for entries: [MapAtlasEntry], existing: [MapAtlasRegion]) -> [MapAtlasStep] {
-        var parents = existing.map { (parent: MapAtlasStep.Parent.map($0.mapId), rect: $0.rect) }
+        var parents = existing.filter(\.canHoldMaps).map { (parent: MapAtlasStep.Parent.map($0.mapId), rect: $0.rect) }
         let chosen = entries
             .compactMap { entry -> (id: UUID, rect: CGRect)? in
                 guard entry.isIncluded, entry.canBeIncluded, let match = entry.picture.match else { return nil }

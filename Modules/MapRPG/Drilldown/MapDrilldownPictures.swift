@@ -16,7 +16,12 @@ struct MapDrilldownPictures: ViewModifier {
         content
 #else
         content
-            .fileImporter(isPresented: isImporting, allowedContentTypes: [.image, .pdf], allowsMultipleSelection: false) { result in
+            // A flag of its own: a state derived from the model would open the file dialog again while the chosen file
+            // is read, and after the pages of a PDF are left.
+            .onChange(of: model.picturing != nil) { _, isPicturing in
+                if isPicturing { isImporting = true }
+            }
+            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.image, .pdf], allowsMultipleSelection: false) { result in
                 guard case let .success(urls) = result, let url = urls.first else {
                     model.picturing = nil
                     return
@@ -25,10 +30,14 @@ struct MapDrilldownPictures: ViewModifier {
             } onCancellation: {
                 model.picturing = nil
             }
-            .sheet(item: $picked) { file in
+            .sheet(item: $picked) {
+                model.picturing = nil
+            } content: { file in
                 MapPdfPageView(file: file) { data, name in
+                    // Taken now: closing the sheet ends the picking.
+                    let picturing = model.picturing
                     picked = nil
-                    Task { await model.addPictureMap(data, name: name) }
+                    Task { await model.addPictureMap(data, name: name, for: picturing) }
                 }
             }
 #endif
@@ -37,9 +46,7 @@ struct MapDrilldownPictures: ViewModifier {
 #if !os(tvOS)
     @State private var picked: MapPictureFile?
 
-    private var isImporting: Binding<Bool> {
-        Binding(get: { model.picturing != nil && picked == nil }, set: { _ in })
-    }
+    @State private var isImporting = false
 
     private func read(_ url: URL) {
         let name = url.deletingPathExtension().lastPathComponent

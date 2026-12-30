@@ -7,6 +7,12 @@ import ImageIO
 import PhotoRPG
 
 extension MapRootModel {
+    /// How far a map turns its picture: what the map has recorded, else what its Photo has.
+    func shownDegrees(of map: MapModel, photoId: UUID) async -> Double {
+        guard !map.hasRecordedDegrees else { return map.degrees }
+        return await photoRoot.fetchPhotoGeometry(for: photoId, useGame: false)?.degrees ?? map.degrees
+    }
+
     /// Saves a picture as a new map that was opened from another one.
     func savePictureMap(_ data: Data, name: String, mapId: UUID, parentMapId: UUID) async -> Bool {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),

@@ -18,6 +18,8 @@ public final class MapDrilldownModel {
         var isTown = false
         /// What the hex opens into, for a closer look at it.
         var scale = MapLandscapeScale.battlefield
+        /// The id of the spot belongs to a map in the trash, so the new map has another one and needs a link.
+        var needsLink = false
 
         var id: MapDrilldownTarget { target }
     }
@@ -79,6 +81,8 @@ public final class MapDrilldownModel {
         var pins: [UUID: CGPoint] = [:]
         /// The spot the map is made for, whose stale link it replaces.
         var spot: String?
+        /// The spot that is linked to the new map, which has not the id of the spot.
+        var linkSpot: String?
         /// The maps linked by hand to villages of the parent that the new map shows too.
         var sharedLinks: [String: UUID] = [:]
         var isPrivate = false
@@ -129,13 +133,24 @@ public final class MapDrilldownModel {
         defer { refreshAreas() }
         guard let root, let mainId = mapIds.first else { return }
         // The map has the id of its spot: a link to a map that is gone is forgotten.
-        if let spot = pending.spot { await root.setLink(nil, spot: spot, on: pending.parentId) }
+        if let spot = pending.linkSpot {
+            await root.setLink(mainId, spot: spot, on: pending.parentId)
+        } else if let spot = pending.spot {
+            await root.setLink(nil, spot: spot, on: pending.parentId)
+        }
         for (spot, target) in pending.sharedLinks { await root.setLink(target, spot: spot, on: mainId) }
         await root.addToWorld(mapIds, openedFrom: pending.parentId, isNew: true)
     }
 #endif
 
+    /// Whether there is a map of this id to open. One in the trash is as good as gone.
     func exists(_ mapId: UUID) async -> Bool {
+        guard await isTaken(mapId) else { return false }
+        return root?.itemController.itemSync(for: mapId, noGame: true)?.isHidden != true
+    }
+
+    /// Whether the library has a map of this id, the trash included: a new map must not write over it.
+    func isTaken(_ mapId: UUID) async -> Bool {
         await root?.itemControllable.item(for: mapId) != nil
     }
 
@@ -166,6 +181,10 @@ public final class MapDrilldownModel {
             choice.exists = true
         } else {
             choice.exists = await exists(choice.mapId)
+            if !choice.exists, await isTaken(choice.mapId) {
+                choice.mapId = UUID()
+                choice.needsLink = true
+            }
         }
         return choice
     }
@@ -206,6 +225,7 @@ public final class MapDrilldownModel {
 #if !os(tvOS)
         pending = Pending(mapId: choice.mapId, parentId: map.id, spot: links(of: map)[choice.spot] == nil ? nil : choice.spot)
         pending?.isPrivate = choice.target.isFrame
+        pending?.linkSpot = choice.needsLink ? choice.spot : nil
         let language = MapDrilldownSources.language(of: map)
         switch choice.target {
         case let .village(entryId):
@@ -328,7 +348,8 @@ public final class MapDrilldownModel {
                 let id = MapDrilldownId.tile(
                     worldId: tile.worldId, x: tile.x + direction.offset.x + dx, y: tile.y + direction.offset.y + dy
                 )
-                guard id != map.id, let item = await root.itemControllable.item(for: id) as? MapModel else { continue }
+                guard id != map.id, await exists(id),
+                      let item = await root.itemControllable.item(for: id) as? MapModel else { continue }
                 // During a game the game's copy has what the players have seen.
                 stored.append(isGame ? root.gameController.liveMap(for: id) : item)
             }
@@ -351,8 +372,16 @@ public final class MapDrilldownModel {
 
     /// Keeps where a way led from, so that it can be taken back.
     func went(_ request: Request, from mapId: UUID?) {
-        guard !request.isBack, let mapId, mapId != request.mapId else { return }
-        root?.wayBack[request.mapId] = mapId
+        guard !request.isBack, let root, let mapId, mapId != request.mapId else { return }
+        // Going to a map the way came through is going back to it: it keeps its own way back, or "Back" alternates
+        // between two maps, as after going on to a neighbour and returning.
+        var passed: Set<UUID> = [mapId]
+        var earlier = root.wayBack[mapId]
+        while let map = earlier, passed.insert(map).inserted {
+            if map == request.mapId { return }
+            earlier = root.wayBack[map]
+        }
+        root.wayBack[request.mapId] = mapId
     }
 
     /// Goes back to the map this one was opened from.

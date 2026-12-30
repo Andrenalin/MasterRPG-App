@@ -36,6 +36,8 @@ extension MapRootModel {
         var record = model.generation ?? MapGeneratorRecord()
         change(&record)
         guard record != model.generation else { return }
+        // Also for a removal: see `MapGeneratorRecord.merged(local:)`.
+        record.editedAt = .now
         model.generation = record
         itemController.replace(model: model, isInsert: false, forceSave: true, syncGameMemory: false)
         // The game's copy keeps it too, or the end of the game could bring the old one back.

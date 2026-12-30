@@ -149,8 +149,8 @@ extension MapModel: ItemDiffComparable {
             terrain: other.terrain ?? terrain,
             flashlight: other.flashlight.map { flashlight?.merged(with: $0) ?? $0 } ?? flashlight
         )
-        // Written once, when the map is made: a copy without it is an older one.
-        merged.generation = other.generation ?? generation
+        // A copy without it is an older one; two that have it are put together.
+        merged.generation = other.generation.map { generation?.merged(local: $0) ?? $0 } ?? generation
         merged.groupsPlayerPins = other.groupsPlayerPins ?? groupsPlayerPins
         return merged
     }

@@ -41,6 +41,16 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.14 | FIXED | A player move that opens cells sends the map state. Test: `moveOpeningCellsSendsTheMap`. |
 | 5.15 | FIXED | A host who plays sees no hit points or values of foes, cannot open their sheets and never sees hidden pins. The sheet stays closed, so the foe's defense is not shown either. Tests: `hostWhoPlaysSeesNoHiddenPins`, `hostWhoPlaysSeesNoFoeValues`. |
 | 5.16 | FIXED | User decision: visionOS gets a Story window. The table shows the players' view without master tools and follows the story's map changes; a seat button reopens the story. Not run on a visionOS simulator or device. |
+| 5.23 | FIXED | The overview is turned as the map shows it. Test: `turnsPictures`. |
+| 5.24 | FIXED | Villages without a room are left out. Test: `leavesDeletedVillagesOut`. |
+| 5.25 | FIXED | A trashed map is not opened or nested on; a spot, frame or building gets a new id and a link. A trashed map at a neighbour tile is replaced by the new map, because neighbours are found by id. Test: `forgetsTrashedMaps`. |
+| 5.26 | FIXED | A frame records the map that covers it exactly; only those hold smaller maps. Atlases imported before this change no longer nest new pictures. Tests: `nestsOnlyOnCoveredGround`, `saves`. |
+| 5.27 | FIXED | Frame and link are written after each map. Test: `saves`. |
+| 5.28 | FIXED | Going to a map the way came through records no new way back. Test: `keepsTheWayBack`. |
+| 5.29 | FIXED | The file dialog has its own flag; leaving the page picker ends the picking. View only, no test; not tried in a simulator. |
+| 5.30 | FIXED | The export and its folder are removed. Test: `savesScan`. |
+| 5.31 | FIXED | Records are merged; a new `editedAt` stamp decides frames, links and world. Tests: `mergesChangedRecords`, `mergesUndatedRecords`. |
+| 5.32 | FIXED | A duplicate gets the record with its new room ids, and links where the maps followed from the original's id; not the world membership. Test: `duplicatesTheRecord`. |
 | 5.33 | WON'T FIX | User decision: keep the current behaviour. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |

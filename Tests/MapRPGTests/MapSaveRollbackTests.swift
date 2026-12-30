@@ -12,19 +12,7 @@ import Testing
 @Suite("Map saves and their failure")
 @MainActor
 struct MapSaveRollbackTests {
-    private func outcome(_ plan: RoomScanPlan) throws -> RoomScanOutcome {
-        let folder = URL.temporaryDirectory.appending(path: "Scan-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let model = folder.appending(path: "rooms.usdz")
-        try Data("usdz".utf8).write(to: model)
-        return RoomScanOutcome(plan: plan, modelUrl: model, roomCount: plan.rooms.count, floorTexture: nil)
-    }
-
-    private func exists(_ url: URL) -> Bool {
-        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
-    }
-
-    @Test("A scan becomes a Map with its rooms, walls and picture, and the scan's folder is removed")
+    @Test("A scan becomes a Map with its rooms, walls and picture")
     func savesScan() async throws {
         let roomId = UUID(), wallId = UUID()
         let plan = RoomScanPlan(
@@ -32,7 +20,7 @@ struct MapSaveRollbackTests {
             surfaces: [.init(id: wallId, kind: .wall, parentId: nil, start: SIMD2(0, 0), end: SIMD2(4, 0), bottom: 0, top: 2.5)]
         )
         let root = MapRootModel.previewFixture(models: [])
-        let scan = try outcome(plan)
+        let scan = RoomScanOutcome(plan: plan, roomCount: plan.rooms.count, floorTexture: nil)
         let layout = RoomScanLayout(plan: plan)
 
         let id = try #require(await root.saveScannedMap(scan, name: "Office"))
@@ -45,7 +33,6 @@ struct MapSaveRollbackTests {
         #expect(map.height == layout.canvasSize.height)
         #expect(map.pixelsPerMeter == Double(layout.pixelsPerMeter))
         #expect(map.photoId != nil)
-        #expect(!exists(scan.modelUrl.deletingLastPathComponent()))
     }
 
     @Test("A world whose village cannot be saved leaves no Map and no picture behind")

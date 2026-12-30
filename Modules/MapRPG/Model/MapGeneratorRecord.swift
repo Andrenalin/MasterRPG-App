@@ -22,6 +22,9 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
     var world: MapWorldMembership?
     /// The frames drawn on this map that open closer maps. Their links are in `links`.
     var areas: [MapAreaFrame]?
+    /// When the frames, links or world were last changed after the map was made: of two copies of a map, the one changed
+    /// last has them, so that a removed frame does not come back.
+    var editedAt: Date?
 
     /// The form the database keeps.
     var storedData: Data? {
@@ -63,6 +66,35 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         links = try? container.decodeIfPresent([String: UUID].self, forKey: .links)
         world = try? container.decodeIfPresent(MapWorldMembership.self, forKey: .world)
         areas = try? container.decodeIfPresent([MapAreaFrame].self, forKey: .areas)
+        editedAt = try? container.decodeIfPresent(Date.self, forKey: .editedAt)
+    }
+
+    /// The record of a map two copies of which came together; `local` is the one of this device. What the map was made with
+    /// is written once. Frames, links and the world change later: the copy changed last has them, and two that say nothing
+    /// about that are put together.
+    func merged(local: MapGeneratorRecord) -> MapGeneratorRecord {
+        var merged = local
+        merged.parentMapId = local.parentMapId ?? parentMapId
+        merged.language = local.language ?? language
+        merged.landscape = local.landscape ?? landscape
+        merged.settlement = local.settlement ?? settlement
+        merged.place = local.place ?? place
+        if editedAt != nil || local.editedAt != nil {
+            let isLocalNewer = (local.editedAt ?? .distantPast) >= (editedAt ?? .distantPast)
+            let (newer, older) = isLocalNewer ? (local, self) : (self, local)
+            merged.links = newer.links
+            merged.areas = newer.areas
+            merged.world = newer.world ?? older.world
+            merged.editedAt = newer.editedAt
+        } else {
+            let links = (links ?? [:]).merging(local.links ?? [:]) { _, local in local }
+            merged.links = links.isEmpty ? nil : links
+            let localAreas = local.areas ?? []
+            let others = (areas ?? []).filter { area in !localAreas.contains { $0.id == area.id } }
+            merged.areas = local.areas == nil && areas == nil ? nil : localAreas + others
+            merged.world = local.world ?? world
+        }
+        return merged
     }
 }
 
@@ -71,6 +103,9 @@ struct MapAreaFrame: Codable, Hashable, Sendable, Identifiable {
     var id = UUID()
     /// In fractions of the width and height of the map.
     var rect: CGRect
+    /// The map that shows exactly the ground of the frame, as the atlas import made it. A map linked by hand or made in
+    /// another way may show more or less than its frame.
+    var coveredBy: UUID?
 
     /// The key its linked map is stored under.
     var spot: String { "area:\(id.uuidString)" }
