@@ -70,6 +70,17 @@ struct BattleRoundHiddenAttackersTests {
         #expect(fixture.cards().map(\.attacker.combatant.pinId) == fixture.turnOrderPinIds)
     }
 
+    @Test("A host who plays never sees hidden pins, whatever the option says")
+    func hostWhoPlaysSeesNoHiddenPins() async throws {
+        let fixture = try await Fixture.make()
+        defer { fixture.resetSetting() }
+        try fixture.startBattle()
+
+        fixture.sut.battleRoundSettings.isHostPlaying = true
+
+        #expect(fixture.sut.battleHiddenPinIds() == [fixture.hiddenGoblin.id])
+    }
+
     @Test("A hidden attacker's card is dropped and the ranks count what is shown")
     func hiddenAttackerIsLeftOut() async throws {
         // Given

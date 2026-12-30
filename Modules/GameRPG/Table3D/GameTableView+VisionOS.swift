@@ -309,6 +309,13 @@ public struct GameTableView: View {
                 isGameMaster: root.gameModel.gameConfig.isMaster
             )
         }
+        // In a Solo Game the story changes the map, not the table: the table follows the map itself.
+        .task(id: game.map { ObjectIdentifier($0) }) {
+            guard let game, game.solo != nil else { return }
+            await game.followGameMap()
+        }
+        // What the story does by itself (the battle, its notices), and its window.
+        .modifier(CoMasterStoryEffectsModifier(root: root, model: root.gameModel.coMaster, gameScreenModel: gameScreenModel))
         .modifier(GameTablePartyMotion(game: game))
         // The game master's weather, in 3D over the map.
         .modifier(GameTableWeatherSync(root: root, game: game))

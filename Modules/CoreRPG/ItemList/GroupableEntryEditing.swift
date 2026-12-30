@@ -36,6 +36,17 @@ public extension EntryDataEditable where Model: GroupableModel, Model.Entry: Gro
         }
     }
 
+    @MainActor func isEntry(_ entryId: UUID, of itemId: UUID, holding targetId: UUID) -> Bool {
+        var open = [editModel(for: itemId)?.entries.first { $0.id == entryId }?.groupItemId].compactMap { $0 }
+        var visited: Set<UUID> = []
+        while let groupId = open.popLast() {
+            if groupId == targetId { return true }
+            guard visited.insert(groupId).inserted else { continue }
+            open += editModel(for: groupId)?.entries.compactMap(\.groupItemId) ?? []
+        }
+        return false
+    }
+
     /// A moved group entry takes its group along: the group belongs to the item that holds the
     /// entry now. It kept naming the item it left.
     @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool) {

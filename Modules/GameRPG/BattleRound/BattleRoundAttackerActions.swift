@@ -14,26 +14,29 @@ struct BattleRoundAttackerActions: View {
     var body: some View {
         let deadToggle = BattleDeadToggle(isDead: combatant.isDead)
 
-        Button {
-            cardState.openCharacter(combatant, controller: controller, screenModel: screenModel)
-        } label: {
-            Label {
-                Text(
-                    combatant.hasCharacter ? "Open Character Sheet" : "Choose a Character",
-                    bundle: .module
-                )
-            } icon: {
-                Image(systemName: combatant.hasCharacter ? "person.text.rectangle" : "person.badge.plus")
+        // Both lead into the Character, which a host who plays does not see of a foe.
+        if !combatant.hasCharacter || controller.showsValues(of: combatant) {
+            Button {
+                cardState.openCharacter(combatant, controller: controller, screenModel: screenModel)
+            } label: {
+                Label {
+                    Text(
+                        combatant.hasCharacter ? "Open Character Sheet" : "Choose a Character",
+                        bundle: .module
+                    )
+                } icon: {
+                    Image(systemName: combatant.hasCharacter ? "person.text.rectangle" : "person.badge.plus")
+                }
             }
-        }
 
-        Button {
-            screenModel.selectHitPoints(combatant)
-        } label: {
-            Label {
-                Text("Choose the Hit Points value", bundle: .module)
-            } icon: {
-                Image(systemName: "heart.text.square")
+            Button {
+                screenModel.selectHitPoints(combatant)
+            } label: {
+                Label {
+                    Text("Choose the Hit Points value", bundle: .module)
+                } icon: {
+                    Image(systemName: "heart.text.square")
+                }
             }
         }
 

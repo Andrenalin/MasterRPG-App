@@ -37,6 +37,11 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.10 | FIXED | Padding (default 0.25) and background offset are subtracted. Tests: `FoundryCodeAudit32Tests`. Not compared with a real Foundry scene export. |
 | 5.11 | FIXED | No id as a name; table results are sorted by range. Test: `unnamedResults`. |
 | 5.12 | FIXED | A declared `x.db` falls back to the directory `x/`; a real NeDB pack gives no rule package, so the documents become Rules. Tests: two in `FoundryVTTImportReaderTests`. |
+| 5.13 | FIXED | The shared move refuses a target that the moved group holds. Test: `movingAGroupIntoItselfIsRefused`. |
+| 5.14 | FIXED | A player move that opens cells sends the map state. Test: `moveOpeningCellsSendsTheMap`. |
+| 5.15 | FIXED | A host who plays sees no hit points or values of foes, cannot open their sheets and never sees hidden pins. The sheet stays closed, so the foe's defense is not shown either. Tests: `hostWhoPlaysSeesNoHiddenPins`, `hostWhoPlaysSeesNoFoeValues`. |
+| 5.16 | FIXED | User decision: visionOS gets a Story window. The table shows the players' view without master tools and follows the story's map changes; a seat button reopens the story. Not run on a visionOS simulator or device. |
+| 5.33 | WON'T FIX | User decision: keep the current behaviour. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
 | 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |

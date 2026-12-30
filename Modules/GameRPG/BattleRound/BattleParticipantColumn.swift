@@ -80,6 +80,7 @@ struct BattleParticipantColumn: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(hasCharacter && !controller.showsValues(of: combatant))
                 .help(
                     Text(
                         hasCharacter ? "Open character sheet" : "Choose a Character",
@@ -123,28 +124,31 @@ struct BattleParticipantColumn: View {
                         }
                     }
 
-                    // Computed once and reused below: `hitPointsValue` walks a
-                    // linked entry's formula chain, so reading it a second time
-                    // purely for the color check would redo that work for no
-                    // benefit.
-                    let hp = hitPointsValue
-                    HStack(spacing: BattleRoundSpacing.tight) {
-                        HStack(spacing: BattleRoundSpacing.extraTight) {
-                            Text("HP:", bundle: .module)
-                            Text(verbatim: hp ?? "")
-                                .monospacedDigit()
-                        }
-                        .font(.caption2)
-                        .battleValueDropLabel(minWidth: valueLabelMinWidth)
-                        .foregroundStyle(hp == nil ? .tertiary : .primary)
+                    // A host who plays sees no hit points of a foe.
+                    if controller.showsValues(of: combatant) {
+                        // Computed once and reused below: `hitPointsValue` walks a
+                        // linked entry's formula chain, so reading it a second time
+                        // purely for the color check would redo that work for no
+                        // benefit.
+                        let hp = hitPointsValue
+                        HStack(spacing: BattleRoundSpacing.tight) {
+                            HStack(spacing: BattleRoundSpacing.extraTight) {
+                                Text("HP:", bundle: .module)
+                                Text(verbatim: hp ?? "")
+                                    .monospacedDigit()
+                            }
+                            .font(.caption2)
+                            .battleValueDropLabel(minWidth: valueLabelMinWidth)
+                            .foregroundStyle(hp == nil ? .tertiary : .primary)
 #if os(iOS) || os(macOS) || os(visionOS)
-                        .battleLinkCharacterDropDestination(action: valueDropAction(kind: .hitPoints))
+                            .battleLinkCharacterDropDestination(action: valueDropAction(kind: .hitPoints))
 #endif
-                        if hitPointsCannotBeCalculated {
-                            BattleHitPointsWarning()
-                        }
-                        if canRevealValueRow(.hitPoints) {
-                            BattleValueRowRevealButton(kind: .hitPoints, state: state)
+                            if hitPointsCannotBeCalculated {
+                                BattleHitPointsWarning()
+                            }
+                            if canRevealValueRow(.hitPoints) {
+                                BattleValueRowRevealButton(kind: .hitPoints, state: state)
+                            }
                         }
                     }
                 }

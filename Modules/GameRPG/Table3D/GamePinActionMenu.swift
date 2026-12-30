@@ -33,7 +33,7 @@ struct GamePinActionMenu: View {
     let game: GameTableModel
 
     var body: some View {
-        if let pin = game.selectedPin, game.isGameMaster {
+        if let pin = game.selectedPin, game.showsMasterTools {
             game.mapRoot.viewController.gamePinActionAttachment(
                 pin: pin,
                 showsBattleAction: game.canAddSelectedPinToBattleRound,

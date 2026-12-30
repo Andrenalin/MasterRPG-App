@@ -31,6 +31,8 @@ final class BattleRoundCardState {
         controller: BattleRoundController,
         screenModel: BattleRoundScreenModel
     ) {
+        // A foe's sheet holds its hit points: a host who plays does not open it.
+        guard !combatant.hasCharacter || controller.showsValues(of: combatant) else { return }
         if let sheet = BattleCharacterSheetFactory(characterRoot: controller.root.characterRoot).presentation(for: combatant) {
             characterSheet = characterSheet?.id == sheet.id ? nil : sheet
         } else {

@@ -13,7 +13,8 @@ struct WindowOpenButton: View {
     let root: GameRoot
 
     var body: some View {
-        if root.gameModel.gameConfig.isMaster {
+        // The host of a Solo Game plays: its own window is its Character's, not the Adventure's.
+        if root.gameModel.gameConfig.isMaster, root.gameModel.coMaster == nil {
             if let adventureId = root.gameModel.gameConfig.master.adventureId {
                 GameWindowMenuButtonView(isMaster: true, itemId: adventureId)
             }

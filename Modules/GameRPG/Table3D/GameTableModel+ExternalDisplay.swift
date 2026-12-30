@@ -1,6 +1,6 @@
 // @copyright André Trettin
 
-#if os(iOS) || os(macOS)
+#if os(iOS) || os(macOS) || os(visionOS)
 import CoreRPG
 import Foundation
 import MapRPG

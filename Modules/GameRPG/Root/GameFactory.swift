@@ -57,6 +57,11 @@ public enum GameFactory {
     @MainActor public static func tablePlayersView(root: GameRoot) -> some View {
         TablePlayersWindowView(root: root)
     }
+
+    /// The story of a Solo Game as the content of its own window (visionOS).
+    @MainActor public static func coMasterStoryView(root: GameRoot) -> some View {
+        CoMasterStoryWindowView(root: root)
+    }
 #endif
 
     @MainActor public static func battleRoundView(root: GameRoot) -> some View {

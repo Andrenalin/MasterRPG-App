@@ -4785,6 +4785,23 @@
         }
       }
     },
+    "No Story" : {
+      "comment" : "Shown in the story window when no Solo Game runs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Geschichte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีเรื่องราว"
+          }
+        }
+      }
+    },
     "Nobody can take a turn." : {
       "comment" : "Siri's answer to Next Turn or Next Round when the battle runs but no combatant can act.",
       "localizations" : {
@@ -6917,6 +6934,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หยุดเกม"
+          }
+        }
+      }
+    },
+    "Story" : {
+      "comment" : "The button that opens the window with the story of a Solo Game.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschichte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เรื่องราว"
           }
         }
       }

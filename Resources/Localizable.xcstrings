@@ -654,6 +654,23 @@
         }
       }
     },
+    "Story" : {
+      "comment" : "The title of the window with the story of a Solo Game.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschichte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เรื่องราว"
+          }
+        }
+      }
+    },
     "Table" : {
       "comment" : "The App Intents type name of a TableRPG item, shown by Shortcuts and Siri. Kept here as well as in the module: the entity declares the name without a bundle, which resolves to the app.",
       "extractionState" : "manual",

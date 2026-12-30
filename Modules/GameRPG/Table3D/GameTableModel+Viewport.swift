@@ -30,11 +30,8 @@ extension GameTableModel {
         networkActions = root.networkActions
         isGameMaster = root.gameModel.gameConfig.isMaster
         playerPinId = isGameMaster ? nil : root.gameModel.gameConfig.id
-#if !os(visionOS)
-        // The host of a Solo Game plays: the table shows the players' view and the story decides what a tap opens. visionOS
-        // has no Story View, so its table stays the game master's.
+        // The host of a Solo Game plays: the table shows the players' view and the story decides what a tap opens.
         solo = root.gameModel.coMaster == nil ? nil : root.coMasterController.mapActions
-#endif
         if solo != nil {
             displayMode = .player
         } else if isGameMaster {

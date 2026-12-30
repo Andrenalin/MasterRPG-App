@@ -89,11 +89,15 @@ extension MasterController {
               model.isPlayerGroupEvent
         else { return nil }
 
+        let shownBefore = shownEntryIds(of: model.data.id)
         if root.mapRoot.mapGameControllable.updatePinIfCurrentGeneration(
             itemId: model.data.id,
             data: model.data,
             playerId: model.sender.id
         ) {
+            // A light that opened hex cells changed the map's content: without the new state the next move of every player
+            // is sent for the old content and dropped. See CODE_AUDIT_32 §5.14.
+            let hasRevealed = shownEntryIds(of: model.data.id) != shownBefore
             // `updatePinIfCurrentGeneration` never copies the sender's
             // `healthPercent` (only location/isPhotoShared/isHighlighted) —
             // the master is the sole authority for it. Recomputing it
@@ -110,30 +114,31 @@ extension MasterController {
             #if !os(tvOS)
             root.gameModel.gameTableModel?.syncPawnsWithMapPins()
             #endif
-            if syncResult.healthChanged {
-                // A paused "Share Map" keeps the map state private; only the battle
-                // round goes out. See CODE_AUDIT_19 §5.7.
-                if root.mapRoot.rootModel.isMapStreaming {
-                    await send(
-                        type: .update,
-                        subtype: .mapState,
-                        updated: root.mapRoot.mapGameControllable.networkMapUpdate(for: model.data.id),
-                        authoritativeMaster: true
-                    )
-                }
-                if let battleUpdate = root.mapRoot.mapGameControllable.networkBattleRoundUpdate(
-                    for: model.data.id
-                ) {
-                    await send(
-                        type: .update,
-                        subtype: .battleRound,
-                        updated: battleUpdate,
-                        authoritativeMaster: true
-                    )
-                }
+            // A paused "Share Map" keeps the map state private; only the battle
+            // round goes out. See CODE_AUDIT_19 §5.7.
+            if syncResult.healthChanged || hasRevealed, mayShareMapState(for: model.data.id) {
+                await send(
+                    type: .update,
+                    subtype: .mapState,
+                    updated: root.mapRoot.mapGameControllable.networkMapUpdate(for: model.data.id),
+                    authoritativeMaster: true
+                )
+            }
+            if syncResult.healthChanged,
+               let battleUpdate = root.mapRoot.mapGameControllable.networkBattleRoundUpdate(for: model.data.id) {
+                await send(
+                    type: .update,
+                    subtype: .battleRound,
+                    updated: battleUpdate,
+                    authoritativeMaster: true
+                )
             }
         }
         return nil
+    }
+
+    private func shownEntryIds(of mapId: UUID) -> [UUID] {
+        (root.mapRoot.gameControllable.gameModel.itemData[mapId] as? MapModel)?.entries.filter(\.isShown).map(\.id) ?? []
     }
 
     /// An observer moved a player pin the game master gave it. Unlike a player's move it is no

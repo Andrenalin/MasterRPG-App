@@ -11,7 +11,8 @@ struct CoMasterStoryView: View {
     let root: GameRoot
     let model: CoMasterGameModel
 
-    @Environment(GameScreenModel.self) private var gameScreenModel
+    /// `nil` in the story's own window, which has no sidebar.
+    @Environment(GameScreenModel.self) private var gameScreenModel: GameScreenModel?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var locale: Locale { model.locale }
@@ -98,7 +99,7 @@ struct CoMasterStoryView: View {
                             root.coMasterController.showTable(table.id)
 #if os(iOS)
                             // On a narrow screen the sidebar covers the Table: the story steps aside, the book button brings it back.
-                            if horizontalSizeClass == .compact { gameScreenModel.hideInlineSidebar() }
+                            if horizontalSizeClass == .compact { gameScreenModel?.hideInlineSidebar() }
 #endif
                         } label: {
                             Label {
@@ -146,31 +147,38 @@ struct CoMasterStoryEffectsModifier: ViewModifier {
     @Environment(ScenesManager.self) private var scenesManager
 
     func body(content: Content) -> some View {
-        if let model {
-            let phase = root.coMasterController.phase(of: model)
-            let isBattleRunning = root.battleRoundController.model.isRunning
-            content
-                // "Start Battle" in the Story View brings up the Battle Round, where the damage is entered: the sidebar
-                // panel on the iPhone and iPad, the window on the Mac and Apple Vision Pro.
-                .onChange(of: isBattleRunning) { wasRunning, isRunning in
-                    if isRunning, !wasRunning {
-                        showBattleRound()
-                    } else if wasRunning, !isRunning {
-                        showStoryAfterBattle()
-                    }
+        // One shape with and without a story: a branch would give the content, the table among it, a new identity.
+        let phase = model.map { root.coMasterController.phase(of: $0) }
+        let isBattleRunning = model != nil && root.battleRoundController.model.isRunning
+        content
+            // "Start Battle" in the Story View brings up the Battle Round, where the damage is entered: the sidebar
+            // panel on the iPhone and iPad, the window on the Mac and Apple Vision Pro.
+            .onChange(of: isBattleRunning) { wasRunning, isRunning in
+                guard model != nil else { return }
+                if isRunning, !wasRunning {
+                    showBattleRound()
+                } else if wasRunning, !isRunning {
+                    showStoryAfterBattle()
                 }
-                // The battle ends by itself when the last creature of the room falls, whichever view is shown.
-                .onChange(of: phase) { _, newPhase in
-                    if newPhase == .fight(allDown: true) { root.coMasterController.perform(.endBattle) }
-                }
-                // A tap on the map that the story does not allow says why in the Story View: show it.
-                .onChange(of: model.notice) { _, notice in
-                    guard notice != nil else { return }
-                    gameScreenModel.showStoryView()
-                }
-        } else {
-            content
-        }
+            }
+            // The battle ends by itself when the last creature of the room falls, whichever view is shown.
+            .onChange(of: phase) { _, newPhase in
+                if newPhase == .fight(allDown: true) { root.coMasterController.perform(.endBattle) }
+            }
+            // A tap on the map that the story does not allow says why in the Story View: show it.
+            .onChange(of: model?.notice) { _, notice in
+                guard notice != nil else { return }
+                gameScreenModel.showStoryView()
+#if os(visionOS)
+                scenesManager.openWindow(.coMasterStory)
+#endif
+            }
+#if os(visionOS)
+            // The table has no sidebar: the story opens as its own window beside it when the game starts.
+            .task(id: model != nil) {
+                if model != nil { scenesManager.openWindow(.coMasterStory) }
+            }
+#endif
     }
 
     private func showBattleRound() {
@@ -189,6 +197,8 @@ struct CoMasterStoryEffectsModifier: ViewModifier {
         withAnimation {
             gameScreenModel.showStoryView()
         }
+#elseif os(visionOS)
+        scenesManager.openWindow(.coMasterStory)
 #endif
     }
 }

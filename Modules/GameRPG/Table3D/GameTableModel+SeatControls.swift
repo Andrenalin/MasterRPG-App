@@ -38,7 +38,7 @@ extension GameTableModel {
     /// Opens the map controls the first time a map is shown, so the game master finds them; they
     /// stay as the game master leaves them from then on.
     func openMapControlsOnFirstMap() {
-        guard !didOpenMapControlsForMap, isGameMaster, currentMapId != nil else { return }
+        guard !didOpenMapControlsForMap, showsMasterTools, currentMapId != nil else { return }
         didOpenMapControlsForMap = true
         isMapControlsOpen = true
     }

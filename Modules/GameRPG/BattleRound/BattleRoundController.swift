@@ -29,8 +29,14 @@ struct BattleRoundController: Sendable {
         root.mapRoot.mapGameControllable.battleRoundModel
     }
 
-    /// The pins the list leaves out: the hidden ones while "Hide Hidden Attackers" is on. Read
-    /// from the live map, so the list follows every reveal and hide on its own.
+    /// Whether the values and the Character sheet of the combatant may be on this screen. The host of a Solo Game plays
+    /// too: a foe's hit points are only its health ring on the map. See CODE_AUDIT_32 §5.15.
+    func showsValues(of combatant: BattleCombatant) -> Bool {
+        root.gameModel.coMaster == nil || combatant.isPlayer
+    }
+
+    /// The pins the list leaves out: the hidden ones while "Hide Hidden Attackers" is on, and always for a host who plays.
+    /// Read from the live map, so the list follows every reveal and hide on its own.
     var hiddenPinIds: Set<UUID> {
         root.mapRoot.mapGameControllable.battleHiddenPinIds()
     }

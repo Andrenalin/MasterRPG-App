@@ -6,6 +6,8 @@ extension SceneId {
     public static var additionalEditor: Self { .init(rawValue: "additionalEditor") }
     public static var adventureViewer: Self { .init(rawValue: "adventureViewer") }
     public static var battleRound: Self { .init(rawValue: "battleRound") }
+    /// visionOS: the story of a Solo Game, a window next to the table.
+    public static var coMasterStory: Self { .init(rawValue: "coMasterStory") }
     public static var editor: Self { .init(rawValue: "editor") }
     public static var game: Self { .init(rawValue: "game") }
     

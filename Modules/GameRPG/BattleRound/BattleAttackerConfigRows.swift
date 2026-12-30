@@ -33,11 +33,14 @@ struct BattleAttackerConfigRows: View {
     let screenModel: BattleRoundScreenModel
 
     var body: some View {
+        // A host who plays gets no hit points and no way into the Character of a foe, only the damage field.
+        let showsValues = controller.showsValues(of: combatant)
         let showsInitiative = state.showsValueRow(.initiative, for: combatant)
-        let showsHitPoints = state.showsValueRow(.hitPoints, for: combatant)
-        // No container at all when both are hidden, so the card's stack
+        let showsHitPoints = showsValues && state.showsValueRow(.hitPoints, for: combatant)
+        let showsDamage = (showsHitPoints || !showsValues) && controller.hitPoints(for: combatant) != nil
+        // No container at all when all are hidden, so the card's stack
         // doesn't space around an empty row.
-        if showsInitiative || showsHitPoints {
+        if showsInitiative || showsHitPoints || showsDamage {
             // A grid, so label, value, pick and confirm line up across both rows.
             Grid(
                 alignment: .leading,
@@ -50,6 +53,7 @@ struct BattleAttackerConfigRows: View {
                         combatant: combatant,
                         state: state,
                         controller: controller,
+                        canChoose: showsValues,
                         select: screenModel.selectInitiative
                     )
                 }
@@ -61,9 +65,9 @@ struct BattleAttackerConfigRows: View {
                         controller: controller,
                         select: screenModel.selectHitPoints
                     )
-                    if controller.hitPoints(for: combatant) != nil {
-                        BattleDamageRow(combatant: combatant, controller: controller)
-                    }
+                }
+                if showsDamage {
+                    BattleDamageRow(combatant: combatant, controller: controller)
                 }
             }
         }
@@ -125,6 +129,8 @@ private struct BattleValueConfigRow: View {
     let combatant: BattleCombatant
     let state: BattleRoundCardState
     let controller: BattleRoundController
+    /// Whether the value can be picked from the Character.
+    var canChoose = true
     let select: @MainActor (BattleCombatant) -> Void
 
     @Environment(\.locale) private var locale
@@ -188,8 +194,10 @@ private struct BattleValueConfigRow: View {
                 state.setValueRow(kind, isShown: true)
             }
 
-            BattleConfigIconButton(title: kind.chooseTitle, systemImage: kind.chooseSystemImage) {
-                select(combatant)
+            if canChoose {
+                BattleConfigIconButton(title: kind.chooseTitle, systemImage: kind.chooseSystemImage) {
+                    select(combatant)
+                }
             }
 
             if value != nil {

@@ -138,14 +138,19 @@ struct GameSeatGroupPanel: View {
 
     @ViewBuilder
     private var content: some View {
+        // The host of a Solo Game runs the game (it quits it and shows its join code) but plays: no game master's windows.
         let isMaster = root.gameModel.gameConfig.isMaster
+        let isSolo = root.gameModel.coMaster != nil
         switch group {
         case .controls:
             HStack {
                 GameSeatQuitButton(root: root, isMaster: isMaster)
                 GameSeatConnectionButton(root: root, isMaster: isMaster)
-                if root.offersTablePlayers(isMaster: isMaster) {
+                if root.offersTablePlayers(isMaster: isMaster && !isSolo) {
                     TablePlayersButton(root: root)
+                }
+                if isSolo {
+                    GameSeatStoryButton()
                 }
                 // The audio player (master) or the volume slider (player) is a panel of its own
                 // (`GameSeatVolumePanel`), so it does not widen this one; the button only toggles it.
@@ -155,8 +160,34 @@ struct GameSeatGroupPanel: View {
                 )
             }
         case .windowsOne, .windowsTwo:
-            GameSeatWindowButtons(root: root, isMaster: isMaster, modules: group.windowModules)
+            GameSeatWindowButtons(root: root, isMaster: isMaster && !isSolo, modules: group.windowModules)
         }
+    }
+}
+
+/// Opens and closes the story of a Solo Game, a window of its own next to the table.
+@MainActor
+private struct GameSeatStoryButton: View {
+    @Environment(ScenesManager.self) private var scenesManager
+
+    var body: some View {
+        let title = String(localized: "Story", bundle: .module)
+        let isOpen = scenesManager.getSceneState(for: .coMasterStory).isPresentedInGameMenu
+        Button {
+            if isOpen {
+                scenesManager.dismissWindow(.coMasterStory)
+            } else {
+                scenesManager.openWindow(.coMasterStory)
+            }
+        } label: {
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: "book")
+            }
+        }
+        .selectedRoundButton(title: title, module: .adventure, isSelected: isOpen)
+        .accessibilityValue(Text(isOpen ? "Window open" : "Window closed", bundle: .module))
     }
 }
 
@@ -172,7 +203,7 @@ struct GameSeatVolumePanel: View {
         ZStack {
             if game.isVolumeOpen {
                 Group {
-                    if game.isGameMaster {
+                    if game.showsMasterTools {
                         // The close button ends the row of the position slider, under the
                         // volume button of the player.
                         root.audioRoot.viewController.audioPlayerPanel(root: root.audioRoot) {
@@ -315,7 +346,7 @@ struct GameSeatMapDockPanel: View {
 
     var body: some View {
         ZStack {
-            if game.isGameMaster, game.currentMapId != nil || hasWeather(root: root, game: game) {
+            if game.showsMasterTools, game.currentMapId != nil || hasWeather(root: root, game: game) {
                 GlassEffectContainerAll {
                     Button {
                         game.toggleMapControls()
@@ -345,7 +376,7 @@ struct GameSeatMapDockPanel: View {
 /// Whether the game master has weather on the tables, which has its own button to clear.
 @MainActor
 private func hasWeather(root: GameRoot, game: GameTableModel) -> Bool {
-    game.isGameMaster && game.showsTableWeather
+    game.showsMasterTools && game.showsTableWeather
         && root.gameModel.playerController?.gameModel.tableWeather.shownWeatherId != nil
 }
 
@@ -359,7 +390,7 @@ struct GameSeatMapPanel: View {
 
     var body: some View {
         ZStack {
-            if game.isGameMaster, game.isMapControlsOpen,
+            if game.showsMasterTools, game.isMapControlsOpen,
                game.currentMapId != nil || hasWeather(root: root, game: game) {
                 HStack(alignment: .top) {
                     if game.currentMapId != nil {

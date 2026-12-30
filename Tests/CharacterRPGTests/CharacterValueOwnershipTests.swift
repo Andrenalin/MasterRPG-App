@@ -27,6 +27,19 @@ struct CharacterValueOwnershipTests {
         fixture.root.editController.move(itemId: itemId, entryId: entryId, into: ItemRowModel(itemId: targetId, typeId: .value), forceSave: false)
     }
 
+    @Test("A group cannot be moved into itself")
+    func movingAGroupIntoItselfIsRefused() async throws {
+        let fixture = try await formulas.makeFixture()
+        let groupEntry = try #require(
+            fixture.root.itemController.itemOrEmpty(for: fixture.characterId).entries.first { $0.valueId == fixture.attributesId }
+        )
+
+        #expect(!move(fixture, entryId: groupEntry.id, from: fixture.characterId, to: fixture.attributesId))
+
+        #expect(entryIds(fixture, of: fixture.characterId).contains(groupEntry.id))
+        #expect(!entryIds(fixture, of: fixture.attributesId).contains(groupEntry.id))
+    }
+
     @Test func addingAValueOfAnotherCharacterIsRefused() async throws {
         let fixture = try await formulas.makeFixture()
         let edit = fixture.root.editController

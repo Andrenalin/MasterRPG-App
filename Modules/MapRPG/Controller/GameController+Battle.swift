@@ -151,7 +151,7 @@ extension GameController {
 
     @MainActor
     func battleHiddenPinIds() -> Set<UUID> {
-        guard battleRoundSettings.hidesHiddenAttackers,
+        guard battleRoundSettings.hidesHiddenAttackers || battleRoundSettings.isHostPlaying,
               let mapId = battleRoundModel.mapId,
               let map = gameModel.itemData[mapId] as? MapModel else {
             return []

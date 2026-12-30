@@ -197,6 +197,23 @@ struct WindowUtilityList: Scene {
             .defaultLaunchBehavior(.suppressed)
 #endif
 
+#if os(visionOS)
+            BaseWindow("Story", id: SceneId.coMasterStory.rawValue) {
+                DataBaseAppStoreAvailable(appModel: appModel) { appModel in
+                    GameFactory.coMasterStoryView(root: appModel.gameRoot)
+                        .sceneTracker(for: SceneId.coMasterStory)
+                        .modifier(WindowViewerSetUpViewModifier(model: appModel, module: .game))
+                }
+                .environment(appModel.scenesManager)
+                .environment(appModel)
+            }
+            .windowResizability(.contentSize)
+            .defaultWindowPlacementAll(.leading(SceneId.gameTable.rawValue))
+            .restorationBehaviorAll(.disabled)
+            .defaultSize(CGSize(width: 500, height: 800))
+            .defaultLaunchBehavior(.suppressed)
+#endif
+
 #if os(macOS) || os(visionOS)
             BaseWindow("Game Statistics", id: SceneId.gameStatistics.rawValue) {
                 DataBaseAppStoreAvailable(appModel: appModel) { appModel in

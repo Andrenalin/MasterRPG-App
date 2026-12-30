@@ -4,6 +4,7 @@ import CoreRPG
 import Foundation
 import Testing
 
+@testable import AdventureRPG
 @testable import CharacterRPG
 @testable import GameRPG
 @testable import MapRPG
@@ -67,6 +68,31 @@ struct BattleRoundScreenModelTests {
         #expect(sut.selectionMode == .character(combatantName: "Blank"))
         #expect(sut.pendingCharacterCombatantId == fixture.blank.id)
         #expect(sut.pendingValueSelection == nil)
+    }
+
+    @Test("A host who plays along sees no foe values or sheet, and keeps the players' own")
+    func hostWhoPlaysSeesNoFoeValues() async throws {
+        let fixture = try await BattleScreenFixture.make()
+        let controller = fixture.controller
+        let state = BattleRoundCardState()
+        #expect(controller.showsValues(of: fixture.goblin))
+
+        let adventureId = UUID(), endId = UUID()
+        let link = LinkBuilder.markdown(name: "Go", module: .adventure, itemId: adventureId, entryId: endId)
+        let tree = try #require(CoMasterTree(title: "T", entries: [
+            AdventureEntryModel(id: UUID(), name: "Start", content: "→ \(link)"),
+            AdventureEntryModel(id: endId, name: "End", content: "Done.")
+        ]))
+        fixture.root.setCoMaster(CoMasterGameModel(tree: tree, adventureId: adventureId))
+
+        #expect(!controller.showsValues(of: fixture.goblin))
+        #expect(fixture.root.mapRoot.mapGameControllable.battleRoundSettings.isHostPlaying)
+        state.openCharacter(fixture.goblin, controller: controller, screenModel: fixture.screenModel)
+        #expect(state.characterSheet == nil)
+
+        fixture.root.setCoMaster(nil)
+        #expect(controller.showsValues(of: fixture.goblin))
+        #expect(!fixture.root.mapRoot.mapGameControllable.battleRoundSettings.isHostPlaying)
     }
 
     @Test("Choosing a settings pattern is its own mode")

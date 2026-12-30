@@ -102,7 +102,7 @@ extension GameTableModel {
     func popoverPinId(for kind: TablePopoverKind) -> UUID? {
         switch kind {
         case .pinMenu:
-            selectedPin != nil && isGameMaster ? selectedPinId : nil
+            selectedPin != nil && showsMasterTools ? selectedPinId : nil
         case .pinPhoto:
             photoPin != nil ? photoPinId : nil
         case .mapPhoto:

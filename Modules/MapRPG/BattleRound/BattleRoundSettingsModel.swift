@@ -32,6 +32,10 @@ public final class BattleRoundSettingsModel: Sendable {
         }
     }
 
+    /// The host of the running game plays along (a Solo Game): hidden pins are left out whatever `hidesHiddenAttackers`
+    /// says. Set with the game, never stored. See CODE_AUDIT_32 §5.15.
+    public var isHostPlaying = false
+
     /// Name aliases matched when auto-detecting a Character's initiative
     /// value at battle start, e.g. `["Ini", "Initiative"]`.
     public var initiativeNames: [String] {

@@ -33,6 +33,9 @@ public protocol EntryDataEditable: EditControllable {
 
     /// Whether the entry `entryId` of `itemId` can move to the item `targetId`.
     @MainActor func canMoveEntry(itemId: UUID, entryId: UUID, into targetId: UUID) -> Bool
+    /// Whether the entry `entryId` of `itemId` stands for a group that is `targetId` or holds it: moved there, the group
+    /// would be inside itself and reachable from nowhere. See CODE_AUDIT_32 §5.13.
+    @MainActor func isEntry(_ entryId: UUID, of itemId: UUID, holding targetId: UUID) -> Bool
     /// Called within the move's undo step, after the entry `entryId` moved to `targetId`.
     @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool)
 
@@ -126,6 +129,7 @@ public extension EntryDataEditable {
     func canAddLink(module: NetworkModules, entryId: UUID?) -> Bool { false }
 
     @MainActor func canMoveEntry(itemId: UUID, entryId: UUID, into targetId: UUID) -> Bool { true }
+    @MainActor func isEntry(_ entryId: UUID, of itemId: UUID, holding targetId: UUID) -> Bool { false }
     @MainActor func didMoveEntry(entryId: UUID, into targetId: UUID, forceSave: Bool) {}
 
     var canAddGroups: Bool { false }
@@ -380,7 +384,9 @@ public extension EntryDataEditable {
     /// Moving an entry changes two items and repairs the links to it: one undo step, so one
     /// Cmd+Z puts the entry back instead of leaving it in neither item. See CODE_AUDIT_Edit_Save §5.5.
     @MainActor func move(itemId: UUID, entryId: UUID, into: ItemRowModel, forceSave: Bool) -> Bool {
+        // Checked here and not in `canMoveEntry`, which a module replaces with its own rule.
         guard canMoveEntry(itemId: itemId, entryId: entryId, into: into.itemId),
+              !isEntry(entryId, of: itemId, holding: into.itemId),
               let item = editModel(for: into.itemId) else { return false }
         guard let otherItem = editModel(for: itemId), let index = otherItem.entries.firstIndex(where: { $0.id == entryId }) else { return false }
         let entry = otherItem.entries.remove(at: index)
@@ -397,7 +403,8 @@ public extension EntryDataEditable {
     @MainActor func groupFolders(itemId: UUID, sourceEntryId: UUID) -> [FolderRepresentable] { [] }
 
     @MainActor func move(itemId: UUID, sourceEntryId: UUID, into folder: FolderRepresentable, forceSave: Bool) {
-        guard let item = editModel(for: itemId), let group = editModel(for: folder.id),
+        guard !isEntry(sourceEntryId, of: itemId, holding: folder.id),
+              let item = editModel(for: itemId), let group = editModel(for: folder.id),
               item.entries.contains(where: { $0.id == sourceEntryId }) else { return }
         let entry = item[sourceEntryId]
         item.entries.removeAll(where: { $0.id == sourceEntryId })

@@ -314,6 +314,49 @@ struct MapMasterMessageFlowTests {
         #expect(isBurning(), "through the open door")
     }
 
+    @Test("A player move that opens hex cells sends the map state, so the next move is not stale")
+    func moveOpeningCellsSendsTheMap() async throws {
+        // Given: a row of hex cells in the dark, the player's pin on the first one.
+        let fixture = try await MapMasterRoutingFixture.makeMaster()
+        let mapId = fixture.currentMapId
+        let map = fixture.root.mapRoot.gameController.gameItem(for: mapId)
+        let pinId = fixture.playerId
+        let pin = MapPinModel(id: pinId, name: "Hero", location: CGPoint(x: 10, y: 10), isPlayer: true, timeInterval: 1)
+        map.width = 120
+        map.height = 20
+        map.pixelsPerMeter = 10
+        map.entries = (0..<6).map { index in
+            let x = Double(index) * 20
+            return MapEntryModel(
+                id: UUID(), name: "", content: "",
+                coordinates: [CGPoint(x: x, y: 0), CGPoint(x: x + 20, y: 0), CGPoint(x: x + 20, y: 20), CGPoint(x: x, y: 20)],
+                isHexGrid: true
+            )
+        }
+        map.mapPins = [pin]
+        map.setFlashlight(true)
+        let reference = await fixture.root.mapRoot.mapGameControllable.shareMap(id: mapId)
+        var moved = pin
+        moved.location = CGPoint(x: 70, y: 10)
+        moved.timeInterval = 2
+        let message = GameNetworkModel(
+            counter: 1, proxyCounter: 0, type: .update, subType: .mapPin, masterId: fixture.masterId,
+            sender: GameSenderModel(id: pinId, role: .player, name: "Device", characterId: nil),
+            data: NetworkCodableDataType(
+                id: mapId, type: .map, version: map.version, data: moved.encodeData(),
+                assetVersion: try #require(reference.assetVersion), contentVersion: try #require(reference.contentVersion)
+            )
+        )
+
+        // When
+        let broadcastsBefore = fixture.directMasterSpy.calledSendResponseAll
+        _ = try await fixture.master.handleMap(message)
+
+        // Then
+        #expect(map.entries.map(\.isShown) == [true, true, true, true, true, false])
+        #expect(fixture.directMasterSpy.calledSendResponseAll > broadcastsBefore, "everyone gets the opened cells")
+    }
+
     @Test("A player pin moves for the devices the game master gave it, observers included")
     func delegatedPinControl() async throws {
         // Given: a table player's pin that the connected player and an observer may move.

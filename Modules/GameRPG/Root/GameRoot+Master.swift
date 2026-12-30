@@ -33,13 +33,20 @@ extension GameRoot {
               let tree = adventureRoot.coMasterTree(for: adventureId) else { return false }
         gameModel.selectedAdventure = adventureId
         // Set first: the game screen picks the host's view when the game turns on.
-        gameModel.coMaster = CoMasterGameModel(tree: tree, adventureId: adventureId)
+        setCoMaster(CoMasterGameModel(tree: tree, adventureId: adventureId))
         await startMaster(supporterTier: supporterTier)
         guard gameModel.gameConfig.state == .started else {
-            gameModel.coMaster = nil
+            setCoMaster(nil)
             return false
         }
         return true
+    }
+
+    /// The one way the story of a Solo Game is set and cleared: the Battle Round then keeps the hidden pins from the
+    /// host, who plays. See CODE_AUDIT_32 §5.15.
+    func setCoMaster(_ model: CoMasterGameModel?) {
+        gameModel.coMaster = model
+        mapRoot.mapGameControllable.battleRoundSettings.isHostPlaying = model != nil
     }
 
     /// Plays the Solo Game again from its first step, after its end: the game stops and starts anew with the same Adventure and
