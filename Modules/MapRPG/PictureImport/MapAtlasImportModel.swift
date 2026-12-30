@@ -87,6 +87,8 @@ final class MapAtlasImportModel {
     }
 
     func read(mapId: UUID, urls: [URL]) async {
+        // Cancelled before it began: the import has ended, and must not read "reading" again.
+        guard !Task.isCancelled else { return }
         phase = .reading
         guard let root, await root.itemControllable.item(for: mapId) != nil,
               let map = root.itemController.itemSync(for: mapId, noGame: true), let photoId = map.photoId,
@@ -228,8 +230,8 @@ final class MapAtlasImportModel {
     /// The pictures of one file: the file itself, or those of its pages, called `name` and their page.
     @concurrent
     private static func sources(at url: URL, name: String) async -> [Source] {
-        let isScoped = url.startAccessingSecurityScopedResource()
-        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        let access = url.startSecurityScopedAccess()
+        defer { access.stop() }
         guard let data = try? Data(contentsOf: url) else { return [] }
         guard isBook(url) else {
             return [Source(name: name, data: data)]

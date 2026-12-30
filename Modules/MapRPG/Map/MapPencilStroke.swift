@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// Turns the freehand line an Apple Pencil draws around a room into the room's polygon.
@@ -96,10 +97,7 @@ struct MapPencilStroke: Equatable {
             var farthestIndex = lower
             var farthestDistance: CGFloat = 0
             for index in (lower + 1)..<upper {
-                let distance = points[index].distance(
-                    toSegmentFrom: points[lower],
-                    to: points[upper]
-                )
+                let distance = PolygonGeometry.distance(from: points[index], toSegment: points[lower], points[upper])
                 if distance > farthestDistance {
                     farthestDistance = distance
                     farthestIndex = index
@@ -118,14 +116,5 @@ struct MapPencilStroke: Equatable {
 private extension CGPoint {
     func distance(to other: CGPoint) -> CGFloat {
         hypot(x - other.x, y - other.y)
-    }
-
-    func distance(toSegmentFrom start: CGPoint, to end: CGPoint) -> CGFloat {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let lengthSquared = dx * dx + dy * dy
-        guard lengthSquared > 0 else { return distance(to: start) }
-        let t = max(0, min(1, ((x - start.x) * dx + (y - start.y) * dy) / lengthSquared))
-        return distance(to: CGPoint(x: start.x + t * dx, y: start.y + t * dy))
     }
 }

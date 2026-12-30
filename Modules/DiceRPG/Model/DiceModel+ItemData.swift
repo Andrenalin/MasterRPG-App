@@ -123,11 +123,6 @@ extension DiceModel {
         setRolledDice(rolled)
     }
 
-    public func resetDie(_ die: DieModel) {
-        guard let index = dice.firstIndex(where: { $0.id == die.id }) else { return }
-        dice[index] = die
-    }
-
     public func urlName() -> String {
         inlineText
     }

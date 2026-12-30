@@ -33,7 +33,6 @@ struct PlayerStartView: View {
     }
     
     @Environment(AppGameStateModel.self) private var appGameStateModel
-    @Environment(ScenesManager.self) private var scenesManager
     @Environment(\.navigator) private var navigator
     @Environment(\.supporterTier) private var supporterTier
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion

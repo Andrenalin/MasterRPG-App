@@ -309,10 +309,10 @@ enum PdfLayerLines {
     /// the median of the row, so a row does not creep up or down item by item), in a type of at
     /// most twice or half the row's size (a letter of a title drawn huge is no word of the line next to it).
     private static func isSameRow(_ item: Item, _ row: [Item]) -> Bool {
-        let middle = median(row.map(\.rect.midY))
-        let foot = median(row.map(\.rect.minY))
-        let height = min(item.rect.height, median(row.map(\.rect.height)))
-        let size = median(row.map(\.size))
+        let middle = row.map(\.rect.midY).upperMedian ?? 0
+        let foot = row.map(\.rect.minY).upperMedian ?? 0
+        let height = min(item.rect.height, row.map(\.rect.height).upperMedian ?? 0)
+        let size = row.map(\.size).upperMedian ?? 0
         guard item.size <= size * maximumSizeRatio, size <= item.size * maximumSizeRatio else { return false }
         return abs(item.rect.midY - middle) < height * 0.4 || abs(item.rect.minY - foot) < height * 0.25
     }
@@ -323,11 +323,6 @@ enum PdfLayerLines {
     static let implausibleHeightFactor: CGFloat = 3
     /// The height such a word gets, in type sizes.
     static let plausibleHeightFactor: CGFloat = 1.2
-
-    private static func median(_ values: [CGFloat]) -> CGFloat {
-        let sorted = values.sorted()
-        return sorted.isEmpty ? 0 : sorted[sorted.count / 2]
-    }
 
     /// Where the row is cut at a gutter (the positions of the words that start a new part): a gap
     /// between two words that the rows around it leave white too. The wide spaces of a justified line

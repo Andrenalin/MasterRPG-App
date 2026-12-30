@@ -24,14 +24,16 @@ public enum GuardedRemoteDownload {
     }
 
     /// The download on `session`. A test passes a session whose configuration carries a
-    /// `URLProtocol` stub, so the guards run without a network. See CODE_AUDIT_TestGaps §6.1.
+    /// `URLProtocol` stub, so the guards run without a network, and says in `remoteAddresses` where the stubbed
+    /// transfer connected to. See CODE_AUDIT_TestGaps §6.1.
     static func downloadWithResponse(
         from url: URL,
         maximumBytes: Int,
         allowsPrivateHosts: Bool,
-        session: URLSession
+        session: URLSession,
+        remoteAddresses: @escaping @Sendable (URLSessionTaskMetrics) -> [String?] = { $0.transactionMetrics.map(\.remoteAddress) }
     ) async throws -> (fileUrl: URL, response: URLResponse) {
-        let delegate = Delegate(maximumBytes: maximumBytes, allowsPrivateHosts: allowsPrivateHosts)
+        let delegate = Delegate(maximumBytes: maximumBytes, allowsPrivateHosts: allowsPrivateHosts, remoteAddresses: remoteAddresses)
         let (temporaryUrl, response) = try await session.download(from: url, delegate: delegate)
         // A host name can resolve to a loopback or LAN address, and so can any redirect hop,
         // which the string check cannot see. The addresses actually connected to are checked
@@ -73,15 +75,17 @@ public enum GuardedRemoteDownload {
     private final class Delegate: NSObject, URLSessionDownloadDelegate, Sendable {
         let maximumBytes: Int
         let allowsPrivateHosts: Bool
+        let remoteAddresses: @Sendable (URLSessionTaskMetrics) -> [String?]
         private let sawPrivateAddress = Mutex(false)
 
         var connectedToPrivateAddress: Bool {
             sawPrivateAddress.withLock { $0 }
         }
 
-        init(maximumBytes: Int, allowsPrivateHosts: Bool) {
+        init(maximumBytes: Int, allowsPrivateHosts: Bool, remoteAddresses: @escaping @Sendable (URLSessionTaskMetrics) -> [String?]) {
             self.maximumBytes = maximumBytes
             self.allowsPrivateHosts = allowsPrivateHosts
+            self.remoteAddresses = remoteAddresses
         }
 
         // The completion-handler form on purpose: the async form of this `@objc` delegate
@@ -103,7 +107,7 @@ public enum GuardedRemoteDownload {
 
         func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
             guard !allowsPrivateHosts else { return }
-            if GuardedRemoteDownload.containsPrivateAddress(metrics.transactionMetrics.map(\.remoteAddress)) {
+            if GuardedRemoteDownload.containsPrivateAddress(remoteAddresses(metrics)) {
                 sawPrivateAddress.withLock { $0 = true }
             }
         }

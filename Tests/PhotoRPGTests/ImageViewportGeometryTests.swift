@@ -48,7 +48,7 @@ struct ImageViewportGeometryTests {
         // When
         let geometry = ImageViewportGeometry(configuration: configuration)
         let fitViewport = geometry.fitViewport
-        let zoomedViewport = geometry.zoomedViewport(
+        let zoomedViewport = geometry.viewportGeometry.zoomed(
             from: ImageViewport(
                 scale: CGFloat.nan,
                 offset: CGPoint(x: CGFloat.infinity, y: CGFloat.nan)
@@ -92,9 +92,9 @@ struct ImageViewportGeometryTests {
         let fitViewport = geometry.fitViewport
 
         // When
-        let fromLetterbox = geometry.doubleTapViewport(from: fitViewport, at: CGPoint(x: 50, y: 0))
-        let fromImageEdge = geometry.doubleTapViewport(from: fitViewport, at: CGPoint(x: 50, y: 25))
-        let resetViewport = geometry.doubleTapViewport(from: fromLetterbox, at: CGPoint(x: 50, y: 50))
+        let fromLetterbox = geometry.viewportGeometry.doubleTapped(from: fitViewport, at: CGPoint(x: 50, y: 0))
+        let fromImageEdge = geometry.viewportGeometry.doubleTapped(from: fitViewport, at: CGPoint(x: 50, y: 25))
+        let resetViewport = geometry.viewportGeometry.doubleTapped(from: fromLetterbox, at: CGPoint(x: 50, y: 50))
 
         // Then
         expectApproximately(fitViewport.scale, 0.5)
@@ -180,7 +180,7 @@ struct ImageViewportGeometryTests {
         let imagePointBefore = imagePoint(at: anchor, viewport: viewport)
 
         // When
-        let zoomedViewport = geometry.zoomedViewport(from: viewport, toScale: 2, anchor: anchor)
+        let zoomedViewport = geometry.viewportGeometry.zoomed(from: viewport, toScale: 2, anchor: anchor)
         let imagePointAfter = imagePoint(at: anchor, viewport: zoomedViewport)
 
         // Then

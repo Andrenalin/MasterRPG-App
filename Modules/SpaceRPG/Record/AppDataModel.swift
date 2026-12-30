@@ -110,21 +110,11 @@ final class AppDataModel: Identifiable {
     // No deinit cleanup needed: `AppDataModel` is a singleton (`static let instance`), so
     // `deinit` never realistically fires. Real teardown already happens reliably via
     // `objectCaptureSession`'s `willSet` (calls `detachListeners()`) whenever the session is
-    // reset — reached from `reset()`, itself reached from `endCapture()` and the
+    // reset — reached from `reset()`, itself reached from the
     // `.restart`/`.completed`/`.prepareToReconstruct` state transitions.
 
-    /// Informs your app to rerun to the new capture view after recontruction and viewing.
-    ///
-    /// After reconstruction and viewing are complete, call `endCapture()` to
-    /// inform the app it can go back to the new capture view.
-    /// You can also call ``endCapture()`` after a canceled or failed
-    /// reconstruction to go back to the start screen.
-    func endCapture() {
-        state = .completed
-    }
-
     /// Ends the capture after its model was reviewed and handed to the item, and closes the
-    /// capture UI. `endCapture()` alone went on to `.ready`, which starts a new capture session
+    /// capture UI. Setting `.completed` alone goes on to `.ready`, which starts a new capture session
     /// half a second later: after a finished scan a session ran unseen with the camera on.
     /// With `attached == false` the model stays in the scan folder: it was deleted there even
     /// when attaching had failed, and it was the only copy. See CODE_AUDIT_21 §5.21.
@@ -370,7 +360,7 @@ final class AppDataModel: Identifiable {
 
         // Removes the entire capture folder tree (Images/Snapshots/Models). By the time this
         // runs, any produced model has already been attached to its item — `onCaptureFinished`
-        // (in `ReconstructionPrimaryView`) copies it into managed storage before `endCapture()`
+        // (in `ReconstructionPrimaryView`) copies it into managed storage before `finishCapture`
         // moves state to `.completed`. For a cancelled/failed scan this simply discards the
         // leftover capture photos instead of letting them accumulate in Documents indefinitely.
         //

@@ -1,16 +1,15 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
-import ImageIO
 import SwiftUI
-import UniformTypeIdentifiers
 
 enum MapGeneratorImageRenderer {
     /// The PNG of the generated place, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
     @MainActor
     static func pngData(of layout: RoomScanLayout, picture: MapGeneratorPicture) -> Data? {
-        image(of: layout, picture: picture).flatMap(encode)
+        image(of: layout, picture: picture)?.pngData()
     }
 
     /// `pngData` with the encoding off the main actor, which only the drawing needs: a large place takes most of a second.
@@ -30,14 +29,6 @@ enum MapGeneratorImageRenderer {
 
     @concurrent
     private static func encodeOffCaller(_ image: CGImage) async -> Data? {
-        encode(image)
-    }
-
-    private static func encode(_ image: CGImage) -> Data? {
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
+        image.pngData()
     }
 }

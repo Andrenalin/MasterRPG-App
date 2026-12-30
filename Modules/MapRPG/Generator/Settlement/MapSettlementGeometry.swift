@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// A rectangle turned by `angle`: the footprint of a building or a field.
@@ -75,11 +76,7 @@ struct MapSettlementBox: Equatable, Sendable {
 
 enum MapSettlementGeometry {
     static func distance(from point: CGPoint, toSegment start: CGPoint, _ end: CGPoint) -> Double {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let length = dx * dx + dy * dy
-        let part = length > 0 ? min(max(((point.x - start.x) * dx + (point.y - start.y) * dy) / length, 0), 1) : 0
-        return hypot(point.x - start.x - dx * part, point.y - start.y - dy * part)
+        PolygonGeometry.distance(from: point, toSegment: start, end)
     }
 
     /// Where two segments meet, as the share of the first; `nil` when they do not.
@@ -94,16 +91,7 @@ enum MapSettlementGeometry {
     }
 
     static func contains(_ polygon: [CGPoint], _ point: CGPoint) -> Bool {
-        var inside = false
-        var previous = polygon.last ?? .zero
-        for current in polygon {
-            if (current.y > point.y) != (previous.y > point.y),
-               point.x < (previous.x - current.x) * (point.y - current.y) / (previous.y - current.y) + current.x {
-                inside.toggle()
-            }
-            previous = current
-        }
-        return inside
+        PolygonGeometry.contains(polygon, point)
     }
 
     static func ellipse(center: CGPoint, radiusX: Double, radiusY: Double, corners: Int) -> [CGPoint] {
@@ -148,16 +136,11 @@ enum MapSettlementGeometry {
 
     /// The point of the segment nearest to `point`.
     static func nearest(to point: CGPoint, onSegment start: CGPoint, _ end: CGPoint) -> CGPoint {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let length = dx * dx + dy * dy
-        let part = length > 0 ? min(max(((point.x - start.x) * dx + (point.y - start.y) * dy) / length, 0), 1) : 0
-        return CGPoint(x: start.x + dx * part, y: start.y + dy * part)
+        PolygonGeometry.nearest(to: point, onSegment: start, end)
     }
 
     static func centroid(_ points: [CGPoint]) -> CGPoint {
-        let count = Double(max(points.count, 1))
-        return CGPoint(x: points.reduce(0) { $0 + $1.x } / count, y: points.reduce(0) { $0 + $1.y } / count)
+        PolygonGeometry.centroid(of: points)
     }
 }
 

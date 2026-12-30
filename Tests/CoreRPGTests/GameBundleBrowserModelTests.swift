@@ -6,9 +6,9 @@ import Testing
 
 @testable import CoreRPG
 
-/// CODE_AUDIT_TestGaps §5.15: the status machine of the game bundle browser. A download from a
-/// private address is refused by `GuardedRemoteDownload` before it connects, so the failure path
-/// runs without a network.
+/// CODE_AUDIT_TestGaps §5.15: the status machine of the game bundle browser. Nothing listens on the port of the local
+/// address used here, so the failure path runs without a network. The guard against private addresses is tested in
+/// `GuardedRemoteDownloadTests`.
 @MainActor
 @Suite("Game bundle browser model")
 struct GameBundleBrowserModelTests {
@@ -67,8 +67,8 @@ struct GameBundleBrowserModelTests {
         _ = await awaitCondition { !model.isDownloading }
     }
 
-    @Test("A download from a private address fails, delivers no file and allows a new try")
-    func privateAddressFails() async {
+    @Test("A download that cannot connect fails, delivers no file and allows a new try")
+    func unreachableAddressFails() async {
         let model = GameBundleBrowserModel(loadsStartPage: false)
         model.startDownload(of: privateBundle)
 

@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// What a landscape opened from a map starts from.
@@ -62,19 +63,11 @@ struct MapAreaSource: Sendable {
         self.hexWidth = hexWidth
         let reach = hexWidth * 0.55
         func passes(_ points: [CGPoint]) -> Bool {
-            zip(points, points.dropFirst()).contains { Self.distance(of: middle, from: $0.0, to: $0.1) <= reach }
+            zip(points, points.dropFirst()).contains { PolygonGeometry.distance(from: middle, toSegment: $0.0, $0.1) <= reach }
         }
         rivers = courses.filter { $0.kind != .lava && passes($0.points) }
         self.roads = roads.filter(passes)
         waterShare = terrain.map { Self.measuredWater(in: $0, water: water, canvas: canvas, middle: middle, radius: hexWidth / 2) } ?? 0
-    }
-
-    private static func distance(of point: CGPoint, from start: CGPoint, to end: CGPoint) -> Double {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let length = dx * dx + dy * dy
-        let along = length > 0 ? min(max(((point.x - start.x) * dx + (point.y - start.y) * dy) / length, 0), 1) : 0
-        return hypot(point.x - start.x - dx * along, point.y - start.y - dy * along)
     }
 
     private static func measuredWater(in terrain: MapTerrain, water: Data?, canvas: CGSize, middle: CGPoint, radius: Double) -> Double {
@@ -117,7 +110,7 @@ struct MapAreaSource: Sendable {
         func runs(of points: [CGPoint]) -> [[(point: CGPoint, piece: Int)]] {
             var dense: [(point: CGPoint, piece: Int)] = []
             for (index, pair) in zip(points, points.dropFirst()).enumerated() {
-                guard Self.distance(of: middle, from: pair.0, to: pair.1) <= hexWidth else { continue }
+                guard PolygonGeometry.distance(from: middle, toSegment: pair.0, pair.1) <= hexWidth else { continue }
                 let start = placed(pair.0)
                 let end = placed(pair.1)
                 let steps = max(1, Int((hypot(end.x - start.x, end.y - start.y) / 8).rounded(.up)))

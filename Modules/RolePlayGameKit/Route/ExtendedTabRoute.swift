@@ -72,8 +72,4 @@ extension ExtendedTabRoute: NavigationDestination {
     static var allTabs: [ExtendedTabRoute] {
         [.rules, .pdfs, .tables, .maps, .photos, .audios, .space, .weathers, .dice, .settings]
     }
-    
-    static var limitedTabs: [ExtendedTabRoute] {
-        [.rules, .tables, .maps, .photos, .audios, .space, .weathers, .dice]
-    }
 }

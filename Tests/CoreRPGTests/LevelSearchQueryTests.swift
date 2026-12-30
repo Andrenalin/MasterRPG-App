@@ -71,15 +71,19 @@ struct LevelSearchQueryTests {
 
     // MARK: - Adventure levels
 
-    @Test("Adventure levels come from the level tag first, then the text")
+    @Test("Adventure levels come from the level tags and from the text")
     func adventureLevels() {
-        #expect(AdventurePartyFacts.adventureLevels(tags: ["Dungeon", "1-4", "4 PC"], name: "", description: "") == 1...4)
-        #expect(AdventurePartyFacts.adventureLevels(tags: ["Level 6"], name: "", description: "") == 6...6)
-        #expect(AdventurePartyFacts.adventureLevels(tags: ["Stufe 3-5"], name: "", description: "") == 3...5)
-        #expect(AdventurePartyFacts.adventureLevels(tags: ["Ghosts"], name: "Crypt", description: "An adventure for level 3 characters.") == 3...3)
-        #expect(AdventurePartyFacts.adventureLevels(tags: ["4 PC"], name: "Tower", description: "The 2nd level of the tower") == nil)
+        func levels(_ tags: [String], name: String = "", description: String = "") -> [ClosedRange<Int>] {
+            AdventurePartyFacts.adventureLevelRanges(tags: tags, name: name, description: description)
+        }
+        #expect(levels(["Dungeon", "1-4", "4 PC"]) == [1...4])
+        #expect(levels(["Level 6"]) == [6...6])
+        #expect(levels(["Stufe 3-5"]) == [3...5])
+        #expect(levels(["Ghosts"], name: "Crypt", description: "An adventure for level 3 characters.") == [3...3])
+        #expect(levels(["1-4"], name: "Tower", description: "An adventure for level 6 characters.") == [1...4, 6...6])
+        #expect(levels(["4 PC"], name: "Tower", description: "The 2nd level of the tower").isEmpty)
         // CODE_AUDIT_31 §5.46: a character noun later in the sentence is no context.
-        #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "The 2nd level of the tower holds the party") == nil)
-        #expect(AdventurePartyFacts.adventureLevels(tags: [], name: "Tower", description: "A 2nd-level party") == 2...2)
+        #expect(levels([], name: "Tower", description: "The 2nd level of the tower holds the party").isEmpty)
+        #expect(levels([], name: "Tower", description: "A 2nd-level party") == [2...2])
     }
 }

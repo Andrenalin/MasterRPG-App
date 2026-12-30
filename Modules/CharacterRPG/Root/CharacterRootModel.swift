@@ -475,14 +475,8 @@ extension CharacterRootModel {
     /// Saves the creatures and persons of an adventure as Characters, in the library also during a game: their entries are the
     /// values of the stat block, their description the text no entry took, their portrait the picture of the PDF. Several
     /// Characters go into a folder named `folderName` (the PDF). Nothing is saved before this call.
-    /// - Returns: the id of each Character, by the `key` of its block.
-    @MainActor
-    public func importStatBlocks(_ blocks: [CharacterFromStatBlock], folderName: String) async -> [Int: UUID] {
-        await saveStatBlocks(blocks, folderName: folderName).ids
-    }
-
-    /// Saves the stat blocks like `importStatBlocks` and tells the folder they went into (`nil` for a lone Character) and the
-    /// progress, Character by Character.
+    /// - Returns: the folder they went into (`nil` for a lone Character) and the id of each Character, by the `key` of its
+    ///   block; `progress` is told Character by Character.
     @MainActor
     func saveStatBlocks(
         _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, blueprintId: UUID? = nil,

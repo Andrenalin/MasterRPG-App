@@ -359,17 +359,8 @@ private extension CoreDataController {
         }
     }
 
-    func fetchCoreData(uuid: UUID) -> DataType? {
-        do {
-            return try fetchCoreDataThrowing(uuid: uuid)
-        } catch {
-            Logger.coreDataController.error("fetch id \(uuid, privacy: .public) error \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
-        }
-        return nil
-    }
-
-    /// `fetchCoreData(uuid:)` that hands a failed fetch to the caller instead of answering "no
-    /// row": the sync merge then marks the item for reconciliation. See CODE_AUDIT_30 §5.23.
+    /// The row of `uuid`. A failed fetch reaches the caller instead of answering "no row": the sync merge then
+    /// marks the item for reconciliation. See CODE_AUDIT_30 §5.23.
     func fetchCoreDataThrowing(uuid: UUID) throws -> DataType? {
         let fetchId = DataType.fetchRequest()
         fetchId.predicate = NSPredicate(format: "uuid == %@", uuid as NSUUID)

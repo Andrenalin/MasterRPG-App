@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import SwiftUI
 
@@ -40,7 +41,7 @@ enum MapGeneratorSurroundings {
         var loops: [[CGPoint]] = []
         var current: [CGPoint] = []
         func finish() {
-            if current.count >= 3, abs(area(of: current)) > 4 { loops.append(current) }
+            if current.count >= 3, PolygonGeometry.area(of: current) > 4 { loops.append(current) }
             current = []
         }
         path.forEach { element in
@@ -66,15 +67,6 @@ enum MapGeneratorSurroundings {
             points.append(loop[0])
         }
         return points
-    }
-
-    private static func area(of loop: [CGPoint]) -> CGFloat {
-        var sum: CGFloat = 0
-        for index in loop.indices {
-            let next = loop[(index + 1) % loop.count]
-            sum += loop[index].x * next.y - next.x * loop[index].y
-        }
-        return sum / 2
     }
 }
 

@@ -104,13 +104,11 @@ public enum AdventureLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .adventure }
     public static var contentType: UTType { .adventureLink }
 }
-public typealias LinkAdventureData = ModuleLinkData<AdventureLinkTag>
 
 public enum AudioLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .audio }
     public static var contentType: UTType { .audioLink }
 }
-public typealias LinkAudioData = ModuleLinkData<AudioLinkTag>
 
 public enum CharacterLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .value }
@@ -128,40 +126,33 @@ public enum MapLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .map }
     public static var contentType: UTType { .mapLink }
 }
-public typealias LinkMapData = ModuleLinkData<MapLinkTag>
 
 public enum PdfLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .pdf }
     public static var contentType: UTType { .pdfLink }
 }
-public typealias LinkPdfData = ModuleLinkData<PdfLinkTag>
 
 public enum PhotoLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .photo }
     public static var contentType: UTType { .photoLink }
 }
-public typealias LinkPhotoData = ModuleLinkData<PhotoLinkTag>
 
 public enum RuleLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .rule }
     public static var contentType: UTType { .ruleLink }
 }
-public typealias LinkRuleData = ModuleLinkData<RuleLinkTag>
 
 public enum SpaceLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .space }
     public static var contentType: UTType { .spaceLink }
 }
-public typealias LinkSpaceData = ModuleLinkData<SpaceLinkTag>
 
 public enum TableLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .table }
     public static var contentType: UTType { .tableLink }
 }
-public typealias LinkTableData = ModuleLinkData<TableLinkTag>
 
 public enum WeatherLinkTag: LinkModuleTag {
     public static var module: NetworkModules { .weather }
     public static var contentType: UTType { .weatherLink }
 }
-public typealias LinkWeatherData = ModuleLinkData<WeatherLinkTag>

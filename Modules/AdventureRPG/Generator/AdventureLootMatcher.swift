@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import TableRPG
 
@@ -31,7 +32,7 @@ enum AdventureLootMatcher {
 
     /// The words that say something: those of four letters and more, without case and accents.
     private static func words(in text: String) -> Set<String> {
-        Set(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        Set(text.foldedKey
             .split { !$0.isLetter }.filter { $0.count >= 4 }.map(String.init))
     }
 }

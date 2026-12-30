@@ -199,11 +199,7 @@ enum MapDrilldown {
     }
 
     static func contains(_ corners: [CGPoint], _ point: CGPoint) -> Bool {
-        guard corners.count > 2 else { return false }
-        let path = CGMutablePath()
-        path.addLines(between: corners)
-        path.closeSubpath()
-        return path.contains(point)
+        PolygonGeometry.contains(corners, point)
     }
 
     @MainActor

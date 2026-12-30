@@ -64,7 +64,6 @@ final class AdventurePdfReviewModel {
     private let loadPage: @MainActor (Int) async -> PdfPageSnapshot?
     /// The pages rendered last.
     private var snapshots = PdfPageCache()
-    static var maximumCachedPages: Int { PdfPageCache.maximumPages }
     /// The page being rendered; a newer wish cancels it.
     private var pageRender: Task<PdfPageSnapshot?, Never>?
     /// The descriptions the Characters and Maps had when the review got them: one the user changed is kept.
@@ -176,9 +175,6 @@ final class AdventurePdfReviewModel {
         if let loaded { snapshots.remember(loaded, ofPage: page) }
         snapshot = loaded
     }
-
-    /// How many pages are kept; for the tests.
-    var cachedPageCount: Int { snapshots.count }
 
     // MARK: - Keep or remove
 

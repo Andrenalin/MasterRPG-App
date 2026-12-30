@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// The texture of a wall, door or window: a Photo on the vertical faces of the shape on the 3D table. The map's own picture
@@ -189,26 +190,6 @@ public enum MapStructureHitTest {
 
     /// 0 inside the polygon, otherwise the distance to its nearest edge.
     public static func distance(from point: CGPoint, to polygon: [CGPoint]) -> CGFloat {
-        guard polygon.count >= 3 else { return .infinity }
-        let path = CGMutablePath()
-        path.addLines(between: polygon)
-        path.closeSubpath()
-        if path.contains(point) { return 0 }
-        var nearest = CGFloat.infinity
-        for index in polygon.indices {
-            let a = polygon[index]
-            let b = polygon[(index + 1) % polygon.count]
-            nearest = min(nearest, distance(from: point, toSegmentFrom: a, to: b))
-        }
-        return nearest
-    }
-
-    private static func distance(from point: CGPoint, toSegmentFrom a: CGPoint, to b: CGPoint) -> CGFloat {
-        let dx = b.x - a.x
-        let dy = b.y - a.y
-        let lengthSquared = dx * dx + dy * dy
-        guard lengthSquared > 0 else { return hypot(point.x - a.x, point.y - a.y) }
-        let t = max(0, min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared))
-        return hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy))
+        PolygonGeometry.distance(from: point, to: polygon)
     }
 }

@@ -240,7 +240,7 @@ public struct LevelSearchQuery: Hashable, Sendable {
 
     /// Lower case without diacritics: "Für" is "fur", "Créature" is "creature".
     private static func fold(_ word: String) -> String {
-        word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        word.widthFoldedKey
     }
 
     private static let levelWords: Set<String> = [
@@ -307,16 +307,6 @@ public struct LevelSearchQuery: Hashable, Sendable {
 }
 
 public extension AdventurePartyFacts {
-    /// The levels an adventure is written for: a level tag first (the band the extraction writes,
-    /// "1-4", or "Level 3"), else the first level its name or description names.
-    static func adventureLevels(tags: [String], name: String, description: String) -> ClosedRange<Int>? {
-        for tag in tags {
-            if let levels = levels(inTag: tag) { return levels }
-        }
-        // Levels only: the character count is not needed. See CODE_AUDIT_30 §7.2.
-        return AdventurePartyFacts.levels(inText: "\(name)\n\(description)")
-    }
-
     /// Every level range an adventure names: its level tags (the bands the extraction writes)
     /// and the range its name or description names. The band "1-4" of an adventure "for levels
     /// 3-5" does not hold level 5, so the search matches either. See CODE_AUDIT_30 §5.14.

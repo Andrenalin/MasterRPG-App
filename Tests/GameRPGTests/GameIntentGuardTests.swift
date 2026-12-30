@@ -36,13 +36,8 @@ struct GameIntentGuardTests {
         return reflection.firstMatch(of: /key: "([^"]+)"/)?.1.description ?? reflection
     }
 
-    /// The dialog inside an intent result. `ProvidesDialog` has no public accessor, so it is read
-    /// from the result's reflection.
     private func dialog(of result: some ProvidesDialog) -> String {
-        for child in Mirror(reflecting: result).children where child.label == "dialog" {
-            if let dialog = child.value as? IntentDialog { return text(dialog) }
-        }
-        return "no dialog in: \(String(reflecting: result))"
+        intentDialog(of: result).map(text) ?? "no dialog in: \(String(reflecting: result))"
     }
 
     @Test("Next turn without a battle says so, as master and as player", arguments: [true, false])

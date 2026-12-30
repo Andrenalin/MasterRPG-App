@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// A value of a character sheet with the label the sheet gives it, as the sheet writes both.
@@ -41,7 +42,7 @@ enum CharacterSheetPairVerifier {
 
     /// `text` without case, accents and width, a decimal comma as a point, whitespace collapsed.
     static func folded(_ text: String) -> String {
-        var result = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        var result = text.widthFoldedKey
         result = result.replacing(#/(\d),(\d)/#) { "\($0.output.1).\($0.output.2)" }
         return result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }

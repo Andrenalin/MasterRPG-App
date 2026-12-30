@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 // The region operations of the room search (`MapRoomSuggester`): areas of a mask and their outlines.
@@ -78,11 +79,7 @@ extension MapWallGeometry {
                 }
                 guard loop.count >= 4 else { continue }
                 let corners = loop.map { CGPoint(x: Double($0 % stride), y: Double($0 / stride)) }
-                var area = 0.0
-                for index in corners.indices {
-                    let a = corners[index], b = corners[(index + 1) % corners.count]
-                    area += a.x * b.y - b.x * a.y
-                }
+                let area = PolygonGeometry.signedArea(of: corners)
                 // The outer outline runs with the pixels on its right: a positive area. A hole runs the other way.
                 if area > 0, best == nil || area > best!.area { best = (corners, area) }
             }

@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
 /// A Character the adventure may use as an enemy or a person, as the writer sees it.
@@ -69,7 +70,7 @@ public enum CreatureCandidateRanker {
     /// so "skeletons" meets "skeleton".
     static func words(in text: String) -> Set<String> {
         var result: Set<String> = []
-        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        let folded = text.foldedKey
         for piece in folded.split(whereSeparator: { !$0.isLetter }) {
             var word = String(piece)
             guard word.count >= 4 else { continue }
@@ -85,10 +86,8 @@ public enum CreatureCandidateRanker {
 
     /// SplitMix64 of a seed and an index: the same pair always gives the same number, whatever the order of a collection.
     private static func mix(_ seed: UInt64, _ index: UInt64) -> UInt64 {
-        var value = seed &+ (index &+ 1) &* 0x9E37_79B9_7F4A_7C15
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
+        var generator = SplitMix64(seed: seed &+ index &* SplitMix64.increment)
+        return generator.next()
     }
 }
 

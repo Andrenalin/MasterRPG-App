@@ -150,14 +150,7 @@ final class GameScreenModel {
             }
         }
     }
-    func resetToSettingsTab(toggle: Bool = true) {
-        if toggle || showSettingTab == .none {
-            showSettingTab = showSettingTab == .setting ? .none : .setting
-        }
-        showMainTab = .none
-    }
 
-    
     // Game main tab display mode (for macOS/visionOS three-state button)
     var gameMainTabDisplayMode: GameMainTabDisplayMode = .hidden
     

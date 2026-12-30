@@ -9,6 +9,8 @@
     }
   ],
   "defaultOptions" : {
+    "language" : "en",
+    "region" : "US",
     "testExecutionOrdering" : "random",
     "testTimeoutsEnabled" : true,
     "threadSanitizerEnabled" : true

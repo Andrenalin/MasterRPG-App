@@ -17,15 +17,6 @@ final class ValueGameModel {
     /// clone's HP/initiative groups are its own and go away with it. See CODE_AUDIT_23 §5.3.
     var battleGroupCopyIds: [UUID: Set<UUID>] = [:]
 
-    /// Clears both dice-cache dictionaries for `entryId`, matching the
-    /// symmetric clearing `removeBattleCharacterCopies` already does for
-    /// every entry it tears down — previously only `gameEntryDiceId` was
-    /// cleared here, leaving a stale `gameDiceId` entry behind.
-    /// See CODE_AUDIT_Character §9.6.
-    func resetGameDiceId(entryId: UUID) {
-        gameEntryDiceId[entryId] = nil
-        gameDiceId[entryId] = nil
-    }
 }
 
 /// A resolved route from a top-level Character down to one of its entries,

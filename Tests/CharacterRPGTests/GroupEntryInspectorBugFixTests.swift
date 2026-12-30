@@ -107,7 +107,7 @@ struct GroupEntryInspectorBugFixTests {
         let (charId, groupEntryId, _, subEntryId) =
             try await makeCharacterWithSubEntry(root: root)
 
-        guard let charModel = root.itemController.itemSync(for: charId) else { return }
+        let charModel = try #require(root.itemController.itemSync(for: charId))
 
         root.folderLinkController.resetDetail(model: charModel)
         await root.folderLinkController.performDetailSearch()
@@ -171,7 +171,7 @@ struct GroupEntryInspectorBugFixTests {
         let (charId, groupEntryId, subValueId, subEntryId) =
             try await makeCharacterWithSubEntry(root: root)
 
-        guard let charModel = root.itemController.itemSync(for: charId) else { return }
+        let charModel = try #require(root.itemController.itemSync(for: charId))
 
         root.folderLinkController.resetDetail(model: charModel)
         await root.folderLinkController.performDetailSearch()
@@ -375,7 +375,7 @@ struct CharacterInspectorFolderModeBugFixTests {
         _ = await root.editController.addNewGroup(itemId: charId, forceSave: false)
         _ = await root.editController.addNewGroup(itemId: charId, forceSave: false)
 
-        guard let charModel = root.itemController.itemSync(for: charId) else { return }
+        let charModel = try #require(root.itemController.itemSync(for: charId))
 
         // Start in list mode — should work
         root.folderLinkController.listDisplayModel.listMode = .list
@@ -425,7 +425,7 @@ struct CharacterInspectorToggleAllContentTests {
         root.editController.update(itemId: subValueId, entryId: subE2, name: "Guard",      content: "Defense", forceSave: false)
         root.editController.update(itemId: subValueId, entryId: subE3, name: "Riposte",    content: "Counter", forceSave: false)
 
-        guard let charModel = root.itemController.itemSync(for: charId) else { return }
+        let charModel = try #require(root.itemController.itemSync(for: charId))
 
         // Search "Combat" → group entry name matches, but sub-entries don't
         root.folderLinkController.resetDetail(model: charModel)

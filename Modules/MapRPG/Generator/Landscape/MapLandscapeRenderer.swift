@@ -3,8 +3,6 @@
 import CoreGraphics
 import CoreRPG
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 import simd
 
 /// Paints a landscape into the picture of its map: the ground with its relief shaded into it, water, rivers, roads, what
@@ -33,12 +31,7 @@ struct MapLandscapeRenderer {
     /// The picture as a PNG, painted and encoded off the main actor.
     @concurrent
     static func png(of landscape: MapLandscape) async -> Data? {
-        guard let image = image(of: landscape) else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
+        image(of: landscape)?.pngData()
     }
 
     private func image() -> CGImage? {

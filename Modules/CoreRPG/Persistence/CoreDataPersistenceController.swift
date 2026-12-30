@@ -180,9 +180,13 @@ public struct CoreDataPersistenceController {
         }
 
 #if !os(tvOS)
-        model.spotlightIndexer = RpgSpotlightIndexerDelegate(forStoreWith: localDescription, coordinator: container.persistentStoreCoordinator)
+        // A store in memory (tests, previews) has nothing to be found by Spotlight: its items would only fill the
+        // system's index with fixtures.
+        if !model.inMemory {
+            model.spotlightIndexer = RpgSpotlightIndexerDelegate(forStoreWith: localDescription, coordinator: container.persistentStoreCoordinator)
+        }
 #endif
-        
+
         // `loadPersistentStores` is documented as always asynchronous with no
         // guaranteed completion thread, so the store-dependent state below is set
         // from inside the completion handler rather than read immediately after the

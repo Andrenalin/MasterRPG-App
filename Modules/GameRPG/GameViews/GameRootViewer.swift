@@ -29,7 +29,6 @@ struct GameRootViewer: View {
     let gameScreenModel: GameScreenModel?
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.appTheme) private var theme
     @Environment(\.scenePhase) private var scenePhase
 #if os(iOS) || os(macOS)
     @Environment(AppSettingsModel.self) private var appSettingsModel

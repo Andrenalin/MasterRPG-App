@@ -15,6 +15,15 @@ struct SoloGameStartTests {
     /// An adventure with a two-scene story, a character, and both selected.
     private func makeRoot(hasStory: Bool = true) async throws -> (root: GameRoot, adventureId: UUID, characterId: UUID) {
         let root = try await MockRoot.createGameRoot()
+        // No listener is advertised on the developer's or the build server's network.
+        root.networkStore = GameNetworkController(
+            name: "Master", proxy: false,
+            masterBuilder: { _, _ in MasterNetworkControllableMock() }, playerBuilder: { _, _ in PlayerStoreAbstractionMock() }
+        )
+        root.networkProxyStore = GameNetworkController(
+            name: "Proxy", proxy: true,
+            masterBuilder: { _, _ in MasterNetworkControllableMock() }, playerBuilder: { _, _ in PlayerStoreAbstractionMock() }
+        )
         let adventureId = UUID(), endId = UUID()
         let link = LinkBuilder.markdown(name: "Go", module: .adventure, itemId: adventureId, entryId: endId)
         let entries = [

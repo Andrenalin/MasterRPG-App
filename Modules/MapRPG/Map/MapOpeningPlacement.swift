@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 // Where a door or window can be: it closes a wall, so it lies between two walls, and it is never inside a room. The rules work
@@ -55,34 +56,12 @@ enum MapOpeningPlacement {
 
     // MARK: - Points and polygons
 
-    /// Whether `point` lies inside `polygon` (even-odd rule).
     static func contains(_ polygon: [CGPoint], _ point: CGPoint) -> Bool {
-        guard polygon.count >= 3 else { return false }
-        var inside = false
-        var previous = polygon[polygon.count - 1]
-        for current in polygon {
-            if (current.y > point.y) != (previous.y > point.y),
-               point.x < (previous.x - current.x) * (point.y - current.y) / (previous.y - current.y) + current.x {
-                inside.toggle()
-            }
-            previous = current
-        }
-        return inside
+        PolygonGeometry.contains(polygon, point)
     }
 
     /// How far `point` is from `polygon`: 0 inside it.
     static func distance(from point: CGPoint, to polygon: [CGPoint]) -> Double {
-        guard polygon.count >= 3 else { return .infinity }
-        if contains(polygon, point) { return 0 }
-        var best = Double.infinity
-        var previous = polygon[polygon.count - 1]
-        for current in polygon {
-            let dx = current.x - previous.x, dy = current.y - previous.y
-            let squared = dx * dx + dy * dy
-            let along = squared > 0 ? min(max(((point.x - previous.x) * dx + (point.y - previous.y) * dy) / squared, 0), 1) : 0
-            best = min(best, hypot(point.x - (previous.x + dx * along), point.y - (previous.y + dy * along)))
-            previous = current
-        }
-        return best
+        PolygonGeometry.distance(from: point, to: polygon)
     }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 
 struct GameSetupDestinationView: View {
     @Environment(AppModel.self) private var appModel
-    @Environment(AppWindowSizeModel.self) private var appWindowSizeModel
     @Environment(ScenesManager.self) private var scenesManager
     @Environment(\.navigator) private var navigator
 

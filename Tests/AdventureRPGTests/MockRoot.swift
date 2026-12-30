@@ -19,7 +19,8 @@ import WeatherRPG
 import Testing
 
 struct MockRoot {
-    static func importTestData(_ name: String = ResourcesDebug.adventureTestData, itemCounter: Int = 3) async throws -> AdventureRootModel {
+    /// The roots of every module, without the sample library: for tests that save what they check themselves.
+    static func emptyRoot() async -> AdventureRootModel {
         await TagController.preview.resetData()
 
         let audioRoot = await AudioRootModel.testRoot()
@@ -39,6 +40,11 @@ struct MockRoot {
         await MainActor.run { root.describeImport = { _, _, _, _, _ in } }
 
         await root.setUp(root: RootManager(adventureRoot: root, audioRoot: audioRoot, characterRoot: characterRoot, diceRoot: diceRoot, generatorRoot: root, mapRoot: mapRoot, pdfRoot: pdfRoot, photoRoot: photoRoot, ruleRoot: root.ruleRoot, spaceRoot: spaceRoot, tableRoot: tableRoot, weatherRoot: weatherRoot), context: nil)
+        return root
+    }
+
+    static func importTestData(_ name: String = ResourcesDebug.adventureTestData, itemCounter: Int = 3) async throws -> AdventureRootModel {
+        let root = await emptyRoot()
 
         let bundle = ResourcesDebug.bundle
         let url = bundle.url(forResource: name, withExtension: "gmz").unsafelyUnwrapped

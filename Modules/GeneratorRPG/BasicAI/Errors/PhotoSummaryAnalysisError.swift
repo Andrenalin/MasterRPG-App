@@ -5,8 +5,6 @@ import Foundation
 
 /// Why a photo could not be analyzed.
 public enum PhotoSummaryAnalysisError: LocalizedError, Equatable {
-    /// The photo could not be read or decoded.
-    case imageUnavailable
     /// The on-device model is not ready or cannot take images.
     case modelUnavailable
     case generationFailed(String)
@@ -15,8 +13,6 @@ public enum PhotoSummaryAnalysisError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .imageUnavailable:
-            String(localized: "The photo could not be read.", bundle: .module)
         case .modelUnavailable:
             String(
                 localized: "Apple Intelligence is not available. Photo analysis requires it.",

@@ -126,7 +126,7 @@ enum CharacterRuleListSuggestion {
 
     /// A word without its plural ending and its accents, in lower case.
     private static func stem(_ word: String) -> String {
-        var stem = word.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        var stem = word.foldedKey
         for ending in ["en", "er", "e", "s", "n"] where stem.hasSuffix(ending) && stem.count - ending.count >= 4 {
             stem.removeLast(ending.count)
             break

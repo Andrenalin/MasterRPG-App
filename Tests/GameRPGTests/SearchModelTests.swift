@@ -78,31 +78,22 @@ struct SearchModelTests {
         #expect(wasCancelled)
     }
 
-    @Test func assigningNewTaskCancelsPreviousViaDidSet() async throws {
+    @Test func assigningNewTaskCancelsPreviousViaDidSet() async {
         let model = GlobalSearchModel()
-        var firstCompleted = false
-        var secondCompleted = false
-
-        // First task - checks cancellation
+        var firstWasCancelled = false
         let firstTask = Task<Void, Never> {
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            firstCompleted = true
+            try? await Task.sleep(for: .seconds(3600))
+            firstWasCancelled = Task.isCancelled
         }
         model.currentTask = firstTask
 
-        let secondTask = Task<Void, Never> {
-            try? await Task.sleep(for: .milliseconds(50))
-            guard !Task.isCancelled else { return }
-            secondCompleted = true
-        }
         // Assigning the second task cancels the first via `didSet`.
+        let secondTask = Task<Void, Never> {}
         model.currentTask = secondTask
-        await secondTask.value
+        await firstTask.value
 
-        // First should be cancelled, second should complete
-        #expect(firstCompleted == false)
-        #expect(secondCompleted == true)
+        #expect(firstWasCancelled)
+        #expect(!secondTask.isCancelled)
     }
 
     @Test func onlyTheLastAssignedTaskSurvives() {

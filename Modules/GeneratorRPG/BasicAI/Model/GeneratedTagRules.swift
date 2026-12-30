@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 
 /// The one definition of what a generated tag is. PDF, photo and table analysis build their
@@ -70,7 +71,7 @@ enum GeneratedTagRules {
         var result: [String] = []
         for tag in tags {
             let value = withoutLabel(tag)
-            let key = value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            let key = value.foldedKey
             if !value.isEmpty, seen.insert(key).inserted {
                 result.append(value)
             }
@@ -111,7 +112,7 @@ enum GeneratedTagRules {
     }
 
     private static func words(in text: String) -> [String] {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        text.foldedKey
             .split { !$0.isLetter && !$0.isNumber }
             .map(String.init)
     }

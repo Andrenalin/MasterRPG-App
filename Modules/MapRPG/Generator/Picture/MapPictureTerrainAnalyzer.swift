@@ -67,7 +67,7 @@ enum MapPictureTerrainAnalyzer {
         let mean = light.blurred(window, within: bare)
         let squares = light.map { $0 * $0 }.blurred(window, within: bare)
         let roughness = squares.combined(with: mean) { square, mean in
-            smoothstep(6, 27, max(0, square - mean * mean).squareRoot())
+            smoothRamp(6, 27, max(0, square - mean * mean).squareRoot())
         }
 
         // Woods, names and towns hide the ground: they take the roughness of the bare land around them.
@@ -101,7 +101,7 @@ enum MapPictureTerrainAnalyzer {
             if ground.water.values[index] > 0 {
                 heights.values[index] = 0
             } else {
-                let ramp = smoothstep(0, climb, shore.values[index])
+                let ramp = smoothRamp(0, climb, shore.values[index])
                 heights.values[index] = min(1, ramp * (0.05 + mountains.values[index] * 0.95))
             }
         }
@@ -122,10 +122,5 @@ enum MapPictureTerrainAnalyzer {
             }
         }
         return (columns, rows, samples)
-    }
-
-    private static func smoothstep(_ low: Float, _ high: Float, _ value: Float) -> Float {
-        let share = min(max((value - low) / (high - low), 0), 1)
-        return share * share * (3 - 2 * share)
     }
 }

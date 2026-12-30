@@ -8,6 +8,8 @@ import Foundation
 import FoundationModels
 import RPGResourcesDebug
 
+import Testing
+
 @testable import GeneratorRPG
 
 /// One photo to analyze, in one output language, with the tags it should get.
@@ -257,10 +259,7 @@ struct PhotoTagEvaluation: Evaluation {
 
     private static func image(named name: String) async throws -> CGImage {
         let source = await MainActor.run { ResourcesDebug.testPhotoCGImage(named: name) }
-        guard let source, let image = PhotoAnalysisImage.downsampled(source) else {
-            throw PhotoSummaryAnalysisError.imageUnavailable
-        }
-        return image
+        return try #require(source.flatMap { PhotoAnalysisImage.downsampled($0) }, "no test photo of this name")
     }
 }
 

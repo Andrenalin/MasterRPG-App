@@ -30,10 +30,7 @@ struct ViewControllerTests {
         _ = sut.dropChooseView(model: selectionModel)
         _ = sut.linkListView(type: .inspector, itemSelectionModel: selectionModel)
         _ = sut.viewer(root: root, itemId: itemId, configuration: ViewerConfiguration(closeButton: true), dismissAction: {})
-        _ = sut.diceRollView(root: root)
-        _ = sut.diceActionBarView(root: root)
         _ = sut.diceResultView(root: root)
-        _ = sut.dicePlayerView(root: root)
         _ = sut.overlayGameView(root: root)
         _ = sut.viewDice(root: root, with: itemId, for: ResultCategory(id: UUID(), module: .table), player: true)
 

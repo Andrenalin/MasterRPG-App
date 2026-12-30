@@ -47,6 +47,9 @@ struct GuardedRemoteDownloadTests {
             case .redirect(let target):
                 let response = HTTPURLResponse(url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString])!
                 client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
+                // A refused redirect leaves the 302 as the answer. Without it the transfer waited out its 60 s timeout.
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocolDidFinishLoading(self)
             case .body(let data, let status, let announcesLength):
                 let headers = announcesLength ? ["Content-Length": String(data.count)] : [:]
                 let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!
@@ -79,13 +82,16 @@ struct GuardedRemoteDownloadTests {
     private static func download(
         _ url: URL,
         maximumBytes: Int = 10_000,
-        allowsPrivateHosts: Bool = false
+        allowsPrivateHosts: Bool = false,
+        remoteAddresses: [String?] = []
     ) async throws -> (fileUrl: URL, response: URLResponse) {
         try await GuardedRemoteDownload.downloadWithResponse(
             from: url,
             maximumBytes: maximumBytes,
             allowsPrivateHosts: allowsPrivateHosts,
-            session: session()
+            session: session(),
+            // A stubbed transfer connects nowhere, so the test says where it did.
+            remoteAddresses: { _ in remoteAddresses }
         )
     }
 
@@ -144,10 +150,11 @@ struct GuardedRemoteDownloadTests {
         StubProtocol.answer(.redirect(to: privateUrl), for: url)
         StubProtocol.answer(.body(Data("private".utf8), status: 200, announcesLength: true), for: privateUrl)
 
-        await #expect(throws: (any Error).self) {
+        let error = await #expect(throws: URLError.self) {
             _ = try await Self.download(url)
         }
 
+        #expect(error?.code == .badServerResponse, "the redirect is the answer, not a timeout")
         #expect(!StubProtocol.wasRequested(privateUrl), "the private address must never be requested")
     }
 
@@ -170,9 +177,26 @@ struct GuardedRemoteDownloadTests {
         let url = Self.publicUrl()
         StubProtocol.answer(.redirect(to: target), for: url)
 
-        await #expect(throws: (any Error).self) {
+        let error = await #expect(throws: URLError.self) {
             _ = try await Self.download(url, allowsPrivateHosts: true)
         }
+
+        #expect(error?.code == .badServerResponse)
+        #expect(!StubProtocol.wasRequested(target), "the file must never be read")
+    }
+
+    // MARK: - Connected address
+
+    @Test("A public name that led to a private address delivers nothing")
+    func privateConnectedAddressIsRefused() async throws {
+        let url = Self.publicUrl()
+        StubProtocol.answer(.body(Data("private".utf8), status: 200, announcesLength: true), for: url)
+
+        let error = await #expect(throws: URLError.self) {
+            _ = try await Self.download(url, remoteAddresses: ["192.168.1.5"])
+        }
+
+        #expect(error?.code == .cannotConnectToHost)
     }
 
     // MARK: - Size

@@ -84,14 +84,6 @@ struct WeatherRPGGeneratedPreviewSnapshotTests {
         }
     }
 
-    // snapshot-root: WeatherRPG::StormView
-    @Test("StormView")
-    func snapshotStormView() async throws {
-        try await assertPreviewSnapshot("StormView") {
-            WeatherRPG.StormView(type: .rain, direction: .zero, strength: 200)
-        }
-    }
-
     private func assertPreviewSnapshot<Content: View>(
         _ name: String,
         @ViewBuilder content: () -> Content

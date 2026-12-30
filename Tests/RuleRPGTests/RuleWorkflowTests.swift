@@ -8,6 +8,10 @@ import Testing
 @testable import PhotoRPG
 @testable import RuleRPG
 
+private typealias LinkAdventureData = ModuleLinkData<AdventureLinkTag>
+private typealias LinkPhotoData = ModuleLinkData<PhotoLinkTag>
+private typealias LinkRuleData = ModuleLinkData<RuleLinkTag>
+
 @Suite("Rule workflows")
 @MainActor
 struct RuleWorkflowTests {

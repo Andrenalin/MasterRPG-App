@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// Text the PDF has no text for: a title set as a picture, a stat block or table drawn as outlines
@@ -56,14 +57,7 @@ enum AdventureImageText {
     /// when the layer has none, of the lines found.
     static func bodyHeight(of results: [PageResult]) -> CGFloat? {
         let covered = results.flatMap(\.coveredHeights)
-        if let median = median(of: covered) { return median }
-        return median(of: results.flatMap(\.uncovered).map(\.bounds.height))
-    }
-
-    static func median(of values: [CGFloat]) -> CGFloat? {
-        guard !values.isEmpty else { return nil }
-        let sorted = values.sorted()
-        return sorted[sorted.count / 2]
+        return covered.upperMedian ?? results.flatMap(\.uncovered).map(\.bounds.height).upperMedian
     }
 
     /// Whether `line` is a title.
@@ -145,7 +139,7 @@ enum AdventureImageText {
     /// Only the letters, lowercased and without diacritics: a text compared across Vision's reading
     /// and the PDF's own.
     static func foldedLetters(_ text: String) -> String {
-        String(text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).filter(\.isLetter))
+        String(text.foldedKey.filter(\.isLetter))
     }
 
     /// A capital after a lowercase letter inside a word ("wiRd"): the sign of text Vision could not

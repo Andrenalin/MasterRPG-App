@@ -211,7 +211,7 @@ struct AdventureSummaryGeneration: Equatable, Sendable {
     }
 
     private static func normalized(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        text.foldedKey
             .filter { $0.isLetter || $0.isNumber || $0 == " " }
             .trimmingCharacters(in: .whitespaces)
     }

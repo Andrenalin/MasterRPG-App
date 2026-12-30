@@ -36,7 +36,7 @@ struct AdventurePdfImportSnapshotTests {
         let model = importModel()
         model.begin()
         model.choosePdf(UUID())
-        try await wait { !model.isDetectingLanguage }
+        try await letModelRun { !model.isDetectingLanguage }
         let root = AdventureRootModel.previewFixture()
 
         try await assertImport("PreparingGerman", root: root, locale: Locale(identifier: "de_DE")) {
@@ -57,7 +57,7 @@ struct AdventurePdfImportSnapshotTests {
             )
         ])
         model.start(pdfId: UUID())
-        try await wait { !model.thumbnails.isEmpty && model.recognizedText != nil }
+        try await letModelRun { !model.thumbnails.isEmpty && model.recognizedText != nil }
 
         try await assertImport("Reading", root: AdventureRootModel.previewFixture()) {
             AdventurePdfExtractionView(model: model)
@@ -74,7 +74,7 @@ struct AdventurePdfImportSnapshotTests {
             AdventureReviewItem(kind: .map, itemId: UUID(), name: "Ground Floor", page: 7)
         ])
         model.start(pdfId: UUID())
-        try await wait { model.madeItems.count == 4 }
+        try await letModelRun { model.madeItems.count == 4 }
 
         try await assertImport("Saving", root: AdventureRootModel.previewFixture()) {
             AdventurePdfExtractionView(model: model)
@@ -209,14 +209,6 @@ struct AdventurePdfImportSnapshotTests {
             name: { _ in "The Tower" },
             title: { _ in "The Tower" }
         ))
-    }
-
-    /// Lets the import's tasks run until `condition` holds. The snapshot targets do not compile `TestSupport`.
-    private func wait(until condition: () -> Bool) async throws {
-        for _ in 0..<3000 where !condition() {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        try #require(condition())
     }
 
     private func assertImport<Content: View>(

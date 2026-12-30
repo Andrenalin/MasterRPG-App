@@ -177,9 +177,9 @@ struct MapLandscapeBuilder {
             case .desert:
                 let base = noise.fractal(x / 12, y / 12, salt: 1, octaves: 3) * 0.3
                 let table = noise.fractal(warpX / 7, warpY / 7, salt: 3)
-                let mesa = smoothstep(0.54, 0.575, table) * 0.4 + smoothstep(0.64, 0.665, table) * 0.3
+                let mesa = smoothRamp(0.54, 0.575, table) * 0.4 + smoothRamp(0.64, 0.665, table) * 0.3
                 let along = warpX * cos(coastAngle) + warpY * sin(coastAngle)
-                let dune = (1 - abs(sin(along * .pi / 1.7))) * 0.07 * (1 - smoothstep(0.5, 0.56, table))
+                let dune = (1 - abs(sin(along * .pi / 1.7))) * 0.07 * (1 - smoothRamp(0.5, 0.56, table))
                 elevation[index] = base + mesa + dune
             case .swamp:
                 elevation[index] = noise.fractal(warpX / 4.5, warpY / 4.5, salt: 1, octaves: 4)
@@ -244,18 +244,13 @@ struct MapLandscapeBuilder {
         let mass = centers.map { max(0, 1 - hypot(x - $0.x, (y - $0.y) * aspect) / $0.reach) }.max() ?? 0
         let detail = noise.fractal(warped.x / 6, warped.y / 6, salt: 1)
         let range = pow(noise.ridged(warped.x / 7, warped.y / 7, salt: 2), 1.8)
-            * smoothstep(0.46, 0.62, noise.fractal(hex.x / 11, hex.y / 11, salt: 6, octaves: 3))
+            * smoothRamp(0.46, 0.62, noise.fractal(hex.x / 11, hex.y / 11, salt: 6, octaves: 3))
         var rim = 0.0
         if inheritance.patches.isEmpty, inheritance.tileX == 0, inheritance.tileY == 0 {
             let edge = max(abs(point.x / canvas.width - 0.5), abs(point.y / canvas.height - 0.5)) * 2
-            rim = smoothstep(0.8, 1, edge) * 0.5
+            rim = smoothRamp(0.8, 1, edge) * 0.5
         }
         return min(mass * 1.6, 0.6) + detail * 0.75 + range * 0.45 * min(mass * 3, 1) - rim
-    }
-
-    private func smoothstep(_ low: Double, _ high: Double, _ value: Double) -> Double {
-        let t = min(max((value - low) / (high - low), 0), 1)
-        return t * t * (3 - 2 * t)
     }
 
     // MARK: - Water

@@ -306,10 +306,7 @@ actor MapPdfRenderer {
             guard let cut = image.cropping(to: pixels.integral) else { return nil }
             image = cut
         }
-        let result = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        return CGImageDestinationFinalize(destination) ? result as Data : nil
+        return image.jpegData(quality: 0.85)
     }
 
     private func render(page index: Int, longerSide: Double) -> CGImage? {

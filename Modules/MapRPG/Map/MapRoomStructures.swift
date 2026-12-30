@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// Which walls and doors belong to a room: those that run along its outline, also the ones it shares with the room next to it.
@@ -48,29 +49,10 @@ enum MapRoomStructures {
         }
         guard !samples.isEmpty else { return false }
         var near = 0
-        for point in samples where distance(from: point, toEdgesOf: outline) <= tolerance {
+        for point in samples where PolygonGeometry.distance(from: point, toEdgesOf: outline) <= tolerance {
             near += 1
             if near >= needed { return true }
         }
         return false
-    }
-
-    /// The distance from `point` to the nearest edge of the closed polygon, whether the point is inside it or not.
-    static func distance(from point: CGPoint, toEdgesOf polygon: [CGPoint]) -> CGFloat {
-        var nearest = CGFloat.infinity
-        for index in polygon.indices {
-            let a = polygon[index]
-            let b = polygon[(index + 1) % polygon.count]
-            let dx = b.x - a.x
-            let dy = b.y - a.y
-            let lengthSquared = dx * dx + dy * dy
-            guard lengthSquared > 0 else {
-                nearest = min(nearest, hypot(point.x - a.x, point.y - a.y))
-                continue
-            }
-            let t = max(0, min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared))
-            nearest = min(nearest, hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)))
-        }
-        return nearest
     }
 }

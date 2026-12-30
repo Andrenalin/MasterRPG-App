@@ -40,8 +40,6 @@ enum MapGeneratorStructure: Int, CaseIterable, Identifiable, Codable, Sendable {
         case .cave: "mountain.2"
         }
     }
-
-    var isRectilinear: Bool { self != .cave }
 }
 
 /// The outline of a building seen from above. Every shape but the rectangle is made of a main building and wings or buildings

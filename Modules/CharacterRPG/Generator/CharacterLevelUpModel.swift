@@ -169,11 +169,6 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         }
     }
 
-    /// The read under way, for tests to wait for.
-    func waitForReading() async {
-        await task?.value
-    }
-
     private func cancelReading() {
         task?.cancel()
         task = nil
@@ -246,18 +241,9 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         run?.rollAll(using: &random)
     }
 
-    func roll(_ slotId: String) {
-        run?.setLocked(false, slot: slotId)
-        run?.roll(slotId, using: &random)
-    }
-
-    func change(_ slotId: String, to result: CharacterRuleRun.Result) {
-        run?.change(slotId, to: result, using: &random)
-    }
-
-    func toggleLock(_ slotId: String) {
-        guard let isLocked = run?.locked.contains(slotId) else { return }
-        run?.setLocked(!isLocked, slot: slotId)
+    func editRun(_ edit: (inout CharacterRuleRun, inout SystemRandomNumberGenerator) -> Void) {
+        guard run != nil else { return }
+        edit(&run!, &random)
     }
 
     // MARK: - Save

@@ -104,7 +104,6 @@ public final class ShareExtensionDatabaseService {
 // MARK: - Error Types
 
 public enum ShareExtensionError: LocalizedError {
-    case databaseInitializationFailed
     case databaseError(CoreDataInitError)
     case contextNotAvailable
     case moduleNotSupported
@@ -113,11 +112,6 @@ public enum ShareExtensionError: LocalizedError {
     
     public var errorDescription: String? {
         switch self {
-        case .databaseInitializationFailed:
-            return String(
-                localized: "Failed to initialize the database for the share extension.",
-                bundle: .module
-            )
         case .databaseError(let error):
             return String(
                 localized: "Database error: \(String(describing: error))",

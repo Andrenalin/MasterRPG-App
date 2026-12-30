@@ -16,6 +16,17 @@ import UniformTypeIdentifiers
 @testable import RuleRPG
 @testable import TableRPG
 
+private extension RuleRootModel {
+    /// Both steps of the save in one go, without the pause in which the blueprint is changed.
+    func importRules(
+        _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
+        reporter: RulePdfSaveReporter
+    ) async -> RulePdfImportResult {
+        let saved = await saveRules(content, chapters: chapters, lists: lists, reporter: reporter)
+        return await finishImport(saved, content: content, addsMonsters: true, reporter: reporter)
+    }
+}
+
 /// "New Rule from PDF" against the real Rule and Table modules: what is saved, and what the review does to it.
 @Suite("Rule PDF save and review", .serialized)
 @MainActor
@@ -31,9 +42,11 @@ struct RulePdfSaveTests {
         let paragraphs = [RulePdfParagraph(text: "Wähle ein Volk.", places: [RulePdfPlace(page: 13, bounds: CGRect(x: 1, y: 2, width: 3, height: 4))])]
         let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaffung", paragraphs: paragraphs)
         let levelUp = RulePdfChapter(kind: .levelUp, title: "Erfahrung", paragraphs: paragraphs)
-        let content = PdfRuleContent(
+        var content = PdfRuleContent(
             name: "Regelwerk", text: text, tables: PdfTableContent(name: "Regelwerk", tables: [table]), chapters: [creation, levelUp]
         )
+        // Describing asks the on-device model: seconds of waiting per save, and no test reads what it writes.
+        content.describesItems = false
         return (content, [
             RulePdfWrittenChapter(chapter: creation, steps: [RulePdfStep(title: "Volk", text: "Würfle.", paragraphs: [0], tables: [0])]),
             RulePdfWrittenChapter(chapter: levelUp, steps: [RulePdfStep(title: "Stufe", text: "Steige auf.", paragraphs: [0])]),
@@ -42,7 +55,7 @@ struct RulePdfSaveTests {
 
     @Test("Each chapter becomes a tagged Rule in a folder, and its step links the Table")
     func save() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (content, written) = content()
 
         let result = await root.ruleRoot.importRules(content, chapters: written, reporter: RulePdfSaveReporter())
@@ -76,15 +89,17 @@ struct RulePdfSaveTests {
         #expect(CGImageDestinationFinalize(destination))
         let portrait = AdventurePicture(page: 13, name: "Wolf", use: .character(segment: 1), pixelWidth: 40, pixelHeight: 40, data: data as Data)
         let base = content().0
-        return PdfRuleContent(
+        var content = PdfRuleContent(
             name: base.name, text: base.text, tables: base.tables, chapters: base.chapters,
             creatures: PdfCreatureContent(name: base.name, creatures: [creature], portraits: [1: portrait])
         )
+        content.describesItems = base.describesItems
+        return content
     }
 
     @Test("A stat block becomes a copy of the changed blueprint, and Discard deletes both with their groups and the portrait")
     func monsters() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let characters = root.characterRoot.itemController
         let content = try content(with: [("Lebenskraft", "30"), ("KÖR", "8"), ("GEI", "2"), ("GE", "4"), ("HÄ", "3"), ("Gift", "5")])
         let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
@@ -148,7 +163,7 @@ struct RulePdfSaveTests {
 
     @Test("Skipped monsters leave the Rules, the blueprint and the Tables")
     func skippedMonsters() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let content = try content(with: [("Lebenskraft", "30")])
         let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
 
@@ -170,7 +185,7 @@ struct RulePdfSaveTests {
 
     @Test("The same book again makes nothing new, and Discard leaves the library as it was")
     func reimport() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         var book = try content(with: [("Lebenspunkte", "12")])
         book.reusesExisting = true
         let first = await root.ruleRoot.importRules(book, chapters: content().1, reporter: RulePdfSaveReporter())
@@ -205,7 +220,7 @@ struct RulePdfSaveTests {
 
     @Test("A new row is added to the Table of the library, the Rule is kept as it is, and Discard takes the row out again")
     func merge() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (base, chapters) = content()
         var written = chapters
         let die = "W20"
@@ -247,7 +262,7 @@ struct RulePdfSaveTests {
 
     @Test("The Rules register their links to the Tables")
     func registersLinks() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (content, written) = content()
 
         let result = await root.ruleRoot.importRules(content, chapters: written, reporter: RulePdfSaveReporter())
@@ -260,7 +275,7 @@ struct RulePdfSaveTests {
 
     @Test("A chosen Table also becomes a list Rule; a second import keeps it, and Discard of a first one deletes it")
     func lists() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (base, written) = content()
         let entries = [
             PdfListEntry(name: "Akrobat", content: "KRI 4 (III)\nZB: +1"),
@@ -301,7 +316,7 @@ struct RulePdfSaveTests {
 
     @Test("A list Rule is named as the book names its Table, also when the Table is saved with a number")
     func listName() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (base, written) = content()
         let lists = [("Alt", 5), ("Neu", 90)].map { prefix, page in
             let entries = [PdfListEntry(name: "\(prefix) eins", content: "PA: +1"), PdfListEntry(name: "\(prefix) zwei", content: "PA: +2")]
@@ -321,7 +336,7 @@ struct RulePdfSaveTests {
 
     @Test("A removed Table leaves the steps, and Discard deletes everything")
     func review() async throws {
-        let root = try await MockRoot.importTestData()
+        let root = await MockRoot.emptyRoot()
         let (content, written) = content()
         let result = await root.ruleRoot.importRules(content, chapters: written, reporter: RulePdfSaveReporter())
         let review = RulePdfReviewModel(

@@ -1,10 +1,9 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
-import ImageIO
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Draws the scan from above as the picture of the map: the floors, the walls, the doors and the windows.
 struct RoomScanFloorPlanView: View {
@@ -46,7 +45,7 @@ enum RoomScanImageRenderer {
     /// The PNG of the floor plan, one pixel per canvas point so that the rooms and walls of the map lie on the picture.
     @MainActor
     static func pngData(of layout: RoomScanLayout, drawsDoors: Bool = false) -> Data? {
-        image(of: layout, drawsDoors: drawsDoors).flatMap(png(of:))
+        image(of: layout, drawsDoors: drawsDoors)?.pngData()
     }
 
     /// `pngData(of:drawsDoors:)` with the PNG written off the main actor: a building can be thousands of pixels wide.
@@ -58,7 +57,7 @@ enum RoomScanImageRenderer {
 
     @concurrent
     private static func encoded(_ image: CGImage) async -> Data? {
-        png(of: image)
+        image.pngData()
     }
 
     @MainActor
@@ -67,13 +66,5 @@ enum RoomScanImageRenderer {
         renderer.scale = 1
         renderer.isOpaque = true
         return renderer.cgImage
-    }
-
-    nonisolated private static func png(of image: CGImage) -> Data? {
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
     }
 }

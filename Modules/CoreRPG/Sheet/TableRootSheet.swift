@@ -89,8 +89,6 @@ private struct TableRootSheetContent: View {
     let sheetRootModel: SheetRootModel
     @Binding var generationSelection: WindowItemSelection?
 
-    @Environment(AppWindowSizeModel.self) private var appSizeModel
-    @Environment(AppGameStateModel.self) private var appGameStateModel
 
     var body: some View {
 

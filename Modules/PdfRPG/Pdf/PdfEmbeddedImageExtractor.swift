@@ -3,10 +3,10 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import ImageIO
 import PDFKit
-import UniformTypeIdentifiers
 
 /// Finds the picture of a character sheet: the largest image embedded in the first pages, which
 /// on a sheet is the portrait.
@@ -36,6 +36,8 @@ enum PdfEmbeddedImageExtractor {
     /// share of the page's area in points, is taken for a background.
     static let backgroundAspectTolerance = 0.03
     static let backgroundCoverage = 0.8
+    /// Of the JPEG made from a picture that has no JPEG stream of its own.
+    static let jpegQuality = 0.9
 
     struct Candidate: Equatable {
         let data: Data
@@ -129,7 +131,7 @@ enum PdfEmbeddedImageExtractor {
                   isDecodable(data, pixelWidth: pixelWidth, pixelHeight: pixelHeight),
                   let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-                  let jpeg = jpegData(from: image) else { return nil }
+                  let jpeg = image.jpegData(quality: jpegQuality) else { return nil }
             candidate = Candidate(data: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
         case .raw:
             guard let jpeg = jpegData(fromRaw: data, dictionary: dictionary, pixelWidth: pixelWidth, pixelHeight: pixelHeight) else { return nil }
@@ -236,15 +238,7 @@ enum PdfEmbeddedImageExtractor {
                 shouldInterpolate: true,
                 intent: .defaultIntent
               ) else { return nil }
-        return jpegData(from: image)
-    }
-
-    private static func jpegData(from image: CGImage) -> Data? {
-        let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return output as Data
+        return image.jpegData(quality: jpegQuality)
     }
 
     /// 1 for DeviceGray, 3 for DeviceRGB, and for an ICC-based space its `N` when that is 1 or 3;

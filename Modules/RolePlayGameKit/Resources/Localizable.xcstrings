@@ -1143,22 +1143,6 @@
         }
       }
     },
-    "Failed to initialize the database for the share extension." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datenbank für die Teilen-Erweiterung konnte nicht initialisiert werden."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่สามารถเริ่มต้นฐานข้อมูลสำหรับส่วนขยายการแชร์ได้"
-          }
-        }
-      }
-    },
     "Finalizing import" : {
       "comment" : "A label displayed while an import completes repair and save work after item progress finishes.",
       "localizations" : {

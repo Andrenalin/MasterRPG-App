@@ -24,7 +24,7 @@ struct CharacterStatBlockImportTests {
         let root = try await MockRoot.importTestData()
         let wolf = block(1, "Wolf", attributes: [("KÖR", "5"), ("AGI", "7"), ("Talente", "Witterung I")], description: "Ein grauer Wolf.")
 
-        let ids = await root.importStatBlocks([wolf], folderName: "Der Turm")
+        let ids = await root.saveStatBlocks([wolf], folderName: "Der Turm").ids
 
         let id = try #require(ids[1])
         let character = try #require(root.itemController.itemSync(for: id))
@@ -44,7 +44,7 @@ struct CharacterStatBlockImportTests {
             block(8, "Oger", attributes: [("KÖR", "12")]),
         ]
 
-        let ids = await root.importStatBlocks(blocks, folderName: " Bestiarium ")
+        let ids = await root.saveStatBlocks(blocks, folderName: " Bestiarium ").ids
 
         let goblinId = try #require(ids[3])
         let ogreId = try #require(ids[8])
@@ -61,7 +61,7 @@ struct CharacterStatBlockImportTests {
     func nothing() async throws {
         let root = try await MockRoot.importTestData()
         let before = root.itemController.itemDataModel.items.count
-        let ids = await root.importStatBlocks([], folderName: "x")
+        let ids = await root.saveStatBlocks([], folderName: "x").ids
         #expect(ids.isEmpty)
         #expect(root.itemController.itemDataModel.items.count == before)
     }

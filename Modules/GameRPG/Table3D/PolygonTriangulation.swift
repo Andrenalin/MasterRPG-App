@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 
 /// Splits a room outline into triangles, so the 3D table's hit volume of an L- or U-shaped room
 /// does not reach into its neighbours as a convex hull did. Pure, so it is tested on iOS.
@@ -31,7 +32,7 @@ enum PolygonTriangulation {
         guard polygon.count >= 3 else { return nil }
         // Counter-clockwise order, so an ear is a left turn.
         var remaining = Array(polygon.indices)
-        if signedArea(polygon) < 0 { remaining.reverse() }
+        if PolygonGeometry.signedArea(of: polygon) < 0 { remaining.reverse() }
         var result: [[Int]] = []
         result.reserveCapacity(polygon.count - 2)
         var guardCount = 0
@@ -68,16 +69,6 @@ enum PolygonTriangulation {
         }
         if result.count > 1, result.first == result.last { result.removeLast() }
         return result
-    }
-
-    private static func signedArea(_ points: [CGPoint]) -> CGFloat {
-        var area: CGFloat = 0
-        for index in points.indices {
-            let a = points[index]
-            let b = points[(index + 1) % points.count]
-            area += a.x * b.y - b.x * a.y
-        }
-        return area / 2
     }
 
     private static func cross(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> CGFloat {

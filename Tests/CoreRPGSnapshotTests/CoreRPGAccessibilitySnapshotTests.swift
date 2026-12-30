@@ -118,14 +118,6 @@ struct CoreRPGAccessibilitySnapshotTests {
         }
     }
 
-    @Test("ItemRootListView at accessibility size")
-    func snapshotItemRootListViewAccessibility3() async throws {
-        try await assertAccessibilitySnapshot("ItemRootListView-accessibility3") {
-            CoreRPG.ItemRootListView(root: ItemRootController.fake)
-                .environment(AppFocusModel())
-        }
-    }
-
     @Test("EntryEditRow at accessibility size")
     func snapshotEntryEditRowAccessibility3() async throws {
         try await assertAccessibilitySnapshot("EntryEditRow-accessibility3") {

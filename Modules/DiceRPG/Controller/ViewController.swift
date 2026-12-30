@@ -56,16 +56,6 @@ public extension ViewController {
 }
 
 public extension ViewController {
-    @MainActor func diceRollView(root: DiceRootModel) -> some View {
-        DiceFocusRoll()
-            .environment(root)
-    }
-
-    @MainActor func diceActionBarView(root: DiceRootModel) -> some View {
-        DiceFocusActionBar()
-            .environment(root)
-    }
-
     /// The button that rolls the focused dice, on its own: the 3D table's dice popover puts it
     /// in front of the result.
     @MainActor func diceRollButtonView(root: DiceRootModel) -> some View {
@@ -96,11 +86,6 @@ public extension ViewController {
 
     @MainActor func diceResultView(root: DiceRootModel) -> some View {
         DiceFocusResult()
-            .environment(root)
-    }
-
-    @MainActor func dicePlayerView(root: DiceRootModel) -> some View {
-        DicePlayerRoot()
             .environment(root)
     }
 

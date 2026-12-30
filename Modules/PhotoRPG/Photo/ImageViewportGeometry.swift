@@ -101,18 +101,6 @@ struct ImageViewportGeometry: Sendable {
         viewportGeometry.clampedOffset(offset, at: scale)
     }
 
-    func zoomedViewport(
-        from viewport: ImageViewport,
-        toScale proposedScale: CGFloat,
-        anchor: CGPoint
-    ) -> ImageViewport {
-        viewportGeometry.zoomed(from: viewport, toScale: proposedScale, anchor: anchor)
-    }
-
-    func doubleTapViewport(from viewport: ImageViewport, at location: CGPoint) -> ImageViewport {
-        viewportGeometry.doubleTapped(from: viewport, at: location)
-    }
-
     static func normalize(_ degrees: Double) -> Double {
         ViewportGeometry.normalize(rotationDegrees: degrees)
     }

@@ -43,7 +43,7 @@ final class ModuleIntentPerformTests {
 
     /// The localization key of a dialog, or its whole reflection for a text that has none.
     private func dialog(of result: some ProvidesDialog) -> String {
-        guard let dialog = child("dialog", of: result, as: IntentDialog.self) else { return "no dialog" }
+        guard let dialog = intentDialog(of: result) else { return "no dialog" }
         let reflection = String(reflecting: dialog)
         return reflection.firstMatch(of: /key: "([^"]+)"/)?.1.description ?? reflection
     }

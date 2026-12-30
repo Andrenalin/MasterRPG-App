@@ -5,26 +5,12 @@
 //  Created by Paul Hudson on 17/03/2022.
 //
 
+import CoreRPG
 import SwiftUI
 
-/// A small seedable generator, so a bolt shared with another device grows with the same random
-/// jitter and forks as on the device that struck it.
-struct LightningRandom: RandomNumberGenerator {
-    private var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed
-    }
-
-    /// SplitMix64.
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var value = state
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
-    }
-}
+/// Seeded, so a bolt shared with another device grows with the same random jitter and forks as on the device that
+/// struck it.
+typealias LightningRandom = SplitMix64
 
 /// One lightning strike as every device draws it: where the main bolt starts across the width,
 /// and the seed of its random shape. `id` tells two identical strikes apart for `onChange`.

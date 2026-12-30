@@ -34,7 +34,4 @@ public enum LinkActionTasks {
         tasks.values.forEach { $0.cancel() }
         tasks.removeAll()
     }
-
-    /// The number of link actions still running.
-    static var runningCount: Int { tasks.count }
 }

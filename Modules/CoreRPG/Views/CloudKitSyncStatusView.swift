@@ -85,7 +85,7 @@ private struct SyncedBadgeView: View {
     @State private var isExpired = false
 
     var body: some View {
-        if let lastSync, !isExpired, Date.now.timeIntervalSince(lastSync) < 60 {
+        if let lastSync, !isExpired, Duration.seconds(Date.now.timeIntervalSince(lastSync)) < Self.visibleDuration {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -96,8 +96,8 @@ private struct SyncedBadgeView: View {
             .padding(.vertical, 6)
             .transition(.scale.combined(with: .opacity))
             .task(id: lastSync) {
-                let remaining = max(0, 60 - Date.now.timeIntervalSince(lastSync))
-                try? await Task.sleep(for: .seconds(remaining))
+                let remaining = Self.visibleDuration - .seconds(Date.now.timeIntervalSince(lastSync))
+                try? await Task.sleep(for: max(.zero, remaining))
                 guard !Task.isCancelled else { return }
                 withAnimation { isExpired = true }
             }

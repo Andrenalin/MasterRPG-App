@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 
 /// Finds stat blocks in the paragraphs of an adventure.
@@ -97,7 +98,7 @@ enum AdventureStatBlockRules {
     }
 
     static func fold(_ text: some StringProtocol) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        text.foldedKey
     }
 
     struct Run: Equatable {

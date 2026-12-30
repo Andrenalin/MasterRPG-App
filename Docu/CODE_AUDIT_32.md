@@ -137,6 +137,16 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 8.13 | FIXED | The player starts again when the view comes back. Not tried. |
 | 8.14 | PARTLY | Row identities of the step lists (test: `identitiesFollowTheValues`), views instead of computed properties, the overlay calls. The warnings, the unused line and the download list were fixed before. `ID`/`URL` casing is left for when those types are touched; several are stored keys. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |
+| 9.2 | PARTLY | `standardToggleResult` deleted. The `shareResult` chain stays: the Table link controller's `toggleTextLink` reads it, so the report was wrong there. |
+| 9.3 | FIXED | One `PolygonGeometry` in CoreRPG (non-zero winding, as rooms are filled on screen); the map and 3D table copies use it. The SIMD variants and the cached hex path stay. Test: `PolygonGeometryTests`. |
+| 9.4 | OPEN | Waits for the user: the project rules forbid splitting Swift files with scripts. 59 sources are still over 500 lines. |
+| 9.5 | FIXED | Tests: a redirect delivers the 302 and the refusal is asserted, a file URL is never requested, a public name that led to a private address delivers nothing. |
+| 9.6 | FIXED | The download takes the remote addresses as a parameter; the unreachable-address test says what it checks. |
+| 9.7 | FIXED | The five blank pictures and their tests are deleted (view coverage unchanged); the guard now rejects near-blank pictures (no channel 8 steps from its usual value). The snapshot plan also showed two pictures these fixes changed on purpose (widget "1 character", no "Shown" switch on a whole-map row) and one from before them (Rule steps): updated. Eight more (Character editor, map screens) were already different before the fixes and are left as they are. |
+| 9.8 | FIXED | The Solo start tests use a mock listener and player store. |
+| 9.9 | FIXED | `MapAtlasImportModelTests`. Writing them found a bug: an import cancelled before it began stayed at "reading". |
+| 9.10 | FIXED | Dead code, never-thrown errors, unused environment values and test-only members removed; image encoding, SplitMix64, upper median, smoothstep, folded text keys, run editing and polygon helpers shared. The values of `EditMapToolBar` are all used, and `MapWallSuggester` keeps its averaging median (another result). |
+| 9.11 | FIXED | The task test can fail now, `#require` instead of silent returns, the Thread Sanitizer plan sets the language, in-memory stores get no Spotlight indexer, the hung send ends with its test, shared test helpers. `RulePdfSaveTests` 95 s → 31 s (empty roots, no model calls). `MapRPGTests` measured one at a time: nothing hangs; the exhaustive generator tests (up to 350 layouts) take the time and are left. |
 
 ---
 

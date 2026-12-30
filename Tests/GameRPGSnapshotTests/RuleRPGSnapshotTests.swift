@@ -160,7 +160,7 @@ struct RuleRPGSnapshotTests {
         let model = importModel()
         model.begin()
         model.choosePdf(UUID())
-        try await wait { !model.isDetectingLanguage }
+        try await letModelRun { !model.isDetectingLanguage }
         assertRule("ImportPreparingGerman", locale: Locale(identifier: "de_DE")) { root in
             RulePdfImportFlowView(root: root, model: model)
         }
@@ -171,7 +171,7 @@ struct RuleRPGSnapshotTests {
     func importReading() async throws {
         let model = importModel()
         model.start(pdfId: UUID())
-        try await wait { model.phase == .running }
+        try await letModelRun { model.phase == .running }
         assertRule("ImportReading") { _ in
             RulePdfExtractionView(model: model)
         }
@@ -217,14 +217,6 @@ struct RuleRPGSnapshotTests {
             loadPage: { _ in nil }
         )
         return RulePdfReviewView(model: model, root: root, notes: [.missingChapter(.levelUp), .textWarnings])
-    }
-
-    /// Lets the import's tasks run until `condition` holds. The snapshot targets do not compile `TestSupport`.
-    private func wait(until condition: () -> Bool) async throws {
-        for _ in 0..<3000 where !condition() {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        try #require(condition())
     }
 
     /// An import whose reading never ends, so that its screens stay as they are.

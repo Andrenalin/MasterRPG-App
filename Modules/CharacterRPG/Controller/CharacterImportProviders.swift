@@ -68,7 +68,7 @@ struct CharacterTableImportLookup: CharacterImportTableLookup {
 
     /// `text` without case, accents and width, whitespace collapsed.
     static func folded(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        text.widthFoldedKey
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 

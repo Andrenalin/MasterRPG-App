@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 import FoundationModels
 
@@ -334,7 +335,7 @@ extension CharacterSummaryGeneration {
     /// Lowercased words without diacritics, "ß" written "ss", split at everything that is not a
     /// letter or digit.
     static func comparisonWords(in text: String) -> [String] {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        text.foldedKey
             .replacingOccurrences(of: "ß", with: "ss")
             .split { !$0.isLetter && !$0.isNumber }
             .map(String.init)

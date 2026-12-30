@@ -283,7 +283,7 @@ public enum TableOutcomeSimplifier {
     public static func isCompletedByNextTable(_ result: String) -> Bool {
         if result.hasSuffix(":") { return true }
         guard let last = result.split(whereSeparator: \.isWhitespace).last else { return false }
-        return linkingWords.contains(last.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil))
+        return linkingWords.contains(last.foldedKey)
     }
 
     /// The language code ("de") of the titles and results of `nodes`, or `nil` when it is not
@@ -340,7 +340,7 @@ public enum TableOutcomeSimplifier {
 
     /// The words of `text`, folded ("Rüstungen" → "rustungen").
     public static func words(_ text: String) -> [String] {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        text.foldedKey
             .split { !$0.isLetter }
             .map(String.init)
     }

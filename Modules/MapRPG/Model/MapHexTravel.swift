@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 /// What a party sees of a hex map when it travels on it.
@@ -16,7 +17,8 @@ public enum MapHexTravel {
             guard !cell.isShown else { return false }
             let point = cell.center
             // Two cells around the place reached, one beside the way there.
-            return distance(point, target, target) <= width * 2 || distance(point, origin, target) <= width
+            return PolygonGeometry.distance(from: point, toSegment: target, target) <= width * 2
+                || PolygonGeometry.distance(from: point, toSegment: origin, target) <= width
         }.map(\.id)
     }
 
@@ -41,13 +43,5 @@ public enum MapHexTravel {
             reached = cell
         }
         return reached.id == home.id ? start : reached.center
-    }
-
-    /// How far `point` lies from the segment from `start` to `end`.
-    private static func distance(_ point: CGPoint, _ start: CGPoint, _ end: CGPoint) -> CGFloat {
-        let way = CGPoint(x: end.x - start.x, y: end.y - start.y)
-        let length = way.x * way.x + way.y * way.y
-        let share = length > 0 ? min(max(((point.x - start.x) * way.x + (point.y - start.y) * way.y) / length, 0), 1) : 0
-        return hypot(point.x - start.x - way.x * share, point.y - start.y - way.y * share)
     }
 }

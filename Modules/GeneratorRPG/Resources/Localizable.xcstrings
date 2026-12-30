@@ -2612,22 +2612,6 @@
         }
       }
     },
-    "The photo could not be read." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Foto konnte nicht gelesen werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The photo could not be read."
-          }
-        }
-      }
-    },
     "The request is too long for Apple Intelligence. Try a shorter one." : {
       "localizations" : {
         "de" : {

@@ -1,10 +1,9 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import CoreText
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 /// Draws the plan of a village or city as the picture of its map: ground, water, fields, streets, buildings with their roofs
 /// seen from above, walls, trees and the numbers of the important places.
@@ -60,12 +59,7 @@ struct MapSettlementRenderer {
     @concurrent
     static func png(of place: MapSettlement) async -> Data? {
         let tiles = await tiles(for: place)
-        guard let image = image(of: place, tiles: tiles) else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
+        return image(of: place, tiles: tiles)?.pngData()
     }
 
     // MARK: - Colors

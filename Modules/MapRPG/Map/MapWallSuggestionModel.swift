@@ -452,7 +452,7 @@ final class MapWallSuggestionModel {
     func pendingWallId(at point: CGPoint, tolerance: CGFloat) -> UUID? {
         guard pendingType == .room else { return MapStructureHitTest.structureId(at: point, in: pending, tolerance: tolerance) }
         return pending
-            .filter { Self.contains(point, in: $0.coordinates) }
+            .filter { PolygonGeometry.contains($0.coordinates, point) }
             .min { MapWallRaster.area(of: $0.coordinates) < MapWallRaster.area(of: $1.coordinates) }?
             .id
     }
@@ -516,16 +516,8 @@ final class MapWallSuggestionModel {
         let center = MapWallRaster.centroid(of: outline)
         return rejected.contains { rejection in
             rejection.type == type
-                && (Self.contains(center, in: rejection.outline)
-                    || Self.contains(MapWallRaster.centroid(of: rejection.outline), in: outline))
+                && (PolygonGeometry.contains(rejection.outline, center)
+                    || PolygonGeometry.contains(outline, MapWallRaster.centroid(of: rejection.outline)))
         }
-    }
-
-    private static func contains(_ point: CGPoint, in polygon: [CGPoint]) -> Bool {
-        guard polygon.count >= 3 else { return false }
-        let path = CGMutablePath()
-        path.addLines(between: polygon)
-        path.closeSubpath()
-        return path.contains(point)
     }
 }

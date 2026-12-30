@@ -211,7 +211,7 @@ enum AdventureTextAssembler {
     private static func blocksOfPage(_ page: AdventurePageLayout, bodySize: CGFloat) -> PageBlocks {
         var result = PageBlocks()
         let bodyLines = page.lines.filter { abs($0.fontSize - bodySize) <= 1 }
-        let lineHeight = median(bodyLines.map(\.bounds.height)) ?? bodySize * 1.2
+        let lineHeight = bodyLines.map(\.bounds.height).upperMedian ?? bodySize * 1.2
         let pictureStart = page.lines.count
         // A picture in the footer (a logo, a page badge) would cross the gutter of the columns above it.
         let footer = page.size.height * footerShare
@@ -221,7 +221,7 @@ enum AdventureTextAssembler {
             + allPictures.indices.filter { allPictures[$0].maxY > footer }
             .map { AdventureReadingOrder.Item(id: pictureStart + $0, rect: allPictures[$0], isPicture: true) }
         let parts = AdventureReadingOrder.parts(of: items, lineHeight: lineHeight)
-        let leading = median(leadings(of: parts, lines: page.lines)) ?? 1.25
+        let leading = leadings(of: parts, lines: page.lines).upperMedian ?? 1.25
 
         for part in parts {
             var lines: [AdventureLayoutLine] = []
@@ -270,11 +270,6 @@ enum AdventureTextAssembler {
             }
         }
         return result
-    }
-
-    private static func median(_ values: [CGFloat]) -> CGFloat? {
-        guard !values.isEmpty else { return nil }
-        return values.sorted()[values.count / 2]
     }
 
     // MARK: - Paragraphs and titles of one column

@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
 /// Turns the entries the extraction model wrote into entries a game master is glad to get: titles
@@ -205,8 +206,7 @@ struct GeneratedEntryCleaner: Sendable {
     }
 
     private static func normalized(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        text.trimmingCharacters(in: .whitespacesAndNewlines).foldedKey
     }
 
     private static func capitalizingFirstLetter(_ text: String) -> String {

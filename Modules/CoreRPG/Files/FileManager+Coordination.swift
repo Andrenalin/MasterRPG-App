@@ -115,33 +115,6 @@ extension FileManager {
         }
     }
 
-    /// Copies a file to `toURL` without reading it into memory, creating the parent folder and
-    /// replacing a file already there. See CODE_AUDIT_19 §7.1.
-    func copyReplacingItem(coordinatingAccessFrom fromURL: URL, to toURL: URL) async throws {
-        try await Self.performCoordinatedFileAccess(mayWaitForDownloadOf: fromURL) { cancellation in
-            try Self.coordinate(cancellation, readingItemAt: fromURL, readOptions: [], writingItemAt: toURL, writeOptions: .forReplacing) { readURL, writeURL in
-                // Replacing a file with itself would delete it. See CODE_AUDIT_20 §5.1.
-                guard readURL.standardizedFileURL.resolvingSymlinksInPath() != writeURL.standardizedFileURL.resolvingSymlinksInPath() else { return }
-                try FileManager.default.createDirectory(at: writeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                // Copy beside the target first and swap it in, so a copy that fails half way (disk
-                // full, file evicted) leaves the old file instead of nothing.
-                let temporaryURL = writeURL.deletingLastPathComponent()
-                    .appending(path: ".\(UUID().uuidString).copy", directoryHint: .notDirectory)
-                do {
-                    try FileManager.default.copyItem(at: readURL, to: temporaryURL)
-                    if FileManager.default.fileExists(atPath: writeURL.path(percentEncoded: false)) {
-                        _ = try FileManager.default.replaceItemAt(writeURL, withItemAt: temporaryURL)
-                    } else {
-                        try FileManager.default.moveItem(at: temporaryURL, to: writeURL)
-                    }
-                } catch {
-                    try? FileManager.default.removeItem(at: temporaryURL)
-                    throw error
-                }
-            }
-        }
-    }
-
     /// Copies a file to `toURL`, creating the parent folder, and throws `fileWriteFileExists`
     /// instead of replacing a file that is already there. A caller that picked `toURL` as a free
     /// name can retry with the next one, so two copies racing for one name never overwrite each

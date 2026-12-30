@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 import FoundationModels
 import NaturalLanguage
@@ -132,7 +133,7 @@ enum PhotoSummaryLanguage {
         let parts = answer.split(whereSeparator: { $0 == "," || $0 == "\n" || $0 == ";" }).map { withoutDecoration(String($0)) }
         var seen = Set<String>()
         return parts.filter { !$0.isEmpty && $0.split(separator: " ").count <= GeneratedTagRules.maximumWordsPerTag }
-            .filter { seen.insert($0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)).inserted }
+            .filter { seen.insert($0.foldedKey).inserted }
     }
 
     /// `text` without a leading label up to a colon ("Schlagwörter: Turm"), bullet or number, and without quotes and a final dot.

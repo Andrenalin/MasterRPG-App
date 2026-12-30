@@ -253,16 +253,6 @@ extension RuleRootModel {
         ImportedSummaryExtractor(module: .rule, itemController: itemController, editController: editController)
     }
 
-    /// Both steps of the save in one go, without the pause in which the blueprint is changed.
-    @MainActor
-    func importRules(
-        _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
-        reporter: RulePdfSaveReporter
-    ) async -> RulePdfImportResult {
-        let saved = await saveRules(content, chapters: chapters, lists: lists, reporter: reporter)
-        return await finishImport(saved, content: content, addsMonsters: true, reporter: reporter)
-    }
-
     /// The first step of the save, in the library also during a game: the tables and the rules a PDF was read into. The Tables
     /// are the ones "New Table from PDF" makes. Each chapter is a Rule tagged with its kind, an entry for each step with the
     /// links to the Tables the step uses; two Rules go into a folder named like the PDF. Nothing is saved before this call, so

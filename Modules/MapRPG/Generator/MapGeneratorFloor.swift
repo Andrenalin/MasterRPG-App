@@ -88,14 +88,6 @@ struct MapGeneratorFloor: Equatable, Sendable {
         return index
     }
 
-    /// Adds `cells` to an area that exists.
-    mutating func extendArea(_ index: Int, with cells: some Sequence<MapGeneratorCell>) {
-        for cell in cells {
-            areas[index].cells.insert(cell)
-            owner[cell] = index
-        }
-    }
-
     /// Registers a door on `edge`, which lies on `side` of `cell`, and the way it makes between the two areas.
     /// - Returns: `false` when the edge does not separate two different areas.
     @discardableResult

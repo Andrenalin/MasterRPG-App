@@ -735,24 +735,6 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
         }
     }
 
-    // snapshot-root: CoreRPG::ItemRootListView
-    @Test("ItemRootListView")
-    func snapshotItemRootListView() async throws {
-        try await assertPreviewSnapshot("ItemRootListView") {
-            CoreRPG.ItemRootListView(root: ItemRootController.fake)
-                .environment(AppFocusModel())
-        }
-    }
-
-    // snapshot-root: CoreRPG::ItemRootView
-    @Test("ItemRootView")
-    func snapshotItemRootView() async throws {
-        try await assertPreviewSnapshot("ItemRootView") {
-            CoreRPG.ItemRootView(root: ItemRootController.fake)
-                .environment(AppFocusModel())
-        }
-    }
-
     // snapshot-root: CoreRPG::ItemRowView
     @Test("ItemRowView")
     func snapshotItemRowView() async throws {
@@ -794,16 +776,6 @@ struct CoreRPGGeneratedPreviewSnapshotTests {
                 listController: fixture.folderListController
             )
             .padding()
-        }
-    }
-
-    // snapshot-root: CoreRPG::ListRootView
-    @Test("ListRootView")
-    func snapshotListRootView() async throws {
-        try await assertPreviewSnapshot("ListRootView") {
-            let fixture = FakeItemRootControllerFixture()
-            CoreRPG.ListRootView(root: fixture.root, listController: fixture.folderListController, parentModel: nil, isSubFolder: false)
-                .environment(AppFocusModel())
         }
     }
 

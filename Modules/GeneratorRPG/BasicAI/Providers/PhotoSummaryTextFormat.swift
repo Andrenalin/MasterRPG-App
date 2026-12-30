@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CoreRPG
 import Foundation
 
 /// The plain-text answer format of the on-device photo analysis.
@@ -130,7 +131,7 @@ enum PhotoSummaryTextFormat {
     }
 
     private static func words(of text: String) -> Set<String> {
-        Set(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(separator: " ").map(String.init))
+        Set(text.foldedKey.split(separator: " ").map(String.init))
     }
 
     /// Without markdown bold, list bullets and surrounding spaces.

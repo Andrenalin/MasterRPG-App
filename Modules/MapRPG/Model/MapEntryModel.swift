@@ -150,11 +150,7 @@ public extension MapEntryModel {
 
     /// Whether the room polygon spanned by `coordinates` contains the point.
     func contains(_ point: CGPoint) -> Bool {
-        guard coordinates.count >= 3 else { return false }
-        let path = CGMutablePath()
-        path.addLines(between: coordinates)
-        path.closeSubpath()
-        return path.contains(point)
+        PolygonGeometry.contains(coordinates, point)
     }
 
     /// Whether the two room polygons share an area: an edge of one crosses an edge of the other,
@@ -177,8 +173,8 @@ public extension MapEntryModel {
         // border is not inside, so test the centroids too (a cell that exactly fills a room).
         return own.contains(where: { other.containsStrictly($0) })
             || others.contains(where: { containsStrictly($0) })
-            || other.containsStrictly(Self.centroid(of: own))
-            || containsStrictly(Self.centroid(of: others))
+            || other.containsStrictly(PolygonGeometry.centroid(of: own))
+            || containsStrictly(PolygonGeometry.centroid(of: others))
     }
 
     /// Inside and not on the border.
@@ -204,11 +200,6 @@ public extension MapEntryModel {
 
     private static func cross(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> CGFloat {
         (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-    }
-
-    private static func centroid(of points: [CGPoint]) -> CGPoint {
-        let sum = points.reduce(CGPoint.zero) { CGPoint(x: $0.x + $1.x, y: $0.y + $1.y) }
-        return CGPoint(x: sum.x / CGFloat(points.count), y: sum.y / CGFloat(points.count))
     }
 }
 

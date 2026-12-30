@@ -7,7 +7,6 @@ struct InlineRowViewer: View, Equatable {
     let source: ItemRowModel
     let destination: ItemRowModel
     
-    @Environment(DiceRootModel.self) private var root
     @Environment(AppGameStateModel.self) private var appGameStateModel
     
     var body: some View {

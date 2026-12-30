@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import MapRPG
 import simd
@@ -26,19 +27,7 @@ struct TableTerrain: Sendable, Equatable {
 
         /// Non-zero winding, like the fog of the board texture.
         func contains(_ point: CGPoint) -> Bool {
-            guard points.count >= 3, bounds.contains(point) else { return false }
-            var winding = 0
-            var start = points[points.count - 1]
-            for end in points {
-                let cross = (end.x - start.x) * (point.y - start.y) - (point.x - start.x) * (end.y - start.y)
-                if start.y <= point.y {
-                    if end.y > point.y, cross > 0 { winding += 1 }
-                } else if end.y <= point.y, cross < 0 {
-                    winding -= 1
-                }
-                start = end
-            }
-            return winding != 0
+            bounds.contains(point) && PolygonGeometry.contains(points, point)
         }
     }
 
@@ -234,10 +223,10 @@ struct TableTerrainMesh: Equatable, Sendable {
     /// otherwise squares.
     private static func patches(of terrain: TableTerrain) -> [Patch] {
         let canvas = terrain.canvas
-        let covered = terrain.cells.reduce(0) { $0 + abs(area($1.outline.points)) }
+        let covered = terrain.cells.reduce(0) { $0 + PolygonGeometry.area(of: $1.outline.points) }
         if covered >= canvas.width * canvas.height * 0.99 {
             return terrain.cells
-                .filter { abs(area($0.outline.points)) > 1 }
+                .filter { PolygonGeometry.area(of: $0.outline.points) > 1 }
                 .map { Patch(points: $0.outline.points, isHidden: $0.isHidden) }
         }
         let longSide = 48
@@ -257,15 +246,6 @@ struct TableTerrainMesh: Equatable, Sendable {
             }
         }
         return result
-    }
-
-    private static func area(_ points: [CGPoint]) -> Double {
-        var sum = 0.0
-        for index in points.indices {
-            let next = points[(index + 1) % points.count]
-            sum += points[index].x * next.y - next.x * points[index].y
-        }
-        return sum / 2
     }
 
     /// - Parameters:

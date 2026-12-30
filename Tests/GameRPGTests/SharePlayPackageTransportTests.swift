@@ -1777,6 +1777,11 @@ struct SharePlayPackageTransportTests {
     @Test("a package send that never returns times out instead of stalling the queue (§5.12)")
     func packageSendTimesOut() async throws {
         let calls = SendCallCounter()
+        // Ends the hung send when the test is over: a continuation that is never resumed is logged as misuse, which
+        // would hide a real one.
+        let (release, releaser) = AsyncStream.makeStream(of: Void.self)
+        let hungSend = Task.detached { for await _ in release {} }
+        defer { releaser.finish() }
         let sender = SharePlaySingleQueuePackageSender(
             packageSize: 4,
             retryDelays: [],
@@ -1784,7 +1789,7 @@ struct SharePlayPackageTransportTests {
         ) { _ in
             if await calls.next() == 1 {
                 // The first send never returns, and ignores cancellation.
-                await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
+                await hungSend.value
             }
         }
 

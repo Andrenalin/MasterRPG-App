@@ -59,9 +59,26 @@ struct CharacterGeneratorResult: Equatable {
 /// A screen that shows the choices of a run and changes them.
 @MainActor
 protocol CharacterRunEditing: AnyObject {
-    func toggleLock(_ slotId: String)
-    func roll(_ slotId: String)
-    func change(_ slotId: String, to result: CharacterRuleRun.Result)
+    /// Changes the run with the dice of the screen; does nothing without a run.
+    func editRun(_ edit: (inout CharacterRuleRun, inout SystemRandomNumberGenerator) -> Void)
+}
+
+extension CharacterRunEditing {
+    /// Rolls the slot again, also one that was held.
+    func roll(_ slotId: String) {
+        editRun { run, random in
+            run.setLocked(false, slot: slotId)
+            run.roll(slotId, using: &random)
+        }
+    }
+
+    func change(_ slotId: String, to result: CharacterRuleRun.Result) {
+        editRun { run, random in run.change(slotId, to: result, using: &random) }
+    }
+
+    func toggleLock(_ slotId: String) {
+        editRun { run, _ in run.setLocked(!run.locked.contains(slotId), slot: slotId) }
+    }
 }
 
 /// The screen of "New Character from Rule": the Rule, its steps, and the run that is shown until it is saved.
@@ -399,18 +416,9 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         write(showsFailure: false)
     }
 
-    func roll(_ slotId: String) {
-        run?.setLocked(false, slot: slotId)
-        run?.roll(slotId, using: &random)
-    }
-
-    func change(_ slotId: String, to result: CharacterRuleRun.Result) {
-        run?.change(slotId, to: result, using: &random)
-    }
-
-    func toggleLock(_ slotId: String) {
-        guard let isLocked = run?.locked.contains(slotId) else { return }
-        run?.setLocked(!isLocked, slot: slotId)
+    func editRun(_ edit: (inout CharacterRuleRun, inout SystemRandomNumberGenerator) -> Void) {
+        guard run != nil else { return }
+        edit(&run!, &random)
     }
 
     /// The name until the user types one: the model's, else one from the name lists that fits the chosen gender.

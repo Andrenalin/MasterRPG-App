@@ -334,8 +334,7 @@ enum TablePdfGridFinder {
     }
 
     private static func medianPitch(of ys: [CGFloat]) -> CGFloat? {
-        let gaps = zip(ys, ys.dropFirst()).map { $0 - $1 }.filter { $0 > 0 }.sorted()
-        return gaps.isEmpty ? nil : gaps[gaps.count / 2]
+        zip(ys, ys.dropFirst()).map { $0 - $1 }.filter { $0 > 0 }.upperMedian
     }
 
     // MARK: - Rows

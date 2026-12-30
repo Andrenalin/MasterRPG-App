@@ -120,13 +120,7 @@ enum MapRoomGenerator {
     /// The area of a polygon, in the square of its unit.
     static func area(of polygon: [CGPoint]) -> Double {
         guard polygon.count >= 3 else { return 0 }
-        var sum = 0.0
-        for index in polygon.indices {
-            let a = polygon[index]
-            let b = polygon[(index + 1) % polygon.count]
-            sum += Double(a.x * b.y - b.x * a.y)
-        }
-        return abs(sum) / 2
+        return Double(PolygonGeometry.area(of: polygon))
     }
 
     /// A room made of `kind`.

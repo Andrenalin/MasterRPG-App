@@ -86,7 +86,7 @@ public struct PhotoSummaryAnalyzer: Sendable {
 
     static func tags(_ tags: [String], withoutTitle title: String) -> [String] {
         let key = { (text: String) in
-            text.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            text.trimmingCharacters(in: .whitespaces).foldedKey
         }
         let titleKey = key(title)
         let remaining = tags.filter { key($0) != titleKey }

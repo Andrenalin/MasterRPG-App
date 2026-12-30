@@ -154,7 +154,7 @@ struct InspectorToggleBugFixTests {
         let unrelated = await root.itemController.addNew(type: .item)
         root.editController.addItem(itemId: childId, parentId: folderId)
 
-        guard let folderModel = root.itemController.itemSync(for: folderId) else { return }
+        let folderModel = try #require(root.itemController.itemSync(for: folderId))
 
         root.folderListController.listDisplayModel.listMode = .folder
         root.folderListController.resetDetail(model: folderModel)

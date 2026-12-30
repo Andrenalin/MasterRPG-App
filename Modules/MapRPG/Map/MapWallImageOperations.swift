@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 
 // The image operations of the wall search (`MapWallSuggester`) on masks: a mask is one `Bool` per pixel, rows from the top.
@@ -54,30 +55,22 @@ enum MapWallRaster {
     /// than wide. Zero for a polygon without area.
     static func thickness(of polygon: [CGPoint]) -> Double {
         guard polygon.count >= 3 else { return 0 }
-        var area = 0.0, perimeter = 0.0
+        var perimeter = 0.0
         for index in polygon.indices {
             let a = polygon[index], b = polygon[(index + 1) % polygon.count]
-            area += a.x * b.y - b.x * a.y
             perimeter += hypot(b.x - a.x, b.y - a.y)
         }
-        return perimeter > 0 ? abs(area) / perimeter : 0
+        return perimeter > 0 ? PolygonGeometry.area(of: polygon) * 2 / perimeter : 0
     }
 
     /// The area of a polygon, zero when it has fewer than three points.
     static func area(of polygon: [CGPoint]) -> Double {
         guard polygon.count >= 3 else { return 0 }
-        var area = 0.0
-        for index in polygon.indices {
-            let a = polygon[index], b = polygon[(index + 1) % polygon.count]
-            area += a.x * b.y - b.x * a.y
-        }
-        return abs(area) / 2
+        return PolygonGeometry.area(of: polygon)
     }
 
     static func centroid(of polygon: [CGPoint]) -> CGPoint {
-        guard !polygon.isEmpty else { return .zero }
-        let sum = polygon.reduce(CGPoint.zero) { CGPoint(x: $0.x + $1.x, y: $0.y + $1.y) }
-        return CGPoint(x: sum.x / Double(polygon.count), y: sum.y / Double(polygon.count))
+        PolygonGeometry.centroid(of: polygon)
     }
 }
 

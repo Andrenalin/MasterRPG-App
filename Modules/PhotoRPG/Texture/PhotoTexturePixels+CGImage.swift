@@ -1,9 +1,8 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 extension PhotoTexturePixels {
     /// `image` scaled to `width` x `height` (stretched, so the caller crops to the aspect it wants first), with its
@@ -50,13 +49,6 @@ extension PhotoTexturePixels {
 
     /// The bitmap as a JPEG file, `nil` when it cannot be encoded.
     func jpegData(quality: Double = 0.9) -> Data? {
-        guard let image = cgImage() else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
-            return nil
-        }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
+        cgImage()?.jpegData(quality: quality)
     }
 }

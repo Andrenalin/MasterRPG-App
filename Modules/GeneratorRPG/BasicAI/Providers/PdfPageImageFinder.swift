@@ -3,10 +3,10 @@
 #if !os(tvOS)
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import ImageIO
 import PDFKit
-import UniformTypeIdentifiers
 
 /// An image a PDF page draws, with the place it is drawn at. The image object belongs to the
 /// document, so the value is only good while the document lives, and only for the code that
@@ -250,12 +250,7 @@ enum PdfPageImageFinder {
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
         ) else { return nil }
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        guard let flat = context.makeImage() else { return nil }
-        let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, flat, [kCGImageDestinationLossyCompressionQuality: jpegQuality] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return output as Data
+        return context.makeImage()?.jpegData(quality: jpegQuality)
     }
 }
 
