@@ -118,6 +118,10 @@ extension ExternalImportSourceRegistry {
         let entries: [ExternalImportSourceEntry]
     }
 
+    struct IndexVersion: Decodable, Sendable {
+        let formatVersion: Int
+    }
+
     struct SourceAliases: Sendable {
         let file: String?
         let volume: String?
@@ -132,20 +136,37 @@ extension ExternalImportSourceRegistry {
         let status = try await FileManager.default.fileExists(coordinatingAccessAt: indexUrl)
         guard status.exists, !status.isDirectory else { return [] }
         let data = try await FileManager.default.contentsOfFile(coordinatingAccessAt: indexUrl)
-        return try Self.decodeEntries(from: data)
+        do {
+            return try Self.decodeEntries(from: data)
+        } catch is DecodingError {
+            // Moved aside under write coordination, read again there.
+            return try await FileManager.default.updateFile(coordinatingAccessTo: indexUrl) { url in
+                try Self.decodeEntriesIfPresent(at: url)
+            }
+        }
     }
 
+    /// An index that cannot be read (cut off, damaged) is moved aside and a new one is started: it only says which
+    /// source an import came from, and kept it would make every later import fail.
     static func decodeEntriesIfPresent(at url: URL) throws -> [ExternalImportSourceEntry] {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return [] }
-        return try decodeEntries(from: Data(contentsOf: url))
+        do {
+            return try decodeEntries(from: Data(contentsOf: url))
+        } catch is DecodingError {
+            let damaged = url.deletingPathExtension().appendingPathExtension("damaged.json")
+            try? FileManager.default.removeItem(at: damaged)
+            try FileManager.default.moveItem(at: url, to: damaged)
+            return []
+        }
     }
 
     static func decodeEntries(from data: Data) throws -> [ExternalImportSourceEntry] {
-        let index = try JSONCoding.iso8601Decoder.decode(Index.self, from: data)
-        guard (1...Self.currentFormatVersion).contains(index.formatVersion) else {
-            throw ExternalImportSourceRegistryError.unsupportedIndexVersion(index.formatVersion)
+        // The version first: a newer index may look damaged to this one, and must be kept.
+        let version = try JSONCoding.iso8601Decoder.decode(IndexVersion.self, from: data).formatVersion
+        guard (1...Self.currentFormatVersion).contains(version) else {
+            throw ExternalImportSourceRegistryError.unsupportedIndexVersion(version)
         }
-        return index.entries
+        return try JSONCoding.iso8601Decoder.decode(Index.self, from: data).entries
     }
 
     static func encodedIndex(_ entries: [ExternalImportSourceEntry]) throws -> Data {

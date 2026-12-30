@@ -193,6 +193,38 @@
         }
       }
     },
+    "Remove All Caches" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Caches entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแคชทั้งหมด"
+          }
+        }
+      }
+    },
+    "Reset Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe zurücksetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รีเซ็ตขนาด"
+          }
+        }
+      }
+    },
     "Sight" : {
       "localizations" : {
         "de" : {
@@ -7030,6 +7062,12 @@
             "state" : "translated",
             "value" : "Bereich skalieren"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปรับขนาดแผง"
+          }
         }
       }
     },
@@ -7349,6 +7387,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beitrittscode anzeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดูรหัสเข้าร่วมของคุณ"
           }
         }
       }
@@ -8272,19 +8316,19 @@
         }
       }
     },
-    "iCloud downloads the files in the background after you tap Download." : {
+    "iCloud downloads the files in the background after you tap Apply." : {
       "comment" : "Footer of the section of files in iCloud.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud lädt die Dateien nach dem Tippen auf „Herunterladen“ im Hintergrund."
+            "value" : "iCloud lädt die Dateien nach dem Tippen auf „Anwenden“ im Hintergrund."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "iCloud จะดาวน์โหลดไฟล์ในเบื้องหลังหลังจากคุณแตะดาวน์โหลด"
+            "value" : "iCloud จะดาวน์โหลดไฟล์ในเบื้องหลังหลังจากคุณแตะนำไปใช้"
           }
         }
       }
@@ -8736,6 +8780,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tippe hier jederzeit, um den Code zu sehen, den andere zum Beitreten zu deinem Spiel brauchen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แตะที่นี่ได้ทุกเมื่อเพื่อดูรหัสที่ผู้อื่นต้องใช้เข้าร่วมเกมของคุณ"
           }
         }
       }

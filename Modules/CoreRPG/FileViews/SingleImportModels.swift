@@ -322,6 +322,9 @@ extension SingleItemImportModel {
     /// Gives `result`, the reviewed item merged onto the changed library item, the `current` values of all that the review left as
     /// it was in `parsed`, the item it was built from. Applying a review stamps every field anew, so the merge alone would take
     /// the reviewed value over a change made while the review was open.
+    ///
+    /// Only what a review shows (the properties of the item and of its entries) is restored here; every other field relies
+    /// on the merge, which takes it from the current item.
     func keepChanges(
         from current: any ItemDataAccessible,
         since parsed: any ItemDataAccessible,

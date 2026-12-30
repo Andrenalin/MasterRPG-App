@@ -56,6 +56,8 @@ struct FoundryLevelDBTableReader: Sendable {
         }
 
         var records: [FoundryLevelDBRecord] = []
+        // Shared key prefixes let a small table stand for far more bytes: the limit is on all blocks together.
+        var totalReconstructedBytes = 0
         for indexEntry in indexEntries {
             try Task.checkCancellation()
             var handleCursor = 0
@@ -69,7 +71,12 @@ struct FoundryLevelDBTableReader: Sendable {
                 throw FoundryImportError.fileTooLarge(overflow ? Int.max : nextDecodedBlockBytes)
             }
             totalDecodedBlockBytes = nextDecodedBlockBytes
-            for entry in try decodeEntries(in: block) {
+            let entries = try decodeEntries(in: block)
+            totalReconstructedBytes += entries.reduce(0) { $0 + $1.key.count + $1.value.count }
+            guard totalReconstructedBytes <= limits.maximumRuleDataSize else {
+                throw FoundryImportError.fileTooLarge(totalReconstructedBytes)
+            }
+            for entry in entries {
                 let record = try decodeRecord(entry)
                 records.append(record)
                 guard records.count <= limits.maximumDocumentCount else {

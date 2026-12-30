@@ -76,7 +76,9 @@ struct UniversalVTTDomainMapper {
             width: width,
             height: height,
             walls: walls,
-            hexMapScale: pixelsPerGrid
+            hexMapScale: pixelsPerGrid,
+            // A square of the grid is 5 feet, as the format's maps are drawn: light and sight reach as far as they should.
+            pixelsPerMeter: pixelsPerGrid / 1.524
         )
 
         let photoItem = ExternalImportBatchItem(

@@ -83,12 +83,14 @@ public struct ExportProgressPanelView: View {
                     // export file is removed then.
                     let userCancelled = error is CancellationError || (error as? CocoaError)?.code == .userCancelled
                     if userCancelled {
-                        if let saveUrl { try? FileManager.default.removeItem(at: saveUrl) }
-                        outcome = .cancelled
+                        cancelSave()
                     } else {
                         outcome = .failed(error.localizedDescription)
                     }
                 }
+            } onCancellation: {
+                // Closing the picker calls no completion.
+                cancelSave()
             }
 #endif
             .toolbar {
@@ -137,6 +139,12 @@ public struct ExportProgressPanelView: View {
             case .notStarted, .running: nil
             }
         }
+    }
+
+    /// The destination picker was closed: the export file in Caches goes with it.
+    private func cancelSave() {
+        if let saveUrl { try? FileManager.default.removeItem(at: saveUrl) }
+        outcome = .cancelled
     }
 
     private func report(_ result: ExportPanelResult) {

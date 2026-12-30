@@ -66,7 +66,8 @@ extension FoundryMappingState {
             mapPins: mappedPins.map(\.model),
             walls: walls,
             hexMapScale: geometry.gridSize,
-            parentId: folderId(for: document, module: .map)
+            parentId: folderId(for: document, module: .map),
+            pixelsPerMeter: geometry.pixelsPerMeter
         )
         add(model, module: .map, sourceId: document.id)
         for pin in mappedPins {
@@ -198,7 +199,8 @@ extension FoundryMappingState {
                 mapPins: mappedPins.map(\.model),
                 walls: mappedWalls.map(\.model),
                 hexMapScale: geometry.gridSize,
-                parentId: groupId
+                parentId: groupId,
+                pixelsPerMeter: geometry.pixelsPerMeter
             )
             add(model, module: .map, sourceId: level.id)
             if isInitial {

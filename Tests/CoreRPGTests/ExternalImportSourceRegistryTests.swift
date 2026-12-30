@@ -158,6 +158,28 @@ struct ExternalImportSourceRegistryTests {
         #expect(proposed != firstScope)
     }
 
+    /// CODE_AUDIT_32 §5.84
+    @Test("A damaged index is moved aside and a new one is started; a newer one is kept")
+    func damagedIndex() async throws {
+        let directory = try temporaryRegistryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let indexDirectory = directory.appending(path: "registry")
+        try FileManager.default.createDirectory(at: indexDirectory, withIntermediateDirectories: true)
+        let index = indexDirectory.appending(path: "sources.json")
+        let registry = ExternalImportSourceRegistry(directoryUrl: indexDirectory)
+
+        try Data(#"{"formatVersion": 2, "entr"#.utf8).write(to: index)
+        #expect(try await registry.allEntries().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: index.path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: indexDirectory.appending(path: "sources.damaged.json").path(percentEncoded: false)))
+
+        try Data(#"{"formatVersion": 9, "entries": {}}"#.utf8).write(to: index)
+        await #expect(throws: ExternalImportSourceRegistryError.self) {
+            _ = try await registry.allEntries()
+        }
+        #expect(FileManager.default.fileExists(atPath: index.path(percentEncoded: false)))
+    }
+
     @Test("Separate registry actors merge concurrent updates")
     func concurrentRegistriesDoNotLoseUpdates() async throws {
         let directory = try temporaryRegistryDirectory()

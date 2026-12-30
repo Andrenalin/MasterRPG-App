@@ -87,11 +87,11 @@ public struct ContentWidgetSnapshot: Codable, Equatable, Sendable {
         reloadTimelines(widgetKind(for: module))
     }
 
-    public var rootURL: URL? {
+    public var rootUrl: URL? {
         URL(string: "\(URL.appScheme)://\(module.token)")
     }
 
-    public func itemURL(for item: ContentWidgetItem) -> URL? {
+    public func itemUrl(for item: ContentWidgetItem) -> URL? {
         URL(string: "\(URL.appScheme)://\(module.token)/1/\(item.id)")
     }
 

@@ -105,6 +105,8 @@ struct CloudFolderScanView: View {
                 }
             }
         }
+        // The sync goes on when the sheet closes, and its result would never be shown.
+        .interactiveDismissDisabled(isSyncing)
         .task {
             await model.scan(with: controller)
         }

@@ -237,8 +237,8 @@ struct CloudDownloadAudioTests {
         defer { caches.forEach { try? FileManager.default.removeItem(at: $0) } }
         let controller = CloudDownloadController(itemController: root.itemController, editController: root.editController)
         let plan = CloudDownloadPlan(urlFiles: [
-            .init(id: kept.id, name: "Kept", detail: "", isOnDevice: true),
-            .init(id: removed.id, name: "Removed", detail: "", isOnDevice: true)
+            .init(id: kept.id, name: "Kept", detail: kept.fileUrl.rawUrl.absoluteString, isOnDevice: true),
+            .init(id: removed.id, name: "Removed", detail: removed.fileUrl.rawUrl.absoluteString, isOnDevice: true)
         ])
 
         let outcome = await apply(plan, actions: [kept.id: .download, removed.id: .removeCache], with: controller)

@@ -33,6 +33,10 @@ public struct PanelResizeHandle: View {
     }
 
     @State private var startValue: CGFloat?
+#if !os(iOS)
+    /// Falls back by itself also when the drag is cancelled, which `onEnded` does not hear of.
+    @GestureState private var isDragging = false
+#endif
 
     /// How far one step of the accessibility adjustment moves.
     private static let accessibilityStep: CGFloat = 40
@@ -70,12 +74,20 @@ public struct PanelResizeHandle: View {
 #else
             .gesture(drag)
             .onTapGesture(count: 2, perform: onReset)
+            .onChange(of: isDragging) {
+                if !isDragging { startValue = nil }
+            }
+#endif
+#if os(visionOS)
+            .hoverEffect(.highlight)
 #endif
 #if os(macOS)
             .pointerStyle(axis == .horizontal ? .columnResize : .rowResize)
 #endif
             .accessibilityElement()
             .accessibilityLabel(Text("Resize Panel", bundle: .module))
+            .accessibilityValue(Text(Double(value), format: .number.precision(.fractionLength(0))))
+            .accessibilityAction(named: Text("Reset Size", bundle: .module), onReset)
             .accessibilityAdjustableAction { adjustment in
                 switch adjustment {
                 case .increment: onChange(value + Self.accessibilityStep)
@@ -85,9 +97,13 @@ public struct PanelResizeHandle: View {
             }
     }
 
+#if !os(iOS)
     private var drag: some Gesture {
         // The global space: the handle moves with the panel it resizes, so its own space would feed back.
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .updating($isDragging) { _, isDragging, _ in
+                isDragging = true
+            }
             .onChanged { gesture in
                 let start = startValue ?? value
                 startValue = start
@@ -98,6 +114,7 @@ public struct PanelResizeHandle: View {
                 startValue = nil
             }
     }
+#endif
 
     private static let gripThickness: CGFloat = 5
     private static let gripLength: CGFloat = 36

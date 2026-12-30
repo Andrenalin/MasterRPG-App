@@ -106,6 +106,8 @@ extension Navigator: NavigationSending {
     internal func resume(_ action: NavigationReceiveResumeType, values: [any Hashable] = [], delay: TimeInterval? = nil) {
         switch action {
         case .auto:
+            // Nothing to send must not cancel what is still to be sent of a route of several steps.
+            guard !values.isEmpty else { break }
             let delay: TimeInterval = delay ?? executionDelay
             resumeTask?.cancel()
             resumeTask = delayedTask(.seconds(delay)) { [weak self] in

@@ -50,14 +50,13 @@ struct CloudDownloadController: Sendable {
                   let fileUrl = item.fileUrl, !fileUrl.hasUnconvertedData else { continue }
             switch fileUrl.location {
             case .newCloud:
-                let detail = files.cloudDocumentController.relativeComponents(of: fileUrl.rawUrl)?.joined(separator: "/") ?? fileUrl.rawUrl.lastPathComponent
                 candidates.append(CloudDownloadCandidate(
-                    id: item.id, name: item.name, location: .newCloud, detail: detail,
+                    id: item.id, name: item.name, location: .newCloud, detail: detail(of: fileUrl),
                     isOnDevice: await files.fileDownloaded(for: fileUrl)
                 ))
             case .url where fileUrl.rawUrl.isSupportedRemoteFileUrl:
                 candidates.append(CloudDownloadCandidate(
-                    id: item.id, name: item.name, location: .url, detail: fileUrl.rawUrl.absoluteString,
+                    id: item.id, name: item.name, location: .url, detail: detail(of: fileUrl),
                     isOnDevice: await files.hasLocalData(for: fileUrl)
                 ))
             default:
@@ -83,13 +82,8 @@ struct CloudDownloadController: Sendable {
     ) async -> Outcome {
         guard !itemController.itemDataModel.isGameMode, let files = itemController.fileUrlDataController else { return .busy }
         // Replacing changes the permanent library; the other actions only touch caches and need no lock.
-        var token: UUID?
-        if plan.urlFiles.contains(where: { actions[$0.id] == .replace }) {
-            guard let acquired = DataMutationCoordinator.shared.begin() else { return .busy }
-            token = acquired
-        }
-        defer {
-            if let token { DataMutationCoordinator.shared.end(token) }
+        if plan.urlFiles.contains(where: { actions[$0.id] == .replace }), DataMutationCoordinator.shared.isActive {
+            return .busy
         }
 
         var result = CloudDownloadSummary()
@@ -104,7 +98,10 @@ struct CloudDownloadController: Sendable {
         for entry in plan.cloudFiles {
             defer { advance() }
             guard !Task.isCancelled else { break }
-            guard let fileUrl = currentFileUrl(of: entry.id, location: .newCloud) else { continue }
+            guard let fileUrl = currentFileUrl(of: entry, location: .newCloud) else {
+                result.skipped += 1
+                continue
+            }
             do {
                 try await files.download(fileUrl: fileUrl)
                 result.requested += 1
@@ -117,7 +114,7 @@ struct CloudDownloadController: Sendable {
         for entry in plan.urlFiles {
             defer { advance() }
             guard !Task.isCancelled else { break }
-            guard let fileUrl = currentFileUrl(of: entry.id, location: .url) else {
+            guard let fileUrl = currentFileUrl(of: entry, location: .url) else {
                 result.skipped += 1
                 continue
             }
@@ -132,7 +129,11 @@ struct CloudDownloadController: Sendable {
                     try await files.download(fileUrl: fileUrl)
                     result.downloaded += 1
                 case .replace:
-                    if try await editController.replaceRemoteFileWithCloudFile(itemId: entry.id, forceSave: true) {
+                    // The long part first, without the lock: sync batches and imports need not wait for it.
+                    if !(await files.hasLocalData(for: fileUrl)) {
+                        try await files.download(fileUrl: fileUrl)
+                    }
+                    if try await replace(entry) {
                         result.replaced += 1
                     } else {
                         result.failed.append(entry.name)
@@ -160,11 +161,32 @@ struct CloudDownloadController: Sendable {
         return .finished(result)
     }
 
-    /// The file of the library item `itemId`, when it is still a visible item with a file at
-    /// `location`.
-    @MainActor private func currentFileUrl(of itemId: UUID, location: FileLocation) -> FileUrl? {
-        guard let item = itemController.itemSync(for: itemId, noGame: true), !item.isHidden,
-              let fileUrl = item.fileUrl, fileUrl.location == location else { return nil }
+    /// Copies the file of `entry` into the iCloud folder and points its item at it, with the lock for bulk writes held.
+    @MainActor private func replace(_ entry: CloudDownloadPlan.Entry) async throws -> Bool {
+        var token = DataMutationCoordinator.shared.begin()
+        while token == nil {
+            await DataMutationCoordinator.shared.waitUntilIdle()
+            token = DataMutationCoordinator.shared.begin()
+        }
+        defer {
+            if let token { DataMutationCoordinator.shared.end(token) }
+        }
+        // Again: the item may have changed while its file was loaded.
+        guard currentFileUrl(of: entry, location: .url) != nil else { return false }
+        return try await editController.replaceRemoteFileWithCloudFile(itemId: entry.id, forceSave: true)
+    }
+
+    /// The file of the library item of `entry`, when it is still a visible item with the listed file at `location`.
+    @MainActor private func currentFileUrl(of entry: CloudDownloadPlan.Entry, location: FileLocation) -> FileUrl? {
+        guard let item = itemController.itemSync(for: entry.id, noGame: true), !item.isHidden,
+              let fileUrl = item.fileUrl, fileUrl.location == location, detail(of: fileUrl) == entry.detail else { return nil }
         return fileUrl
+    }
+
+    /// Where the file is, as the list shows it.
+    @MainActor private func detail(of fileUrl: FileUrl) -> String {
+        guard fileUrl.location == .newCloud else { return fileUrl.rawUrl.absoluteString }
+        return itemController.fileUrlDataController?.cloudDocumentController.relativeComponents(of: fileUrl.rawUrl)?.joined(separator: "/")
+            ?? fileUrl.rawUrl.lastPathComponent
     }
 }

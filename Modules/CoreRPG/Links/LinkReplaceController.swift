@@ -72,13 +72,12 @@ public final class LinkReplaceController: Sendable {
             ranges = numbered.map { repairedOccurrences.next($0.markDown) }
         }
 
-        return zip(numbered, ranges).map { link, range in
-            // After a repair the text holds the renumbered markdown.
-            let written = repairs ? link.markDown : link.original
-            if let range {
-                return LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, originalMarkDown: String(text[range]), command: link.command, range: range)
+        // A link whose occurrence is not found (written differently than it reads back) is left as text: a range over
+        // the whole text would swallow everything behind it.
+        return zip(numbered, ranges).compactMap { link, range in
+            range.map { range in
+                LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, originalMarkDown: String(text[range]), command: link.command, range: range)
             }
-            return LinkReplaceModel(name: link.name, module: link.module, linkNumber: link.linkNumber, itemId: link.itemId, entryId: link.entryId, markDown: link.markDown, originalMarkDown: written, command: link.command, range: text.startIndex..<text.endIndex)
         }
     }
 

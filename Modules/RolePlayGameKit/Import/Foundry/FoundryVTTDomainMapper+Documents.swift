@@ -40,7 +40,8 @@ extension FoundryMappingState {
             mapStandaloneAudio(document)
         case .cards where selectedCategories.contains(.cards):
             mapCards(document)
-        case .adventure where selectedCategories.contains(.adventures):
+        // Also when Adventures are off: what it holds is imported as its own category says.
+        case .adventure:
             try await mapAdventure(document)
         case .combat where selectedCategories.contains(.combats):
             mapCombat(document)
@@ -241,6 +242,10 @@ extension FoundryMappingState {
         for child in document.embeddedDocuments {
             try await cooperativeCheckpoint()
             try await mapDocument(child)
+        }
+        guard selectedCategories.contains(.adventures) else {
+            rawOnlyDocumentIds.insert(document.id)
+            return
         }
         let id = stableId("\(document.id)#adventure")
         let model = AdventureModel.empty(id)

@@ -51,6 +51,11 @@ public enum CharacterHeight {
         var text = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         for mark in ["\u{2018}", "\u{2019}", "\u{2032}"] { text = text.replacingOccurrences(of: mark, with: "'") }
         for mark in ["\u{201C}", "\u{201D}", "\u{2033}", "''"] { text = text.replacingOccurrences(of: mark, with: "\"") }
+        // German feet and inches.
+        for unit in ["fuß", "fuss"] { text = text.replacingOccurrences(of: unit, with: "ft") }
+        text = text.replacing(#/(\d)\s*zoll\b/#) { "\($0.output.1) in" }
+        // "1m80" is 1.80 m.
+        text = text.replacing(#/(\d+)\s*m\s*(\d{2})(?!\d)/#) { "\($0.output.1).\($0.output.2) m" }
         return text
     }
 

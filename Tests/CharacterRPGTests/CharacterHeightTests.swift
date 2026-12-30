@@ -21,7 +21,11 @@ struct CharacterHeightTests {
         ("125 – 135 cm", 1.30),
         ("125 to 135 cm", 1.30),
         ("125 bis 135", 1.30),
-        ("1.25-1.35 m", 1.30)
+        ("1.25-1.35 m", 1.30),
+        ("1m80", 1.80),
+        ("1 m 80 cm", 1.80),
+        ("6 Fuß", 1.8288),
+        ("5 Fuss 10 Zoll", 1.7780)
     ])
     func parses(text: String, expected: Double) throws {
         let meters = try #require(CharacterHeight.meters(from: text))

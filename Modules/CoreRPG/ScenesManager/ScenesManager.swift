@@ -312,16 +312,12 @@ import OSLog
     /// - Parameter scene: The scene identifier for the window to dismiss
     /// - Note: This method updates the window state to `.closing` before dismissal
     @MainActor
-    public func dismissWindow(_ scene: SceneId, closed: Bool = false) {
+    public func dismissWindow(_ scene: SceneId) {
 #if !os(tvOS)
         guard let dismissWindow = dismissWindow else { return }
         Logger.scenesManager.info("Dismissing window for scene \(scene.rawValue) with state closing")
         storeSceneState(.closing, for: scene)
-        if closed {
-            setSceneState(.closed, for: scene)
-        } else {
-            dismissWindow(id: scene.rawValue)
-        }
+        dismissWindow(id: scene.rawValue)
 #endif
     }
     

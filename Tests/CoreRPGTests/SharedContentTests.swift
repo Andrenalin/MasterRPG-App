@@ -99,8 +99,8 @@ struct ContentWidgetSnapshotTests {
         let item = ContentWidgetItem(id: UUID(), name: "Aria")
         let snapshot = ContentWidgetSnapshot(module: .adventure, totalCount: 1, items: [item])
 
-        let root = try #require(snapshot.rootURL)
-        let itemUrl = try #require(snapshot.itemURL(for: item))
+        let root = try #require(snapshot.rootUrl)
+        let itemUrl = try #require(snapshot.itemUrl(for: item))
 
         #expect(root.absoluteString.hasSuffix("://\(NetworkModules.adventure.token)"))
         #expect(itemUrl.absoluteString.hasSuffix("/\(NetworkModules.adventure.token)/1/\(item.id)"))

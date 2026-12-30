@@ -83,7 +83,8 @@ enum FoundryProjectionGeometry {
             defaultValue: 800,
             allowedRange: 1...maximumMagnitude
         ), let gridSize = number(
-            rawData.value(at: "grid.size"),
+            // A scene of before version 10 has the size as `grid` itself.
+            rawData.value(at: "grid.size") ?? rawData["grid"].flatMap { if case .object = $0 { nil } else { $0 } },
             defaultValue: 100,
             allowedRange: 0...maximumMagnitude
         ) else { return nil }
@@ -103,8 +104,26 @@ enum FoundryProjectionGeometry {
             origin: CGPoint(
                 x: origin(of: width, offset: "offsetX", legacy: "shiftX"),
                 y: origin(of: height, offset: "offsetY", legacy: "shiftY")
+            ),
+            pixelsPerMeter: pixelsPerMeter(
+                gridSize: gridSize,
+                distance: rawData.value(at: "grid.distance") ?? rawData["gridDistance"],
+                units: rawData.value(at: "grid.units") ?? rawData["gridUnits"]
             )
         )
+    }
+
+    /// How many pixels of the scene are a meter, for light and sight; 0 when the grid does not say in feet or meters.
+    static func pixelsPerMeter(gridSize: Double, distance: FoundryJSONValue?, units: FoundryJSONValue?) -> Double {
+        guard gridSize > 0, let distance = number(distance ?? .number(0), allowedRange: Double.leastNonzeroMagnitude...maximumMagnitude),
+              case let .string(unit)? = units else { return 0 }
+        let meters: Double
+        switch unit.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ". ")) {
+        case "ft", "feet", "foot", "'": meters = distance * 0.3048
+        case "m", "meter", "meters", "metre", "metres": meters = distance
+        default: return 0
+        }
+        return gridSize / meters
     }
 
     static func coordinate(_ value: FoundryJSONValue) -> Double? {
@@ -173,6 +192,7 @@ struct FoundrySceneProjectionGeometry: Equatable, Sendable {
     let gridSize: Double
     /// Where the picture starts on the canvas of Foundry.
     let origin: CGPoint
+    var pixelsPerMeter: Double = 0
 }
 
 enum FoundryGeometryWarning: Hashable {

@@ -186,7 +186,11 @@ extension ImageCacheControllable {
         guard !Task.isCancelled else { return nil }
         if shouldDownload {
             if await fileUrlDataController.hasAccess(for: fileUrl) == false {
-                try? await fileUrlDataController.download(fileUrl: fileUrl)
+                do {
+                    try await fileUrlDataController.download(fileUrl: fileUrl)
+                } catch {
+                    return nil
+                }
                 await thumbnailCacheController.removeObject(for: itemId)
             }
         } else if await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
@@ -219,7 +223,12 @@ extension ImageCacheControllable {
         if let fileUrlDataController, let fileUrl = await item.fileUrl,
            await !fileUrlDataController.isAvailableWithoutDownloading(fileUrl) {
             guard shouldDownload else { return nil }
-            try? await fileUrlDataController.download(fileUrl: fileUrl)
+            // No thumbnail without the file: making one would ask for it a second time.
+            do {
+                try await fileUrlDataController.download(fileUrl: fileUrl)
+            } catch {
+                return nil
+            }
         }
         guard !Task.isCancelled else { return nil }
         await createThumbnail(for: itemId, item: item)

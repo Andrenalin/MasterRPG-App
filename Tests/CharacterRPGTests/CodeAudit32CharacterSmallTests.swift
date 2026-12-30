@@ -31,7 +31,8 @@ struct CodeAudit32CharacterSmallTests {
     @Test("A choice of one value is asked once, whatever the levels that make it")
     func adviceMergesLevels() {
         let step = RuleStep(kind: .choice, name: "Talent", options: ["Climb", "Swim"])
-        let higher = RuleStep(kind: .choice, name: "talent", options: ["Swim", "Ride"])
+        // Two new ones: whatever the first choice takes, the second still has something to choose between.
+        let higher = RuleStep(kind: .choice, name: "talent", options: ["Swim", "Ride", "Jump"])
         var run = CharacterRuleRun(actions: [CharacterRuleAction(step), CharacterRuleAction(higher, level: 2)])
         var random = SystemRandomNumberGenerator()
         run.rollAll(using: &random)
@@ -39,7 +40,7 @@ struct CodeAudit32CharacterSmallTests {
         let request = CharacterAdvisor.request(for: run, ruleName: "R", concept: "")
 
         #expect(request.choices.map(\.name) == ["Talent"])
-        #expect(request.choices.first?.options == ["Climb", "Swim", "Ride"])
+        #expect(request.choices.first?.options == ["Climb", "Swim", "Ride", "Jump"])
     }
 
     @Test("A choice that may be left open is not made a second time")

@@ -169,6 +169,18 @@ public enum ImportMatcher {
         normalizedText(name).lowercased().replacing(#/^\d+\.\s+/#, with: "")
     }
 
+    @MainActor private static let normalizedNames = NSCache<NSString, NSString>()
+
+    /// `normalizedName(_:)`, kept: an import compares every name of the library with each thing it brings.
+    @MainActor static func cachedName(_ name: String) -> String {
+        if let cached = normalizedNames.object(forKey: name as NSString) {
+            return cached as String
+        }
+        let normalized = normalizedName(name)
+        normalizedNames.setObject(normalized as NSString, forKey: name as NSString)
+        return normalized
+    }
+
     /// Without extra spaces and without the targets of the links: the ids in them differ between two imports.
     public static func normalizedText(_ text: String) -> String {
         text.replacing(#/\]\(RPG:\/\/[^)]*\)/#, with: "]")
@@ -185,7 +197,7 @@ public extension ItemControllable {
         let wanted = ImportMatcher.normalizedName(name)
         guard !wanted.isEmpty else { return [] }
         return itemDataModel.items.compactMap { id in
-            guard !excluding.contains(id), ImportMatcher.normalizedName(nameSync(itemId: id)) == wanted,
+            guard !excluding.contains(id), ImportMatcher.cachedName(nameSync(itemId: id)) == wanted,
                   let model = itemSync(for: id, noGame: true), !model.isFolder, !model.isHidden else { return nil }
             return model
         }
@@ -204,8 +216,13 @@ public extension ItemControllable {
     /// Takes what an import added to the items of the library out again.
     @MainActor
     func removeImportAdditions(_ additions: [ImportAddition]) async {
+        var hasChangedItems = false
         for (itemId, additions) in Dictionary(grouping: additions, by: \.itemId) {
             if additions.contains(where: { $0.entryId == nil }) {
+                // A group made for a merge: its links were registered when it was made.
+                if let group = itemSync(for: itemId, noGame: true) {
+                    linkRegisterController.deregister(links: group.linkRegisterModels)
+                }
                 await delete(itemId: itemId)
                 continue
             }
@@ -213,6 +230,10 @@ public extension ItemControllable {
             let entryIds = Set(additions.compactMap(\.entryId))
             model.entries.removeAll { entryIds.contains($0.childId) }
             replaceImportedModel(model: model, isInsert: false, forceSave: true)
+            hasChangedItems = true
+        }
+        if hasChangedItems {
+            await save()
         }
     }
 }

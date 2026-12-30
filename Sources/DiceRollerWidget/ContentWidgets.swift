@@ -86,9 +86,9 @@ struct ContentWidgetView: View {
 
     private var smallDestination: URL? {
         if let first = entry.snapshot.items.first {
-            return entry.snapshot.itemURL(for: first)
+            return entry.snapshot.itemUrl(for: first)
         }
-        return entry.snapshot.rootURL
+        return entry.snapshot.rootUrl
     }
 }
 
@@ -150,7 +150,7 @@ private struct ContentWidgetMediumContentView: View {
                 }
             } else {
                 ForEach(entry.snapshot.items.prefix(3)) { item in
-                    if let destination = entry.snapshot.itemURL(for: item) {
+                    if let destination = entry.snapshot.itemUrl(for: item) {
                         Link(destination: destination) {
                             HStack {
                                 Text(verbatim: item.name)

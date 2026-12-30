@@ -3,15 +3,11 @@
 import SwiftUI
 
 @MainActor @Observable public final class AppNavigationModel {
-#if os(macOS)
     public init(appGameStateModel: AppGameStateModel) {
         self.appGameStateModel = appGameStateModel
     }
-#else
-    public init(appGameStateModel: AppGameStateModel) {
-        self.appGameStateModel = appGameStateModel
-    }
-    
+
+#if !os(macOS)
     public func reset(sceneDelegate: AppWindowSceneModel) {
         self.sceneModel = sceneDelegate
     }

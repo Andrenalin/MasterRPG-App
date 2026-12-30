@@ -96,6 +96,8 @@ struct CloudDownloadView: View {
                 }
             }
         }
+        // Closed by a swipe or Escape the download went on and its result, with what failed, was never shown.
+        .interactiveDismissDisabled(isDownloading)
         .task {
             await model.scan(with: controller)
         }
@@ -148,7 +150,7 @@ private struct CloudDownloadPlanList: View {
                 } header: {
                     CloudDownloadSectionHeader(model: model, title: Text("In iCloud, not downloaded", bundle: .module), ids: plan.cloudFiles.map(\.id))
                 } footer: {
-                    Text("iCloud downloads the files in the background after you tap Download.", bundle: .module)
+                    Text("iCloud downloads the files in the background after you tap Apply.", bundle: .module)
                 }
             }
             if !plan.urlFiles.isEmpty {
@@ -219,9 +221,10 @@ private struct CloudDownloadSummaryList: View {
             }
             if !summary.failed.isEmpty {
                 Section {
-                    ForEach(summary.failed, id: \.self) { name in
+                    // By place: two items may have the same name, or none.
+                    ForEach(summary.failed.indices, id: \.self) { index in
                         Label {
-                            Text(name)
+                            Text(summary.failed[index].nonEmptyItemName)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle")
                                 .foregroundStyle(.orange)
@@ -232,6 +235,13 @@ private struct CloudDownloadSummaryList: View {
                 }
             }
         }
+    }
+}
+
+private extension String {
+    /// The name of an item as a row shows it.
+    var nonEmptyItemName: String {
+        isEmpty ? String(localized: "Untitled", bundle: .module) : self
     }
 }
 
@@ -282,7 +292,7 @@ private struct CloudDownloadUrlHeader: View {
                 Button(role: .destructive) {
                     model.setAllUrlActions(.removeCache)
                 } label: {
-                    Text("Remove All", bundle: .module)
+                    Text("Remove All Caches", bundle: .module)
                 }
             } label: {
                 Text("Set All", bundle: .module)
@@ -301,7 +311,7 @@ private struct CloudDownloadUrlRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
-                Label(entry.name, systemImage: "link")
+                Label(entry.name.nonEmptyItemName, systemImage: "link")
                 Group {
                     if entry.isOnDevice {
                         Text("In the cache", bundle: .module)
@@ -356,7 +366,7 @@ private struct CloudDownloadRow: View {
                 Image(systemName: model.isSelected(entry.id) ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(model.isSelected(entry.id) ? Color.accentColor : Color.secondary)
                 VStack(alignment: .leading) {
-                    Label(entry.name, systemImage: systemImage)
+                    Label(entry.name.nonEmptyItemName, systemImage: systemImage)
                     Text(entry.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)

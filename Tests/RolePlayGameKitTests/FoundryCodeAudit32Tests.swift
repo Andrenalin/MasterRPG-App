@@ -44,6 +44,34 @@ struct FoundryCodeAudit32Tests {
         #expect(geometry.origin == CGPoint(x: -30, y: 20))
     }
 
+    /// CODE_AUDIT_32 §5.83
+    @Test("The grid of an old scene and the length of its squares are read")
+    func gridSizeAndLength() throws {
+        func geometry(_ data: [String: FoundryJSONValue]) throws -> FoundrySceneProjectionGeometry {
+            try #require(FoundryProjectionGeometry.sceneGeometry(in: .object(data)))
+        }
+        let old = try geometry(["grid": .integer(70), "gridDistance": .integer(5), "gridUnits": .string("ft.")])
+        #expect(old.gridSize == 70)
+        #expect(abs(old.pixelsPerMeter - 70 / 1.524) < 0.001)
+
+        let metric = try geometry(["grid": .object(["size": .integer(100), "distance": .number(1.5), "units": .string("m")])])
+        #expect(abs(metric.pixelsPerMeter - 100 / 1.5) < 0.001)
+
+        let unknown = try geometry(["grid": .object(["size": .integer(100), "distance": .integer(1), "units": .string("sq")])])
+        #expect(unknown.pixelsPerMeter == 0)
+    }
+
+    @Test("What an Adventure document holds is imported also with Adventures switched off")
+    func adventureSwitchedOff() async throws {
+        let table = document("Adventure.a.RollTable.b", .rollTable, ["name": .string("Loot")])
+        let adventure = document("Adventure.a", .adventure, ["name": .string("Lost Mine")], embedded: [table])
+
+        let models = try await mapped(adventure, as: .adventure, category: .tables)
+
+        #expect(models.compactMap { $0 as? TableModel }.map(\.name) == ["Loot"])
+        #expect(models.count == 1)
+    }
+
     @Test("Table results without a name stand in the order of their ranges and show no id")
     func unnamedResults() async throws {
         func result(_ id: String, _ from: Int64, _ text: String) -> FoundryDocument {

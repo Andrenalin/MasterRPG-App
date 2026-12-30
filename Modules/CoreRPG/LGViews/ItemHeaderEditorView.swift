@@ -143,23 +143,26 @@ public struct ItemHeaderEditorView: View {
         hasSaved = true
         let trimmedName = String(attributedName.characters).trimmingCharacters(in: .whitespacesAndNewlines)
         let description = String(attributedInformation.characters)
-        editControllable.update(
-            id: model.id,
-            name: trimmedName != initialValues.name ? trimmedName : nil,
-            description: description != initialValues.description ? description : nil,
-            category: category != initialValues.category ? category : nil,
-            tags: tags != initialValues.tags ? tags : nil,
-            // The standalone item editor always persists, even while a game is
-            // running — unlike in-game quick-edit surfaces, which stay memory-only.
-            forceSave: true
-        )
-
-        if let traits, let initial = initialValues.traits, traits != initial {
-            // Onto the item as it is now: a level or height that changed while the editor was open stays.
-            let current = (editControllable.itemControllable.itemSync(for: model.id) as? any CharacterTraitsModel)?.traits ?? initial
-            (editControllable as? any CharacterTraitsEditable)?.updateTraits(
-                traits.applying(changesSince: initial, to: current), itemId: model.id, forceSave: true
+        // One Save is one undo step, however many saves it takes.
+        editControllable.asOneUndoStep(String(localized: "Edit", bundle: .module)) {
+            editControllable.update(
+                id: model.id,
+                name: trimmedName != initialValues.name ? trimmedName : nil,
+                description: description != initialValues.description ? description : nil,
+                category: category != initialValues.category ? category : nil,
+                tags: tags != initialValues.tags ? tags : nil,
+                // The standalone item editor always persists, even while a game is
+                // running — unlike in-game quick-edit surfaces, which stay memory-only.
+                forceSave: true
             )
+
+            if let traits, let initial = initialValues.traits, traits != initial {
+                // Onto the item as it is now: a level or height that changed while the editor was open stays.
+                let current = (editControllable.itemControllable.itemSync(for: model.id) as? any CharacterTraitsModel)?.traits ?? initial
+                (editControllable as? any CharacterTraitsEditable)?.updateTraits(
+                    traits.applying(changesSince: initial, to: current), itemId: model.id, forceSave: true
+                )
+            }
         }
 
         saveCount += 1
@@ -200,18 +203,17 @@ private extension View {
 
 /// Centers the card over a dimmed backdrop that dismisses the editor.
 ///
-/// On iPhone and iPad the software keyboard can leave less room than the card needs. A centered
-/// card then grows out of both ends of that room and covers the navigation bar buttons, so there
-/// the card scrolls instead.
+/// The software keyboard, or a short window, can leave less room than the card needs. A centered
+/// card then grows out of both ends of that room, so the card scrolls instead.
 private struct ItemHeaderEditorPlacement: ViewModifier {
     let dismissAction: () -> Void
 
-#if os(iOS)
+#if !os(tvOS)
     @State private var visibleHeight: CGFloat = 0
 #endif
 
     func body(content: Content) -> some View {
-#if os(iOS)
+#if !os(tvOS)
         ScrollView {
             ItemHeaderEditorViewportLayout(visibleHeight: visibleHeight) {
                 content
@@ -226,7 +228,9 @@ private struct ItemHeaderEditorPlacement: ViewModifier {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
+#if os(iOS)
         .scrollDismissesKeyboard(.interactively)
+#endif
         .mask {
             // Scroll content would otherwise pass under the navigation bar buttons.
             Rectangle()
@@ -254,7 +258,7 @@ private struct ItemHeaderEditorPlacement: ViewModifier {
     }
 }
 
-#if os(iOS)
+#if !os(tvOS)
 /// Offers the scroll view's visible height to the card, which a scroll view itself never does:
 /// the description gets shorter before the card has to scroll, and a card with room to spare is
 /// centered.
