@@ -180,7 +180,6 @@ enum CharacterSheetPairing {
             let a = result[best]
             result[best] = CharacterSheetPiece(text: a.text + " " + caption.text, rect: a.rect.union(caption.rect), role: a.role)
             result.remove(at: index)
-            if best > index { /* the merged label moved down by one */ }
             index = 0
         }
         // Two labels side by side with no gap: a value written between their words split them.

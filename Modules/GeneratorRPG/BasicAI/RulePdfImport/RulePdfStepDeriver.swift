@@ -92,19 +92,18 @@ public enum RulePdfStepDeriver {
         let heroClasses = heroLevel.flatMap { heroClassOverview(in: book, level: $0, words: words) }
             ?? heroClassList(in: book, words: words)
         derivation.lists = spellLists.map(\.list) + (heroClasses.map { [$0] } ?? [])
-        let all = tables + derivation.lists
         let spells = spellLists.enumerated().map { (className: $1.className, table: tables.count + $0) }
         let heroTable = heroClasses.map { _ in tables.count + spellLists.count }
 
         var facts = Facts()
         if let chapter = chapters.first(where: { $0.kind == .creation }) {
             derivation.creation = creationSteps(
-                chapter, tables: tables, spells: spells, all: all, book: book, words: words, facts: &facts
+                chapter, tables: tables, spells: spells, book: book, words: words, facts: &facts
             )
         }
         if let chapter = chapters.first(where: { $0.kind == .levelUp }) {
             derivation.levelUp = levelUpSteps(
-                chapter, tables: tables, spells: spells, heroTable: heroTable, all: all, words: words, facts: &facts
+                chapter, tables: tables, spells: spells, heroTable: heroTable, words: words, facts: &facts
             )
             if let creation = chapters.first(where: { $0.kind == .creation }) {
                 derivation.creation += startValues(creation, levelUp: derivation, chapters: chapters, words: words)
@@ -171,7 +170,7 @@ public enum RulePdfStepDeriver {
 
     private static func creationSteps(
         _ chapter: RulePdfChapter, tables: [RulePdfTableContent], spells: [(className: String, table: Int)],
-        all: [RulePdfTableContent], book: [RulePdfParagraph], words: Words, facts: inout Facts
+        book: [RulePdfParagraph], words: Words, facts: inout Facts
     ) -> [RulePdfDerivedStep] {
         let text = ruleText(chapter)
         let pages = chapter.firstPage...max(chapter.firstPage, chapter.lastPage)
@@ -304,7 +303,7 @@ public enum RulePdfStepDeriver {
 
     private static func levelUpSteps(
         _ chapter: RulePdfChapter, tables: [RulePdfTableContent], spells: [(className: String, table: Int)],
-        heroTable: Int?, all: [RulePdfTableContent], words: Words, facts: inout Facts
+        heroTable: Int?, words: Words, facts: inout Facts
     ) -> [RulePdfDerivedStep] {
         let text = ruleText(chapter)
         let pages = chapter.firstPage...max(chapter.firstPage, chapter.lastPage)

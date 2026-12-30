@@ -184,15 +184,19 @@ public struct AdventureStoryWriter: Sendable {
         You help prepare a solo adventure that is played like a gamebook. You write short, concrete and vivid sentences. The party \
         is a group: speak to it as "you" in the plural ("ihr" in German). Write in \(language). Keep the labels of the lines \
         (Person, Road, …) in English. Never ask for a dice roll and never name a difficulty: the game does that.
+        \(UntrustedPromptText.instruction)
         """
     }
 
     static func prompt(_ request: AdventureTalkRequest) -> String {
-        """
-        Adventure: \(request.adventureTitle) (\(request.tone)).
-        Story: \(request.hook)
-        In \(request.villageName) the party talks to \(request.role). The story leads to "\(request.placeName)": \
-        \(request.placeSummary) Clue: \(request.clue)
+        let story = UntrustedPromptText.storyBlock([
+            "Adventure: \(request.adventureTitle) (\(request.tone)).",
+            "Story: \(request.hook)",
+            "In \(request.villageName) the party talks to \(request.role). The story leads to \"\(request.placeName)\": "
+                + "\(request.placeSummary) Clue: \(request.clue)"
+        ])
+        return """
+        \(story)
 
         Write the conversation, one line each, exactly in this form and nothing else:
         Person: <the person's name and trade, at most 6 words>
@@ -213,11 +217,14 @@ public struct AdventureStoryWriter: Sendable {
     }
 
     static func prompt(_ request: AdventureSceneRequest) -> String {
-        """
-        Adventure: \(request.adventureTitle) (\(request.tone)).
-        Story: \(request.hook)
-        The party travels to \(request.villageName), where "\(request.placeName)" (a \(request.place)) is: \(request.placeSummary)
-        Foes there: \(request.foes) Clue: \(request.clue)
+        let story = UntrustedPromptText.storyBlock([
+            "Adventure: \(request.adventureTitle) (\(request.tone)).",
+            "Story: \(request.hook)",
+            "The party travels to \(request.villageName), where \"\(request.placeName)\" (a \(request.place)) is: \(request.placeSummary)",
+            "Foes there: \(request.foes) Clue: \(request.clue)"
+        ])
+        return """
+        \(story)
 
         Write these scenes, one line each, exactly in this form and nothing else:
         Road: <two sentences: something that happens on the way to \(request.villageName)>

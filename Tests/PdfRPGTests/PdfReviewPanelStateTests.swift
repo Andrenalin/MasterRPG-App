@@ -44,16 +44,6 @@ struct PdfReviewPanelStateTests {
 
         #expect(!state.isPageShown)
     }
-
-    @Test("A place on a page that does not start at zero is drawn from the page's origin")
-    @MainActor func offsetOverlay() {
-        let frame = PdfAreasOverlay.frame(
-            of: CGRect(x: 110, y: 70, width: 20, height: 10), pageSize: CGSize(width: 100, height: 200),
-            pageOrigin: CGPoint(x: 100, y: 50), in: CGSize(width: 100, height: 200)
-        )
-
-        #expect(frame == CGRect(x: 10, y: 170, width: 20, height: 10))
-    }
 }
 
 #endif

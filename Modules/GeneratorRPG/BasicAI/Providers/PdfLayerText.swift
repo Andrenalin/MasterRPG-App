@@ -683,7 +683,10 @@ enum PdfLayerReader {
         // Font names are identifiers, not user text: a plain case-insensitive test, the same in every locale.
         let isBold = ["bold", "black", "heavy"].contains { name.range(of: $0, options: .caseInsensitive) != nil }
         let isItalic = ["italic", "oblique"].contains { name.range(of: $0, options: .caseInsensitive) != nil }
-        return PdfLayerFont(name: name, size: CGFloat((font.value(forKey: "pointSize") as? Double) ?? 0), isBold: isBold, isItalic: isItalic)
+        // A crafted file can give any size; the readers count with it.
+        let pointSize = (font.value(forKey: "pointSize") as? Double) ?? 0
+        let size = pointSize.isFinite ? min(max(pointSize, 0), 10_000) : 0
+        return PdfLayerFont(name: name, size: CGFloat(size), isBold: isBold, isItalic: isItalic)
     }
 }
 

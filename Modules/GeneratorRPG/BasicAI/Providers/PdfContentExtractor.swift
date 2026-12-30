@@ -143,7 +143,7 @@ struct PdfContentExtractor: Sendable {
             } catch {
                 lastFailure = FoundationModelsErrorHandler.message(for: error, subject: .pdfExtraction)
                 if failedPages.last != page.pageNumber { failedPages.append(page.pageNumber) }
-                Logger.generatorRPG.error("PdfContentExtractor: page \(page.pageNumber, privacy: .public) failed: \(lastFailure, privacy: .public)")
+                Logger.generatorRPG.error("PdfContentExtractor: page \(page.pageNumber, privacy: .public) failed: \(lastFailure, privacy: .private)")
             }
             
             // Update extraction progress with accumulated blocks

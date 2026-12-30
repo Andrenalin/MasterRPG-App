@@ -293,7 +293,9 @@ public struct AdventureEncounterWriter: Sendable {
             }
             if let header = line.wholeMatch(of: #/[<\[(]?\s*(?:room\s*)?(\d{1,2})\s*[>\])]?\s*[:.\-–—]?\s*(.*)/#.ignoresCase()) {
                 let number = Int(header.output.1) ?? 0
-                current = wanted.contains(number) && result.rooms[number] == nil ? number : nil
+                // A header without any field (the model repeating its room list) does not close the room: its block follows.
+                let isOpen = result.rooms[number].map { $0 == AdventureEncounterResult.Room() } ?? true
+                current = wanted.contains(number) && isOpen ? number : nil
                 if let current { result.rooms[current] = AdventureEncounterResult.Room() }
                 line = String(header.output.2)
             }

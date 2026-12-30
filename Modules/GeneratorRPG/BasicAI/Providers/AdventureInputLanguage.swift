@@ -22,6 +22,13 @@ enum AdventureInputLanguage {
     ///   by default.
     @concurrent
     static func differingLanguage(of text: String, outputLanguage: String, confidence: Double = minimumConfidence) async -> String? {
+        await detectedDifference(of: text, outputLanguage: outputLanguage, confidence: confidence)?.name
+    }
+
+    /// `differingLanguage` with how sure the recognizer is.
+    static func detectedDifference(
+        of text: String, outputLanguage: String, confidence: Double = minimumConfidence
+    ) async -> (name: String, confidence: Double)? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text.replacing(#/\]\([^)]*\)/#, with: "]"))
         guard let best = recognizer.languageHypotheses(withMaximum: 2).max(by: { $0.value < $1.value }),
@@ -30,7 +37,7 @@ enum AdventureInputLanguage {
               name.caseInsensitiveCompare(outputLanguage) != .orderedSame else {
             return nil
         }
-        return name
+        return (name, best.value)
     }
 
     /// The rule for the instructions when the text is in `inputLanguage`, the output in

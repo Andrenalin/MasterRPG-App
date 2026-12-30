@@ -756,7 +756,7 @@ extension MapGeneratorFloorPlanView {
         let point = stair.direction == .up ? start : tip
         let outward = stair.direction == .up ? CGVector(dx: -back.dx, dy: -back.dy) : direction
         let at = CGPoint(x: point.x + outward.dx * cell * 0.08, y: point.y + outward.dy * cell * 0.08)
-        var text = context.resolve(Text(label).font(.system(size: cell * 0.24, weight: .bold)).foregroundColor(color))
+        var text = context.resolve(Text(label).font(.system(size: cell * 0.24, weight: .bold)).foregroundStyle(color))
         text.shading = .color(color)
         // The word lies beyond the end of the arrow it is put at, whichever way the arrow points.
         let anchor: UnitPoint = abs(outward.dx) >= abs(outward.dy) ? (outward.dx > 0 ? .leading : .trailing) : (outward.dy > 0 ? .top : .bottom)

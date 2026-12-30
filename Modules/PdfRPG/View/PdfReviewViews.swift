@@ -121,10 +121,10 @@ public struct PdfReviewPageView: View {
                 .resizable()
                 .scaledToFit()
                 .overlay {
-                    PdfAreasOverlay(areas: areas, pageSize: snapshot.size, pageOrigin: snapshot.origin)
+                    PdfAreasOverlay(areas: areas, pageSize: snapshot.size)
                 }
                 .overlay {
-                    PdfAreasOverlay(areas: highlighted, pageSize: snapshot.size, pageOrigin: snapshot.origin, isHighlight: true)
+                    PdfAreasOverlay(areas: highlighted, pageSize: snapshot.size, isHighlight: true)
                 }
                 .accessibilityLabel(Text("PDF page", bundle: .module))
                 .accessibilityValue(Text("^[\(PdfAreasOverlay.unique(areas + highlighted).count) marked place](inflect: true)", bundle: .module))
@@ -135,18 +135,16 @@ public struct PdfReviewPageView: View {
     }
 }
 
-/// Marks places of a page. The rectangles are in PDF points, the origin at the bottom left.
+/// Marks places of a page. The rectangles are in PDF points, the origin at the bottom left of the page.
 public struct PdfAreasOverlay: View {
-    public init(areas: [PdfPageArea], pageSize: CGSize, pageOrigin: CGPoint = .zero, isHighlight: Bool = false) {
+    public init(areas: [PdfPageArea], pageSize: CGSize, isHighlight: Bool = false) {
         self.areas = areas
         self.pageSize = pageSize
-        self.pageOrigin = pageOrigin
         self.isHighlight = isHighlight
     }
 
     private let areas: [PdfPageArea]
     private let pageSize: CGSize
-    private let pageOrigin: CGPoint
     /// The place of the selected entry: a firmer mark in another color than the places of the item.
     private let isHighlight: Bool
 
@@ -154,7 +152,7 @@ public struct PdfAreasOverlay: View {
         GeometryReader { proxy in
             // Two equal places draw one mark: the area is its own identity.
             ForEach(Self.unique(areas), id: \.self) { area in
-                let frame = Self.frame(of: area.rect, pageSize: pageSize, pageOrigin: pageOrigin, in: proxy.size)
+                let frame = Self.frame(of: area.rect, pageSize: pageSize, in: proxy.size)
                 Rectangle()
                     .fill(isHighlight ? AnyShapeStyle(Color.orange.opacity(0.4)) : AnyShapeStyle(.tint.opacity(0.25)))
                     .overlay { Rectangle().stroke(isHighlight ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.tint), lineWidth: isHighlight ? 3 : 1) }
@@ -172,14 +170,14 @@ public struct PdfAreasOverlay: View {
         return areas.filter { seen.insert($0).inserted }
     }
 
-    /// `rect` of a page of `pageSize` points that starts at `pageOrigin`, as drawn in a view of `size`.
-    public static func frame(of rect: CGRect, pageSize: CGSize, pageOrigin: CGPoint = .zero, in size: CGSize) -> CGRect {
+    /// `rect` of a page of `pageSize` points, as drawn in a view of `size`.
+    public static func frame(of rect: CGRect, pageSize: CGSize, in size: CGSize) -> CGRect {
         guard pageSize.width > 0, pageSize.height > 0 else { return .zero }
         let scaleX = size.width / pageSize.width
         let scaleY = size.height / pageSize.height
         return CGRect(
-            x: (rect.minX - pageOrigin.x) * scaleX,
-            y: (pageSize.height - (rect.maxY - pageOrigin.y)) * scaleY,
+            x: rect.minX * scaleX,
+            y: (pageSize.height - rect.maxY) * scaleY,
             width: rect.width * scaleX,
             height: rect.height * scaleY
         )
@@ -427,7 +425,7 @@ public struct PdfScanPageView: View {
                         .resizable()
                         .scaledToFit()
                         .overlay {
-                            PdfAreasOverlay(areas: areas, pageSize: snapshot.size, pageOrigin: snapshot.origin)
+                            PdfAreasOverlay(areas: areas, pageSize: snapshot.size)
                         }
                         .overlay {
                             if isScanning, !reduceMotion {

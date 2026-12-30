@@ -22,6 +22,8 @@ public enum PdfMapPictures {
     static let minimumSide = 300
     /// Longest side of a picture that is drawn from the page.
     static let maximumSide = 4000
+    /// Most pictures of one book.
+    static let maximumPictures = 200
 
     /// Empty for a file that is no PDF or is locked.
     ///
@@ -31,11 +33,14 @@ public enum PdfMapPictures {
     public static func read(_ data: Data) async throws -> [PdfPagePicture] {
         guard let document = PDFDocument(data: data), !document.isLocked else { return [] }
         var pictures: [PdfPagePicture] = []
-        for index in 0..<document.pageCount {
+        // The background of the pages is one picture, repeated: kept once.
+        var seen: Set<UInt> = []
+        for index in 0..<document.pageCount where pictures.count < maximumPictures {
             try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
             let images = PdfPageImageFinder.images(on: page, number: index + 1)
             for (order, image) in images.enumerated() where min(image.pixelWidth, image.pixelHeight) >= minimumSide {
+                guard pictures.count < maximumPictures, seen.insert(PdfPageImageFinder.contentKey(of: image)).inserted else { continue }
                 let side = min(max(image.pixelWidth, image.pixelHeight), maximumSide)
                 guard let drawn = PdfPageImage.render(page, longSide: CGFloat(side), region: image.rect),
                       let jpeg = PdfPageImageFinder.jpegData(from: drawn) else { continue }

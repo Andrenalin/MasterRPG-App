@@ -80,7 +80,7 @@ public enum CharacterSheetGeometryReader {
                 // No text layer: the page is a picture.
                 guard let image = PdfPageImage.render(page) else { continue }
                 let size = PdfPageImage.bounds(of: page).size
-                let pieces = pieces(of: try await PdfTextRecognizer.lines(in: image), pageSize: size)
+                let pieces = pieces(of: try await PdfTextRecognizer.lines(in: image), pageSize: size, knownLabels: known, pageIndex: index)
                 pieceCount += pieces.count
                 append(CharacterSheetPairing.pairs(of: pieces, page: index + 1, pageSize: size), to: &pairs, seen: &seenLabels)
             }
@@ -290,10 +290,15 @@ public enum CharacterSheetGeometryReader {
 
     /// What Vision read, as pieces on a page of `pageSize` points. Vision places a line between 0 and 1, and the distances
     /// of the pairing are written in points: in 0...1 one of them spans the whole page.
-    static func pieces(of lines: [PdfRecognizedLine], pageSize: CGSize) -> [CharacterSheetPiece] {
+    static func pieces(
+        of lines: [PdfRecognizedLine], pageSize: CGSize, knownLabels: Set<String> = [], pageIndex: Int = 0
+    ) -> [CharacterSheetPiece] {
         lines.map { line in
             let rect = line.rect.applying(CGAffineTransform(scaleX: pageSize.width, y: pageSize.height))
-            return CharacterSheetPiece(text: line.text, rect: rect, role: .text)
+            // Printed on the sheet, as for the words of a text layer: a label, whatever Vision read around it.
+            let isPrinted = CharacterSheetPrintedPhrases.contains(line.text, at: rect, pageIndex: pageIndex)
+                || knownLabels.contains(CharacterSheetPairVerifier.folded(CharacterSheetPairVerifier.trimmedLabel(line.text)))
+            return CharacterSheetPiece(text: line.text, rect: rect, role: isPrinted ? .label : .text)
         }
     }
 

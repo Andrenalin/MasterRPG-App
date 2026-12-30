@@ -42,12 +42,15 @@ struct MapSummaryAnalyzer: Sendable {
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
         let latestContent = try await AnalyzerRunner.run(subject: .map, retriesGuardrailOnce: true) {
-            try await AnalyzerRunner.streamed(
-                instructions: activeInstructions,
-                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
-                generating: MapSummaryGeneration.self
-            ) { content in
-                await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, outputLanguage: outputLanguage))
+            try await AnalyzerRunner.retryingWithLessInput(characters: maxCharacters) { characters in
+                let input = FoundationModelInputLimiter.limitedText(mapText, maxCharacters: characters)
+                return try await AnalyzerRunner.streamed(
+                    instructions: activeInstructions,
+                    prompt: buildPrompt(with: input, outputLanguage: outputLanguage, inputLanguage: inputLanguage),
+                    generating: MapSummaryGeneration.self
+                ) { content in
+                    await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, outputLanguage: outputLanguage))
+                }
             }
         }
 

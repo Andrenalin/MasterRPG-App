@@ -12,14 +12,10 @@ public struct PdfPageSnapshot: Sendable {
     public let image: CGImage
     /// The size of the page as it is shown, in PDF points.
     public let size: CGSize
-    /// Where the page starts in the coordinates of the readers (`PdfPageImage.bounds(of:)`): places on the page are
-    /// given from here.
-    public let origin: CGPoint
 
-    public init(image: CGImage, size: CGSize, origin: CGPoint = .zero) {
+    public init(image: CGImage, size: CGSize) {
         self.image = image
         self.size = size
-        self.origin = origin
     }
 
     /// Long side, in pixels, of the page picture the screen of an import shows while the PDF is read.
@@ -33,7 +29,7 @@ public struct PdfPageSnapshot: Sendable {
         guard number >= 1, let page = document.page(at: number - 1) else { return nil }
         let bounds = PdfPageImage.bounds(of: page)
         guard let image = PdfPageImage.render(page, longSide: longSide) else { return nil }
-        return PdfPageSnapshot(image: image, size: bounds.size, origin: bounds.origin)
+        return PdfPageSnapshot(image: image, size: bounds.size)
     }
 }
 

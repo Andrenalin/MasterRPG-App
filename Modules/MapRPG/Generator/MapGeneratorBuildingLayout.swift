@@ -26,7 +26,8 @@ enum MapGeneratorBuildingLayout {
         random: inout MapGeneratorRandom
     ) -> MapGeneratorFloor {
         var floor = MapGeneratorFloor()
-        // The staircase comes first, at the top left corner of the part, so that it lies in the same place on every floor.
+        // The staircase comes first, at the top left of its block, so that it lies about where it does on the other floors. It
+        // does not where one floor needs two blocks and another one: only the pictures show that, the links go by id.
         let ordered = rooms.filter { $0.profile.traits.contains(.stairs) } + rooms.filter { !$0.profile.traits.contains(.stairs) }
         if let hub {
             layoutAlongHub(

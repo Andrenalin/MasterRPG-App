@@ -40,7 +40,7 @@ enum PhotoSummaryLanguage {
     /// `analysis` in the language `outputLanguage` (the English name of it). It is the same analysis when its text is in
     /// that language already, when the language is not one the app offers, or when the on-device model cannot translate it.
     @available(anyAppleOS 27.0, *)
-    static func conformed(_ analysis: PhotoSummaryAnalysis, to outputLanguage: String) async -> PhotoSummaryAnalysis {
+    static func conformed(_ analysis: PhotoSummaryAnalysis, to outputLanguage: String) async throws -> PhotoSummaryAnalysis {
         guard let code = code(forEnglishName: outputLanguage), SystemLanguageModel.default.availability == .available else {
             return analysis
         }
@@ -59,6 +59,8 @@ enum PhotoSummaryLanguage {
                 summary: summary,
                 tags: PhotoSummaryAnalyzer.storedTags(written.tags, title: written.title)
             )
+        } catch let error as CancellationError {
+            throw error
         } catch {
             return analysis
         }

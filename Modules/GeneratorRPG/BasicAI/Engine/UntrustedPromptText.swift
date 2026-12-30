@@ -47,6 +47,12 @@ public enum UntrustedPromptText {
         }.joined(separator: "\n")
     }
 
+    /// What a writer is told about a story so far (an outline the model or the game master wrote, names of the library):
+    /// `lines` in the delimited block, without what speaks to the model.
+    static func storyBlock(_ lines: [String]) -> String {
+        fenced(withoutOrders(lines.joined(separator: "\n")))
+    }
+
     /// `text` in the delimited block, its own markers removed.
     public static func fenced(_ text: String) -> String {
         "\(start)\n\(withoutMarkers(text))\n\(end)"

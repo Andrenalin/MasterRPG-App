@@ -70,8 +70,8 @@ struct PdfPageGeometryTests {
 
         let image = try #require(PdfPageImage.render(marked.page, longSide: 400))
 
-        #expect(PdfPageImage.bounds(of: marked.page) == Self.offsetBox)
-        #expect(PdfPageImage.readerTransform(of: marked.page) == .identity)
+        #expect(PdfPageImage.bounds(of: marked.page) == CGRect(origin: .zero, size: Self.offsetBox.size))
+        #expect(Self.offsetMark.applying(PdfPageImage.readerTransform(of: marked.page)) == CGRect(x: 10, y: 150, width: 30, height: 20))
         let expected = CGRect(x: 20, y: 300, width: 60, height: 40)
         let dark = try darkRect(of: image)
         #expect(isClose(dark, expected), "\(dark)")
@@ -81,7 +81,8 @@ struct PdfPageGeometryTests {
     func regionOfOffsetPage() throws {
         let marked = try markedPage(box: Self.offsetBox, mark: Self.offsetMark)
 
-        let image = try #require(PdfPageImage.render(marked.page, longSide: 300, region: Self.offsetMark))
+        let region = Self.offsetMark.applying(PdfPageImage.readerTransform(of: marked.page))
+        let image = try #require(PdfPageImage.render(marked.page, longSide: 300, region: region))
 
         let dark = try darkRect(of: image)
         #expect(isClose(dark, CGRect(x: 0, y: 0, width: image.width, height: image.height)))

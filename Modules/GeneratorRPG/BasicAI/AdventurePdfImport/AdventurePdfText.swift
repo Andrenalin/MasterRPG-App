@@ -117,6 +117,8 @@ extension AdventurePdfText {
             titleCount = merged.titleCount
             textLineCount = merged.textLineCount
         }
+        // The word reader breaks off without a word when the task was cancelled: that text is not the text of the PDF.
+        try Task.checkCancellation()
         var result = text(from: layouts)
         result.report.imageTitleCount = titleCount
         result.report.imageTextLineCount = textLineCount

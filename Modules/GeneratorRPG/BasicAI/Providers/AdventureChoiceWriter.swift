@@ -80,15 +80,19 @@ public struct AdventureChoiceWriter: Sendable {
         You help prepare a solo adventure that is played like a gamebook: the reader chooses what happens next. You write the \
         first decision of the story, short and vivid, in the second person. Write in \(request.language). Keep the labels of the \
         lines (Choice 1, Scene, …) in English.
+        \(UntrustedPromptText.instruction)
         """
     }
 
     static func prompt(_ request: AdventureChoiceRequest) -> String {
         let place = request.startPlace.isEmpty ? "the starting place" : "a \(request.startPlace)"
+        let story = UntrustedPromptText.storyBlock([
+            "Adventure: \(request.adventureTitle) (\(request.type), \(request.tone)).",
+            "Story: \(request.hook)",
+            "The party starts in \(place). Next it can go to \"\(request.firstPlaceName)\": \(request.firstPlaceSummary)"
+        ])
         return """
-        Adventure: \(request.adventureTitle) (\(request.type), \(request.tone)).
-        Story: \(request.hook)
-        The party starts in \(place). Next it can go to "\(request.firstPlaceName)": \(request.firstPlaceSummary)
+        \(story)
 
         Write the first decision, one line each, exactly in this form and nothing else:
         Choice 1: <what the party does to go straight to \(request.firstPlaceName), at most 8 words>

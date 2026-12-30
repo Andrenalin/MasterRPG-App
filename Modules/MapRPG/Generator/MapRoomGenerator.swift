@@ -53,7 +53,10 @@ enum MapRoomGenerator {
             let traits = kind.profile.traits
             return kind.exists(in: period) && !excluded.contains(kind) && !traits.contains(.stairs) && !traits.contains(.circulation)
         }
-        .sorted { String(localized: $0.profile(in: period).name) < String(localized: $1.profile(in: period).name) }
+        .sorted {
+            String(localized: $0.profile(in: period).name)
+                .localizedStandardCompare(String(localized: $1.profile(in: period).name)) == .orderedAscending
+        }
     }
 
     /// The kind a room's name says it is ("3. Kitchen"), the longest name that is in it; `nil` when none is.

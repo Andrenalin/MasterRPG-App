@@ -37,12 +37,15 @@ struct CharacterSummaryAnalyzer: Sendable {
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
         let latestContent = try await AnalyzerRunner.run(subject: .character, retriesGuardrailOnce: true) {
-            try await AnalyzerRunner.streamed(
-                instructions: activeInstructions,
-                prompt: buildPrompt(with: truncated, existingName: existingName, outputLanguage: outputLanguage),
-                generating: CharacterSummaryGeneration.self
-            ) { content in
-                await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, existingName: existingName))
+            try await AnalyzerRunner.retryingWithLessInput(characters: maxCharacters) { characters in
+                let input = FoundationModelInputLimiter.limitedText(sheetText, maxCharacters: characters)
+                return try await AnalyzerRunner.streamed(
+                    instructions: activeInstructions,
+                    prompt: buildPrompt(with: input, existingName: existingName, outputLanguage: outputLanguage),
+                    generating: CharacterSummaryGeneration.self
+                ) { content in
+                    await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content, existingName: existingName))
+                }
             }
         }
 
@@ -61,14 +64,11 @@ struct CharacterSummaryAnalyzer: Sendable {
         let finalName = existingName.isEmpty ? name : existingName
         // The existing name is part of the sheet text too; a player's name must be another name.
         let playerName = CharacterSummaryGeneration.verifiedPlayerName(partial.playerName, in: truncated, characterName: finalName)
+        let detected = await AdventureInputLanguage.detectedDifference(of: truncated, outputLanguage: outputLanguage)
         // Only a clearly other language: a lost trait is worse than an untranslated one.
-        let sheetInOtherLanguage = await AdventureInputLanguage.differingLanguage(
-            of: truncated,
-            outputLanguage: outputLanguage,
-            confidence: Self.otherLanguageConfidence
-        ) != nil
+        let sheetInOtherLanguage = detected.map { $0.confidence >= Self.otherLanguageConfidence } ?? false
         // A race the sheet does not name is only replaced when the sheet is in the output language.
-        let inputLanguage = await AdventureInputLanguage.differingLanguage(of: truncated, outputLanguage: outputLanguage)
+        let inputLanguage = detected?.name
         return CharacterSummaryAnalysis(
             name: finalName,
             description: description,

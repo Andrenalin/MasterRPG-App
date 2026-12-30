@@ -59,13 +59,17 @@ struct TableSummaryAnalyzer: Sendable {
         // A fresh session per run, so the guardrail retry the PDF analyzer has works here too.
         // See CODE_AUDIT_31 §5.50.
         let latestContent = try await AnalyzerRunner.run(subject: .table, retriesGuardrailOnce: true) {
-            try await AnalyzerRunner.streamed(
-                instructions: activeInstructions,
-                prompt: buildPrompt(with: truncated, outputLanguage: outputLanguage),
-                generating: TableSummaryAnalysis.self,
-                options: Self.generationOptions
-            ) { content in
-                await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content))
+            // Numbers and short words take more tokens than the estimate: once more with less of a dense table.
+            try await AnalyzerRunner.retryingWithLessInput(characters: maxCharacters) { characters in
+                let input = FoundationModelInputLimiter.limitedText(entriesText, maxCharacters: characters)
+                return try await AnalyzerRunner.streamed(
+                    instructions: activeInstructions,
+                    prompt: buildPrompt(with: input, outputLanguage: outputLanguage),
+                    generating: TableSummaryAnalysis.self,
+                    options: Self.generationOptions
+                ) { content in
+                    await resultModel.setAnalysisProgress(TableSummaryAnalysisProgress(content))
+                }
             }
         }
 

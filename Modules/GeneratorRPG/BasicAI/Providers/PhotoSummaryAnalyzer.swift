@@ -38,7 +38,7 @@ public struct PhotoSummaryAnalyzer: Sendable {
                 outputLanguage: outputLanguage
             )
             // The model answers in English now and then whatever it is told: checked in code, translated when it did.
-            let written = await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
+            let written = try await PhotoSummaryLanguage.conformed(analysis, to: outputLanguage)
             return PhotoSummaryAnalysis(
                 title: written.title,
                 summary: written.summary,

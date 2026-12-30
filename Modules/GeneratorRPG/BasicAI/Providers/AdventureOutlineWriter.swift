@@ -139,8 +139,8 @@ public struct AdventureOutlineWriter: Sendable {
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
-                    let failure = AdventureWriterFailure(error)
-                    if failure.stopsTheRun { throw failure }
+                    // The outline read so far is usable: a limit reached now does not throw it away, nothing more is asked.
+                    if AdventureWriterFailure(error).stopsTheRun { return outline }
                 }
             }
             // The game master can still work with fewer places.
@@ -148,7 +148,11 @@ public struct AdventureOutlineWriter: Sendable {
             outline.locations.append(following)
         }
         if outline.ending.isEmpty {
-            outline.ending = try await ending(of: outline, request: request)
+            do {
+                outline.ending = try await ending(of: outline, request: request)
+            } catch is AdventureWriterFailure {
+                // The same for the ending, which the game master can write.
+            }
         }
         return outline
     }
@@ -263,7 +267,7 @@ public struct AdventureOutlineWriter: Sendable {
             lines.append("The first place is where the party starts, and it is a \(request.startPlace).")
         }
         lines.append(contentsOf: placeLines(request))
-        let idea = request.idea.trimmingCharacters(in: .whitespacesAndNewlines)
+        let idea = UntrustedPromptText.withoutOrders(request.idea).trimmingCharacters(in: .whitespacesAndNewlines)
         if !idea.isEmpty {
             lines.append("What the game master has in mind:")
             lines.append(UntrustedPromptText.fenced(String(idea.prefix(400))))

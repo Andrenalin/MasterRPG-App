@@ -154,7 +154,7 @@ public struct AdventureRoomStoryWriter: Sendable {
     }
 
     static func prompt(_ request: AdventureRoomStoryRequest, chunk: [AdventureRoomStoryRequest.Room]) -> String {
-        var lines = [
+        var story = [
             "Adventure: \(request.adventureTitle) (tone: \(request.tone)).",
             "Story: \(request.hook)",
             "Place: \(request.locationName), a \(request.place). \(request.locationSummary)",
@@ -166,9 +166,9 @@ public struct AdventureRoomStoryWriter: Sendable {
             if !room.foes.isEmpty { line += "; creatures: \(room.foes)" }
             if !room.loot.isEmpty { line += "; loot: \(room.loot)" }
             if !room.plot.isEmpty { line += "; needed item: \(room.plot)" }
-            lines.append(line)
+            story.append(line)
         }
-        lines.append("")
+        var lines = [UntrustedPromptText.storyBlock(story), ""]
         lines.append("Answer with one block per room, in exactly this layout and nothing else:")
         lines.append("Room <number>")
         lines.append("Search: <what the party finds when it searches the room: the loot and the needed item of the room if it has any, else what the room shows>")

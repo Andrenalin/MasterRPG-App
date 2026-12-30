@@ -55,16 +55,17 @@ public struct AdventureLootWriter: Sendable {
         You help a game master prepare a tabletop role-playing adventure. You write a table of loot the party can find: small \
         finds, coins, useful things and now and then a treasure, all fitting the story. Every entry is one short line with no \
         numbers of game rules. Write in \(request.language).
+        \(UntrustedPromptText.instruction)
         """
     }
 
     static func prompt(_ request: AdventureLootRequest) -> String {
-        var lines = [
+        var story = [
             "Adventure: \(request.adventureTitle). Tone: \(request.tone).",
             "Story: \(request.hook)"
         ]
-        if !request.places.isEmpty { lines.append("Places: " + request.places.joined(separator: ", ")) }
-        lines.append("")
+        if !request.places.isEmpty { story.append("Places: " + request.places.joined(separator: ", ")) }
+        var lines = [UntrustedPromptText.storyBlock(story), ""]
         lines.append("Write \(request.count) different loot entries, from poor to rich, one per line, nothing else.")
         return lines.joined(separator: "\n")
     }

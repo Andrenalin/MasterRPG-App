@@ -17,16 +17,19 @@ public enum PdfPageImage {
     public static func bounds(of page: PDFPage) -> CGRect {
         let box = page.bounds(for: .mediaBox)
         let isSideways = abs(page.rotation) % 180 == 90
-        return CGRect(origin: box.origin, size: isSideways ? CGSize(width: box.height, height: box.width) : box.size)
+        return CGRect(origin: .zero, size: isSideways ? CGSize(width: box.height, height: box.width) : box.size)
     }
 
     /// Maps a place PDFKit or the content stream gives (page space, which ignores the rotation of the page) into the
-    /// coordinates of the readers (`bounds(of:)`). The identity for a page that is not turned.
+    /// coordinates of the readers (`bounds(of:)`), which start at zero whatever the media box says. The identity for a page
+    /// that is not turned and whose box starts at zero.
     public static func readerTransform(of page: PDFPage) -> CGAffineTransform {
-        guard page.rotation % 360 != 0 else { return .identity }
-        let origin = page.bounds(for: .mediaBox).origin
+        guard page.rotation % 360 != 0 else {
+            let origin = page.bounds(for: .mediaBox).origin
+            return CGAffineTransform(translationX: -origin.x, y: -origin.y)
+        }
         // `transform(for:)` turns the page and puts its origin at zero, as drawing it does.
-        return page.transform(for: .mediaBox).concatenating(CGAffineTransform(translationX: origin.x, y: origin.y))
+        return page.transform(for: .mediaBox)
     }
 
     /// `page` as a picture with a white background, upright as it is shown. The long side of the rendered area is
