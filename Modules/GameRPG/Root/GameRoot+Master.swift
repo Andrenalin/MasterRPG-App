@@ -133,7 +133,13 @@ extension GameRoot {
             // The table players' pins wait for the first shown map like a joined player's.
             await gameModel.masterController?.resetPlayers()
         }
-        await diceRoot.diceGameControllable.setFocusDice(on: adventureRoot.adventureGameControllable.focusDice(for: id))
+        // The host of a Solo Game plays its Character: its dice, as for any player.
+        if gameModel.coMaster != nil, let characterId = gameModel.selectedCharacter {
+            await characterRoot.valueGameControllable.startGame(for: characterId)
+            await diceRoot.diceGameControllable.setFocusDice(on: characterRoot.valueGameControllable.focusDice(for: characterId))
+        } else {
+            await diceRoot.diceGameControllable.setFocusDice(on: adventureRoot.adventureGameControllable.focusDice(for: id))
+        }
         guard generation == stopGeneration else { return }
 #if !os(tvOS)
         adventureRoot.donateStartGame(of: id)

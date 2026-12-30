@@ -127,7 +127,7 @@ struct GameSeatGroupPanel: View {
     var body: some View {
         ZStack {
             if game.openSeatGroup == group {
-                content
+                GameSeatGroupContent(root: root, game: game, group: group)
                     .environment(gameScreenModel)
                     .modifier(SeatPanelGlass())
             }
@@ -135,9 +135,16 @@ struct GameSeatGroupPanel: View {
         // Outside the condition: a closed panel reports no size.
         .modifier(ReportsSeatPanelSize(game: game, panel: group.panel))
     }
+}
 
-    @ViewBuilder
-    private var content: some View {
+/// The buttons of an open seat group.
+@MainActor
+private struct GameSeatGroupContent: View {
+    let root: GameRoot
+    let game: GameTableModel
+    let group: TableSeatGroup
+
+    var body: some View {
         // The host of a Solo Game runs the game (it quits it and shows its join code) but plays: no game master's windows.
         let isMaster = root.gameModel.gameConfig.isMaster
         let isSolo = root.gameModel.coMaster != nil

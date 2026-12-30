@@ -23,6 +23,16 @@ extension GameTableModel {
             task = newest
             await newest.value
         }
+        // A fog update started meanwhile takes the render over: the board is shown once it is done, and the pins follow it.
+        var fog = fogOfWarTask
+        await fog?.value
+        while let newest = fogOfWarTask, newest != fog {
+            fog = newest
+            await newest.value
+        }
+        if fog != nil, currentMapId != nil, !Task.isCancelled {
+            syncPawnsWithMapPins()
+        }
         // The seat's panels start where the map does.
         refreshSeatPanelPositions()
     }
@@ -144,6 +154,8 @@ extension GameTableModel {
     private func loadMapPhoto(mapModel: MapModel) async {
         await loadStructureTextures(for: mapModel)
         guard let photoId = mapModel.photoId else {
+            // A load of a map the table has left meanwhile does not clear the board of the one shown now.
+            guard !Task.isCancelled, currentMapId == mapModel.id else { return }
             currentPhotoId = nil
             currentMapImage = nil
             currentMapVideo = nil

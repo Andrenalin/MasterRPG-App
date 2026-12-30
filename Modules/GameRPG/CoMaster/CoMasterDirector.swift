@@ -47,8 +47,10 @@ struct CoMasterSituation: Equatable, Sendable {
     var hasStairs = false
     /// The Map of the step cannot be entered (deleted, not synced, no room in it): the story goes on without it.
     var isMapMissing = false
-    /// The steps the party has been to: a question or a check that led to one of them is not offered again.
+    /// The steps the party has been to: a question that led to one of them is not offered again.
     var visitedIds: Set<UUID> = []
+    /// The checks of this step the party has rolled already.
+    var rolledChecks: Set<String> = []
 }
 
 /// Where the party is in a step.
@@ -128,7 +130,8 @@ enum CoMasterDirector {
         func isNew(_ option: CoMasterTree.Option) -> Bool { !situation.visitedIds.contains(option.targetId) }
         let questions = node.options.filter { $0.kind == .question && isNew($0) }.map(CoMasterChoice.option)
         // A check is rolled once: coming back to the step, it is gone.
-        let checks = node.checks.filter { $0.outcomes.allSatisfy(isNew) }.flatMap { check in
+        // By what was rolled, not by where its outcomes lead: one may lead back here, or to a step the party knows.
+        let checks = node.checks.filter { !situation.rolledChecks.contains($0.title) }.flatMap { check in
             [
                 check.success.map { CoMasterChoice.check(title: check.title, isSuccess: true, option: $0) },
                 check.failure.map { CoMasterChoice.check(title: check.title, isSuccess: false, option: $0) }

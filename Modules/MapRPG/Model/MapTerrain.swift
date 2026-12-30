@@ -314,6 +314,10 @@ public struct MapTerrainBuilding: Codable, Equatable, Hashable, Sendable {
         let longer = max(canvas.width, canvas.height)
         let dx = point.x - x * canvas.width
         let dy = point.y - y * canvas.height
+        // Nearly every building of a town is nowhere near the point: that takes no trigonometry to see, and a drag over
+        // the town asks this of all of them many times.
+        let reach = (abs(width) + abs(depth)) * longer / 2
+        guard abs(dx) <= reach, abs(dy) <= reach else { return false }
         let along = dx * cos(angle) + dy * sin(angle)
         let across = -dx * sin(angle) + dy * cos(angle)
         return abs(along) <= width * longer / 2 && abs(across) <= depth * longer / 2

@@ -44,10 +44,10 @@ extension RPGSharePlayController {
         }
         Logger.sharePlay.debug("Start Sharing state: \(self.printState(), privacy: .public)")
         #if os(macOS)
-            if let image {
+            // Assigned also without a picture, which would otherwise leave the one of the Adventure before.
+            RPGActivity.titleImage = image.flatMap { image in
                 var imageRect = CGRect(x: 0, y: 0, width: image.size.width, height: image.size.height)
-                let imageRef = image.cgImage(forProposedRect: &imageRect, context: nil, hints: nil)
-                RPGActivity.titleImage = imageRef
+                return image.cgImage(forProposedRect: &imageRect, context: nil, hints: nil)
             }
         #else
             RPGActivity.titleImage = image?.cgImage

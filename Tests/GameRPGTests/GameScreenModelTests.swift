@@ -229,6 +229,25 @@ struct GameScreenModelTests {
         #expect(model.panelWidth(.game) == expected)
     }
 
+    @Test("Two dragged columns that no longer fit share the smaller screen")
+    func verticalColumnsAreFitted() {
+        let model = GameScreenModel()
+        model.updateSidebarContainerSize(width: 2000, height: 800)
+        model.sidebarLayout = .vertical
+        model.setSidebarOtherView(true)
+        model.setPanelWidth(500, of: .game)
+        model.setPanelWidth(400, of: .modules)
+
+        model.updateSidebarContainerSize(width: 820, height: 800)
+        let share = 820 * GameScreenModel.sidebarMaximumScreenShare
+
+        #expect(abs(model.panelWidth(.game) + model.panelWidth(.modules) - share) < 0.001)
+        #expect(model.panelWidth(.game) > model.panelWidth(.modules))
+
+        model.setPanelWidth(260, of: .game)
+        #expect(model.panelWidth(.game) == 260)
+    }
+
     @Test("The horizontal split and the bottom panel keep a dragged share of the height")
     func draggedHeightShares() {
         let model = GameScreenModel()

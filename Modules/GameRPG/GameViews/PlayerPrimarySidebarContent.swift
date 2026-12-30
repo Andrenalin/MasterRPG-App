@@ -16,7 +16,8 @@ struct PlayerPrimarySidebarContent: View {
 
     var body: some View {
         let _ = Self.printViewChangesOnlyInDebug()
-        if isSolo, gameScreenModel.showMainTab == .game, let coMaster = root.gameModel.coMaster {
+        // By the module of the panel, which stays while it slides out: the shown tab changes before that.
+        if isSolo, gameScreenModel.soloPrimaryModule == .game, let coMaster = root.gameModel.coMaster {
             CoMasterStoryView(root: root, model: coMaster)
         } else if let characterId = root.gameModel.selectedCharacter {
             root.characterRoot.viewController.gameView(root: root.characterRoot, select: characterId)

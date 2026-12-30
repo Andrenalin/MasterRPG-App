@@ -223,7 +223,9 @@ extension TableTerrainSceneryMesh {
             let isLit = isLit([outward.x, outward.z])
             // A hand's width before the wall, so that the two do not flicker.
             let off = outward * meter * 0.08
-            let count = isRound ? 1 : min(Int(length / (meter * 2.6)), 12)
+            // Compared before it is converted: a crafted map can make a meter so small that the quotient fits no Int.
+            let fitting = length / (meter * 2.6)
+            let count = isRound ? 1 : fitting < 12 ? Int(fitting) : 12
             guard count > 0 else { continue }
             let width = isRound ? min(length * 0.6, meter) : meter
             for window in 0..<count {

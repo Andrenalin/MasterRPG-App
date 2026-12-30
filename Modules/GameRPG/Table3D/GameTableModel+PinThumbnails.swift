@@ -42,8 +42,8 @@ extension GameTableModel {
 
     /// Records a failed load and re-syncs the pins as soon as the photo item changes, so a photo
     /// that reaches a player after the pin appeared is shown without leaving the 3D table.
-    private func markPinPhotoFailed(pinId: UUID, photoId: UUID) {
-        let attempt = pinPhotoLoadAttempt(photoId: photoId)
+    /// - Parameter attempt: the state of the photo before the load: a file that arrived while it loaded is a change.
+    private func markPinPhotoFailed(pinId: UUID, photoId: UUID, attempt: PinPhotoLoadAttempt) {
         failedPinPhotos[pinId] = attempt
         pinPhotoRetryTasks[pinId]?.cancel()
         pinPhotoRetryTasks[pinId] = Task { [weak self] in
@@ -78,6 +78,7 @@ extension GameTableModel {
             }
         }
         guard !Task.isCancelled, let cache = photoRoot.cacheControllable else { return }
+        let attempt = pinPhotoLoadAttempt(photoId: photoId)
         var image = await cache.thumbnail(for: photoId)
         if image == nil {
             if let item = await photoRoot.itemControllable.item(for: photoId) {
@@ -95,12 +96,12 @@ extension GameTableModel {
               let pawn = setup.pinPawns.first(where: { $0.pinId == pinId }) else { return }
         guard let image else {
             // Don't retry on every map sync: wait until the pin's photo changes.
-            markPinPhotoFailed(pinId: pinId, photoId: photoId)
+            markPinPhotoFailed(pinId: pinId, photoId: photoId, attempt: attempt)
             return
         }
         guard pawn.setPhotoTexture(image) else {
             // The texture could not be made from this thumbnail; retry only when the photo changes.
-            markPinPhotoFailed(pinId: pinId, photoId: photoId)
+            markPinPhotoFailed(pinId: pinId, photoId: photoId, attempt: attempt)
             return
         }
         failedPinPhotos[pinId] = nil

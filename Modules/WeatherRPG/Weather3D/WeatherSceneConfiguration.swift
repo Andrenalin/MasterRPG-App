@@ -164,4 +164,15 @@ public struct WeatherVolume: Equatable, Sendable {
 
     var ceilingY: Float { floorY + height }
 }
+
+/// What the table draws of a weather: two are equal when the table looks the same, so a view can follow the edits of the
+/// weather it shows. The viewer's accessibility settings are not part of it.
+public struct WeatherSceneContent: Equatable, Sendable {
+    private let configuration: WeatherSceneConfiguration
+
+    @MainActor
+    public init(_ model: WeatherModel) {
+        configuration = WeatherSceneConfiguration(model: model, reduceMotion: false, dimFlashingLights: false)
+    }
+}
 #endif

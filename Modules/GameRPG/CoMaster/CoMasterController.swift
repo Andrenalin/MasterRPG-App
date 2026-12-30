@@ -23,6 +23,7 @@ struct CoMasterController: Sendable {
         var situation = CoMasterSituation(mapIsEntered: model.mapIsEntered, battleIsRunning: maps.battleRoundModel.isRunning)
         situation.isMapMissing = model.isMapMissing
         situation.visitedIds = model.visitedIds
+        situation.rolledChecks = model.rolledChecksOfNode
         guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId else { return situation }
         let map = maps.liveMap(for: mapId)
         let entries = map.entries
@@ -156,6 +157,7 @@ struct CoMasterController: Sendable {
             perform(.gamble(label: label), isSuccess: isSuccess, in: model)
         case .option(let option), .check(_, _, let option):
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
+            if case .check(let title, _, _) = choice { model.recordRolledCheck(title) }
             model.moveTo(option.targetId)
             await stayOnMap(of: model)
         case .finish:

@@ -38,6 +38,8 @@ final class Board {
     private let sceneryRoot: Entity
     /// The walls, doors and windows that the cutaway can lower, with what the decision needs of each.
     private var cutawayEntries: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
+    /// The pieces of `cutawayEntries`, kept so that a frame builds no array of them.
+    private var cutawayPieces: [TableCutaway.Piece] = []
     /// The camera of the last cutaway, in the space of the structures; a new set of structures is cut for it at once.
     private var cutawayCamera: SIMD3<Float>?
     private var loweredIds: Set<UUID> = []
@@ -214,9 +216,8 @@ final class Board {
         }
         structureLayout = StructureLayout(plane: plane, canvas: input.coordinateSize, topMaterial: topMaterial, ground: ground)
         // The board shows this render already; a cancelled structure pass leaves the old structures for the render that
-        // replaced this one to change.
-        await applyStructures(structures, shouldApply: shouldApply)
-        return true
+        // replaced this one to change, and must not be recorded as shown.
+        return await applyStructures(structures, shouldApply: shouldApply)
     }
 
     // MARK: - Relief
@@ -340,13 +341,10 @@ final class Board {
     static let planeTopV: Float = 1
 
     /// Stands the walls, doors and windows on the board, replacing the ones there. The board's last render has to be applied
-    /// (`updateMap`); until then there is nothing to stand them on.
-    func updateStructures(_ structures: [BoardStructure]) async {
-        await applyStructures(structures, shouldApply: { true })
-    }
-
-    private func applyStructures(_ structures: [BoardStructure], shouldApply: @MainActor () -> Bool) async {
-        guard let layout = structureLayout else { return }
+    /// (`updateMap`); until then there is nothing to stand them on. `false` when the pass was cancelled or superseded and
+    /// the old ones stay.
+    private func applyStructures(_ structures: [BoardStructure], shouldApply: @MainActor () -> Bool) async -> Bool {
+        guard let layout = structureLayout else { return true }
         var built: [ModelEntity] = []
         var cutaway: [(entity: ModelEntity, piece: TableCutaway.Piece)] = []
         for structure in structures {
@@ -356,7 +354,7 @@ final class Board {
                 cutaway.append((entity, piece))
             }
         }
-        guard !Task.isCancelled, shouldApply() else { return }
+        guard !Task.isCancelled, shouldApply() else { return false }
         for child in structureRoot.children.map({ $0 }) {
             child.removeFromParent()
         }
@@ -364,8 +362,10 @@ final class Board {
             structureRoot.addChild(entity)
         }
         cutawayEntries = cutaway
+        cutawayPieces = cutaway.map(\.piece)
         loweredIds = []
-        if let cutawayCamera { updateCutaway(cameraInStructureSpace: cutawayCamera) }
+        lowerWalls()
+        return true
     }
 
     /// The outline of a structure in the space of the structures: the image plane's own, which the plane's quarter turn carries along.
@@ -382,11 +382,16 @@ final class Board {
     var structureSpace: Entity { structureRoot }
 
     /// Lowers the walls on the near side of the building that face the camera, and stands the others up again. `camera` is its
-    /// position in `structureSpace`; `nil` stands every wall up. Cheap enough to call on every frame: nothing changes until
-    /// the set of lowered walls does.
+    /// position in `structureSpace`; `nil` stands every wall up. Cheap enough to call on every frame: a camera that has not
+    /// moved changes nothing.
     func updateCutaway(cameraInStructureSpace camera: SIMD3<Float>?) {
+        guard camera != cutawayCamera else { return }
         cutawayCamera = camera
-        let lowered = camera.map { TableCutaway.lowered(cutawayEntries.map(\.piece), camera: SIMD2($0.x, $0.z)) } ?? []
+        lowerWalls()
+    }
+
+    private func lowerWalls() {
+        let lowered = cutawayCamera.map { TableCutaway.lowered(cutawayPieces, camera: SIMD2($0.x, $0.z)) } ?? []
         guard lowered != loweredIds else { return }
         loweredIds = lowered
         for (entity, piece) in cutawayEntries {
@@ -600,6 +605,7 @@ final class Board {
     func clearMap() {
         structureLayout = nil
         cutawayEntries = []
+        cutawayPieces = []
         loweredIds = []
         for child in structureRoot.children.map({ $0 }) + sceneryRoot.children.map({ $0 }) {
             child.removeFromParent()

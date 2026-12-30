@@ -82,7 +82,19 @@ private struct BattleDamageRow: View {
 
     @Environment(\.locale) private var locale
     @State private var text = ""
-    @State private var isInvalid = false
+    /// Why the typed damage was not taken: the text stays, marked, with the reason.
+    @State private var rejection: Rejection?
+
+    private enum Rejection {
+        case notANumber, notApplied
+
+        var message: Text {
+            switch self {
+            case .notANumber: Text("Not a whole number", bundle: .module)
+            case .notApplied: Text("The damage could not be applied.", bundle: .module)
+            }
+        }
+    }
 
     var body: some View {
         GridRow {
@@ -94,10 +106,12 @@ private struct BattleDamageRow: View {
                 }
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
-                .foregroundStyle(isInvalid ? Color.red : Color.primary)
+                .foregroundStyle(rejection == nil ? Color.primary : Color.red)
                 .onSubmit(apply)
                 .submitLabel(.done)
-                .onChange(of: text) { isInvalid = false }
+                .help(rejection?.message ?? Text("Damage", bundle: .module))
+                .accessibilityValue(rejection?.message ?? Text(verbatim: text))
+                .onChange(of: text) { rejection = nil }
 #if !os(macOS)
                 .keyboardType(.numberPad)
 #endif
@@ -116,10 +130,10 @@ private struct BattleDamageRow: View {
 
     private func apply() {
         guard let damage = BattleNumberInput.parse(text, locale: locale), damage > 0 else {
-            isInvalid = !text.isEmpty
+            rejection = text.isEmpty ? nil : .notANumber
             return
         }
-        if controller.applyDamage(combatant.id, damage) { text = "" } else { isInvalid = true }
+        if controller.applyDamage(combatant.id, damage) { text = "" } else { rejection = .notApplied }
     }
 }
 

@@ -94,6 +94,8 @@ struct GameTableWeatherSync: ViewModifier {
     private struct Key: Equatable {
         let hasGame: Bool
         let weatherId: UUID?
+        /// An edit of the shown weather shows too.
+        let content: WeatherSceneContent?
         let mapId: UUID?
         let mapSize: CGSize?
         let mapDegrees: Double?
@@ -121,11 +123,13 @@ struct GameTableWeatherSync: ViewModifier {
     }
 
     private var key: Key {
-        Key(
+        let weatherId = game?.showsTableWeather == true
+            ? root.gameModel.playerController?.gameModel.tableWeather.visibleWeatherId
+            : nil
+        return Key(
             hasGame: game != nil,
-            weatherId: game?.showsTableWeather == true
-                ? root.gameModel.playerController?.gameModel.tableWeather.visibleWeatherId
-                : nil,
+            weatherId: weatherId,
+            content: weatherId.map { WeatherSceneContent(root.weatherRoot.gameWeather(itemId: $0)) },
             mapId: game?.currentMapId,
             mapSize: game?.currentMapImage?.size,
             mapDegrees: game?.currentMapDegrees,

@@ -17,8 +17,9 @@ extension GameScreenModel {
 
     /// The width of `panel`: the dragged one, else the preset the Enlarge button switches.
     func panelWidth(_ panel: GameSidebarPanel) -> CGFloat {
-        guard let width = sidebarSizes.width(of: widthOwner(of: panel), in: sizeScope) else { return sideBarWidth }
-        return min(max(width, GameSidebarSizes.minimumPanelWidth), maximumPanelWidth(of: panel))
+        if let fitted = fittedWidth(of: panel) { return fitted }
+        guard sidebarSizes.width(of: widthOwner(of: panel), in: sizeScope) != nil else { return sideBarWidth }
+        return min(max(wantedWidth(of: panel), GameSidebarSizes.minimumPanelWidth), maximumPanelWidth(of: panel))
     }
 
     /// The widest `panel` can be: the share of the screen the sidebar may take, less the other
@@ -26,17 +27,45 @@ extension GameScreenModel {
     func maximumPanelWidth(of panel: GameSidebarPanel) -> CGFloat {
         guard sidebarContainerWidth > 0 else { return .greatestFiniteMagnitude }
         var available = sidebarContainerWidth * Self.sidebarMaximumScreenShare
-        if sidebarLayout == .vertical, isSplitSidebarVisible {
-            let other: GameSidebarPanel = panel == .game ? splitSecondaryPanel : .game
-            available -= sidebarSizes.width(of: other, in: sizeScope) ?? sideBarWidth
+        if let other = columnBeside(panel) {
+            available -= fittedWidth(of: other) ?? wantedWidth(of: other)
         }
         return max(GameSidebarSizes.minimumPanelWidth, available)
+    }
+
+    /// The width of `panel` when the two columns of the vertical layout were dragged to more than the screen has room for,
+    /// as after it got smaller: they shrink in proportion. `nil` while they fit, or when neither was dragged.
+    private func fittedWidth(of panel: GameSidebarPanel) -> CGFloat? {
+        guard sidebarContainerWidth > 0, let other = columnBeside(panel),
+              sidebarSizes.width(of: widthOwner(of: panel), in: sizeScope) != nil
+                || sidebarSizes.width(of: widthOwner(of: other), in: sizeScope) != nil else { return nil }
+        let share = sidebarContainerWidth * Self.sidebarMaximumScreenShare
+        let wanted = wantedWidth(of: panel), otherWanted = wantedWidth(of: other)
+        guard wanted + otherWanted > share else { return nil }
+        let minimum = GameSidebarSizes.minimumPanelWidth
+        return min(max(share * wanted / (wanted + otherWanted), minimum), max(minimum, share - minimum))
+    }
+
+    /// The column that stands next to `panel` in the vertical layout.
+    private func columnBeside(_ panel: GameSidebarPanel) -> GameSidebarPanel? {
+        guard sidebarLayout == .vertical, isSplitSidebarVisible else { return nil }
+        return panel == .game ? splitSecondaryPanel : .game
+    }
+
+    /// The width `panel` was dragged to, or the preset, before the screen has its say.
+    private func wantedWidth(of panel: GameSidebarPanel) -> CGFloat {
+        sidebarSizes.width(of: widthOwner(of: panel), in: sizeScope) ?? sideBarWidth
     }
 
     /// The most of the screen's width the sidebar may take, so the game stays reachable.
     static let sidebarMaximumScreenShare: CGFloat = 0.8
 
     func setPanelWidth(_ width: CGFloat, of panel: GameSidebarPanel) {
+        // Columns that do not fit are first kept at what is shown, so that the drag starts from there.
+        if let other = columnBeside(panel), let otherShown = fittedWidth(of: other), let shown = fittedWidth(of: panel) {
+            sidebarSizes.setWidth(otherShown, of: widthOwner(of: other), in: sizeScope)
+            sidebarSizes.setWidth(shown, of: widthOwner(of: panel), in: sizeScope)
+        }
         let clamped = min(max(width, GameSidebarSizes.minimumPanelWidth), maximumPanelWidth(of: panel))
         let owner = widthOwner(of: panel)
         guard sidebarSizes.width(of: owner, in: sizeScope) != clamped else { return }

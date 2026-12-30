@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import AdventureRPG
 import CoreRPG
 import DiceRPG
 import Foundation
@@ -118,6 +119,51 @@ struct BattleRoundDiceAttributionTests {
 
         let rolls = battle.entries.flatMap(\.rolls)
         #expect(rolls.map(\.combatantId) == [secondCombatant.id])
+    }
+
+    /// CODE_AUDIT_32 §5.80: the host of a Solo Game rolls its own dice without a Character on them.
+    @Test("In a Solo Game the host's die on its Character's turn is its Character's")
+    func soloHostRollsForItsCharacter() async throws {
+        let root = try await MockRoot.createGameRoot()
+        let masterId = UUID(), characterId = UUID(), adventureId = UUID(), endId = UUID()
+        root.gameModel.gameConfig = GameConfigModel(
+            id: masterId,
+            state: .started,
+            master: MasterGameModel(id: masterId, type: .master, name: "Master")
+        )
+        let room = MapEntryModel(
+            id: UUID(), name: "Room", content: "",
+            coordinates: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 100), CGPoint(x: 0, y: 100)],
+            focused: true
+        )
+        let hero = MapPinModel(id: UUID(), name: "Hero", characterId: characterId, location: CGPoint(x: 20, y: 20), isPlayer: true)
+        let goblin = MapPinModel(id: UUID(), name: "Goblin", characterId: UUID(), location: CGPoint(x: 60, y: 60))
+        let map = MapModel(id: UUID(), name: "Battle map", entries: [room], mapPins: [hero, goblin])
+        root.mapRoot.gameController.setGame(item: map, itemId: map.id)
+        #expect(root.mapRoot.gameController.startBattle(itemId: map.id))
+        let link = LinkBuilder.markdown(name: "Go", module: .adventure, itemId: adventureId, entryId: endId)
+        let tree = try #require(CoMasterTree(title: "T", entries: [
+            AdventureEntryModel(id: UUID(), name: "Start", content: "→ \(link)"),
+            AdventureEntryModel(id: endId, name: "End", content: "Done.")
+        ]))
+        root.gameModel.coMaster = CoMasterGameModel(tree: tree, adventureId: adventureId)
+        root.gameModel.selectedCharacter = characterId
+
+        let battle = root.battleRoundController.model
+        let heroCombatant = try #require(battle.combatant(pinId: hero.id))
+        let goblinCombatant = try #require(battle.combatant(pinId: goblin.id))
+        #expect(root.battleRoundController.selectRollRecipient(goblinCombatant.id))
+        battle.activeAttackerId = heroCombatant.id
+
+        root.battleRoundController.recordDiceResult(result(characterId: nil, total: 7), senderId: masterId, isMaster: true)
+
+        #expect(battle.entries.flatMap(\.rolls).map(\.combatantId) == [heroCombatant.id])
+
+        // On the foe's turn it goes to the roll target, as before.
+        battle.activeAttackerId = goblinCombatant.id
+        root.battleRoundController.recordDiceResult(result(characterId: nil, total: 9), senderId: masterId, isMaster: true)
+
+        #expect(battle.entries.flatMap(\.rolls).filter { $0.total == 9 }.map(\.combatantId) == [goblinCombatant.id])
     }
 
     @Test("A coup is stored as a critical roll and a fumble as a fumble")

@@ -122,10 +122,6 @@ final class GameTableModel: Sendable {
     /// runs this afterwards. The model owns this closure, so it must never capture the view (a
     /// SwiftUI view value holds `@State` storage that holds this model — a retain cycle).
     var applyFocusedDiceRollForLocalSeat: (() -> Void)?
-    /// `true` while the system itself seats the local participant (a spatial Persona with a seat
-    /// of TabletopKit's spatial template): it turns the shared volume toward that seat, so the
-    /// table must not be turned a second time. Otherwise `orientTableToLocalSeat()` does it.
-    /// Set by `RPGSharePlayController` from `SystemCoordinator.localParticipantStates`.
     /// The seat the local player claimed last, as `GameObserver.playerChangedSeats` reported it.
     @ObservationIgnored
     var lastOrientedSeat: TableSeatIdentifier?
@@ -140,6 +136,10 @@ final class GameTableModel: Sendable {
     /// `RPGSharePlayController` once seating is set up. It must capture the controller weakly.
     @ObservationIgnored
     var systemSeatPlacement: (() -> Bool)?
+    /// `true` while the system itself seats the local participant (a spatial Persona with a seat
+    /// of TabletopKit's spatial template): it turns the shared volume toward that seat, so the
+    /// table must not be turned a second time. Otherwise `orientTableToLocalSeat()` does it.
+    /// Set by `RPGSharePlayController` from `SystemCoordinator.localParticipantStates`.
     var isLocalSeatPlacedBySystem = false {
         didSet {
             guard isLocalSeatPlacedBySystem != oldValue else { return }

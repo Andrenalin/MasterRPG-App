@@ -50,6 +50,8 @@ private struct GameTablePreviewVolume: View {
     /// Tracks the in-flight room toggle/focus request so a rapid second tap cancels the first
     /// instead of both racing the fog recomposite.
     @State private var roomActionCoordinator = RoomActionCoordinator()
+    /// Lowers the near walls on every frame, as at a game.
+    @State private var cutawaySubscription: EventSubscription?
 
     var body: some View {
         GeometryReader3D { proxy in
@@ -59,6 +61,12 @@ private struct GameTablePreviewVolume: View {
                     placeTable(of: game, in: content, proxy: proxy)
                     if let menu = attachments.entity(for: TablePopoverKind.pinMenu.attachmentId) {
                         game.registerAttachment(menu, for: .pinMenu)
+                    }
+                    // The viewer is taken to stand in front of the volume; see `GameTableView`.
+                    let board = game.setup.board
+                    cutawaySubscription = content.subscribe(to: SceneEvents.Update.self) { _ in
+                        let viewer = board.structureSpace.convert(position: SIMD3<Float>(0, 1, 2), from: nil)
+                        board.updateCutaway(cameraInStructureSpace: viewer)
                     }
                 } update: { content, attachments in
                     // Keeps the table on the floor of the volume when the person resizes it.

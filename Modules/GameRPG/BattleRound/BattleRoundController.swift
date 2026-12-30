@@ -404,6 +404,7 @@ struct BattleRoundController: Sendable {
             return combatant
         }
         let combatantId = authorizedCharacterCombatant?.id
+            ?? (isMaster && characterId == nil ? soloHostAttacker?.id : nil)
             ?? (isMaster ? model.masterRollRecipientCombatantId : playerCombatant?.id)
         guard let combatantId else { return }
         _ = addRoll(
@@ -412,6 +413,15 @@ struct BattleRoundController: Sendable {
             expression: diceResult.displayValues,
             outcome: Self.battleOutcome(of: diceResult)
         )
+    }
+
+    /// In a Solo Game the host plays: on its Character's turn a roll that names no Character is that Character's, not a
+    /// monster's. `nil` on any other turn and in any other game.
+    private var soloHostAttacker: BattleCombatant? {
+        guard root.gameModel.coMaster != nil, let own = root.gameModel.selectedCharacter,
+              let entry = model.activeEntry, let attacker = model.attacker(for: entry),
+              attacker.sourceCharacterId == own || attacker.gameCharacterId == own else { return nil }
+        return attacker
     }
 
     /// The dice module's coup is the battle's critical.
@@ -497,6 +507,20 @@ struct BattleRoundController: Sendable {
 
     // MARK: - Broadcast
 
+    /// Sends the map's content, behind any content already on its way; while "Share Map" is paused it goes with the resume.
+    private func sendMapContent(mapId: UUID) {
+        let mapRoot = root.mapRoot
+        let networkActions = root.networkActions
+        guard mapRoot.rootModel.isMapStreaming else {
+            mapRoot.rootModel.mapsWithUnsharedStructure.insert(mapId)
+            return
+        }
+        mapRoot.rootModel.enqueueMapContentSend {
+            let content = await mapRoot.mapGameControllable.networkMapContentUpdate(for: mapId)
+            networkActions.game(content, .generic, nil)
+        }
+    }
+
     /// Recomputes every combatant's `pin.healthPercent` from its linked
     /// hit-points entry before broadcasting — mirrors `RootGameMapViewer`'s
     /// own `sendMapUpdates()`, which does the same before its own mapState
@@ -513,20 +537,6 @@ struct BattleRoundController: Sendable {
     /// values often changes nothing at all — sending both messages for every
     /// action doubled the traffic, and each one is a relay round trip over
     /// SharePlay.
-    /// Sends the map's content, behind any content already on its way; while "Share Map" is paused it goes with the resume.
-    private func sendMapContent(mapId: UUID) {
-        let mapRoot = root.mapRoot
-        let networkActions = root.networkActions
-        guard mapRoot.rootModel.isMapStreaming else {
-            mapRoot.rootModel.mapsWithUnsharedStructure.insert(mapId)
-            return
-        }
-        mapRoot.rootModel.enqueueMapContentSend {
-            let content = await mapRoot.mapGameControllable.networkMapContentUpdate(for: mapId)
-            networkActions.game(content, .generic, nil)
-        }
-    }
-
     private func broadcast(mapId: UUID) {
         // Every public entry point above already guards on
         // `root.gameModel.gameConfig.isMaster` before reaching here.

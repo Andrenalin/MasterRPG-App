@@ -477,9 +477,6 @@ private struct GameTableRealityContent: View {
             }
     }
 
-    /// Keeps `GameTableModel.popoverSources` on their targets (the selected pin, the photo pin, the map photo). The system's camera controls
-    /// orbit and zoom without telling SwiftUI, so the pin is projected again on every rendered
-    /// frame; the model publishes only a visible change.
     /// Adds the dropped characters (not their entries) and photos as pins at the drop point: the
     /// view point is cast onto the pin plane, the same way a pin drag finds its position.
     private func dropPins(_ links: [MapPinDropTransferable], at point: CGPoint) -> Bool {
@@ -493,6 +490,9 @@ private struct GameTableRealityContent: View {
         return game.dropPins(items, at: position)
     }
 
+    /// Keeps `GameTableModel.popoverSources` on their targets (the selected pin, the photo pin, the map photo). The system's
+    /// camera controls orbit and zoom without telling SwiftUI, so the pin is projected again on every rendered frame; the
+    /// model publishes only a visible change.
     private func installPinMenuTracking(in content: RealityViewCameraContent) {
         projector.content = content
         // Captured weakly and directly, so the scene's handler holds neither the model nor

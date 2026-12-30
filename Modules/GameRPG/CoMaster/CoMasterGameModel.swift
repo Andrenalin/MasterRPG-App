@@ -57,8 +57,18 @@ final class CoMasterGameModel {
     private var doneActions: Set<DoneAction> = []
     /// What the party found, by room.
     private(set) var discoveries: [UUID: [CoMasterDiscovery]] = [:]
-    /// The steps the party has been to: a question or a check is offered once.
+    /// The steps the party has been to: a question is offered once.
     private(set) var visitedIds: Set<UUID> = []
+    /// The checks the party has rolled, by step: each is rolled once.
+    private var rolledChecks: [UUID: Set<String>] = [:]
+
+    /// The titles of the checks rolled at the step the party is at.
+    var rolledChecksOfNode: Set<String> { rolledChecks[nodeId] ?? [] }
+
+    /// The party rolled the check `title` of the step it is at.
+    func recordRolledCheck(_ title: String) {
+        rolledChecks[nodeId, default: []].insert(title)
+    }
     /// The room the party was last in on each Map, by Map: travelling on a hex map shows the way from there.
     var lastRoomIds: [UUID: UUID] = [:]
 

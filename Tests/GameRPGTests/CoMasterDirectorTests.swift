@@ -106,7 +106,7 @@ struct CoMasterDirectorTests {
         #expect(CoMasterDirector.choices(for: step, in: held) == [.startBattle])
     }
 
-    @Test("A question and a check are offered until the party has been where they lead")
+    @Test("A question is offered until the party has been where it leads, a check until it was rolled")
     func questionsAndChecks() {
         let answer = UUID(), opened = UUID(), caught = UUID()
         let question = CoMasterTree.Option(label: "Who took it?", targetId: answer, kind: .question)
@@ -124,7 +124,11 @@ struct CoMasterDirectorTests {
         ])
         #expect(CoMasterDirector.choices(for: step, in: situation).compactMap(\.rollTitle) == ["Pick Lock: hard", "Pick Lock: hard"])
 
+        // Where an outcome leads says nothing: the check was never rolled.
         situation.visitedIds = [answer, caught]
+        #expect(CoMasterDirector.choices(for: step, in: situation).compactMap(\.rollTitle).count == 2)
+
+        situation.rolledChecks = ["Pick Lock: hard"]
         #expect(CoMasterDirector.choices(for: step, in: situation) == [go])
     }
 

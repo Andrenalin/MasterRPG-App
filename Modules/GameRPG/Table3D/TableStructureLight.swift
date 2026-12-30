@@ -47,7 +47,9 @@ struct TableStructureLight: Sendable {
         var brightest = 0.0
         var previous = last
         for point in outline {
-            let count = min(max(Int((hypot(point.x - previous.x, point.y - previous.y) / step).rounded(.up)), 1), 200)
+            // Bounded before it is converted: a crafted map can make the step so small that the quotient fits no Int.
+            let steps = (hypot(point.x - previous.x, point.y - previous.y) / step).rounded(.up)
+            let count = steps < 200 ? max(Int(steps), 1) : 200
             for index in 1...count {
                 let share = CGFloat(index) / CGFloat(count)
                 let spot = CGPoint(x: previous.x + (point.x - previous.x) * share, y: previous.y + (point.y - previous.y) * share)
