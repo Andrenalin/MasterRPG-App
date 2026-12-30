@@ -95,17 +95,16 @@ struct CreateRandomTableIntent {
             id: UUID(),
             name: trimmedName,
             description: details?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
-            entries: []
+            entries: drafts.map { draft in
+                root.editController.create(
+                    name: draft.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                    content: draft.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                )
+            }
         )
-        // Saved to the library also during a game, like `CreateTableIntent`.
-        root.itemController.replace(model: model, isInsert: true, forceSave: true)
-        for draft in drafts {
-            let entry = root.editController.create(
-                name: draft.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                content: draft.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            )
-            root.editController.add(entry: entry, itemId: model.id, forceSave: true)
-        }
+        // Saved once, to the library also during a game, its links registered: row by row each one saved the whole table
+        // with an undo step of its own.
+        root.itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
         try await root.itemController.saveForIntent()
 
         let created = root.itemController.itemSync(for: model.id) ?? model

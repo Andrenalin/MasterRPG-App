@@ -15,17 +15,26 @@ enum CharacterRuleCleanup {
 
     /// A spread that lists the names of a smaller one too ("8 on ST … AU, KÖR, AGI, GEI") loses them.
     static func withoutSharedNames(_ steps: Steps) -> Steps {
-        let spreads = steps.values.flatMap { $0 }.filter { $0.kind == .spread }.map { Set($0.options.map { $0.lowercased() }) }
+        let spreads = steps.values.flatMap { $0 }.filter { $0.kind == .spread }
         return steps.mapValues { steps in
             steps.map { step in
                 guard step.kind == .spread else { return step }
+                let applying = spreads.filter { applies($0, wherever: step) }.map { Set($0.options.map { $0.lowercased() }) }
                 var step = step
                 let own = Set(step.options.map { $0.lowercased() })
-                let smaller = spreads.filter { $0.isStrictSubset(of: own) }.reduce(into: Set<String>()) { $0.formUnion($1) }
+                let smaller = applying.filter { $0.isStrictSubset(of: own) }.reduce(into: Set<String>()) { $0.formUnion($1) }
                 step.options = step.options.filter { !smaller.contains($0.lowercased()) }
                 return step
             }
         }
+    }
+
+    /// Whether `other` hands its points out whenever `step` does: without conditions and levels of its own, or with the same.
+    private static func applies(_ other: RuleStep, wherever step: RuleStep) -> Bool {
+        (other.conditions.isEmpty || other.conditions == step.conditions)
+            && (other.fromLevel <= 1 || other.fromLevel == step.fromLevel)
+            && (other.toLevel == 0 || other.toLevel == step.toLevel)
+            && (other.everyLevels <= 1 || other.everyLevels == step.everyLevels)
     }
 
     /// The bonuses of a table with a row for each people or class are written from the table itself: an `add` for each row,

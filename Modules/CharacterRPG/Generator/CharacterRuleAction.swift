@@ -71,6 +71,11 @@ struct CharacterRuleAction: Equatable, Sendable {
                     return walk(below, conditions: conditions, from: from, to: to)
                 }
                 step.conditions = conditions + step.conditions
+                // A name left empty or written twice in the editor is no option of its own.
+                var options: Set<String> = []
+                step.options = step.options.filter { !$0.allSatisfy(\.isWhitespace) && options.insert($0).inserted }
+                var costs: Set<String> = []
+                step.costs = step.costs.filter { !$0.name.allSatisfy(\.isWhitespace) && costs.insert($0.name).inserted }
                 step.fromLevel = max(step.fromLevel, from)
                 step.toLevel = [step.toLevel, to].filter { $0 > 0 }.min() ?? 0
                 if step.kind == .group {

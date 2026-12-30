@@ -32,6 +32,8 @@ struct CharacterRuleRun: Equatable {
         var action: CharacterRuleAction
         /// The entry a sub-step runs for.
         var entry: String?
+        /// The pick of `entry` it runs for: the entry's name, numbered from the second time it is taken.
+        var pick: String?
         /// The row of the Table or list it was taken from.
         var row: Row?
     }
@@ -172,8 +174,8 @@ struct CharacterRuleRun: Equatable {
 
     private func items(knowing known: [String: String]) -> [Item] {
         var items: [Item] = []
-        func append(_ action: CharacterRuleAction, key: String, entry: String?, row: Row?, depth: Int) {
-            items.append(Item(key: key, action: action, entry: entry, row: row))
+        func append(_ action: CharacterRuleAction, key: String, entry: String?, pick: String?, row: Row?, depth: Int) {
+            items.append(Item(key: key, action: action, entry: entry, pick: pick, row: row))
             guard action.step.kind.givesEntries, !action.substeps.isEmpty, depth < Self.maximumDepth,
                   isMet(action.step.conditions, values: known, entry: entry) else { return }
             var entries: [String] = []
@@ -195,12 +197,12 @@ struct CharacterRuleRun: Equatable {
                 let id = pick == 0 ? name : "\(name)#\(pick)"
                 let row = rows.first { $0.value == name }
                 for (number, substep) in ordered {
-                    append(substep.scoped(to: name), key: "\(key)/\(id)/\(number)", entry: name, row: row, depth: depth + 1)
+                    append(substep.scoped(to: name), key: "\(key)/\(id)/\(number)", entry: name, pick: id, row: row, depth: depth + 1)
                 }
             }
         }
         for (index, action) in actions.enumerated() {
-            append(action, key: "\(index)", entry: nil, row: nil, depth: 0)
+            append(action, key: "\(index)", entry: nil, pick: nil, row: nil, depth: 0)
         }
         return items
     }
@@ -220,7 +222,8 @@ struct CharacterRuleRun: Equatable {
             switch step.kind {
             case .choice where Self.isPlainChoice(item.action):
                 // Every level has its own choice of a name.
-                let key = "\(item.action.level)#\(item.entry ?? "")#\(step.name.lowercased())"
+                // Each rank of an entry chooses for itself.
+                let key = "\(item.action.level)#\(item.pick ?? "")#\(step.name.lowercased())"
                 if let slot = choices[key] {
                     slots[slot].actions.append(index)
                 } else {
@@ -308,6 +311,8 @@ struct CharacterRuleRun: Equatable {
             }
         }
         let held = Self.held(in: before[step.name.lowercased()])
+        // A choice that may be left open (a hero class) is made once.
+        if step.isOptional, !held.isEmpty { return [] }
         // An entry of a list is known when the Character has a value of its name; its number is the rank when the step
         // writes the rank there.
         let fromList = isList(step)
@@ -541,8 +546,12 @@ struct CharacterRuleRun: Equatable {
 
     /// The names of a point pool with their limits: the rows of its Table that have them.
     func poolEntries(ofTable link: String) -> [(name: String, limits: ClosedRange<Int>)] {
+        Self.poolEntries(in: rows(ofTable: link))
+    }
+
+    static func poolEntries(in rows: [Row]) -> [(name: String, limits: ClosedRange<Int>)] {
         var seen = Set<String>()
-        return rows(ofTable: link).compactMap { row in
+        return rows.compactMap { row in
             guard let limits = row.limits, !row.name.isEmpty, seen.insert(row.name.lowercased()).inserted else { return nil }
             return (row.name, limits)
         }
@@ -694,7 +703,9 @@ struct CharacterRuleRun: Equatable {
         case .choice:
             if step.isOptional { return .choice([]) }
             let offers = offers(of: slot, in: items, values: values)
-            if step.tables.count == 1, let weighted = weighted(step.tables[0].link, offers: offers, using: &generator),
+            // With options of its own beside the Table, a roll on the Table alone would never give one of them.
+            if step.tables.count == 1, step.options.isEmpty,
+               let weighted = weighted(step.tables[0].link, offers: offers, using: &generator),
                count(of: slot, in: items, values: values) == 1, !step.sumsToLevel {
                 return .choice([weighted])
             }

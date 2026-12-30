@@ -263,7 +263,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     // MARK: - Save
 
     func apply() {
-        guard canApply, let character else { return }
+        // Not while the sheet closes: a second tap would add the amounts of the formulas again.
+        guard isPresented, canApply, let character else { return }
         if steps.apply(CharacterLevelUpResult(characterId: character.id, level: newLevel, changes: changes)) {
             isPresented = false
         } else {

@@ -74,12 +74,15 @@ extension CharacterRootModel {
     private func withGroups(_ model: ValueModel, item: (UUID) -> ValueModel?) -> [ValueModel] {
         var models = [model]
         var seen: Set<UUID> = [model.id]
-        var index = 0
-        while index < models.count, models.count <= RecursionLimits.maxValueLinkDepth {
-            for id in models[index].entries.compactMap(\.valueId) where seen.insert(id).inserted {
-                if let group = item(id) { models.append(group) }
+        // Level by level: the limit is on how deep the groups go, not on how many there are.
+        var owners = [model]
+        for _ in 0..<RecursionLimits.maxValueLinkDepth where !owners.isEmpty {
+            var found: [ValueModel] = []
+            for id in owners.flatMap(\.entries).compactMap(\.valueId) where seen.insert(id).inserted {
+                if let group = item(id) { found.append(group) }
             }
-            index += 1
+            models += found
+            owners = found
         }
         return models
     }
@@ -397,7 +400,7 @@ extension CharacterRootModel {
             for index in model.entries.indices {
                 let entry = model.entries[index]
                 guard entry.valueId == nil, entry.type == .number, Self.expression(of: entry, in: models) == nil,
-                      CharacterRuleComposer.levelNames.contains(entry.name.lowercased()) else { continue }
+                      CharacterRuleComposer.levelNames.contains(Self.ruleName(of: entry).lowercased()) else { continue }
                 model.entries[index].value = Self.filled(entry, with: String(level))
             }
         }

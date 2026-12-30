@@ -81,6 +81,10 @@ struct TableFromPdfPresentationModifier: ViewModifier {
     private static func message(for finished: TablePdfImportOutcome) -> String {
         let made: String = if finished.tableCount == 0 {
             String(localized: "No new tables were created.", bundle: .module)
+        } else if finished.tableCount == 1, finished.folderId == nil, finished.hasWarnings {
+            String(localized: "The table \(finished.folderName) was created from the PDF. It may be incomplete: its description tells what to check.", bundle: .module)
+        } else if finished.tableCount == 1, finished.folderId == nil {
+            String(localized: "The table \(finished.folderName) was created from the PDF.", bundle: .module)
         } else if finished.hasWarnings {
             String(localized: "\(finished.tableCount) tables from the PDF were created in \(finished.folderName). Some may be incomplete: their description tells what to check.", bundle: .module)
         } else {

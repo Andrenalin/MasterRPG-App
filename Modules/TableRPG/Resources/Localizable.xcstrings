@@ -1774,6 +1774,38 @@
         }
       }
     },
+    "The table %@ was created from the PDF." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabelle %@ wurde aus dem PDF erstellt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %@ จาก PDF แล้ว"
+          }
+        }
+      }
+    },
+    "The table %@ was created from the PDF. It may be incomplete: its description tells what to check." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabelle %@ wurde aus dem PDF erstellt. Sie ist möglicherweise unvollständig: Ihre Beschreibung sagt, was zu prüfen ist."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างตาราง %@ จาก PDF แล้ว อาจไม่ครบถ้วน ดูสิ่งที่ต้องตรวจสอบได้ในคำอธิบาย"
+          }
+        }
+      }
+    },
     "The table to add the row to." : {
       "localizations" : {
         "de" : {

@@ -419,9 +419,11 @@ struct CharacterPdfImportSaveTests {
             CharacterSheetPair(label: "Rope", value: "", page: 2, table: "Equipment"),
         ])
 
-        let id = await root.editController.saveImportedCharacter(result: result, name: " Sheet ", portraitData: nil)
+        let id = await root.editController.importCharacter(result: result, name: " Sheet ", portraitData: nil).id
 
         let character = try #require(root.itemController.itemSync(for: id))
+        // CODE_AUDIT_32 §5.82: a sheet is a Character, not the legacy plain item.
+        #expect(character.category == .character)
         #expect(character.name == "Sheet")
         #expect(character.photoId == nil)
         #expect(character.entries.map(\.name) == ["Race", "Attributes", "Talents", "Equipment"])
@@ -458,7 +460,7 @@ struct CharacterPdfImportSaveTests {
             template: template
         )
 
-        let id = await root.editController.saveImportedCharacter(result: result, name: "Sheet", portraitData: nil)
+        let id = await root.editController.importCharacter(result: result, name: "Sheet", portraitData: nil).id
 
         let character = try #require(root.itemController.itemSync(for: id))
         let body = try #require(character.entries.first { $0.name == "Körper" })
@@ -528,7 +530,7 @@ struct CharacterPdfImportSaveTests {
         CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
         #expect(CGImageDestinationFinalize(destination))
 
-        let id = await root.editController.saveImportedCharacter(result: result, name: "Sheet", portraitData: output as Data)
+        let id = await root.editController.importCharacter(result: result, name: "Sheet", portraitData: output as Data).id
 
         let character = try #require(root.itemController.itemSync(for: id))
         let photoId = try #require(character.photoId)

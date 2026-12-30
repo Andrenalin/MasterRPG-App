@@ -21,6 +21,8 @@ struct RuleReviewItem: Identifiable, Sendable, Equatable {
     var itemId: UUID
     /// The Photo of the portrait of a Character: it goes with it.
     var photoId: UUID?
+    /// The Dice the import made for a Table: it goes with it when no other Table rolls it.
+    var diceId: UUID?
     var name: String
     /// The first page of the item, 1-based.
     var page: Int

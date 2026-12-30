@@ -1546,6 +1546,22 @@
         }
       }
     },
+    "Only stat blocks were found in the PDF. Turn on “Make Monsters & NPCs” to import them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im PDF wurden nur Werteblöcke gefunden. Aktiviere „Monster & NSCs anlegen“, um sie zu importieren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พบเฉพาะบล็อกค่าสถานะใน PDF เปิด “สร้างมอนสเตอร์และ NPC” เพื่อนำเข้า"
+          }
+        }
+      }
+    },
     "Open Rule" : {
       "localizations" : {
         "de" : {

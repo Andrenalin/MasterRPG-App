@@ -293,10 +293,9 @@ struct TableGenerationController: Sendable {
         // An imported Foundry table keeps its ranges in the content, not the name: without
         // them a roll picked the entry by position. See CODE_AUDIT_30 §5.8.
         let isDiceTable = occurrence.diceId != nil || occurrence.tableType == .dice
-        if isDiceTable, let ranged = occurrence.entries.first(where: {
-            entryRange(of: $0)?.contains(result) == true
-        }) {
-            return ranged
+        // A roll in a gap between the ranges matches nothing: by position it would show an unrelated row.
+        if isDiceTable, occurrence.entries.contains(where: { entryRange(of: $0) != nil }) {
+            return occurrence.entries.first { entryRange(of: $0)?.contains(result) == true }
         }
         let index = result - 1
         guard occurrence.entries.indices.contains(index) else { return nil }

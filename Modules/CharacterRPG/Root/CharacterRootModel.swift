@@ -123,6 +123,8 @@ public final class CharacterRootModel {
             guard !ids.isEmpty else { return }
             var read: [UUID: (level: String, bodyHeight: String)] = [:]
             for id in ids {
+                // Cancelled when the store is swapped: what follows would go to the old one.
+                try Task.checkCancellation()
                 // The library's copy: a game's one carries damage that stays in the game.
                 var model = itemController.itemSync(for: id, noGame: true)
                 if model == nil { model = await itemController.item(for: id) }
@@ -142,7 +144,10 @@ public final class CharacterRootModel {
                 model.readSheetTraits { groups[$0] }
                 read[id] = (model.level_.rawValue, model.bodyHeight_.rawValue)
             }
+            try Task.checkCancellation()
             try await dataController.storeTraits(read)
+        } catch is CancellationError {
+            // Read again by whoever cancelled.
         } catch {
             // Still unread: the next launch tries again.
             Logger.sheetTraits.error("reading level and body height failed: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
@@ -502,7 +507,7 @@ extension CharacterRootModel {
         for (done, block) in blocks.enumerated() {
             let character = await editController.importCharacter(
                 result: block.result, name: block.name, hasOwnName: block.hasOwnName, portraitData: block.portraitData,
-                description: block.description, reuses: reuses, excluding: used, blueprint: blueprint
+                description: block.description, category: .monster, reuses: reuses, excluding: used, blueprint: blueprint
             )
             used.insert(character.id)
             if let photoId = character.photoId { used.insert(photoId) }

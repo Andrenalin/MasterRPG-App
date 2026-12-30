@@ -658,6 +658,8 @@ final class RulePdfImportModel {
         if issues.contains(.noTextLayer) { throw ImportError.scan }
         if issues.contains(.garbledEncoding) { throw ImportError.garbled }
         if content.chapters.isEmpty, content.tables.isEmpty, content.creatures.isEmpty { throw ImportError.noRules }
+        // A book of stat blocks only: without "Make Monsters & NPCs" the run would save nothing.
+        if content.chapters.isEmpty, content.tables.isEmpty, !content.makesCharacters { throw ImportError.monstersOff }
     }
 
     enum ImportError: LocalizedError {
@@ -665,6 +667,7 @@ final class RulePdfImportModel {
         case scan
         case garbled
         case noRules
+        case monstersOff
         case notSaved
 
         var errorDescription: String? {
@@ -677,6 +680,8 @@ final class RulePdfImportModel {
                 String(localized: "The text of the PDF cannot be read: its characters are not stored as text.", bundle: .module)
             case .noRules:
                 String(localized: "No rules for characters, no tables and no stat blocks were found in the PDF.", bundle: .module)
+            case .monstersOff:
+                String(localized: "Only stat blocks were found in the PDF. Turn on “Make Monsters & NPCs” to import them.", bundle: .module)
             case .notSaved:
                 String(localized: "The rules could not be saved.", bundle: .module)
             }

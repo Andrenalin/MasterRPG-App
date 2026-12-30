@@ -22,20 +22,11 @@ extension EditController {
     ///   - name: the Character's name, the PDF's name.
     ///   - portraitData: the image the PDF module found; `nil` for none.
     ///   - description: the Character's description (the text of a stat block that no entry took).
-    /// - Returns: the new Character's id.
-    @MainActor
-    func saveImportedCharacter(
-        result: CharacterImportResult,
-        name: String,
-        portraitData: Data?,
-        description: String = ""
-    ) async -> UUID {
-        await importCharacter(result: result, name: name, portraitData: portraitData, description: description).id
-    }
-
-    /// `saveImportedCharacter` that may use a Character of the library instead: an equal one is taken as it is, one of the
-    /// same name gets the entries and groups it lacks (see `ImportMatcher`). Portraits are used the same way.
+    ///
+    /// May use a Character of the library instead: an equal one is taken as it is, one of the same name gets the entries
+    /// and groups it lacks (see `ImportMatcher`). Portraits are used the same way.
     /// - Parameters:
+    ///   - category: a filled sheet is a Character, a stat block a monster, which is what a search for monsters finds.
     ///   - hasOwnName: `false` for a made-up name ("Creature on page 5"), which is never merged.
     ///   - requiresMatchingValues: for a filled sheet, whose name is the file's and whose entries are those of every sheet of
     ///     its system: a Character is only the same when most of the values both have are the same.
@@ -48,6 +39,7 @@ extension EditController {
         hasOwnName: Bool = true,
         portraitData: Data?,
         description: String = "",
+        category: ItemListCategory = .character,
         reuses: Bool = false,
         requiresMatchingValues: Bool = false,
         excluding: Set<UUID> = [],
@@ -55,7 +47,7 @@ extension EditController {
     ) async -> CharacterImportSaved {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let (character, groups) = blueprint.flatMap { makeMonster(on: $0, result: result, name: name, description: description) }
-            ?? makeImportedCharacter(result: result, name: name, description: description)
+            ?? makeImportedCharacter(result: result, name: name, description: description, category: category)
 
         if reuses, let used = await useExisting(
             for: character, groups: groups, result: result, mayMerge: hasOwnName,
@@ -103,13 +95,13 @@ extension EditController {
     /// The Character and its groups as they would be saved, without a portrait.
     @MainActor
     private func makeImportedCharacter(
-        result: CharacterImportResult, name: String, description: String
+        result: CharacterImportResult, name: String, description: String, category: ItemListCategory
     ) -> (character: ValueModel, groups: [ValueModel]) {
         let character = ValueModel(
             id: UUID(),
             name: name,
             description: description,
-            category: .item
+            category: category
         )
         var groups: [ValueModel] = []
         // The model that holds each entry, to point a formula to it.

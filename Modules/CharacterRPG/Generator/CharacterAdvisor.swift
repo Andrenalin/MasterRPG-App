@@ -42,10 +42,15 @@ enum CharacterAdvisor {
                 let below = subOptions(of: option, in: action)
                 return below.isEmpty ? [option] : below.map { option + optionSeparator + $0 }
             }
-            guard options.count > 1, choices.count < maximumChoices else { continue }
-            choices.append(
-                Request.Choice(name: action.step.name, options: options.prefix(maximumOptions).map { String($0.prefix(60)) })
-            )
+            guard options.count > 1 else { continue }
+            let shortened = options.map { String($0.prefix(60)) }
+            // The same choice of several levels is asked once: each line of the answer counts for all of them.
+            if let index = choices.firstIndex(where: { $0.name.lowercased() == action.step.name.lowercased() }) {
+                let more = shortened.filter { !choices[index].options.contains($0) }
+                choices[index].options = Array((choices[index].options + more).prefix(maximumOptions))
+            } else if choices.count < maximumChoices {
+                choices.append(Request.Choice(name: action.step.name, options: Array(shortened.prefix(maximumOptions))))
+            }
         }
         return Request(
             concept: String(concept.prefix(600)), ruleName: ruleName, level: run.level, choices: choices,
@@ -97,12 +102,16 @@ enum CharacterAdvisor {
 
     static let instructions = """
     You are a tabletop role-playing game expert. You build a character that fits its concept and plays well. \
-    Answer only with the lines asked for, one "Name: value" on each.
+    Answer only with the lines asked for, one "Name: value" on each. \(UntrustedPromptText.instruction)
     """
 
     static func prompt(_ request: Request) -> String {
-        var lines = ["Rules: \(request.ruleName)", "Level: \(request.level)"]
-        lines.append("Concept: \(request.concept.isEmpty ? "any; make an interesting character" : request.concept)")
+        // The Rule's name and the concept are fenced. The names of the choices are the lines the answer must repeat.
+        let facts = [
+            "Rules: \(request.ruleName)",
+            "Concept: \(request.concept.isEmpty ? "any; make an interesting character" : request.concept)"
+        ]
+        var lines = [UntrustedPromptText.storyBlock(facts), "Level: \(request.level)"]
         lines.append("")
         lines.append("Answer with exactly these lines:")
         lines += request.choices.map { "\($0.name): <one of: \($0.options.joined(separator: "; "))>" }

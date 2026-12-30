@@ -95,15 +95,16 @@ enum CharacterStoryWriter {
         Keep to the facts given about the character. Do not mention numbers, levels or game rules.
         """
         if let language = request.language { instructions += " Write the name, the tags and the story in \(language)." }
-        return instructions
+        return instructions + " " + UntrustedPromptText.instruction
     }
 
     static func prompt(_ request: Request) -> String {
-        var lines = ["The character:"]
-        lines += request.traits.map { "- \($0.name): \($0.value)" }
-        if !request.strengths.isEmpty { lines.append("- Good at: \(request.strengths.joined(separator: ", "))") }
-        if !request.weaknesses.isEmpty { lines.append("- Weak at: \(request.weaknesses.joined(separator: ", "))") }
-        if !request.concept.isEmpty { lines.append("Concept: \(request.concept)") }
+        // Words of a Rule, its Tables and the concept: fenced, so that a sentence in them is not taken for an order.
+        var facts = request.traits.map { "- \($0.name): \($0.value)" }
+        if !request.strengths.isEmpty { facts.append("- Good at: \(request.strengths.joined(separator: ", "))") }
+        if !request.weaknesses.isEmpty { facts.append("- Weak at: \(request.weaknesses.joined(separator: ", "))") }
+        if !request.concept.isEmpty { facts.append("Concept: \(request.concept)") }
+        var lines = ["The character:", UntrustedPromptText.storyBlock(facts)]
         lines.append(request.name.isEmpty
             ? "Give a fitting fantasy name that starts with \(request.initial)."
             : "The character's name is \(request.name).")

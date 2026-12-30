@@ -389,7 +389,10 @@ private struct CharacterGeneratorSlotValue: View {
                 }
             } else {
                 CharacterGeneratorMultipleChoiceView(
-                    offers: run.offers(of: slot), chosen: chosen, count: run.count(of: slot), levelBudget: run.levelBudget(of: slot)
+                    offers: run.offers(of: slot), chosen: chosen,
+                    limit: CharacterChoiceLimit(
+                        count: run.count(of: slot), isCounted: step?.countFrom.isEmpty == false, levelBudget: run.levelBudget(of: slot)
+                    )
                 ) {
                     model.change(slot.id, to: .choice($0))
                 }
@@ -419,8 +422,7 @@ private struct CharacterGeneratorSlotValue: View {
 private struct CharacterGeneratorMultipleChoiceView: View {
     let offers: [CharacterRuleRun.Offer]
     let chosen: [String]
-    let count: Int
-    let levelBudget: Int?
+    let limit: CharacterChoiceLimit
     let onChange: ([String]) -> Void
 
     var body: some View {
@@ -450,7 +452,7 @@ private struct CharacterGeneratorMultipleChoiceView: View {
                 Text(verbatim: chosen.joined(separator: ", "))
             }
         }
-        if let levelBudget {
+        if let levelBudget = limit.levelBudget {
             Text("\(spentLevels) of \(levelBudget) levels are used.", bundle: .module)
                 .font(.footnote)
                 .foregroundStyle(spentLevels > levelBudget ? .orange : .secondary)
@@ -467,27 +469,18 @@ private struct CharacterGeneratorMultipleChoiceView: View {
 
     /// How often more the entry can be chosen with what the others leave.
     private func remaining(for offer: CharacterRuleRun.Offer) -> Int {
-        if let levelBudget { return max(0, levelBudget - spentLevels) / max(1, offer.level ?? 1) }
-        // A choice of one gives up what it has for the new one.
-        return count <= 1 ? 1 : max(0, count - chosen.count)
+        limit.remaining(level: offer.level, chosen: chosen.count, spentLevels: spentLevels)
     }
 
     private func maximum(of offer: CharacterRuleRun.Offer) -> Int {
-        let taken = times(of: offer.name).wrappedValue
-        return max(taken, min(offer.copies, taken + remaining(for: offer)))
+        limit.maximum(taken: times(of: offer.name).wrappedValue, copies: offer.copies, remaining: remaining(for: offer))
     }
 
     private func times(of name: String) -> Binding<Int> {
         Binding {
             chosen.count { $0 == name }
         } set: { newValue in
-            var changed = chosen.filter { $0 != name }
-            let added = max(0, newValue)
-            // A choice of a fixed number gives up its first entry for a new one.
-            if levelBudget == nil, count == 1, added > 0 { changed = [] }
-            changed += Array(repeating: name, count: added)
-            if levelBudget == nil, changed.count > max(1, count) { return }
-            onChange(changed)
+            if let changed = limit.choosing(name, times: newValue, from: chosen) { onChange(changed) }
         }
     }
 }

@@ -26,6 +26,26 @@ struct CharacterRuleStepEditorView: View {
                         } label: {
                             CharacterRuleStepRowView(row: row)
                         }
+                        .contextMenu {
+                            Button {
+                                model.move(row.id, by: -1)
+                            } label: {
+                                Label {
+                                    Text("Move Up", bundle: .module)
+                                } icon: {
+                                    Image(systemName: "arrow.up")
+                                }
+                            }
+                            Button {
+                                model.move(row.id, by: 1)
+                            } label: {
+                                Label {
+                                    Text("Move Down", bundle: .module)
+                                } icon: {
+                                    Image(systemName: "arrow.down")
+                                }
+                            }
+                        }
                     }
                     .onDelete { offsets in
                         let rows = model.rows

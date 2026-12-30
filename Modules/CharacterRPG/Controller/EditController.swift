@@ -383,7 +383,7 @@ extension EditController {
     @MainActor func addItem(sheet: SheetModel, forceSave: Bool) async -> UUID? {
         guard let wrapper = sheet.entries.first else { return nil }
         // Created with the fill's write policy. See CODE_AUDIT_Edit_Save §5.9.
-        let itemId = await itemController.addNew(type: .item, forceSave: forceSave)
+        let itemId = await itemController.addNew(type: .character, forceSave: forceSave)
         guard let item = editModel(for: itemId) else { return nil }
         item.name = wrapper.name
         item.description = wrapper.description
@@ -394,6 +394,12 @@ extension EditController {
         )
         for entry in wrapper.entries.first?.entries ?? [] {
             _ = insertEntry(itemId: itemId, name: entry.name, content: entry.description, position: .end, forceSave: forceSave)
+        }
+        // A level or height among the entries is the Character's, as for one read from a PDF. It is marked as read already,
+        // so nothing would read it later.
+        if let character = editModel(for: itemId) {
+            character.takeSheetTraits { _ in nil }
+            save(updated: character, message: String(localized: "Add from Generator", bundle: .module), forceSave: forceSave)
         }
         return itemId
     }

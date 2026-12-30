@@ -123,6 +123,9 @@ struct RulePdfReviewController {
                 await delete(photoId, in: photoRoot)
             }
         }
+        // The Dice made for the deleted Tables are no review items of their own.
+        let diceIds = Set(items.compactMap { reuse.keeps($0.itemId) ? nil : $0.diceId })
+        await (tableRoot as? TableRootModel)?.deleteUnusedDice(diceIds)
         for folder in folders {
             let controllable = folder.root.itemControllable
             guard let folderItem = controllable.itemSync(for: folder.id),

@@ -293,6 +293,27 @@ struct TablePdfImportTests {
         #expect(outcome.firstTableId == loot.id)
     }
 
+    /// CODE_AUDIT_32 §5.82: "Discard" in the Rule review takes the Dice back with the Tables.
+    @Test("The dice made for imported tables go once no table rolls them")
+    func deletesUnusedMadeDice() async throws {
+        let root = await root()
+        let content = PdfTableContent(name: "Regeln", tables: [extracted("A"), extracted("B")])
+
+        let outcome = try #require(await root.saveImportedTables(content))
+
+        let diceId = try #require(outcome.tables.first?.madeDiceId)
+        #expect(outcome.tables.compactMap(\.madeDiceId) == [diceId, diceId])
+
+        // The other table still rolls it.
+        await root.editController.delete(itemId: outcome.tables[0].id)
+        await root.deleteUnusedDice([diceId])
+        #expect(root.diceRoot.itemControllable.itemSync(for: diceId) != nil)
+
+        await root.editController.delete(itemId: outcome.tables[1].id)
+        await root.deleteUnusedDice([diceId])
+        #expect(root.diceRoot.itemControllable.itemSync(for: diceId) == nil)
+    }
+
     @Test("The dice item made for an imported table knows that the table uses it")
     func registersDiceLink() async throws {
         let root = await root()

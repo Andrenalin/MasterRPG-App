@@ -41,7 +41,11 @@ struct CharacterRuleSheet: Equatable {
     }
 
     private init(steps: [(step: RuleStep, isPerEntry: Bool)], tables: [String: [CharacterRuleRun.Row]]) {
-        let pools = CharacterRuleRun(actions: [], tables: tables)
+        // Only the Tables are looked up here: a whole run would read every row of them first.
+        let byKey = Dictionary(
+            tables.map { (CharacterRuleTable.key(of: $0.key), $0.value) }, uniquingKeysWith: { first, _ in first }
+        )
+        func rows(_ link: String) -> [CharacterRuleRun.Row] { byKey[CharacterRuleTable.key(of: link)] ?? [] }
         var fields: [Field] = []
         var places: [String: Int] = [:]
         var formulas: [(name: String, expression: String, isPerEntry: Bool)] = []
@@ -62,14 +66,14 @@ struct CharacterRuleSheet: Equatable {
             switch step.kind {
             case .choice, .take:
                 // Entries that are values of their own have no list; they are added once they are chosen.
-                if !(step.kind == .choice && (step.entriesAreValues || pools.isList(step))) {
+                if !(step.kind == .choice && (step.entriesAreValues || step.tables.contains { rows($0.link).first?.listEntry != nil })) {
                     add(step.name, .text, isPerEntry)
                 }
                 add(step.countFrom, .number, isPerEntry)
             case .spread, .add: step.options.forEach { add($0, .number, isPerEntry) }
             case .pool:
                 for table in step.tables {
-                    pools.poolEntries(ofTable: table.link).forEach { add($0.name, .number, isPerEntry) }
+                    CharacterRuleRun.poolEntries(in: rows(table.link)).forEach { add($0.name, .number, isPerEntry) }
                 }
             case .spend:
                 add(step.name, .number, isPerEntry)

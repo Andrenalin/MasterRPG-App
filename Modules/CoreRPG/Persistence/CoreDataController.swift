@@ -79,6 +79,8 @@ public extension CoreDataController {
             for (uuid, rows) in try existingRowsInContext(uuids) {
                 rows.first.map { updater(uuid, $0) }
             }
+            // Saved at once: another module's rollback of the shared context would take the change back.
+            if context.hasChanges { try context.save() }
         }
     }
 

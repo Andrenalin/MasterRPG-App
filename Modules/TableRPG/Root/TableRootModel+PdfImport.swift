@@ -62,6 +62,7 @@ extension TableRootModel {
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         var diceIds: [String: UUID] = [:]
+        let diceBefore = Set(diceRoot.itemControllable.itemDataModel.items)
         // The Tables to make; `imported` has these and the ones of the library that stand for one of the PDF.
         var models: [TableModel] = []
         var imported: [TablePdfImportedTable] = []
@@ -83,7 +84,9 @@ extension TableRootModel {
             let model = await make(entries)
             used.insert(model.id)
             models.append(model)
-            imported.append(TablePdfImportedTable(id: model.id, name: name, page: page, checks: checks))
+            var table = TablePdfImportedTable(id: model.id, name: name, page: page, checks: checks)
+            table.madeDiceId = model.diceId.flatMap { diceBefore.contains($0) ? nil : $0 }
+            imported.append(table)
         }
 
         for table in content.tables {
@@ -135,7 +138,10 @@ extension TableRootModel {
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
-        guard let first = imported.first else { return nil }
+        // What the alert names and "Go to the tables" opens is what was made, not a Table the library had already.
+        guard let first = imported.first(where: { table in models.contains { $0.id == table.id } }) ?? imported.first else {
+            return nil
+        }
         return TablePdfImportOutcome(
             folderId: folder?.id,
             firstTableId: first.id,
@@ -154,6 +160,16 @@ extension TableRootModel {
     @MainActor
     public func importPdfTables(_ content: PdfTableContent) async -> [TablePdfImportedTable] {
         await saveImportedTables(content)?.tables ?? []
+    }
+
+    /// Deletes the Dice of `ids` that no Table rolls, after the Tables an import made them for were deleted.
+    @MainActor
+    public func deleteUnusedDice(_ ids: Set<UUID>) async {
+        guard !ids.isEmpty else { return }
+        let used = Set(itemController.itemDataModel.items.compactMap { itemController.itemSync(for: $0, noGame: true)?.diceId })
+        for id in ids.subtracting(used) {
+            await diceRoot.editControllable.delete(itemId: id)
+        }
     }
 
     /// The Table of the library that stands for one of the PDF: an equal one, or one of the same name and die, which gets

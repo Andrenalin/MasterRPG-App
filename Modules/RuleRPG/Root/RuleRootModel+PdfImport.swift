@@ -306,10 +306,11 @@ extension RuleRootModel {
             let areas = RulePdfAreas.areas(
                 ofTableOnPage: table.page, title: table.name, probes: probes.indices.contains(index) ? probes[index] : [], in: content.text
             )
-            let item = RuleReviewItem(
+            var item = RuleReviewItem(
                 kind: .table, itemId: table.id, name: table.name, page: table.page, areas: areas,
                 link: LinkBuilder.markdown(name: table.name, module: .table, itemId: table.id)
             )
+            item.diceId = table.madeDiceId
             tableItems.append(item)
             reporter.made(item)
         }

@@ -19,6 +19,9 @@ public struct TablePdfImportedTable: Sendable, Equatable {
     public var checks: [String] = []
     /// Made by the import, or a Table of the library used for it.
     public var origin = ImportOrigin.made
+    /// The Dice the import made for this Table (a Table of the same die may share it); `nil` without one, or with one the
+    /// library had. Taking the import back deletes it (see `deleteUnusedDice`).
+    public var madeDiceId: UUID?
 }
 
 struct TablePdfImportOutcome: Equatable {
