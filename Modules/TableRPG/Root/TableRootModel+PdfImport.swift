@@ -131,7 +131,8 @@ extension TableRootModel {
             folder = model
         }
         for model in models {
-            itemController.replace(model: model, isInsert: true, forceSave: true)
+            // Registers the link to the Dice made for the Table.
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
             if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
         }
         guard let first = imported.first else { return nil }

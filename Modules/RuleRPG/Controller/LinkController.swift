@@ -142,16 +142,17 @@ extension LinkController: LinkControllable {
     func validateLinks(on itemId: UUID) {
         repairItemLinks(itemId: itemId, as: RuleModel.self) { inspected in
             let replacement = inspected.copy()
-            replacement.description = repairLinks(
-                LinkReplaceController.links(for: inspected.description),
-                in: inspected.description
-            )
+            // Only what a repair changes is assigned: any assignment counts as an edit and would be saved, uploaded and
+            // could win over a real edit made on another device.
+            let description = repairLinks(LinkReplaceController.links(for: inspected.description), in: inspected.description)
+            if description != inspected.description { replacement.description = description }
             for entry in inspected.entries {
                 var updated = entry
-                updated.content = repairLinks(LinkReplaceController.links(for: entry.content), in: entry.content)
+                let content = repairLinks(LinkReplaceController.links(for: entry.content), in: entry.content)
+                if content != entry.content { updated.content = content }
                 let step = entry.step?.mappingLinks { repairLinks(LinkReplaceController.links(for: $0), in: $0) }
                 if step != entry.step { updated.step = step }
-                if updated != entry {
+                if content != entry.content || step != entry.step {
                     replacement[entry.id] = updated
                 }
             }

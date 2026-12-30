@@ -162,7 +162,7 @@ struct ValueEntryModelTests {
     }
 
     @Test("What cannot be calculated reads as an error, never as a number", arguments: [
-        "1/0", "0/0", "5-5/0", "(2+3)*4", "2*(3)", "((1))", "1//2", "*3", "", "d6"
+        "1/0", "0/0", "5-5/0", "(2+3*4", "2(3)", "(1/0)", "1//2", "*3", "", "d6"
     ])
     func notCalculable(formula: String) {
         var sut = setUp()

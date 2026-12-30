@@ -70,6 +70,16 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.49 | FIXED | A text box that holds story beside a stat block keeps its text and gets the link appended. Test: `storyBesideStatBlock`. |
 | 5.50 | FIXED | Conditions, class restrictions and ranks read linked values by their words; a raised entry keeps its link. Test: `linkedValues`. |
 | 5.51 | FIXED | A value a point pool gives does not start at the blueprint's value. Test: `poolOverBlueprint`. |
+| 5.52 | FIXED | Words and fractions are left as they are by spread, pool, spend, add and point counting; an empty number counts as 0. Test: `pointsOnWords`. |
+| 5.53 | FIXED | The calculator reads parentheses. `ValueEntryModelTests.notCalculable` no longer lists them as errors. Tests: `parentheses`, `brokenParentheses`. |
+| 5.54 | FIXED | Locks are carried into the new run; only the model's own story is cleared or replaced (a typed one also stays on "Fit to Concept"). Tests: `locksAreCarried`, `typedStoryStays`. |
+| 5.55 | FIXED | An entry without words keeps its step when a read says nothing about it. Test: `handMadeStepStays`. A hand-made sub-step under an entry that is read again is still replaced with that entry's steps. |
+| 5.56 | FIXED | Level-up reading reports the failed steps. No test: same message as the generator. |
+| 5.57 | FIXED | Level and body height are read whenever the number of Characters changes. No test: needs the synced store. A package that only replaces existing Characters is read at the next launch. |
+| 5.58 | FIXED | A battle clone's formulas link the clone and its group copies. Test: `cloneFormulas`. |
+| 5.59 | FIXED | The portrait is written to the library Character and registered; a deleted Character gets none. Test: `portraitLink`. |
+| 5.60 | FIXED | Link validation assigns only what it repairs. Test: `RuleWorkflowTests` (second repair). |
+| 5.61 | FIXED | Imported Tables register their Dice link. Test: `registersDiceLink`. |
 | 5.17, 5.18, 5.19 | FIXED | Covered by the merge of 5.3. Tests: `CodeAudit32EditorTests`. |
 | 5.20, 5.21, 5.22 | FIXED | Edited room wins the entry lookup; pin writes go through one helper; a foreign selection is dropped. Tests: `CodeAudit32EditorTests`. |
 | 5.76 | PARTLY | Fixed so far: cover-tile slider rescale, pins cascaded into walls and furniture, a deleted map written again by a commit, pin edits placing unplaced pins. The other items are open. |

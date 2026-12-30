@@ -144,6 +144,21 @@ struct CharacterGeneratorOptionsTests {
         #expect(spread.allSatisfy { (0...7).contains($0) })
     }
 
+    @Test("A typed story stays on Roll All and when the model is changed")
+    func typedStoryStays() async throws {
+        let model = CharacterGeneratorModel(steps: steps(calls: Calls()))
+        model.begin()
+        await model.waitForAdvice()
+
+        model.story = "My own words."
+        model.rollAll()
+        await model.waitForAdvice()
+        #expect(model.story == "My own words.")
+
+        model.writerModel = nil
+        #expect(model.story == "My own words.")
+    }
+
     @Test("The values of the chosen class get the most points", arguments: ["Krieger", "Zauberwirker"])
     func classValuesLead(characterClass: String) throws {
         var random = SeededGenerator(seed: 5)

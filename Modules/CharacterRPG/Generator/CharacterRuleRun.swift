@@ -550,6 +550,29 @@ struct CharacterRuleRun: Equatable {
 
     // MARK: - Roll
 
+    /// Takes over what is locked in `old`, the run before this one: another level or a Rule read again keeps those
+    /// choices. A step is found again by what it says, the nth of the same steps as the nth.
+    mutating func keepLocks(of old: CharacterRuleRun) {
+        var places: [Int: Int] = [:]
+        var taken = Set<Int>()
+        for (oldPlace, action) in old.actions.enumerated() {
+            guard let place = actions.indices.first(where: {
+                !taken.contains($0) && actions[$0].step == action.step && actions[$0].substeps.map(\.step) == action.substeps.map(\.step)
+            }) else { continue }
+            taken.insert(place)
+            places[oldPlace] = place
+        }
+        // The id of a slot starts with the place of its step.
+        for slotId in old.locked {
+            var parts = slotId.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            guard let oldPlace = Int(parts[0]), let place = places[oldPlace] else { continue }
+            parts[0] = String(place)
+            let newId = parts.joined(separator: "/")
+            locked.insert(newId)
+            results[newId] = old.results[slotId]
+        }
+    }
+
     /// Rolls every slot that is not locked.
     mutating func rollAll(using generator: inout some RandomNumberGenerator) {
         results = results.filter { locked.contains($0.key) }
@@ -784,6 +807,12 @@ struct CharacterRuleRun: Equatable {
         return additions
     }
 
+    /// The number a value holds, 0 for none; `nil` when it holds words or a fraction, which stay as they are.
+    private static func number(in value: String?) -> Int? {
+        let text = value?.trimmingCharacters(in: .whitespaces) ?? ""
+        return text.isEmpty ? 0 : Int(text)
+    }
+
     /// `words` added to a value without repeating; an entry taken again gets the next rank.
     private static func appending(_ words: [String], to current: String?, ranked: Set<String>) -> String {
         var parts = Self.parts(current)
@@ -839,8 +868,9 @@ struct CharacterRuleRun: Equatable {
                 }
                 if !step.countFrom.isEmpty {
                     let pointsKey = step.countFrom.lowercased()
-                    let held = values[pointsKey].flatMap { Int($0) } ?? 0
-                    values[pointsKey] = String(max(0, held - chosen.count))
+                    if let held = Self.number(in: values[pointsKey]) {
+                        values[pointsKey] = String(max(0, held - chosen.count))
+                    }
                 }
             case .take:
                 guard holds else { continue }
@@ -849,35 +879,39 @@ struct CharacterRuleRun: Equatable {
                 guard holds, let slot, case let .spread(spread) = results[slot.id] else { continue }
                 for entry in step.tables.flatMap({ poolEntries(ofTable: $0.link) }) {
                     let name = entry.name.lowercased()
-                    let held = values[name].flatMap { Int($0) } ?? 0
+                    let points = spread[entry.name] ?? 0
+                    // Without points only a value nothing was written to yet gets its number.
+                    guard points != 0 || values[name] == nil, let held = Self.number(in: values[name]) else { continue }
                     // A value already above its row (a level-up of a Character with bonuses) is not cut.
-                    values[name] = String(max(held, min(held + (spread[entry.name] ?? 0), entry.limits.upperBound)))
+                    values[name] = String(max(held, min(held + points, entry.limits.upperBound)))
                 }
             case .spread:
                 guard holds, let slot, case let .spread(spread) = results[slot.id] else { continue }
                 for name in step.options {
                     let key = name.lowercased()
-                    values[key] = String((values[key].flatMap { Int($0) } ?? 0) + (spread[name] ?? 0))
+                    let points = spread[name] ?? 0
+                    guard points != 0 || values[key] == nil, let held = Self.number(in: values[key]) else { continue }
+                    values[key] = String(held + points)
                 }
             case .spend:
-                guard holds, let slot, case let .spread(bought) = results[slot.id] else { continue }
-                var points = values[key].flatMap { Int($0) } ?? 0
+                guard holds, let slot, case let .spread(bought) = results[slot.id],
+                      var points = Self.number(in: values[key]) else { continue }
+                var hasBought = false
                 for cost in step.costs {
                     let times = bought[cost.name] ?? 0
-                    guard times > 0, times * max(1, cost.cost) <= points else { continue }
-                    points -= times * max(1, cost.cost)
                     let name = cost.name.lowercased()
-                    values[name] = String((values[name].flatMap { Int($0) } ?? 0) + times)
+                    guard times > 0, times * max(1, cost.cost) <= points, let held = Self.number(in: values[name]) else { continue }
+                    points -= times * max(1, cost.cost)
+                    values[name] = String(held + times)
+                    hasBought = true
                 }
-                values[key] = String(points)
+                if hasBought || values[key] == nil { values[key] = String(points) }
             case .add:
                 var name = step.options.count == 1 ? step.options.first : nil
                 if let slot, case let .add(chosen) = results[slot.id] { name = chosen }
                 guard holds, let name else { continue }
-                // Words (a chosen talent) are no number to add to: they stay.
-                let current = values[name.lowercased()]
-                guard current == nil || current.flatMap({ Int($0) }) != nil else { continue }
-                values[name.lowercased()] = String((current.flatMap { Int($0) } ?? 0) + step.amount)
+                guard let held = Self.number(in: values[name.lowercased()]) else { continue }
+                values[name.lowercased()] = String(held + step.amount)
             case .set:
                 if holds { values[key] = step.expression }
             case .write:

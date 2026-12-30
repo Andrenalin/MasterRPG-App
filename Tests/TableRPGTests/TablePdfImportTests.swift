@@ -293,6 +293,18 @@ struct TablePdfImportTests {
         #expect(outcome.firstTableId == loot.id)
     }
 
+    @Test("The dice item made for an imported table knows that the table uses it")
+    func registersDiceLink() async throws {
+        let root = await root()
+
+        let outcome = try #require(await root.saveImportedTables(PdfTableContent(name: "Regeln", tables: [extracted("A")])))
+
+        let table = try #require(root.itemController.itemSync(for: outcome.firstTableId))
+        let diceId = try #require(table.diceId)
+        let register = root.itemController.linkRegisterController.model
+        #expect(register.sourceItems[table.id]?.map(\.destination.itemId).contains(diceId) == true)
+    }
+
     @Test("A dice item is made once for tables with the same die, and reused when it exists")
     func reusesDice() async throws {
         let root = await root()

@@ -83,6 +83,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     var name = ""
     /// The background story, the model's or typed.
     var story = ""
+    /// What a model last wrote into `story`: that goes with the run it was about, typed words stay.
+    private var writtenStory = ""
     /// Why the last run of the model on its own gave nothing; the dice's Character stays.
     private(set) var writingNote: String?
     private(set) var availableModels: [AdventureWriterModel] = []
@@ -165,6 +167,9 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         failure = nil
         name = ""
         concept = ""
+        story = ""
+        // A new Character: nothing of the last one stays locked.
+        run = nil
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
@@ -260,7 +265,11 @@ final class CharacterGeneratorModel: CharacterRunEditing {
 
     private func finishWriting(_ advice: CharacterAdvice, problem: String?, showsFailure: Bool) {
         self.advice = advice
-        story = advice.description
+        // A story that was typed, also while the model wrote, is not overwritten.
+        if story.isEmpty || story == writtenStory {
+            story = advice.description
+            writtenStory = advice.description
+        }
         isAdvising = false
         if showsFailure {
             failure = problem
@@ -280,7 +289,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         isAdvising = false
         advice = nil
         writingNote = nil
-        story = ""
+        if story == writtenStory { story = "" }
+        writtenStory = ""
     }
 
     private func cancelReading() {
@@ -305,6 +315,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         var composed = CharacterRuleComposer.compose(
             creation: rule, levelUp: levelUp, level: level, tables: tables, blueprint: steps.blueprint
         )
+        if let run { composed.run.keepLocks(of: run) }
         composed.run.rollAll(using: &random)
         run = composed.run
         blueprintSheet = composed.blueprint
@@ -357,7 +368,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
             let new = reading.steps[entry.id] ?? []
             let below = result.filter { $0.parentId == entry.id }
             let hasSteps = entry.step != nil || below.contains { $0.step != nil }
-            if new.isEmpty, reading.failedStepIds.contains(entry.id) || !hasSteps { continue }
+            // An entry without words was not read: a step made by hand stays.
+            if new.isEmpty, reading.failedStepIds.contains(entry.id) || !hasSteps || entry.text.isEmpty { continue }
             if reading.failedStepIds.contains(entry.id), hasSteps { continue }
             // Sub-entries without words that a read or a migration made give way to the new ones.
             let parents = Set(result.compactMap(\.parentId))

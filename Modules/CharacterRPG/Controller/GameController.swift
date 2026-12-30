@@ -242,6 +242,11 @@ extension GameController: ValueGameStorable {
         if !groupCopies.isEmpty {
             gameDiceModel.battleGroupCopyIds[copy.id] = Set(groupCopies.values)
         }
+        // The clone's formulas read its own entries and groups, not those of the Character it was cloned from.
+        var mapper = groupCopies
+        mapper[source.id] = copy.id
+        let copies = [copy] + groupCopies.values.compactMap { gameModel.itemData[$0] as? ValueModel }
+        root.linkController.repairDuplicateLinks(models: copies, mapper: mapper)
         // Battle clones are lookup-only runtime data. Do not add them to the
         // presented game item order: that would make the latest monster the
         // current Character whenever an encounter starts.

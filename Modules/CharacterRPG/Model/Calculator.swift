@@ -8,6 +8,30 @@ struct Calculator {
     // "4 +6 -8.0+12.0"
     // "4 +-2.0+12"
     @MainActor static func calculate(_ input: String) -> Double? {
+        var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Parentheses first, the innermost pair before the one around it.
+        while let group = text.firstMatch(of: #/\(([^()]*)\)/#) {
+            guard let value = flatValue(String(group.1)) else { return nil }
+            var before = text[..<group.range.lowerBound].trimmingCharacters(in: .whitespaces)
+            let after = text[group.range.upperBound...].trimmingCharacters(in: .whitespaces)
+            // "2(3)" has no sign between the two and is no number.
+            guard before.last.map({ !$0.isNumber && $0 != ")" && $0 != "." }) ?? true,
+                  after.first.map({ !$0.isNumber && $0 != "(" && $0 != "." }) ?? true else { return nil }
+            var number = value
+            // "-(-3)": two signs make one.
+            if number < 0, before.last == "-" {
+                before.removeLast()
+                // Nothing to add to: no sign at all.
+                if !before.isEmpty { before.append("+") }
+                number = -number
+            }
+            text = before + formatNumber(number) + after
+        }
+        return flatValue(text).map(roundedToResultPrecision)
+    }
+
+    /// The value of an expression without parentheses.
+    @MainActor private static func flatValue(_ input: String) -> Double? {
         var nextInput = input.trimmingCharacters(in: .whitespacesAndNewlines)
         var hasOp = true
         while hasOp {
@@ -28,10 +52,7 @@ struct Calculator {
         // `Double(_:format:)` does prefix matching (e.g. "2-" parses as 2.0, silently
         // ignoring the trailing "-"), unlike the strict NumberFormatter this replaced.
         // `wholeMatch(of:)` requires the entire string to match, restoring that behavior.
-        guard let value = nextInput.wholeMatch(of: FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US")))?.output else {
-            return nil
-        }
-        return roundedToResultPrecision(value)
+        return nextInput.wholeMatch(of: FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US")))?.output
     }
 
     /// The steps carry a `Double` exactly (see `formatNumber`), so binary noise such as the 4e-17 of

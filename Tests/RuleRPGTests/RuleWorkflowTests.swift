@@ -211,6 +211,10 @@ struct RuleWorkflowTests {
         #expect(!repaired.description.contains(missingTargetID.uuidString))
         #expect(repaired.description.contains("Missing Target"))
         #expect(linksAfterRepair == [descriptionTargetID, entryTargetID])
+
+        // Nothing is broken now: a second repair saves nothing.
+        root.linkController.validateLinks(on: sourceId)
+        #expect(root.itemController.itemSync(for: sourceId) === repaired)
     }
 
     @Test("Folder exports include children and partial ancestors are represented")

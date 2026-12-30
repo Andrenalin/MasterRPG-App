@@ -115,6 +115,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         rules = steps.rules()
         availableModels = steps.availableModels()
         failure = nil
+        // Nothing of the last level-up stays locked.
+        run = nil
         isPresented = true
         choose(rules.contains { $0.id == ruleId } ? ruleId : rules.first?.id)
     }
@@ -155,6 +157,10 @@ final class CharacterLevelUpModel: CharacterRunEditing {
                 steps.saveSteps(CharacterGeneratorModel.steps(applying: reading, to: rule), ruleId)
                 isReading = false
                 load()
+                let failed = rule.steps.filter { reading.failedStepIds.contains($0.id) }.map(\.title)
+                if !failed.isEmpty {
+                    failure = String(localized: "These steps could not be read and kept their settings: \(failed.formatted(.list(type: .and)))", bundle: .module)
+                }
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 isReading = false
@@ -192,6 +198,7 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         var base = character.values
         for name in CharacterRuleComposer.levelNames where base[name] != nil { base[name] = String(newLevel) }
         var new = CharacterRuleRun(actions: actions, tables: rows, base: base)
+        if let run { new.keepLocks(of: run) }
         new.rollAll(using: &random)
         run = new
     }

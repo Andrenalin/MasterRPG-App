@@ -98,10 +98,16 @@ public final class CharacterRootModel {
             syncDataController = controller
             let loading = controller.start()
             syncTask = loading
+            let itemDataModel = itemController.itemDataModel
             traitsTask = Task { [weak self] in
                 await loading.value
-                guard !Task.isCancelled else { return }
-                await self?.readSheetTraits()
+                // Now, and whenever Characters come in: from a package, a player or another device with an older app.
+                for await _ in Observations({ itemDataModel.items.count }) {
+                    // What comes in together is read once.
+                    try? await Task.sleep(for: .seconds(1))
+                    guard !Task.isCancelled else { return }
+                    await self?.readSheetTraits()
+                }
             }
         }
     }

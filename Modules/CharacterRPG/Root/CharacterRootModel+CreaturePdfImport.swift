@@ -127,10 +127,12 @@ extension CharacterRootModel {
     /// from PDF gives to a Character).
     @MainActor
     public func setPortrait(_ photoId: UUID, ofCharacter characterId: UUID) {
-        guard let model = itemController.copy(of: characterId) else { return }
+        // The library's Character, not a game's copy of it; nothing for one deleted in the meantime.
+        guard let model = itemController.itemSync(for: characterId, noGame: true)?.copy() else { return }
         model.photoId = photoId
         if !model.photos.contains(photoId) { model.photos.append(photoId) }
-        itemController.replace(model: model, isInsert: false, forceSave: true)
+        // Registers the link to the Photo, so that the Photo lists the Character.
+        itemController.replaceImportedModel(model: model, isInsert: false, forceSave: true)
     }
 
     /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
