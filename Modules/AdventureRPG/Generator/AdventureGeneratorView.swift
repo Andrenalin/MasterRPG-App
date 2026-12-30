@@ -412,7 +412,7 @@ private struct AdventureOutlineView: View {
                 } label: {
                     Text("Create", bundle: .module)
                 }
-                .disabled(model.isBusy || model.rewritingIndex != nil)
+                .disabled(!model.canCreate)
             }
         }
     }
@@ -496,7 +496,7 @@ private struct AdventureGeneratorBusyView: View {
     var body: some View {
         VStack {
             ProgressView()
-            progressText
+            AdventureGeneratorProgressText(phase: model.phase)
             Button(role: .cancel) {
                 if case .building = model.phase { model.cancelBuilding() } else { model.cancelOutlining() }
             } label: {
@@ -507,17 +507,22 @@ private struct AdventureGeneratorBusyView: View {
         .padding()
         .background(.regularMaterial, in: .rect(cornerRadius: 16))
     }
+}
 
-    @ViewBuilder private var progressText: some View {
-        if case let .building(progress) = model.phase {
-            AdventureGeneratorProgressText(progress: progress)
+/// What the generator is busy with: the step of the build, else the outline being written.
+private struct AdventureGeneratorProgressText: View {
+    let phase: AdventureGeneratorModel.Phase
+
+    var body: some View {
+        if case let .building(progress) = phase {
+            AdventureGeneratorStepText(progress: progress)
         } else {
             Text("Writing the outline…", bundle: .module)
         }
     }
 }
 
-private struct AdventureGeneratorProgressText: View {
+private struct AdventureGeneratorStepText: View {
     let progress: AdventureGeneratorProgress
 
     var body: some View {

@@ -305,6 +305,8 @@ struct AdventurePdfReviewTests {
     func typeChoices() async throws {
         #expect(AdventurePdfReviewController.choices(of: .photo) == [.photo, .character, .map])
         #expect(AdventurePdfReviewController.choices(of: .map) == [.photo, .map, .text])
+        // CODE_AUDIT_32 §5.81: without a background there is nothing to make a Photo of.
+        #expect(AdventurePdfReviewController.choices(of: .map, hasPhoto: false) == [.map, .text])
         #expect(AdventurePdfReviewController.choices(of: .entry) == [.text, .table, .character, .map])
         for kind in AdventureReviewItem.Kind.allCases {
             #expect(AdventurePdfReviewController.choices(of: kind).contains(AdventurePdfReviewController.type(of: kind)))
@@ -856,6 +858,8 @@ struct AdventurePdfReviewTests {
         #expect(rooms.contains { $0.name == entry.name && !$0.content.isEmpty && !$0.content.contains(link) && text.contains($0.content.prefix(20)) })
         let adventure = try #require(root.itemController.itemSync(for: result.adventureId, noGame: true))
         #expect(adventure.entries.first { $0.id == entryId }?.content == link)
+        // CODE_AUDIT_32 §5.81: the text that moved is not offered again.
+        #expect(!model.items.contains { $0.id == entry.id })
     }
 
     @Test("A Photo made a new Character takes the values of the stat block next to it, and the box holds the link")

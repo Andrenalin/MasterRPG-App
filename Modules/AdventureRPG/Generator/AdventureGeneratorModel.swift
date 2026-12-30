@@ -119,6 +119,13 @@ final class AdventureGeneratorModel {
         !isBusy && availableModels.contains(settings.model)
     }
 
+    /// Whether the outline can be made: the title and every place name the Adventure, its folders and its Maps, so the game
+    /// master must not have cleared one.
+    var canCreate: Bool {
+        guard !isBusy, rewritingIndex == nil, let outline, !outline.locations.isEmpty else { return false }
+        return ([outline.title] + outline.locations.map(\.name)).allSatisfy { !$0.allSatisfy(\.isWhitespace) }
+    }
+
     var outlineRequest: AdventureOutlineRequest {
         settings.outlineRequest(language: settings.language.englishName)
     }
@@ -257,7 +264,7 @@ final class AdventureGeneratorModel {
 
     /// Makes the maps, the Characters, the Table and the Adventure of the outline.
     func create() {
-        guard phase == .reviewing, rewritingIndex == nil, let outline, !outline.locations.isEmpty else { return }
+        guard phase == .reviewing, canCreate, let outline else { return }
         let settings = settings
         phase = .building(AdventureGeneratorProgress(step: .placing(outline.locations[0].name), completed: 0, total: outline.locations.count))
         failureReason = nil

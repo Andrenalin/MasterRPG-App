@@ -265,7 +265,7 @@ final class AdventurePdfReviewModel {
 
     /// The segments of the type control of the item's row.
     func typeChoices(of item: AdventureReviewItem) -> [AdventurePdfReviewController.Retype] {
-        AdventurePdfReviewController.choices(of: item.kind)
+        AdventurePdfReviewController.choices(of: item.kind, hasPhoto: item.photoId != nil)
     }
 
     /// The segment that is on: the type the item has now.
@@ -389,10 +389,22 @@ final class AdventurePdfReviewModel {
             current, as: target, to: owner, items: items, adventureId: adventureId, pdfName: name,
             language: language, templateId: templateId, describesOwner: describesOwner
         )
-        if target == .map { outcome = addingRooms(rooms, to: outcome) }
-        guard apply(outcome) else { return }
+        var movedIds: Set<UUID> = []
+        if target == .map { (outcome, movedIds) = addingRooms(rooms, to: outcome) }
+        // Closed also when it failed: the alert that says why stands on the view below the sheet.
         assignmentTarget = nil
+        guard apply(outcome) else { return }
+        takeOffList(movedIds)
         await show()
+    }
+
+    /// Takes the text that moved into another item off the list, staying at the shown item: offered again, its link would be
+    /// copied into a further item.
+    private func takeOffList(_ movedIds: Set<UUID>) {
+        guard !movedIds.isEmpty else { return }
+        let shownId = current?.id
+        items.removeAll { movedIds.contains($0.id) }
+        position = items.firstIndex { $0.id == shownId } ?? min(position, max(0, items.count - 1))
     }
 
     /// The text of the Adventure a Map made from the shown Photo can take as its rooms (`roomTexts(for:in:)`), without the items
@@ -402,25 +414,32 @@ final class AdventurePdfReviewModel {
         return AdventurePdfReviewController.roomTexts(for: current, in: items.filter { !removedIds.contains($0.id) })
     }
 
-    /// The Map `outcome` made or gave a Photo to, with the text of the entries `rooms` added as its rooms.
-    private func addingRooms(_ rooms: [UUID], to outcome: AdventurePdfReviewController.RetypeOutcome) -> AdventurePdfReviewController.RetypeOutcome {
-        guard !rooms.isEmpty else { return outcome }
+    /// The Map `outcome` made or gave a Photo to, with the text of the entries `rooms` added as its rooms, and the items
+    /// whose text moved.
+    private func addingRooms(
+        _ rooms: [UUID], to outcome: AdventurePdfReviewController.RetypeOutcome
+    ) -> (outcome: AdventurePdfReviewController.RetypeOutcome, movedIds: Set<UUID>) {
+        guard !rooms.isEmpty else { return (outcome, []) }
+        var movedIds: Set<UUID> = []
         func filled(_ map: AdventureReviewItem) -> AdventureReviewItem {
             var map = map
             for reviewId in rooms {
                 guard let entry = items.first(where: { $0.id == reviewId }),
                       case .assigned(let updated) = controller.appendText(of: entry, to: map, adventureId: adventureId) else { continue }
                 map = updated
+                movedIds.insert(reviewId)
             }
             return map
         }
         switch outcome {
         case .replaced(let made) where made.count == 1 && made[0].kind == .map:
-            return .replaced([filled(made[0])])
+            let map = filled(made[0])
+            return (.replaced([map]), movedIds)
         case .assigned(let existing) where existing.kind == .map:
-            return .assigned(filled(existing))
+            let map = filled(existing)
+            return (.assigned(map), movedIds)
         default:
-            return outcome
+            return (outcome, [])
         }
     }
 

@@ -143,6 +143,28 @@ struct AdventureGeneratorTests {
         #expect(recorder.builds == 1)
     }
 
+    /// CODE_AUDIT_32 §5.81
+    @Test("A cleared title or place name makes nothing")
+    func clearedNames() async {
+        let recorder = Recorder()
+        let model = AdventureGeneratorModel(steps: Self.steps(recorder: recorder))
+        model.begin()
+        model.createOutline()
+        await Self.settle(model) { $0 == .reviewing }
+        #expect(model.canCreate)
+
+        let title = model.outline?.title ?? ""
+        model.outline?.title = "  "
+        #expect(!model.canCreate)
+        model.create()
+        #expect(model.phase == .reviewing)
+
+        model.outline?.title = title
+        model.outline?.locations[0].name = ""
+        #expect(!model.canCreate)
+        #expect(recorder.builds == 0)
+    }
+
     @Test("A failed outline goes back to the questions, a failed build back to the outline")
     func failures() async {
         struct Boom: Error {}

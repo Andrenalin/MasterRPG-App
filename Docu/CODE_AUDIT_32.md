@@ -101,6 +101,7 @@ Generated 2026-12-29. Snapshot of `develop` at `b45c0471d` (clean tree). Read-on
 | 5.78 | FIXED | All items. The building layout comment is corrected; the layout itself is unchanged. The four story writers now fence the story; how the models answer the changed prompts was not checked. A book gives at most 200 map pictures. Tests: `CodeAudit32GeneratorSmallTests`. |
 | 5.79 | FIXED | Reader coordinates start at (0,0) for every page (`PdfPageImage`), so the offset handling of the review overlay is gone. Tests: `PdfPageGeometryTests`, `MasterPdfExtraction` passed. |
 | 5.80 | PARTLY | All fixed but one: whether a Solo Game records the host's Character in Statistics is left as it is (needs a decision). The debug print was already gone. The building lookup got a quick exit for far buildings instead of an index; not profiled. 83 Thai strings added (machine translated). Tests: `CodeAudit32TableSmallTests`, `BattleRoundDiceAttributionTests`, `GameScreenModelTests`, `CoMasterDirectorTests`. |
+| 5.81 | FIXED | A cleared title or place name disables Create. Text moved into a Map as rooms leaves the review list. The test-only members are noted as such. Tests: `AdventureGeneratorTests`, `AdventurePdfReviewTests`; the alert and Cancel during a world save have none. |
 | 8.1 | FIXED | The step opens once. View state only, no test; not tried in a simulator. |
 | 8.2 | FIXED | `MapEditorKind.isAvailable`, and the empty editor has a Close button. Test: `editorNeedsPhotoOnIOS`. Not tried in a simulator. |
 | 9.1 | FIXED | Files and functions deleted, comments updated. |

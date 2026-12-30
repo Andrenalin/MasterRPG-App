@@ -123,7 +123,7 @@ public struct CoMasterTree: Equatable, Sendable {
     /// The steps in the order of the entries.
     public var allNodes: [Node] { order.compactMap { nodes[$0] } }
 
-    /// The steps nothing leads on from.
+    /// The steps nothing leads on from. Read by the tests of the story generators only, as is `reachableIds`.
     public var endings: [Node] { allNodes.filter(\.isEnding) }
 
     /// The steps the start leads to, directly or not.

@@ -426,7 +426,11 @@ extension AdventureRootModel {
             for (index, table) in zip(placeIndices, tables) where index < stories.count { stories[index].lootTable = table }
 
             if let world {
-                guard let savedWorld = await mapRoot.saveWorld(world) else { throw AdventureGeneratorError.saveFailed }
+                guard let savedWorld = await mapRoot.saveWorld(world) else {
+                    // Cancelled is no failed save: it goes back to the outline without an alert.
+                    try Task.checkCancellation()
+                    throw AdventureGeneratorError.saveFailed
+                }
                 saved.mapIds += savedWorld.mapIds
                 saved.photoIds += savedWorld.photoIds
             }

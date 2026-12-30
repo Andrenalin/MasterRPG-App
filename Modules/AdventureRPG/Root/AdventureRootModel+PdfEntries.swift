@@ -38,6 +38,8 @@ extension AdventureRootModel {
     ///
     /// The links of the pictures of a section end its entry; when nothing of the section is left they go to the entry that
     /// took its place.
+    ///
+    /// The tests read the entries so; the import takes `importedEntryDrafts`.
     static func importedEntries(
         text: AdventureText, classification: AdventureClassification, pictureLinks: [Int: [String]], pieces: [AdventurePdfPiece]
     ) -> [AdventureEntryModel] {

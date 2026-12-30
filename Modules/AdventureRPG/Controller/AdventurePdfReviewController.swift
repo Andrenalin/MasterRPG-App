@@ -170,10 +170,11 @@ struct AdventurePdfReviewController {
 
     /// The segments of the type control of a row: the type the item has now and the ones it can be made into, in a fixed order
     /// so that a segment does not move when it is chosen. A picture is an Adventure picture (a Photo), a Character or a Map.
-    static func choices(of kind: AdventureReviewItem.Kind) -> [Retype] {
+    static func choices(of kind: AdventureReviewItem.Kind, hasPhoto: Bool = true) -> [Retype] {
         switch kind {
         case .photo: [.photo, .character, .map]
-        case .map: [.photo, .map, .text]
+        // A Map made from text has no background that could become a Photo.
+        case .map: hasPhoto ? [.photo, .map, .text] : [.map, .text]
         case .character: [.character, .text]
         case .table: [.table, .text]
         case .entry: [.text, .table, .character, .map]
