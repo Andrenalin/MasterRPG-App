@@ -100,6 +100,8 @@ public final class SpaceRootModel {
         editorLinkModel.rootManager = rootManager
 
         syncTask?.cancel()
+        syncTask = nil
+        syncDataController = nil
         if let dataControllable = itemController.itemDataModel.dataController, let context {
             let controller = EntitySyncDataController(context: context, dataControllable: dataControllable, itemController: itemController, entity: RPGSpace.entity())
             syncDataController = controller

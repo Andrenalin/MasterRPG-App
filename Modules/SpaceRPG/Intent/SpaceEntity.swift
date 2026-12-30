@@ -11,7 +11,7 @@ import SwiftUI
 struct SpaceEntity: IndexedEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation {
         return TypeDisplayRepresentation(
-            name: LocalizedStringResource("Space"),
+            name: LocalizedStringResource("3D Object"),
             numericFormat: "\(placeholder: .int) 3D objects",
             synonyms: ["3D model", "Miniature"]
         )

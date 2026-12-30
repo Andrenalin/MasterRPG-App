@@ -391,14 +391,15 @@ public extension FileUrlDataController {
         return false
     }
 
-    func loadData(for fileUrl: FileUrl) async throws -> Data? {
+    /// - Parameter options: `.mappedIfSafe` for a large file that is read in parts, such as a sound.
+    func loadData(for fileUrl: FileUrl, options: Data.ReadingOptions = []) async throws -> Data? {
         // A read is not counted as a CloudKit operation: browsing a thousand thumbnails would
         // log a false sync-loop warning. See CODE_AUDIT_23 §3.5.
         guard !fileUrl.hasUnconvertedData else { return fileUrl.data }
         if let held = peerFiles.data(for: fileUrl.fileId) { return held }
         return try await url(for: fileUrl) { url async throws -> Data? in
             guard let url else { return nil }
-            return try await FileManager.default.contentsOfFile(coordinatingAccessAt: url)
+            return try await FileManager.default.contentsOfFile(coordinatingAccessAt: url, options: options)
         }
     }
 

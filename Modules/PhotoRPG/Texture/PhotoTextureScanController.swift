@@ -33,18 +33,24 @@ struct PhotoTextureScanController: Sendable {
         itemController.itemSync(for: photoId, noGame: true)?.name ?? ""
     }
 
+    /// The longest side of the picture a scan reads: larger than that of an analysis, so that a window of the size the
+    /// tiles are meant to have fits into it.
+    static let maximumImageSide = 2560
+
     /// The picture of a photo, bounded; `nil` while its file is only in the cloud or when it cannot be read. The scan
     /// does not download the library.
     @MainActor
     func image(for photoId: UUID) async -> CGImage? {
-        await itemController.analysisImage(for: photoId)
+        await itemController.analysisImage(for: photoId, maximumPixelSize: Self.maximumImageSide)
     }
 
     /// Makes a Photo of each tile, tagged with the texture and its material, and puts them in the "Textures" folder.
-    /// - Returns: the ids of the new photos. A tile whose file cannot be written leaves nothing behind.
+    /// - Returns: the ids of the new photos, and the sources of the tiles whose file could not be written; such a tile
+    ///   leaves nothing behind.
     @MainActor
-    func add(_ tiles: [PhotoTextureFound]) async -> [UUID] {
+    func add(_ tiles: [PhotoTextureFound]) async -> (photoIds: [UUID], failedSourceIds: Set<UUID>) {
         var added: [UUID] = []
+        var failedSourceIds: Set<UUID> = []
         for tile in tiles {
             let photoId = await itemController.addNew(type: .entry)
             editController.reset(
@@ -59,6 +65,7 @@ struct PhotoTextureScanController: Sendable {
                 added.append(photoId)
             } catch {
                 await itemController.delete(itemId: photoId)
+                failedSourceIds.insert(tile.sourceId)
             }
         }
         if let folderId = await textureFolderId(forCount: added.count) {
@@ -66,7 +73,7 @@ struct PhotoTextureScanController: Sendable {
                 editController.addItem(itemId: photoId, parentId: folderId)
             }
         }
-        return added
+        return (added, failedSourceIds)
     }
 
     /// The "Textures" folder of the library, made when there is none. A lone tile is not put in a folder.

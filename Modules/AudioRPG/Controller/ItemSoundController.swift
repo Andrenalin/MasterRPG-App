@@ -78,6 +78,7 @@ final class ItemSoundController {
 
         loadingLoops.insert(itemId)
         let data = await loadData(itemId)
+        await Self.prepareAudioSession()
         loadingLoops.remove(itemId)
 
         // Every owner may have stopped while the file loaded.
@@ -117,7 +118,9 @@ final class ItemSoundController {
     /// whether it started.
     @discardableResult
     func playOnce(itemId: UUID) async -> Bool {
-        guard let data = await loadData(itemId), let player = Self.player(for: data, itemId: itemId) else { return false }
+        guard let data = await loadData(itemId) else { return false }
+        await Self.prepareAudioSession()
+        guard let player = Self.player(for: data, itemId: itemId) else { return false }
         sounds.removeAll { !$0.isPlaying }
         while sounds.count >= Self.maximumConcurrentSounds {
             sounds.removeFirst().stop()
@@ -130,12 +133,20 @@ final class ItemSoundController {
         return true
     }
 
-    func stopAll() {
-        loops.values.forEach { $0.stop() }
-        loops.removeAll()
-        loopOwners.removeAll()
-        sounds.forEach { $0.stop() }
-        sounds.removeAll()
+    /// A sound played before the music or a game set up the audio session would go by the default category, which the
+    /// ring switch silences and which stops the music of other apps. Blocking calls, so not on the main actor.
+    @concurrent
+    private static func prepareAudioSession() async {
+#if !os(macOS)
+        let session = AVAudioSession.sharedInstance()
+        guard session.category != .playback else { return }
+        do {
+            // As `AudioPlayerSession` sets it up for the playlist.
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
+        } catch {
+            Logger.audioController.error("ItemSoundController: Cannot set the audio session category: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
+        }
+#endif
     }
 
     private func isWanted(_ itemId: UUID) -> Bool {

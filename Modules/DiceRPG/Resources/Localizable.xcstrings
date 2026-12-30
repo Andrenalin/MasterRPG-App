@@ -520,6 +520,12 @@
             "state" : "translated",
             "value" : "Würfel hinzufügen alle"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มลูกเต๋าทุกๆ"
+          }
         }
       }
     },
@@ -942,6 +948,12 @@
             "state" : "translated",
             "value" : "Vergleichen"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปรียบเทียบ"
+          }
         }
       }
     },
@@ -1031,6 +1043,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Immersieg-Werte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค่าคริติคอล"
           }
         }
       }
@@ -1762,6 +1780,12 @@
             "state" : "translated",
             "value" : "Patzer-Werte"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ค่าพลาด"
+          }
         }
       }
     },
@@ -2256,6 +2280,12 @@
             "state" : "translated",
             "value" : "Prozentwürfel"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลูกเต๋าเปอร์เซ็นต์"
+          }
         }
       }
     },
@@ -2281,6 +2311,12 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "R%lld: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
             "value" : "R%lld: %@"
           }
         }
@@ -2469,6 +2505,12 @@
             "state" : "translated",
             "value" : "Entfernt diesen Wert"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบค่านี้"
+          }
         }
       }
     },
@@ -2510,6 +2552,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Würfel neu ordnen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จัดลำดับลูกเต๋าใหม่"
           }
         }
       }
@@ -2600,6 +2648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuwürfe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การทอยซ้ำ"
           }
         }
       }
@@ -3189,6 +3243,12 @@
             "state" : "translated",
             "value" : "Aufsummieren"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รวมผล"
+          }
         }
       }
     },
@@ -3248,6 +3308,12 @@
             "state" : "translated",
             "value" : "Der Würfel, der gewürfelt wird, zum Beispiel W20 für einen zwanzigseitigen Würfel."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลูกเต๋าที่จะทอย เช่น D20 สำหรับลูกเต๋ายี่สิบหน้า"
+          }
         }
       }
     },
@@ -3257,6 +3323,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das gespeicherte Würfelset, das gewürfelt wird, zum Beispiel ein Angriff mit W20 und W6."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ชุดลูกเต๋าที่บันทึกไว้ที่จะทอย เช่น การโจมตีด้วย D20 และ D6"
           }
         }
       }

@@ -17,7 +17,7 @@ struct OpenSpaceIntent: AppIntent, ItemOpenIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Space", requestValueDialog: .localized("Which 3D object?", bundle: .module))
+    @Parameter(title: "3D Object", requestValueDialog: .localized("Which 3D object?", bundle: .module))
     var target: SpaceEntity
 
     @Dependency var navigator: Navigator

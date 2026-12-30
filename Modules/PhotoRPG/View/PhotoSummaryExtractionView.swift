@@ -56,7 +56,11 @@ struct PhotoSummaryExtractionView: View {
     }
 
     private func loadPhoto() async {
-        guard let image = await root.fetchPhotoAnalysisImage(for: itemId) else {
+        // The task runs again on every appearance: a result, or a run that is on, stays.
+        guard case .loading = viewState else { return }
+        let image = await root.fetchPhotoAnalysisImage(for: itemId)
+        guard !Task.isCancelled else { return }
+        guard let image else {
             viewState = .unavailable
             return
         }

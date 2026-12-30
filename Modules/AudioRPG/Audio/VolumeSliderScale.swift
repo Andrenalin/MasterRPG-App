@@ -4,7 +4,7 @@ import Foundation
 
 /// Maps a volume slider's position (`0...1`) to a player volume (`0...1`) and back.
 ///
-/// The middle of the slider is the default volume and carries a tick. Above it the slider is
+/// The middle of the slider is the default volume, where a drag snaps in. Above it the slider is
 /// linear, from the default volume up to full volume. Below it the volume falls off
 /// logarithmically (evenly in decibels) down to silence, so the quiet levels of background
 /// music get most of the slider's travel and can be set finely.
@@ -12,11 +12,11 @@ struct VolumeSliderScale: Equatable, Sendable {
     /// The volume at the middle of the slider.
     let defaultVolume: Double
 
-    /// The slider position of the default volume, where the tick is drawn.
+    /// The slider position of the default volume.
     static let defaultPosition = 0.5
     /// How many decades of gain the lower half spans: 2 is about 40 dB below the default volume.
     static let lowerDecades = 2.0
-    /// A drag this close to the tick lands on it, so the default volume is easy to set again.
+    /// A drag this close to the default position lands on it, so the default volume is easy to set again.
     static let snapDistance = 0.015
 
     init(defaultVolume: Double) {
@@ -50,7 +50,7 @@ struct VolumeSliderScale: Equatable, Sendable {
         return fraction * middle
     }
 
-    /// The slider position a drag ends at: the tick when the drag is close to it.
+    /// The slider position a drag ends at: the default position when the drag is close to it.
     func snapped(_ position: Double) -> Double {
         abs(position - Self.defaultPosition) < Self.snapDistance ? Self.defaultPosition : position
     }

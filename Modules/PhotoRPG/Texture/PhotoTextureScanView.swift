@@ -47,6 +47,7 @@ struct PhotoTextureScanView: View {
                 }
             }
         }
+        .task { model.refreshPhotoCount() }
         // A scan that outlives its sheet would go on reading photos for nobody.
         .onDisappear { model.stop() }
         #if os(macOS)
@@ -246,7 +247,11 @@ private struct PhotoTextureTileView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(tile.hit.material.title) texture from \(tile.sourceName)", bundle: .module))
+        .accessibilityLabel(
+            tile.sourceName.isEmpty
+                ? Text("\(tile.hit.material.title) texture", bundle: .module)
+                : Text("\(tile.hit.material.title) texture from \(tile.sourceName)", bundle: .module)
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

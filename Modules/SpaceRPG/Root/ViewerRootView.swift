@@ -25,7 +25,7 @@ struct ViewerRootView: View {
         .ignoresSafeArea(.container, edges: ignoredSafeAreaEdges)
         .applyIf(configuration.addToolbar) {
             $0.toolbar {
-                toolbarContent
+                SpaceViewerToolbarContent(showsCloseButton: configuration.closeButton, dismissAction: dismissAction)
             }
             .navigationTitle(Text(verbatim: model.name))
             .navigationBarTitleDisplayModeAll(.inline)
@@ -41,10 +41,13 @@ struct ViewerRootView: View {
     }
 }
 
-private extension ViewerRootView {
-    @ToolbarContentBuilder
-    var toolbarContent: some ToolbarContent {
-        if configuration.closeButton {
+/// A `ToolbarContent` struct, like the Weather twin, not a computed property of the view.
+private struct SpaceViewerToolbarContent: ToolbarContent {
+    let showsCloseButton: Bool
+    var dismissAction: (() -> Void)?
+
+    var body: some ToolbarContent {
+        if showsCloseButton {
             ToolbarItem(placement: .cancellationAction) {
                 SpaceCloseButtonView(dismissAction: dismissAction)
             }

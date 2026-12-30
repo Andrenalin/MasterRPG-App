@@ -155,10 +155,10 @@ extension FileManager {
         }
     }
 
-    func contentsOfFile(coordinatingAccessAt url: URL) async throws -> Data {
+    func contentsOfFile(coordinatingAccessAt url: URL, options: Data.ReadingOptions = []) async throws -> Data {
         try await Self.performCoordinatedFileAccess(mayWaitForDownloadOf: url) { cancellation in
             try Self.coordinate(cancellation, readingItemAt: url) { url in
-                try Data(contentsOf: url)
+                try Data(contentsOf: url, options: options)
             }
         }
     }

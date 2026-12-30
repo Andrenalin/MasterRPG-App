@@ -35,7 +35,8 @@ extension ItemController {
             return nil
         }
         do {
-            return try await fileUrlDataController.loadData(for: fileUrl)
+            // Mapped: a long ambient file is not copied into memory, and a sound played again is not read again.
+            return try await fileUrlDataController.loadData(for: fileUrl, options: .mappedIfSafe)
         } catch {
             Logger.audioController.error("ItemController: Cannot read sound \(itemId, privacy: .public): \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
             return nil

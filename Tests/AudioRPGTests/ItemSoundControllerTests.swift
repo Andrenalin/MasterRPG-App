@@ -47,7 +47,7 @@ struct ItemSoundControllerTests {
         await controller.startLoop(itemId: oldId, ownerId: owner)
         await controller.startLoop(itemId: newId, ownerId: owner)
         #expect(controller.loopingItemIds == [newId])
-        controller.stopAll()
+        controller.stopLoop(ownerId: owner)
         #expect(controller.loopingItemIds.isEmpty)
     }
 
@@ -66,7 +66,6 @@ struct ItemSoundControllerTests {
 
         #expect(controller.loopingItemIds == [audioId])
         #expect(loads.count == 2)
-        controller.stopAll()
     }
 
     @Test("A loop whose owner stopped while its file loaded never starts")
@@ -106,8 +105,6 @@ struct ItemSoundControllerTests {
             #expect(await controller.playOnce(itemId: UUID()))
         }
         #expect(controller.activeSoundCount <= ItemSoundController.maximumConcurrentSounds)
-        controller.stopAll()
-        #expect(controller.activeSoundCount == 0)
     }
 
     @MainActor

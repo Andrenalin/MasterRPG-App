@@ -113,7 +113,10 @@ extension ItemController {
     /// - Parameter downloadsPlaceholder: `true` for the single analysis, which downloads an
     ///   evicted photo; the batch passes `false`. See CODE_AUDIT_30 §5.47.
     @MainActor
-    func analysisImage(for id: UUID, downloadsPlaceholder: Bool = false) async -> CGImage? {
+    func analysisImage(
+        for id: UUID, downloadsPlaceholder: Bool = false,
+        maximumPixelSize: Int = PhotoSummaryAnalyzerConstants.maximumPixelSize
+    ) async -> CGImage? {
         guard let item = await item(for: id), let fileUrl = item.fileUrl,
               fileUrl.mediaKind == .image,
               let fileUrlDataController else { return nil }
@@ -129,8 +132,8 @@ extension ItemController {
         }
         return await fileUrlDataController.resolvedImage(
             for: fileUrl,
-            decodeData: { PhotoAnalysisImage.decode(data: $0) },
-            decodeUrl: { PhotoAnalysisImage.decode(url: $0) }
+            decodeData: { PhotoAnalysisImage.decode(data: $0, maximumPixelSize: maximumPixelSize) },
+            decodeUrl: { PhotoAnalysisImage.decode(url: $0, maximumPixelSize: maximumPixelSize) }
         )
     }
 }

@@ -5,6 +5,7 @@
 import AppIntents
 import CoreRPG
 import Foundation
+import UniformTypeIdentifiers
 
 struct CreatePhotoIntent: AppIntent {
     static let title: LocalizedStringResource = "Create Photo"
@@ -42,7 +43,8 @@ struct CreatePhotoIntent: AppIntent {
         // Siri and Shortcuts can pass an empty name: ask again instead of creating a blank item.
         // See CODE_AUDIT_AppIntents §5.2.
         let trimmedName = try requiredIntentName(name, parameter: $name, prompt: .localized("What should the photo be called?", bundle: .module))
-        let fileData = try await intentFileData(file, allowedTypes: root.config.fileTypes)
+        // Pictures only: the data is stored through `resetPhoto`, which cannot read a video.
+        let fileData = try await intentFileData(file, allowedTypes: [.image])
         let model = PhotoModel(
             id: UUID(),
             name: trimmedName,

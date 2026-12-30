@@ -75,7 +75,7 @@ private struct InlineImporterContentView: View {
         .fileImporter(isPresented: $showImporter, allowedContentTypes: root.config.fileTypes) { result in
             switch result {
             case .success(let url):
-                if url.pathExtension.isEmpty == false, PhotoMediaKind(pathExtension: url.pathExtension) == .video {
+                if url.pathExtension.isEmpty == false, PhotoMediaKind.isMovie(pathExtension: url.pathExtension) {
                     startVideoImport(of: url)
                 } else {
                     Task {
@@ -164,6 +164,7 @@ private struct InlineImporterContentView: View {
             if let videoImportProgress {
                 VideoImportProgressView(progress: videoImportProgress) {
                     videoImportTask?.cancel()
+                    self.videoImportProgress = nil
                 }
             }
         }
@@ -188,10 +189,13 @@ private struct InlineImporterContentView: View {
             do {
                 movie = try await item.loadTransferable(type: PhotoPickedMovie.self)
             } catch {
+                // A cancelled load says nothing, and the progress may be that of the import that replaced it.
+                guard !Task.isCancelled else { return }
                 videoImportProgress = nil
                 importErrorMessage = error.localizedDescription
                 return
             }
+            guard !Task.isCancelled else { return }
             guard let movie else {
                 videoImportProgress = nil
                 importErrorMessage = String(localized: "The selected video could not be loaded.", bundle: .module)
@@ -210,13 +214,19 @@ private struct InlineImporterContentView: View {
     private func importVideo(at url: URL, replaced: ReplacedFileDisposal, removesSource: Bool) async {
         videoImportProgress = 0
         defer {
-            videoImportProgress = nil
+            // A cancelled import leaves the progress alone: it may be that of the import that replaced it.
+            if !Task.isCancelled {
+                videoImportProgress = nil
+            }
             if removesSource {
                 try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
             }
         }
         do {
+            let importTask = videoImportTask
             let prepared = try await PhotoVideoImporter.prepare(url) { progress in
+                // A late report of a cancelled conversion would bring the overlay back.
+                guard importTask?.isCancelled != true else { return }
                 videoImportProgress = progress
             }
             defer { prepared.cleanUp() }

@@ -29,6 +29,12 @@ public enum PhotoMediaKind: Sendable, Hashable {
 
     /// The types the Photo module imports.
     public static let importTypes: [UTType] = [.image, .movie]
+
+    /// Whether a picked file is a movie of any kind (also avi, mpg or 3gp): it has to go through the video import, which
+    /// stores one of `videoExtensions`. Stored as it is, it would count as a picture.
+    public static func isMovie(pathExtension: String) -> Bool {
+        videoExtensions.contains(pathExtension.lowercased()) || UTType(filenameExtension: pathExtension)?.conforms(to: .movie) == true
+    }
 }
 
 public extension FileUrl {

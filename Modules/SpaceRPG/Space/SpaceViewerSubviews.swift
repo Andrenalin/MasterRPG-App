@@ -269,9 +269,6 @@ struct SpaceViewerPlatformRealityView: View {
             if let entity = objectEntity {
                 content.cameraTarget = entity
             }
-        } update: { content in
-            // Only update if entity is loaded and valid
-            guard let objectEntity, loadedItemId == id else { return }
         }
         // installGestures is visionOS-only: its DragGesture/MagnifyGesture targeted to
         // entities steal from .orbit — orbit handles both rotation and zoom natively.

@@ -2066,6 +2066,12 @@
             "state" : "translated",
             "value" : "In den Immersive Space verschoben"
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ย้ายไปยังพื้นที่เสมือนจริงแล้ว"
+          }
         }
       }
     },
@@ -2830,22 +2836,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "แข็งและทึบแสง"
-          }
-        }
-      }
-    },
-    "Space" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3D-Objekt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "3D"
           }
         }
       }

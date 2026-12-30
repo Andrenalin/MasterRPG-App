@@ -1202,6 +1202,12 @@
             "state" : "translated",
             "value" : "Spielt einen Titel oder die Playlist eines Audio-Ordners aus der Audio-Bibliothek des Spielleiters im eigenen Player der App ab, etwa Hintergrundmusik oder Soundeffekte für eine Szene. Nicht für die Musik-App. Während eines Spiels hören es auch die Spieler."
           }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เล่นเพลงหรือเพลย์ลิสต์ของโฟลเดอร์เสียงจากคลังเสียงของเกมมาสเตอร์ในเครื่องเล่นของแอปเอง เช่น เพลงบรรยากาศหรือเสียงประกอบสำหรับฉาก ไม่ใช่สำหรับแอปเพลง ขณะที่เกมดำเนินอยู่ ผู้เล่นจะได้ยินด้วย"
+          }
         }
       }
     },
@@ -1211,6 +1217,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Setzt den pausierten Titel oder die pausierte Playlist im eigenen Audio-Player der App dort fort, wo er stoppte. Nicht für die Musik-App."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เล่นเพลงหรือเพลย์ลิสต์ที่หยุดชั่วคราวในเครื่องเล่นเสียงของแอปต่อจากจุดที่หยุดไว้ ไม่ใช่สำหรับแอปเพลง"
           }
         }
       }
@@ -1626,6 +1638,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Titel oder der Audio-Ordner, dessen Playlist aus der Audio-Bibliothek der App abgespielt wird."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพลง หรือโฟลเดอร์เสียงที่จะเล่นเพลย์ลิสต์ จากคลังเสียงของแอป"
           }
         }
       }

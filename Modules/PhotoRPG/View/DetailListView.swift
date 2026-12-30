@@ -27,7 +27,8 @@ struct DetailListView: View {
                             ConvertImageEditor(model: model)
                         }
 #if !os(tvOS)
-                        if #available(anyAppleOS 27.0, *) {
+                        // A video has no picture to analyze.
+                        if #available(anyAppleOS 27.0, *), model.fileUrl?.mediaKind != .video {
                             ExtractInformationToolBarButton(route: PhotoDetailRoute.photoExtraction(model.id), isDisabled: false)
                         }
 #endif

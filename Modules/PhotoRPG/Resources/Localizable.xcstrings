@@ -17,6 +17,22 @@
         }
       }
     },
+    "%@ texture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Textur"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พื้นผิว%@"
+          }
+        }
+      }
+    },
     "%lld photos" : {
       "localizations" : {
         "de" : {

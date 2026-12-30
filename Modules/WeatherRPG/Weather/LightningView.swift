@@ -94,7 +94,9 @@ struct LightningView: View {
             tap()
         }
         .onChange(of: incomingBolt) { _, incomingBolt in
-            guard let incomingBolt else { return }
+            guard let incomingBolt, !shouldSuppressLightning else { return }
+            // The shared strike takes the place of one of this device: its sound plays in any case.
+            lightning.stop()
             strike(incomingBolt)
         }
         .onChange(of: shouldSuppressLightning) { _, shouldSuppressLightning in

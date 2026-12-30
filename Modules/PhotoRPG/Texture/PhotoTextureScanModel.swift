@@ -23,7 +23,11 @@ final class PhotoTextureScanModel {
 
     private(set) var phase: Phase = .ready
     var materials = PhotoTextureMaterial.defaultSelection
-    var skipsScannedPhotos = true
+    var skipsScannedPhotos = true {
+        didSet { refreshPhotoCount() }
+    }
+    /// The photos a scan would read now. Kept: counting walks the whole library.
+    private(set) var photosToScan = 0
     private(set) var photoTotal = 0
     private(set) var photosDone = 0
     /// Photos whose picture was not on this device or could not be read.
@@ -51,8 +55,9 @@ final class PhotoTextureScanModel {
 
     var selectedCount: Int { found.count { selection.contains($0.id) } }
 
-    /// The photos the scan would read now.
-    var photosToScan: Int { scanIds().count }
+    func refreshPhotoCount() {
+        photosToScan = scanIds().count
+    }
 
     func start() {
         guard canStart else { return }
@@ -95,9 +100,11 @@ final class PhotoTextureScanModel {
         let chosen = found.filter { selection.contains($0.id) }
         phase = .adding
         let added = await controller.add(chosen)
-        // The new photos are textures already; the photos read are not read again unless the person asks.
-        history.record(readPhotoIds + added)
-        phase = .added(count: added.count)
+        // The new photos are textures already; the photos read are not read again unless the person asks. One whose tile
+        // could not be written is read again.
+        history.record(readPhotoIds.filter { !added.failedSourceIds.contains($0) } + added.photoIds)
+        refreshPhotoCount()
+        phase = .added(count: added.photoIds.count)
     }
 
     private func scanIds() -> [UUID] {
@@ -109,6 +116,9 @@ final class PhotoTextureScanModel {
 
     private func run(_ ids: [UUID]) async {
         defer {
+            // What gave nothing to choose is done with, whether the person adds tiles or not.
+            let sources = Set(found.map(\.sourceId))
+            history.record(readPhotoIds.filter { !sources.contains($0) })
             scanTask = nil
             phase = .finished
         }
