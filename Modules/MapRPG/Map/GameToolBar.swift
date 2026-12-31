@@ -9,12 +9,11 @@ import CharacterRPG
 /// buttons, and button actions render for both, so the game master sees one
 /// consistent set of controls regardless of which representation is on screen.
 struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
-    /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
-    @ScaledMetric private var iconSize: CGFloat = 24
     let model: Session
     let isMaster: Bool
     /// A row above the buttons and below the scale controls, aligned with the buttons on the
-    /// leading edge (the iPhone's 2D / 3D switch).
+    /// leading edge (the iPhone's 2D / 3D switch). In compact width the display mode, "Share Map"
+    /// and "Clear Map" buttons follow it, as one row would be too long for an iPhone.
     let header: Header
 
     init(
@@ -60,7 +59,22 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
 #endif
             }
 
-        header
+        if appWindowSizeModel.mode == .compact {
+            HStack {
+                header
+
+                if isMaster && showToolBar {
+                    HStack {
+                        GameToolBarDisplayModeButton(model: model)
+                        GameToolBarShareMapButton(model: model)
+                        GameToolBarClearMapButton(model: model)
+                    }
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                }
+            }
+        } else {
+            header
+        }
 
         HStack {
 #if !os(visionOS)
@@ -72,7 +86,7 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
                 } label: {
                     Image(systemName: showToolBar ? "arrow.left.square.fill" : "arrow.right.square")
                         .contentTransition(.symbolEffect(.replace.downUp))
-                        .frame(height: iconSize)
+                        .roundButtonIconFrame()
                 }
                 .selectedRoundButton(
                     title: String(localized: toggleToolBarTitle),
@@ -88,23 +102,16 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
 #if os(macOS) || os(visionOS)
                             GameToolBarBattleRoundButtonView()
 #endif
-                            Button {
-                                withAnimation(reduceMotion ? nil : .default) {
-                                    model.displayMode = model.displayMode.toggled()
-                                }
-                            } label: {
-                                Image(systemName: model.displayMode.toolBarIcon)
-                                    .contentTransition(.symbolEffect(.replace.byLayer))
-                                    .frame(width: iconSize * 28 / 24, height: iconSize)
-                                    .accessibilityValue(displayModeAccessibilityValue)
+                            if appWindowSizeModel.mode == .regular {
+                                GameToolBarDisplayModeButton(model: model)
+                                GameToolBarShareMapButton(model: model)
                             }
-                            .selectedRoundButton(
-                                title: String(localized: "Display Mode", bundle: .module),
-                                module: .map,
-                                isSelected: model.displayMode != .master
-                            )
 
                             GameToolBarBarButtonsView(model: model)
+
+                            if appWindowSizeModel.mode == .regular {
+                                GameToolBarClearMapButton(model: model)
+                            }
 
                             if appWindowSizeModel.mode == .regular {
                                 GameToolBarHideScaleButtonView(hideScales: $hideScales)
@@ -144,17 +151,6 @@ struct GameToolBar<Session: GameToolBarSession, Header: View>: View {
             ? LocalizedStringResource("Hide Toolbar", bundle: .module)
             : LocalizedStringResource("Show Toolbar", bundle: .module)
     }
-
-    private var displayModeAccessibilityValue: Text {
-        switch model.displayMode {
-        case .master:
-            Text("Master", bundle: .module)
-        case .player:
-            Text("Player", bundle: .module)
-        case .reader:
-            Text("Reader", bundle: .module)
-        }
-    }
 }
 
 extension GameToolBar where Header == EmptyView {
@@ -171,16 +167,46 @@ extension GameToolBar where Header == EmptyView {
 // `some View` properties on `GameToolBar` itself that all re-evaluated whenever any part
 // of `GameToolBar`'s body did.
 
-private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
-    /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
-    @ScaledMetric private var iconSize: CGFloat = 24
+private struct GameToolBarDisplayModeButton<Session: GameToolBarSession>: View {
     let model: Session
 
-    @Environment(MapRootModel.self) private var root
-    @Environment(\.networkActions) private var networkActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @ViewBuilder
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .default) {
+                model.displayMode = model.displayMode.toggled()
+            }
+        } label: {
+            Image(systemName: model.displayMode.toolBarIcon)
+                .contentTransition(.symbolEffect(.replace.byLayer))
+                .roundButtonIconFrame()
+                .accessibilityValue(accessibilityValue)
+        }
+        .selectedRoundButton(
+            title: String(localized: "Display Mode", bundle: .module),
+            module: .map,
+            isSelected: model.displayMode != .master
+        )
+    }
+
+    private var accessibilityValue: Text {
+        switch model.displayMode {
+        case .master:
+            Text("Master", bundle: .module)
+        case .player:
+            Text("Player", bundle: .module)
+        case .reader:
+            Text("Reader", bundle: .module)
+        }
+    }
+}
+
+private struct GameToolBarShareMapButton<Session: GameToolBarSession>: View {
+    let model: Session
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Button {
             withAnimation(reduceMotion ? nil : .default) {
@@ -190,10 +216,10 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
                 model.sendMapUpdates()
             }
         } label: {
-            let symbolName = "person.2\(model.isStreaming ? ".fill" : ".slash")"
+            let symbolName = "antenna.radiowaves.left.and.right\(model.isStreaming ? "" : ".slash")"
             Image(systemName: symbolName)
                 .contentTransition(.symbolEffect(.replace.wholeSymbol))
-                .frame(height: iconSize)
+                .roundButtonIconFrame()
                 .accessibilityValue(
                     model.isStreaming
                         ? Text("Enabled", bundle: .module)
@@ -205,7 +231,39 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             module: .map,
             isSelected: model.isStreaming
         )
+    }
+}
 
+private struct GameToolBarClearMapButton<Session: GameToolBarSession>: View {
+    let model: Session
+
+    @Environment(\.networkActions) private var networkActions
+
+    var body: some View {
+        Button {
+            // Like every other edit, it reaches the players only while sharing is on; the game
+            // master's own screen is always cleared.
+            networkActions?.clearMap(model.isStreaming)
+        } label: {
+            Image(systemName: "xmark.rectangle")
+                .roundButtonIconFrame()
+        }
+        .selectedRoundButton(
+            title: String(localized: "Clear Map", bundle: .module),
+            module: .map,
+            isSelected: false
+        )
+    }
+}
+
+private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
+    let model: Session
+
+    @Environment(MapRootModel.self) private var root
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    var body: some View {
         ChooseMapPinsButton(root: root, focusedRoomId: model.focusedRoomId) {
             if model.isStreaming { model.sendMapUpdates() }
         }
@@ -216,7 +274,7 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             let symbolName = "hand.point.up.left\(model.isPointing ? ".fill" : "")"
             Image(systemName: symbolName)
                 .contentTransition(.symbolEffect(.replace.offUp))
-                .frame(height: iconSize)
+                .roundButtonIconFrame()
                 .accessibilityValue(
                     model.isPointing
                         ? Text("Enabled", bundle: .module)
@@ -229,24 +287,9 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
             isSelected: model.isPointing
         )
 
-        GameToolBarFlashlightButton(model: model, iconSize: iconSize)
+        GameToolBarFlashlightButton(model: model)
 
-        GameToolBarPartyPinButton(model: model, iconSize: iconSize)
-
-        Button {
-            // Like every other edit, it reaches the players only while sharing is on; the game
-            // master's own screen is always cleared.
-            networkActions?.clearMap(model.isStreaming)
-        } label: {
-            Image(systemName: "xmark.rectangle")
-                .frame(height: iconSize)
-        }
-        .selectedRoundButton(
-            title: String(localized: "Clear Map", bundle: .module),
-            module: .map,
-            isSelected: false
-        )
-
+        GameToolBarPartyPinButton(model: model)
     }
 
     /// Turning the shared pointer on reveals and centers it — folding in what
@@ -270,7 +313,6 @@ private struct GameToolBarBarButtonsView<Session: GameToolBarSession>: View {
 /// Switches the flashlight mode of the shown map.
 private struct GameToolBarFlashlightButton<Session: GameToolBarSession>: View {
     let model: Session
-    let iconSize: CGFloat
 
     @Environment(MapRootModel.self) private var root
 
@@ -283,7 +325,7 @@ private struct GameToolBarFlashlightButton<Session: GameToolBarSession>: View {
             toggle()
         } label: {
             Image(systemName: isOn ? "flashlight.on.fill" : "flashlight.off.fill")
-                .frame(height: iconSize)
+                .roundButtonIconFrame()
                 .accessibilityValue(isOn ? Text("Enabled", bundle: .module) : Text("Disabled", bundle: .module))
         }
         .selectedRoundButton(
@@ -306,7 +348,6 @@ private struct GameToolBarFlashlightButton<Session: GameToolBarSession>: View {
 /// Groups the players' pins of the shown map to one party pin, or splits it into them again.
 private struct GameToolBarPartyPinButton<Session: GameToolBarSession>: View {
     let model: Session
-    let iconSize: CGFloat
 
     @Environment(MapRootModel.self) private var root
 
@@ -319,7 +360,7 @@ private struct GameToolBarPartyPinButton<Session: GameToolBarSession>: View {
             toggle()
         } label: {
             Image(systemName: isOn ? "person.3.fill" : "person.3")
-                .frame(height: iconSize)
+                .roundButtonIconFrame()
                 .accessibilityValue(isOn ? Text("Enabled", bundle: .module) : Text("Disabled", bundle: .module))
         }
         .selectedRoundButton(
@@ -365,8 +406,6 @@ private struct GameToolBarPinScaleView<Session: GameToolBarSession>: View {
 }
 
 private struct GameToolBarHexMapScaleView<Session: GameToolBarSession>: View {
-    /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
-    @ScaledMetric private var iconSize: CGFloat = 24
     let model: Session
     /// True while the scale slider is dragged: the grid is rebuilt when the drag ends.
     @State private var isEditingHexScale = false
@@ -386,7 +425,7 @@ private struct GameToolBarHexMapScaleView<Session: GameToolBarSession>: View {
                 let symbolName = model.isHexMap ? "hexagon.fill" : "hexagon"
                 Image(systemName: symbolName)
                     .contentTransition(.symbolEffect(.replace.wholeSymbol))
-                    .frame(width: iconSize, height: iconSize)
+                    .roundButtonIconFrame()
                     .accessibilityLabel(Text("Hex Grid", bundle: .module))
                     .accessibilityValue(
                         model.isHexMap
@@ -424,7 +463,6 @@ private struct GameToolBarHexMapScaleView<Session: GameToolBarSession>: View {
 #if os(macOS) || os(visionOS)
 /// Opens / closes the Battle Round window (iOS keeps it in the game menu).
 private struct GameToolBarBattleRoundButtonView: View {
-    @ScaledMetric private var iconSize: CGFloat = 24
     @Environment(ScenesManager.self) private var scenesManager
 
     var body: some View {
@@ -437,7 +475,7 @@ private struct GameToolBarBattleRoundButtonView: View {
             }
         } label: {
             Image(systemName: "shield.lefthalf.filled")
-                .frame(width: iconSize, height: iconSize)
+                .roundButtonIconFrame()
         }
         .selectedRoundButton(
             title: String(localized: "Battle Round", bundle: .module),
@@ -449,8 +487,6 @@ private struct GameToolBarBattleRoundButtonView: View {
 #endif
 
 private struct GameToolBarHideScaleButtonView: View {
-    /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
-    @ScaledMetric private var iconSize: CGFloat = 24
     @Binding var hideScales: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -462,7 +498,7 @@ private struct GameToolBarHideScaleButtonView: View {
         } label: {
             let symbolName = "square.arrowtriangle.4.outward"
             Image(systemName: symbolName)
-                .frame(width: iconSize, height: iconSize)
+                .roundButtonIconFrame()
         }
         .selectedRoundButton(
             title: String(localized: "Toggle Scale Controls", bundle: .module),
@@ -473,8 +509,6 @@ private struct GameToolBarHideScaleButtonView: View {
 }
 
 private struct GameToolBarReshareButtonView<Session: GameToolBarSession>: View {
-    /// Grows with Dynamic Type instead of a fixed 24 pt. See CODE_AUDIT_18 §8.3.
-    @ScaledMetric private var iconSize: CGFloat = 24
     let model: Session
 
     @Environment(MapRootModel.self) private var root
@@ -500,7 +534,7 @@ private struct GameToolBarReshareButtonView<Session: GameToolBarSession>: View {
         } label: {
             let symbolName = "square.and.arrow.up"
             Image(systemName: symbolName)
-                .frame(width: iconSize, height: iconSize)
+                .roundButtonIconFrame()
         }
         .disabled(!model.canReshare)
         .opacity(model.canReshare ? 1 : 0)

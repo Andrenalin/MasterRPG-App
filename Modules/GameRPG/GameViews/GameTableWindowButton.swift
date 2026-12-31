@@ -22,6 +22,7 @@ struct GameTableWindowButton: View {
             } icon: {
                 // The view the button switches to, like its title.
                 Image(systemName: isPresented ? "view.2d" : NetworkModules.space.icon)
+                    .roundButtonIconFrame()
             }
         }
         .selectedRoundButton(

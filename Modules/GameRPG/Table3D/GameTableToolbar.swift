@@ -88,6 +88,7 @@ struct GameTableClearWeatherButton: View {
                 Text("Clear Weather", bundle: .module)
             } icon: {
                 Image(systemName: "cloud.slash")
+                    .roundButtonIconFrame()
             }
         }
         .selectedRoundButton(
