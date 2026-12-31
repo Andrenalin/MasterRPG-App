@@ -5,12 +5,12 @@ Multi-platform Apple app (iOS, iPadOS, macOS, visionOS, tvOS) for managing RPG d
 ## Build & verify
 Use the `build-verify` skill for build/test commands, simulator selection, visionOS test workarounds and runtime verification. The essentials:
 - After shared-code changes, build ALL platforms. Before merging to main, also do a Release build.
-- Stale-module/TBD link errors: clean build the affected module right away, don't retry incremental builds.
+- When a build or test run fails with stale-module, stale-TBD or unexplained link errors, or keeps running old code after an edit, do not retry the incremental build. Clean the affected scheme's build products once, rebuild, and only then start debugging the source.
 - A successful build is not proof a UI change works: verify in the simulator, or tell the user the exact manual steps when that's impossible.
 
 ## Editing rules
-- Never use regex bulk edits or helper scripts to split or rewrite Swift files. Make targeted Edit calls.
-- In `.xcstrings` catalogs, insert new keys in place. Never re-sort or reformat the whole file.
+-  Do not use regex or Python scripts to edit or split Swift files; use the Edit tool.
+- Never re-sort, re-serialize or rewrite a whole string catalog (.xcstrings). Insert or edit only the affected keys in place, then check that the git diff contains only those keys.
 - After any large edit, check for duplicated content with `git diff --stat`.
 - Don't introduce third-party frameworks without asking first. Avoid UIKit unless requested.
 
@@ -42,3 +42,6 @@ MVC: models are `@MainActor @Observable` classes, controllers are stateless stru
 - Apps: `MasterRPG` (iOS/visionOS), `MasterMac`, `MasterTV`, `DiceRollerWidgetExtension`. App-specific code in `Sources/`, tests in `Tests/`, test plans in `TestPlans/`.
 - App Group `group.de.andretrettin.MasterRPG`, iCloud container `iCloud.de.andretrettin.gamemaster`.
 - The 3D game table has its own rules in `Modules/GameRPG/Table3D/CLAUDE.md`.
+
+## Definition of Done 
+For any change to visible UI or map rendering, check the result in the simulator before reporting it as done, including edge padding, toolbar visibility and enabled/disabled states. If a platform or device could not be checked, say so explicitly. If snapshot tests fail, look for a view regression before suggesting that baselines be re-recorded.
