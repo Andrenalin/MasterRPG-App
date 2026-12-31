@@ -1,358 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Body Height" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Körpergröße"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ความสูง"
-          }
-        }
-      }
-    },
-    "Dark Vision" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dunkelsicht"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การมองเห็นในความมืด"
-          }
-        }
-      }
-    },
-    "Giant" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gigant"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "มหึมา"
-          }
-        }
-      }
-    },
-    "Huge" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riesig"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ใหญ่มาก"
-          }
-        }
-      }
-    },
-    "Large" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Groß"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ใหญ่"
-          }
-        }
-      }
-    },
-    "Level Up…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufe aufsteigen …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลื่อนเลเวล…"
-          }
-        }
-      }
-    },
-    "Night Vision" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nachtsicht"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การมองเห็นกลางคืน"
-          }
-        }
-      }
-    },
-    "Normal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normal"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ปกติ"
-          }
-        }
-      }
-    },
-    "Normal Sight" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normale Sicht"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การมองเห็นปกติ"
-          }
-        }
-      }
-    },
-    "One height or a range. Map figures use it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Größe oder ein Bereich. Die Figuren auf der Karte verwenden den Wert."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ความสูงค่าเดียวหรือเป็นช่วง ใช้กับตัวหมากบนแผนที่"
-          }
-        }
-      }
-    },
-    "Only Change the Level" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur die Stufe ändern"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เปลี่ยนเฉพาะเลเวล"
-          }
-        }
-      }
-    },
-    "Raise to level %lld?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf Stufe %lld erhöhen?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เพิ่มเป็นเลเวล %lld หรือไม่"
-          }
-        }
-      }
-    },
-    "Remove All Caches" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Caches entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบแคชทั้งหมด"
-          }
-        }
-      }
-    },
-    "Reset Size" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Größe zurücksetzen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "รีเซ็ตขนาด"
-          }
-        }
-      }
-    },
-    "Sight" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sicht"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การมองเห็น"
-          }
-        }
-      }
-    },
-    "Size" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Größe"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ขนาด"
-          }
-        }
-      }
-    },
-    "Small" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klein"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เล็ก"
-          }
-        }
-      }
-    },
-    "Tiny" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Winzig"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "จิ๋ว"
-          }
-        }
-      }
-    },
-    "Unit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einheit"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "หน่วย"
-          }
-        }
-      }
-    },
-    "Landscape" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Landschaft"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ภูมิประเทศ"
-          }
-        }
-      }
-    },
-    "Level" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufe"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลเวล"
-          }
-        }
-      }
-    },
-    "Level %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stufe %lld"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เลเวล %lld"
-          }
-        }
-      }
-    },
     "—" : {
       "comment" : "A placeholder text that is displayed when there are no tags.",
       "isCommentAutoGenerated" : true,
@@ -867,6 +515,23 @@
         }
       }
     },
+    "Action" : {
+      "comment" : "Accessibility label of the menu that picks what happens to a linked remote file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การดำเนินการ"
+          }
+        }
+      }
+    },
     "Add %@ into" : {
       "comment" : "A menu item that allows them to add an item to a collection. The argument is the name of the item that is being added.",
       "isCommentAutoGenerated" : true,
@@ -1259,6 +924,23 @@
         }
       }
     },
+    "All files are on this device" : {
+      "comment" : "Shown when no file of the items needs a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dateien sind auf diesem Gerät"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไฟล์ทั้งหมดอยู่ในอุปกรณ์นี้"
+          }
+        }
+      }
+    },
     "All players confirmed: %@" : {
       "comment" : "A label that indicates that all players have confirmed the current item. The argument is the names of the players who have confirmed the item.",
       "isCommentAutoGenerated" : true,
@@ -1531,6 +1213,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "การอ้างอิงที่ถูกบล็อก"
+          }
+        }
+      }
+    },
+    "Body Height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Körpergröße"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความสูง"
           }
         }
       }
@@ -1839,6 +1537,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สร้างตัวละครแล้ว"
+          }
+        }
+      }
+    },
+    "Checking files…" : {
+      "comment" : "Shown while the sheet looks for files that are not on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien werden geprüft…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังตรวจสอบไฟล์…"
           }
         }
       }
@@ -2591,6 +2306,22 @@
         }
       }
     },
+    "Dark Vision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkelsicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นในความมืด"
+          }
+        }
+      }
+    },
     "Database Settings" : {
       "localizations" : {
         "de" : {
@@ -2965,6 +2696,57 @@
         }
       }
     },
+    "Download" : {
+      "comment" : "Button that starts the download of the selected files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "Download All" : {
+      "comment" : "Menu item: download every linked remote file into the cache.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดทั้งหมด"
+          }
+        }
+      }
+    },
+    "Download All Files…" : {
+      "comment" : "List menu entry: opens the download of the files of the module's items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dateien herunterladen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไฟล์ทั้งหมด…"
+          }
+        }
+      }
+    },
     "Download failed" : {
       "comment" : "VoiceOver label of the download status.",
       "localizations" : {
@@ -2978,6 +2760,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ดาวน์โหลดล้มเหลว"
+          }
+        }
+      }
+    },
+    "Download Files" : {
+      "comment" : "Title of the sheet that downloads the files of the module's items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien herunterladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไฟล์"
           }
         }
       }
@@ -3015,6 +2814,23 @@
         }
       }
     },
+    "Downloaded to the cache" : {
+      "comment" : "Result row: number of remote files now cached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Cache geladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ดาวน์โหลดไปยังแคชแล้ว"
+          }
+        }
+      }
+    },
     "Downloaded: %@" : {
       "comment" : "VoiceOver label of the download status; %@ is time and rate, e.g. 4.2s · 1.3 MB/s.",
       "localizations" : {
@@ -3038,6 +2854,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ wird heruntergeladen"
+          }
+        }
+      }
+    },
+    "Downloading %lld of %lld…" : {
+      "comment" : "Progress of the download of the files: completed count, total count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld werden heruntergeladen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กำลังดาวน์โหลด %lld จาก %lld…"
           }
         }
       }
@@ -4336,6 +4169,22 @@
         }
       }
     },
+    "Giant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gigant"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "มหึมา"
+          }
+        }
+      }
+    },
     "Go to Character" : {
       "comment" : "Alert button that opens the Character module with the Character that was just generated from a photo.",
       "localizations" : {
@@ -4500,6 +4349,22 @@
         }
       }
     },
+    "Huge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riesig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใหญ่มาก"
+          }
+        }
+      }
+    },
     "iCloud Account Status: %@" : {
       "comment" : "A label displaying the status of the iCloud account.",
       "isCommentAutoGenerated" : true,
@@ -4514,6 +4379,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สถานะบัญชี iCloud: %@"
+          }
+        }
+      }
+    },
+    "iCloud downloads the files in the background after you tap Apply." : {
+      "comment" : "Footer of the section of files in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud lädt die Dateien nach dem Tippen auf „Anwenden“ im Hintergrund."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud จะดาวน์โหลดไฟล์ในเบื้องหลังหลังจากคุณแตะนำไปใช้"
+          }
+        }
+      }
+    },
+    "iCloud finishes the requested downloads in the background." : {
+      "comment" : "Footer of the download result.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud schließt die angeforderten Downloads im Hintergrund ab."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud จะดาวน์โหลดไฟล์ที่ร้องขอให้เสร็จในเบื้องหลัง"
           }
         }
       }
@@ -4872,6 +4771,40 @@
         }
       }
     },
+    "In iCloud, not downloaded" : {
+      "comment" : "Section: files that are in the iCloud folder but not on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In iCloud, nicht heruntergeladen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อยู่ใน iCloud ยังไม่ได้ดาวน์โหลด"
+          }
+        }
+      }
+    },
+    "In the cache" : {
+      "comment" : "Row detail: the linked remote file is cached on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Cache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "อยู่ในแคช"
+          }
+        }
+      }
+    },
     "Insert a description" : {
       "comment" : "A placeholder text for a text editor in the item header editor view.",
       "isCommentAutoGenerated" : true,
@@ -5037,6 +4970,38 @@
         }
       }
     },
+    "Landscape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landschaft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ภูมิประเทศ"
+          }
+        }
+      }
+    },
+    "Large" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ใหญ่"
+          }
+        }
+      }
+    },
     "Leave on Disk" : {
       "localizations" : {
         "de" : {
@@ -5049,6 +5014,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เก็บไว้บนดิสก์"
+          }
+        }
+      }
+    },
+    "Level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลเวล"
+          }
+        }
+      }
+    },
+    "Level %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe %lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลเวล %lld"
+          }
+        }
+      }
+    },
+    "Level Up…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stufe aufsteigen …"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เลื่อนเลเวล…"
           }
         }
       }
@@ -5114,6 +5127,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เชื่อมโยงเนื้อหาที่เกี่ยวข้อง"
+          }
+        }
+      }
+    },
+    "Linked from a URL" : {
+      "comment" : "Section: items that link a remote file, cached on this device or not.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per URL verknüpft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เชื่อมโยงจาก URL"
           }
         }
       }
@@ -5904,6 +5934,22 @@
         }
       }
     },
+    "Night Vision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtsicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นกลางคืน"
+          }
+        }
+      }
+    },
     "No %@ selected" : {
       "localizations" : {
         "de" : {
@@ -6007,6 +6053,23 @@
         }
       }
     },
+    "No file was changed." : {
+      "comment" : "Result of the file download: nothing was downloaded, replaced or removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde keine Datei geändert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีไฟล์ที่ถูกเปลี่ยนแปลง"
+          }
+        }
+      }
+    },
     "No iCloud files" : {
       "localizations" : {
         "de" : {
@@ -6091,6 +6154,38 @@
         }
       }
     },
+    "Normal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ปกติ"
+          }
+        }
+      }
+    },
+    "Normal Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normale Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็นปกติ"
+          }
+        }
+      }
+    },
     "Not checked" : {
       "comment" : "iCloud account status before the first check.",
       "localizations" : {
@@ -6121,6 +6216,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ไม่อยู่ในการนำเข้า"
+          }
+        }
+      }
+    },
+    "Not in the cache" : {
+      "comment" : "Row detail: the linked remote file is not cached on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht im Cache"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่อยู่ในแคช"
           }
         }
       }
@@ -6271,6 +6383,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เปิด"
+          }
+        }
+      }
+    },
+    "One height or a range. Map figures use it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Größe oder ein Bereich. Die Figuren auf der Karte verwenden den Wert."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ความสูงค่าเดียวหรือเป็นช่วง ใช้กับตัวหมากบนแผนที่"
+          }
+        }
+      }
+    },
+    "Only Change the Level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Stufe ändern"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เปลี่ยนเฉพาะเลเวล"
           }
         }
       }
@@ -6725,6 +6869,22 @@
         }
       }
     },
+    "Raise to level %lld?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Stufe %lld erhöhen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เพิ่มเป็นเลเวล %lld หรือไม่"
+          }
+        }
+      }
+    },
     "Recent" : {
       "localizations" : {
         "de" : {
@@ -6847,6 +7007,57 @@
         }
       }
     },
+    "Remove All" : {
+      "comment" : "Menu item: remove the cached copy of every linked remote file.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบทั้งหมด"
+          }
+        }
+      }
+    },
+    "Remove All Caches" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Caches entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแคชทั้งหมด"
+          }
+        }
+      }
+    },
+    "Remove Cache" : {
+      "comment" : "Action for a linked remote file: delete the downloaded copy on this device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบแคช"
+          }
+        }
+      }
+    },
     "remove entry" : {
       "localizations" : {
         "de" : {
@@ -6909,6 +7120,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ลบการขึ้นบรรทัดใหม่"
+          }
+        }
+      }
+    },
+    "Removed from the cache" : {
+      "comment" : "Result row: number of cached remote files that were removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Cache entfernt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบออกจากแคชแล้ว"
           }
         }
       }
@@ -7020,6 +7248,40 @@
         }
       }
     },
+    "Replace" : {
+      "comment" : "Action for a linked remote file: save it in iCloud and use it instead of the URL.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่"
+          }
+        }
+      }
+    },
+    "Replace All" : {
+      "comment" : "Menu item: replace every linked remote file with a file in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle ersetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่ทั้งหมด"
+          }
+        }
+      }
+    },
     "Replace File?" : {
       "localizations" : {
         "de" : {
@@ -7032,6 +7294,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แทนที่ไฟล์หรือไม่"
+          }
+        }
+      }
+    },
+    "Replace saves the file in the iCloud folder, downloading it first if it is not in the cache, and the item uses it instead of the URL. This cannot be undone. Remove Cache deletes the downloaded copy on this device; the item keeps its URL." : {
+      "comment" : "Footer of the linked remote files section.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzen speichert die Datei im iCloud-Ordner (falls nötig wird sie zuerst geladen) und das Element verwendet sie statt der URL. Das kann nicht rückgängig gemacht werden. Cache entfernen löscht die geladene Kopie auf diesem Gerät; das Element behält seine URL."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การแทนที่จะบันทึกไฟล์ในโฟลเดอร์ iCloud (ดาวน์โหลดก่อนหากยังไม่อยู่ในแคช) และรายการจะใช้ไฟล์นั้นแทน URL ไม่สามารถยกเลิกได้ การลบแคชจะลบสำเนาที่ดาวน์โหลดบนอุปกรณ์นี้ รายการยังคงมี URL เดิม"
+          }
+        }
+      }
+    },
+    "Replace URLs with iCloud files?" : {
+      "comment" : "Title of the confirmation before linked remote files are saved in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URLs durch iCloud-Dateien ersetzen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แทนที่ URL ด้วยไฟล์ iCloud หรือไม่"
           }
         }
       }
@@ -7050,6 +7346,39 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แทนที่ด้วยรายการที่นำเข้า"
+          }
+        }
+      }
+    },
+    "Requested from iCloud" : {
+      "comment" : "Result row: number of files iCloud was asked to download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von iCloud angefordert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ร้องขอจาก iCloud"
+          }
+        }
+      }
+    },
+    "Reset Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe zurücksetzen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รีเซ็ตขนาด"
           }
         }
       }
@@ -7268,6 +7597,23 @@
         }
       }
     },
+    "Saved in iCloud instead of the URL" : {
+      "comment" : "Result row: number of remote files now stored in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In iCloud statt der URL gespeichert"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "บันทึกใน iCloud แทน URL"
+          }
+        }
+      }
+    },
     "Saving Changes" : {
       "comment" : "Phase of Validate & Repair.",
       "localizations" : {
@@ -7281,6 +7627,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "กำลังบันทึกการเปลี่ยนแปลง"
+          }
+        }
+      }
+    },
+    "Scan for Textures…" : {
+      "comment" : "List menu entry of the Photo library: looks through the photos for stone, wood and the like and makes tiles of them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Texturen suchen…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สแกนหาพื้นผิว…"
           }
         }
       }
@@ -7681,6 +8044,23 @@
         }
       }
     },
+    "Set All" : {
+      "comment" : "Menu in the header of the linked remote files: gives every file the same action.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle festlegen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตั้งค่าทั้งหมด"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "de" : {
@@ -7835,6 +8215,22 @@
         }
       }
     },
+    "Sight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็น"
+          }
+        }
+      }
+    },
     "Silver Member Supporter" : {
       "localizations" : {
         "de" : {
@@ -7847,6 +8243,55 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "สมาชิกผู้สนับสนุนระดับซิลเวอร์"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ขนาด"
+          }
+        }
+      }
+    },
+    "Skipped" : {
+      "comment" : "A linked remote file the chosen action has nothing to do for (row in the download list, and count in the result).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersprungen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ข้าม"
+          }
+        }
+      }
+    },
+    "Small" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เล็ก"
           }
         }
       }
@@ -8095,23 +8540,6 @@
         }
       }
     },
-    "Scan for Textures…" : {
-      "comment" : "List menu entry of the Photo library: looks through the photos for stone, wood and the like and makes tiles of them.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach Texturen suchen…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "สแกนหาพื้นผิว…"
-          }
-        }
-      }
-    },
     "Sync with iCloud…" : {
       "comment" : "List menu entry: compares the module's items with its iCloud folder.",
       "localizations" : {
@@ -8125,499 +8553,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ซิงค์กับ iCloud…"
-          }
-        }
-      }
-    },
-    "Download All Files…" : {
-      "comment" : "List menu entry: opens the download of the files of the module's items.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Dateien herunterladen…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ดาวน์โหลดไฟล์ทั้งหมด…"
-          }
-        }
-      }
-    },
-    "Download Files" : {
-      "comment" : "Title of the sheet that downloads the files of the module's items.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateien herunterladen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ดาวน์โหลดไฟล์"
-          }
-        }
-      }
-    },
-    "Download" : {
-      "comment" : "Button that starts the download of the selected files.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herunterladen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ดาวน์โหลด"
-          }
-        }
-      }
-    },
-    "Checking files…" : {
-      "comment" : "Shown while the sheet looks for files that are not on this device.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateien werden geprüft…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังตรวจสอบไฟล์…"
-          }
-        }
-      }
-    },
-    "Downloading %lld of %lld…" : {
-      "comment" : "Progress of the download of the files: completed count, total count.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld von %lld werden heruntergeladen…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "กำลังดาวน์โหลด %lld จาก %lld…"
-          }
-        }
-      }
-    },
-    "All files are on this device" : {
-      "comment" : "Shown when no file of the items needs a download.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Dateien sind auf diesem Gerät"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไฟล์ทั้งหมดอยู่ในอุปกรณ์นี้"
-          }
-        }
-      }
-    },
-    "The files of the items are downloaded." : {
-      "comment" : "Shown when no file of the items needs a download.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Dateien der Elemente sind heruntergeladen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไฟล์ของรายการทั้งหมดถูกดาวน์โหลดแล้ว"
-          }
-        }
-      }
-    },
-    "In iCloud, not downloaded" : {
-      "comment" : "Section: files that are in the iCloud folder but not on this device.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In iCloud, nicht heruntergeladen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อยู่ใน iCloud ยังไม่ได้ดาวน์โหลด"
-          }
-        }
-      }
-    },
-    "Linked from a URL" : {
-      "comment" : "Section: items that link a remote file, cached on this device or not.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per URL verknüpft"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เชื่อมโยงจาก URL"
-          }
-        }
-      }
-    },
-    "In the cache" : {
-      "comment" : "Row detail: the linked remote file is cached on this device.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Cache"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อยู่ในแคช"
-          }
-        }
-      }
-    },
-    "Not in the cache" : {
-      "comment" : "Row detail: the linked remote file is not cached on this device.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht im Cache"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่อยู่ในแคช"
-          }
-        }
-      }
-    },
-    "iCloud downloads the files in the background after you tap Apply." : {
-      "comment" : "Footer of the section of files in iCloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud lädt die Dateien nach dem Tippen auf „Anwenden“ im Hintergrund."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "iCloud จะดาวน์โหลดไฟล์ในเบื้องหลังหลังจากคุณแตะนำไปใช้"
-          }
-        }
-      }
-    },
-    "Replace" : {
-      "comment" : "Action for a linked remote file: save it in iCloud and use it instead of the URL.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ersetzen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แทนที่"
-          }
-        }
-      }
-    },
-    "Remove Cache" : {
-      "comment" : "Action for a linked remote file: delete the downloaded copy on this device.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cache entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบแคช"
-          }
-        }
-      }
-    },
-    "Action" : {
-      "comment" : "Accessibility label of the menu that picks what happens to a linked remote file.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktion"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การดำเนินการ"
-          }
-        }
-      }
-    },
-    "Set All" : {
-      "comment" : "Menu in the header of the linked remote files: gives every file the same action.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle festlegen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตั้งค่าทั้งหมด"
-          }
-        }
-      }
-    },
-    "Download All" : {
-      "comment" : "Menu item: download every linked remote file into the cache.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle herunterladen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ดาวน์โหลดทั้งหมด"
-          }
-        }
-      }
-    },
-    "Replace All" : {
-      "comment" : "Menu item: replace every linked remote file with a file in iCloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle ersetzen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แทนที่ทั้งหมด"
-          }
-        }
-      }
-    },
-    "Remove All" : {
-      "comment" : "Menu item: remove the cached copy of every linked remote file.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบทั้งหมด"
-          }
-        }
-      }
-    },
-    "Replace URLs with iCloud files?" : {
-      "comment" : "Title of the confirmation before linked remote files are saved in iCloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "URLs durch iCloud-Dateien ersetzen?"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แทนที่ URL ด้วยไฟล์ iCloud หรือไม่"
-          }
-        }
-      }
-    },
-    "The items use the iCloud files instead of their URLs. This cannot be undone." : {
-      "comment" : "Message of the confirmation before linked remote files are saved in iCloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Elemente verwenden die iCloud-Dateien statt ihrer URLs. Das kann nicht rückgängig gemacht werden."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "รายการจะใช้ไฟล์ iCloud แทน URL ของรายการ ไม่สามารถยกเลิกได้"
-          }
-        }
-      }
-    },
-    "Replace saves the file in the iCloud folder, downloading it first if it is not in the cache, and the item uses it instead of the URL. This cannot be undone. Remove Cache deletes the downloaded copy on this device; the item keeps its URL." : {
-      "comment" : "Footer of the linked remote files section.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ersetzen speichert die Datei im iCloud-Ordner (falls nötig wird sie zuerst geladen) und das Element verwendet sie statt der URL. Das kann nicht rückgängig gemacht werden. Cache entfernen löscht die geladene Kopie auf diesem Gerät; das Element behält seine URL."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การแทนที่จะบันทึกไฟล์ในโฟลเดอร์ iCloud (ดาวน์โหลดก่อนหากยังไม่อยู่ในแคช) และรายการจะใช้ไฟล์นั้นแทน URL ไม่สามารถยกเลิกได้ การลบแคชจะลบสำเนาที่ดาวน์โหลดบนอุปกรณ์นี้ รายการยังคงมี URL เดิม"
-          }
-        }
-      }
-    },
-    "Requested from iCloud" : {
-      "comment" : "Result row: number of files iCloud was asked to download.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von iCloud angefordert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ร้องขอจาก iCloud"
-          }
-        }
-      }
-    },
-    "Downloaded to the cache" : {
-      "comment" : "Result row: number of remote files now cached.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In den Cache geladen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ดาวน์โหลดไปยังแคชแล้ว"
-          }
-        }
-      }
-    },
-    "Saved in iCloud instead of the URL" : {
-      "comment" : "Result row: number of remote files now stored in iCloud.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In iCloud statt der URL gespeichert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "บันทึกใน iCloud แทน URL"
-          }
-        }
-      }
-    },
-    "No file was changed." : {
-      "comment" : "Result of the file download: nothing was downloaded, replaced or removed.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es wurde keine Datei geändert."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไม่มีไฟล์ที่ถูกเปลี่ยนแปลง"
-          }
-        }
-      }
-    },
-    "Skipped" : {
-      "comment" : "A linked remote file the chosen action has nothing to do for (row in the download list, and count in the result).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übersprungen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ข้าม"
-          }
-        }
-      }
-    },
-    "Removed from the cache" : {
-      "comment" : "Result row: number of cached remote files that were removed.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus dem Cache entfernt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบออกจากแคชแล้ว"
-          }
-        }
-      }
-    },
-    "iCloud finishes the requested downloads in the background." : {
-      "comment" : "Footer of the download result.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud schließt die angeforderten Downloads im Hintergrund ab."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "iCloud จะดาวน์โหลดไฟล์ที่ร้องขอให้เสร็จในเบื้องหลัง"
           }
         }
       }
@@ -8975,6 +8910,23 @@
         }
       }
     },
+    "The files of the items are downloaded." : {
+      "comment" : "Shown when no file of the items needs a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien der Elemente sind heruntergeladen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไฟล์ของรายการทั้งหมดถูกดาวน์โหลดแล้ว"
+          }
+        }
+      }
+    },
     "The folder cannot be read. Check that iCloud Drive is on and try again." : {
       "localizations" : {
         "de" : {
@@ -9207,6 +9159,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "รายการและไฟล์ในโฟลเดอร์ iCloud ตรงกัน"
+          }
+        }
+      }
+    },
+    "The items use the iCloud files instead of their URLs. This cannot be undone." : {
+      "comment" : "Message of the confirmation before linked remote files are saved in iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Elemente verwenden die iCloud-Dateien statt ihrer URLs. Das kann nicht rückgängig gemacht werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "รายการจะใช้ไฟล์ iCloud แทน URL ของรายการ ไม่สามารถยกเลิกได้"
           }
         }
       }
@@ -9511,6 +9480,22 @@
         }
       }
     },
+    "Tiny" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winzig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "จิ๋ว"
+          }
+        }
+      }
+    },
     "Toggle Folder" : {
       "localizations" : {
         "de" : {
@@ -9606,6 +9591,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เลิกทำ %@"
+          }
+        }
+      }
+    },
+    "Unit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einheit"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หน่วย"
           }
         }
       }

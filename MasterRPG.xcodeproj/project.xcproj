@@ -50,7 +50,9 @@
         {
           "kind": "folder",
           "path": "RolePlayGameKit",
-          "target-membership": [ "RolePlayGameKit" ],
+          "target-membership": [
+            "RolePlayGameKit",
+          ],
           "membership-exceptions": [
             {
               "target": "RolePlayGameKit",
