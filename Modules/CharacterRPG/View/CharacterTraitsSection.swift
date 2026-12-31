@@ -29,7 +29,7 @@ final class CharacterTraitsDraftModel {
     }
 }
 
-/// The level and body height of a Character, to be seen and changed right in its view, with "Level Up…".
+/// The level and body height of a Character, to be seen and changed right in its view; raising the level offers "Level Up…".
 struct CharacterTraitsSection: View {
     let root: CharacterRootModel
     let model: ValueModel

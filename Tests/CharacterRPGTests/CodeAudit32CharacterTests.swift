@@ -109,16 +109,6 @@ struct CodeAudit32CharacterTests {
         #expect(!root.itemController.itemDataModel.items.contains(missing))
     }
 
-    @Test("The header editor saves only the traits that were changed in it")
-    func changedTraitsOnly() {
-        let opened = CharacterTraits(level: 1, bodyHeight: "170", vision: .normal)
-        var edited = opened
-        edited.vision = .dark
-        let now = CharacterTraits(level: 2, bodyHeight: "180", vision: .normal)
-
-        #expect(edited.applying(changesSince: opened, to: now) == CharacterTraits(level: 2, bodyHeight: "180", vision: .dark))
-    }
-
     @Test("A page of a web site is told from a file")
     func webPage() {
         #expect(FileUrl.isStartOfWebPage(Data("\u{FEFF}\n <!DOCTYPE html><html>".utf8)))

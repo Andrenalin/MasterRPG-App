@@ -19,10 +19,7 @@ public struct ItemHeaderEditorView: View {
         self._attributedInformation = State(initialValue: AttributedString(model.description))
         self._category = State(initialValue: model.category)
         self._tags = State(initialValue: model.tags)
-        let traits = model.specialCategory || !(editControllable is any CharacterTraitsEditable)
-            ? nil : (model as? any CharacterTraitsModel)?.traits
-        self._traits = State(initialValue: traits)
-        self.initialValues = .init(name: model.name, description: model.description, category: model.category, tags: model.tags, traits: traits)
+        self.initialValues = .init(name: model.name, description: model.description, category: model.category, tags: model.tags)
     }
 
     /// The fields as the editor opened them. Only the ones the user changed are saved, so a sync
@@ -32,7 +29,6 @@ public struct ItemHeaderEditorView: View {
         let description: String
         let category: ItemListCategory
         let tags: [String]
-        var traits: CharacterTraits?
 
         /// Whether the fields differ from these, as saving would see them (trimmed name).
         func hasChanges(name: String, description: String, category: ItemListCategory, tags: [String]) -> Bool {
@@ -59,8 +55,6 @@ public struct ItemHeaderEditorView: View {
     @State private var attributedInformation: AttributedString
     @State private var category: ItemListCategory
     @State private var tags: [String]
-    /// Only a Character has them.
-    @State private var traits: CharacterTraits?
     /// Triggers the save haptic (`sensoryFeedback` fires when its trigger changes).
     @State private var saveCount = 0
     /// A second tap (or Return) during the settle delay before the dismissal would save again. See CODE_AUDIT_28 §8.4.
@@ -81,7 +75,6 @@ public struct ItemHeaderEditorView: View {
                 attributedName: $attributedName,
                 attributedInformation: $attributedInformation,
                 tags: $tags,
-                traits: $traits,
                 tagController: editControllable.tagController,
                 tagModule: editControllable.itemControllable.config.module,
                 currentFocus: $currentFocus
@@ -131,7 +124,7 @@ public struct ItemHeaderEditorView: View {
             category: category,
             tags: tags
         )
-        if (hasChanges || traits != initialValues.traits) && !hasSaved {
+        if hasChanges && !hasSaved {
             isConfirmingDiscard = true
         } else {
             dismissAction()
@@ -155,14 +148,6 @@ public struct ItemHeaderEditorView: View {
                 // running — unlike in-game quick-edit surfaces, which stay memory-only.
                 forceSave: true
             )
-
-            if let traits, let initial = initialValues.traits, traits != initial {
-                // Onto the item as it is now: a level or height that changed while the editor was open stays.
-                let current = (editControllable.itemControllable.itemSync(for: model.id) as? any CharacterTraitsModel)?.traits ?? initial
-                (editControllable as? any CharacterTraitsEditable)?.updateTraits(
-                    traits.applying(changesSince: initial, to: current), itemId: model.id, forceSave: true
-                )
-            }
         }
 
         saveCount += 1
@@ -326,7 +311,6 @@ private struct ItemHeaderEditorCard: View {
     @Binding var attributedName: AttributedString
     @Binding var attributedInformation: AttributedString
     @Binding var tags: [String]
-    @Binding var traits: CharacterTraits?
     let tagController: TagController
     /// The module the tag counts are kept under (`TagController` keys by the item controller's module).
     let tagModule: NetworkModules
@@ -337,9 +321,6 @@ private struct ItemHeaderEditorCard: View {
             ItemHeaderEditorHeaderRow(dismissAction: dismissAction, saveAction: saveAction, isSaveEnabled: isSaveEnabled)
             ItemHeaderEditorNameSection(attributedName: $attributedName, currentFocus: currentFocus)
             ItemHeaderEditorDescriptionSection(attributedInformation: $attributedInformation, currentFocus: currentFocus)
-            if let traits = Binding($traits) {
-                ItemHeaderEditorTraitsSection(traits: traits)
-            }
             ItemHeaderEditorTagsSection(tags: $tags, tagController: tagController, module: tagModule)
         }
         // Cmd+Z undoes the typing, not the module's last saved edit. See CODE_AUDIT_Edit_Save §8.2.

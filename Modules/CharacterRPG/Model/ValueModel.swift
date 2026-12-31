@@ -343,7 +343,7 @@ extension ValueModel: nonisolated ItemDataAccessible {
 // `GroupableModel`-constrained default in `EditControllable` instead of its own copy.
 extension ValueModel: nonisolated GroupableModel {}
 
-extension ValueModel: CharacterTraitsModel {
+extension ValueModel {
     public var traits: CharacterTraits {
         CharacterTraits(level: level, bodyHeight: bodyHeight, vision: vision)
     }

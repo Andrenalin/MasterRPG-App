@@ -37,31 +37,15 @@ public enum BodyHeight {
         Int((meters.lowerBound * 100).rounded())...Int((meters.upperBound * 100).rounded())
     }
 
-    /// The stored value as the editor shows it in `unit`; a value that says no height as it is.
-    public static func text(_ value: String, unit: BodyHeightUnit) -> String {
-        guard let range = centimeters(of: value) else { return value }
-        switch unit {
-        case .metric:
-            return stored(range)
-        case .imperial:
-            let low = feetAndInches(range.lowerBound)
-            return range.lowerBound == range.upperBound ? low : "\(low)-\(feetAndInches(range.upperBound))"
-        }
-    }
-
-    private static func feetAndInches(_ centimeters: Int) -> String {
+    /// `centimeters` as the feet and inches fields show them, rounded to whole inches.
+    public static func feetAndInches(_ centimeters: Int) -> (feet: Int, inches: Int) {
         let inches = Int((Double(centimeters) / centimetersPerInch).rounded())
-        return "\(inches / 12)'\(inches % 12)\""
+        return (inches / 12, inches % 12)
     }
 
-    /// What was typed in `unit`, as it is stored. A unit that is typed wins over `unit`. Nothing typed is the standard;
-    /// `nil` when the text says no height.
-    public static func stored(typed: String, unit: BodyHeightUnit) -> String? {
-        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return standard }
-        if unit == .imperial, CreatureSize(named: text) == nil, !CharacterHeight.hasMetricUnit(text) {
-            return CharacterHeight.imperialRange(from: text).map { stored(centimeters($0)) }
-        }
-        return centimeters(of: text).map { stored($0) }
+    /// The centimeters of typed feet and inches; an empty field counts as zero, `nil` when both are empty.
+    public static func centimeters(feet: Int?, inches: Int?) -> Int? {
+        guard feet != nil || inches != nil else { return nil }
+        return Int((Double((feet ?? 0) * 12 + (inches ?? 0)) * centimetersPerInch).rounded())
     }
 }

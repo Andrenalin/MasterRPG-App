@@ -64,38 +64,6 @@ struct CharacterHeightTests {
         #expect(CharacterHeight.meters(from: text) == nil)
     }
 
-    @Test("Typed text is stored in centimeters", arguments: [
-        ("175", BodyHeightUnit.metric, "175"),
-        ("1,75 m", .metric, "175"),
-        ("155 - 200", .metric, "155-200"),
-        ("5'10\"", .metric, "178"),
-        ("Large", .metric, "210-400"),
-        ("", .metric, "140-210"),
-        ("5'10", .imperial, "178"),
-        ("5 10", .imperial, "178"),
-        ("6", .imperial, "183"),
-        ("70", .imperial, "178"),
-        ("5-6", .imperial, "152-183"),
-        ("175 cm", .imperial, "175"),
-        ("Huge", .imperial, "400-800")
-    ])
-    func stores(typed: String, unit: BodyHeightUnit, expected: String) {
-        #expect(BodyHeight.stored(typed: typed, unit: unit) == expected)
-    }
-
-    @Test("Text that says no height is not stored", arguments: ["tall", "x"])
-    func storesNothing(typed: String) {
-        #expect(BodyHeight.stored(typed: typed, unit: .metric) == nil)
-        #expect(BodyHeight.stored(typed: typed, unit: .imperial) == nil)
-    }
-
-    @Test("Centimeters are shown in the chosen unit")
-    func shows() {
-        #expect(BodyHeight.text("140-210", unit: .metric) == "140-210")
-        #expect(BodyHeight.text("140-210", unit: .imperial) == "4'7\"-6'11\"")
-        #expect(BodyHeight.text("178", unit: .imperial) == "5'10\"")
-    }
-
     @Test("The unit of the region is the first choice")
     func regionUnit() {
         #expect(BodyHeightUnit(locale: Locale(identifier: "de_DE")) == .metric)

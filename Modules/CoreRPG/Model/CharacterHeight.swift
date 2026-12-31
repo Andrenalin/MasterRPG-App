@@ -67,14 +67,9 @@ public enum CharacterHeight {
         hasFeet(text) || text.contains("\"") || text.contains(#/\d\s*in(ch|ches)?\b/#)
     }
 
-    /// Whether the text names a metric unit after a number.
-    static func hasMetricUnit(_ value: String) -> Bool {
-        normalized(value).contains(#/\d\s*(cm|mm|m)\b/#)
-    }
-
     /// Feet and inches ("5'10\"", "5 ft 10 in", "4'7\"-6'11\"") as meters. A bare number is feet when another part names
     /// feet or it is small enough to be feet, otherwise inches; two bare numbers are feet and inches.
-    static func imperialRange(from value: String) -> ClosedRange<Double>? {
+    private static func imperialRange(from value: String) -> ClosedRange<Double>? {
         let text = normalized(value)
         let parts = text
             .replacingOccurrences(of: " to ", with: "-")

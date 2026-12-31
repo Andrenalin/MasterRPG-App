@@ -64,7 +64,7 @@ extension EditController: EntryDataEditable {
     var canAddGroups: Bool { true }
 }
 
-extension EditController: CharacterTraitsEditable {
+extension EditController {
     @MainActor
     func updateTraits(_ traits: CharacterTraits, itemId: UUID, forceSave: Bool) {
         let level = min(max(traits.level, ValueModel.levelRange.lowerBound), ValueModel.levelRange.upperBound)
