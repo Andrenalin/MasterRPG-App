@@ -5850,6 +5850,23 @@
         }
       }
     },
+    "New From" : {
+      "comment" : "Title of the submenu that lists the other ways to make a new item, such as from a PDF or a generator.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu aus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างใหม่จาก"
+          }
+        }
+      }
+    },
     "New folders" : {
       "localizations" : {
         "de" : {

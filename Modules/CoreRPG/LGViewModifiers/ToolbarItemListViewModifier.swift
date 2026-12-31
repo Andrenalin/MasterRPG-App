@@ -168,17 +168,9 @@ private struct ToolbarItemListActionMenuView: View {
                 }
                 #endif
                 if parentModel == nil && modal == false {
-                    ForEach(newItemSourceAction.choices) { choice in
-                        Button {
-                            newItemSourceAction(choice.id)
-                        } label: {
-                            Label {
-                                Text(choice.title)
-                            } icon: {
-                                Image(systemName: choice.systemImage)
-                            }
-                        }
-                    }
+                    #if !os(tvOS)
+                    NewItemSourceMenu(action: newItemSourceAction)
+                    #endif
                     addItemButton(for: .folder, root: root, listController: listController, parentModel: parentModel)
                         .disabled(listDisplayModel.isListMode)
                     addItemButton(for: .collection, root: root, listController: listController, parentModel: parentModel)
@@ -256,17 +248,9 @@ private struct ToolbarItemListSecondaryActionMenuView: View {
                 // anchor views simultaneously confuses TipKit's presentation and crashes with
                 // "should have a non-nil sourceView" — only one copy may own the tip.
                 addItemButton(for: .item, showTip: false, root: root, listController: listController, parentModel: parentModel)
-                ForEach(newItemSourceAction.choices) { choice in
-                    Button {
-                        newItemSourceAction(choice.id)
-                    } label: {
-                        Label {
-                            Text(choice.title)
-                        } icon: {
-                            Image(systemName: choice.systemImage)
-                        }
-                    }
-                }
+                #if !os(tvOS)
+                NewItemSourceMenu(action: newItemSourceAction)
+                #endif
                 addItemButton(for: .folder, showTip: false, root: root, listController: listController, parentModel: parentModel)
                     .disabled(parentModel?.category == root.itemControllable.collectionCategory)
                 addItemButton(for: .collection, showTip: false, root: root, listController: listController, parentModel: parentModel)

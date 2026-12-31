@@ -35,17 +35,7 @@ public struct ModuleCommands: Commands {
             if selectedModule == root.configurable.module {
                 AddItemButton(root: root, routeActions: routeActions)
                 if let newItemSourceAction {
-                    ForEach(newItemSourceAction.choices) { choice in
-                        Button {
-                            newItemSourceAction(choice.id)
-                        } label: {
-                            Label {
-                                Text(choice.title)
-                            } icon: {
-                                Image(systemName: choice.systemImage)
-                            }
-                        }
-                    }
+                    NewItemSourceMenu(action: newItemSourceAction)
                 }
                 AddFolderButton(root: root, routeActions: routeActions)
                 AddCollectionButton(root: root, routeActions: routeActions)
