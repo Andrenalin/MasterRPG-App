@@ -41,8 +41,13 @@ enum MapEditorKind: Equatable {
 
     /// Opens this editor for `model`. A window shows the item selected in the editor model, which
     /// is set to `model` before it opens; the navigation stack carries the id in its route.
+    /// With `showsTablePreview`, the map editor goes on to its 3D preview once the map is there.
     @MainActor
-    func open(model: MapModel, root: MapRootModel, navigator: Navigator, scenesManager: ScenesManager) {
+    func open(
+        model: MapModel, root: MapRootModel, navigator: Navigator, scenesManager: ScenesManager, showsTablePreview: Bool = false
+    ) {
+        // Set by every open, so a request that was never taken up does not turn a later one into 3D.
+        root.tablePreviewRequest = showsTablePreview ? model.id : nil
 #if os(visionOS) || os(macOS)
         root.editController.editorModel.sheetEditorModel.itemId = model.id
         scenesManager.openWindow(sceneId)

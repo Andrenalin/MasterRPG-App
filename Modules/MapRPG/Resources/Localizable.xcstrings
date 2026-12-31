@@ -16293,6 +16293,38 @@
         }
       }
     },
+    "3D Landscape Created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Landschaft erstellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "สร้างภูมิประเทศ 3 มิติแล้ว"
+          }
+        }
+      }
+    },
+    "3D Landscape Removed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D-Landschaft entfernt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลบภูมิประเทศ 3 มิติแล้ว"
+          }
+        }
+      }
+    },
     "Creating 3D Landscape" : {
       "localizations" : {
         "de" : {

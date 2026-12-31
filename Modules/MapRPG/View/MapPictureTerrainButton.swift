@@ -13,20 +13,16 @@ struct MapPictureTerrainButton: View {
     var body: some View {
         switch MapPictureTerrainModel.offer(for: model) {
         case .create:
-            if root.pictureTerrainModel.workingMapIds.contains(model.id) {
-                ProgressView()
-                    .accessibilityLabel(Text("Creating 3D Landscape", bundle: .module))
-            } else {
-                Button {
-                    Task { await root.pictureTerrainModel.create(for: model.id, root: root) }
-                } label: {
-                    Label {
-                        Text("Create 3D Landscape", bundle: .module)
-                    } icon: {
-                        Image(systemName: "mountain.2")
-                    }
+            Button {
+                Task { await root.pictureTerrainModel.create(for: model.id, root: root) }
+            } label: {
+                Label {
+                    Text("Create 3D Landscape", bundle: .module)
+                } icon: {
+                    Image(systemName: "mountain.2")
                 }
             }
+            .disabled(root.pictureTerrainModel.workingMapIds.contains(model.id))
         case .remove:
             Button {
                 root.pictureTerrainModel.remove(for: model.id, root: root)

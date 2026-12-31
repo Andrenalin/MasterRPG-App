@@ -42,6 +42,9 @@ struct DetailListView: View {
             .themedSurface()
             .moduleTint(root.configurable.module)
 #if !os(tvOS)
+            .overlay {
+                MapPictureTerrainCardOverlay(root: root, model: model)
+            }
             .modifier(MapPictureTerrainAlertModifier(model: root.pictureTerrainModel))
             .modifier(MapAtlasImportPresentation(model: atlasImport))
 #endif

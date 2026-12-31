@@ -49,6 +49,9 @@ struct MapEditor: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(MapRootModel.self) private var root
     @Environment(DropPinModel.self) private var dropPinModel
+#if os(visionOS)
+    @Environment(ScenesManager.self) private var scenesManager
+#endif
 
     private let editController: EditController
     private let image: AKImage
@@ -163,6 +166,9 @@ struct MapEditor: View {
         .onChange(of: dropPinModel.items) {
             dropPin()
         }
+        .onChange(of: isTablePreviewDue, initial: true) {
+            showRequestedTablePreview()
+        }
         .onChange(of: map.pinScale) {
             guard session.mapId == map.id,
                   session.mapMode != .edit,
@@ -235,6 +241,25 @@ private extension MapEditor {
                 _ = mapEditController.redo(editorModel: session)
             }
         )
+    }
+
+    /// Whether this editor was opened for its 3D preview and can show it now: the map is placed and has its working copy.
+    var isTablePreviewDue: Bool {
+        configuration.mode == .edit && !configuration.isTileEditor && session.appeared && root.tablePreviewRequest == map.id
+    }
+
+    func showRequestedTablePreview() {
+        guard isTablePreviewDue else { return }
+        root.tablePreviewRequest = nil
+#if os(visionOS)
+        guard !scenesManager.getSceneState(for: .mapTablePreview).isPresentedInGameMenu else { return }
+        mapEditController.toggleTablePreviewWindow(editorModel: session, preview: root.tablePreview, scenesManager: scenesManager)
+#else
+        guard !session.isTablePreview else { return }
+        withAnimation(reduceMotion ? nil : .default) {
+            mapEditController.toggleTablePreview(editorModel: session)
+        }
+#endif
     }
 
     func synchronizeCanvas() {

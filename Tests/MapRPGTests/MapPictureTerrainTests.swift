@@ -1,6 +1,7 @@
 // @copyright André Trettin
 
 import CoreGraphics
+import CoreRPG
 import Foundation
 import Testing
 @testable import MapRPG
@@ -168,6 +169,27 @@ struct MapPictureTerrainTests {
         terrain.isFromPicture = nil
         map.terrain = terrain
         #expect(MapPictureTerrainModel.offer(for: map) == nil)
+    }
+
+    @MainActor @Test func removingALandscapeShowsItsCardUntilDismissed() throws {
+        let map = MapModel(id: MapModel.previewId, name: "Land", width: 400, height: 300)
+        map.photoId = UUID()
+        map.terrain = MapPictureTerrainAnalyzer.terrain(of: DrawnMap().pixels)
+        let root = MapRootModel.previewFixture(models: [map])
+        let model = root.pictureTerrainModel
+        #expect(model.card(for: map) == nil)
+
+        model.remove(for: map.id, root: root)
+
+        let removed = try #require(root.itemController.itemSync(for: map.id))
+        #expect(model.card(for: removed) == .removed)
+        // Undone since: the card does not say what no longer holds.
+        removed.terrain = MapPictureTerrainAnalyzer.terrain(of: DrawnMap().pixels)
+        #expect(model.card(for: removed) == nil)
+
+        removed.terrain = .removedFromPicture
+        model.dismissCard(for: map.id)
+        #expect(model.card(for: removed) == nil)
     }
 
     @Test func theOriginOfATerrainIsStored() throws {

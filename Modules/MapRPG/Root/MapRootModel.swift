@@ -197,6 +197,16 @@ public final class MapRootModel {
     /// How the map editor shows its 3D preview. Set once at startup by the app (GameRPG owns the
     /// table); `nil` where there is no 3D preview, which hides the editor's 2D/3D button.
     @ObservationIgnored public var tablePreviewBuilder: MapTablePreviewBuilder?
+    /// The map whose editor is to open in the 3D preview.
+    var tablePreviewRequest: UUID?
+    /// Whether the map editor has a 3D preview: a window of its own on visionOS, the table the app builds elsewhere.
+    var hasTablePreview: Bool {
+#if os(visionOS)
+        true
+#else
+        tablePreviewBuilder != nil
+#endif
+    }
     /// The part of a map to show when it opens, where zooming led to it.
     var zoomArrival: MapZoomArrival?
     /// For a map that was reached from another one: the map the way led from, which is where zooming out returns to. A map

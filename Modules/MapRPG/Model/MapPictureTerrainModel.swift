@@ -17,8 +17,25 @@ final class MapPictureTerrainModel {
         case remove
     }
 
+    /// What a map's card says.
+    enum Card: Equatable {
+        case creating
+        case created
+        case removed
+
+        var announcement: String {
+            switch self {
+            case .creating: String(localized: "Creating 3D Landscape", bundle: .module)
+            case .created: String(localized: "3D Landscape Created", bundle: .module)
+            case .removed: String(localized: "3D Landscape Removed", bundle: .module)
+            }
+        }
+    }
+
     /// The maps whose picture is being read.
     private(set) var workingMapIds: Set<UUID> = []
+    /// The maps whose landscape was just made or taken away, until their card is closed.
+    private var finishedCards: [UUID: Card] = [:]
     /// Set when a picture could not be read.
     var isFailed = false
 
@@ -30,11 +47,26 @@ final class MapPictureTerrainModel {
         return terrain == .removedFromPicture ? .create : .remove
     }
 
+    /// The card `map` shows, if any. A result that no longer holds, such as after an undo, is not said again.
+    func card(for map: MapModel) -> Card? {
+        if workingMapIds.contains(map.id) { return .creating }
+        return switch finishedCards[map.id] {
+        case .created where Self.offer(for: map) == .remove: .created
+        case .removed where Self.offer(for: map) == .create: .removed
+        default: nil
+        }
+    }
+
+    func dismissCard(for mapId: UUID) {
+        finishedCards[mapId] = nil
+    }
+
     func create(for mapId: UUID, root: MapRootModel) async {
         guard !workingMapIds.contains(mapId),
               let map = root.itemController.itemSync(for: mapId), Self.offer(for: map) == .create,
               let photoId = map.photoId else { return }
         workingMapIds.insert(mapId)
+        finishedCards[mapId] = nil
         defer { workingMapIds.remove(mapId) }
 
         let degrees = await root.shownDegrees(of: map, photoId: photoId)
@@ -47,12 +79,14 @@ final class MapPictureTerrainModel {
         guard let target = root.editController.editModel(for: mapId), target.photoId == photoId else { return }
         target.terrain = terrain
         save(target, root: root, message: String(localized: "Create 3D Landscape", bundle: .module))
+        finishedCards[mapId] = .created
     }
 
     func remove(for mapId: UUID, root: MapRootModel) {
         guard let target = root.editController.editModel(for: mapId), Self.offer(for: target) == .remove else { return }
         target.terrain = .removedFromPicture
         save(target, root: root, message: String(localized: "Remove 3D Landscape", bundle: .module))
+        finishedCards[mapId] = .removed
     }
 
     /// Keeps the terrain of `map`, which may be the copy of a running game, in the library too. The forced save of a game
