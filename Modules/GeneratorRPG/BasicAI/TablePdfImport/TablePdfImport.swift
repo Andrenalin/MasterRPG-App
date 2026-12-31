@@ -209,8 +209,21 @@ public enum TablePdfImport {
     }
 
     private static func find(in words: TablePdfPageWords) -> PageResult {
-        let dice = TablePdfGridFinder.drafts(on: words)
-        let grids = TablePdfRuledGridFinder.drafts(on: words, excluding: dice.map(\.bounds))
+        var dice = TablePdfGridFinder.drafts(on: words)
+        // A table whose own rows name nothing may be titled above them.
+        let titles = TablePdfTitleFinder(page: words)
+        // A column of numbers that is no dice table keeps no grid from being read. A part of a table that goes on
+        // elsewhere has no die either, but its column of rolls is no list to the grid finder.
+        let claimed = dice.filter { $0.die != nil || TablePdfValidator.table(from: $0) != nil }.map(\.bounds)
+        var grids = TablePdfRuledGridFinder.drafts(on: words, excluding: claimed, bars: titles.bars)
+        let taken = claimed + grids.map(\.bounds)
+        for index in dice.indices where dice[index].title == nil && dice[index].header == nil {
+            let title = titles.title(above: dice[index].bounds, tables: taken)
+            dice[index].caption = title.isEmpty ? nil : title
+        }
+        for index in grids.indices where grids[index].title.isEmpty {
+            grids[index].title = titles.title(above: grids[index].bounds, tables: taken)
+        }
         return PageResult(dice: dice, grids: grids, entryPage: TablePdfEntryPage(words: words, taken: dice.map(\.bounds) + grids.map(\.bounds)))
     }
 }

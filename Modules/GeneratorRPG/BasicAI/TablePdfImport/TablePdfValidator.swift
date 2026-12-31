@@ -41,6 +41,7 @@ enum TablePdfValidator {
                     if joined.title == nil { joined.title = result[other].title }
                     if joined.header == nil { joined.header = result[other].header }
                     if joined.die == nil { joined.die = result[other].die }
+                    if joined.caption == nil { joined.caption = result[other].caption }
                     result[base] = joined
                     tails[base] = tails[other]
                     result.remove(at: other)
@@ -119,7 +120,7 @@ enum TablePdfValidator {
         }
         for row in rows where row.content.isEmpty { issues.append(.emptyResult(row.key)) }
 
-        let naming = TablePdfNaming.names(title: draft.title, header: draft.header)
+        let naming = TablePdfNaming.names(title: draft.title ?? (draft.header == nil ? draft.caption : nil), header: draft.header)
         return PdfExtractedTable(name: naming.name, detail: naming.detail, die: die, rows: rows, page: draft.page, issues: issues)
     }
 

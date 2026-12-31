@@ -78,6 +78,14 @@ struct TablePdfListTests {
         #expect(drafts.map(\.entries.count) == [3, 3])
     }
 
+    @Test("A row of an abbreviation and its values is no header bar")
+    func valueRowIsNoHeader() throws {
+        let built = grid(columns: [100, 200, 260], rows: [["WERT", "KOSTEN"], ["BEW", "72"], ["SBO", "+1"], ["TP", "50"]])
+        let drafts = TablePdfRuledGridFinder.drafts(on: page(built.words, shapes: built.shapes))
+        #expect(drafts.map(\.title) == ["WERT"])
+        #expect(drafts.first?.entries.map(\.name) == ["BEW", "SBO", "TP"])
+    }
+
     @Test("A grid whose first column holds rolls is a dice table's, not a list")
     func rollColumnIsNoList() {
         let built = grid(columns: [100, 130, 260], rows: [["W20", "ERGEBNIS"], ["1-5", "Ratten"], ["6-10", "Wölfe"], ["11-20", "Bären"]])

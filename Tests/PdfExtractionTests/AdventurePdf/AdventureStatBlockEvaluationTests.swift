@@ -150,7 +150,8 @@ struct AdventureStatBlockEvaluationTests {
         let before = try await TablePdfImport.readAll(document, pages: 114...114, readsImageText: false)
         try #require(!before.lists.isEmpty || !before.dice.isEmpty, "No table on page 114")
         let tables = try await TablePdfImport.readAll(document, pages: 115...135, readsImageText: false)
-        #expect(tables.lists.isEmpty, "Lists on the bestiary pages: \(tables.lists.map { "\($0.name) p\($0.page)" })")
+        // Page 115 also prints a real table: what turns a creature into a heroic or an epic one.
+        #expect(tables.lists.map(\.name) == ["Gegner"], "Lists on the bestiary pages: \(tables.lists.map { "\($0.name) p\($0.page)" })")
         #expect(tables.dice.isEmpty, "Tables on the bestiary pages: \(tables.dice.map { "\($0.name) p\($0.page)" })")
     }
 

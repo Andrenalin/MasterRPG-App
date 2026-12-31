@@ -25,6 +25,9 @@ struct TablePdfDraft: Sendable, Equatable {
     var keyColumn: ClosedRange<CGFloat>
     /// The size of the type of the rows.
     var bodySize: CGFloat
+    /// The title above a table that has neither title nor header (`TablePdfTitleFinder`). Not part of what tells
+    /// whether a table goes on in the next part.
+    var caption: String?
 }
 
 /// Finds dice tables in the words of a page by where the words stand.
@@ -214,8 +217,11 @@ enum TablePdfGridFinder {
                 && (word.size == 0 || word.size <= bodySize * 1.25 || bodySize == 0)
         }
         // Lines of the content below the head of the first row, top to bottom.
-        let top = (keys.first?.word.midY ?? 0) + pitch * 1.2
-        let lines = lines(of: content.filter { $0.midY <= top })
+        let firstKeyY = keys.first?.word.midY ?? 0
+        let top = firstKeyY + pitch * 1.2
+        // A bold line over a first row that is plain is a title, not the start of that row.
+        let isFirstRowPlain = content.contains { abs($0.midY - firstKeyY) <= keyHeight * 0.7 && !$0.isBold }
+        let lines = lines(of: content.filter { $0.midY <= top && !(isFirstRowPlain && $0.isBold && $0.midY > firstKeyY + keyHeight * 0.7) })
         guard !lines.isEmpty else { return nil }
 
         // Lines from the first roll's neighbourhood to the end of the last row.
