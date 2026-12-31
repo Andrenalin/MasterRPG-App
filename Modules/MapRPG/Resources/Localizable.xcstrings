@@ -5880,6 +5880,22 @@
         }
       }
     },
+    "Back to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลับไปที่ %@"
+          }
+        }
+      }
+    },
     "Back to the Previous Map" : {
       "localizations" : {
         "de" : {

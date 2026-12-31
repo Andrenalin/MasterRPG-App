@@ -114,6 +114,7 @@ extension MapRootModel {
             model.width = layout.canvasSize.width
             model.height = layout.canvasSize.height
             model.generation = MapGeneratorRecord(parentMapId: parentMapId, language: languageCode, place: result.settings)
+            model.generation?.entranceRoomId = entries.first { result.room($0.id)?.entrance != nil }?.id
             await editController.resetImageSize(photoId: photoId, updateModel: model)
             if model.photoId == nil { model.photoId = photoId }
             models.append(model)

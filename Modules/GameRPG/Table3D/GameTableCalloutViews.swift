@@ -36,6 +36,10 @@ private struct GameTableCalloutBody: View {
                 title: Text(furniture?.title ?? LocalizedStringResource("Furniture", bundle: .module)),
                 systemImage: isBurning ? "flame.fill" : "flame", tint: isBurning ? .orange : .primary
             )
+        case let .ways(stop):
+            game.mapRoot.viewController.tablePopoverLabel(isInteractive: true) {
+                MapWayButtons(stop: stop) { way in game.wayTapped(way) }
+            }
         }
     }
 }

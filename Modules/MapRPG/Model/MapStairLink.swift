@@ -13,6 +13,12 @@ public enum MapStairLink {
 
     /// The first link in `content` to a room of another map than `mapId`; `nil` when the room is no staircase.
     public static func destination(in content: String, leaving mapId: UUID) -> Destination? {
+        destinations(in: content, leaving: mapId).first
+    }
+
+    /// Every room of another map `content` links to, each once: the stairs of a floor between two others lead up and down.
+    public static func destinations(in content: String, leaving mapId: UUID) -> [Destination] {
+        var found: [Destination] = []
         for match in content.matches(of: LinkBuilder.markdownLinkPattern) {
             let parts = String(match.output.target).split(separator: "/", omittingEmptySubsequences: true).map(String.init)
             // "RPG:", token, link number, map, room (and a command after them)
@@ -20,14 +26,20 @@ public enum MapStairLink {
                   parts[1] == NetworkModules.map.token,
                   let target = UUID(uuidString: parts[3]), let room = UUID(uuidString: parts[4]),
                   target != mapId else { continue }
-            return Destination(mapId: target, roomId: room)
+            let destination = Destination(mapId: target, roomId: room)
+            if !found.contains(destination) { found.append(destination) }
         }
-        return nil
+        return found
     }
 
     /// The stairs of `room`, `nil` for a room that is no staircase.
     public static func destination(of room: MapEntryModel, leaving mapId: UUID) -> Destination? {
-        guard room.isRoom else { return nil }
-        return destination(in: room.content, leaving: mapId)
+        destinations(of: room, leaving: mapId).first
+    }
+
+    /// All the stairs of `room`.
+    public static func destinations(of room: MapEntryModel, leaving mapId: UUID) -> [Destination] {
+        guard room.isRoom else { return [] }
+        return destinations(in: room.content, leaving: mapId)
     }
 }

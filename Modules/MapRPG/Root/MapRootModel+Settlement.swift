@@ -65,6 +65,7 @@ extension MapRootModel {
                 }
             )
         )
+        model.generation?.entrancePoint = place.wayOut
         // The rooms are laid out on the canvas of the picture: it is the size of the map before the photo is installed.
         model.width = canvas.width
         model.height = canvas.height

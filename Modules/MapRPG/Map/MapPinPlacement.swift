@@ -189,6 +189,27 @@ public enum MapPinPlacement {
         }
     }
 
+    /// A spot for every pin around the middle of `bounds`, in rows along its longer side. All stay inside, closer together
+    /// than they are wide where the room is too small for them, as on narrow stairs.
+    static func gathered(_ pins: [MapPinModel], in bounds: CGRect, pinScale: CGFloat) -> [CGPoint] {
+        guard let widest = pins.map({ $0.size.size.width }).max() else { return [] }
+        let step = widest * pinScale + interPinGap
+        let isWide = bounds.width >= bounds.height
+        let long = max(bounds.width, bounds.height)
+        let short = min(bounds.width, bounds.height)
+        let perRow = max(1, min(pins.count, Int(long / step)))
+        let rows = (pins.count + perRow - 1) / perRow
+        let alongStep = min(step, long / CGFloat(perRow))
+        let acrossStep = min(step, short / CGFloat(rows))
+        return pins.indices.map { index in
+            let row = index / perRow
+            let inRow = min(perRow, pins.count - row * perRow)
+            let along = (CGFloat(index % perRow) - CGFloat(inRow - 1) / 2) * alongStep
+            let across = (CGFloat(row) - CGFloat(rows - 1) / 2) * acrossStep
+            return CGPoint(x: bounds.midX + (isWide ? along : across), y: bounds.midY + (isWide ? across : along))
+        }
+    }
+
     /// Places unpositioned pins (`location == .zero`) as a diagonal group around the center of a
     /// canvas, for a map without a room to put them in. Pins that already stand somewhere pass
     /// through unchanged; a spot another pin occupies is skipped like in `cascade`.

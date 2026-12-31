@@ -53,6 +53,10 @@ public final class MapDrilldownModel {
         var isPrivate = false
         /// Whether it goes back to where the way came from.
         var isBack = false
+        /// The room the party arrives in, where stairs lead: it is revealed and the player pins stand in it.
+        var roomId: UUID?
+        /// The map the party walks out of: the player pins arrive at the spot that leads to it.
+        var leaving: UUID?
     }
 
     enum Failure: Equatable {
@@ -432,6 +436,9 @@ public final class MapDrilldownModel {
             for (pinId, place) in request.pins {
                 _ = game.movePin(itemId: request.mapId, pinId: pinId, location: CGPoint(x: place.x * map.width, y: place.y * map.height))
             }
+        }
+        if let roomId = request.roomId ?? request.leaving.flatMap({ room(leadingTo: $0, on: game.gameItem(for: request.mapId)) }) {
+            arrive(in: roomId, of: request.mapId)
         }
         share(await game.share(id: request.mapId))
     }

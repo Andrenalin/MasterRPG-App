@@ -16,6 +16,8 @@ struct TableCallout: Identifiable, Equatable, Sendable {
         case tile(hasMap: Bool)
         case door(isOpen: Bool)
         case light(isBurning: Bool, furniture: MapFurnitureKind?)
+        /// The buttons of stairs and of the way out of a house or village, for the game master.
+        case ways(MapWayStop)
     }
 
     /// The place's room, the map tile, the door or the light on the map.
@@ -56,6 +58,15 @@ enum TableCallouts {
             }
             return TableCallout(
                 id: fixture.id, title: "", point: point, isHidden: false, isTappable: true, kind: kind, height: fixture.top
+            )
+        }
+    }
+
+    /// The buttons over stairs and at the way out.
+    static func ways(_ stops: [MapWayStop]) -> [TableCallout] {
+        stops.map { stop in
+            TableCallout(
+                id: stop.id, title: "", point: stop.point, isHidden: stop.isHidden, isTappable: true, kind: .ways(stop)
             )
         }
     }

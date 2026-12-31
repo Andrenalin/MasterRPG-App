@@ -86,6 +86,22 @@ struct MapSettlement: Equatable, Sendable {
     /// What stands in the open: wells, stalls, fences, graves, boats, cranes and the like.
     var props: [MapSettlementPart] = []
 
+    /// Where the village is left: where a main road reaches the edge of the map, the southern one of several; in fractions of
+    /// the canvas. `nil` when no main road gets there.
+    var wayOut: CGPoint? {
+        guard canvas.width > 0, canvas.height > 0 else { return nil }
+        // Far enough in for a button to stand there.
+        let margin = 0.06
+        let points = streets.filter(\.isMain).flatMap(\.points)
+        let fractions: [CGPoint] = points.map { CGPoint(x: $0.x / canvas.width, y: $0.y / canvas.height) }
+        let ends = fractions.filter { point in
+            let edgeDistance: CGFloat = min(min(point.x, 1 - point.x), min(point.y, 1 - point.y))
+            return edgeDistance >= 0 && edgeDistance < margin
+        }
+        guard let end = ends.max(by: { $0.y < $1.y }) else { return nil }
+        return CGPoint(x: min(max(end.x, margin), 1 - margin), y: min(max(end.y, margin), 1 - margin))
+    }
+
     /// The blocks of the town wall: the stretches with their walk, and the round towers.
     var wallParts: [MapSettlementPart] {
         let isOld = settings.period == .fantasy

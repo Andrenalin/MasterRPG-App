@@ -208,6 +208,12 @@ struct MapEditorCanvas: View {
             // Below the menus, whose taps are their own.
             .modifier(MapTilePressModifier(session: session, drilldown: drilldown, map: map))
             .overlay(alignment: .topLeading) {
+                // Above the pins: the party that arrives on stairs must not cover the way back down.
+                MapAnimatedTransform(transform: displayedTransform) { transform in
+                    MapWayLayer(session: session, map: map, transform: transform, viewportSize: renderSize)
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 MapAnimatedTransform(transform: displayedTransform) { transform in
                     MapViewportOverlayLayer(
                         session: session,

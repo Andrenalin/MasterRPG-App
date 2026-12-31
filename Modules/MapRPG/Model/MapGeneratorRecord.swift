@@ -25,6 +25,10 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
     /// When the frames, links or world were last changed after the map was made: of two copies of a map, the one changed
     /// last has them, so that a removed frame does not come back.
     var editedAt: Date?
+    /// The room of a generated building, dungeon or cave the way in from outside leads into.
+    var entranceRoomId: UUID?
+    /// Where a village or city map is left again, in fractions of its width and height.
+    var entrancePoint: CGPoint?
 
     /// The form the database keeps.
     var storedData: Data? {
@@ -67,6 +71,8 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         world = try? container.decodeIfPresent(MapWorldMembership.self, forKey: .world)
         areas = try? container.decodeIfPresent([MapAreaFrame].self, forKey: .areas)
         editedAt = try? container.decodeIfPresent(Date.self, forKey: .editedAt)
+        entranceRoomId = try? container.decodeIfPresent(UUID.self, forKey: .entranceRoomId)
+        entrancePoint = try? container.decodeIfPresent(CGPoint.self, forKey: .entrancePoint)
     }
 
     /// The record of a map two copies of which came together; `local` is the one of this device. What the map was made with
@@ -79,6 +85,8 @@ public struct MapGeneratorRecord: Codable, Equatable, Sendable {
         merged.landscape = local.landscape ?? landscape
         merged.settlement = local.settlement ?? settlement
         merged.place = local.place ?? place
+        merged.entranceRoomId = local.entranceRoomId ?? entranceRoomId
+        merged.entrancePoint = local.entrancePoint ?? entrancePoint
         if editedAt != nil || local.editedAt != nil {
             let isLocalNewer = (local.editedAt ?? .distantPast) >= (editedAt ?? .distantPast)
             let (newer, older) = isLocalNewer ? (local, self) : (self, local)

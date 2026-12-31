@@ -40,6 +40,9 @@ extension GameTableModel {
             // The names last, so that they are drawn over the buttons.
             newCallouts = TableCallouts.buttons(for: fixtures)
                 + TableCallouts.make(of: mapModel, isGameMaster: renderIsGameMaster, canAct: showsMasterTools)
+            if renderIsGameMaster, let map = drilldownMap {
+                newCallouts += TableCallouts.ways(mapRoot.wayStops(of: map))
+            }
         }
         if let projection {
             newCallouts += TableCallouts.tiles(tileLabels(canvasSize: projection.imageSize))
@@ -51,7 +54,7 @@ extension GameTableModel {
             for callout in newCallouts {
                 var position = projection.tablePosition(for: callout.point)
                 switch callout.kind {
-                case .place, .tile:
+                case .place, .tile, .ways:
                     if let ground = setup.ground {
                         position.y += Float(ground.surfaceHeight(at: callout.point)) * projection.metersPerPoint
                     }
@@ -138,7 +141,15 @@ extension GameTableModel {
             }
         case .door: await toggleDoor(entryId)
         case .light: await lightTapped(entryId)
+        // Its buttons call `wayTapped`: one spot can have several.
+        case .ways: break
         }
+    }
+
+    /// The game master takes the party along stairs or out of a house or village.
+    func wayTapped(_ way: MapWay) {
+        guard let map = drilldownMap else { return }
+        drilldown.take(way, from: map)
     }
 
 #if !os(visionOS)
