@@ -253,13 +253,14 @@ struct EditToolBarViewModifier: ViewModifier {
             .toolbar {
                 Group {
                     ToolbarItem(placement: .cancellationAction) {
-                        EditToolBarViewModifierPreviousEntryButtonView(isTileEditor: isTileEditor) {
+                        // Map tiles are no entries to walk through.
+                        EditToolBarViewModifierPreviousEntryButtonView(isTileEditor: isTileEditor || editorModel.drawingType == .tile) {
                             resetSelectedIndex(shouldIncrease: false)
                         }
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         EditToolBarViewModifierNextEntryButtonView(
-                            isTileEditor: isTileEditor,
+                            isTileEditor: isTileEditor || editorModel.drawingType == .tile,
                             canIncrease: canIncrease
                         ) {
                             resetSelectedIndex(shouldIncrease: true)
@@ -466,7 +467,8 @@ private extension EditToolBarViewModifier {
         return MapEditorEntryHeader.subtitle(
             in: mapModel,
             type: editorModel.drawingType,
-            entryId: editController.editorModel.sheetEditorModel.entryId
+            entryId: editController.editorModel.sheetEditorModel.entryId,
+            tileCount: editorModel.tileCount
         )
     }
 

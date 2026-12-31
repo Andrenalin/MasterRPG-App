@@ -14,16 +14,7 @@ struct DetailEditorView: View {
                 root.editController.editorModel.sheetRootModel?.reset(itemId: model.id)
             }
 
-        DisplayConfigEditor(model: model)
-
-        if let sheetRootModel = root.editController.editorModel.sheetRootModel {
-            SheetRootEditorView(
-                root: root.rootController,
-                sheetRootModel: sheetRootModel,
-                headerTitle: String(localized: "Rooms", bundle: .module),
-                linkTypes: LinkMapModuleTransferable.self
-            )
-        }
+        DetailEntriesView(root: root, model: model)
     }
 }
 

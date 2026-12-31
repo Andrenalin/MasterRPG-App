@@ -78,6 +78,8 @@ extension MapEditController {
     @MainActor
     func addEntry(coordinates: [CGPoint], editorModel: MapEditorSession) -> UUID? {
         guard let copy = editorModel.workingCopy else { return nil }
+        // A map tile is no entry: it is dragged open (`MapAreaFrameLayer`).
+        if editorModel.drawingType == .tile { return nil }
         if editorModel.drawingType == .cover {
             return addCover(coordinates: coordinates, editorModel: editorModel)
         }

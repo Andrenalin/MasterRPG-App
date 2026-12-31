@@ -14,6 +14,12 @@ extension MapDrilldownModel {
         var name = ""
 
         var id: UUID { frame.id }
+
+        /// The name of the tile: that of the linked map.
+        var title: String {
+            if mapId == nil { return String(localized: "Map Tile", bundle: .module) }
+            return name.isEmpty ? String(localized: "Untitled", bundle: .module) : name
+        }
     }
 
     /// A frame a picture or PDF page is being picked for.
@@ -25,15 +31,22 @@ extension MapDrilldownModel {
     }
 
     /// Loads the frames of the map a view shows; `nil` for a view that has none.
-    func showAreas(of map: MapModel?) {
+    public func showAreas(of map: MapModel?) {
         if areasMapId != map?.id { isDrawingArea = false }
         areasMapId = map?.id
-        areas = map.map { loadAreas(of: $0.id, else: $0.generation) } ?? []
+        setAreas(map.map { loadAreas(of: $0.id, else: $0.generation) } ?? [])
     }
 
     func refreshAreas() {
         guard let areasMapId else { return }
-        areas = loadAreas(of: areasMapId, else: nil)
+        setAreas(loadAreas(of: areasMapId, else: nil))
+    }
+
+    /// Writes only a change: the 3D table asks with every sync.
+    private func setAreas(_ loaded: [Area]) {
+        guard areas != loaded else { return }
+        areas = loaded
+        tilesRevision += 1
     }
 
     /// The frames of a map as the library has them: the map a view shows may be an older copy.
@@ -51,6 +64,17 @@ extension MapDrilldownModel {
     /// Opens the map of a frame, or offers to make or link one.
     func openArea(_ area: Area, on map: MapModel) async {
         await makeOffer([.frame(area.frame)], entryId: area.id, of: map)
+    }
+
+    /// Asks what a long press on a tile does: focus it, open or make its map, or choose one.
+    func longPressedArea(_ area: Area, on map: MapModel, focus: @escaping @MainActor () -> Void) {
+        Task { await makeOffer([.frame(area.frame)], entryId: area.id, of: map, focus: focus) }
+    }
+
+    /// Picks a map of the list for a tile, from a list of tiles.
+    func pickMap(for area: Area, on map: MapModel) async {
+        let choice = await choice(of: .frame(area.frame), on: map)
+        picking = Picking(choice: choice, map: map)
     }
 
     /// Keeps a frame drawn on `map` and asks what it opens.
@@ -106,30 +130,37 @@ extension MapDrilldownModel {
 
     // MARK: - Zooming
 
-    /// What a zoom of the game master leads to: into the map of a frame they zoomed into, or, pinching on at the widest view,
-    /// back to the map this one was opened from.
+    /// Pinching on at the widest view goes back to the map this one was opened from. Zooming in only zooms: a tile is
+    /// opened by its name or a long press.
     ///
     /// - Parameters:
-    ///   - content: the size of the shown map in the view's points, which `transform` scales and moves.
     ///   - magnification: above 1 zooms in.
     ///   - wasAtFit: whether the whole map was shown when the gesture began.
-    func zoomed(
-        _ magnification: CGFloat, wasAtFit: Bool, map: MapModel, areas: [Area],
-        content: CGSize, container: CGSize, transform: ViewportTransform
-    ) {
-        if magnification > 1.02 {
-            let frames = areas.filter { $0.mapId != nil }.map(\.frame)
-            guard let frame = MapZoomSwitch.frameEntered(frames, content: content, container: container, transform: transform),
-                  let mapId = areas.first(where: { $0.id == frame.id })?.mapId else { return }
-            request = Request(
-                mapId: mapId,
-                arrival: MapZoomSwitch.arrival(in: frame, content: content, container: container, transform: transform),
-                isPrivate: true
+    func zoomed(_ magnification: CGFloat, wasAtFit: Bool, map: MapModel) {
+        guard wasAtFit, magnification < MapZoomSwitch.pinchOut, let parent = parent(of: map),
+              root?.itemController.itemSync(for: parent, noGame: true)?.isHidden == false else { return }
+        let frame = loadAreas(of: parent, else: nil).first { $0.mapId == map.id }?.frame
+        request = Request(mapId: parent, arrival: frame.map(MapZoomSwitch.arrival(leaving:)), isPrivate: true, isBack: true)
+    }
+
+    // MARK: - 3D table
+
+    /// The names of the tiles of a map, over its middles.
+    ///
+    /// - Parameter canvasSize: the size of the map in map units.
+    public func tileLabels(of map: MapModel, canvasSize: CGSize) -> [MapTileLabel] {
+        loadAreas(of: map.id, else: map.generation).map { area in
+            MapTileLabel(
+                id: area.id, title: area.title,
+                point: CGPoint(x: area.frame.rect.midX * canvasSize.width, y: area.frame.rect.midY * canvasSize.height),
+                hasMap: area.mapId != nil
             )
-        } else if wasAtFit, magnification < MapZoomSwitch.pinchOut, let parent = parent(of: map),
-                  root?.itemController.itemSync(for: parent, noGame: true)?.isHidden == false {
-            let frame = loadAreas(of: parent, else: nil).first { $0.mapId == map.id }?.frame
-            request = Request(mapId: parent, arrival: frame.map(MapZoomSwitch.arrival(leaving:)), isPrivate: true, isBack: true)
         }
+    }
+
+    /// A tap on the name of a tile opens its map, or offers to make or choose one.
+    public func tileTapped(_ id: UUID, on map: MapModel) async {
+        guard let area = loadAreas(of: map.id, else: map.generation).first(where: { $0.id == id }) else { return }
+        await openArea(area, on: map)
     }
 }

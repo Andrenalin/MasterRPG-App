@@ -642,6 +642,7 @@ extension MapRoomType {
         case .fill: "Fill"
         case .furniture: "Furniture"
         case .cover: "Cover Tile"
+        case .tile: "Map Tile"
         }
     }
 
@@ -655,6 +656,7 @@ extension MapRoomType {
         case .fill: .purple
         case .furniture: .brown
         case .cover: .orange
+        case .tile: .accentColor
         }
     }
 
@@ -678,6 +680,7 @@ extension MapRoomType {
         case .window: "window.vertical.closed"
         case .furniture: "chair"
         case .cover: "rectangle.dashed"
+        case .tile: "map"
         }
     }
 }

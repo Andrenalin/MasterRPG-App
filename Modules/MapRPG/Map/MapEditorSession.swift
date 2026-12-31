@@ -31,6 +31,12 @@ final class MapEditorSession {
     private(set) var zoomEvent: MapZoomEvent?
     /// How far the map zooms, as a multiple of the zoom that fits; small frames need more than the usual.
     private(set) var maximumZoom: CGFloat = 8
+    /// How many map tiles the map has, for the editor's header.
+    var tileCount = 0
+    /// Where the finger or pointer is down on the canvas, in the view's points; a long press reads it.
+    @ObservationIgnored var pressLocation: CGPoint?
+    /// The size of the name of each map tile that is shown, so that a tap on a name is found.
+    @ObservationIgnored var tileLabelSizes: [UUID: CGSize] = [:]
     /// The walls, doors and windows of the map. They are no rooms, so the room stores never hold them;
     /// the structure layer draws them with their textures.
     private(set) var structures: [MapEntryModel] = []
@@ -404,7 +410,7 @@ final class MapEditorSession {
     }
 
     /// The types the editor can draw, in the order of the toolbar menu.
-    static let drawingTypes: [MapRoomType] = [.room, .wall, .door, .window, .furniture, .fill, .cover]
+    static let drawingTypes: [MapRoomType] = [.room, .tile, .wall, .door, .window, .furniture, .fill, .cover]
 
     /// Switches the type the editor edits. The entry being edited is the caller's to end
     /// (`MapEditController.changeDrawingType`), as it is of the old type.

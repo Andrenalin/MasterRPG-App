@@ -75,7 +75,7 @@ extension MapEditorSession {
         viewport.reset()
     }
 
-    func focusedMap() {
+    func focusedMap(animated: Bool = true) {
         guard let focusId else {
             resetZoom()
             return
@@ -86,10 +86,10 @@ extension MapEditorSession {
             return
         }
 
-        focus(on: focusRoom.bounds)
+        focus(on: focusRoom.bounds, animated: animated)
     }
 
-    private func focus(on bounds: CGRect) {
+    private func focus(on bounds: CGRect, animated: Bool) {
         guard bounds.isFiniteAndPositive,
               containerSize.isFiniteAndPositive else {
             resetZoom()
@@ -99,7 +99,7 @@ extension MapEditorSession {
         let sh = containerSize.height / (bounds.height + 50)
         let newScale = min(sw, sh)
 
-        withAnimation(motion(.default)) {
+        withAnimation(animated ? motion(.default) : nil) {
             let scale = viewport.geometry.clampedScale(newScale)
             viewport.commit(ViewportTransform(
                 scale: scale,

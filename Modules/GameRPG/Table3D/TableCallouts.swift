@@ -7,15 +7,18 @@ import CoreRPG
 import Foundation
 import MapRPG
 
-/// What stands over the 3D table: the name of a place, such as a village or a tavern, or the button of a door or light.
+/// What stands over the 3D table: the name of a place, such as a village or a tavern, or of a map tile, or the button of a
+/// door or light.
 struct TableCallout: Identifiable, Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case place
+        /// The name of a map tile, which opens its map.
+        case tile(hasMap: Bool)
         case door(isOpen: Bool)
         case light(isBurning: Bool, furniture: MapFurnitureKind?)
     }
 
-    /// The place's room, the door or the light on the map.
+    /// The place's room, the map tile, the door or the light on the map.
     var id: UUID
     /// The place's name; empty for the button of a door or light.
     var title: String
@@ -53,6 +56,16 @@ enum TableCallouts {
             }
             return TableCallout(
                 id: fixture.id, title: "", point: point, isHidden: false, isTappable: true, kind: kind, height: fixture.top
+            )
+        }
+    }
+
+    /// The names of the map tiles.
+    static func tiles(_ labels: [MapTileLabel]) -> [TableCallout] {
+        labels.map { label in
+            TableCallout(
+                id: label.id, title: label.title, point: label.point, isHidden: false, isTappable: true,
+                kind: .tile(hasMap: label.hasMap)
             )
         }
     }

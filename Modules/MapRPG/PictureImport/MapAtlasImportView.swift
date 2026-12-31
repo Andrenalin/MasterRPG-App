@@ -150,7 +150,7 @@ private struct MapAtlasFinishedView: View {
                 Image(systemName: "checkmark.circle")
             }
         } description: {
-            Text("Zoom into an area on \(overview) to open its map.", bundle: .module)
+            Text("Select a tile on \(overview) to open its map.", bundle: .module)
         }
     }
 }
@@ -203,7 +203,7 @@ private struct MapAtlasReviewList: View {
                 } header: {
                     Text("Left Out", bundle: .module)
                 } footer: {
-                    Text("To add one of these by hand, draw an area on the map and choose its picture.", bundle: .module)
+                    Text("To add one of these by hand, draw a tile on the map and choose its picture.", bundle: .module)
                 }
             }
             if !model.unreadable.isEmpty {

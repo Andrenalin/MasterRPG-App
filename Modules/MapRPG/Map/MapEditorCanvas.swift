@@ -20,6 +20,7 @@ struct MapEditorCanvas: View {
 
     @GestureState private var interactionTransform: ViewportTransform?
     @State private var safeAreaInsets = EdgeInsets()
+    @Environment(MapDrilldownModel.self) private var drilldown: MapDrilldownModel?
 
     private var displayedTransform: ViewportTransform {
         interactionTransform ?? session.viewport.transform
@@ -191,7 +192,9 @@ struct MapEditorCanvas: View {
                 // The frames that open closer maps, for the game master.
                 if !session.configuration.isTileEditor {
                     MapAnimatedTransform(transform: displayedTransform) { transform in
-                        MapAreaFrameLayer(session: session, map: map, transform: transform)
+                        MapAreaFrameLayer(
+                            session: session, map: map, transform: transform, interactionTransform: $interactionTransform
+                        )
                     }
                 }
             }
@@ -202,6 +205,8 @@ struct MapEditorCanvas: View {
                 )
                 .modifier(MapLogicalTransformModifier(transform: displayedTransform))
             }
+            // Below the menus, whose taps are their own.
+            .modifier(MapTilePressModifier(session: session, drilldown: drilldown, map: map))
             .overlay(alignment: .topLeading) {
                 MapAnimatedTransform(transform: displayedTransform) { transform in
                     MapViewportOverlayLayer(

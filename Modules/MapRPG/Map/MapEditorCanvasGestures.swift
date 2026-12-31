@@ -130,6 +130,8 @@ struct MapViewportGestureModifier: ViewModifier {
     let interactionTransform: GestureState<ViewportTransform?>
     let isEnabled: Bool
     var surface: MapViewportGestureSurface = .viewport
+    /// Whether a drag moves the map; the tile tool draws with it.
+    var pans = true
 
     func body(content: Content) -> some View {
 #if os(tvOS)
@@ -185,7 +187,7 @@ struct MapViewportGestureModifier: ViewModifier {
     private func transientTransform(
         for value: SimultaneousGesture<MagnifyGesture, DragGesture>.Value
     ) -> ViewportTransform {
-        let translation = value.second?.translation ?? .zero
+        let translation = pans ? value.second?.translation ?? .zero : .zero
         let magnification = value.first?.magnification ?? 1
         let anchor = value.first.map {
             surface.viewportAnchor(

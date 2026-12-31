@@ -23,6 +23,8 @@ private struct GameTableCalloutBody: View {
                     action: callout.isTappable ? { @MainActor in Task { await game.calloutTapped(callout.id) } } : nil
                 )
             }
+        case let .tile(hasMap):
+            GameTableTileName(game: game, callout: callout, hasMap: hasMap)
         case let .door(isOpen):
             GameTableFixtureButton(
                 game: game, id: callout.id, title: Text("Door", bundle: .module),
@@ -34,6 +36,25 @@ private struct GameTableCalloutBody: View {
                 title: Text(furniture?.title ?? LocalizedStringResource("Furniture", bundle: .module)),
                 systemImage: isBurning ? "flame.fill" : "flame", tint: isBurning ? .orange : .primary
             )
+        }
+    }
+}
+
+/// The name of a map tile; the switch of the maps' menu hides it.
+private struct GameTableTileName: View {
+    let game: GameTableModel
+    let callout: TableCallout
+    let hasMap: Bool
+
+    @AppStorage(MapTileDisplay.storageKey) private var showsTiles = true
+
+    var body: some View {
+        if showsTiles {
+            game.mapRoot.viewController.tablePopoverLabel(isInteractive: true) {
+                MapPlaceCalloutContent(title: callout.title, isHidden: false, systemImage: hasMap ? "map" : "plus.viewfinder") {
+                    Task { await game.calloutTapped(callout.id) }
+                }
+            }
         }
     }
 }

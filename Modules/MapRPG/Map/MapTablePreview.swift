@@ -31,12 +31,14 @@ public final class MapTablePreviewLink {
 
     @ObservationIgnored private weak var session: MapEditorSession?
     @ObservationIgnored private var controller: MapEditController?
+    @ObservationIgnored private weak var drilldown: MapDrilldownModel?
 
     init() {}
 
-    func attach(session: MapEditorSession, controller: MapEditController) {
+    func attach(session: MapEditorSession, controller: MapEditController, drilldown: MapDrilldownModel? = nil) {
         self.session = session
         self.controller = controller
+        self.drilldown = drilldown
     }
 
     func noteChange() {
@@ -82,6 +84,22 @@ public final class MapTablePreviewLink {
     public func toggleRoomFocus(_ roomId: UUID) -> Bool {
         guard let session, let controller else { return false }
         return controller.toggleRoomFocus(entryId: roomId, editorModel: session)
+    }
+
+    // MARK: - Map tiles
+
+    /// The names of the map tiles; the players' view has none.
+    ///
+    /// - Parameter canvasSize: the size of the map in map units.
+    public func tileLabels(canvasSize: CGSize) -> [MapTileLabel] {
+        guard let map, let drilldown, displayMode != .player else { return [] }
+        return drilldown.tileLabels(of: map, canvasSize: canvasSize)
+    }
+
+    /// Opens the map of a tile in the editor, or offers to make or choose one.
+    public func openTile(_ id: UUID) async {
+        guard let map, let drilldown else { return }
+        await drilldown.tileTapped(id, on: map)
     }
 
     // MARK: - Pins

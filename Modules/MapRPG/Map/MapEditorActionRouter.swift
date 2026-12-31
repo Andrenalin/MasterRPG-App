@@ -235,6 +235,8 @@ final class MapEditorActionRouter {
                 mapEditController.furnitureTap(atViewport: location, editorModel: session)
                 return
             }
+            // A map tile is dragged open; a tap adds no corner.
+            if session.drawingType == .tile { return }
             if mapEditController.selectStructure(atViewport: location, editorModel: session) { return }
             if mapEditController.selectCover(atViewport: location, editorModel: session) { return }
             mapEditController.releaseAction(
@@ -274,7 +276,12 @@ final class MapEditorActionRouter {
         case .gameMaster where session.actions.coMaster == nil: interactionMap
         case .gameMaster, .player, .viewer: nil
         }
-        if let drilldown, let source, drilldown.longPressed(entryId, of: source) { return }
+        // A long press on a map tile is the tile's: `MapTilePressModifier` answers it.
+        if let drilldown, session.pressedTile(of: drilldown) != nil { return }
+        if let drilldown, let source,
+           drilldown.longPressed(entryId, of: source, focus: { [weak self] in
+               self?.toggleRoomFocus(entryId, animated: false)
+           }) { return }
         toggleRoomFocus(entryId)
     }
 
@@ -353,7 +360,8 @@ final class MapEditorActionRouter {
         }
     }
 
-    private func toggleRoomFocus(_ entryId: UUID) {
+    /// `animated` is off for the dialog's "Focus": an animation started while the dialog closes is never drawn.
+    private func toggleRoomFocus(_ entryId: UUID, animated: Bool = true) {
         switch session.mapMode {
         case .edit:
             guard let entry = session.entries.entries.first(where: { $0.id == entryId }) else { return }
@@ -363,7 +371,7 @@ final class MapEditorActionRouter {
                 session.entries.setEntry(entry: candidate)
             }
             session.focusId = shouldFocus ? entryId : nil
-            session.focusedMap()
+            session.focusedMap(animated: animated)
 
             guard mapEditController.toggleRoomFocus(
                 entryId: entryId,
@@ -385,7 +393,7 @@ final class MapEditorActionRouter {
             let liveMap = root.gameController.gameItem(for: session.mapId)
             synchronizeRooms(from: liveMap)
             session.focusId = liveMap.entries.first(where: \.focused)?.id
-            session.focusedMap()
+            session.focusedMap(animated: animated)
             session.broadcastFocusEdit()
 
         case .player, .viewer:

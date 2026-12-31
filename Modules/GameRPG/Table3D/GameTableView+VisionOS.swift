@@ -298,6 +298,7 @@ public struct GameTableView: View {
                 .mapDrilldown(
                     loadedGame.drilldown, map: loadedGame.drilldownMap, isGame: true, actions: networkActions, isVolume: true
                 )
+                .onChange(of: loadedGame.drilldown.tilesRevision) { loadedGame.syncTiles() }
             }
         }
         .task {

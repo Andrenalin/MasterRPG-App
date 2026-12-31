@@ -52,7 +52,7 @@ private struct MapAtlasStage: View {
     }
 }
 
-/// One map of the library, to pan and zoom. Zooming into a frame shows its map, pinching out at the widest view goes back.
+/// One map of the library, to pan and zoom. The name of a tile opens its map, pinching out at the widest view goes back.
 private struct MapAtlasView: View {
     let model: MapDrilldownModel
     let arrival: MapZoomArrival
@@ -166,10 +166,7 @@ private struct MapAtlasView: View {
 
     private func zoomed(_ magnification: CGFloat, from baseline: ViewportTransform) {
         guard let map, abs(magnification - 1) > 0.02 else { return }
-        model.zoomed(
-            magnification, wasAtFit: viewport.geometry.isAtFit(baseline, tolerance: 0.02), map: map, areas: areas,
-            content: content, container: container, transform: viewport.transform
-        )
+        model.zoomed(magnification, wasAtFit: viewport.geometry.isAtFit(baseline, tolerance: 0.02), map: map)
     }
 
     private func load() async {
@@ -179,7 +176,7 @@ private struct MapAtlasView: View {
             return
         }
         map = found
-        // Only the frames that lead on: filling one is done on the map itself.
+        // Only the tiles that lead on: giving one a map is done on the map itself.
         areas = model.loadAreas(of: found.id, else: found.generation).filter { $0.mapId != nil }
         guard let fetched = await root.photoRoot.fetchPhotoImage(for: found.photoId, useGame: false) else {
             isUnavailable = true

@@ -41,19 +41,23 @@ extension GameTableModel {
             newCallouts = TableCallouts.buttons(for: fixtures)
                 + TableCallouts.make(of: mapModel, isGameMaster: renderIsGameMaster, canAct: showsMasterTools)
         }
+        if let projection {
+            newCallouts += TableCallouts.tiles(tileLabels(canvasSize: projection.imageSize))
+        }
         setup.syncFixtures(fixtures, projection: projection)
 
         var positions: [UUID: SIMD3<Float>] = [:]
         if let projection {
             for callout in newCallouts {
                 var position = projection.tablePosition(for: callout.point)
-                if callout.kind == .place {
+                switch callout.kind {
+                case .place, .tile:
                     if let ground = setup.ground {
                         position.y += Float(ground.surfaceHeight(at: callout.point)) * projection.metersPerPoint
                     }
                     // Above the model that stands for the place.
                     position.y += Float(callout.height) * projection.metersPerPoint + Self.calloutClearance
-                } else {
+                case .door, .light:
                     // Like the fixture's volume, on the ground under it.
                     if let ground = setup.ground {
                         position.y += Float(ground.height(at: callout.point)) * projection.metersPerPoint
@@ -70,6 +74,20 @@ extension GameTableModel {
         if callouts != newCallouts {
             callouts = newCallouts
         }
+    }
+
+    /// The map tiles with a name over the table: the game master's, and those of the editor's 3D view.
+    private func tileLabels(canvasSize: CGSize) -> [MapTileLabel] {
+        if let previewLink { return previewLink.tileLabels(canvasSize: canvasSize) }
+        guard renderIsGameMaster, let map = drilldownMap else { return [] }
+        // The menu of the other maps lists them too.
+        drilldown.showAreas(of: map)
+        return drilldown.tileLabels(of: map, canvasSize: canvasSize)
+    }
+
+    /// Follows tiles added, linked or removed on the shown map.
+    func syncTiles() {
+        syncFixturesAndCallouts(mapModel: currentMapModel())
     }
 
     /// How far above the ground or roof the arrow of a callout ends, in meters.
@@ -112,6 +130,12 @@ extension GameTableModel {
             if let map = drilldownMap, map.entries.first(where: { $0.id == entryId })?.isShown == true,
                drilldown.longPressed(entryId, of: map) { return }
             await toggleRoomVisibility(entryId)
+        case .tile:
+            if let previewLink {
+                await previewLink.openTile(entryId)
+            } else if let map = drilldownMap {
+                await drilldown.tileTapped(entryId, on: map)
+            }
         case .door: await toggleDoor(entryId)
         case .light: await lightTapped(entryId)
         }

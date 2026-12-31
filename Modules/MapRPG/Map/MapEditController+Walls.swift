@@ -116,9 +116,11 @@ extension MapEditController {
     /// like it, for a door or window one of that type and also two walls, and for rooms more than three walls with a shape.
     @MainActor
     func canScan(editorModel: MapEditorSession) -> Bool {
-        editorModel.drawingType == .room
-            ? roomSuggestionRequest(editorModel: editorModel) != nil
-            : wallSuggestionRequest(editorModel: editorModel) != nil
+        switch editorModel.drawingType {
+        case .room: roomSuggestionRequest(editorModel: editorModel) != nil
+        case .tile: false
+        default: wallSuggestionRequest(editorModel: editorModel) != nil
+        }
     }
 
     /// What the Scan button does: starts `scanForSuggestions(editorModel:)` as the task of the suggestion model, so the dialog's

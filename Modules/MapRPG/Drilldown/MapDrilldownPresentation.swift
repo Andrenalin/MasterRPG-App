@@ -14,6 +14,8 @@ struct MapDrilldownPresentation: ViewModifier {
     var actions: NetworkActions?
     /// Whether the view is the volume of the 3D table on visionOS, where the buttons hang in front of it.
     var isVolume = false
+    /// Whether the button of the other maps stands over the view; a list shows only the dialogs.
+    var showsBar = true
     /// Shows another map in the map editor the view is; `nil` routes to it in the Map list.
     var openInEditor: (@MainActor (UUID) -> Void)?
 
@@ -23,13 +25,22 @@ struct MapDrilldownPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .modifier(MapDrilldownBarPlacement(model: model, map: map, isGame: isGame, isVolume: isVolume))
+            .modifier(MapDrilldownBarPlacement(model: model, map: showsBar ? map : nil, isGame: isGame, isVolume: isVolume))
             .confirmationDialog(
                 title, isPresented: isOffering, titleVisibility: .visible, presenting: model.offer
             ) { offer in
+                if let focus = offer.focus {
+                    Button {
+                        model.offer = nil
+                        focus()
+                    } label: {
+                        Text("Focus", bundle: .module)
+                    }
+                }
                 ForEach(offer.choices) { choice in
                     MapDrilldownChoiceButton(model: model, choice: choice)
-                    if !choice.exists {
+                    // A tile can be given another map.
+                    if !choice.exists || choice.target.isFrame {
                         MapDrilldownExistingButton(model: model, choice: choice)
                     }
                     if case let .frame(frame) = choice.target {
@@ -70,6 +81,9 @@ struct MapDrilldownPresentation: ViewModifier {
     }
 
     private func open(_ request: MapDrilldownModel.Request) {
+        var request = request
+        // The volume of the 3D table has no private view: what is opened there is opened for everyone.
+        if isVolume { request.isPrivate = false }
         model.request = nil
         // The map looked at privately, where there is one, is the one the way leads from.
         model.went(request, from: model.peek?.mapId ?? map?.id)
@@ -282,6 +296,8 @@ private struct MapDrilldownBar: View {
     let map: MapModel
     let isGame: Bool
 
+    @AppStorage(MapTileDisplay.storageKey) private var showsTiles = true
+
     var body: some View {
         let canContinue = MapDrilldown.canContinue(map)
         // The frames have their own menu.
@@ -292,7 +308,7 @@ private struct MapDrilldownBar: View {
                     Button {
                         model.isDrawingArea = false
                     } label: {
-                        Text("Drag to draw an area – Cancel", bundle: .module)
+                        Text("Drag to draw a tile – Cancel", bundle: .module)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -304,6 +320,15 @@ private struct MapDrilldownBar: View {
                     }
                 }
                 Menu {
+                    if !model.areas.isEmpty {
+                        Toggle(isOn: $showsTiles) {
+                            Label {
+                                Text("Show Map Tiles", bundle: .module)
+                            } icon: {
+                                Image(systemName: "rectangle.dashed")
+                            }
+                        }
+                    }
                     MapAreaMenuItems(model: model, map: map)
                     if canContinue {
                         ForEach(MapDirection.allCases, id: \.self) { direction in
@@ -364,7 +389,7 @@ private struct MapAreaMenuItems: View {
             model.isDrawingArea = true
         } label: {
             Label {
-                Text("Draw Map Area", bundle: .module)
+                Text("Draw Map Tile", bundle: .module)
             } icon: {
                 Image(systemName: "plus.viewfinder")
             }
@@ -376,7 +401,7 @@ private struct MapAreaMenuItems: View {
                         Task { await model.removeArea(area.frame, from: map) }
                     } label: {
                         if area.name.isEmpty {
-                            Text("Remove Area \(index + 1)", bundle: .module)
+                            Text("Remove Tile \(index + 1)", bundle: .module)
                         } else {
                             Text("Remove “\(area.name)”", bundle: .module)
                         }
@@ -384,7 +409,7 @@ private struct MapAreaMenuItems: View {
                 }
             } label: {
                 Label {
-                    Text("Remove Area", bundle: .module)
+                    Text("Remove Tile", bundle: .module)
                 } icon: {
                     Image(systemName: "rectangle.slash")
                 }
@@ -413,7 +438,7 @@ private struct MapDrilldownFrameButtons: View {
         Button(role: .destructive) {
             Task { await model.removeArea(frame, from: map) }
         } label: {
-            Text("Remove Area", bundle: .module)
+            Text("Remove Tile", bundle: .module)
         }
 #endif
     }
@@ -442,10 +467,11 @@ extension View {
     /// Adds opening maps from `map` to a view that shows it to the game master.
     public func mapDrilldown(
         _ model: MapDrilldownModel, map: MapModel?, isGame: Bool, actions: NetworkActions? = nil, isVolume: Bool = false,
-        openInEditor: (@MainActor (UUID) -> Void)? = nil
+        showsBar: Bool = true, openInEditor: (@MainActor (UUID) -> Void)? = nil
     ) -> some View {
         modifier(MapDrilldownPresentation(
-            model: model, map: map, isGame: isGame, actions: actions, isVolume: isVolume, openInEditor: openInEditor
+            model: model, map: map, isGame: isGame, actions: actions, isVolume: isVolume, showsBar: showsBar,
+            openInEditor: openInEditor
         ))
     }
 }

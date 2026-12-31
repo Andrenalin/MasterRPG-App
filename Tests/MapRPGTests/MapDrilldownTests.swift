@@ -304,6 +304,56 @@ struct MapDrilldownTests {
         #expect(model.offer?.choices.first?.exists == false)
     }
 
+    @Test("A long press asks, also where one map is there, and offers to focus")
+    func longPressAsks() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let map = try await Self.save(MapLandscapeBuilder.build(Self.settings()), in: root)
+        let own = try await Self.save(MapLandscapeBuilder.build(Self.settings(seed: 8)), in: root)
+        let cell = try #require(map.entries.first {
+            $0.isHexGrid && MapDrilldown.targets(for: $0.id, on: map).count == 1
+        })
+        let targets = MapDrilldown.targets(for: cell.id, on: map)
+        let model = MapDrilldownModel(root: root)
+        await model.makeOffer(targets, entryId: cell.id, of: map)
+        model.chooseExisting(try #require(model.offer?.choices.first))
+        await model.link(own.id)
+        model.request = nil
+
+        await model.makeOffer(targets, entryId: cell.id, of: map, focus: {})
+
+        #expect(model.request == nil)
+        #expect(model.offer?.focus != nil)
+        #expect(model.offer?.choices.first?.exists == true)
+    }
+
+    @Test("A tile is drawn, linked to a map of the list and removed")
+    func tiles() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let map = try await Self.save(MapLandscapeBuilder.build(Self.settings()), in: root)
+        let own = try await Self.save(MapLandscapeBuilder.build(Self.settings(seed: 8)), in: root)
+        let model = MapDrilldownModel(root: root)
+        model.showAreas(of: map)
+        let revision = model.tilesRevision
+
+        await model.addArea(CGRect(x: 0.2, y: 0.2, width: 0.3, height: 0.3), on: map)
+        let area = try #require(model.areas.first)
+        #expect(area.mapId == nil)
+        #expect(model.tilesRevision > revision)
+        model.offer = nil
+
+        await model.pickMap(for: area, on: map)
+        await model.link(own.id)
+        let label = try #require(model.tileLabels(of: map, canvasSize: CGSize(width: 1000, height: 500)).first)
+        #expect(label.hasMap)
+        #expect(label.title == own.name)
+        #expect(abs(label.point.x - 350) < 0.001 && abs(label.point.y - 175) < 0.001)
+        // No entry of the map: fog and older versions know nothing of a tile.
+        #expect(root.itemController.itemSync(for: map.id)?.entries.contains { $0.roomType == .tile } == false)
+
+        await model.removeArea(area.frame, from: map)
+        #expect(model.areas.isEmpty)
+    }
+
     @Test("A frame on a world opens a closer landscape of that ground, with the climate of where it lies")
     func opensFramesOfAWorld() async throws {
         let root = MapRootModel.previewFixture(models: [])

@@ -35,6 +35,9 @@ public enum MapRoomType: Int, Equatable, Hashable, CaseIterable, Codable, Sendab
     /// `DisplayConfigModel.tileCoordinates`, and the editor shows it as an entry of this type only while it edits it. No map
     /// stores an entry of this type.
     case cover = 7
+    /// A map tile: a rectangle that opens a closer map (`MapTileDisplay`). Like the cover tile it is only a type the editor
+    /// draws; the record of the map keeps the tiles, and no map stores an entry of this type.
+    case tile = 8
 }
 
 public struct MapEntryModel: Identifiable, Equatable, Hashable, Codable, Sendable {

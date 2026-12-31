@@ -29,6 +29,8 @@ public final class MapDrilldownModel {
         var title: String
         var choices: [Choice]
         var map: MapModel
+        /// Zooms to the spot instead of opening a map; `nil` where the offer came from a tap on a name.
+        var focus: (@MainActor () -> Void)?
     }
 
     /// A spot a map of the list is being picked for.
@@ -69,6 +71,8 @@ public final class MapDrilldownModel {
     /// The frames of the map the view shows, with the maps linked to them.
     var areas: [Area] = []
     @ObservationIgnored var areasMapId: UUID?
+    /// Changes with every change of `areas`, for the 3D table.
+    public var tilesRevision = 0
     var isDrawingArea = false
     /// The map the game master looks at in a game without showing it to the players.
     var peek: MapZoomArrival?
@@ -167,7 +171,9 @@ public final class MapDrilldownModel {
 
     /// Opens the map of a room or hex, or offers to make or link one. `false` when the spot opens nothing, so the long press
     /// focuses it as before.
-    public func longPressed(_ entryId: UUID, of map: MapModel) -> Bool {
+    ///
+    /// - Parameter focus: zooms to the spot. With it the game master is always asked, and focusing is one of the answers.
+    public func longPressed(_ entryId: UUID, of map: MapModel, focus: (@MainActor () -> Void)? = nil) -> Bool {
         let targets = MapDrilldown.targets(for: entryId, on: map)
         guard !targets.isEmpty else { return false }
 #if os(tvOS)
@@ -175,7 +181,7 @@ public final class MapDrilldownModel {
         guard targets.contains(where: { hasStoredMap(for: $0, on: map) }) else { return false }
 #endif
         Task {
-            await makeOffer(targets, entryId: entryId, of: map)
+            await makeOffer(targets, entryId: entryId, of: map, focus: focus)
         }
         return true
     }
@@ -188,7 +194,7 @@ public final class MapDrilldownModel {
 #endif
 
     /// The map a spot opens: the one linked to it by hand while that exists, else the one made for it.
-    private func choice(of target: MapDrilldownTarget, on map: MapModel) async -> Choice {
+    func choice(of target: MapDrilldownTarget, on map: MapModel) async -> Choice {
         let spot = target.spot(on: map)
         var choice = Choice(target: target, mapId: MapDrilldown.mapId(of: target, on: map), exists: false, spot: spot)
         if let linked = links(of: map)[spot], await exists(linked) {
@@ -204,7 +210,9 @@ public final class MapDrilldownModel {
         return choice
     }
 
-    func makeOffer(_ targets: [MapDrilldownTarget], entryId: UUID, of map: MapModel) async {
+    func makeOffer(
+        _ targets: [MapDrilldownTarget], entryId: UUID, of map: MapModel, focus: (@MainActor () -> Void)? = nil
+    ) async {
         var choices: [Choice] = []
         var title = ""
         for target in targets {
@@ -212,6 +220,7 @@ public final class MapDrilldownModel {
             switch target {
             case .area, .frame:
                 choice.scale = MapDrilldown.scale(of: map).child ?? .battlefield
+                if case .frame = target { title = String(localized: "Map Tile", bundle: .module) }
             case .village, .building:
                 choice.isTown = map.generation?.landscape?.villages.first { $0.entryId == target.entryId }?.isTown ?? false
                 title = map.entries.first { $0.id == target.entryId }?.name ?? ""
@@ -222,10 +231,10 @@ public final class MapDrilldownModel {
             choices.append(choice)
         }
         // With one map there and nothing else to pick from, it opens at once.
-        if choices.count == 1, let only = choices.first, only.exists {
+        if focus == nil, choices.count == 1, let only = choices.first, only.exists {
             request = self.request(for: only)
         } else if !choices.isEmpty {
-            offer = Offer(title: title, choices: choices, map: map)
+            offer = Offer(title: title, choices: choices, map: map, focus: focus)
         }
     }
 

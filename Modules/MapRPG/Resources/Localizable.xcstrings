@@ -230,6 +230,53 @@
         }
       }
     },
+    "%lld Map Tiles" : {
+      "comment" : "Header of the map editor while it draws map tiles: how many there are.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kartenkachel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kartenkacheln"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Map Tile"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Map Tiles"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไทล์แผนที่ %lld รายการ"
+          }
+        }
+      }
+    },
     "%lld Doors" : {
       "comment" : "Second line of the map editor's header while doors are edited and none is selected: how many doors the map has.",
       "localizations" : {
@@ -9896,18 +9943,18 @@
         }
       }
     },
-    "Drag to draw an area – Cancel" : {
+    "Drag to draw a tile – Cancel" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Zeichnen ziehen – Abbrechen"
+            "value" : "Zum Zeichnen einer Kachel ziehen – Abbrechen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ลากเพื่อวาดพื้นที่ – ยกเลิก"
+            "value" : "ลากเพื่อวาดไทล์ – ยกเลิก"
           }
         }
       }
@@ -9976,18 +10023,18 @@
         }
       }
     },
-    "Draw Map Area" : {
+    "Draw Map Tile" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kartenbereich zeichnen"
+            "value" : "Kartenkachel zeichnen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "วาดพื้นที่แผนที่"
+            "value" : "วาดไทล์แผนที่"
           }
         }
       }
@@ -11159,6 +11206,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "โฟกัสพื้นที่แผนที่"
+          }
+        }
+      }
+    },
+    "Focus" : {
+      "comment" : "Answer to a long press on a spot of a map: zoom to it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟกัส"
           }
         }
       }
@@ -14600,18 +14664,34 @@
         }
       }
     },
-    "Map Area" : {
+    "Map Tile" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kartenbereich"
+            "value" : "Kartenkachel"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "พื้นที่แผนที่"
+            "value" : "ไทล์แผนที่"
+          }
+        }
+      }
+    },
+    "Map Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenkacheln"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไทล์แผนที่"
           }
         }
       }
@@ -16501,38 +16581,6 @@
         }
       }
     },
-    "Remove Area" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereich entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลบพื้นที่"
-          }
-        }
-      }
-    },
-    "Remove Area %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereich %lld entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลบพื้นที่ %lld"
-          }
-        }
-      }
-    },
     "Remove “%@”" : {
       "localizations" : {
         "de" : {
@@ -16609,6 +16657,39 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "คำค้นหา"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "comment" : "Label of the switch between the rooms and the map tiles of a map.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดง"
+          }
+        }
+      }
+    },
+    "Show Map Tiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenkacheln anzeigen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงไทล์แผนที่"
           }
         }
       }
@@ -18699,6 +18780,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "นำไทล์ออก"
+          }
+        }
+      }
+    },
+    "Remove Tile %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kachel %lld entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบไทล์ %lld"
           }
         }
       }
@@ -24130,6 +24227,23 @@
         }
       }
     },
+    "Tile Actions" : {
+      "comment" : "Button of a map tile in the list of tiles, which opens its actions.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kachelaktionen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการกับไทล์"
+          }
+        }
+      }
+    },
     "Tiled walls, a sink and a shower." : {
       "localizations" : {
         "de" : {
@@ -24242,18 +24356,18 @@
         }
       }
     },
-    "To add one of these by hand, draw an area on the map and choose its picture." : {
+    "To add one of these by hand, draw a tile on the map and choose its picture." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um eines davon von Hand hinzuzufügen, zeichne ein Gebiet auf der Karte und wähle sein Bild."
+            "value" : "Um eines davon von Hand hinzuzufügen, zeichne eine Kachel auf der Karte und wähle ihr Bild."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "หากต้องการเพิ่มภาพเหล่านี้เอง ให้วาดพื้นที่บนแผนที่แล้วเลือกภาพของพื้นที่นั้น"
+            "value" : "หากต้องการเพิ่มภาพเหล่านี้เอง ให้วาดไทล์บนแผนที่แล้วเลือกภาพของไทล์นั้น"
           }
         }
       }
@@ -26305,18 +26419,18 @@
         }
       }
     },
-    "Zoom into an area on %@ to open its map." : {
+    "Select a tile on %@ to open its map." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoome in ein Gebiet auf %@, um seine Karte zu öffnen."
+            "value" : "Wähle eine Kachel auf %@, um ihre Karte zu öffnen."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "ซูมเข้าไปที่พื้นที่บน %@ เพื่อเปิดแผนที่ของพื้นที่นั้น"
+            "value" : "เลือกไทล์บน %@ เพื่อเปิดแผนที่ของไทล์นั้น"
           }
         }
       }

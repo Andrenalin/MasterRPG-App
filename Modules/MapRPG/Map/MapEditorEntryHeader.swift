@@ -19,7 +19,9 @@ enum MapEditorEntryHeader {
     /// The header's second line. Without an entry being edited it counts the entries of the type ("23 Entries", "4 Walls");
     /// with one it names it and its place ("Kitchen 1/23", "Wall 2/4"). A wall, door or window has no name of its own, so
     /// its type stands in.
-    static func subtitle(in map: MapModel, type: MapRoomType, entryId: UUID?) -> String {
+    /// - Parameter tileCount: the map tiles, which are no entries.
+    static func subtitle(in map: MapModel, type: MapRoomType, entryId: UUID?, tileCount: Int = 0) -> String {
+        if type == .tile { return count(tileCount, of: type) }
         let entries = entries(in: map, type: type)
         guard let entryId, let index = entries.firstIndex(where: { $0.id == entryId }) else {
             return count(entries.count, of: type)
@@ -38,6 +40,7 @@ enum MapEditorEntryHeader {
         case .window: String(localized: "\(count) Windows", bundle: .module)
         case .furniture: String(localized: "\(count) Furniture", bundle: .module)
         case .cover: String(localized: "\(count) Cover Tiles", bundle: .module)
+        case .tile: String(localized: "\(count) Map Tiles", bundle: .module)
         }
     }
 
@@ -51,6 +54,7 @@ enum MapEditorEntryHeader {
         case .window: String(localized: "Window", bundle: .module)
         case .furniture: String(localized: "Furniture", bundle: .module)
         case .cover: String(localized: "Cover Tile", bundle: .module)
+        case .tile: String(localized: "Map Tile", bundle: .module)
         }
     }
 }

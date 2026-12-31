@@ -14,7 +14,8 @@ extension MapEditorSession {
         if #available(iOS 27.0, *) {
             // The cover tile has four corners: a drawn outline would not be a tile.
             // A piece of furniture has the shape of its kind: nothing to draw.
-            return canEditRoomOutline && !configuration.isTileEditor && drawingType != .cover && drawingType != .furniture
+            // A map tile is dragged open, not outlined.
+            return canEditRoomOutline && !configuration.isTileEditor && ![.cover, .furniture, .tile].contains(drawingType)
         }
 #endif
         return false

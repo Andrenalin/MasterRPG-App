@@ -3,26 +3,41 @@
 import CoreRPG
 import SwiftUI
 
-/// The frames of a map that open closer maps, and the drag that draws a new one. Only the game master sees them.
+/// The map tiles, which open closer maps, and the drag that draws a new one. Only the game master sees them.
 struct MapAreaFrameLayer: View {
     let session: MapEditorSession
     let map: MapModel
     let transform: ViewportTransform
+    let interactionTransform: GestureState<ViewportTransform?>
 
     @Environment(MapDrilldownModel.self) private var drilldown: MapDrilldownModel?
+    @AppStorage(MapTileDisplay.storageKey) private var showsTiles = true
+
+#if os(tvOS)
+    private static let hasButtons = true
+#else
+    private static let hasButtons = false
+#endif
 
     var body: some View {
         if let drilldown, drilldown.areasMapId == session.mapId, session.displayMode != .player {
+            // The editor's tile tool, or "Draw Map Tile" of the menu.
+            let isDrawing = drilldown.isDrawingArea || session.highlightedType == .tile
             ZStack(alignment: .topLeading) {
-                ForEach(drilldown.areas) { area in
-                    MapAreaFrameView(
-                        area: area,
-                        shown: MapZoomSwitch.shownRect(of: area.frame.rect, content: session.mapCanvasSize, transform: transform)
-                    ) {
-                        Task { await drilldown.openArea(area, on: map) }
+                // What is being drawn is always seen.
+                if showsTiles || isDrawing {
+                    ForEach(drilldown.areas) { area in
+                        MapAreaFrameView(
+                            area: area,
+                            shown: MapZoomSwitch.shownRect(of: area.frame.rect, content: session.mapCanvasSize, transform: transform),
+                            isButton: Self.hasButtons,
+                            measured: { session.tileLabelSizes[area.id] = $0 }
+                        ) {
+                            Task { await drilldown.openArea(area, on: map) }
+                        }
                     }
                 }
-                if drilldown.isDrawingArea {
+                if isDrawing {
                     MapAreaDrawingView { drawn in
                         let content = session.mapCanvasSize
                         let start = session.viewport.geometry.contentPoint(fromViewport: drawn.origin, transform: transform)
@@ -35,6 +50,10 @@ struct MapAreaFrameLayer: View {
                         )
                         Task { await drilldown.addArea(rect, on: map) }
                     }
+                    // A drag draws here, so only the pinch moves the map.
+                    .modifier(MapViewportGestureModifier(
+                        session: session, interactionTransform: interactionTransform, isEnabled: true, pans: false
+                    ))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -42,11 +61,15 @@ struct MapAreaFrameLayer: View {
     }
 }
 
-/// The outline of a frame, with a button that names the map behind it.
+/// The outline of a tile with the name of the map behind it.
 struct MapAreaFrameView: View {
     let area: MapDrilldownModel.Area
-    /// Where the frame lies in the view.
+    /// Where the tile lies in the view.
     let shown: CGRect
+    /// Whether the name is a button. The editor's canvas finds its taps itself (`MapTilePressModifier`).
+    var isButton = true
+    /// The size of a name that is no button.
+    var measured: (CGSize) -> Void = { _ in }
     let open: () -> Void
 
     var body: some View {
@@ -55,27 +78,56 @@ struct MapAreaFrameView: View {
                 .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 5]))
                 .background(Color.accentColor.opacity(0.06))
                 .allowsHitTesting(false)
-            Button(action: open) {
-                Label {
-                    if area.mapId == nil {
-                        Text("Map Area", bundle: .module)
-                    } else if area.name.isEmpty {
-                        Text("Untitled", bundle: .module)
-                    } else {
-                        Text(verbatim: area.name)
+            if MapTileDisplay.showsLabel(for: shown.size) {
+                if isButton {
+                    Button(action: open) {
+                        MapTileNameView(area: area, showsTitle: MapTileDisplay.showsLabelTitle(for: shown.size))
                     }
-                } icon: {
-                    Image(systemName: area.mapId == nil ? "plus.viewfinder" : "map")
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .padding(MapTileDisplay.labelInset)
+                } else {
+                    MapTileNameView(area: area, showsTitle: MapTileDisplay.showsLabelTitle(for: shown.size))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .foregroundStyle(.white)
+                        .background(Color.accentColor, in: .capsule)
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { measured($0) }
+                        .padding(MapTileDisplay.labelInset)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction(.default, open)
                 }
-                .font(.caption)
-                .lineLimit(1)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .padding(4)
         }
         .frame(width: shown.width, height: shown.height, alignment: .topLeading)
         .offset(x: shown.minX, y: shown.minY)
+    }
+}
+
+private struct MapTileNameView: View {
+    let area: MapDrilldownModel.Area
+    let showsTitle: Bool
+
+    var body: some View {
+        Group {
+            if showsTitle {
+                label.labelStyle(.titleAndIcon)
+            } else {
+                label.labelStyle(.iconOnly)
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+    }
+
+    private var label: some View {
+        Label {
+            Text(verbatim: area.title)
+        } icon: {
+            Image(systemName: area.mapId == nil ? "plus.viewfinder" : "map")
+        }
     }
 }
 
@@ -84,6 +136,9 @@ struct MapAreaDrawingView: View {
     let finished: (CGRect) -> Void
 
     @State private var drawn: CGRect?
+    /// Where the running drag started, and whether a pinch took it over: that draws nothing.
+    @State private var dragStart: CGPoint?
+    @State private var isPinched = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -102,12 +157,25 @@ struct MapAreaDrawingView: View {
         .gesture(
             DragGesture(minimumDistance: 4, coordinateSpace: .named(MapViewportCoordinateSpace.name))
                 .onChanged { value in
-                    drawn = Self.rect(from: value.startLocation, to: value.location)
+                    if dragStart != value.startLocation {
+                        dragStart = value.startLocation
+                        isPinched = false
+                    }
+                    drawn = isPinched ? nil : Self.rect(from: value.startLocation, to: value.location)
                 }
                 .onEnded { value in
                     drawn = nil
-                    finished(Self.rect(from: value.startLocation, to: value.location))
+                    dragStart = nil
+                    if !isPinched {
+                        finished(Self.rect(from: value.startLocation, to: value.location))
+                    }
                 }
+        )
+        .simultaneousGesture(
+            MagnifyGesture().onChanged { _ in
+                isPinched = true
+                drawn = nil
+            }
         )
 #endif
     }

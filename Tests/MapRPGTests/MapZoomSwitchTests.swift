@@ -17,39 +17,43 @@ struct MapZoomSwitchTests {
         ))
     }
 
-    @Test("A frame opens once it fills most of the view, the smaller of two first")
-    func entersFrames() {
+    @Test("A press means the smallest tile under it")
+    func findsTiles() {
         let wide = MapAreaFrame(rect: CGRect(x: 0.2, y: 0.2, width: 0.6, height: 0.6))
         let narrow = MapAreaFrame(rect: CGRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2))
-        let geometry = geometry()
-        #expect(MapZoomSwitch.frameEntered([wide, narrow], content: content, container: container, transform: geometry.fitTransform) == nil)
-
-        let closer = MapZoomSwitch.transform(showing: wide.rect, geometry: geometry)
-        #expect(MapZoomSwitch.frameEntered([wide, narrow], content: content, container: container, transform: closer) == wide)
-
-        let closest = MapZoomSwitch.transform(showing: narrow.rect, geometry: geometry)
-        #expect(MapZoomSwitch.frameEntered([wide, narrow], content: content, container: container, transform: closest) == narrow)
+        let fit = geometry().fitTransform
+        func frame(at point: CGPoint) -> MapAreaFrame? {
+            MapTileDisplay.frame(at: point, among: [wide, narrow], content: content, transform: fit)
+        }
+        #expect(frame(at: CGPoint(x: 250, y: 200)) == narrow)
+        #expect(frame(at: CGPoint(x: 130, y: 100)) == wide)
+        #expect(frame(at: CGPoint(x: 20, y: 20)) == nil)
     }
 
-    @Test("A frame beside the middle of the view does not open")
-    func ignoresFramesBeside() {
-        let frame = MapAreaFrame(rect: CGRect(x: 0, y: 0, width: 0.2, height: 0.2))
-        let shown = MapZoomSwitch.transform(showing: CGRect(x: 0.6, y: 0.6, width: 0.2, height: 0.2), geometry: geometry())
-        #expect(MapZoomSwitch.frameEntered([frame], content: content, container: container, transform: shown) == nil)
+    @Test("A tap on a name opens its tile, and a tile too small for a name has none")
+    func findsNames() {
+        let tile = MapAreaFrame(rect: CGRect(x: 0.2, y: 0.2, width: 0.6, height: 0.6))
+        let small = MapAreaFrame(rect: CGRect(x: 0, y: 0, width: 0.04, height: 0.04))
+        let fit = geometry().fitTransform
+        let labels = [tile.id: CGSize(width: 80, height: 24), small.id: CGSize(width: 20, height: 20)]
+        func frame(at point: CGPoint) -> MapAreaFrame? {
+            MapTileDisplay.labelledFrame(at: point, among: [tile, small], labels: labels, content: content, transform: fit)
+        }
+        // The tile lies at (100, 80) in the view; its name starts 4 points inside.
+        #expect(frame(at: CGPoint(x: 110, y: 90)) == tile)
+        #expect(frame(at: CGPoint(x: 250, y: 200)) == nil)
+        #expect(frame(at: CGPoint(x: 8, y: 8)) == nil)
+        #expect(!MapTileDisplay.showsLabel(for: CGSize(width: 20, height: 16)))
+        #expect(MapTileDisplay.showsLabel(for: CGSize(width: 60, height: 40)))
+        #expect(!MapTileDisplay.showsLabelTitle(for: CGSize(width: 60, height: 40)))
     }
 
-    @Test("The closer map shows the same ground, and going back does not open it again")
-    func arrives() {
+    @Test("Going back shows the tile with ground around it")
+    func leaves() {
         let frame = MapAreaFrame(rect: CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
-        let geometry = geometry()
-        let whole = MapZoomSwitch.arrival(
-            in: frame, content: content, container: container,
-            transform: MapZoomSwitch.transform(showing: frame.rect, geometry: geometry)
-        )
-        #expect(abs(whole.midX - 0.5) < 0.001 && abs(whole.width - 1) < 0.001)
-
-        let back = MapZoomSwitch.transform(showing: MapZoomSwitch.arrival(leaving: frame), geometry: geometry)
-        #expect(MapZoomSwitch.frameEntered([frame], content: content, container: container, transform: back) == nil)
+        let visible = MapZoomSwitch.arrival(leaving: frame)
+        #expect(visible.contains(frame.rect))
+        #expect(abs(visible.midX - frame.rect.midX) < 0.001 && abs(visible.midY - frame.rect.midY) < 0.001)
     }
 
     @Test("Arriving off the middle leaves no empty space beside the map")

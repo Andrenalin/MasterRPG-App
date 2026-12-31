@@ -324,7 +324,7 @@ private extension MapEditor {
 
     func installActionRouter() {
         drilldown.attach(root: root)
-        session.tableLink.attach(session: session, controller: mapEditController)
+        session.tableLink.attach(session: session, controller: mapEditController, drilldown: drilldown)
         session.installActionRouter(
             MapEditorActionRouter(
                 session: session,

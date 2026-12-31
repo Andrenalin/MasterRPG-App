@@ -70,6 +70,7 @@ public struct GameTableView: View {
                     isReadOnly: isExternalDisplay
                 )
                 .mapDrilldown(game.drilldown, map: game.drilldownMap, isGame: true, actions: game.networkActions)
+                .onChange(of: game.drilldown.tilesRevision) { game.syncTiles() }
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -3,8 +3,8 @@
 import CoreRPG
 import SwiftUI
 
-/// Connects the zoom of a map editor to the frames of its map: zooming into one opens its map, and a map that was reached
-/// by zooming shows the same ground.
+/// Connects the zoom of a map editor to the tiles of its map: pinching out at the widest view goes back to the wider map,
+/// which then shows the ground it was left from.
 struct MapZoomNavigationModifier: ViewModifier {
     let session: MapEditorSession
     let drilldown: MapDrilldownModel
@@ -19,16 +19,18 @@ struct MapZoomNavigationModifier: ViewModifier {
                 drilldown.attach(root: root)
                 drilldown.showAreas(of: map)
             }
-            .onChange(of: drilldown.areas) {
-                session.updateMaximumZoom(MapZoomSwitch.maximumZoom(for: drilldown.areas.filter { $0.mapId != nil }.map(\.frame)))
+            .onChange(of: drilldown.areas, initial: true) {
+                // Small tiles can be zoomed to.
+                session.updateMaximumZoom(MapZoomSwitch.maximumZoom(for: drilldown.areas.map(\.frame)))
+                session.tileCount = drilldown.areas.count
+            }
+            // Tiles drawn elsewhere, such as in the editor's window, show here too.
+            .onChange(of: map?.generation) {
+                drilldown.refreshAreas()
             }
             .onChange(of: session.zoomEvent) { _, event in
                 guard let event, let map else { return }
-                drilldown.zoomed(
-                    event.magnification, wasAtFit: event.wasAtFit, map: map, areas: drilldown.areas,
-                    content: session.mapCanvasSize, container: session.viewport.configuration.containerSize,
-                    transform: session.viewport.transform
-                )
+                drilldown.zoomed(event.magnification, wasAtFit: event.wasAtFit, map: map)
             }
             .onChange(of: session.appeared, initial: true) {
                 showArrival()
