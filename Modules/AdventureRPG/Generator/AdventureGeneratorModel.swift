@@ -142,13 +142,27 @@ final class AdventureGeneratorModel {
         (creationRules, levelUpRules) = steps.characterRules()
         // A Rule that is gone since the last adventure is not kept chosen.
         if !creationRules.contains(where: { $0.id == settings.creationRuleId }) { settings.creationRuleId = nil }
-        if !levelUpRules.contains(where: { $0.id == settings.levelUpRuleId }) { settings.levelUpRuleId = nil }
+        keepLevelUpRuleOfSystem()
         if !availableModels.contains(settings.model), let first = availableModels.first { settings.model = first }
         settings.seed = Self.newSeed()
         outline = nil
         writtenOutline = nil
         missingParts = nil
         phase = .asking
+    }
+
+    /// The level-up Rules of the system of the chosen creation Rule.
+    var systemLevelUpRules: [CharacterCreationRuleChoice] {
+        levelUpRules.ofSystem(of: creationRules.first { $0.id == settings.creationRuleId })
+    }
+
+    func chooseCreationRule(_ id: UUID?) {
+        settings.creationRuleId = id
+        keepLevelUpRuleOfSystem()
+    }
+
+    private func keepLevelUpRuleOfSystem() {
+        if !systemLevelUpRules.contains(where: { $0.id == settings.levelUpRuleId }) { settings.levelUpRuleId = nil }
     }
 
     func cancelAsking() {

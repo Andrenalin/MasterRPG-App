@@ -243,7 +243,7 @@ private struct AdventurePeopleSection: View {
 
     var body: some View {
         Section {
-            Picker(selection: $model.settings.creationRuleId) {
+            Picker(selection: Binding { model.settings.creationRuleId } set: { model.chooseCreationRule($0) }) {
                 Text("None", bundle: .module).tag(UUID?.none)
                 ForEach(model.creationRules) { rule in
                     Text(rule.name).tag(Optional(rule.id))
@@ -252,10 +252,10 @@ private struct AdventurePeopleSection: View {
                 Text("Creation Rule", bundle: .module)
             }
             if model.settings.creationRuleId != nil {
-                if !model.levelUpRules.isEmpty {
+                if !model.systemLevelUpRules.isEmpty {
                     Picker(selection: $model.settings.levelUpRuleId) {
                         Text("None", bundle: .module).tag(UUID?.none)
-                        ForEach(model.levelUpRules) { rule in
+                        ForEach(model.systemLevelUpRules) { rule in
                             Text(rule.name).tag(Optional(rule.id))
                         }
                     } label: {

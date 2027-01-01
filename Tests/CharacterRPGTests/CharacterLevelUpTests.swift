@@ -83,6 +83,30 @@ struct CharacterLevelUpTests {
         #expect(!sut.isPresented)
     }
 
+    @Test("Only the level-up Rules in the folder of the Character's creation Rule are offered")
+    func rulesOfTheSystem() {
+        let first = UUID(), second = UUID()
+        let creation = CharacterCreationRuleChoice(id: UUID(), name: "Erschaffung", folderId: second)
+        let levelUps = [first, second].map { CharacterCreationRuleChoice(id: UUID(), name: "Erfahrung", folderId: $0) }
+        let madeWithIt = CharacterLevelUpCharacter(id: UUID(), name: "Elf", level: 1, ruleIds: [creation.id])
+        let handMade = CharacterLevelUpCharacter(id: UUID(), name: "Ork", level: 1)
+        let sut = CharacterLevelUpModel(steps: CharacterLevelUpSteps(
+            rules: { levelUps },
+            creationRules: { [creation] },
+            rule: { _ in nil },
+            tables: { _ in [] },
+            character: { $0 == madeWithIt.id ? madeWithIt : handMade },
+            apply: { _ in true }
+        ))
+
+        sut.begin(characterId: madeWithIt.id)
+        #expect(sut.rules == [levelUps[1]])
+
+        sut.isPresented = false
+        sut.begin(characterId: handMade.id)
+        #expect(sut.rules == levelUps)
+    }
+
     @Test("A calculated value gets what a level adds on top of its formula, and is never set")
     func formulas() {
         var character = CharacterLevelUpCharacter(id: UUID(), name: "Elf", level: 1)

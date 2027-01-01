@@ -12,6 +12,7 @@ extension CharacterRootModel {
         guard ruleProvider != nil else { return nil }
         return CharacterLevelUpSteps(
             rules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
+            creationRules: { [weak self] in self?.ruleProvider?.creationRules() ?? [] },
             rule: { [weak self] id in self?.ruleProvider?.creationRule(id) },
             tables: { [weak self] rule in self?.ruleTables(of: rule) ?? [] },
             allTables: { [weak self] in self?.tableChoices() ?? [] },
@@ -67,6 +68,9 @@ extension CharacterRootModel {
         var result = CharacterLevelUpCharacter(id: characterId, name: character.name, level: character.level)
         var seen: Set<String> = []
         for entry in models.flatMap(\.entries) where entry.valueId == nil {
+            if entry.type == .text {
+                result.ruleIds.formUnion(LinkReplaceController.links(for: entry.value).filter { $0.module == .rule }.map(\.itemId))
+            }
             let name = Self.ruleName(of: entry)
             let key = name.lowercased()
             // The first entry of a name is the one.

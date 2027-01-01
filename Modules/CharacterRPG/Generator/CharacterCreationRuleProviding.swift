@@ -27,21 +27,36 @@ public struct CharacterCreationRule: Sendable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
     public var steps: [Step]
+    /// The name of the folder the Rule is in: the game system it belongs to.
+    public var folderName: String?
 
-    public init(id: UUID, name: String, steps: [Step]) {
+    public init(id: UUID, name: String, steps: [Step], folderName: String? = nil) {
         self.id = id
         self.name = name
         self.steps = steps
+        self.folderName = folderName
     }
 }
 
 public struct CharacterCreationRuleChoice: Sendable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
+    /// The folder the Rule is in: the game system it belongs to.
+    public var folderId: UUID?
 
-    public init(id: UUID, name: String) {
+    public init(id: UUID, name: String, folderId: UUID? = nil) {
         self.id = id
         self.name = name
+        self.folderId = folderId
+    }
+}
+
+public extension [CharacterCreationRuleChoice] {
+    /// The Rules of the system of `rule`: those in its folder, or those in none when it is in none. All of them without a
+    /// `rule`, which names no system.
+    func ofSystem(of rule: CharacterCreationRuleChoice?) -> [CharacterCreationRuleChoice] {
+        guard let rule else { return self }
+        return filter { $0.folderId == rule.folderId }
     }
 }
 

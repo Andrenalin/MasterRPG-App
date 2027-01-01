@@ -88,7 +88,7 @@ private struct CharacterLevelUpRuleSection: View {
     var body: some View {
         Section {
             if model.rules.isEmpty {
-                Text("There is no Rule on raising a level. \"New Rule from PDF\" makes one from a rulebook, or give a Rule the tag level-up.", bundle: .module)
+                Text("There is no Rule on raising a level. \"New Rule from PDF\" makes one from a rulebook, or give a Rule in the folder of the creation Rule the tag level-up.", bundle: .module)
             } else {
                 Picker(selection: Binding { model.ruleId } set: { model.choose($0) }) {
                     ForEach(model.rules) { rule in

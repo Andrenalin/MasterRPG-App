@@ -255,7 +255,7 @@ extension RuleRootModel {
 
     /// The first step of the save, in the library also during a game: the tables and the rules a PDF was read into. The Tables
     /// are the ones "New Table from PDF" makes. Each chapter is a Rule tagged with its kind, an entry for each step with the
-    /// links to the Tables the step uses; two Rules go into a folder named like the PDF. Nothing is saved before this call, so
+    /// links to the Tables the step uses; the Rules go into a folder named like the PDF. Nothing is saved before this call, so
     /// a cancelled import leaves nothing behind. The Tables chosen in `lists` also become list Rules, one for each name.
     /// With monsters to add, the Rule for new characters gets its blueprint Character.
     @MainActor
@@ -305,6 +305,11 @@ extension RuleRootModel {
             reporter.made(item)
         }
 
+        // A book is one game system, and its Rules stand in a folder of its name. Only there a Rule is reused or updated,
+        // so the Rules of one system are never taken for another's.
+        let folderName = pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName
+        let folderIds = content.reusesExisting ? ruleFolders(named: folderName) : []
+
         var ruleItems: [RuleReviewItem] = []
         var models: [(model: RuleModel, written: RulePdfWrittenChapter)] = []
         let tableLinks = tableItems.map { $0.link ?? "" }
@@ -329,8 +334,9 @@ extension RuleRootModel {
                 entries: entries
             )
             let areas = RulePdfAreas.areas(ofParagraphs: Array(written.chapter.paragraphs.indices), in: written.chapter)
-            if content.reusesExisting,
-               let existing = useExistingRule(named: model.name, kind: written.chapter.kind, excluding: Set(ruleItems.map(\.itemId))) {
+            if let existing = useExistingRule(
+                named: model.name, kind: written.chapter.kind, in: folderIds, excluding: Set(ruleItems.map(\.itemId))
+            ) {
                 reuse.record(existing.id, .reused)
                 let item = RuleReviewItem(
                     kind: .rule, itemId: existing.id, name: existing.name, page: written.chapter.firstPage, areas: areas,
@@ -356,7 +362,7 @@ extension RuleRootModel {
             }
             let made = listRules(
                 of: chosenTables, choice: lists, pdfName: pdfName, language: content.language,
-                reusesExisting: content.reusesExisting, reuse: &reuse
+                folderIds: folderIds, reuse: &reuse
             )
             listModels = made.models
             ruleItems += made.items
@@ -364,20 +370,16 @@ extension RuleRootModel {
             made.items.filter { item in !made.models.contains { $0.id == item.itemId } }.forEach(reporter.made)
         }
 
-        var folder: RuleModel?
-        if models.count + listModels.count > 1 {
-            let model = RuleModel(
-                id: UUID(),
-                name: pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName,
-                category: .folder
-            )
-            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
-            folder = model
+        var folderId = folderIds.first
+        if folderId == nil, !models.isEmpty || !listModels.isEmpty {
+            let folder = RuleModel(id: UUID(), name: folderName, category: .folder)
+            itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
+            folderId = folder.id
         }
         for model in models.map(\.model) + listModels {
             // Registers the links to the Tables, so that they follow a rename and go with a deletion.
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
-            if let folder { editController.addItem(itemId: model.id, parentId: folder.id) }
+            if let folderId { editController.addItem(itemId: model.id, parentId: folderId) }
             if let item = ruleItems.first(where: { $0.itemId == model.id }) { reporter.made(item) }
         }
 
@@ -416,6 +418,7 @@ extension RuleRootModel {
         let id: UUID
         if let named = characterRoot.namedBlueprint(ofRule: rule.itemId) {
             id = named
+            characterRoot.fileBlueprint(id, ofRule: rule.itemId)
             reuse.record(id, .reused)
         } else {
             let entryIds = Set(itemController.itemSync(for: rule.itemId, noGame: true)?.entries.map(\.childId) ?? [])
@@ -513,13 +516,13 @@ extension RuleRootModel {
         )
     }
 
-    /// The list Rules of the saved Tables `tables`: one for each `name`, its entries linked to their rows. With
-    /// `reusesExisting` a list of the library of that name gets the entries it lacks instead.
+    /// The list Rules of the saved Tables `tables`: one for each `name`, its entries linked to their rows. A list of that
+    /// name in the folders `folderIds` of the book gets the entries it lacks instead.
     /// - Returns: the Rules that are still to be saved, and the review items of all of them.
     @MainActor
     private func listRules(
         of tables: [(name: String, table: RuleReviewItem)], choice: CharacterRuleListImportChoice, pdfName: String,
-        language: OutputLanguage, reusesExisting: Bool, reuse: inout ImportReuse
+        language: OutputLanguage, folderIds: [UUID], reuse: inout ImportReuse
     ) -> (models: [RuleModel], items: [RuleReviewItem]) {
         guard let characterRoot else { return ([], []) }
         var models: [RuleModel] = []
@@ -527,10 +530,8 @@ extension RuleRootModel {
         let named = Dictionary(grouping: tables) { ImportMatcher.normalizedName($0.0) }
         var seen = Set<String>()
         for (name, table) in tables where seen.insert(ImportMatcher.normalizedName(name)).inserted {
-            let existing = reusesExisting
-                ? itemController.importCandidates(named: name, excluding: [])
-                    .first { rule in rule.entries.contains { $0.step?.kind == .listEntry } }
-                : nil
+            let existing = libraryRules(named: name, in: folderIds)
+                .first { rule in rule.entries.contains { $0.step?.kind == .listEntry } }
             let known = (existing?.entries ?? []).map { CharacterCreationRule.Step(id: $0.id, title: $0.name, text: "") }
             var steps: [CharacterCreationRule.Step] = []
             for same in named[ImportMatcher.normalizedName(name)] ?? [] {
@@ -559,11 +560,32 @@ extension RuleRootModel {
         return (models, items)
     }
 
-    /// The Rule of the library that stands for a new one: one of the same name and chapter kind. It is kept as it is: the
-    /// model words the steps of a chapter differently each time, so adding the ones it seems to lack would write its steps
-    /// twice. `nil` when a new one has to be saved.
-    private func useExistingRule(named name: String, kind: RulePdfChapterKind, excluding: Set<UUID>) -> RuleModel? {
-        itemController.importCandidates(named: name, excluding: excluding).first { kind.isTagged(in: $0.tags) }
+    /// The folders of the Rules named `name`.
+    @MainActor
+    private func ruleFolders(named name: String) -> [UUID] {
+        let wanted = ImportMatcher.normalizedName(name)
+        return itemController.itemDataModel.items.filter { id in
+            guard let rule = itemController.itemSync(for: id, noGame: true), rule.isFolder, !rule.isHidden else { return false }
+            return ImportMatcher.normalizedName(rule.name) == wanted
+        }
+    }
+
+    /// The Rules named `name` in one of the folders `folderIds`.
+    @MainActor
+    private func libraryRules(named name: String, in folderIds: [UUID], excluding: Set<UUID> = []) -> [RuleModel] {
+        guard !folderIds.isEmpty else { return [] }
+        return itemController.importCandidates(named: name, excluding: excluding)
+            .filter { rule in rule.parentId.map(folderIds.contains) == true }
+    }
+
+    /// The Rule of the book's folders that stands for a new one: one of the same name and chapter kind. It is kept as it
+    /// is: the model words the steps of a chapter differently each time, so adding the ones it seems to lack would write
+    /// its steps twice. `nil` when a new one has to be saved.
+    @MainActor
+    private func useExistingRule(
+        named name: String, kind: RulePdfChapterKind, in folderIds: [UUID], excluding: Set<UUID>
+    ) -> RuleModel? {
+        libraryRules(named: name, in: folderIds, excluding: excluding).first { kind.isTagged(in: $0.tags) }
     }
 
     /// The places of the new steps on the steps of the library Rule, for the marks of the review: the step of the same title,

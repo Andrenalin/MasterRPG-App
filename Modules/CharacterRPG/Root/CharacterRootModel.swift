@@ -488,7 +488,16 @@ extension CharacterRootModel {
         // The Characters and Photos of this import: it does not take one of its own for one of the library.
         var used = Set<UUID>()
         // The blueprint is no monster of the library either.
-        if let blueprintId { used.insert(blueprintId) }
+        if let blueprintId {
+            used.insert(blueprintId)
+            // A copy of another system's blueprint is another monster: only one beside this blueprint stands for a new one.
+            if reuses {
+                let folderId = itemController.itemSync(for: blueprintId, noGame: true)?.parentId
+                used.formUnion(itemController.itemDataModel.items.filter {
+                    itemController.itemSync(for: $0, noGame: true)?.parentId != folderId
+                })
+            }
+        }
         let blueprint = blueprintId.map { id in
             CharacterBlueprintMonster.Blueprint(
                 id: id,
@@ -509,9 +518,15 @@ extension CharacterRootModel {
             if character.origin.isMade { made.append(character.id) }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
         }
-        // Only what was made goes into the folder of the import.
-        var folder: ValueModel?
-        if made.count > 1 {
+        // Only what was made goes into the folder of the import. Copies of a blueprint join it in its folder.
+        var folder = blueprintId
+            .flatMap { itemController.itemSync(for: $0, noGame: true)?.parentId }
+            .flatMap { itemController.itemSync(for: $0, noGame: true) }
+        if let folder {
+            for id in made {
+                editController.addItem(itemId: id, parentId: folder.id)
+            }
+        } else if made.count > 1 {
             let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
             let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
             itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)

@@ -69,6 +69,14 @@ Big-fixture tests belong in the `PdfExtractionTests` target (not on CI). `pdftop
 
 The Rule import also has a switch "Describe What Is Made".
 
+### One system per folder (2027-01-01)
+
+- A book is one game system. Its Rules, also a single one, go into a Rules folder named like the PDF. Only the Rules in that folder are reused or updated (chapter Rules and list Rules); a Rule of the same name elsewhere is left alone.
+- The blueprint goes into a Characters folder named like the Rule's folder (or like the Rule without one), and the monsters copied from it join it. A blueprint loose at the top level is filed on the next import.
+- Level-up Rules are offered by folder: character generator, "Level Up" and adventure generator only list those in the folder of the creation Rule.
+- A monster of the Rule import is only reused from the blueprint's folder: a copy of another system's blueprint is another monster.
+- Still library-wide: Tables and Photos.
+
 ### Open
 
 - The attribute minimum of 4 (page 11) is outside the creation chapter and missing from the steps.

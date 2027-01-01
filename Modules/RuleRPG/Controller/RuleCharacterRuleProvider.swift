@@ -121,7 +121,7 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         return root.itemController.itemDataModel.items
             .compactMap { root.itemController.itemSync(for: $0) }
             .filter { !$0.isFolder && !$0.isHidden && kind.isTagged(in: $0.tags) }
-            .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name) }
+            .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name, folderId: $0.parentId) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -129,7 +129,9 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         // A Rule of an older package or device still has its steps as lines.
         root?.readStepLines(of: ruleId)
         guard let rule = root?.itemController.itemSync(for: ruleId, noGame: true), !rule.isHidden else { return nil }
-        return Self.creationRule(rule)
+        var result = Self.creationRule(rule)
+        result.folderName = rule.parentId.flatMap { root?.itemController.itemSync(for: $0, noGame: true)?.name }
+        return result
     }
 
     static func creationRule(_ rule: RuleModel) -> CharacterCreationRule {

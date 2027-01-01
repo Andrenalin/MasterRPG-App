@@ -177,8 +177,6 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     func begin() {
         guard !isPresented else { return }
         rules = steps.rules()
-        levelUpRules = steps.levelUpRules()
-        if !levelUpRules.contains(where: { $0.id == levelUpRuleId }) { levelUpRuleId = levelUpRules.first?.id }
         availableModels = steps.availableModels()
         createdId = nil
         failure = nil
@@ -195,6 +193,11 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     func choose(_ id: UUID?) {
         cancelReading()
         ruleId = id
+        // Only the level-up Rules of the same system raise its Characters.
+        levelUpRules = steps.levelUpRules().ofSystem(of: rules.first { $0.id == id })
+        if !levelUpRules.contains(where: { $0.id == levelUpRuleId }) { levelUpRuleId = levelUpRules.first?.id }
+        // Without one the level cannot be chosen.
+        if levelUpRules.isEmpty { level = 1 }
         load()
     }
 

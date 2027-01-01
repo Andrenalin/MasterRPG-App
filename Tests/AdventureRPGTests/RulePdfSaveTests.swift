@@ -314,6 +314,49 @@ struct RulePdfSaveTests {
         #expect(root.ruleRoot.itemController.itemSync(for: item.itemId) == nil)
     }
 
+    @Test("Another book with the same chapter titles gets Rules, a blueprint and level-up Rules of its own")
+    func otherSystem() async throws {
+        let root = await MockRoot.emptyRoot()
+        var first = try content(with: [("Lebenskraft", "30")])
+        first.reusesExisting = true
+        var second = PdfRuleContent(
+            name: "Anderes Regelwerk", text: first.text, tables: first.tables, chapters: first.chapters,
+            creatures: PdfCreatureContent(
+                name: "Anderes Regelwerk", creatures: first.creatures.creatures, portraits: first.creatures.portraits
+            )
+        )
+        second.describesItems = false
+        second.reusesExisting = true
+
+        let one = await root.ruleRoot.importRules(first, chapters: content().1, reporter: RulePdfSaveReporter())
+        let other = await root.ruleRoot.importRules(second, chapters: content().1, reporter: RulePdfSaveReporter())
+
+        let rules = root.ruleRoot.itemController
+        let folders = try [one, other].map { result in
+            try #require(rules.itemSync(for: result.items[0].itemId)?.parentId)
+        }
+        #expect(folders[0] != folders[1])
+        #expect(folders.map { rules.itemSync(for: $0)?.name } == ["Regelwerk", "Anderes Regelwerk"])
+
+        // Each blueprint and its monsters stand in the Characters folder of their book.
+        let characters = root.characterRoot.itemController
+        let characterFolders = try [one, other].map { result in
+            let items = result.items.filter { $0.kind == .character }
+            #expect(items.count == 2)
+            let parents = Set(items.map { characters.itemSync(for: $0.itemId)?.parentId })
+            #expect(parents.count == 1)
+            return try #require(parents.first ?? nil)
+        }
+        #expect(characterFolders.map { characters.itemSync(for: $0)?.name } == ["Regelwerk", "Anderes Regelwerk"])
+        let firstFolder = try #require(characters.itemSync(for: characterFolders[0]))
+        #expect(Set(firstFolder.entries.map(\.childId)) == Set(one.items.filter { $0.kind == .character }.map(\.itemId)))
+
+        // The level-up Rules offered for a system are those of its folder.
+        let choices = root.characterRoot.characterRuleChoices()
+        let creation = try #require(choices.creation.first { $0.id == other.items[0].itemId })
+        #expect(choices.levelUp.ofSystem(of: creation).map(\.id) == [other.items[1].itemId])
+    }
+
     @Test("A list Rule is named as the book names its Table, also when the Table is saved with a number")
     func listName() async throws {
         let root = await MockRoot.emptyRoot()

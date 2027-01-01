@@ -277,8 +277,30 @@ extension CharacterRootModel {
     private func makeBlueprint(from sheet: CharacterRuleSheet, ruleName: String, ruleId: UUID) -> UUID {
         let model = sheet.blueprint(named: String(localized: "\(ruleName) – Blueprint", bundle: .module))
         itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+        fileBlueprint(model.id, ofRule: ruleId, ruleName: ruleName)
         saveBlueprintLink(to: model, ruleId: ruleId)
         return model.id
+    }
+
+    /// Puts the blueprint into the folder of its system, named like the folder of the Rule, or like the Rule when it is in
+    /// none. A blueprint that is in a folder stays where it is.
+    @MainActor
+    public func fileBlueprint(_ blueprintId: UUID, ofRule ruleId: UUID, ruleName: String? = nil) {
+        let rule = ruleProvider?.creationRule(ruleId)
+        guard let blueprint = itemController.itemSync(for: blueprintId, noGame: true), blueprint.parentId == nil,
+              let name = rule?.folderName ?? rule?.name ?? ruleName, !name.isEmpty else { return }
+        let found = itemController.itemDataModel.items.lazy
+            .compactMap { self.itemController.itemSync(for: $0, noGame: true) }
+            .first { $0.isFolder && !$0.isHidden && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
+        let folderId: UUID
+        if let found {
+            folderId = found.id
+        } else {
+            let folder = ValueModel(id: UUID(), name: name, category: .folder)
+            itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
+            folderId = folder.id
+        }
+        editController.addItem(itemId: blueprintId, parentId: folderId)
     }
 
     /// A saved copy of a blueprint, its formulas linking its own entries. `models` are the copy and its groups, to be saved

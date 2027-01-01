@@ -5730,18 +5730,18 @@
         }
       }
     },
-    "There is no Rule on raising a level. \"New Rule from PDF\" makes one from a rulebook, or give a Rule the tag level-up." : {
+    "There is no Rule on raising a level. \"New Rule from PDF\" makes one from a rulebook, or give a Rule in the folder of the creation Rule the tag level-up." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es gibt keine Regel zum Stufenaufstieg. „Neue Regel aus PDF“ erstellt eine aus einem Regelbuch, oder gib einer Regel das Schlagwort level-up."
+            "value" : "Es gibt keine Regel zum Stufenaufstieg. „Neue Regel aus PDF“ erstellt eine aus einem Regelbuch, oder gib einer Regel im Ordner der Erschaffungsregel das Schlagwort level-up."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "ยังไม่มีกฎสำหรับเลื่อนเลเวล \"กฎใหม่จาก PDF\" จะสร้างจากคู่มือ หรือใส่แท็ก level-up ให้กฎ"
+            "value" : "ยังไม่มีกฎสำหรับเลื่อนเลเวล \"กฎใหม่จาก PDF\" จะสร้างจากคู่มือ หรือใส่แท็ก level-up ให้กฎในโฟลเดอร์เดียวกับกฎสร้างตัวละคร"
           }
         }
       }

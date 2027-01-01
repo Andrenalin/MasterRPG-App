@@ -18,6 +18,8 @@ struct CharacterLevelUpCharacter: Equatable {
     var names: [String: String] = [:]
     /// The names of the calculated entries: a level-up only adds on top of their formulas.
     var formulas: Set<String> = []
+    /// The Rules its entries link to: among them the one it was made with, which names its system.
+    var ruleIds: Set<UUID> = []
 }
 
 /// One value a level-up changes.
@@ -46,6 +48,8 @@ struct CharacterLevelUpResult: Equatable {
 /// them.
 struct CharacterLevelUpSteps {
     var rules: @MainActor () -> [CharacterCreationRuleChoice]
+    /// The Rules Characters are made with.
+    var creationRules: @MainActor () -> [CharacterCreationRuleChoice] = { [] }
     var rule: @MainActor (UUID) -> CharacterCreationRule?
     var tables: @MainActor (CharacterCreationRule) -> [CharacterRuleTable]
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
@@ -112,7 +116,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         guard !isPresented, let character = steps.character(characterId) else { return }
         self.character = character
         level = character.level
-        rules = steps.rules()
+        // Only the level-up Rules of the system the Character was made with.
+        rules = steps.rules().ofSystem(of: steps.creationRules().first { character.ruleIds.contains($0.id) })
         availableModels = steps.availableModels()
         failure = nil
         // Nothing of the last level-up stays locked.
