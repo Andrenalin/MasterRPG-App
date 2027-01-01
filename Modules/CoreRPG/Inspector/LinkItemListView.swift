@@ -156,7 +156,9 @@ private extension LinkItemListView {
 
     /// Determines if the "no results" overlay should be shown.
     var shouldShowNoResults: Bool {
-        root.folderLinkControllable.shouldShowNoResults
+        if root.folderLinkControllable.shouldShowNoResults { return true }
+        guard selectionModel.onlyWithEntries, !listModel.list.isEmpty else { return false }
+        return !listModel.list.contains { selectionModel.lists(row: $0, of: root) }
     }
 }
 
@@ -186,7 +188,8 @@ private struct LinkItemListViewContentView: View {
         // Entry rows also come from a text search and from an item opened in the inspector,
         // which shares this list model, so hiding the chevron alone does not keep them out.
         let showsEntries = selectionModel.showsEntries(in: type, module: root.configurable.module)
-        let items = showsEntries ? listModel.list : listModel.list.filter { !$0.isEntryRow }
+        let rows = showsEntries ? listModel.list : listModel.list.filter { !$0.isEntryRow }
+        let items = rows.filter { selectionModel.lists(row: $0, of: root) }
 
         listView(items: items, showsEntries: showsEntries)
             .frame(minWidth: 150, idealWidth: 250)
@@ -227,6 +230,15 @@ private struct LinkItemListViewContentView: View {
         .onChange(of: scrollPosition) { _, newValue in
             listModel.scrollId = newValue
         }
+    }
+}
+
+private extension ItemSelectionModel {
+    func lists(row: FolderListItemModel, of root: any ItemRootControllable) -> Bool {
+        guard onlyWithEntries else { return true }
+        let itemFor = { root.itemControllable.itemSync(for: $0) }
+        guard let item = row.model ?? itemFor(row.source.itemId) else { return true }
+        return lists(item, itemFor: itemFor)
     }
 }
 

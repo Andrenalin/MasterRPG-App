@@ -119,6 +119,14 @@ public final class RuleRootModel {
             secondRow: [.map, .photo, .audio, .space, .weather],
             selection: .rule
         )
+        // The inspector offers only what a step can be filled from.
+        inspectorLinkModel = EditorLinkModel(
+            folderListController: folderLinkController,
+            ruleSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true, onlyWithEntries: true),
+            tableSelectionModel: ItemSelectionModel(selection: [], isSingleSelection: false, allowCollections: true, allowEntrySelection: true, onlyWithEntries: true),
+            firstRow: [.rule, .table],
+            selection: .rule
+        )
         openFileWindowModel = OpenFileWindowModel(
             windowId: NetworkModules.rule.viewerWindowId,
             canShow: true
@@ -128,7 +136,7 @@ public final class RuleRootModel {
             rootManager: nil,
             config: config,
             navigationModel: navigationModel,
-            inspectorEditorLinkModel: editorLinkModel,
+            inspectorEditorLinkModel: inspectorLinkModel,
             openFileWindowModel: openFileWindowModel,
             itemSelectionModel: itemSelectionModel,
             removeEntryListModel: removeEntryListModel,
@@ -172,6 +180,7 @@ public final class RuleRootModel {
         exportController.setUp(rootManager: rootManager)
         linkController.setUp(rootManager: rootManager)
         editorLinkModel.rootManager = rootManager
+        inspectorLinkModel.rootManager = rootManager
         editController.editorModel.sheetRootModel = SheetRootModel(
             rootManager: rootManager,
             linkControllable: linkController,
@@ -268,6 +277,7 @@ public final class RuleRootModel {
     @ObservationIgnored var syncTask: Task<Void, Never>?
     @ObservationIgnored var stepLinesTask: Task<Void, Never>?
     @ObservationIgnored let editorLinkModel: EditorLinkModel
+    @ObservationIgnored let inspectorLinkModel: EditorLinkModel
     @ObservationIgnored public let openFileWindowModel: OpenFileWindowModel
     @ObservationIgnored public let rootController: ItemRootController
 }
@@ -285,7 +295,8 @@ extension RuleRootModel: ItemRootControllable {
     public var linkControllable: any LinkControllable { linkController }
     public var folderListControllable: any FolderListControllable { folderListController }
     public var folderLinkControllable: any FolderListControllable { folderLinkController }
-    public var inspectorEditorLinkModel: EditorLinkModel? { editorLinkModel }
+    public var inspectorEditorLinkModel: EditorLinkModel? { inspectorLinkModel }
+    public var pickerEditorLinkModel: EditorLinkModel? { editorLinkModel }
     public var searchControllable: any SearchControllable { searchController }
     public var sheetControllable: any SheetControllable { sheetController }
     public var viewControllable: any ViewControllable { viewController }

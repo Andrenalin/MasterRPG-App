@@ -4,7 +4,8 @@ import Foundation
 
 @MainActor @Observable
 public final class ItemSelectionModel {
-    public init(selection: [WindowItemSelection] = [], isSingleSelection: Bool = true, allowCollections: Bool = false, allowEntrySelection: Bool = false, onlyEntrySelection: Bool = false) {
+    public init(selection: [WindowItemSelection] = [], isSingleSelection: Bool = true, allowCollections: Bool = false, allowEntrySelection: Bool = false, onlyEntrySelection: Bool = false, onlyWithEntries: Bool = false) {
+        self.onlyWithEntries = onlyWithEntries
         self.selection = selection
         self.isSingleSelection = isSingleSelection
         self.allowCollections = allowCollections
@@ -18,7 +19,20 @@ public final class ItemSelectionModel {
     public var allowEntrySelection: Bool = false
     public var onlyEntrySelection: Bool = false
     public var onlyChildrenFrom: UUID? = nil
-    
+    /// Link lists leave out the items without entries.
+    public let onlyWithEntries: Bool
+
+    /// Whether a link list shows the row of `item`. With `onlyWithEntries` an item needs an entry of its own, and a
+    /// folder or collection such an item somewhere in it.
+    public func lists(_ item: any ItemDataAccessible, itemFor: (UUID) -> (any ItemDataAccessible)?, depth: Int = 0) -> Bool {
+        guard onlyWithEntries else { return true }
+        guard item.specialCategory else { return !item.listedEntries.isEmpty }
+        guard depth < FolderTreeDepthLimit.max else { return false }
+        return item.entries.contains { entry in
+            itemFor(entry.childId).map { lists($0, itemFor: itemFor, depth: depth + 1) } ?? false
+        }
+    }
+
     public var itemId: UUID? {
         selection.first?.itemId
     }

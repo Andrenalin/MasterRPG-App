@@ -8,6 +8,8 @@ public protocol ItemRootControllable: Sendable {
     var configurable: ModuleConfigurable { get }
     var navigationModel: ModuleNavigationModel { get }
     var inspectorEditorLinkModel: EditorLinkModel? { get }
+    /// The link picker of the editor, where it is not the model of the inspector.
+    var pickerEditorLinkModel: EditorLinkModel? { get }
     var openFileWindowModel: OpenFileWindowModel { get }
 
     var currentSelectedItemId: UUID? { get }
@@ -63,6 +65,7 @@ public extension ItemRootControllable {
         return created
     }
 
+    var pickerEditorLinkModel: EditorLinkModel? { nil }
     var searchModel: SearchModel { folderListControllable.searchModel }
     var rootManager: RootManager? { rootController.rootManager }
     var generationControllable: (any ItemGenerationControllable)? {
@@ -80,6 +83,7 @@ public extension ItemRootControllable {
     @MainActor func releaseRootManager() {
         rootController.rootManager = nil
         inspectorEditorLinkModel?.rootManager = nil
+        pickerEditorLinkModel?.rootManager = nil
         editControllable.editorModel.sheetRootModel = nil
         editControllable.editorModel.gameSheetRootModel = nil
         itemControllable.itemDataModel.linkRegisterController = nil
