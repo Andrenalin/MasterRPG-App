@@ -479,11 +479,13 @@ extension CharacterRootModel {
     /// Saves the creatures and persons of an adventure as Characters, in the library also during a game: their entries are the
     /// values of the stat block, their description the text no entry took, their portrait the picture of the PDF. Several
     /// Characters go into a folder named `folderName` (the PDF). Nothing is saved before this call.
+    /// - Parameter systemFolder: the folder of a game system (a rulebook). Only a Character in a folder of this name is used
+    ///   again, and all that are made go into it, a lone one too; `folderName` is not used then.
     /// - Returns: the folder they went into (`nil` for a lone Character) and the id of each Character, by the `key` of its
     ///   block; `progress` is told Character by Character.
     @MainActor
     func saveStatBlocks(
-        _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, blueprintId: UUID? = nil,
+        _ blocks: [CharacterFromStatBlock], folderName: String, reuses: Bool = false, systemFolder: String? = nil,
         progress: AdventurePdfProgressHandler? = nil
     ) async -> (folder: ValueModel?, ids: [Int: UUID], saved: [Int: CharacterImportSaved]) {
         guard !blocks.isEmpty else { return (nil, [:], [:]) }
@@ -491,30 +493,18 @@ extension CharacterRootModel {
         var made: [UUID] = []
         // The Characters and Photos of this import: it does not take one of its own for one of the library.
         var used = Set<UUID>()
-        // The blueprint is no monster of the library either.
-        if let blueprintId {
-            used.insert(blueprintId)
-            // A copy of another system's blueprint is another monster: only one beside this blueprint stands for a new one.
-            if reuses {
-                let folderId = itemController.itemSync(for: blueprintId, noGame: true)?.parentId
-                used.formUnion(itemController.itemDataModel.items.filter {
-                    itemController.itemSync(for: $0, noGame: true)?.parentId != folderId
-                })
-            }
-        }
-        let blueprint = blueprintId.map { id in
-            CharacterBlueprintMonster.Blueprint(
-                id: id,
-                matches: CharacterBlueprintMonster.matches(
-                    of: blocks.flatMap { $0.result.sections.flatMap { $0.entries.map(\.name) } }, in: blueprintSlots(of: id)
-                )
-            )
+        // A monster of the same name of another system is another monster: only one in this system's folder stands for a new one.
+        let systemFolderIds = reuses ? systemFolder.map(characterFolders(named:)) ?? [] : []
+        if reuses, systemFolder != nil {
+            used.formUnion(itemController.itemDataModel.items.filter { id in
+                itemController.itemSync(for: id, noGame: true)?.parentId.map(systemFolderIds.contains) != true
+            })
         }
         progress?(AdventurePdfProgress(step: .savingPictures, completed: 0, total: blocks.count))
         for (done, block) in blocks.enumerated() {
             let character = await editController.importCharacter(
                 result: block.result, name: block.name, hasOwnName: block.hasOwnName, portraitData: block.portraitData,
-                description: block.description, category: .monster, reuses: reuses, excluding: used, blueprint: blueprint
+                description: block.description, category: .monster, reuses: reuses, excluding: used
             )
             used.insert(character.id)
             if let photoId = character.photoId { used.insert(photoId) }
@@ -522,24 +512,30 @@ extension CharacterRootModel {
             if character.origin.isMade { made.append(character.id) }
             progress?(AdventurePdfProgress(step: .savingPictures, completed: done + 1, total: blocks.count))
         }
-        // Only what was made goes into the folder of the import. Copies of a blueprint join it in its folder.
-        var folder = blueprintId
-            .flatMap { itemController.itemSync(for: $0, noGame: true)?.parentId }
-            .flatMap { itemController.itemSync(for: $0, noGame: true) }
+        // Only what was made goes into the folder of the import, which for a system is the one it has already.
+        var folder = systemFolderIds.first.flatMap { itemController.itemSync(for: $0, noGame: true) }
+        if folder == nil, systemFolder == nil ? made.count > 1 : !made.isEmpty {
+            let trimmed = (systemFolder ?? folderName).trimmingCharacters(in: .whitespacesAndNewlines)
+            let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
+            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
+            folder = model
+        }
         if let folder {
             for id in made {
                 editController.addItem(itemId: id, parentId: folder.id)
             }
-        } else if made.count > 1 {
-            let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
-            let model = ValueModel(id: UUID(), name: trimmed.isEmpty ? String(localized: "Monsters & NPCs from PDF", bundle: .module) : trimmed, category: .folder)
-            itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
-            folder = model
-            for id in made {
-                editController.addItem(itemId: id, parentId: model.id)
-            }
         }
         return (folder, saved.mapValues(\.id), saved)
+    }
+
+    /// The folders of the Characters named `name`.
+    @MainActor
+    private func characterFolders(named name: String) -> [UUID] {
+        let wanted = ImportMatcher.normalizedName(name)
+        return itemController.itemDataModel.items.filter { id in
+            guard let item = itemController.itemSync(for: id, noGame: true), item.isFolder, !item.isHidden else { return false }
+            return ImportMatcher.normalizedName(item.name) == wanted
+        }
     }
 }
 #endif

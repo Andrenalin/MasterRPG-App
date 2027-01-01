@@ -71,8 +71,8 @@ struct RulePdfImportResult: Sendable, Equatable {
     var reuse = ImportReuse()
 }
 
-/// What the first step of an import saved: the Tables, the Rules and the blueprint. The monsters and the descriptions come
-/// in the second step.
+/// What the first step of an import saved: the Tables and the Rules. The monsters and the descriptions come in the second
+/// step.
 struct RulePdfSavedRules {
     /// What a Rule that was made needs for its description and tags.
     struct MadeRule: Sendable, Equatable {
@@ -85,9 +85,6 @@ struct RulePdfSavedRules {
     var result = RulePdfImportResult()
     var madeRules: [MadeRule] = []
     var tables: [TablePdfImportedTable] = []
-    /// The blueprint Character the monsters are copies of, to be changed before they are added; `nil` without monsters to
-    /// add or a blueprint.
-    var blueprintId: UUID?
 }
 
 /// What the review needs of a finished import.

@@ -44,7 +44,8 @@ private let creation = RulePdfChapter(kind: .creation, title: "Charaktererschaff
 private final class Recorder {
     var saved: [RulePdfWrittenChapter]?
     var writers: [AdventureWriterModel] = []
-    var addsMonsters: Bool?
+    /// The template of the monsters the second step was given; `.some(nil)` for none.
+    var finishedTemplate: UUID??
     var listNames: [String]?
 }
 
@@ -52,7 +53,7 @@ private final class Recorder {
 private func model(
     chapters: [RulePdfChapter], recorder: Recorder, writeError: RulePdfStepError? = nil, isPartlyPlain: Bool = false,
     available: [AdventureWriterModel] = [.onDevice, .privateCloud], read: (@MainActor () async throws -> Void)? = nil,
-    listChoice: CharacterRuleListImportChoice? = nil, creatures: Int = 0, blueprintId: UUID? = nil
+    listChoice: CharacterRuleListImportChoice? = nil, creatures: Int = 0
 ) -> RulePdfImportModel {
     RulePdfImportModel(steps: RulePdfImportSteps(
         read: { _, _, _ in
@@ -71,12 +72,13 @@ private func model(
             recorder.listNames = lists.map { choice in choice.selection.sorted().map { choice.candidates[$0].name } }
             recorder.saved = written
             let item = RuleReviewItem(kind: .rule, itemId: UUID(), name: "Charaktererschaffung", page: 1)
-            return RulePdfSavedRules(result: RulePdfImportResult(items: [item]), blueprintId: blueprintId)
+            return RulePdfSavedRules(result: RulePdfImportResult(items: [item]))
         },
-        finish: { saved, _, addsMonsters, _ in
-            recorder.addsMonsters = addsMonsters
+        finish: { saved, content, _ in
+            recorder.finishedTemplate = .some(content.templateId)
             return saved.result
         },
+        templateName: { _ in "Goblin" },
         completionPause: .zero
     ))
 }
@@ -137,44 +139,31 @@ struct RulePdfImportTests {
         #expect(model.notes.contains(.plainText(.failed)))
     }
 
-    @Test("The import waits for the blueprint, then adds the monsters", arguments: [true, false])
-    func editBlueprint(addsMonsters: Bool) async {
-        let recorder = Recorder()
-        let blueprintId = UUID()
-        let model = model(chapters: [creation], recorder: recorder, creatures: 1, blueprintId: blueprintId)
-        model.start(pdfId: UUID())
-
-        #expect(await awaitCondition { model.phase == .editingBlueprint })
-        #expect(model.blueprintId == blueprintId)
-        // The Rules are saved, the monsters are not.
-        #expect(recorder.saved != nil && recorder.addsMonsters == nil)
-        if addsMonsters { model.addMonsters() } else { model.skipMonsters() }
-
-        #expect(await awaitCondition { model.phase == .reviewing })
-        #expect(recorder.addsMonsters == addsMonsters)
-    }
-
-    @Test("Cancel while the blueprint is changed keeps what was saved, without monsters")
-    func cancelAtTheBlueprint() async {
-        let recorder = Recorder()
-        let model = model(chapters: [creation], recorder: recorder, creatures: 1, blueprintId: UUID())
-        model.start(pdfId: UUID())
-        #expect(await awaitCondition { model.phase == .editingBlueprint })
-
-        model.cancel()
-
-        #expect(model.phase == .reviewing)
-        #expect(recorder.addsMonsters == nil)
-    }
-
-    @Test("Without a blueprint the monsters are added without a pause")
-    func noBlueprint() async {
+    @Test("The monsters are added without a pause, with the template that was chosen or none", arguments: [UUID(), nil])
+    func monsters(templateId: UUID?) async {
         let recorder = Recorder()
         let model = model(chapters: [creation], recorder: recorder, creatures: 1)
-        model.start(pdfId: UUID())
+        model.begin()
+        model.choosePdf(UUID())
+        #expect(await awaitCondition { !model.isDetectingLanguage })
+        model.chooseTemplate(templateId)
+        #expect(model.templateName == (templateId == nil ? "" : "Goblin"))
+        model.start()
 
         #expect(await awaitCondition { model.phase == .reviewing })
-        #expect(recorder.addsMonsters == true)
+        #expect(recorder.finishedTemplate == .some(templateId))
+    }
+
+    @Test("The next import starts without the template of the last one")
+    func templateIsForgotten() {
+        let model = model(chapters: [creation], recorder: Recorder())
+        model.begin()
+        model.chooseTemplate(UUID())
+        model.close()
+
+        model.begin()
+
+        #expect(model.templateId == nil)
     }
 
     private func listChoice() -> CharacterRuleListImportChoice {

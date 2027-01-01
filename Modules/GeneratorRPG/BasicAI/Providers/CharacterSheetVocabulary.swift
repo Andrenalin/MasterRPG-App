@@ -78,6 +78,26 @@ enum CharacterSheetVocabulary {
         return nil
     }
 
+    /// The kind of a label of a stat block: its abbreviations (`KÖR` is an attribute, `EP` experience and no coin), else the
+    /// common word the whole label is. A word within the label does not count: an ability is named in words too.
+    static func kind(ofStatLabel label: String) -> (kind: CharacterSheetGroupKind, language: CharacterSheetLanguage)? {
+        let key = key(of: label)
+        return statLabels[key] ?? labels[key]
+    }
+
+    private static let statLabels: [String: (kind: CharacterSheetGroupKind, language: CharacterSheetLanguage)] = {
+        let entries = [
+            make(.profile, .german, ["EP", "GH", "GK"]),
+            make(.attributes, .german, ["KÖR", "AGI", "GEI", "ST", "HÄ", "BE", "GE", "VE", "AU", "MU", "KL", "IN", "CH", "FF", "KO", "KK"]),
+            make(.battle, .german, ["LeP", "AsP", "KE", "MR", "INI", "RS", "GS", "AT"]),
+            make(.weapons, .german, ["Bewaffnung"]),
+            make(.armor, .german, ["Rüstung"]),
+            make(.equipment, .german, ["Beute", "Trophäe"]),
+            make(.equipment, .english, ["Loot", "Treasure"]),
+        ].flatMap { $0 }
+        return Dictionary(entries, uniquingKeysWith: { first, _ in first }).mapValues { (kind: $0.0, language: $0.1) }
+    }()
+
     /// The kind of a table by its title.
     static func kind(ofTable title: String) -> (kind: CharacterSheetGroupKind, language: CharacterSheetLanguage)? {
         let key = key(of: title)

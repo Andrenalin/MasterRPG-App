@@ -17,13 +17,13 @@ import UniformTypeIdentifiers
 @testable import TableRPG
 
 private extension RuleRootModel {
-    /// Both steps of the save in one go, without the pause in which the blueprint is changed.
+    /// Both steps of the save in one go.
     func importRules(
         _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
         reporter: RulePdfSaveReporter
     ) async -> RulePdfImportResult {
         let saved = await saveRules(content, chapters: chapters, lists: lists, reporter: reporter)
-        return await finishImport(saved, content: content, addsMonsters: true, reporter: reporter)
+        return await finishImport(saved, content: content, reporter: reporter)
     }
 }
 
@@ -97,80 +97,57 @@ struct RulePdfSaveTests {
         return content
     }
 
-    @Test("A stat block becomes a copy of the changed blueprint, and Discard deletes both with their groups and the portrait")
+    @Test("Without a template a monster's values are grouped like a sheet's, and Discard deletes it with its groups and portrait")
     func monsters() async throws {
         let root = await MockRoot.emptyRoot()
         let characters = root.characterRoot.itemController
-        let content = try content(with: [("Lebenskraft", "30"), ("KÖR", "8"), ("GEI", "2"), ("GE", "4"), ("HÄ", "3"), ("Gift", "5")])
-        let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
-        #expect(saved.result.items.map(\.kind) == [.rule, .rule, .character, .table])
-        let blueprintId = try #require(saved.blueprintId)
+        let content = try content(with: [
+            ("KÖR", "8"), ("ST", "3"), ("Lebenskraft", "30"), ("Bewaffnung", "Biss"), ("EP", "50"), ("Gift", "5"),
+        ])
 
-        // What the user sets up while the import waits.
-        let blueprint = try #require(characters.itemSync(for: blueprintId)).copy()
-        let group = ValueModel(id: UUID(), name: "Eigenschaften", groupId: blueprintId)
-        group.entries = [
-            ValueEntryModel(id: UUID(), name: "Härte", type: .number, value: "0"),
-            ValueEntryModel(id: UUID(), name: "Geschick", type: .number, value: "0"),
-        ]
-        let body = ValueEntryModel(id: UUID(), name: "Körper", type: .number, value: "0")
-        blueprint.entries += [
-            body,
-            ValueEntryModel(id: UUID(), name: "Geist", type: .number, value: "0"),
-            ValueEntryModel(id: UUID(), name: "Volk", type: .text, value: ""),
-            ValueEntryModel(
-                id: UUID(), name: "Lebenskraft", type: .number, value: "\(blueprint.url(linkNumber: 0, entryId: body.id)) + 10"
-            ),
-            ValueEntryModel(id: UUID(), name: "Eigenschaften", type: .text, value: "", valueId: group.id),
-        ]
-        characters.replaceImportedModel(model: group, isInsert: true, forceSave: true)
-        characters.replaceImportedModel(model: blueprint, isInsert: false, forceSave: true)
+        let result = await root.ruleRoot.importRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
 
-        let result = await root.ruleRoot.finishImport(saved, content: content, addsMonsters: true, reporter: RulePdfSaveReporter())
-
-        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .character, .table])
-        let item = try #require(result.items.first { $0.kind == .character && $0.itemId != blueprintId })
+        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .table])
+        let item = try #require(result.items.first { $0.kind == .character })
         let wolf = try #require(characters.itemSync(for: item.itemId))
         #expect(wolf.category == .monster)
-        func value(_ name: String, of model: ValueModel) -> String? {
-            model.entries.first { $0.name == name }?.value
-        }
-        #expect(value("Körper", of: wolf) == "8")
-        #expect(value("Geist", of: wolf) == "2")
-        // The printed number stands instead of the formula.
-        #expect(value("Lebenskraft", of: wolf) == "30")
-        #expect(value("Volk", of: wolf) == "")
-        #expect(value("Gift", of: wolf) == "5")
-        #expect(wolf.entries.map(\.name).filter { ["KÖR", "GEI", "GE", "HÄ"].contains($0) }.isEmpty)
-        let groupId = try #require(wolf.entries.first { $0.name == "Eigenschaften" }?.valueId)
-        #expect(groupId != group.id)
-        let wolfGroup = try #require(characters.itemSync(for: groupId))
-        #expect(wolfGroup.groupId == wolf.id)
-        #expect(value("Härte", of: wolfGroup) == "3")
-        #expect(value("Geschick", of: wolfGroup) == "4")
-        // The blueprint keeps its own values.
-        #expect(characters.itemSync(for: group.id).flatMap { value("Härte", of: $0) } == "0")
+        let folderId = try #require(wolf.parentId)
+        #expect(characters.itemSync(for: folderId)?.name == "Regelwerk")
+        // Experience and the ability stay on the monster.
+        #expect(wolf.entries.filter { $0.valueId == nil }.map(\.name) == ["EP", "Gift"])
+        let groupIds = wolf.entries.compactMap(\.valueId)
+        let groups = try groupIds.map { try #require(characters.itemSync(for: $0)) }
+        #expect(groups.map(\.name) == ["Attribute", "Kampfwerte", "Waffen"])
+        #expect(groups.map { $0.entries.map(\.name) } == [["KÖR", "ST"], ["Lebenskraft"], ["Bewaffnung"]])
+        #expect(groups.allSatisfy { $0.groupId == wolf.id })
         let photoId = try #require(item.photoId)
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
 
         await review(of: result, in: root, name: content.name).discardAll()
 
-        for id in [wolf.id, groupId, blueprintId, group.id] {
+        for id in [wolf.id, folderId] + groupIds {
             #expect(characters.itemSync(for: id) == nil)
         }
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) == nil)
     }
 
-    @Test("Skipped monsters leave the Rules, the blueprint and the Tables")
-    func skippedMonsters() async throws {
+    @Test("With a template a monster's values are read into its structure")
+    func monstersOnTemplate() async throws {
         let root = await MockRoot.emptyRoot()
-        let content = try content(with: [("Lebenskraft", "30")])
-        let saved = await root.ruleRoot.saveRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
+        let characters = root.characterRoot.itemController
+        let template = ValueModel(id: UUID(), name: "Vorlage", entries: ["Lebenskraft", "KÖR"].map {
+            ValueEntryModel(id: UUID(), name: $0, type: .number, value: "0")
+        })
+        characters.replaceImportedModel(model: template, isInsert: true, forceSave: true)
+        var content = try content(with: [("KÖR", "8"), ("ST", "3"), ("Lebenskraft", "30")])
+        content.templateId = template.id
 
-        let result = await root.ruleRoot.finishImport(saved, content: content, addsMonsters: false, reporter: RulePdfSaveReporter())
+        let result = await root.ruleRoot.importRules(content, chapters: self.content().1, reporter: RulePdfSaveReporter())
 
-        #expect(result.items.map(\.kind) == [.rule, .rule, .character, .table])
-        #expect(result.items.first { $0.kind == .character }?.itemId == saved.blueprintId)
+        let item = try #require(result.items.first { $0.kind == .character })
+        let wolf = try #require(characters.itemSync(for: item.itemId))
+        #expect(wolf.entries.map(\.name) == ["Lebenskraft", "KÖR", "ST"])
+        #expect(wolf.entries.allSatisfy { $0.valueId == nil })
     }
 
     private func review(of result: RulePdfImportResult, in root: AdventureRootModel, name: String) -> RulePdfReviewModel {
@@ -213,7 +190,6 @@ struct RulePdfSaveTests {
             }
             #expect(controllable.itemSync(for: item.itemId) != nil)
         }
-        // The blueprint comes first and has no portrait.
         let photoId = try #require(first.items.compactMap(\.photoId).first)
         #expect(root.photoRoot.itemControllable.itemSync(for: photoId) != nil)
     }
@@ -314,7 +290,7 @@ struct RulePdfSaveTests {
         #expect(root.ruleRoot.itemController.itemSync(for: item.itemId) == nil)
     }
 
-    @Test("Another book with the same chapter titles gets Rules, a blueprint and level-up Rules of its own")
+    @Test("Another book with the same chapter titles gets Rules, monsters and level-up Rules of its own")
     func otherSystem() async throws {
         let root = await MockRoot.emptyRoot()
         var first = try content(with: [("Lebenskraft", "30")])
@@ -338,11 +314,11 @@ struct RulePdfSaveTests {
         #expect(folders[0] != folders[1])
         #expect(folders.map { rules.itemSync(for: $0)?.name } == ["Regelwerk", "Anderes Regelwerk"])
 
-        // Each blueprint and its monsters stand in the Characters folder of their book.
+        // The monsters of a book stand in its Characters folder, and one of the same name of another book is another.
         let characters = root.characterRoot.itemController
         let characterFolders = try [one, other].map { result in
             let items = result.items.filter { $0.kind == .character }
-            #expect(items.count == 2)
+            #expect(items.count == 1)
             let parents = Set(items.map { characters.itemSync(for: $0.itemId)?.parentId })
             #expect(parents.count == 1)
             return try #require(parents.first ?? nil)

@@ -36,6 +36,7 @@ public enum CharacterSheetImport {
     ///   - diceLookup: the library's dice, for the dice; no dice without it.
     ///   - inheritsGroup: see `CharacterSheetGrouping.group`.
     ///   - usesVocabulary: see `CharacterSheetGrouping.group`.
+    ///   - isStatBlock: see `CharacterSheetGrouping.group`.
     @MainActor
     public static func result(
         from pairs: [CharacterSheetPair],
@@ -44,9 +45,12 @@ public enum CharacterSheetImport {
         tableChooser: CharacterTableChooser? = nil,
         diceLookup: (any CharacterImportDiceLookup)? = nil,
         inheritsGroup: Bool = true,
-        usesVocabulary: Bool = true
+        usesVocabulary: Bool = true,
+        isStatBlock: Bool = false
     ) async -> CharacterImportResult {
-        let grouped = CharacterSheetGrouping.group(pairs, template: template, inheritsGroup: inheritsGroup, usesVocabulary: usesVocabulary)
+        let grouped = CharacterSheetGrouping.group(
+            pairs, template: template, inheritsGroup: inheritsGroup, usesVocabulary: usesVocabulary, isStatBlock: isStatBlock
+        )
         let ordered = CharacterSheetOrdering.ordered(grouped, template: template)
         var groups = CharacterSheetEntries.entries(of: ordered)
         if let tableLookup { await CharacterSheetLinks.apply(to: &groups, lookup: tableLookup, template: template, chooser: tableChooser) }

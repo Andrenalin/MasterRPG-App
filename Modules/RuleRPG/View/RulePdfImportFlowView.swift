@@ -37,11 +37,6 @@ struct RulePdfImportFlowView: View {
                         RulePdfListChoiceView(model: model, choice: choice, characterRoot: root.characterRoot)
                             .transition(.opacity)
                     }
-                case .editingBlueprint:
-                    if let blueprintId = model.blueprintId, let characterRoot = root.characterRoot {
-                        RulePdfBlueprintView(model: model, characterRoot: characterRoot, blueprintId: blueprintId)
-                            .transition(.opacity)
-                    }
                 case .reviewing:
                     if let review = model.review {
                         RulePdfReviewView(model: review, root: root, notes: model.notes)
@@ -180,6 +175,10 @@ private struct RulePdfPrepareView: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Below the switch that shows it: the switch stays where it is when it is turned off.
+                if let characterRoot = root.characterRoot {
+                    RulePdfTemplateChoiceView(model: model, characterRoot: characterRoot)
+                }
                 VStack(alignment: .leading) {
                     Toggle(isOn: $describesItems) {
                         Text("Describe What Is Made", bundle: .module)
@@ -205,6 +204,28 @@ private struct RulePdfPrepareView: View {
             .keyboardShortcut(.defaultAction)
             .disabled(model.isDetectingLanguage)
             .scenePadding()
+        }
+    }
+}
+
+/// The optional template Character of the monsters, and what happens without one. Gone while no monsters are made.
+private struct RulePdfTemplateChoiceView: View {
+    let model: RulePdfImportModel
+    let characterRoot: CharacterRootModel
+
+    @AppStorage(PdfImportSelection.ruleCharacters.rawValue) private var makesCharacters = true
+
+    var body: some View {
+        if makesCharacters {
+            VStack {
+                CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
+                if model.templateId == nil {
+                    Text("Without a template, the values of a monster are put into groups as in New Character from PDF.", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
     }
 }

@@ -30,10 +30,11 @@ extension RuleRootModel {
             save: { [weak self] content, chapters, lists, reporter in
                 await self?.saveRules(content, chapters: chapters, lists: lists, reporter: reporter) ?? RulePdfSavedRules()
             },
-            finish: { [weak self] saved, content, addsMonsters, reporter in
-                await self?.finishImport(saved, content: content, addsMonsters: addsMonsters, reporter: reporter) ?? saved.result
+            finish: { [weak self] saved, content, reporter in
+                await self?.finishImport(saved, content: content, reporter: reporter) ?? saved.result
             },
             title: { pdfId in pdfRoot.pdfName(of: pdfId) },
+            templateName: { id in characterRoot.templateName(for: id) },
             pages: { pdfId in await pdfRoot.pageSnapshotter(of: pdfId) },
             review: { [weak self] session, pages in
                 guard let self, let photoRoot else { return nil }
@@ -291,7 +292,6 @@ extension RuleRootModel {
     /// are the ones "New Table from PDF" makes. Each chapter is a Rule tagged with its kind, an entry for each step with the
     /// links to the Tables the step uses; the Rules go into a folder named like the PDF. Nothing is saved before this call, so
     /// a cancelled import leaves nothing behind. The Tables chosen in `lists` also become list Rules, one for each name.
-    /// With monsters to add, the Rule for new characters gets its blueprint Character.
     @MainActor
     func saveRules(
         _ content: PdfRuleContent, chapters: [RulePdfWrittenChapter], lists: CharacterRuleListImportChoice? = nil,
@@ -341,7 +341,7 @@ extension RuleRootModel {
 
         // A book is one game system, and its Rules stand in a folder of its name. Only there a Rule is reused or updated,
         // so the Rules of one system are never taken for another's.
-        let folderName = pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName
+        let folderName = Self.systemFolderName(of: pdfName)
         let folderIds = content.reusesExisting ? ruleFolders(named: folderName) : []
 
         var ruleItems: [RuleReviewItem] = []
@@ -437,67 +437,30 @@ extension RuleRootModel {
             if let item = ruleItems.first(where: { $0.itemId == model.id }) { reporter.made(item) }
         }
 
-        var saved = RulePdfSavedRules(
+        // Edits wait in a queue for the next save: what was saved and merged must not be lost when the app is closed while
+        // the monsters are added.
+        await itemController.save()
+
+        return RulePdfSavedRules(
+            result: RulePdfImportResult(items: ruleItems + tableItems, reuse: reuse),
             madeRules: models.map {
                 RulePdfSavedRules.MadeRule(id: $0.model.id, kind: $0.written.chapter.kind, page: $0.written.chapter.firstPage)
             },
             tables: tables
         )
-        var blueprintItems: [RuleReviewItem] = []
-        if content.makesCharacters, !content.creatures.isEmpty,
-           let item = blueprintItem(of: ruleItems, chapters: chapters, reuse: &reuse) {
-            saved.blueprintId = item.itemId
-            blueprintItems = [item]
-            reporter.made(item)
-        }
-        // Edits wait in a queue for the next save: what was saved and merged must not be lost when the app is closed while
-        // the blueprint is changed.
-        await itemController.save()
-
-        saved.result = RulePdfImportResult(items: ruleItems + blueprintItems + tableItems, reuse: reuse)
-        return saved
     }
 
-    /// The blueprint of the Rule for new characters among `ruleItems`, made when it has none. One the Rule had is recorded as
-    /// reused: it stays when the import is discarded.
-    /// - Returns: its review item; `nil` without such a Rule or without steps to make a blueprint of.
-    @MainActor
-    private func blueprintItem(
-        of ruleItems: [RuleReviewItem], chapters: [RulePdfWrittenChapter], reuse: inout ImportReuse
-    ) -> RuleReviewItem? {
-        guard let characterRoot,
-              let place = chapters.firstIndex(where: { $0.chapter.kind == .creation }),
-              ruleItems.indices.contains(place) else { return nil }
-        let rule = ruleItems[place]
-        let id: UUID
-        if let named = characterRoot.namedBlueprint(ofRule: rule.itemId) {
-            id = named
-            characterRoot.fileBlueprint(id, ofRule: rule.itemId)
-            reuse.record(id, .reused)
-        } else {
-            let entryIds = Set(itemController.itemSync(for: rule.itemId, noGame: true)?.entries.map(\.childId) ?? [])
-            guard let made = characterRoot.blueprintCharacter(ofRule: rule.itemId) else { return nil }
-            id = made
-            // The step that names the blueprint leaves a Rule of the library again with the import.
-            if reuse.keeps(rule.itemId) {
-                let added = (itemController.itemSync(for: rule.itemId, noGame: true)?.entries ?? [])
-                    .filter { !entryIds.contains($0.childId) }
-                    .map { ImportAddition(itemId: rule.itemId, entryId: $0.childId) }
-                if !added.isEmpty { reuse.record(rule.itemId, .merged(added: added)) }
-            }
-        }
-        return RuleReviewItem(
-            kind: .character, itemId: id, name: characterRoot.templateName(for: id), page: rule.page, areas: rule.areas
-        )
+    /// The name of the folders of a book's game system, for its Rules and its monsters.
+    static func systemFolderName(of pdfName: String) -> String {
+        pdfName.isEmpty ? String(localized: "Rules from PDF", bundle: .module) : pdfName
     }
 
-    /// The second step of the save: each stat block becomes a Character, a copy of the blueprint with its values, or without a
-    /// blueprint the Character "New Monsters & NPCs from PDF" makes; its portrait is a Photo. Then everything the import made
-    /// gets its description and tags.
-    /// - Parameter addsMonsters: `false` when the user skipped the monsters.
+    /// The second step of the save: each stat block becomes a Character in the folder of the book's system, its values read
+    /// into the template Character the user chose, else put into groups like those of a sheet; its portrait is a Photo. Then
+    /// everything the import made gets its description and tags.
     @MainActor
     func finishImport(
-        _ saved: RulePdfSavedRules, content: PdfRuleContent, addsMonsters: Bool, reporter: RulePdfSaveReporter
+        _ saved: RulePdfSavedRules, content: PdfRuleContent, reporter: RulePdfSaveReporter
     ) async -> RulePdfImportResult {
         guard let tableRoot, let characterRoot, let photoRoot else { return saved.result }
         let pdfName = content.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -505,10 +468,13 @@ extension RuleRootModel {
 
         var characterItems: [RuleReviewItem] = []
         var described: [CharacterPdfImportedCreature] = []
-        if addsMonsters, content.makesCharacters, !content.creatures.isEmpty {
+        if content.makesCharacters, !content.creatures.isEmpty {
             var creatures = content.creatures
             creatures.reusesExisting = content.reusesExisting
-            let imported = await characterRoot.importPdfCreatures(creatures, blueprintId: saved.blueprintId)
+            let imported = await characterRoot.importPdfCreatures(
+                creatures, templateId: content.templateId, groupsEntries: true,
+                systemFolder: Self.systemFolderName(of: pdfName)
+            )
             for creature in content.creatures.creatures {
                 guard let imported = imported[creature.segmentIndex] else { continue }
                 described.append(imported)

@@ -67,16 +67,17 @@ extension CharacterRootModel {
     /// - Parameter filesPhotos: the portraits go into a Photo folder named like the PDF too; `false` when the caller files
     ///   them with the other Photos of its import.
     /// - Parameter templateId: the reference Character the entries of the stat blocks are put into (see `templated`); none by default.
-    /// - Parameter blueprintId: each creature is a monster on this blueprint Character instead (see `CharacterBlueprintMonster`).
+    /// - Parameter groupsEntries: without a reference Character the values are put into groups, as those of a sheet are.
+    /// - Parameter systemFolder: the folder of the game system the creatures are of (see `saveStatBlocks`).
     @MainActor
     func saveImportedCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil, blueprintId: UUID? = nil, filesPhotos: Bool = true,
-        progress: AdventurePdfProgressHandler? = nil
+        _ content: PdfCreatureContent, templateId: UUID? = nil, groupsEntries: Bool = false, systemFolder: String? = nil,
+        filesPhotos: Bool = true, progress: AdventurePdfProgressHandler? = nil
     ) async -> CreaturePdfImportOutcome? {
-        let content = await templated(content, with: templateId)
+        let content = await templated(content, with: templateId, groupsEntries: groupsEntries)
         let blocks = Self.statBlocks(of: content)
         let saved = await saveStatBlocks(
-            blocks, folderName: content.name, reuses: content.reusesExisting, blueprintId: blueprintId, progress: progress
+            blocks, folderName: content.name, reuses: content.reusesExisting, systemFolder: systemFolder, progress: progress
         )
         let creatures = zip(content.creatures, blocks).compactMap { creature, block in
             saved.saved[block.key].map {
@@ -107,9 +108,11 @@ extension CharacterRootModel {
     /// can link it.
     @MainActor
     public func importPdfCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil, blueprintId: UUID? = nil
+        _ content: PdfCreatureContent, templateId: UUID? = nil, groupsEntries: Bool = false, systemFolder: String? = nil
     ) async -> [Int: CharacterPdfImportedCreature] {
-        let outcome = await saveImportedCreatures(content, templateId: templateId, blueprintId: blueprintId, filesPhotos: false)
+        let outcome = await saveImportedCreatures(
+            content, templateId: templateId, groupsEntries: groupsEntries, systemFolder: systemFolder, filesPhotos: false
+        )
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -136,13 +139,12 @@ extension CharacterRootModel {
     }
 
     /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
-    /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Stays as it was read when there is no template, it
-    /// is gone, or it has no entries.
+    /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Without a template (none chosen, gone, or without
+    /// entries) they are put into groups with `groupsEntries`, else they stay as they were read.
     @MainActor
-    func templated(_ content: PdfCreatureContent, with templateId: UUID?) async -> PdfCreatureContent {
-        guard !content.creatures.isEmpty, let template = importTemplate(referenceId: templateId), template.entryCount > 0 else {
-            return content
-        }
+    func templated(_ content: PdfCreatureContent, with templateId: UUID?, groupsEntries: Bool = false) async -> PdfCreatureContent {
+        let template = importTemplate(referenceId: templateId).flatMap { $0.entryCount > 0 ? $0 : nil }
+        guard !content.creatures.isEmpty, template != nil || groupsEntries else { return content }
         let tableLookup = CharacterTableImportLookup(tableRoot: tableRoot)
         let diceLookup = CharacterDiceImportLookup(diceRoot: diceRoot)
         var templated = content

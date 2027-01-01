@@ -53,8 +53,8 @@ Big-fixture tests belong in the `PdfExtractionTests` target (not on CI). `pdftop
 
 - Vision runs on the whole book only when the text layer gives no chapter (about 1.5 minutes instead of more than 10 on the test book). Table pages still use it, as in "New Table from PDF".
 - PCC can refuse an answer that repeats the book ("Recitation detected"). The instructions ask for own words, and a refused chapter is tried once more in keywords. If that fails, the chapter is saved as text.
-- Monsters are added in a second step (2026-12-29). First the Tables, the Rules and the blueprint Character of the creation Rule are saved; the screen then shows the blueprint's editor with "Add Monsters" and "Skip Monsters" (`RulePdfBlueprintView`). Each monster is a copy of the blueprint with the stat block's values written over it, a formula too; values the blueprint lacks are added, entries the stat block does not name stay as in the blueprint (`CharacterRPG/Controller/CharacterBlueprintMonster.swift`). Stat block names are matched to the blueprint over the whole book: the same name, else an abbreviation of a number entry, longest first (`GEI` takes `Geist`, so `GE` is `Geschick`). The template Character picker of the start screen is gone.
-- A book without a creation chapter, or a Rule without steps, has no blueprint: its stat blocks become Characters as "New Monsters & NPCs from PDF" makes them, with no pause. Portraits become Photos either way. The test book gives 96 stat blocks from the text layer, 3 without a name, a few false ones ("Auto", "4. Tunnel", the example creature). Vision runs on the whole book only when there is no chapter or most creatures have no name.
+- Monsters need no blueprint (2027-01-01, replaces the blueprint copies of 2026-12-29): the import makes no blueprint and has no pause. The start screen offers an optional template Character; the values of each stat block are read into its structure (`AdventureStatBlockTemplate`). Without one they are put into the groups of a sheet (Attributes, Battle Values, Weapons, Armor, Equipment …), read with the words of stat blocks (`CharacterSheetVocabulary.kind(ofStatLabel:)`: `KÖR` is an attribute, `EP` experience); what no word names, such as an ability, stays an entry of the monster. The character generator still makes the blueprint of a creation Rule when it first needs it.
+- The stat blocks become Characters with their portraits as Photos. The test book gives 96 stat blocks from the text layer, 3 without a name, a few false ones ("Auto", "4. Tunnel", the example creature). Vision runs on the whole book only when there is no chapter or most creatures have no name.
 - The user picks the model (On Device or Private Cloud Compute, as in the generators; no silent switch). PCC is offered first. The on-device model gets the chapter in pieces of 3,000 letters, halved when still too long; a piece it fails on stays as book text. Its steps are rougher (in the test run 10 creation steps, some muddled or copied from the book).
 - A step can only link a Table on the chapter's pages, or one its text names.
 - PCC does not work in a test runner (no entitlement, fatal error): try the writer in the app.
@@ -72,9 +72,9 @@ The Rule import also has a switch "Describe What Is Made".
 ### One system per folder (2027-01-01)
 
 - A book is one game system. Its Rules, also a single one, go into a Rules folder named like the PDF. Only the Rules in that folder are reused or updated (chapter Rules and list Rules); a Rule of the same name elsewhere is left alone.
-- The blueprint goes into a Characters folder named like the Rule's folder (or like the Rule without one), and the monsters copied from it join it. A blueprint loose at the top level is filed on the next import.
+- The monsters go into a Characters folder named like the Rule's folder, the one there already if there is one; a single monster too. The blueprint the character generator makes goes into the same folder.
 - Level-up Rules are offered by folder: character generator, "Level Up" and adventure generator only list those in the folder of the creation Rule.
-- A monster of the Rule import is only reused from the blueprint's folder: a copy of another system's blueprint is another monster.
+- A monster of the Rule import is only reused from that folder: one of the same name of another system is another monster.
 - Still library-wide: Tables and Photos.
 
 ### Open

@@ -111,7 +111,7 @@ struct RulePdfReviewController {
             await itemRoot.editControllable.delete(itemId: itemId)
         }
         for item in items {
-            // The groups of a Character (a monster has those of its blueprint) stay when it is deleted: they go after it.
+            // The groups of a Character stay when it is deleted: they go after it.
             let groupIds = item.kind == .character && !reuse.keeps(item.itemId)
                 ? (characterRoot as? CharacterRootModel)?.groupIds(of: item.itemId) ?? []
                 : []

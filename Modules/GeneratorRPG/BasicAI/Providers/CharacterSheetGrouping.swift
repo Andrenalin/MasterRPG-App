@@ -47,10 +47,14 @@ public enum CharacterSheetGrouping {
     /// - Parameter usesVocabulary: a label the reference does not have goes into the group the common words list gives it
     ///   (`ST` is an attribute, `EP` is currency); `false` leaves it an entry of the Character itself, because the list is made for
     ///   the labels of a sheet, not for a stat block's abbreviations.
+    /// - Parameter isStatBlock: the labels are those of a stat block and are read with its words
+    ///   (`CharacterSheetVocabulary.kind(ofStatLabel:)`).
     public static func group(
-        _ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil, inheritsGroup: Bool = true, usesVocabulary: Bool = true
+        _ pairs: [CharacterSheetPair], template: CharacterTemplate? = nil, inheritsGroup: Bool = true, usesVocabulary: Bool = true,
+        isStatBlock: Bool = false
     ) -> CharacterSheetGrouped {
-        let language = Self.language(of: pairs)
+        let kindOfLabel = isStatBlock ? CharacterSheetVocabulary.kind(ofStatLabel:) : CharacterSheetVocabulary.kind(ofLabel:)
+        let language = Self.language(of: pairs, kindOfLabel: kindOfLabel)
         let templateGroups = Self.templateGroups(template)
         let templateKinds = Self.templateKinds(template)
 
@@ -110,7 +114,7 @@ public enum CharacterSheetGrouping {
                 }
                 continue
             }
-            if usesVocabulary, let hit = CharacterSheetVocabulary.kind(ofLabel: pair.label) {
+            if usesVocabulary, let hit = kindOfLabel(pair.label) {
                 previousKey = addKind(pair, hit.kind)
                 previousPage = pair.page
             } else if inheritsGroup, let key = previousKey, previousPage == pair.page, let descriptor = descriptors[key] {
@@ -145,11 +149,14 @@ public enum CharacterSheetGrouping {
     }
 
     /// The language the sheet's common words are from; German when it cannot tell.
-    static func language(of pairs: [CharacterSheetPair]) -> CharacterSheetLanguage {
+    static func language(
+        of pairs: [CharacterSheetPair],
+        kindOfLabel: (String) -> (kind: CharacterSheetGroupKind, language: CharacterSheetLanguage)? = CharacterSheetVocabulary.kind(ofLabel:)
+    ) -> CharacterSheetLanguage {
         var german = 0
         var english = 0
         for pair in pairs {
-            let hit = pair.table.isEmpty ? CharacterSheetVocabulary.kind(ofLabel: pair.label) : CharacterSheetVocabulary.kind(ofTable: pair.table)
+            let hit = pair.table.isEmpty ? kindOfLabel(pair.label) : CharacterSheetVocabulary.kind(ofTable: pair.table)
             switch hit?.language {
             case .german: german += 1
             case .english: english += 1

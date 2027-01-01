@@ -7,7 +7,7 @@ import Testing
 
 @testable import GeneratorRPG
 
-/// A stat block read into the structure of a reference Character, by the code of "New Character from PDF".
+/// A stat block read into the structure of a reference Character or into groups, by the code of "New Character from PDF".
 @MainActor
 @Suite("Adventure stat block template")
 struct AdventureStatBlockTemplateTests {
@@ -60,6 +60,24 @@ struct AdventureStatBlockTemplateTests {
 
         #expect(imported.sections.map(\.title) == [""])
         #expect(imported.sections.first?.entries.map(\.name) == ["Körper", "ST", "GE", "Bewaffnung / Panzerung", "EP"])
+    }
+
+    @Test("Without a reference the values go into the groups of a sheet, read with the words of stat blocks")
+    func grouped() async {
+        let block = creature([
+            ("KÖR", "8"), ("AGI", "6"), ("ST", "3"), ("Lebenskraft", "24"), ("Abwehr", "12"),
+            ("Bewaffnung", "Axt (WB+1)"), ("Panzerung", "Helm (PA+1)"), ("EP", "53"), ("Beute", "Fell"),
+            ("Angriff mit Gold", "Blendet."), ("Dunkelsicht", "Sieht im Dunkeln."),
+        ])
+
+        let imported = await AdventureStatBlockTemplate.result(for: block, template: nil)
+
+        #expect(imported.sections.map(\.title) == ["", "Attribute", "Kampfwerte", "Waffen", "Rüstungen", "Ausrüstung"])
+        // Experience is no coin, and an ability stays on the Character also when it names a word of a group.
+        #expect(imported.sections.map { $0.entries.map(\.name) } == [
+            ["EP", "Angriff mit Gold", "Dunkelsicht"], ["KÖR", "AGI", "ST"], ["Lebenskraft", "Abwehr"],
+            ["Bewaffnung"], ["Panzerung"], ["Beute"],
+        ])
     }
 
     @Test("A stat block with nothing the reference knows keeps all its entries")

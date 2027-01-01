@@ -262,16 +262,6 @@ extension CharacterRootModel {
         generatorSteps?.rule(ruleId)?.blueprintLink.flatMap { blueprintModel(of: $0)?.id }
     }
 
-    /// The entries of the blueprint `id` and of its groups a stat block value can stand in.
-    @MainActor
-    func blueprintSlots(of id: UUID) -> [CharacterBlueprintMonster.Slot] {
-        guard let model = itemController.itemSync(for: id, noGame: true) else { return [] }
-        return withGroups(model) { itemController.itemSync(for: $0, noGame: true) }
-            .flatMap(\.entries)
-            .filter { $0.valueId == nil && !$0.name.isEmpty }
-            .map { CharacterBlueprintMonster.Slot(name: Self.ruleName(of: $0), isNumber: $0.type == .number || $0.type == .decimal) }
-    }
-
     /// Saves a new blueprint with the entries of `sheet` and names it in the Rule.
     @MainActor
     private func makeBlueprint(from sheet: CharacterRuleSheet, ruleName: String, ruleId: UUID) -> UUID {

@@ -33,14 +33,16 @@ struct RulePdfImportSteps {
     var availableModels: @MainActor () -> [AdventureWriterModel] = { AdventureWriterModel.available }
     /// Which of the Tables may become list Rules, with those proposed for it; `nil` asks nothing.
     var listChoice: @MainActor (PdfRuleContent) -> CharacterRuleListImportChoice? = { _ in nil }
-    /// The first step of the save: the Tables, the Rules and the blueprint of the monsters. Nothing is saved before it.
+    /// The first step of the save: the Tables and the Rules. Nothing is saved before it.
     var save: @MainActor (
         PdfRuleContent, [RulePdfWrittenChapter], CharacterRuleListImportChoice?, RulePdfSaveReporter
     ) async -> RulePdfSavedRules
-    /// The second step: the monsters, unless they were skipped, and the descriptions. Gives everything that was saved.
-    var finish: @MainActor (RulePdfSavedRules, PdfRuleContent, Bool, RulePdfSaveReporter) async -> RulePdfImportResult
+    /// The second step: the monsters and the descriptions. Gives everything that was saved.
+    var finish: @MainActor (RulePdfSavedRules, PdfRuleContent, RulePdfSaveReporter) async -> RulePdfImportResult
     /// The name of a PDF item, for the header of the screen.
     var title: @MainActor (UUID) -> String = { _ in "" }
+    /// The name of a Character chosen as the template of the monsters.
+    var templateName: @MainActor (UUID) -> String = { _ in "" }
     /// A renderer for the pages of the PDF. `nil` when the file is not available.
     var pages: @MainActor (UUID) async -> PdfPageSnapshotter? = { _ in nil }
     /// The review of a saved import.
@@ -81,8 +83,6 @@ final class RulePdfImportModel {
         case running
         /// The PDF is read; which of its Tables become list Rules is asked for before anything is saved.
         case choosingLists
-        /// The Tables and Rules are saved; the blueprint is changed before the monsters are added as copies of it.
-        case editingBlueprint
         /// The items were saved and are checked.
         case reviewing
         case failed(String)
@@ -111,11 +111,8 @@ final class RulePdfImportModel {
     private(set) var notes: [RulePdfImportNote] = []
     /// The Tables that may become list Rules, in the phase `choosingLists`.
     private(set) var listChoice: CharacterRuleListImportChoice?
-    /// The blueprint Character that is changed, in the phase `editingBlueprint`.
-    private(set) var blueprintId: UUID?
-    /// The run waits on this for the choice of the lists or for the blueprint.
+    /// The run waits on this for the choice of the lists.
     @ObservationIgnored private var pause: CheckedContinuation<Void, Never>?
-    @ObservationIgnored private var addsMonsters = true
     /// The PDF that is read, and its name for the header.
     private(set) var pdfId: UUID?
     private(set) var pdfTitle = ""
@@ -135,6 +132,20 @@ final class RulePdfImportModel {
         }
         set { pickedModel = newValue }
     }
+    /// The template Character the values of the monsters are read into; chosen before the PDF is read. Without one they are
+    /// grouped as a sheet's are.
+    private(set) var templateId: UUID?
+
+    /// The name of the chosen template; empty when none is chosen.
+    var templateName: String {
+        templateId.map { steps.templateName($0) } ?? ""
+    }
+
+    /// Chooses the template Character (`nil` takes the choice back).
+    func chooseTemplate(_ itemId: UUID?) {
+        templateId = itemId
+    }
+
     /// Shows a Rule in the app: set by the list that started the flow, since a window has no way to route.
     var openRule: (@MainActor (UUID) -> Void)?
     private var pendingRuleId: UUID?
@@ -258,6 +269,7 @@ final class RulePdfImportModel {
         guard phase == .idle else { return }
         flowId = UUID()
         resetRun()
+        templateId = nil
         phase = .choosing
     }
 
@@ -292,7 +304,7 @@ final class RulePdfImportModel {
     }
 
     func start(pdfId: UUID) {
-        guard !isRunning, phase != .choosingLists, phase != .editingBlueprint else { return }
+        guard !isRunning, phase != .choosingLists else { return }
         detection?.cancel()
         detectionId = UUID()
         pageLoader?.cancel()
@@ -320,10 +332,6 @@ final class RulePdfImportModel {
             run.cancel()
         case .running:
             close()
-        case .editingBlueprint:
-            // The Rules are saved: the run ends here, and they come to the review without monsters.
-            run.cancel()
-            resumeRun()
         case .reviewing:
             // Deleting what the import made is asked for first (`discardImport`).
             isConfirmingDiscard = true
@@ -373,7 +381,7 @@ final class RulePdfImportModel {
             // Items marked to be removed stay (only Done deletes them); the links follow what was renamed.
             review?.cleanLinks()
             finishReview(opening: false)
-        case .choosing, .preparing, .running, .choosingLists, .editingBlueprint, .failed: close()
+        case .choosing, .preparing, .running, .choosingLists, .failed: close()
         }
         screenDidClose()
     }
@@ -381,23 +389,6 @@ final class RulePdfImportModel {
     /// The Tables of the list Rules are chosen: the import goes on.
     func continueImport() {
         guard phase == .choosingLists else { return }
-        phase = .running
-        resumeRun()
-    }
-
-    /// The blueprint is as the user wants it: the monsters are added as copies of it.
-    func addMonsters() {
-        finishBlueprint(addingMonsters: true)
-    }
-
-    /// No monsters: the Rules and Tables stay, and the import goes on to the descriptions.
-    func skipMonsters() {
-        finishBlueprint(addingMonsters: false)
-    }
-
-    private func finishBlueprint(addingMonsters: Bool) {
-        guard phase == .editingBlueprint else { return }
-        addsMonsters = addingMonsters
         phase = .running
         resumeRun()
     }
@@ -431,8 +422,6 @@ final class RulePdfImportModel {
         stage = .reading(nil)
         notes = []
         listChoice = nil
-        blueprintId = nil
-        addsMonsters = true
         scanSnapshot = nil
         scanPage = nil
         scanAreas = []
@@ -461,6 +450,7 @@ final class RulePdfImportModel {
         content.describesItems = UserDefaults.standard.object(forKey: Self.describesKey) as? Bool ?? true
         content.makesTables = PdfImportSelection.ruleTables.isOn
         content.makesCharacters = PdfImportSelection.ruleCharacters.isOn
+        content.templateId = templateId
         try Task.checkCancellation()
         try Self.requireText(content)
         guard run.isCurrent(id) else { return }
@@ -494,14 +484,9 @@ final class RulePdfImportModel {
             rules = await steps.save(content, written, listChoice, reporter)
             return self.outcome(content, written, rules.result)
         }
-        var addsMonsters = content.makesCharacters && !content.creatures.isEmpty
-        // A Cancel during the save ends the run: the blueprint is not asked for then.
-        if let blueprintId = rules.blueprintId, addsMonsters, !run.isStopping {
-            addsMonsters = try await editBlueprint(blueprintId, runId: id)
-        }
-        stage = addsMonsters ? .addingMonsters : .saving
-        let saved = try await run.save(id) { [content, rules, addsMonsters] () -> Saved? in
-            let result = await steps.finish(rules, content, addsMonsters, reporter)
+        stage = content.makesCharacters && !content.creatures.isEmpty ? .addingMonsters : .saving
+        let saved = try await run.save(id) { [content, rules] () -> Saved? in
+            let result = await steps.finish(rules, content, reporter)
             return self.outcome(content, written, result)
         }
         guard saved != nil else { throw ImportError.notSaved }
@@ -535,15 +520,6 @@ final class RulePdfImportModel {
         listChoice = choice
         phase = .choosingLists
         try await waitForUser(runId: id)
-    }
-
-    /// Waits until the user has changed the blueprint.
-    /// - Returns: whether the monsters are to be added.
-    private func editBlueprint(_ itemId: UUID, runId id: UUID) async throws -> Bool {
-        blueprintId = itemId
-        phase = .editingBlueprint
-        try await waitForUser(runId: id)
-        return addsMonsters
     }
 
     private func waitForUser(runId id: UUID) async throws {
