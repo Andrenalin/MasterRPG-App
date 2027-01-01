@@ -325,6 +325,29 @@ struct CharacterPdfImportModelTests {
         #expect(again.id == first.id)
     }
 
+    @Test("Closing the reference choice goes on without a reference Character, closing the PDF choice cancels")
+    func closeChoosing() async throws {
+        let recorder = Recorder()
+        let model = CharacterPdfImportModel(steps: Self.steps(recorder: recorder))
+
+        model.begin()
+        model.closeChoosing()
+        model.sheetDidDismiss()
+        #expect(model.step == nil)
+        #expect(!model.isRunning)
+
+        model.begin()
+        model.choosePdf(UUID())
+        model.closeChoosing()
+        #expect(model.step == nil)
+        // The sheet's binding may report the close once more.
+        model.closeChoosing()
+        model.sheetDidDismiss()
+        #expect(model.isRunning)
+        try await Self.finish(model)
+        #expect(recorder.saved == 1)
+    }
+
     @Test("Cancelling the choice forgets the PDF")
     func cancelChoosing() {
         let model = CharacterPdfImportModel(steps: Self.steps(recorder: Recorder()))

@@ -56,6 +56,8 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                     ) {
                         root.viewController.linkListView(type: .selection, itemSelectionModel: referenceSelection)
                     }
+                    // A swipe would go on without a reference Character too, which a swipe does not look like.
+                    .interactiveDismissDisabled()
                 default:
                     PdfImportPickerSheet(
                         name: "CharacterPdfPicker", title: Text("Choose a PDF", bundle: .module), onCancel: model.cancelChoosing
@@ -151,7 +153,7 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     // MARK: - Bindings
 
     private var isChoosing: Binding<Bool> {
-        Binding(get: { model.step != nil }, set: { if !$0, model.step != nil { model.cancelChoosing() } })
+        Binding(get: { model.step != nil }, set: { if !$0 { model.closeChoosing() } })
     }
 
     private var isRunning: Binding<Bool> {

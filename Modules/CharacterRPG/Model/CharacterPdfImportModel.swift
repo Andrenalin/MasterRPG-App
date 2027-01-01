@@ -127,6 +127,16 @@ final class CharacterPdfImportModel {
         step = nil
     }
 
+    /// The choice sheet is being closed by itself, such as with the list's checkmark. The reference Character is optional, so
+    /// the import goes on without one; without a PDF there is nothing to import.
+    func closeChoosing() {
+        switch step {
+        case .pdf: cancelChoosing()
+        case .reference: chooseReference(nil)
+        case nil: break
+        }
+    }
+
     func start(pdfId: UUID, referenceId: UUID? = nil) {
         guard !isRunning else { return }
         phase = .running
