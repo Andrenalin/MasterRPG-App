@@ -43,7 +43,7 @@ final class FoundryImportModel {
     private(set) var archiveWarning: String?
     private(set) var commitError: String?
     private(set) var isSourceSelectionLocked = false
-    var selectedCategories = FoundryImportCategory.privacySafeDefaults
+    var selectedCategories = FoundryImportCategory.defaultSelection
 
     var canPrepareReview: Bool { selectedSourceScopeId != nil }
 
@@ -105,7 +105,7 @@ final class FoundryImportModel {
         sourceDescriptor = nil
         archiveWarning = nil
         commitError = nil
-        selectedCategories = FoundryImportCategory.privacySafeDefaults
+        selectedCategories = FoundryImportCategory.defaultSelection
         return true
     }
 

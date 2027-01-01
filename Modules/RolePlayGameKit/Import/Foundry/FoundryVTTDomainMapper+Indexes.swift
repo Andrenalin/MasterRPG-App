@@ -158,6 +158,38 @@ extension FoundryMappingState {
         return result
     }
 
+    /// A system or module sorts its content by compendium pack, not by Foundry folders: the
+    /// Character module gets the same "package / pack" folders as the Rule module.
+    func createPackFolders() async throws {
+        guard package.kind == .system || package.kind == .module else { return }
+        let rootId = stableId("value#package#\(packageIdentifier)")
+        var hasRoot = false
+        for collection in package.collections {
+            try await cooperativeCheckpoint()
+            let documentIds = collection.documents.filter {
+                $0.documentType == .actor && selectedCategories.contains(.actors)
+                    || $0.documentType == .item && selectedCategories.contains(.items)
+            }.map(\.id)
+            guard !documentIds.isEmpty else { continue }
+            if !hasRoot {
+                addFolder(id: rootId, module: .value, name: packageName, parentId: nil, sourceId: "value:package")
+                hasRoot = true
+            }
+            let packId = stableId("value#pack#\(collection.id)")
+            addFolder(
+                id: packId,
+                module: .value,
+                name: collection.label,
+                parentId: rootId,
+                sourceId: "value:pack:\(collection.id)"
+            )
+            packFolderIds[collection.id] = packId
+            for documentId in documentIds {
+                packFolderIdsByDocumentId[documentId] = packId
+            }
+        }
+    }
+
     func createFolders() async throws {
         let declarations = try await makeFolderDeclarations()
         for folder in declarations {
@@ -206,7 +238,14 @@ extension FoundryMappingState {
                         foundryId: $0
                     )
                 }
-                addFolder(id: id, module: module, name: folder.name, parentId: parentId, sourceId: folder.id)
+                addFolder(
+                    id: id,
+                    module: module,
+                    name: folder.name,
+                    // A pack's own top level folders stand in the pack's folder.
+                    parentId: parentId ?? (module == .value ? packFolderIds[folder.collectionId] : nil),
+                    sourceId: folder.id
+                )
             }
         }
 
@@ -226,7 +265,8 @@ extension FoundryMappingState {
                     name: folder.name,
                     parentId: folder.parentId,
                     documentType: folder.documentType,
-                    scope: canonicalScope(of: folder.id, fallback: collection.id)
+                    scope: canonicalScope(of: folder.id, fallback: collection.id),
+                    collectionId: collection.id
                 )
             })
             var pendingDocuments = Array(collection.documents.reversed())
@@ -241,7 +281,8 @@ extension FoundryMappingState {
                     parentId: rawIdentifier(document.rawData["folder"])
                         ?? rawIdentifier(document.rawData["parent"]),
                     documentType: folderContainedDocumentType(document.rawData),
-                    scope: canonicalScope(of: document.id, fallback: collection.id)
+                    scope: canonicalScope(of: document.id, fallback: collection.id),
+                    collectionId: collection.id
                 ))
             }
         }

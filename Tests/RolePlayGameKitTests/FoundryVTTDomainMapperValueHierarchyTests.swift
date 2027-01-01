@@ -73,6 +73,31 @@ struct FoundryVTTDomainMapperValueHierarchyTests {
         #expect(session.decision(for: hierarchy.attributesItem) == .replace)
         #expect(session.decision(for: hierarchy.bodyItem) == .replace)
     }
+
+    /// Compendium packs hold no Foundry folders: the pack itself is the folder.
+    @Test("A system's actors are filed in a folder for the system and one for the pack")
+    func filesPackActorsInPackFolders() async throws {
+        let mapped = try await map(makePackage(kind: .system), sourceScopeId: UUID())
+        let models = mapped.batch.items.compactMap { $0.model as? ValueModel }
+
+        let actor = try #require(models.first { $0.name == "Sentinel" })
+        let pack = try #require(models.first { $0.id == actor.parentId })
+        let system = try #require(models.first { $0.id == pack.parentId })
+        #expect(pack.category == .folder)
+        #expect(pack.name == "Actors")
+        #expect(system.category == .folder)
+        #expect(system.parentId == nil)
+    }
+
+    /// A world's packs are its databases, not a way its content is sorted.
+    @Test("A world gets no pack folders")
+    func worldActorsStayAtTheRoot() async throws {
+        let mapped = try await map(makePackage(), sourceScopeId: UUID())
+        let models = mapped.batch.items.compactMap { $0.model as? ValueModel }
+
+        #expect(try #require(models.first { $0.name == "Sentinel" }).parentId == nil)
+        #expect(!models.contains { $0.category == .folder })
+    }
 }
 
 private extension FoundryVTTDomainMapperValueHierarchyTests {
@@ -133,7 +158,7 @@ private extension FoundryVTTDomainMapperValueHierarchyTests {
         )
     }
 
-    func makePackage() -> FoundryVTTImportPackage {
+    func makePackage(kind: FoundryVTTPackageKind = .world) -> FoundryVTTImportPackage {
         let actor = FoundryDocument(
             id: "actors/Actor/sentinel",
             documentId: "sentinel",
@@ -163,7 +188,7 @@ private extension FoundryVTTDomainMapperValueHierarchyTests {
             ])
         )
         return FoundryVTTImportPackage(
-            kind: .world,
+            kind: kind,
             manifestPath: nil,
             manifest: nil,
             collections: [FoundryDocumentCollection(

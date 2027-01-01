@@ -56,7 +56,7 @@ struct FoundryImportModelTests {
         #expect(!model.canPrepareReview)
         #expect(!model.isWorking)
         #expect(!model.canChooseAnotherSource)
-        #expect(model.selectedCategories == FoundryImportCategory.privacySafeDefaults)
+        #expect(model.selectedCategories == FoundryImportCategory.defaultSelection)
     }
 
     @Test("Selecting a file resets everything of an earlier one and starts a new selection")
@@ -80,7 +80,7 @@ struct FoundryImportModelTests {
         #expect(model.package == nil)
         #expect(model.sourceResolution == nil)
         #expect(!model.canPrepareReview)
-        #expect(model.selectedCategories == FoundryImportCategory.privacySafeDefaults, "the toggles of the old file do not carry over")
+        #expect(model.selectedCategories == FoundryImportCategory.defaultSelection, "the toggles of the old file do not carry over")
     }
 
     // CODE_AUDIT_28 §5.21
@@ -257,6 +257,14 @@ struct FoundryImportModelTests {
         #expect(!defaults.contains(.users))
         #expect(!defaults.contains(.chat))
         #expect(defaults.count == FoundryImportCategory.allCases.count - 2)
+    }
+
+    @Test("The options start without actors, so no characters are imported unasked")
+    func defaultSelectionLeavesOutActors() {
+        let selection = FoundryImportCategory.defaultSelection
+
+        #expect(selection == FoundryImportCategory.privacySafeDefaults.subtracting([.actors]))
+        #expect(selection.contains(.items))
     }
 
     // MARK: - Source choice

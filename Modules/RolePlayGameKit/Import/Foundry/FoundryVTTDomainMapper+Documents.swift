@@ -104,7 +104,7 @@ extension FoundryMappingState {
             category: actorCategory(document.subtype),
             photoId: mediaId(path: document.imagePath, module: .photo),
             entries: entries,
-            parentId: folderId(for: document, module: .value)
+            parentId: folderId(for: document, module: .value) ?? packFolderIdsByDocumentId[document.id]
         )
         // Its level and height stand on the sheet, partly in groups: read after the import saved them.
         model.markSheetTraitsUnread()
@@ -127,7 +127,7 @@ extension FoundryMappingState {
                     ownerId: id,
                     decisionOwnerId: id
                 ),
-                parentId: folderId(for: document, module: .value)
+                parentId: folderId(for: document, module: .value) ?? packFolderIdsByDocumentId[document.id]
             )
             add(model, module: .value, sourceId: document.id)
         }

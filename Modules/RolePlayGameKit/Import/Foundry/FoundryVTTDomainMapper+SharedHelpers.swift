@@ -44,6 +44,7 @@ extension FoundryMappingState {
         let parentId: String?
         let documentType: FoundryDocumentType
         let scope: String
+        let collectionId: String
     }
 
     struct ResourceKey: Hashable {

@@ -54,6 +54,8 @@ enum FoundryImportCategory: String, CaseIterable, Identifiable, Sendable {
     }
 
     static let privacySafeDefaults = Set(Self.allCases.filter { $0 != .chat && $0 != .users })
+    /// What the import's options start with: actors become Characters only when asked for.
+    static let defaultSelection = privacySafeDefaults.subtracting([.actors])
 }
 
 struct FoundryMappedImport: Sendable {
@@ -284,6 +286,9 @@ final class FoundryMappingState {
     var rawOnlyDocumentIds: Set<String> = []
     var folderIds: [FolderKey: Set<UUID>] = [:]
     var folderAliases: [FolderAliasKey: Set<UUID>] = [:]
+    /// The Character module folders of the compendium packs, by collection and by document.
+    var packFolderIds: [String: UUID] = [:]
+    var packFolderIdsByDocumentId: [String: UUID] = [:]
     var resourceIds: [ResourceKey: UUID] = [:]
     /// The first resource projected for a key, to tell a repeated call from a path collision.
     var resourceSources: [ResourceKey: FoundryPackageResource] = [:]
@@ -338,6 +343,7 @@ final class FoundryMappingState {
             )
             try Task.checkCancellation()
         }
+        try await createPackFolders()
         try await createFolders()
         try await cooperativeCheckpoint()
         if selectedCategories.contains(.rules) {

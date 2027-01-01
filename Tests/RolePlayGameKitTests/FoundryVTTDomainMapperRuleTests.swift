@@ -1,5 +1,6 @@
 // @copyright André Trettin
 
+import CharacterRPG
 import CoreRPG
 import Foundation
 import RuleRPG
@@ -286,6 +287,33 @@ struct FoundryVTTDomainMapperRuleTests {
         #expect(entryLink.module == .rule)
         #expect(entryLink.itemId == rule.id)
         #expect(!ruleText.content.contains("entryLeak"))
+    }
+
+    @Test("The supplied DungeonSlayers creatures and items are filed in their pack's folder")
+    func filesSuppliedDungeonSlayersPacksInFolders() async throws {
+        let packageURL = try #require(
+            ResourcesDebug.bundle.url(forResource: ResourcesDebug.vttExample, withExtension: "zip")
+        )
+        let reader = FoundryVTTImportReader()
+        let package = try await reader.read(from: packageURL)
+
+        let mapped = try await FoundryVTTDomainMapper().map(
+            package: package,
+            sourceUrl: packageURL,
+            sourceScopeId: UUID(),
+            selectedCategories: [.actors, .items],
+            resourceLoader: { _ in Data() }
+        )
+
+        let items = mapped.batch.items.filter { $0.module == .value && !$0.isAuxiliary }
+        let models = items.compactMap { $0.model as? ValueModel }
+        let folders = models.filter { $0.category == .folder }
+        let root = try #require(folders.first { $0.parentId == nil })
+        let packs = folders.filter { $0.parentId == root.id }
+        #expect(Set(packs.map(\.name)) == Set(package.collections.filter { !$0.documents.isEmpty }.map(\.label)))
+        #expect(folders.count == packs.count + 1)
+        let packIds = Set(packs.map(\.id))
+        #expect(models.filter { $0.category != .folder }.allSatisfy { $0.parentId.map(packIds.contains) == true })
     }
 
     @Test("The supplied DungeonSlayers system package imports into RuleRPG")
