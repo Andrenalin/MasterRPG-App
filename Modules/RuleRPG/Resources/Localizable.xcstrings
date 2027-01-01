@@ -481,6 +481,22 @@
         }
       }
     },
+    "Apply Character Sheet…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakterbogen anwenden…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ชีทตัวละคร…"
+          }
+        }
+      }
+    },
     "Choose a PDF" : {
       "localizations" : {
         "de" : {

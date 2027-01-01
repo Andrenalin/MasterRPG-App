@@ -79,11 +79,79 @@ struct RuleListLevelUpTests {
         let saved = try #require(characterRoot.itemController.itemSync(for: characterId))
         let link = LinkBuilder.markdown(name: "Akrobat", module: .rule, itemId: listId, entryId: akrobatId)
         #expect(saved.level == 4)
-        #expect(saved.entries.map(\.name) == ["Klasse", link])
-        #expect(saved.entries.last?.value == "1")
+        // The Character has no "Talent" group yet: it gets one for the entry.
+        #expect(saved.entries.map(\.name) == ["Klasse", "Talent"])
+        let groupId = try #require(saved.entries.last?.valueId)
+        let group = try #require(characterRoot.itemController.itemSync(for: groupId))
+        #expect(group.entries.map(\.name) == [link])
+        #expect(group.entries.last?.value == "1")
 
         let exported = root.exportController.exporting(itemIds: ItemModuleIds(ids: [levelUpId], module: .rule))
         #expect(Set(exported.ids[.rule, default: []]) == [levelUpId, listId])
+    }
+
+    @Test("Apply Character Sheet writes under the talent choice, buys a weapon and asks for the class the Rule chooses")
+    func applyCharacterSheet() async throws {
+        let diceRoot = DiceRootModel.testRoot()
+        let pdfRoot = PdfRootModel.testRoot()
+        let characterRoot = CharacterRootModel.testRoot(
+            diceRoot: diceRoot, pdfRoot: pdfRoot, photoRoot: PhotoRootModel.testRoot(),
+            tableRoot: TableRootModel.testRoot(diceRoot: diceRoot, pdfRoot: pdfRoot)
+        )
+        let root = RuleRootModel(tagController: .preview, characterRoot: characterRoot)
+        let rootManager = RootManager(anyRoot: root)
+        root.setUp(
+            context: nil, rootManager: rootManager, adventureRootControllable: root,
+            linkRegisterController: LinkRegisterController(root: rootManager)
+        )
+        let talentsId = UUID()
+        let weaponsId = UUID()
+        root.itemController.replace(
+            model: RuleModel.fixture(id: talentsId, name: "Talente", entries: [
+                .fixture(
+                    name: "Akrobat", content: "Springt weit.",
+                    step: RuleStep(kind: .listEntry, requirements: [RuleStepRequirement(name: "Class", value: "KRI", rank: 3)])
+                )
+            ]),
+            isInsert: true
+        )
+        root.itemController.replace(
+            model: RuleModel.fixture(id: weaponsId, name: "Waffen", entries: [
+                .fixture(name: "Dolch", content: "WB: +0\nPreis: 2GM", step: RuleStep(kind: .listEntry))
+            ]),
+            isInsert: true
+        )
+        let creationId = UUID()
+        let choiceId = UUID()
+        let talentsLink = CharacterRuleTableChoice(id: talentsId, name: "Talente", module: .rule).link
+        let creation = RuleModel.fixture(id: creationId, name: "Erschaffung", entries: [
+            .fixture(name: "Klasse", content: "Wähle deine Klasse.", step: RuleStep(kind: .choice, name: "Klasse", options: ["Krieger"])),
+            .fixture(name: "Gold", content: "Du beginnst mit zehn Goldmünzen.", step: RuleStep(kind: .set, name: "GM", expression: "10")),
+            .fixture(
+                id: choiceId, name: "Talent", content: "Wähle ein Talent.",
+                step: RuleStep(kind: .choice, name: "Talente", tables: [RuleStepTable(link: talentsLink)])
+            )
+        ])
+        creation.tags = ["character-creation"]
+        root.itemController.replace(model: creation, isInsert: true)
+
+        let model = try #require(CharacterRuleSheetApplyModel(ruleId: creationId, characterRoot: characterRoot))
+        #expect(model.rows.map(\.name) == ["Talente", "Waffen"])
+        #expect(model.rows.map(\.isTaken) == [true, true])
+        model.apply()
+
+        func entries(of id: UUID) throws -> [RuleEntryModel] {
+            try #require(root.itemController.itemSync(for: id)).entries
+        }
+        let steps = try entries(of: creationId)
+        #expect(steps.compactMap(\.step?.kind) == [.choice, .set, .choice, .write, .choice, .write])
+        #expect(steps.first { $0.id == choiceId }?.kind == .group)
+        #expect(steps.first { $0.parentId == choiceId }?.step?.name == "Talente")
+        #expect(steps[4].step?.paidFrom == "GM")
+        let talent = try #require(try entries(of: talentsId).first)
+        #expect(talent.step?.requirements == [RuleStepRequirement(name: "Klasse", value: "Krieger", rank: 3)])
+        let weapon = try #require(try entries(of: weaponsId).first)
+        #expect(weapon.content.contains("Probe: Schlagen"))
     }
 }
 #endif

@@ -136,15 +136,41 @@ struct RuleStepsSection: View {
     }
 
     var body: some View {
-        if let characterRoot = root.characterRoot, Self.isList(model) || Self.hasBlueprint(model) {
+        if let characterRoot = root.characterRoot, Self.isList(model) || Self.isTaggedAsRunRule(model) {
             Section {
                 if Self.isList(model) {
                     RuleListFillButton(characterRoot: characterRoot, ruleId: model.id)
+                }
+                if Self.isTaggedAsRunRule(model) {
+                    RuleSheetApplyButton(characterRoot: characterRoot, ruleId: model.id)
                 }
                 if Self.hasBlueprint(model) {
                     RuleBlueprintButton(characterRoot: characterRoot, ruleId: model.id)
                 }
             }
+        }
+    }
+}
+
+/// Lets a creation or level-up Rule take from the list Rules and write into the groups of a character sheet.
+private struct RuleSheetApplyButton: View {
+    let characterRoot: CharacterRootModel
+    let ruleId: UUID
+
+    @State private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            Label {
+                Text("Apply Character Sheet…", bundle: .ruleModule)
+            } icon: {
+                Image(systemName: "person.text.rectangle")
+            }
+        }
+        .sizedSheet(isPresented: $isPresented, idealSize: .panelSheet) {
+            CharacterRuleSheetApplyView(characterRoot: characterRoot, ruleId: ruleId)
         }
     }
 }

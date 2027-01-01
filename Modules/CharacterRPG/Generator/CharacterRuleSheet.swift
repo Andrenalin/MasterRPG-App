@@ -23,11 +23,15 @@ struct CharacterRuleSheet: Equatable {
         var group: String?
         /// A `write` step gives it: it is added whatever its value is.
         var isWritten = false
+        /// The die a new entry is rolled with; empty for none.
+        var dice = ""
 
         var id: String { name.lowercased() }
     }
 
     var fields: [Field]
+    /// The groups the `write` steps fill, which the Character has.
+    var groups: [String] = []
 
     /// The fields of steps as they run (see `CharacterRuleRun.items`).
     /// - Parameter tables: the rows of the Tables by a link to them; a point pool's values are named by its rows.
@@ -112,15 +116,27 @@ struct CharacterRuleSheet: Equatable {
     func adding(_ entries: [CharacterRuleRun.EntryValue]) -> CharacterRuleSheet {
         var sheet = self
         for entry in entries {
+            // A value the calculation names and the Character does not have yet is a number of its own.
+            let numbers = sheet.fields.filter { $0.type == .number }.map(\.name)
+            let used = entry.expression.map(Self.names) ?? []
+            let known = Set(sheet.fields.map(\.id))
+            let fullNames = Self.fullNames(of: used.filter { !known.contains($0.lowercased()) }, among: numbers)
+            for name in used where !known.contains(name.lowercased()) && fullNames[name.lowercased()] == nil
+                && !sheet.fields.contains(where: { $0.id == name.lowercased() }) {
+                sheet.fields.append(Field(name: name, type: .number))
+            }
+            let expression = entry.expression.map { Self.replacingNames(in: $0) { fullNames[$0.lowercased()] ?? $0 } }
             if let place = sheet.fields.firstIndex(where: { $0.id == entry.name.lowercased() }) {
                 sheet.fields[place].link = entry.link
                 sheet.fields[place].group = entry.list
                 sheet.fields[place].isWritten = entry.isWritten
+                sheet.fields[place].dice = entry.dice
+                sheet.fields[place].expression = expression ?? sheet.fields[place].expression
                 if entry.isText { sheet.fields[place].type = .text }
             } else {
                 sheet.fields.append(Field(
-                    name: entry.name, type: entry.isText ? .text : .number, isPerEntry: true, link: entry.link,
-                    group: entry.list, isWritten: entry.isWritten
+                    name: entry.name, type: entry.isText ? .text : .number, expression: expression, isPerEntry: true,
+                    link: entry.link, group: entry.list, isWritten: entry.isWritten, dice: entry.dice
                 ))
             }
         }

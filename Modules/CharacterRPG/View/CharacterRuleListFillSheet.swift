@@ -127,18 +127,36 @@ struct CharacterRuleListClassSection: View {
     }
 }
 
-/// The step of a PDF import that asks which of its Tables become list Rules.
+/// The step of a PDF import that asks which of its Tables become list Rules and how their entries are written onto a
+/// Character.
 public struct CharacterRuleListImportChoiceView: View {
-    public init(choice: CharacterRuleListImportChoice) {
+    public init(choice: CharacterRuleListImportChoice, characterRoot: CharacterRootModel?) {
         self.choice = choice
+        self.characterRoot = characterRoot
     }
 
-    private let choice: CharacterRuleListImportChoice
+    @Bindable private var choice: CharacterRuleListImportChoice
+    private let characterRoot: CharacterRootModel?
 
     public var body: some View {
         Form {
             CharacterRuleListCandidatesSection(choice: choice)
             CharacterRuleListReviewSections(model: choice.model)
+            // Only talents, spells, weapons and armor are written onto a Character in a way of their own.
+            let planned = choice.selection.sorted().filter { choice.plan(of: $0).kind != .other }
+            if !planned.isEmpty, let characterRoot {
+                CharacterRuleSheetPickerSection(characterRoot: characterRoot, hints: $choice.hints)
+                ForEach(planned, id: \.self) { index in
+                    Section {
+                        CharacterRuleListPlanFields(plan: Binding(
+                            get: { choice.plan(of: index) },
+                            set: { choice.changedPlans[index] = $0 }
+                        ))
+                    } header: {
+                        Text("\(choice.candidates[index].name) on a character", bundle: .module)
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
     }

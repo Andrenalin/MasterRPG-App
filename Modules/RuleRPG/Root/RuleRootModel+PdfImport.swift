@@ -63,8 +63,27 @@ extension RuleRootModel {
         return CharacterRuleListImportChoice(
             candidates: candidates,
             texts: content.chapters.flatMap { $0.paragraphs.map(\.text) },
-            computed: (derivation.creation + derivation.levelUp).filter { $0.step.kind == .formula }.map(\.step.name)
+            computed: (derivation.creation + derivation.levelUp).filter { $0.step.kind == .formula }.map(\.step.name),
+            language: content.language.id,
+            classValue: derivation.creation.first { derived in
+                derived.step.kind == .choice && ["klasse", "class", "อาชีพ"].contains(derived.step.name.lowercased())
+            }?.step.name,
+            classChoices: classChoices(of: derivation, tables: derivationTables(of: content.tables) + derivation.lists)
         )
+    }
+
+    /// What the derived steps choose besides things to have: classes, schools, peoples, hero classes.
+    static func classChoices(
+        of derivation: RulePdfDerivation, tables: [RulePdfTableContent]
+    ) -> [(name: String, options: [String])] {
+        (derivation.creation + derivation.levelUp).map(\.step)
+            .filter { $0.kind == .choice && CharacterRuleListPlan.Kind(listName: $0.name) == .other }
+            .map { step in
+                let rows = step.tables.compactMap { RulePdfStepDeriver.tableNumber($0.link) }
+                    .filter(tables.indices.contains)
+                    .flatMap { tables[$0].rows.flatMap { [$0.name, $0.content] } }
+                return (name: step.name, options: step.options + rows)
+            }
     }
 
     /// The step of creating a Character that code gives an entry of the creation chapter for a Table it links and no
@@ -111,7 +130,7 @@ extension RuleRootModel {
     ///   - rows: the texts of the entries of each Table by its number; empty for a dice table.
     static func ruleEntries(
         of written: RulePdfWrittenChapter, derived: [RulePdfDerivedStep], links: [String], tableNames: [String],
-        rows: [[String]], tablesLabel: String
+        rows: [[String]], tablesLabel: String, listTables: Set<String> = []
     ) -> (entries: [RuleEntryModel], paragraphs: [UUID: [Int]]) {
         let derived = withConsumersLast(derived).map { item in
             var item = item
@@ -132,7 +151,18 @@ extension RuleRootModel {
                 alone.append(item)
             }
         }
-        let used = Set(derived.flatMap { $0.step.tables.map(\.link) })
+        // A Table that became a list is taken from through the list.
+        let used = Set(derived.flatMap { $0.step.tables.map(\.link) }).union(listTables)
+        // The entries of one step: the step itself, and the sub-steps under it.
+        func entries(
+            of entry: RuleEntryModel, step: RuleStep, substeps: [RulePdfDerivedStep.Substep]
+        ) -> [RuleEntryModel] {
+            var entry = entry
+            entry.step = step
+            guard !substeps.isEmpty else { return [entry] }
+            entry.kind = .group
+            return [entry] + substeps.map { RuleEntryModel(id: UUID(), name: $0.title, content: "", parentId: entry.id, step: $0.step) }
+        }
         let named = Set(derived.map { $0.step.name.lowercased() })
 
         var parts: [(paragraph: Int, entries: [RuleEntryModel], paragraphs: [Int])] = []
@@ -142,14 +172,14 @@ extension RuleRootModel {
             if !tableLinks.isEmpty {
                 texts.append("\(tablesLabel) \(tableLinks.joined(separator: RulePdfLinks.separator))")
             }
-            var steps = (attached[number] ?? []).map { (title: $0.title, step: $0.step) }
+            var steps = attached[number] ?? []
             if steps.isEmpty, written.chapter.kind == .creation {
-                steps = step.tables.compactMap { index -> (title: String, step: RuleStep)? in
+                steps = step.tables.compactMap { index -> RulePdfDerivedStep? in
                     guard links.indices.contains(index), !used.contains(links[index]),
                           !named.contains(tableNames[index].lowercased()),
                           let fallback = tableStep(tableName: tableNames[index], link: links[index], rows: rows[index], stepText: step.text)
                     else { return nil }
-                    return (tableNames[index], fallback)
+                    return RulePdfDerivedStep(paragraph: number, title: tableNames[index], step: fallback)
                 }
             }
             let title = step.title.isEmpty ? written.chapter.title : step.title
@@ -159,23 +189,27 @@ extension RuleRootModel {
                 name: title.first?.isNumber == true ? title : "\(number + 1). \(title)",
                 content: texts.filter { !$0.isEmpty }.joined(separator: "\n\n")
             )
-            var entries: [RuleEntryModel] = []
+            var result: [RuleEntryModel] = []
             if steps.count == 1 {
-                entry.step = steps[0].step
-                entries = [entry]
+                result = entries(of: entry, step: steps[0].step, substeps: steps[0].substeps)
             } else if steps.isEmpty {
-                entries = [entry]
+                result = [entry]
             } else {
                 entry.kind = .group
-                entries = [entry] + steps.map { RuleEntryModel(id: UUID(), name: $0.title, content: "", parentId: entry.id, step: $0.step) }
+                result = [entry] + steps.flatMap { item in
+                    entries(
+                        of: RuleEntryModel(id: UUID(), name: item.title, content: "", parentId: entry.id),
+                        step: item.step, substeps: item.substeps
+                    )
+                }
             }
-            parts.append((step.paragraphs.min() ?? number, entries, step.paragraphs))
+            parts.append((step.paragraphs.min() ?? number, result, step.paragraphs))
         }
         // A step no entry of the model covers stands where its paragraph is.
         for item in alone.sorted(by: { $0.paragraph < $1.paragraph }) {
-            let entry = RuleEntryModel(id: UUID(), name: item.title, content: "", step: item.step)
+            let entry = RuleEntryModel(id: UUID(), name: item.title, content: "")
             let place = parts.lastIndex { $0.paragraph <= item.paragraph }.map { $0 + 1 } ?? 0
-            parts.insert((item.paragraph, [entry], [item.paragraph]), at: place)
+            parts.insert((item.paragraph, entries(of: entry, step: item.step, substeps: item.substeps), [item.paragraph]), at: place)
         }
         var paragraphs: [UUID: [Int]] = [:]
         for part in parts {
@@ -314,6 +348,40 @@ extension RuleRootModel {
         var models: [(model: RuleModel, written: RulePdfWrittenChapter)] = []
         let tableLinks = tableItems.map { $0.link ?? "" }
         let tableNames = tableItems.map(\.name)
+
+        // The list Rules first: the steps take from them.
+        var listModels: [RuleModel] = []
+        var listItems: [RuleReviewItem] = []
+        var listTableLinks: Set<String> = []
+        if let lists {
+            // Named as in the book: a second Table of a name is saved with a number, which is nothing to name a list by.
+            let chosenTables = chosen.compactMap { index -> (name: String, candidate: Int, table: RuleReviewItem)? in
+                guard let position = positions[index], tableItems.indices.contains(position) else { return nil }
+                let name = lists.candidates[index].name
+                return (name.isEmpty ? tableItems[position].name : name, index, tableItems[position])
+            }
+            let made = listRules(
+                of: chosenTables, choice: lists, pdfName: pdfName, language: content.language,
+                folderIds: folderIds, reuse: &reuse
+            )
+            listModels = made.models
+            listItems = made.items
+            listTableLinks = Set(chosenTables.compactMap(\.table.link))
+            let madeLists = made.items.compactMap { item -> RulePdfMadeList? in
+                guard let first = chosenTables.first(where: {
+                    ImportMatcher.normalizedName($0.name) == ImportMatcher.normalizedName(item.name)
+                }) else { return nil }
+                return RulePdfMadeList(
+                    link: LinkBuilder.markdown(name: item.name, module: .rule, itemId: item.itemId),
+                    plan: lists.plan(of: first.candidate)
+                )
+            }
+            let lastParagraph = chapters.first { $0.chapter.kind == .creation }.map { max(0, $0.chapter.paragraphs.count - 1) } ?? 0
+            derivation = Self.usingLists(
+                derivation, names: tableNames, lists: madeLists, lastParagraph: lastParagraph, language: content.language.id
+            )
+        }
+
         let tableRows = (0..<found.count).map { index -> [String] in
             let list = index - found.tables.count
             return found.lists.indices.contains(list) ? found.lists[list].entries.map(\.content) : []
@@ -322,7 +390,7 @@ extension RuleRootModel {
             let derived = written.chapter.kind == .creation ? derivation.creation : derivation.levelUp
             let (entries, paragraphs) = Self.ruleEntries(
                 of: written, derived: derived, links: tableLinks, tableNames: tableNames, rows: tableRows,
-                tablesLabel: Self.tablesLabel(in: content.language)
+                tablesLabel: Self.tablesLabel(in: content.language), listTables: listTableLinks
             )
             let entryAreas = paragraphs.mapValues { RulePdfAreas.areas(ofParagraphs: $0, in: written.chapter) }
             // Tagged from the start: the tag is how the Rule is found, also when the app is closed before the descriptions.
@@ -352,23 +420,9 @@ extension RuleRootModel {
             ))
         }
 
-        var listModels: [RuleModel] = []
-        if let lists {
-            // Named as in the book: a second Table of a name is saved with a number, which is nothing to name a list by.
-            let chosenTables = chosen.compactMap { index -> (name: String, table: RuleReviewItem)? in
-                guard let position = positions[index], tableItems.indices.contains(position) else { return nil }
-                let name = lists.candidates[index].name
-                return (name.isEmpty ? tableItems[position].name : name, tableItems[position])
-            }
-            let made = listRules(
-                of: chosenTables, choice: lists, pdfName: pdfName, language: content.language,
-                folderIds: folderIds, reuse: &reuse
-            )
-            listModels = made.models
-            ruleItems += made.items
-            // A list of the library is there already; the new ones are reported once they are saved.
-            made.items.filter { item in !made.models.contains { $0.id == item.itemId } }.forEach(reporter.made)
-        }
+        ruleItems += listItems
+        // A list of the library is there already; the new ones are reported once they are saved.
+        listItems.filter { item in !listModels.contains { $0.id == item.itemId } }.forEach(reporter.made)
 
         var folderId = folderIds.first
         if folderId == nil, !models.isEmpty || !listModels.isEmpty {
@@ -521,22 +575,23 @@ extension RuleRootModel {
     /// - Returns: the Rules that are still to be saved, and the review items of all of them.
     @MainActor
     private func listRules(
-        of tables: [(name: String, table: RuleReviewItem)], choice: CharacterRuleListImportChoice, pdfName: String,
-        language: OutputLanguage, folderIds: [UUID], reuse: inout ImportReuse
+        of tables: [(name: String, candidate: Int, table: RuleReviewItem)], choice: CharacterRuleListImportChoice,
+        pdfName: String, language: OutputLanguage, folderIds: [UUID], reuse: inout ImportReuse
     ) -> (models: [RuleModel], items: [RuleReviewItem]) {
         guard let characterRoot else { return ([], []) }
         var models: [RuleModel] = []
         var items: [RuleReviewItem] = []
-        let named = Dictionary(grouping: tables) { ImportMatcher.normalizedName($0.0) }
+        let named = Dictionary(grouping: tables) { ImportMatcher.normalizedName($0.name) }
         var seen = Set<String>()
-        for (name, table) in tables where seen.insert(ImportMatcher.normalizedName(name)).inserted {
+        for (name, _, table) in tables where seen.insert(ImportMatcher.normalizedName(name)).inserted {
             let existing = libraryRules(named: name, in: folderIds)
                 .first { rule in rule.entries.contains { $0.step?.kind == .listEntry } }
             let known = (existing?.entries ?? []).map { CharacterCreationRule.Step(id: $0.id, title: $0.name, text: "") }
             var steps: [CharacterCreationRule.Step] = []
             for same in named[ImportMatcher.normalizedName(name)] ?? [] {
                 steps += characterRoot.listSteps(
-                    ofTable: same.table.itemId, link: same.table.link ?? "", choice: choice, existing: known + steps
+                    ofTable: same.table.itemId, link: same.table.link ?? "", candidate: same.candidate, choice: choice,
+                    existing: known + steps
                 )
             }
             let entries = steps.map { RuleEntryModel(id: $0.id, name: $0.title, content: $0.text, step: $0.step) }

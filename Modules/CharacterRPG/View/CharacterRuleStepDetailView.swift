@@ -240,10 +240,15 @@ private struct CharacterRuleStepFields: View {
                     Text("Name of the group", bundle: .module)
                 }
                 TextField(text: $step.expression) {
-                    Text("Line of the entry (empty: the rank)", bundle: .module)
+                    Text("Line or calculation (empty: the rank)", bundle: .module)
                 }
+                .autocorrectionDisabled()
+                TextField(text: $step.dice) {
+                    Text("Die (optional)", bundle: .module)
+                }
+                .autocorrectionDisabled()
             } footer: {
-                Text("Empty writes the rank of the entry. Otherwise the value of the line with this name is written, for example ZB.", bundle: .module)
+                Text("Empty writes the rank of the entry. A name of a line writes it, for example ZB. A calculation like {Probe} + ZB takes the value the entry's line \"Probe\" names plus its ZB.", bundle: .module)
             }
         }
     }
@@ -364,6 +369,14 @@ private struct CharacterRuleChoiceFields: View {
             }
             Toggle(isOn: $step.isOptional) {
                 Text("May be left open", bundle: .module)
+            }
+            TextField(text: $step.paidFrom) {
+                Text("Paid from this value (optional)", bundle: .module)
+            }
+            if !step.paidFrom.isEmpty {
+                TextField(text: $step.priceLine) {
+                    Text("Line of the entry with its price", bundle: .module)
+                }
             }
         }
     }

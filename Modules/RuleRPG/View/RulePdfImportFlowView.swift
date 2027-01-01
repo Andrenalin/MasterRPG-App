@@ -34,7 +34,7 @@ struct RulePdfImportFlowView: View {
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
                 case .choosingLists:
                     if let choice = model.listChoice {
-                        RulePdfListChoiceView(model: model, choice: choice)
+                        RulePdfListChoiceView(model: model, choice: choice, characterRoot: root.characterRoot)
                             .transition(.opacity)
                     }
                 case .editingBlueprint:
@@ -213,9 +213,10 @@ private struct RulePdfPrepareView: View {
 private struct RulePdfListChoiceView: View {
     let model: RulePdfImportModel
     let choice: CharacterRuleListImportChoice
+    let characterRoot: CharacterRootModel?
 
     var body: some View {
-        CharacterRuleListImportChoiceView(choice: choice)
+        CharacterRuleListImportChoiceView(choice: choice, characterRoot: characterRoot)
             .safeAreaInset(edge: .bottom) {
                 Button {
                     model.continueImport()

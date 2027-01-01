@@ -473,18 +473,370 @@
         }
       }
     },
-    "Empty writes the rank of the entry. Otherwise the value of the line with this name is written, for example ZB." : {
+    "%@ on a character" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leer wird der Rang des Eintrags geschrieben. Sonst wird der Wert der Zeile mit diesem Namen geschrieben, zum Beispiel ZB."
+            "value" : "%@ auf einem Charakter"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ถ้าว่างจะเขียนขั้นของรายการ ไม่เช่นนั้นจะเขียนค่าของบรรทัดที่ใช้ชื่อนี้ เช่น ZB"
+            "value" : "%@ บนตัวละคร"
+          }
+        }
+      }
+    },
+    "A filled character sheet of this game proposes the groups, the columns and the values a spell or weapon is rolled with." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein ausgefüllter Charakterbogen dieses Spiels schlägt die Gruppen, die Spalten und die Werte vor, mit denen ein Zauber oder eine Waffe gewürfelt wird."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชีทตัวละครที่กรอกแล้วของเกมนี้จะเสนอกลุ่ม คอลัมน์ และค่าที่ใช้ทอยสำหรับเวทหรืออาวุธ"
+          }
+        }
+      }
+    },
+    "Apply Character Sheet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakterbogen anwenden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ชีทตัวละคร"
+          }
+        }
+      }
+    },
+    "Bonus line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonuszeile"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดโบนัส"
+          }
+        }
+      }
+    },
+    "Bonus only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Bonus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โบนัสเท่านั้น"
+          }
+        }
+      }
+    },
+    "Character Sheet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakterbogen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชีทตัวละคร"
+          }
+        }
+      }
+    },
+    "Die" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกเต๋า"
+          }
+        }
+      }
+    },
+    "Die (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Würfel (optional)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกเต๋า (ไม่บังคับ)"
+          }
+        }
+      }
+    },
+    "Empty writes the rank of the entry. A name of a line writes it, for example ZB. A calculation like {Probe} + ZB takes the value the entry's line \"Probe\" names plus its ZB." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer wird der Rang des Eintrags geschrieben. Mit dem Namen einer Zeile wird diese geschrieben, zum Beispiel ZB. Eine Rechnung wie {Probe} + ZB nimmt den Wert, den die Zeile „Probe“ des Eintrags nennt, plus seinen ZB."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ้าว่างจะเขียนขั้นของรายการ ถ้าใส่ชื่อบรรทัดจะเขียนบรรทัดนั้น เช่น ZB การคำนวณอย่าง {Probe} + ZB จะใช้ค่าที่บรรทัด “Probe” ของรายการระบุ บวกกับ ZB ของรายการ"
+          }
+        }
+      }
+    },
+    "Line of the entry with its price" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile des Eintrags mit seinem Preis"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดของรายการที่ระบุราคา"
+          }
+        }
+      }
+    },
+    "Line or calculation (empty: the rank)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile oder Rechnung (leer: der Rang)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดหรือการคำนวณ (ว่าง: ขั้น)"
+          }
+        }
+      }
+    },
+    "Melee" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahkampf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระยะประชิด"
+          }
+        }
+      }
+    },
+    "Not bought" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird nicht gekauft"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ต้องซื้อ"
+          }
+        }
+      }
+    },
+    "Paid from this value (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird von diesem Wert bezahlt (optional)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จ่ายจากค่านี้ (ไม่บังคับ)"
+          }
+        }
+      }
+    },
+    "Price line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preiszeile"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัดราคา"
+          }
+        }
+      }
+    },
+    "Ranged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fernkampf"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระยะไกล"
+          }
+        }
+      }
+    },
+    "Rolled with" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewürfelt mit"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทอยด้วย"
+          }
+        }
+      }
+    },
+    "The rules for new characters and level-up of this game then take from these lists, with their conditions, and write each entry into its group." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Regeln für neue Charaktere und für den Stufenaufstieg dieses Spiels wählen dann aus diesen Listen, mit ihren Voraussetzungen, und schreiben jeden Eintrag in seine Gruppe."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎสร้างตัวละครใหม่และกฎเลื่อนเลเวลของเกมนี้จะเลือกจากลิสต์เหล่านี้ตามเงื่อนไข และเขียนแต่ละรายการลงในกลุ่มของมัน"
+          }
+        }
+      }
+    },
+    "There are no list Rules of talents, spells, weapons or armor yet. Make them with \"New Rules from Table…\"." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch keine Listenregeln für Talente, Zauber, Waffen oder Rüstungen. Erstelle sie mit „Neue Regeln aus Tabelle …“."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีกฎแบบลิสต์ของพรสวรรค์ เวท อาวุธ หรือเกราะ สร้างได้ด้วย “กฎใหม่จากตาราง…”"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลุ่ม"
+          }
+        }
+      }
+    },
+    "No step of these Rules chooses from such a list yet, so only the list changes. Add a choice step that takes from it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Schritt dieser Regeln wählt aus einer solchen Liste, daher ändert sich nur die Liste. Füge einen Auswahlschritt hinzu, der aus ihr wählt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีขั้นตอนใดของกฎเหล่านี้ที่เลือกจากลิสต์แบบนี้ จึงเปลี่ยนเฉพาะลิสต์ ให้เพิ่มขั้นตอนตัวเลือกที่เลือกจากลิสต์นี้"
+          }
+        }
+      }
+    },
+    "Value of the entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert des Eintrags"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าของรายการ"
+          }
+        }
+      }
+    },
+    "Value plus bonus" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert plus Bonus"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าบวกโบนัส"
           }
         }
       }
@@ -549,22 +901,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ระดับ %lld"
-          }
-        }
-      }
-    },
-    "Line of the entry (empty: the rank)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeile des Eintrags (leer: der Rang)"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "บรรทัดของรายการ (ว่าง: ขั้น)"
           }
         }
       }

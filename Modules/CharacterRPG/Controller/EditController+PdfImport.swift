@@ -296,13 +296,18 @@ extension EditController {
         let used = Set(result.sections.flatMap(\.entries).compactMap(\.diceId))
         for item in pending where used.contains(item.id) {
             guard let expression = DiceExpression(item.text) else { continue }
-            var dice: [DieModel] = []
-            for term in expression.terms {
-                for _ in 0..<term.count { dice.append(DieModel(id: UUID(), die: RawDie(text: "d\(term.sides)"))) }
-            }
-            let model = DiceModel(id: item.id, name: expression.text, category: .rules, dice: dice, modifier: Double(expression.modifier))
+            let model = Self.diceModel(id: item.id, expression: expression)
             await root.diceRoot.itemControllable.insertNew(model: model, forceSave: true)
         }
+    }
+
+    /// The dice item of a formula, named by it.
+    static func diceModel(id: UUID, expression: DiceExpression) -> DiceModel {
+        var dice: [DieModel] = []
+        for term in expression.terms {
+            for _ in 0..<term.count { dice.append(DieModel(id: UUID(), die: RawDie(text: "d\(term.sides)"))) }
+        }
+        return DiceModel(id: id, name: expression.text, category: .rules, dice: dice, modifier: Double(expression.modifier))
     }
 
     static func valueType(of kind: CharacterTemplate.ValueKind) -> ValueEntryModel.ValueType {

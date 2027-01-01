@@ -46,6 +46,8 @@ struct CharacterRuleRun: Equatable {
         var maximumRank: Int?
         /// How often it can still be taken now.
         var copies: Int
+        /// What it costs, for a choice that is paid.
+        var price: Int?
 
         var id: String { name.lowercased() }
     }
@@ -61,6 +63,10 @@ struct CharacterRuleRun: Equatable {
         var isText = false
         /// A `write` step gives it: a new entry is added whatever its value is, also 0.
         var isWritten = false
+        /// Its value is calculated from values of the Character ("Zaubern + 1").
+        var expression: String?
+        /// The die it is rolled with; empty for none.
+        var dice = ""
     }
 
     let actions: [CharacterRuleAction]
@@ -331,6 +337,16 @@ struct CharacterRuleRun: Equatable {
             offer.copies = max(0, (offer.maximumRank ?? 1) - count)
             return offer
         }
+        // Of a paid choice only what the money covers is offered; without a money value nothing is held back.
+        if !step.paidFrom.isEmpty, let money = Self.number(in: before[step.paidFrom.lowercased()]) {
+            let prices = self.prices(of: step)
+            offers = offers.compactMap { offer in
+                guard let price = prices[offer.id], price <= money else { return nil }
+                var offer = offer
+                offer.price = price
+                return offer
+            }
+        }
         // An entry taken at its highest rank, or already held, is not offered again; when nothing is left, all of them are.
         let fresh = offers.filter { $0.copies > 0 }
         if fresh.isEmpty, step.countFrom.isEmpty, !step.isOptional, !step.entriesAreValues,
@@ -342,6 +358,17 @@ struct CharacterRuleRun: Equatable {
             }
         }
         return fresh
+    }
+
+    /// What each entry of a paid choice costs, by name in lower case; one without a price line cannot be bought.
+    private func prices(of step: RuleStep) -> [String: Int] {
+        let line = step.priceLine.lowercased()
+        var prices: [String: Int] = [:]
+        for row in step.tables.flatMap({ rows(ofTable: $0.link) }) {
+            guard let price = row.listEntry?.values[line].flatMap(CharacterRuleCalculation.cost) else { continue }
+            prices[row.value.lowercased()] = price
+        }
+        return prices
     }
 
     /// The rows somebody of these values may take at `level`.
@@ -451,9 +478,11 @@ struct CharacterRuleRun: Equatable {
         for item in items where item.action.step.kind == .write {
             guard let name = item.entry, isMet(item.action.step.conditions, values: values, entry: name) else { continue }
             let step = item.action.step
+            let calculation = CharacterRuleCalculation.expression(step.expression, lines: item.row?.listEntry?.values ?? [:])
             let written = EntryValue(
                 name: name, link: item.row?.link, list: step.name,
-                isText: !step.expression.isEmpty && values[name.lowercased()].flatMap { Int($0) } == nil, isWritten: true
+                isText: calculation == nil && !step.expression.isEmpty && values[name.lowercased()].flatMap { Int($0) } == nil,
+                isWritten: true, expression: calculation, dice: step.dice
             )
             if let place = found.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) {
                 found[place] = written
@@ -665,6 +694,14 @@ struct CharacterRuleRun: Equatable {
                 guard let copies = left[name], copies > 0 else { return false }
                 left[name] = copies - 1
             }
+            if !step.paidFrom.isEmpty, offers.contains(where: { $0.price != nil }) {
+                let money = money(of: step, in: slot, items: items, values: values)
+                let spent = chosen.reduce(0) { total, name in total + (offers.first { $0.name == name }?.price ?? 0) }
+                let count = count(of: slot, in: items, values: values)
+                guard spent <= money, chosen.count <= max(1, count) else { return false }
+                return isLocked || chosen.count == count
+                    || !offers.contains { left[$0.name, default: 0] > 0 && ($0.price ?? 0) <= money - spent }
+            }
             if step.sumsToLevel {
                 let spent = chosen.reduce(0) { total, name in total + (offers.first { $0.name == name }?.level ?? 1) }
                 let budget = items[first].action.level
@@ -711,6 +748,17 @@ struct CharacterRuleRun: Equatable {
             }
             var pool = offers.flatMap { offer in Array(repeating: offer, count: offer.copies) }
             pool.shuffle(using: &generator)
+            if !step.paidFrom.isEmpty, offers.contains(where: { $0.price != nil }) {
+                var money = money(of: step, in: slot, items: items, values: values)
+                var chosen: [String] = []
+                while chosen.count < count(of: slot, in: items, values: values),
+                      let place = pool.firstIndex(where: { ($0.price ?? 0) <= money }) {
+                    let offer = pool.remove(at: place)
+                    chosen.append(offer.name)
+                    money -= offer.price ?? 0
+                }
+                return .choice(chosen)
+            }
             if step.sumsToLevel {
                 var budget = action.level
                 var chosen: [String] = []
@@ -759,6 +807,13 @@ struct CharacterRuleRun: Equatable {
         case .take, .set, .formula, .blueprint, .group, .listEntry, .write:
             return nil
         }
+    }
+
+    /// The money a paid choice can spend: what the steps before it leave.
+    private func money(of step: RuleStep, in slot: Slot, items: [Item], values: [String: String]) -> Int {
+        guard let first = activeActions(of: slot, in: items, values: values).first else { return 0 }
+        let before = evaluated(items, knowing: [:], upTo: first, without: slot.id)
+        return Self.number(in: before[step.paidFrom.lowercased()]) ?? 0
     }
 
     private func costs(of name: String, in step: RuleStep) -> Int {
@@ -877,6 +932,14 @@ struct CharacterRuleRun: Equatable {
                     }
                     values[key] = Self.appending(chosen, to: values[key], ranked: ranked)
                 }
+                if !step.paidFrom.isEmpty {
+                    let moneyKey = step.paidFrom.lowercased()
+                    if let money = Self.number(in: values[moneyKey]) {
+                        let prices = prices(of: step)
+                        let spent = chosen.reduce(0) { $0 + (prices[$1.lowercased()] ?? 0) }
+                        values[moneyKey] = String(max(0, money - spent))
+                    }
+                }
                 if !step.countFrom.isEmpty {
                     let pointsKey = step.countFrom.lowercased()
                     if let held = Self.number(in: values[pointsKey]) {
@@ -931,7 +994,9 @@ struct CharacterRuleRun: Equatable {
                     // The rank the sub-steps before gave it; an entry that is written is at least at its first.
                     values[name.lowercased()] = String(max(1, Self.rank(of: name, in: values, list: step.name)))
                 } else {
-                    values[name.lowercased()] = item.row?.listEntry?.values[step.expression.lowercased()] ?? ""
+                    let lines = item.row?.listEntry?.values ?? [:]
+                    values[name.lowercased()] = CharacterRuleCalculation.expression(step.expression, lines: lines)
+                        ?? lines[step.expression.lowercased()] ?? ""
                 }
             case .formula, .blueprint, .group, .listEntry:
                 break

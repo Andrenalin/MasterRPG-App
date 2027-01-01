@@ -301,6 +301,81 @@ struct RulePdfStepDeriverTests {
         }
     }
 
+    /// The Rules as the import saves them when the talents and spells became list Rules.
+    private func listRules() throws -> (creation: CharacterCreationRule, tables: [CharacterRuleTable]) {
+        let derivation = Book.derivation
+        let all = Book.tables + derivation.lists
+        let candidates = [
+            CharacterRuleListCandidate(
+                name: "Talentbeschreibungen", rows: Book.tables[3].rows.map { ($0.name, $0.content) }, page: 27, isDice: false
+            ),
+            CharacterRuleListCandidate(name: "Liste der Zaubersprüche", rows: [
+                ("Feuerstrahl", "Zielzauber, Zauberer 1: ZB: +1"), ("Licht", "Zaubern, Heiler 1, Zauberer 1: ZB: +0"),
+                ("Heilende Hand", "Zaubern, Heiler 1: ZB: +1")
+            ], page: 58, isDice: false)
+        ]
+        let choice = CharacterRuleListImportChoice(
+            candidates: candidates, texts: [], computed: [],
+            classChoices: RuleRootModel.classChoices(of: derivation, tables: all)
+        )
+        choice.selection = [0, 1]
+        var lists: [CharacterRuleTable] = []
+        var made: [RulePdfMadeList] = []
+        for (index, candidate) in candidates.enumerated() {
+            let link = LinkBuilder.markdown(name: candidate.name, module: .rule, itemId: UUID())
+            let steps = choice.steps(
+                of: CharacterRuleTable(link: "", name: candidate.name, rows: candidate.rows), candidate: index, existing: []
+            )
+            lists.append(CharacterRuleTable(link: link, name: candidate.name, rows: [], list: steps.map {
+                CharacterRuleList.Entry(id: $0.id, name: $0.title, text: $0.text, requirements: $0.step?.requirements ?? [])
+            }))
+            made.append(RulePdfMadeList(link: link, plan: choice.plan(of: index)))
+        }
+        let wired = RuleRootModel.usingLists(derivation, names: all.map(\.name), lists: made, lastParagraph: 0, language: "de")
+        let links = all.map { LinkBuilder.markdown(name: $0.name, module: .table, itemId: UUID()) }
+        let written = RulePdfWrittenChapter(chapter: Book.creation, steps: RulePdfStepWriter.plainSteps(Book.creation, tables: []))
+        let entries = RuleRootModel.ruleEntries(
+            of: written, derived: wired.creation, links: links, tableNames: all.map(\.name),
+            rows: all.map { $0.rows.map(\.content) }, tablesLabel: "Tabellen:"
+        ).entries
+        let creation = CharacterCreationRule(id: UUID(), name: "Erschaffung", steps: entries.map {
+            CharacterCreationRule.Step(id: $0.id, title: $0.name, text: $0.content, step: $0.step, parentId: $0.parentId)
+        })
+        let tables = zip(all, links).map { table, link in
+            CharacterRuleTable(link: link, name: table.name, rows: table.rows.map { ($0.name, $0.content) })
+        }
+        return (creation, tables + lists)
+    }
+
+    @Test("With list Rules, talents and spells go into their groups, spells calculated from a value with a die", arguments: 1...30)
+    func fromLists(seed: Int) throws {
+        let rules = try listRules()
+        var composed = CharacterRuleComposer.compose(
+            creation: rules.creation, levelUp: nil, level: 1, tables: rules.tables, blueprint: { _ in nil }
+        )
+        var random = SeededGenerator(seed: UInt64(seed))
+        composed.run.rollAll(using: &random)
+
+        let values = composed.run.values
+        let talents = composed.run.entryValues.filter { $0.list == "Talente" }
+        #expect(!talents.isEmpty)
+        #expect(talents.allSatisfy { $0.expression == nil && $0.link?.contains("RPG://") == true })
+        #expect(composed.sheet.groups.contains("Talente"))
+        let spells = composed.run.entryValues.filter { $0.list == "Zauber" }
+        if values["klasse"] == "Zauberwirker" {
+            // The school, not the class, says which spells are offered.
+            let school = try #require(values["zauberschule"])
+            let spell = try #require(spells.first)
+            #expect(spells.count == 1)
+            #expect((school == "Heiler" ? ["Licht", "Heilende Hand"] : ["Feuerstrahl", "Licht"]).contains(spell.name))
+            #expect(spell.dice == "D20")
+            let expected = ["Feuerstrahl": "Zielzauber + 1", "Licht": "Zaubern + 0", "Heilende Hand": "Zaubern + 1"]
+            #expect(spell.expression == expected[spell.name])
+        } else {
+            #expect(spells.isEmpty)
+        }
+    }
+
     @Test("A Character of the highest level is rolled within a few seconds", .timeLimit(.minutes(1)))
     func highestLevel() throws {
         let composed = try compose(level: CharacterRuleAction.largestLevel, seed: 5)

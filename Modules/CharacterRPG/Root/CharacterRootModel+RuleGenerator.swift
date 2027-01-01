@@ -276,6 +276,13 @@ extension CharacterRootModel {
     @MainActor
     private func makeBlueprint(from sheet: CharacterRuleSheet, ruleName: String, ruleId: UUID) -> UUID {
         let model = sheet.blueprint(named: String(localized: "\(ruleName) – Blueprint", bundle: .module))
+        var models = [model]
+        for group in sheet.groups {
+            Self.addGroup(named: group, id: UUID(), entryId: UUID(), to: &models)
+        }
+        for group in models.dropFirst() {
+            itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
+        }
         itemController.replaceImportedModel(model: model, isInsert: true, forceSave: true)
         fileBlueprint(model.id, ofRule: ruleId, ruleName: ruleName)
         saveBlueprintLink(to: model, ruleId: ruleId)
@@ -323,7 +330,16 @@ extension CharacterRootModel {
         } else {
             blueprintId = makeBlueprint(from: result.sheet, ruleName: result.ruleName, ruleId: result.ruleId)
         }
-        guard let (character, models) = await copy(ofBlueprint: blueprintId) else { return nil }
+        guard let (character, copies) = await copy(ofBlueprint: blueprintId) else { return nil }
+        var models = copies
+        // A blueprint of before lists were written into groups has none of them yet.
+        var newGroups: Set<UUID> = []
+        for group in result.sheet.groups where !Self.hasGroup(group, in: models) {
+            let id = UUID()
+            Self.addGroup(named: group, id: id, entryId: UUID(), to: &models)
+            newGroups.insert(id)
+        }
+        var dice: [String: UUID] = [:]
         character.name = result.name
         character.level = result.level
         if !result.description.isEmpty { character.description = result.description }
@@ -347,14 +363,22 @@ extension CharacterRootModel {
         for field in missing where field.expression == nil {
             let value = result.values[field.id] ?? ""
             guard field.isWritten || named.contains(field.id) || (!value.isEmpty && value != "0") else { continue }
-            Self.holder(ofGroup: field.group, in: models).entries.append(
-                ValueEntryModel(id: UUID(), name: field.link ?? field.name, type: field.type, value: value)
-            )
+            Self.holder(ofGroup: field.group, in: models).entries.append(ValueEntryModel(
+                id: UUID(), name: field.link ?? field.name, type: field.type, value: value,
+                diceId: diceId(for: field.dice, cache: &dice)
+            ))
         }
-        let firstFormula = character.entries.count
-        character.entries += formulas.map { ValueEntryModel(id: UUID(), name: $0.name, type: $0.type, value: "0") }
-        for (offset, field) in formulas.enumerated() {
-            character.entries[firstFormula + offset].value = CharacterRuleSheet.linked(field.expression ?? "", in: models)
+        // All of them first, so one calculation can name another; the links are written after.
+        let added = formulas.map { field in
+            let holder = Self.holder(ofGroup: field.group, in: models)
+            holder.entries.append(ValueEntryModel(
+                id: UUID(), name: field.link ?? field.name, type: field.type, value: "0",
+                diceId: diceId(for: field.dice, cache: &dice)
+            ))
+            return (holder: holder, index: holder.entries.count - 1, expression: field.expression ?? "")
+        }
+        for item in added {
+            item.holder.entries[item.index].value = CharacterRuleSheet.linked(item.expression, in: models)
         }
         // Bought points and bonuses on a calculated value come on top of its calculation.
         for (id, amount) in result.additions where amount != 0 {
@@ -379,7 +403,7 @@ extension CharacterRootModel {
             character.entries.append(ValueEntryModel(id: UUID(), name: ruleEntry, type: .text, value: ruleLink))
         }
         for model in models.reversed() {
-            itemController.replaceImportedModel(model: model, isInsert: false, forceSave: true)
+            itemController.replaceImportedModel(model: model, isInsert: newGroups.contains(model.id), forceSave: true)
         }
         return character.id
     }

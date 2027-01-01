@@ -33,7 +33,7 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
             .filter { rule in
                 !rule.isFolder && !rule.isHidden && rule.entries.contains { $0.step?.kind == .listEntry }
             }
-            .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name) }
+            .map { CharacterCreationRuleChoice(id: $0.id, name: $0.name, folderId: $0.parentId) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 

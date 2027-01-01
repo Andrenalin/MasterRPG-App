@@ -144,3 +144,30 @@ User decisions: an own step before saving, with the class and value review right
 - Each ticked Table becomes a list Rule in the folder of the import, shown and discarded in its review. With "Make
   Tables" off the ticked ones are made all the same. With "Reuse Existing Items" a list of that name gets the new
   entries, and a list made from a reused Table of the library has all of that Table's rows.
+
+## Character entries from the lists (2027-01-01)
+
+The derived creation and level-up steps linked the raw Tables, so the list Rules and their conditions were never used,
+weapons and armor had no step, and entries had no groups.
+
+User decisions:
+
+- A filled character sheet PDF is read for hints (group titles, columns, base values): optionally in the list step of
+  "New Rule from PDF", and with "Apply Character Sheet…" on an existing Rule.
+- A spell or weapon entry is calculated (link to Zaubern / Schießen plus ZB / WB) and has a D20.
+- Creation buys one weapon and one armor with the start money.
+- What cannot be read is proposed and confirmed before saving.
+
+Data (all in `RuleStep`, no new Core Data field):
+
+- `write`: `expression` may be a calculation. `{Probe}` is the value the entry's line "Probe" names; a name that is a
+  line of the entry is that line's number; every other name is a value of the Character. `dice` is the die.
+- `choice`: `paidFrom` names the money value, `priceLine` the line of the entry that holds its price. Only what the money
+  covers is offered; the price is taken from it, rounded up to whole coins of the money value.
+- Groups: a `write` step names the group. Creation and the blueprint create it; level-up creates it on a Character that
+  lacks it (before 2027-01-01 the entry then went on the Character itself).
+- Class conditions of a list are matched by value name and full value, so "ZAW" and "Heiler" are mapped to the choice of
+  the Rules that offers them ("Klasse = Zauberwirker", "Zauberschule = Heiler"), in the import review and on apply.
+
+Limits: talents and spells are rewired only where a step already chooses them. The on-device model can leave chapters
+incomplete, which leaves no such step. Without a start money step, weapons and armor are chosen unpaid.

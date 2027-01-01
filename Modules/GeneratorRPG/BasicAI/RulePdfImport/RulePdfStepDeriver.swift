@@ -36,11 +36,24 @@ public struct RulePdfDerivedStep: Sendable, Equatable {
     public var title: String
     /// Its Tables are named by `RulePdfStepDeriver.tableLink(_:)`: their numbers in the tables given and in `lists`.
     public var step: RuleStep
+    /// The steps that run for each entry `step` takes, with their titles.
+    public var substeps: [Substep] = []
 
-    public init(paragraph: Int, title: String, step: RuleStep) {
+    public struct Substep: Sendable, Equatable {
+        public var title: String
+        public var step: RuleStep
+
+        public init(title: String, step: RuleStep) {
+            self.title = title
+            self.step = step
+        }
+    }
+
+    public init(paragraph: Int, title: String, step: RuleStep, substeps: [Substep] = []) {
         self.paragraph = paragraph
         self.title = title
         self.step = step
+        self.substeps = substeps
     }
 }
 

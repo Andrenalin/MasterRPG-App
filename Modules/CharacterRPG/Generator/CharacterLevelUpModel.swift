@@ -33,6 +33,10 @@ struct CharacterLevelUpChange: Equatable, Identifiable {
     var link: String?
     /// The group of the Character a new entry goes into, when it has one by this name.
     var group: String?
+    /// `new` is a calculation from values of the Character: the new entry links them.
+    var isCalculated = false
+    /// The die a new entry is rolled with; empty for none.
+    var dice = ""
 
     var id: String { name.lowercased() }
 }
@@ -197,6 +201,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         // A condition of a step looks at the level that is reached.
         var base = character.values
         for name in CharacterRuleComposer.levelNames where base[name] != nil { base[name] = String(newLevel) }
+        // A calculated entry is one the Character has: a list does not offer it as new.
+        for name in character.formulas where base[name] == nil { base[name] = "" }
         var new = CharacterRuleRun(actions: actions, tables: rows, base: base)
         if let run { new.keepLocks(of: run) }
         new.rollAll(using: &random)
@@ -235,7 +241,11 @@ final class CharacterLevelUpModel: CharacterRunEditing {
             // What a `write` step gives is added also when it is 0 or has no value.
             let isNewWritten = entry?.isWritten == true && character.values[key] == nil
             guard isNewWritten || (new != old && (character.values[key] != nil || (!new.isEmpty && new != "0"))) else { return nil }
-            return CharacterLevelUpChange(name: name, old: old, new: new, link: entry?.link, group: entry?.list)
+            let isNew = character.values[key] == nil
+            return CharacterLevelUpChange(
+                name: name, old: old, new: new, link: entry?.link, group: entry?.list,
+                isCalculated: isNew && entry?.expression != nil, dice: isNew ? entry?.dice ?? "" : ""
+            )
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

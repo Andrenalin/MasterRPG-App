@@ -3,6 +3,7 @@
 #if !os(tvOS)
 
 import CoreRPG
+import DiceRPG
 import Foundation
 
 extension CharacterRootModel {
@@ -54,6 +55,43 @@ extension CharacterRootModel {
             }?.valueId
         }
         return models.first { $0.id == groupId } ?? models[0]
+    }
+
+    @MainActor
+    static func hasGroup(_ name: String, in models: [ValueModel]) -> Bool {
+        models.flatMap(\.entries).contains {
+            $0.valueId != nil && ruleName(of: $0).localizedCaseInsensitiveCompare(name) == .orderedSame
+        }
+    }
+
+    /// A group named `name` of the Character, the first of `models`, which gets it and its entry.
+    @MainActor
+    static func addGroup(named name: String, id: UUID, entryId: UUID, to models: inout [ValueModel]) {
+        guard let character = models.first else { return }
+        let group = ValueModel(
+            id: id, name: name, category: .item, displayState: DisplayStateMask.groupHidden.rawValue, groupId: character.id
+        )
+        character.entries.append(ValueEntryModel(id: entryId, name: name, type: .text, value: "", valueId: id))
+        models.append(group)
+    }
+
+    /// The dice of the formula `text` ("D20"): one there is, else a new one that is saved; `nil` for no formula.
+    /// `cache` holds those already asked for, so one formula makes one dice.
+    @MainActor
+    func diceId(for text: String, cache: inout [String: UUID]) -> UUID? {
+        guard !text.isEmpty, let expression = DiceExpression(text) else { return nil }
+        if let found = cache[expression.text] { return found }
+        let controller = diceRoot.itemControllable
+        let existing = controller.itemDataModel.items.lazy
+            .compactMap { controller.itemSync(for: $0) as? DiceModel }
+            .first { !$0.isHidden && !$0.specialCategory && $0.inlineText == expression.text }
+        let id = existing?.id ?? UUID()
+        if existing == nil {
+            let model = EditController.diceModel(id: id, expression: expression)
+            Task { await controller.insertNew(model: model, forceSave: true) }
+        }
+        cache[expression.text] = id
+        return id
     }
 
     /// Whether the value is calculated from others: a number made of links.
@@ -108,14 +146,36 @@ extension CharacterRootModel {
         let models = ownModels(of: result.characterId)
         guard !models.isEmpty else { return false }
         // During a game the game copies hold the damage of the game: the library gets the level-up made to its own copies.
-        let libraryModels = models.map { editController.itemController.itemSync(for: $0.id, noGame: true)?.copy() ?? $0 }
+        var libraryModels = models.map { editController.itemController.itemSync(for: $0.id, noGame: true)?.copy() ?? $0 }
+        var writtenModels = models
+        // A group a new entry goes into and the Character does not have yet. Not during a game: the game has no copy of it.
+        var newGroups: Set<UUID> = []
+        if editController.gameCopy(of: result.characterId) == nil {
+            for name in result.changes.compactMap({ $0.isCalculated || $0.link != nil ? $0.group : nil }) {
+                guard !Self.hasGroup(name, in: writtenModels) else { continue }
+                let groupId = UUID()
+                let entryId = UUID()
+                Self.addGroup(named: name, id: groupId, entryId: entryId, to: &writtenModels)
+                Self.addGroup(named: name, id: groupId, entryId: entryId, to: &libraryModels)
+                if let group = libraryModels.last?.copy() {
+                    editController.itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
+                }
+                newGroups.insert(groupId)
+            }
+        }
         // One id for each new entry, so it is the same entry in the library and in the game.
         let newEntryIds = Dictionary(result.changes.map { ($0.id, UUID()) }, uniquingKeysWith: { first, _ in first })
-        let changedIds = Self.write(result, to: models, newEntryIds: newEntryIds)
-            .union(Self.write(result, to: libraryModels, newEntryIds: newEntryIds))
+        var dice: [String: UUID] = [:]
+        let diceIds = Dictionary(
+            result.changes.compactMap { change in diceId(for: change.dice, cache: &dice).map { (change.id, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let changedIds = Self.write(result, to: writtenModels, newEntryIds: newEntryIds, diceIds: diceIds)
+            .union(Self.write(result, to: libraryModels, newEntryIds: newEntryIds, diceIds: diceIds))
+            .union(newGroups)
         let message = String(localized: "Level Up", bundle: .module)
         // The groups first: the Character's save shows the whole new state.
-        for (model, library) in zip(models, libraryModels).reversed() where changedIds.contains(model.id) {
+        for (model, library) in zip(writtenModels, libraryModels).reversed() where changedIds.contains(model.id) {
             if editController.gameCopy(of: model.id) != nil {
                 editController.saveForced(library: library, game: model, message: message)
             } else {
@@ -129,7 +189,9 @@ extension CharacterRootModel {
     /// Writes the new values and the level into `models`, the Character first and its groups after it.
     /// - Returns: the ids of the models that changed.
     @MainActor
-    private static func write(_ result: CharacterLevelUpResult, to models: [ValueModel], newEntryIds: [String: UUID]) -> Set<UUID> {
+    private static func write(
+        _ result: CharacterLevelUpResult, to models: [ValueModel], newEntryIds: [String: UUID], diceIds: [String: UUID]
+    ) -> Set<UUID> {
         guard let character = models.first else { return [] }
         var changedIds: Set<UUID> = [character.id]
         for change in result.changes {
@@ -145,10 +207,12 @@ extension CharacterRootModel {
             guard let place else {
                 // An amount without its formula is no value.
                 guard !change.isAddition else { continue }
-                let type: ValueEntryModel.ValueType = Int(change.new) == nil ? .text : .number
+                let type: ValueEntryModel.ValueType = change.isCalculated || Int(change.new) != nil ? .number : .text
                 let holder = holder(ofGroup: change.group, in: models)
                 holder.entries.append(ValueEntryModel(
-                    id: newEntryIds[change.id] ?? UUID(), name: change.link ?? change.name, type: type, value: change.new
+                    id: newEntryIds[change.id] ?? UUID(), name: change.link ?? change.name, type: type,
+                    value: change.isCalculated ? CharacterRuleSheet.linked(change.new, in: models) : change.new,
+                    diceId: diceIds[change.id]
                 ))
                 changedIds.insert(holder.id)
                 continue

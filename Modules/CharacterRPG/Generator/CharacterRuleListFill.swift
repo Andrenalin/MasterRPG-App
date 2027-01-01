@@ -19,6 +19,20 @@ enum CharacterRuleListFill {
         var id: String { short }
     }
 
+    /// A value the Rules choose, with one of the things it can hold ("Zauberschule", "Heiler").
+    struct ClassOption: Equatable {
+        var name: String
+        var value: String
+    }
+
+    /// The option a class name of a Table stands for: the one of that name, else the one it abbreviates ("ZAW").
+    static func option(for short: String, among options: [ClassOption]) -> ClassOption? {
+        let wanted = short.lowercased()
+        if let exact = options.first(where: { $0.value.lowercased() == wanted }) { return exact }
+        guard let found = RuleTableText.resolve(short, among: options.map(\.value)) else { return nil }
+        return options.first { $0.value.lowercased() == found }
+    }
+
     /// The short class names the rows write, each once, in their order.
     static func classNames(in rows: [CharacterRuleRun.Row]) -> [String] {
         var seen = Set<String>()
@@ -34,7 +48,11 @@ enum CharacterRuleListFill {
         return rows.compactMap { row in
             let name = row.value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty, seen.insert(name.lowercased()).inserted else { return nil }
-            let values = CharacterRuleRowValues.lines(of: CharacterRuleRowValues.values(in: row.content), columns: columns)
+            var values = CharacterRuleRowValues.lines(of: CharacterRuleRowValues.values(in: row.content), columns: columns)
+            // "Zielzauber, Heiler 10: …": the type says which value of the Character the entry calculates with.
+            if let type = CharacterRuleRowValues.header(of: row.content)?.header.type, !type.isEmpty {
+                values.insert("\(String(localized: "Type", bundle: .module)): \(type)", at: 0)
+            }
             let text = ([row.link].compactMap(\.self) + values).joined(separator: "\n")
             return CharacterCreationRule.Step(
                 id: UUID(), title: name, text: text,
@@ -87,6 +105,10 @@ final class CharacterRuleListFillModel {
     let ruleId: UUID?
     var classes: [CharacterRuleListFill.ClassName] = []
     var columns: [CharacterRuleRowValues.Column] = []
+    /// The value of a Character that holds its class, when the Rules name it; "Class" in the app's words without.
+    @ObservationIgnored var classValueName: String?
+    /// What the Rules choose, by which a short class name gets its value and full name.
+    @ObservationIgnored var classOptions: [CharacterRuleListFill.ClassOption] = []
     /// How many entries the chosen Tables add.
     private(set) var entryCount = 0
 
@@ -114,9 +136,13 @@ final class CharacterRuleListFillModel {
             steps.table(choice).map { (choice, CharacterRuleRun.rows(of: $0)) }
         }
         let rows = chosen.flatMap(\.rows)
-        let valueName = String(localized: "Class", bundle: .module)
-        classes = CharacterRuleListFill.classNames(in: rows).map {
-            typedClasses[$0] ?? CharacterRuleListFill.ClassName(short: $0, valueName: valueName, value: $0)
+        let valueName = classValueName ?? String(localized: "Class", bundle: .module)
+        classes = CharacterRuleListFill.classNames(in: rows).map { short in
+            if let typed = typedClasses[short] { return typed }
+            let found = CharacterRuleListFill.option(for: short, among: classOptions)
+            return CharacterRuleListFill.ClassName(
+                short: short, valueName: found?.name ?? valueName, value: found?.value ?? short
+            )
         }
         let values = chosen.map { entry in entry.rows.map { CharacterRuleRowValues.values(in: $0.content) } }
         columns = CharacterRuleRowValues.columns(of: values).map { column in

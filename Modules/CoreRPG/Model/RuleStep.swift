@@ -46,7 +46,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         countFrom: String = "", sumsToLevel: Bool = false, isOptional: Bool = false, amount: Int = 0, minimum: Int = 0,
         maximum: Int = 0, expression: String = "", costs: [RuleStepCost] = [], conditions: [RuleStepCondition] = [],
         fromLevel: Int = 0, toLevel: Int = 0, everyLevels: Int = 0, entriesAreValues: Bool = false,
-        requirements: [RuleStepRequirement] = []
+        requirements: [RuleStepRequirement] = [], dice: String = "", paidFrom: String = "", priceLine: String = ""
     ) {
         self.kind = kind
         self.name = name
@@ -69,6 +69,9 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         self.everyLevels = RuleStepLines.clamped(everyLevels)
         self.entriesAreValues = entriesAreValues
         self.requirements = requirements
+        self.dice = dice
+        self.paidFrom = paidFrom
+        self.priceLine = priceLine
     }
 
     public var kind: Kind
@@ -116,6 +119,25 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
     }
     /// Stored only when set, as `valueEntries` is.
     private var listRequirements: [RuleStepRequirement]?
+    /// The die the entry a `write` step calculates is rolled with ("D20"); empty for none.
+    public var dice: String {
+        get { writeDice ?? "" }
+        set { writeDice = newValue.isEmpty ? nil : newValue }
+    }
+    private var writeDice: String?
+    /// The money value a `choice` on a list is paid from ("GM"); empty when nothing is paid. Only entries the money covers
+    /// are offered, and their price is taken from it.
+    public var paidFrom: String {
+        get { money ?? "" }
+        set { money = newValue.isEmpty ? nil : newValue }
+    }
+    private var money: String?
+    /// The line of a list entry that holds its price ("Preis").
+    public var priceLine: String {
+        get { price ?? "" }
+        set { price = newValue.isEmpty ? nil : newValue }
+    }
+    private var price: String?
 
     /// Whether the step counts for a Character that is at, or reaches, `level`.
     public func applies(atLevel level: Int) -> Bool {
@@ -127,7 +149,7 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
 
     private enum CodingKeys: CodingKey {
         case kind, name, options, tables, count, countFrom, sumsToLevel, isOptional, amount, minimum, maximum, expression
-        case costs, conditions, fromLevel, toLevel, everyLevels, valueEntries, listRequirements
+        case costs, conditions, fromLevel, toLevel, everyLevels, valueEntries, listRequirements, writeDice, money, price
     }
 
     /// A missing value is its default, so a step stays readable when values are added.
@@ -152,6 +174,9 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         everyLevels = RuleStepLines.clamped(try container.decodeIfPresent(Int.self, forKey: .everyLevels) ?? 0)
         valueEntries = try container.decodeIfPresent(Bool.self, forKey: .valueEntries)
         listRequirements = try container.decodeIfPresent([RuleStepRequirement].self, forKey: .listRequirements)
+        writeDice = try container.decodeIfPresent(String.self, forKey: .writeDice)
+        money = try container.decodeIfPresent(String.self, forKey: .money)
+        price = try container.decodeIfPresent(String.self, forKey: .price)
     }
 
     // MARK: - Links

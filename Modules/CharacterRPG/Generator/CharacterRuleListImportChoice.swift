@@ -29,8 +29,15 @@ public final class CharacterRuleListImportChoice {
     /// - Parameters:
     ///   - texts: the paragraphs of the chapters on character creation and level-up.
     ///   - computed: the names of the values a formula gives ("Laufen"): a Table of that name explains the value.
-    public init(candidates: [CharacterRuleListCandidate], texts: [String], computed: [String]) {
+    ///   - language: the language of the book, which the lines of the entries are written in.
+    ///   - classValue: the value that holds the class, when the book's steps choose one ("Klasse").
+    ///   - classChoices: what the book's steps choose, by which "ZAW" or "Heiler" gets the value that holds it.
+    public init(
+        candidates: [CharacterRuleListCandidate], texts: [String], computed: [String], language: String = "de",
+        classValue: String? = nil, classChoices: [(name: String, options: [String])] = []
+    ) {
         self.candidates = candidates
+        self.language = language
         let ids = candidates.map { _ in UUID() }
         self.ids = ids
         suggested = CharacterRuleListSuggestion.suggested(candidates, texts: texts, computed: computed)
@@ -41,6 +48,10 @@ public final class CharacterRuleListImportChoice {
             ruleId: nil, tables: zip(ids, candidates).map { CharacterRuleTableChoice(id: $0, name: $1.name) },
             steps: CharacterRuleListSteps(table: { tables[$0.id] }, rule: { _ in nil }, save: { _, _ in })
         )
+        model.classValueName = classValue ?? CharacterRuleListPlan.Words(language: language).classValue
+        model.classOptions = classChoices.flatMap { choice in
+            choice.options.map { CharacterRuleListFill.ClassOption(name: choice.name, value: $0) }
+        }
         model.selection = Set(suggested.map { ids[$0] })
     }
 
@@ -57,12 +68,46 @@ public final class CharacterRuleListImportChoice {
 
     let model: CharacterRuleListFillModel
     let ids: [UUID]
+    let language: String
+    /// The character sheet of the book's system, which proposes groups and values; set by the user.
+    var hints = CharacterRuleSheetHints() {
+        didSet {
+            // A new sheet proposes anew.
+            if hints != oldValue { changedPlans = [:] }
+        }
+    }
+    /// The plans the user changed, by the index of the Table.
+    var changedPlans: [Int: CharacterRuleListPlan] = [:]
 
-    /// The entries the saved Table `table` gives a list that has `existing`.
-    func steps(of table: CharacterRuleTable, existing: [CharacterCreationRule.Step]) -> [CharacterCreationRule.Step] {
-        CharacterRuleListFill.steps(
-            rows: CharacterRuleRun.rows(of: table), classes: model.classes, columns: model.columns, existing: existing
+    /// How the entries taken from the list of the Table `index` are written.
+    public func plan(of index: Int) -> CharacterRuleListPlan {
+        changedPlans[index] ?? proposedPlan(of: index)
+    }
+
+    private func proposedPlan(of index: Int) -> CharacterRuleListPlan {
+        let candidate = candidates[index]
+        let table = CharacterRuleTable(link: "", name: candidate.name, rows: candidate.rows)
+        let steps = CharacterRuleListFill.steps(
+            rows: CharacterRuleRun.rows(of: table), classes: model.classes, columns: model.columns, existing: []
         )
+        return CharacterRuleListPlan.proposed(
+            listName: candidate.name, entries: steps.map { ($0.title, $0.text) }, hints: hints, language: language
+        )
+    }
+
+    /// The entries the saved Table `table`, the candidate `index`, gives a list that has `existing`, with the lines its
+    /// plan reads.
+    func steps(
+        of table: CharacterRuleTable, candidate index: Int, existing: [CharacterCreationRule.Step]
+    ) -> [CharacterCreationRule.Step] {
+        let plan = plan(of: index)
+        return CharacterRuleListFill.steps(
+            rows: CharacterRuleRun.rows(of: table), classes: model.classes, columns: model.columns, existing: existing
+        ).map { step in
+            var step = step
+            step.text = plan.completing(text: step.text, name: step.title, language: language)
+            return step
+        }
     }
 }
 
@@ -70,10 +115,11 @@ public extension CharacterRootModel {
     /// The entries the saved Table `tableId` gives a list Rule that has `existing`, as `choice` says.
     @MainActor
     func listSteps(
-        ofTable tableId: UUID, link: String, choice: CharacterRuleListImportChoice, existing: [CharacterCreationRule.Step]
+        ofTable tableId: UUID, link: String, candidate: Int, choice: CharacterRuleListImportChoice,
+        existing: [CharacterCreationRule.Step]
     ) -> [CharacterCreationRule.Step] {
         guard let table = ruleTable(tableId, link: link) else { return [] }
-        return choice.steps(of: table, existing: existing)
+        return choice.steps(of: table, candidate: candidate, existing: existing)
     }
 }
 
