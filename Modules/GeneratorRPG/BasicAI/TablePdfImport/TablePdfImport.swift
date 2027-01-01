@@ -99,8 +99,12 @@ public enum TablePdfImport {
             if let page = document.document.page(at: number - 1) {
                 let result = try await self.result(of: page, number: number, readsImageText: readsImageText)
                 dice += result.dice
-                grids += result.grids
-                entryPages.append(result.entryPage)
+                // A rule book's filled-in sample sheet is a Character's values, not tables: links of an
+                // imported Character would go to them instead of to the rules' lists.
+                if result.grids.isEmpty || !isFilledCharacterSheet(page, number: number) {
+                    grids += result.grids
+                    entryPages.append(result.entryPage)
+                }
             }
             await progress?(TablePdfProgress(
                 completed: done + 1, total: numbers.count, page: numbers.indices.contains(done + 1) ? numbers[done + 1] : number
@@ -122,6 +126,12 @@ public enum TablePdfImport {
         // In the order of the pages; a page's grids stand before the lists that start on it.
         let drafts = (grids + entries).enumerated().sorted { ($0.element.page, $0.offset) < ($1.element.page, $1.offset) }.map(\.element)
         return PdfExtractedTables(dice: TablePdfValidator.tables(from: dice), lists: TablePdfListValidator.lists(from: drafts))
+    }
+
+    /// A character sheet set as ruled tables with the Character's name written on it.
+    private static func isFilledCharacterSheet(_ page: PDFPage, number: Int) -> Bool {
+        guard let pairs = CharacterSheetGeometryReader.gridPairs(of: page, number: number) else { return false }
+        return CharacterSheetImport.characterName(in: pairs) != nil
     }
 
     /// The places on each page of the text that the adventure reader (`AdventureText.classified()`) labels as the key of

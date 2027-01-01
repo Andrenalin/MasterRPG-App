@@ -17,17 +17,21 @@ public struct CharacterSheetPair: Sendable, Equatable {
     /// grows upwards); `nil` for a table's row and where it is unknown. The order of the entries
     /// uses it. Two pairs are equal when they say the same, wherever they stand.
     public let origin: CGPoint?
+    /// For a sheet set as a ruled grid (`CharacterSheetGridReader`): the title of the section the
+    /// pair stands in, empty outside any section. `nil` for every other sheet.
+    public let section: String?
 
-    public init(label: String, value: String, page: Int, table: String = "", origin: CGPoint? = nil) {
+    public init(label: String, value: String, page: Int, table: String = "", origin: CGPoint? = nil, section: String? = nil) {
         self.label = label
         self.value = value
         self.page = page
         self.table = table
         self.origin = origin
+        self.section = section
     }
 
     public static func == (a: CharacterSheetPair, b: CharacterSheetPair) -> Bool {
-        a.label == b.label && a.value == b.value && a.page == b.page && a.table == b.table
+        a.label == b.label && a.value == b.value && a.page == b.page && a.table == b.table && a.section == b.section
     }
 }
 

@@ -15,6 +15,19 @@ import Foundation
 ///    numbers prove them: `CharacterSheetValueLinks`.
 /// 6. Dice: `CharacterSheetDice`.
 public enum CharacterSheetImport {
+    /// The labels under which a sheet writes the Character's name, folded.
+    private static let nameLabels: Set<String> = ["name", "charaktername", "name des charakters", "charakter", "character name", "character"]
+
+    /// The name the sheet gives the Character, when it has one written in.
+    public static func characterName(in pairs: [CharacterSheetPair]) -> String? {
+        for pair in pairs where pair.table.isEmpty && nameLabels.contains(CharacterSheetVocabulary.key(of: pair.label)) {
+            let name = pair.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            // A sentence or a number is no name: the label stands beside something else.
+            if name.contains(where: \.isLetter), name.split(separator: " ").count <= 6, !CharacterSheetPairVerifier.isPlaceholder(name) { return name }
+        }
+        return nil
+    }
+
     /// - Parameters:
     ///   - template: the reference Character, when the user chose one.
     ///   - tableLookup: the library's tables, for the links; no links without it.

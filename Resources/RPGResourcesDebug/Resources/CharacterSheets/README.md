@@ -21,6 +21,8 @@ Sheets in this folder:
   Cthulhu, flat text with scrambled order; "Gespielt von" is empty on all of them.
 - `Growl Char Sheet`: a photographed, handwritten English sheet with a garbage OCR text layer.
 - `scan_20260818_103101_1024.jpg`: a handwritten English sheet, photo only.
+- `Trantor`: ERPS, page 16 of the FantasyERPS rules. A word processor's sheet with ruled tables and
+  no form fields, read cell by cell (`CharacterSheetGridReader`).
 
 The ground truth was read from the rendered sheets, not from the sheets' owners. The handwritten
 ones (`Growl`, the JPG) are the least certain: check them against the originals.

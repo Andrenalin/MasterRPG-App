@@ -30,6 +30,11 @@ public enum CharacterSheetOrdering {
             result.append(group)
         }
 
+        // A sheet that names its sections keeps them where it has them, after the Character's own entries.
+        if groups.contains(where: \.fromSheet) {
+            return result + groups.filter { $0.kind == .profile } + groups.filter { $0.kind != .profile }
+        }
+
         let kinds = groups.filter { $0.kind != nil }.sorted { ($0.kind ?? .profile) < ($1.kind ?? .profile) }
         let others = groups.filter { $0.kind == nil }
         return result + kinds + others

@@ -50,7 +50,7 @@ enum CharacterSheetKeyCase {
                 return normalized(String(part[..<colon.lowerBound])) + part[colon.lowerBound...]
             }.joined(separator: "; ")
         }
-        return CharacterSheetPair(label: label, value: value, page: pair.page, table: pair.table, origin: pair.origin)
+        return CharacterSheetPair(label: label, value: value, page: pair.page, table: pair.table, origin: pair.origin, section: pair.section)
     }
 
     private static func word(_ text: String, isFirst: Bool) -> String {

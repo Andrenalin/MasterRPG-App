@@ -4071,6 +4071,22 @@
         }
       }
     },
+    "New Character from PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Charakter aus PDF"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ตัวละครใหม่จาก PDF"
+          }
+        }
+      }
+    },
     "New Character from PDF…" : {
       "localizations" : {
         "de" : {

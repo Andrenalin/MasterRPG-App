@@ -27,6 +27,10 @@ struct CharacterPdfImportSteps {
     var describe: @MainActor (UUID, PdfSourceContent) async -> Void = { _, _ in }
     /// Whether `save` made the Character or used one of the library.
     var origin: @MainActor (UUID) -> ImportOrigin = { _ in .made }
+    /// The name of the PDF item, for the screen.
+    var pdfName: @MainActor (UUID) -> String = { _ in "" }
+    /// A page (1-based) of the PDF item as a picture, for the screen.
+    var page: @MainActor (UUID, Int) async -> PdfPageSnapshot? = { _, _ in nil }
 }
 
 /// Runs one import and tells the screen where it is. The PDF is chosen before `start`; `cancel`
@@ -60,6 +64,12 @@ final class CharacterPdfImportModel {
     /// The question the import waits for: which table holds the entries of a group.
     private(set) var tableChoice: CharacterTableChoice?
     private var tableAnswer: CheckedContinuation<UUID?, Never>?
+    /// What the screen shows of the PDF: its name, the page that is read and what was read from the sheet.
+    private(set) var pdfName = ""
+    private(set) var scanSnapshot: PdfPageSnapshot?
+    private(set) var scanPage: Int?
+    private(set) var readPairs: [CharacterSheetPair] = []
+    private var pageRender: Task<Void, Never>?
 
     private let steps: CharacterPdfImportSteps
     private let run = PdfImportRun<UUID>()
@@ -121,6 +131,10 @@ final class CharacterPdfImportModel {
         guard !isRunning else { return }
         phase = .running
         stepTitle = String(localized: "Reading the PDF", bundle: .module)
+        pdfName = steps.pdfName(pdfId)
+        scanSnapshot = nil
+        scanPage = nil
+        readPairs = []
         run.start { [weak self] id in
             try await self?.perform(pdfId: pdfId, referenceId: referenceId, id: id)
         } onEnd: { [weak self] result in
@@ -169,9 +183,13 @@ final class CharacterPdfImportModel {
     }
 
     private func perform(pdfId: UUID, referenceId: UUID?, id: UUID) async throws {
+        // The page appears while the sheet is read, which can take long for a scan.
+        show(page: 1, of: pdfId, run: id)
         let content = try await steps.source(pdfId, referenceId)
         try Task.checkCancellation()
         guard !content.pairs.isEmpty else { throw ImportError.nothingRead }
+        readPairs = content.pairs
+        if let first = content.pairs.first?.page, first != 1 { show(page: first, of: pdfId, run: id) }
 
         stepTitle = String(localized: "Linking table entries", bundle: .module)
         let result = await steps.read(content, referenceId) { [weak self] choice in
@@ -182,7 +200,9 @@ final class CharacterPdfImportModel {
         guard result.entryCount > 0 else { throw ImportError.nothingRead }
 
         stepTitle = String(localized: "Saving the character", bundle: .module)
-        let saved = try await run.save(id) { await steps.save(result, content.name, content.portraitImageData) }
+        // The name written on the sheet; the file's name is only for a sheet without one.
+        let name = CharacterSheetImport.characterName(in: content.pairs) ?? content.name
+        let saved = try await run.save(id) { await steps.save(result, name, content.portraitImageData) }
         guard let characterId = saved else { return }
         await run.afterSave(id) {
             stepTitle = String(localized: "Describing the character", bundle: .module)
@@ -190,7 +210,21 @@ final class CharacterPdfImportModel {
         }
     }
 
+    /// Shows `page` of the PDF when it is rendered, without holding up the import.
+    private func show(page: Int, of pdfId: UUID, run id: UUID) {
+        pageRender?.cancel()
+        pageRender = Task { [weak self] in
+            guard let snapshot = await self?.steps.page(pdfId, page) else { return }
+            // A render of a run that was replaced, or of a page that is no longer wanted, shows nothing.
+            guard let self, !Task.isCancelled, run.isCurrent(id) else { return }
+            scanSnapshot = snapshot
+            scanPage = page
+        }
+    }
+
     private func end(_ result: PdfImportRun<UUID>.Result) {
+        pageRender?.cancel()
+        pageRender = nil
         switch result {
         case .finished(let characterId): phase = .finished(characterId: characterId, name: steps.name(characterId))
         case .failed(let error): phase = .failed(error.localizedDescription)

@@ -261,7 +261,8 @@ struct CharacterSheetOrderingEvaluationTests {
             let pairs = try await readCharacterSheetPairs(file)
             let ordered = CharacterSheetOrdering.ordered(CharacterSheetGrouping.group(pairs))
 
-            let kinds = ordered.compactMap(\.kind)
+            // A ruled sheet names its sections itself: they stay where the sheet has them, not in the order of their kinds.
+            let kinds = ordered.contains(where: \.fromSheet) ? [] : ordered.compactMap(\.kind)
             let kindsAreOrdered = kinds == kinds.sorted()
             var inOrder = 0
             var neighbours = 0

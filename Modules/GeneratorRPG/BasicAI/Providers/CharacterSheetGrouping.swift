@@ -6,12 +6,16 @@ import Foundation
 
 /// The values of one group of a sheet, in the order the sheet gives them.
 public struct CharacterSheetGroup: Sendable, Equatable {
-    public init(kind: CharacterSheetGroupKind?, title: String, pairs: [CharacterSheetPair], fromReference: Bool = false) {
+    public init(kind: CharacterSheetGroupKind?, title: String, pairs: [CharacterSheetPair], fromReference: Bool = false, fromSheet: Bool = false) {
         self.kind = kind
         self.title = title
         self.pairs = pairs
         self.fromReference = fromReference
+        self.fromSheet = fromSheet
     }
+
+    /// A section of a ruled sheet, with the sheet's own title and place.
+    public let fromSheet: Bool
 
     /// The kind of group; `nil` for a group of the reference Character or one the sheet names
     /// itself (a table whose title is no common word).
@@ -77,7 +81,19 @@ public enum CharacterSheetGrouping {
             return kind.rawValue
         }
 
+        let sectionKinds = Self.sectionKinds(pairs)
+
         for pair in pairs {
+            // A ruled sheet names its sections itself: each is a group with the sheet's title.
+            if let section = pair.section, templateGroups[CharacterSheetVocabulary.key(of: pair.label)] == nil {
+                if section.isEmpty {
+                    add(pair, key: CharacterSheetGroupKind.profile.rawValue, kind: .profile, title: CharacterSheetGroupKind.profile.title(in: language))
+                } else {
+                    let key = "section:" + CharacterSheetVocabulary.key(of: section)
+                    add(pair, key: key, kind: sectionKinds[section], title: section)
+                }
+                continue
+            }
             // The reference's entry wins: it is the user's own word for it.
             if let section = templateGroups[CharacterSheetVocabulary.key(of: pair.label)] {
                 let key = "template:" + section
@@ -106,9 +122,26 @@ public enum CharacterSheetGrouping {
         }
         let groups = order.compactMap { key -> CharacterSheetGroup? in
             guard let descriptor = descriptors[key], let pairs = members[key] else { return nil }
-            return CharacterSheetGroup(kind: descriptor.kind, title: descriptor.title, pairs: pairs, fromReference: key.hasPrefix("template:"))
+            return CharacterSheetGroup(
+                kind: descriptor.kind, title: descriptor.title, pairs: pairs,
+                fromReference: key.hasPrefix("template:"), fromSheet: key.hasPrefix("section:")
+            )
         }
         return CharacterSheetGrouped(groups: groups, language: language)
+    }
+
+    /// The kind of each section of a ruled sheet: by its title, else by the column names of its tables.
+    private static func sectionKinds(_ pairs: [CharacterSheetPair]) -> [String: CharacterSheetGroupKind] {
+        var result: [String: CharacterSheetGroupKind] = [:]
+        for pair in pairs {
+            guard let section = pair.section, !section.isEmpty else { continue }
+            if let hit = CharacterSheetVocabulary.kind(ofTable: section) {
+                result[section] = hit.kind
+            } else if result[section] == nil, let hit = CharacterSheetVocabulary.kind(ofTable: pair.table) {
+                result[section] = hit.kind
+            }
+        }
+        return result
     }
 
     /// The language the sheet's common words are from; German when it cannot tell.

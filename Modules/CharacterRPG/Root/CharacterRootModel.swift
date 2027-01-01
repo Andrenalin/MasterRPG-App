@@ -437,7 +437,11 @@ extension CharacterRootModel {
                     pdfName: content.name, language: content.language
                 )
             },
-            origin: { id in saved.origins[id] ?? .made }
+            origin: { id in saved.origins[id] ?? .made },
+            pdfName: { [pdfRoot] id in pdfRoot.pdfName(of: id) },
+            page: { [pdfRoot] id, number in
+                await pdfRoot.pageSnapshot(of: id, pageNumber: number, longSide: PdfPageSnapshot.runLongSide)
+            }
         )
     }
 }

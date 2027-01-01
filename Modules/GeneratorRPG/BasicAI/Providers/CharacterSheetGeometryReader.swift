@@ -57,6 +57,13 @@ public enum CharacterSheetGeometryReader {
             try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
             let widgets = widgetPieces(of: page)
+            // A sheet set as ruled tables is read cell by cell.
+            if widgets.count < minimumFormFields, let grid = gridPairs(of: page, number: index + 1) {
+                textLayerPages += 1
+                pieceCount += grid.count
+                append(grid, to: &pairs, seen: &seenLabels)
+                continue
+            }
             let role: CharacterSheetPiece.Role = widgets.count >= minimumFormFields ? .label : .text
             let fields = widgets.count >= minimumFormFields ? fieldBoxes(of: page) : CharacterSheetDrawingReader.cells(of: page)
             let text = textPieces(
@@ -104,9 +111,22 @@ public enum CharacterSheetGeometryReader {
     /// A label with the same value is kept once per sheet (a page that repeats it), the first in
     /// reading order. Labels are written `Volk`, not `VOLK` (`CharacterSheetKeyCase`).
     private static func append(_ new: [CharacterSheetPair], to pairs: inout [CharacterSheetPair], seen: inout Set<String>) {
-        for pair in new where !pair.table.isEmpty || seen.insert(CharacterSheetPairVerifier.folded(pair.label + "\u{1F}" + pair.value)).inserted {
+        for pair in new where !pair.table.isEmpty || seen.insert(CharacterSheetPairVerifier.folded([pair.section ?? "", pair.label, pair.value].joined(separator: "\u{1F}"))).inserted {
             pairs.append(CharacterSheetKeyCase.normalized(pair))
         }
+    }
+
+    /// The pairs of a page that is a ruled grid, or `nil`.
+    static func gridPairs(of page: PDFPage, number: Int) -> [CharacterSheetPair]? {
+        let words = PdfLayerReader.words(of: page).words.map {
+            CharacterSheetGridReader.Word(text: $0.text, rect: $0.rect, size: $0.fontSize)
+        }
+        // A word processor draws the borders of its cells as thin filled bars; a sheet drawn with
+        // stroked lines and boxes is a printed form and is paired by position.
+        return CharacterSheetGridReader.pairs(
+            of: words, shapes: CharacterSheetDrawingReader.shapes(of: page).filter { $0.kind == .fill }.map(\.rect),
+            page: number, pageSize: PdfPageImage.bounds(of: page).size
+        )
     }
 
     // MARK: - Pieces of a PDF page

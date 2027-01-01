@@ -4,30 +4,80 @@
 
 import CoreRPG
 import GeneratorRPG
+import PdfRPG
 import SwiftUI
 
-/// The sheet shown while the sheet PDF is read: what is being done, and Cancel.
+/// The sheet shown while the sheet PDF is read: the page with a scanner over it, and beside it (compact width: below it) what
+/// is being done, what was read and Cancel.
 struct CharacterPdfImportProgressView: View {
     let model: CharacterPdfImportModel
 
     var body: some View {
-        if let choice = model.tableChoice {
-            VStack {
-                CharacterTableChoiceView(choice: choice, answer: model.answerTable)
-                Button(role: .cancel) {
-                    model.cancel()
-                } label: {
-                    Text("Cancel", bundle: .module)
-                }
-                .buttonStyle(.bordered)
-                .keyboardShortcut(.cancelAction)
-                .scenePadding()
-            }
-            .interactiveDismissDisabled()
-            .accessibilityElement(children: .contain)
-        } else {
-            PdfImportProgressSheet(title: Text(model.stepTitle), isFinishing: model.isFinishing, onCancel: model.cancel)
+        PdfImportExtractionLayout(snapshot: model.scanSnapshot, page: model.scanPage, areas: [], isScanning: model.isRunning) {
+            CharacterPdfImportInfoView(model: model)
         }
+        .interactiveDismissDisabled()
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The right (or lower) half: header, bar, what was read or the question about a table, and Cancel.
+private struct CharacterPdfImportInfoView: View {
+    let model: CharacterPdfImportModel
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            PdfImportHeaderView(
+                systemImage: "doc.richtext",
+                tint: .accentColor,
+                title: Text(verbatim: model.pdfName),
+                subtitle: Text("New Character from PDF", bundle: .module)
+            )
+            if let choice = model.tableChoice {
+                CharacterTableChoiceView(choice: choice, answer: model.answerTable)
+            } else {
+                ProgressView {
+                    Text(model.stepTitle)
+                        .contentTransition(.interpolate)
+                }
+                .frame(maxWidth: .infinity)
+                .animation(.smooth, value: model.stepTitle)
+                CharacterPdfReadValuesView(pairs: model.readPairs)
+            }
+            Button(role: .cancel) {
+                model.cancel()
+            } label: {
+                Text("Cancel", bundle: .module)
+            }
+            .buttonStyle(.bordered)
+            .keyboardShortcut(.cancelAction)
+            .disabled(model.isFinishing)
+            .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// What was read from the sheet, in its order.
+private struct CharacterPdfReadValuesView: View {
+    let pairs: [CharacterSheetPair]
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading) {
+                ForEach(pairs.indices, id: \.self) { index in
+                    LabeledContent {
+                        Text(verbatim: pairs[index].value)
+                            .multilineTextAlignment(.trailing)
+                    } label: {
+                        Text(verbatim: pairs[index].label)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Divider()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -70,6 +120,19 @@ private struct CharacterTableChoiceView: View {
             }
         }
     }
+}
+
+#Preview {
+    CharacterPdfImportProgressView(
+        model: CharacterPdfImportModel(
+            steps: CharacterPdfImportSteps(
+                source: { _, _ in PdfSourceContent(name: "Sheet", pairs: [], portraitImageData: nil) },
+                read: { _, _, _ in CharacterImportResult(sections: [], pendingDice: []) },
+                save: { _, _, _ in UUID() },
+                name: { _ in "" }
+            )
+        )
+    )
 }
 
 #endif

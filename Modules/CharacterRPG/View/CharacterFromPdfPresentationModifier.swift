@@ -74,8 +74,9 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
                 referenceSelection.resetSelection(itemId: nil, entryId: nil)
                 model.chooseReference(itemId)
             }
-            .sizedSheet(isPresented: isRunning, idealSize: .panelSheet) {
+            .sizedSheet(isPresented: isRunning, idealSize: CGSize(width: 900, height: 700)) {
                 CharacterPdfImportProgressView(model: model)
+                    .presentationSizing(.page)
             }
             .alert(
                 finished.map { model.origin(of: $0.characterId).isMade } == false
