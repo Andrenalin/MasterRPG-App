@@ -116,27 +116,17 @@ struct RuleEditorWindowDuringGameTests {
         try await fixture.expectEdit { $0.entries.map(\.name) == ["Damage", "Range"] }
     }
 
-    @Test("The source metadata editor reaches the database and the game copy")
-    func sourceMetadata() async throws {
-        let fixture = try await makeFixture()
-        let metadata = RuleSourceMetadata(systemTitle: "Dungeon Slayers", packageName: "Spells")
-
-        fixture.root.editController.reset(sourceMetadata: metadata, itemId: fixture.itemId, forceSave: true)
-
-        try await fixture.expectEdit { $0.sourceMetadata == metadata }
-    }
-
     @Test("Undo and redo of an editor edit change the database and the game copy")
     func undoAndRedo() async throws {
         let fixture = try await makeFixture()
-        let metadata = RuleSourceMetadata(systemTitle: "Dungeon Slayers")
-        fixture.root.editController.reset(sourceMetadata: metadata, itemId: fixture.itemId, forceSave: true)
+        let name = "Greater Fireball"
+        fixture.root.editController.update(id: fixture.itemId, name: name, description: nil, category: nil, tags: nil, forceSave: true)
 
         fixture.root.editController.undo()
-        try await fixture.expectEdit { $0.sourceMetadata != metadata }
+        try await fixture.expectEdit { $0.name != name }
 
         fixture.root.editController.redo()
-        try await fixture.expectEdit { $0.sourceMetadata == metadata }
+        try await fixture.expectEdit { $0.name == name }
     }
 
     @Test("An edit of a rule the game has not loaded reaches the database and makes no game copy")

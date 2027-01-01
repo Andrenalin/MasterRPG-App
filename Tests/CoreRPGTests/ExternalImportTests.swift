@@ -376,6 +376,72 @@ struct ExternalImportTests {
         #expect(photoRoot.itemController.itemSync(for: importedID) == nil)
     }
 
+    /// A Foundry import maps folders without members: only the children name their folder.
+    @Test func commitListsChildrenInFoldersThatArriveWithoutMembers() async throws {
+        let photoRoot = PhotoRootModel.testRoot()
+        let systemId = UUID()
+        let packId = UUID()
+        let secondId = UUID()
+        let firstId = UUID()
+        let models = [
+            PhotoModel(id: systemId, name: "System", category: .folder),
+            PhotoModel(id: packId, name: "Spells", category: .folder, parentId: systemId),
+            PhotoModel(id: secondId, name: "Zap", category: .entry, parentId: packId),
+            PhotoModel(id: firstId, name: "Arrow", category: .entry, parentId: packId)
+        ]
+        let provenance = ExternalImportProvenance(source: "Test")
+        let items = models.map {
+            ExternalImportBatchItem(id: $0.id, module: .photo, name: $0.name, model: $0, provenance: provenance)
+        }
+        let session = ExternalImportReviewSession(
+            batch: ExternalImportBatch(title: "Folders", provenance: provenance, items: items)
+        )
+
+        _ = try await session.commit(
+            rootManager: RootManager(anyRoot: photoRoot),
+            consolidatedSave: {}
+        )
+
+        let controller = photoRoot.itemController
+        #expect(controller.itemSync(for: packId)?.parentId == systemId)
+        #expect(controller.itemSync(for: firstId)?.parentId == packId)
+        #expect(controller.itemSync(for: secondId)?.parentId == packId)
+        #expect(controller.itemSync(for: systemId)?.entries.map(\.childId) == [packId])
+        #expect(controller.itemSync(for: packId)?.entries.map(\.childId) == [firstId, secondId])
+    }
+
+    /// Earlier imports left the folders empty and their children at the root. Merge keeps an item
+    /// where it is now, so Replace is what files them again.
+    @Test func replaceMovesRootItemsOfAnEarlierImportBackIntoTheirFolder() async throws {
+        let photoRoot = PhotoRootModel.testRoot()
+        let folderId = UUID()
+        let childId = UUID()
+        let controller = photoRoot.itemController
+        controller.replace(model: PhotoModel(id: folderId, name: "Spells", category: .folder), isInsert: true, forceSave: true)
+        controller.replace(model: PhotoModel(id: childId, name: "Arrow", category: .entry), isInsert: true, forceSave: true)
+
+        let models = [
+            PhotoModel(id: folderId, name: "Spells", category: .folder),
+            PhotoModel(id: childId, name: "Arrow", category: .entry, parentId: folderId)
+        ]
+        let provenance = ExternalImportProvenance(source: "Test")
+        let items = models.map {
+            ExternalImportBatchItem(id: $0.id, module: .photo, name: $0.name, model: $0, provenance: provenance)
+        }
+        let session = ExternalImportReviewSession(
+            batch: ExternalImportBatch(title: "Folders again", provenance: provenance, items: items)
+        )
+        session.setDecisionForAll(.replace)
+
+        _ = try await session.commit(
+            rootManager: RootManager(anyRoot: photoRoot),
+            consolidatedSave: {}
+        )
+
+        #expect(controller.itemSync(for: childId)?.parentId == folderId)
+        #expect(controller.itemSync(for: folderId)?.entries.map(\.childId) == [childId])
+    }
+
     @Test func importedFileFactoryKeepsBytesTransientAndHashesThem() {
         let data = Data([4, 5, 6])
         let fileId = UUID()

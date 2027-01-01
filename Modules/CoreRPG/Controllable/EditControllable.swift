@@ -344,7 +344,11 @@ public extension EditControllable {
             guard checkItem.entries.contains(where: { isStale($0.childId) }) || !missing.isEmpty || hasDuplicates,
                   let folderItem = editModel(for: id) else { continue }
             folderItem.entries.removeAll { isStale($0.childId) }
-            folderItem.entries.append(contentsOf: missing.map { Model.Entry.newChild(id: $0) })
+            // The batch comes from a set: by name, as adding one item to a folder sorts them.
+            let sortedMissing = missing
+                .map { (name: itemControllable.nameSync(itemId: $0), id: $0) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            folderItem.entries.append(contentsOf: sortedMissing.map { Model.Entry.newChild(id: $0.id) })
             if let unique = FolderEntryMerge.deduplicated(folderItem.entries, id: \.id, childId: \.childId) {
                 folderItem.entries = unique
             }

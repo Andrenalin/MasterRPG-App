@@ -20,7 +20,7 @@ struct ViewerRootView: View {
         )
         .safeAreaInset(edge: .top) {
             if !model.sourceMetadata.isEmpty {
-                RuleSourceDisclosureView(metadata: model.sourceMetadata)
+                RuleSourceView()
 #if os(tvOS)
                     .background(Color.clear)
 #else

@@ -9,7 +9,7 @@ struct DetailEditorView: View {
 
     var body: some View {
 #if os(tvOS)
-        RuleMetadataEditor(root: root, model: model)
+        RuleSourceRow(model: model)
             .onChange(of: model.id, initial: true) {
                 // A Rule of an older package or device still has its steps as lines.
                 root.readStepLines(of: model.id)
@@ -24,9 +24,8 @@ struct DetailEditorView: View {
             )
         }
 #else
-        // The steps first: the source labels are long and seldom used.
         RuleSectionsView(root: root, model: model)
-        RuleMetadataEditor(root: root, model: model)
+        RuleSourceRow(model: model)
 #endif
     }
 }

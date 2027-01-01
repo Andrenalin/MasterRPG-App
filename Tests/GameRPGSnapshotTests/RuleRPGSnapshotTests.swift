@@ -86,7 +86,7 @@ struct RuleRPGSnapshotTests {
     }
 
     // snapshot-root: RuleRPG::DetailEditorView
-    // snapshot-root: RuleRPG::RuleMetadataEditor
+    // snapshot-root: RuleRPG::RuleSourceRow
     @Test("Rule editor")
     func editor() {
         assertRule("Editor") { root in
@@ -131,12 +131,12 @@ struct RuleRPGSnapshotTests {
         }
     }
 
-    // snapshot-root: RuleRPG::RuleSourceDisclosureView
+    // snapshot-root: RuleRPG::RuleSourceView
     @Test("Rule source")
     func source() {
         assertRule("Source") { _ in
             Form {
-                RuleSourceDisclosureView(metadata: RuleModel.preview.sourceMetadata)
+                RuleSourceView()
             }
         }
     }

@@ -265,6 +265,10 @@ public final class ExternalImportReviewSession {
                 )
                 let failureReporter = ItemPersistenceFailureReporter()
                 await ItemPersistenceFailureScope.$reporter.withValue(failureReporter) {
+                    // Mapped folders list no members, only the children name their folder: the
+                    // folders list them first, or the repair below takes every child for an
+                    // orphan and moves it to the root.
+                    root.editControllable.repairFolders(itemIds: importedIds, forceSave: true)
                     await repair.repairImportedItems(
                         reportModel: ValidateRepairModel(total: importedIds.count, currentModule: module),
                         importedIds: importedIds,

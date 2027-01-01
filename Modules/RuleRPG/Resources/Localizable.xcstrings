@@ -401,22 +401,6 @@
         }
       }
     },
-    "Category" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kategorie"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หมวดหมู่"
-          }
-        }
-      }
-    },
     "change" : {
       "localizations" : {
         "de" : {
@@ -840,38 +824,6 @@
         }
       }
     },
-    "Document ID" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokument-ID"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ID เอกสาร"
-          }
-        }
-      }
-    },
-    "Document Type" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokumenttyp"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ประเภทเอกสาร"
-          }
-        }
-      }
-    },
     "Done" : {
       "localizations" : {
         "de" : {
@@ -932,22 +884,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แก้ไขแม่แบบ"
-          }
-        }
-      }
-    },
-    "Editing source labels does not alter the retained normalized Foundry payload." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Bearbeiten der Quellenbezeichnungen verändert die beibehaltenen normalisierten Foundry-Daten nicht."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "การแก้ไขป้ายกำกับแหล่งข้อมูลจะไม่เปลี่ยนข้อมูล Foundry ที่ปรับเป็นมาตรฐานและเก็บไว้"
           }
         }
       }
@@ -1108,22 +1044,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ซ่อนหน้า PDF"
-          }
-        }
-      }
-    },
-    "Image Path" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildpfad"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "พาธรูปภาพ"
           }
         }
       }
@@ -1450,22 +1370,6 @@
         }
       }
     },
-    "Normalized Source" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalisierte Quelle"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "แหล่งข้อมูลที่ปรับเป็นมาตรฐาน"
-          }
-        }
-      }
-    },
     "note" : {
       "localizations" : {
         "de" : {
@@ -1622,22 +1526,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "แพ็กเกจ"
-          }
-        }
-      }
-    },
-    "Package Identifier" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paketkennung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวระบุแพ็กเกจ"
           }
         }
       }
@@ -1882,22 +1770,6 @@
         }
       }
     },
-    "Retained" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beibehalten"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เก็บไว้"
-          }
-        }
-      }
-    },
     "Rule" : {
       "localizations" : {
         "de" : {
@@ -1910,22 +1782,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กฎ"
-          }
-        }
-      }
-    },
-    "Rule Category" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Regelkategorie"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "หมวดหมู่กฎ"
           }
         }
       }
@@ -1962,34 +1818,18 @@
         }
       }
     },
-    "Rule Source" : {
+    "Rule Source: VTT" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regelquelle"
+            "value" : "Regelquelle: VTT"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "แหล่งที่มาของกฎ"
-          }
-        }
-      }
-    },
-    "Rule source updated" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Regelquelle aktualisiert"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "อัปเดตแหล่งที่มาของกฎแล้ว"
+            "value" : "แหล่งที่มาของกฎ: VTT"
           }
         }
       }
@@ -2276,22 +2116,6 @@
         }
       }
     },
-    "Source Identifier" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quellenkennung"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ตัวระบุแหล่งข้อมูล"
-          }
-        }
-      }
-    },
     "Start" : {
       "localizations" : {
         "de" : {
@@ -2308,22 +2132,6 @@
         }
       }
     },
-    "Subtype" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Untertyp"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ชนิดย่อย"
-          }
-        }
-      }
-    },
     "System" : {
       "localizations" : {
         "de" : {
@@ -2336,22 +2144,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ระบบ"
-          }
-        }
-      }
-    },
-    "System ID" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System-ID"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ID ระบบ"
           }
         }
       }
@@ -2745,22 +2537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ค่า"
-          }
-        }
-      }
-    },
-    "Version" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "เวอร์ชัน"
           }
         }
       }
