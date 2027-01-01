@@ -208,7 +208,9 @@ struct WindowUtilityList: Scene {
                 .environment(appModel)
             }
             .windowResizability(.contentSize)
-            .defaultWindowPlacementAll(.leading(SceneId.gameTable.rawValue))
+            // Beside the start window, which is still open when the game starts: the table is so wide that the space next
+            // to it is out of view.
+            .defaultWindowPlacementAll(.leading(SceneId.game.rawValue, fallback: SceneId.gameTable.rawValue))
             .restorationBehaviorAll(.disabled)
             .defaultSize(CGSize(width: 500, height: 800))
             .defaultLaunchBehavior(.suppressed)

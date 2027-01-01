@@ -25,6 +25,22 @@ struct GameTableAutoOpenPolicy: Equatable {
     }
 }
 
+/// The window that opens next to the 3D table when a game starts (visionOS). Pure, so it is unit-tested on every platform.
+enum GameTableCompanionWindow: Equatable {
+    /// The story of a Solo Game. Its host plays, so the Adventure, which tells the whole story, stays closed.
+    case story
+    /// The game master's Adventure.
+    case adventure(UUID)
+    /// The player's Character.
+    case character(UUID)
+
+    static func of(isMaster: Bool, isSolo: Bool, adventureId: UUID?, characterId: UUID?) -> Self? {
+        if isSolo { return .story }
+        if isMaster { return adventureId.map(Self.adventure) }
+        return characterId.map(Self.character)
+    }
+}
+
 /// Shows and hides the game's 3D table, so no view has to know how.
 ///
 /// - iOS, macOS: the table replaces the 2D map in place within the game window
@@ -80,8 +96,7 @@ extension GameTablePresentationController {
         await showTable()
     }
 
-    /// Opens the table and the game master's adventure / the player's character window next to
-    /// it, then closes the start window. The start window stays, with its button to try again,
+    /// Opens the table and the window that goes with it (`GameTableCompanionWindow`), then closes the start window. The start window stays, with its button to try again,
     /// when the table does not come up, so the app never ends up without a window.
     func showTable() async {
         guard !model.isOpening else { return }
@@ -146,17 +161,26 @@ extension GameTablePresentationController {
 
     private func openGameWindow() {
         let config = root.gameModel.gameConfig
-        if config.isMaster {
-            guard let adventureId = config.master.adventureId else { return }
+        switch GameTableCompanionWindow.of(
+            isMaster: config.isMaster,
+            isSolo: root.gameModel.coMaster != nil,
+            adventureId: config.master.adventureId,
+            characterId: root.gameModel.selectedCharacter
+        ) {
+        case .story:
+            scenesManager.openWindow(SceneId.coMasterStory)
+        case .adventure(let adventureId):
             scenesManager.openWindow(
                 SceneId.viewerId(for: .adventure),
                 selection: WindowItemSelection(itemId: adventureId)
             )
-        } else if let characterId = root.gameModel.selectedCharacter {
+        case .character(let characterId):
             scenesManager.openWindow(
                 SceneId.viewerId(for: .value),
                 selection: WindowItemSelection(itemId: characterId)
             )
+        case nil:
+            break
         }
     }
 }

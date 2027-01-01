@@ -173,12 +173,6 @@ struct CoMasterStoryEffectsModifier: ViewModifier {
                 scenesManager.openWindow(.coMasterStory)
 #endif
             }
-#if os(visionOS)
-            // The table has no sidebar: the story opens as its own window beside it when the game starts.
-            .task(id: model != nil) {
-                if model != nil { scenesManager.openWindow(.coMasterStory) }
-            }
-#endif
     }
 
     private func showBattleRound() {

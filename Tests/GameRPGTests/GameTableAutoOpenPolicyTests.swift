@@ -2,6 +2,7 @@
 
 #if canImport(Testing)
 import CoreRPG
+import Foundation
 import Testing
 
 @testable import GameRPG
@@ -43,6 +44,23 @@ struct GameTableAutoOpenPolicyTests {
     @Test("A table the screen already opened and the user closed stays closed")
     func oneShot() {
         #expect(!shouldOpen(alreadyOpened: true))
+    }
+
+    @Test("A Solo Game opens its story next to the table, never the Adventure")
+    func soloOpensStory() {
+        let window = GameTableCompanionWindow.of(isMaster: true, isSolo: true, adventureId: UUID(), characterId: UUID())
+        #expect(window == .story)
+    }
+
+    @Test("The game master gets the Adventure, a player the Character")
+    func companionByRole() {
+        let adventureId = UUID()
+        let characterId = UUID()
+        #expect(GameTableCompanionWindow.of(isMaster: true, isSolo: false, adventureId: adventureId, characterId: characterId)
+            == .adventure(adventureId))
+        #expect(GameTableCompanionWindow.of(isMaster: false, isSolo: false, adventureId: adventureId, characterId: characterId)
+            == .character(characterId))
+        #expect(GameTableCompanionWindow.of(isMaster: false, isSolo: false, adventureId: nil, characterId: nil) == nil)
     }
 }
 #endif
