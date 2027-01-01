@@ -120,7 +120,8 @@ extension CharacterRuleRun {
             row.level = Int(match.1)
             return row
         }
-        row.requirements = RuleTableText.requirements(in: line)
+        // "Zauber, Heiler 10: Preis: …" names a type and classes before its values.
+        row.requirements = CharacterRuleRowValues.header(of: line)?.header.classes ?? RuleTableText.requirements(in: line)
         return row
     }
 }

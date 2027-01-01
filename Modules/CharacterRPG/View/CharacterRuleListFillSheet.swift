@@ -20,19 +20,6 @@ public struct CharacterRuleListFillSheet: View {
     }
 }
 
-/// "New Rules from Tables…": a list Rule for each chosen Table.
-public struct CharacterRuleListImportSheet: View {
-    public init(characterRoot: CharacterRootModel) {
-        self.characterRoot = characterRoot
-    }
-
-    private let characterRoot: CharacterRootModel
-
-    public var body: some View {
-        CharacterRuleListSheet { characterRoot.listImportModel() }
-    }
-}
-
 private struct CharacterRuleListSheet: View {
     let makeModel: () -> CharacterRuleListFillModel?
 
@@ -61,23 +48,16 @@ private struct CharacterRuleListReviewView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if model.ruleId == nil {
-                    CharacterRuleListTablesSection(model: model)
-                } else {
-                    CharacterRuleListTableSection(model: model)
-                }
+                CharacterRuleListTableSection(model: model)
                 CharacterRuleListReviewSections(model: model)
                 if !model.selection.isEmpty {
                     Section {
                         Text("\(model.entryCount) new entries", bundle: .module)
-                        if model.ruleId == nil {
-                            Text("In \(model.ruleCount) Rules", bundle: .module)
-                        }
                     }
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(model.ruleId == nil ? Text("New Rules from Tables", bundle: .module) : Text("Fill from Table", bundle: .module))
+            .navigationTitle(Text("Fill from Table", bundle: .module))
             .navigationBarTitleDisplayModeAll(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -107,15 +87,7 @@ private struct CharacterRuleListReviewSections: View {
 
     var body: some View {
         if !model.classes.isEmpty {
-            Section {
-                ForEach($model.classes) { $name in
-                    CharacterRuleListClassRow(name: $name)
-                }
-            } header: {
-                model.ruleId == nil ? Text("Classes in these Tables", bundle: .module) : Text("Classes in this Table", bundle: .module)
-            } footer: {
-                Text("Say for each short name which value of a character holds it, and what it says there.", bundle: .module)
-            }
+            CharacterRuleListClassSection(classes: $model.classes, isOneTable: model.selection.count <= 1)
         }
         if !model.columns.isEmpty {
             Section {
@@ -126,6 +98,30 @@ private struct CharacterRuleListReviewSections: View {
                 Text("Values", bundle: .module)
             } footer: {
                 Text("Each value that is switched on becomes a line of its entry. A level-up step can write it into the character.", bundle: .module)
+            }
+        }
+    }
+}
+
+/// What the class names of Table rows stand for.
+struct CharacterRuleListClassSection: View {
+    @Binding var classes: [CharacterRuleListFill.ClassName]
+    var isOneTable: Bool
+    /// `false` where the name of the value is set elsewhere.
+    var showsValueName = true
+
+    var body: some View {
+        Section {
+            ForEach($classes) { $name in
+                CharacterRuleListClassRow(name: $name, showsValueName: showsValueName)
+            }
+        } header: {
+            isOneTable ? Text("Classes in this Table", bundle: .module) : Text("Classes in these Tables", bundle: .module)
+        } footer: {
+            if showsValueName {
+                Text("Say for each short name which value of a character holds it, and what it says there.", bundle: .module)
+            } else {
+                Text("Say for each short name what it says in the character.", bundle: .module)
             }
         }
     }
@@ -201,26 +197,6 @@ private struct CharacterRuleListTableSection: View {
     }
 }
 
-private struct CharacterRuleListTablesSection: View {
-    let model: CharacterRuleListFillModel
-
-    var body: some View {
-        Section {
-            NavigationLink {
-                CharacterRuleListTablePicker(model: model)
-            } label: {
-                LabeledContent {
-                    Text(model.selection.count, format: .number)
-                } label: {
-                    Text("Tables", bundle: .module)
-                }
-            }
-        } footer: {
-            Text("Each Table becomes a Rule of its name, each row an entry with a link to it. A list of that name gets the new entries.", bundle: .module)
-        }
-    }
-}
-
 /// The Tables to choose from, several at once.
 private struct CharacterRuleListTablePicker: View {
     @Bindable var model: CharacterRuleListFillModel
@@ -253,14 +229,17 @@ private struct CharacterRuleListTablePicker: View {
 
 private struct CharacterRuleListClassRow: View {
     @Binding var name: CharacterRuleListFill.ClassName
+    var showsValueName = true
 
     var body: some View {
         VStack(alignment: .leading) {
             Text(verbatim: name.short)
                 .font(.headline)
             HStack {
-                TextField(text: $name.valueName) {
-                    Text("Name of the value", bundle: .module)
+                if showsValueName {
+                    TextField(text: $name.valueName) {
+                        Text("Name of the value", bundle: .module)
+                    }
                 }
                 Text(verbatim: "=")
                     .foregroundStyle(.secondary)
@@ -311,8 +290,8 @@ extension CharacterRootModel {
 
     /// `nil` without the module that hands in the Rules.
     @MainActor
-    func listImportModel() -> CharacterRuleListFillModel? {
-        listSteps().map { CharacterRuleListFillModel(ruleId: nil, tables: tableChoices(), steps: $0) }
+    func listImportModel() -> CharacterRuleTableImportModel? {
+        listSteps().map { CharacterRuleTableImportModel(tables: tableChoices(), steps: $0) }
     }
 
     @MainActor
@@ -323,7 +302,7 @@ extension CharacterRootModel {
             rule: { ruleProvider.creationRule($0) },
             save: { ruleProvider.saveSteps($0, ruleId: $1) },
             lists: { ruleProvider.lists() },
-            create: { ruleProvider.createList(name: $0) }
+            importTable: { ruleProvider.importTable($0) }
         )
     }
 }

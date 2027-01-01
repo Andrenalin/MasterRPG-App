@@ -167,7 +167,8 @@ public struct RuleStep: Codable, Equatable, Hashable, Sendable {
         for index in step.tables.indices {
             step.tables[index].link = change(step.tables[index].link)
         }
-        if step.kind == .blueprint { step.expression = change(step.expression) }
+        // A value that is set can be a link, such as the row of a Table.
+        if step.kind == .blueprint || step.kind == .set { step.expression = change(step.expression) }
         return step
     }
 }

@@ -74,52 +74,111 @@ struct CharacterRuleRowValuesTests {
         #expect(CharacterRuleRowValues.lines(of: rows[0], columns: columns) == ["Verfügbarkeit: D", "Bonus: +0"])
     }
 
-    @Test("Each chosen Table becomes a list; a list of that name gets the new rows only")
-    func newRules() {
-        let weapons = CharacterRuleTableChoice(id: UUID(), name: "Waffen")
-        let spells = CharacterRuleTableChoice(id: UUID(), name: "Zauber")
-        let tables = [
-            weapons.id: CharacterRuleTable(
-                link: weapons.link, name: "Waffen", rows: [("Axt", "WB: +1, Preis: 6GM"), ("Dolch", "WB: +0, Preis: 2GM")],
-                entryIds: ["axt": UUID(), "dolch": UUID()]
-            ),
-            spells.id: CharacterRuleTable(
-                link: spells.link, name: "Zauber", rows: [("Blitz", "Weiß 10\nPreis: 310GM ZB: +3")], entryIds: ["blitz": UUID()]
-            )
-        ]
-        let existingId = UUID()
-        let newId = UUID()
-        var rules: [UUID: [CharacterCreationRule.Step]] = [
-            existingId: [CharacterCreationRule.Step(id: UUID(), title: "Axt", text: "", step: RuleStep(kind: .listEntry))]
-        ]
-        var created: [String] = []
-        let model = CharacterRuleListFillModel(ruleId: nil, tables: [weapons, spells], steps: CharacterRuleListSteps(
-            table: { tables[$0.id] },
-            rule: { id in rules[id].map { CharacterCreationRule(id: id, name: "", steps: $0) } },
-            save: { rules[$1] = $0 },
-            lists: { [CharacterCreationRuleChoice(id: existingId, name: "waffen")] },
-            create: { name in
-                created.append(name)
-                rules[newId] = []
-                return newId
-            }
-        ))
+    private static let healing = "Zauber, Heiler 10: Preis: 650GM, ZB: +0, Dauer: Augenblicklich, Distanz: Berühren, "
+        + "Abklingzeit: 24 Stunden, Effekt: Dieser Zauber heilt sämtliche Verletzungen und schließt jede noch so große "
+        + "Wunde, ohne Narben zu hinterlassen. Selbst abgetrennte Gliedmaßen (sofern nicht mehr als W20 Stunden "
+        + "abgetrennt) lassen sich mit diesem Spruch wieder anfügen."
 
-        model.selection = [weapons.id, spells.id]
+    private static let light = "Zauber, Heiler 1, Zauberer 4: Preis: 10GM, ZB: +1, Dauer: 2 Runden, Distanz: 5m, "
+        + "Abklingzeit: 10 Runden, Effekt: Ein Licht erscheint an der Spitze des Stabes und leuchtet weit in die Dunkelheit."
+
+    /// The review of a Table "Zauber" with the two rows above.
+    private func tableImport(
+        existing: [CharacterCreationRule.Step] = [], imported: @escaping @MainActor (CharacterRuleTableImport) -> Void = { _ in }
+    ) -> CharacterRuleTableImportModel {
+        let spells = CharacterRuleTableChoice(id: UUID(), name: "Zauber")
+        let table = CharacterRuleTable(
+            link: spells.link, name: "Zauber", rows: [("Heilung", Self.healing), ("Licht", Self.light)],
+            entryIds: ["heilung": UUID(), "licht": UUID()]
+        )
+        let listId = UUID()
+        let model = CharacterRuleTableImportModel(tables: [spells], steps: CharacterRuleListSteps(
+            table: { _ in table },
+            rule: { id in CharacterCreationRule(id: id, name: "", steps: existing) },
+            save: { _, _ in Issue.record("The list is saved with its Rules") },
+            lists: { existing.isEmpty ? [] : [CharacterCreationRuleChoice(id: listId, name: "zauber")] },
+            importTable: imported
+        ))
+        model.tableId = spells.id
+        return model
+    }
+
+    @Test("A spell row gives its type, class and the named values; level and the long text start unchecked")
+    func scans() {
+        let model = tableImport()
+
+        let checked = model.fields.filter { $0.isOn && !$0.name.isEmpty }
+        #expect(checked.map(\.name) == ["Type", "Class", "Preis", "ZB", "Dauer", "Distanz", "Abklingzeit"])
+        #expect(model.fields.filter { !$0.isOn }.map(\.name).contains("Effekt"))
+        #expect(model.fields.filter { !$0.isOn }.map(\.name).contains("Level"))
+        #expect(model.classes.map(\.short) == ["Heiler", "Zauberer"])
         #expect(model.entryCount == 2)
-        #expect(model.ruleCount == 2)
-        #expect(model.classes.map(\.short) == ["Weiß"])
-        #expect(model.columns.map(\.found) == ["WB", "Preis", "ZB"])
-        model.classes[0].value = "Heiler"
+    }
+
+    @Test("A row is saved with the checked values alone, its Table link and who may take it")
+    func newRules() {
+        var imported: [CharacterRuleTableImport] = []
+        let model = tableImport { imported.append($0) }
+
         model.fill()
 
-        #expect(created == ["Zauber"])
-        #expect(rules[existingId]?.map(\.title) == ["Axt", "Dolch"])
-        #expect(rules[existingId]?.last?.text.hasSuffix("\nWB: +0\nPreis: 2GM") == true)
-        #expect(rules[newId]?.map(\.title) == ["Blitz"])
-        #expect(rules[newId]?.first?.text.hasSuffix("\nPreis: 310GM\nZB: +3") == true)
-        #expect(rules[newId]?.first?.step?.requirements.map(\.value) == ["Heiler"])
-        #expect(rules[newId]?.first?.step?.requirements.map(\.level) == [10])
+        let entry = imported.first?.entries.first
+        #expect(imported.first?.name == "Zauber")
+        #expect(entry?.name == "Heilung")
+        #expect(entry?.tableLink?.isEmpty == false)
+        #expect(entry?.values.map { "\($0.name): \($0.value)" } == [
+            "Type: Zauber", "Class: Heiler", "Preis: 650GM", "ZB: +0", "Dauer: Augenblicklich", "Distanz: Berühren",
+            "Abklingzeit: 24 Stunden"
+        ])
+        #expect(entry?.requirements == [RuleStepRequirement(name: "Class", value: "Heiler", level: 10)])
+        #expect(imported.first?.entries.last?.values.first { $0.name == "Class" }?.value == "Heiler, Zauberer")
+    }
+
+    @Test("Fields can be renamed, and own ones are read from each row or take one value for all")
+    func ownFields() throws {
+        var imported: [CharacterRuleTableImport] = []
+        let model = tableImport { imported.append($0) }
+        let type = try #require(model.fields.firstIndex { $0.id == CharacterRuleTableScan.typeId })
+        model.fields[type].name = "Zaubertype"
+        let classField = try #require(model.fields.firstIndex { $0.id == CharacterRuleTableScan.classId })
+        model.fields[classField].name = "Klasse"
+        for index in model.fields.indices where !["Zaubertype", "Klasse"].contains(model.fields[index].name) {
+            model.fields[index].isOn = false
+        }
+        model.addField(name: "Quelle:", value: "Regelbuch")
+        model.addField(name: "W20", value: "")
+        model.addField(name: "zb", value: "")
+
+        model.fill()
+
+        let entry = imported.first?.entries.first
+        #expect(entry?.values.map(\.name) == ["Zaubertype", "Klasse", "ZB", "Quelle", "W20"])
+        #expect(entry?.values.map(\.value) == ["Zauber", "Heiler", "+0", "Regelbuch", "Stunden abgetrennt) lassen sich mit diesem Spruch wieder anfügen."])
+        #expect(entry?.requirements.map(\.name) == ["Klasse"])
+    }
+
+    @Test("Rows that the list of the Table's name has already are left out")
+    func knownRows() {
+        var imported: [CharacterRuleTableImport] = []
+        let model = tableImport(
+            existing: [CharacterCreationRule.Step(id: UUID(), title: "Heilung", text: "", step: RuleStep(kind: .listEntry))]
+        ) { imported.append($0) }
+
+        #expect(model.entryCount == 1)
+        #expect(model.hasKnownRows)
+        model.fill()
+        #expect(imported.first?.entries.map(\.name) == ["Licht"])
+        #expect(imported.first?.listId != nil)
+    }
+
+    @Test("The values of a row are found where they stand", arguments: [
+        ("Weiß 10\nPreis: 650GM ZB: +0 Dauer: 2 Runden", ["Preis: 650GM", "ZB: +0", "Dauer: 2 Runden"]),
+        ("WB: +1, D, Preis: 6GM", ["WB: +1", "D", "Preis: 6GM"]),
+        ("**Preis**: 650\nEin Zauber.", ["Preis: 650"])
+    ])
+    func ranges(content: String, marked: [String]) {
+        let shown = content.replacing("**", with: "")
+        #expect(CharacterRuleRowValues.ranges(in: shown).map { String(shown[$0.range]) } == marked)
     }
 }
 

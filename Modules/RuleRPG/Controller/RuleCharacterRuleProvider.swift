@@ -50,8 +50,67 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         )
     }
 
-    func createList(name: String) -> UUID? {
-        guard let root else { return nil }
+    /// A folder of the Table's name with a Rule for each row, and beside the folder the list Rule that links them. A folder
+    /// and a list there are keep what they have.
+    func importTable(_ table: CharacterRuleTableImport) {
+        guard let root, !table.entries.isEmpty else { return }
+        let folderId = folder(named: table.name, root: root)
+        // A Rule of the row's name in the folder is linked instead of made a second time.
+        var rules: [String: UUID] = [:]
+        for id in root.itemController.itemDataModel.items {
+            guard let rule = root.itemController.itemSync(for: id), rule.parentId == folderId, !rule.isHidden else { continue }
+            rules[rule.name.lowercased()] = rule.id
+        }
+        let steps = table.entries.map { entry in
+            let id = rules[entry.name.lowercased()] ?? makeRule(of: entry, table: table.name, folderId: folderId, root: root)
+            let link = LinkBuilder.markdown(name: entry.name, module: .rule, itemId: id)
+            let lines = [link] + entry.values.map { "\($0.name): \($0.value)" }
+            return CharacterCreationRule.Step(
+                id: UUID(), title: entry.name, text: lines.joined(separator: "\n"),
+                step: RuleStep(kind: .listEntry, requirements: entry.requirements)
+            )
+        }
+        let list = table.listId.flatMap { creationRule($0) }
+        let listId = list?.id ?? makeList(named: table.name, root: root)
+        saveSteps((list?.steps ?? []) + steps, ruleId: listId)
+        Task { await root.itemController.save() }
+    }
+
+    /// The folder of the top level of that name, made when there is none.
+    private func folder(named name: String, root: RuleRootModel) -> UUID {
+        let found = root.itemController.itemDataModel.items
+            .compactMap { root.itemController.itemSync(for: $0) }
+            .first { rule in
+                rule.isFolder && !rule.isHidden && rule.parentId == nil
+                    && rule.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+            }
+        if let found { return found.id }
+        let folder = RuleModel(id: UUID(), name: name, category: .folder)
+        root.itemController.replaceImportedModel(model: folder, isInsert: true, forceSave: true)
+        return folder.id
+    }
+
+    /// The Rule of one row, without a description: a "Set a Value" step named after the Table that holds the link to the
+    /// row, then one for each value.
+    private func makeRule(
+        of entry: CharacterRuleTableImport.Entry, table: String, folderId: UUID, root: RuleRootModel
+    ) -> UUID {
+        let source = entry.tableLink.map { [CharacterRuleTableImport.Value(name: table, value: $0)] } ?? []
+        let rule = RuleModel(
+            id: UUID(), name: entry.name,
+            entries: (source + entry.values).map {
+                RuleEntryModel(
+                    id: UUID(), name: $0.name, content: $0.value, kind: .value,
+                    step: RuleStep(kind: .set, name: $0.name, expression: $0.value)
+                )
+            }
+        )
+        root.itemController.replaceImportedModel(model: rule, isInsert: true, forceSave: true)
+        root.editController.addItem(itemId: rule.id, parentId: folderId)
+        return rule.id
+    }
+
+    private func makeList(named name: String, root: RuleRootModel) -> UUID {
         let rule = RuleModel(id: UUID(), name: name, tags: ["list"])
         root.itemController.replaceImportedModel(model: rule, isInsert: true, forceSave: true)
         return rule.id

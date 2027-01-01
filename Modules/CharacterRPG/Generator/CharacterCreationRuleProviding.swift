@@ -86,15 +86,15 @@ public protocol CharacterCreationRuleProviding: AnyObject {
     /// The Rules with list entries, by name.
     func lists() -> [CharacterCreationRuleChoice]
     func list(_ ruleId: UUID) -> CharacterRuleList?
-    /// Makes a Rule tagged as a list, without entries yet; `nil` when it cannot be made.
-    func createList(name: String) -> UUID?
+    /// Saves the Rules of "New Rules from Table…": one for each row in a folder, and the list that links them.
+    func importTable(_ table: CharacterRuleTableImport)
 }
 
 public extension CharacterCreationRuleProviding {
     func levelUpRules() -> [CharacterCreationRuleChoice] { [] }
     func lists() -> [CharacterCreationRuleChoice] { [] }
     func list(_ ruleId: UUID) -> CharacterRuleList? { nil }
-    func createList(name: String) -> UUID? { nil }
+    func importTable(_ table: CharacterRuleTableImport) {}
 }
 
 #endif

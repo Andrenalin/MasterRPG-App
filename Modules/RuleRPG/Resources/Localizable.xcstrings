@@ -1258,12 +1258,12 @@
         }
       }
     },
-    "New Rules from Tables…" : {
+    "New Rules from Table…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neue Regeln aus Tabellen …"
+            "value" : "Neue Regeln aus Tabelle …"
           }
         },
         "th" : {

@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Hosts the extra ways to make a Rule: it adds them to the Rule list's "+" menu. "New Rule from PDF" shows the flow that
 /// follows (`RulePdfImportFlowView`: choose the PDF, read it, review the result) as a full screen cover on iOS and as a
-/// window on macOS and visionOS; "New Rules from Tables" shows its review in a sheet.
+/// window on macOS and visionOS; "New Rules from Table" shows its selector and review in a sheet.
 struct RuleFromPdfPresentationModifier: ViewModifier {
     static let choiceId = "pdf"
     static let tablesChoiceId = "tables"
@@ -59,7 +59,7 @@ struct RuleFromPdfPresentationModifier: ViewModifier {
         if root.characterRoot != nil {
             choices.append(NewItemSourceAction.Choice(
                 id: Self.tablesChoiceId,
-                title: LocalizedStringResource("New Rules from Tables…", bundle: .module),
+                title: LocalizedStringResource("New Rules from Table…", bundle: .module),
                 systemImage: "tablecells.badge.ellipsis"
             ))
         }

@@ -51,7 +51,7 @@ extension RuleStep {
         case .add:
             return title
         case .set:
-            return "\(name) = \(expression)"
+            return "\(name) = \(expression.withoutLink())"
         case .formula:
             return "\(name) = \(expression)"
         case .spend:

@@ -2,6 +2,7 @@
 
 #if !os(tvOS)
 
+import CoreRPG
 import Foundation
 
 /// The values the text of a Table row writes, as books set them: "WB: +2, Besonderes: Initiative -2, D, Preis: 8GM" in the
@@ -26,11 +27,47 @@ enum CharacterRuleRowValues {
         var id: String { found.lowercased() }
     }
 
-    /// The values of a row in their order. A line counts when it starts with a name and a colon (or "="), or with the
-    /// short codes of unnamed cells before one; the other lines are the words of the entry.
-    static func values(in content: String) -> [Value] {
-        content.split(whereSeparator: \.isNewline).flatMap { values(inLine: String($0)) }
+    /// What stands in front of the values of a row: "Zauber, Heiler 10:" or "Weiß 10, Grau 8".
+    struct Header: Equatable, Sendable {
+        /// The words before the classes ("Zauber"); empty without any.
+        var type: String
+        var classes: [CharacterRuleRun.Requirement]
     }
+
+    /// The values of a row in their order, those after its header. A line counts when it starts with a name and a colon
+    /// (or "="), or with the short codes of unnamed cells before one; the other lines are the words of the entry.
+    static func values(in content: String) -> [Value] {
+        let start = header(of: content)?.end ?? content.startIndex
+        return content[start...].split(whereSeparator: \.isNewline).flatMap { values(inLine: String($0)) }
+    }
+
+    /// The header of a row, and where it ends: the first line up to a colon, or all of it, when it is a list of words and
+    /// then classes with their levels. `nil` for a line without such a class.
+    static func header(of content: String) -> (header: Header, end: String.Index)? {
+        guard let line = content.split(whereSeparator: \.isNewline).first else { return nil }
+        let colon = line.firstIndex(of: ":")
+        var types: [String] = []
+        var classes: [CharacterRuleRun.Requirement] = []
+        for part in line[..<(colon ?? line.endIndex)].split(separator: ",") {
+            let part = part.trimmingCharacters(in: .whitespaces)
+            if let match = part.wholeMatch(of: #/(\p{L}[\p{L}\p{M}]{2,}\.?)\s+(\d{1,2})\s*(?:\(\s*([IVX]+|\d{1,2})\s*\))?/#),
+               let level = Int(match.2), !levelWords.contains(match.1.lowercased()) {
+                classes.append(.init(
+                    name: String(match.1), level: level, maximumRank: match.3.flatMap { RuleTableText.rank(String($0)) } ?? 1
+                ))
+            } else if classes.isEmpty, part.wholeMatch(of: #/\p{L}[\p{L}\p{M}\-]*(?: \p{L}[\p{L}\p{M}\-]*)?/#) != nil {
+                types.append(part)
+            } else {
+                return nil
+            }
+        }
+        guard !classes.isEmpty else { return nil }
+        let end = colon.map { content.index(after: $0) } ?? line.endIndex
+        return (Header(type: types.joined(separator: ", "), classes: classes), end)
+    }
+
+    /// "Stufe 3" is the level of the entry, not a class.
+    private static let levelWords: Set<String> = ["stufe", "level", "grad", "rang", "ระดับ"]
 
     /// The names of the rows of `tables`, each once, in the order they appear. A long value ("Effekt: …") is text of the
     /// entry rather than a value, and a name that one row alone of its Table has is mostly a word of its text: both start
@@ -73,8 +110,55 @@ enum CharacterRuleRowValues {
         }
     }
 
+    /// Where the values of `content` stand, each with the id of its column, to mark them in an example. A value that is
+    /// not found as it was read leaves only its name marked.
+    static func ranges(in content: String) -> [(column: String, range: Range<String.Index>)] {
+        var found: [(column: String, range: Range<String.Index>)] = []
+        var cursor = header(of: content)?.end ?? content.startIndex
+        for value in values(in: content) {
+            guard let range = range(of: value, in: content, from: cursor) else { continue }
+            found.append((value.name.lowercased(), range))
+            cursor = range.upperBound
+        }
+        return found
+    }
+
+    private static func range(of value: Value, in content: String, from start: String.Index) -> Range<String.Index>? {
+        let isGap: (Character) -> Bool = { $0.isWhitespace || $0 == "*" }
+        guard !value.name.isEmpty else {
+            // A code stands alone between the commas of its cell list ("+1, D, …").
+            var cursor = start
+            while let range = content.range(of: value.value, range: cursor..<content.endIndex) {
+                let before = content[..<range.lowerBound].last { !isGap($0) }
+                let after = content[range.upperBound...].first { !isGap($0) }
+                let startsAlone = range.lowerBound == content.startIndex || before == "," || content[content.index(before: range.lowerBound)].isNewline
+                if startsAlone, after == nil || after == "," { return range }
+                cursor = range.upperBound
+            }
+            return nil
+        }
+        var cursor = start
+        while let name = content.range(of: value.name, range: cursor..<content.endIndex) {
+            cursor = name.upperBound
+            guard let colon = content[name.upperBound...].firstIndex(where: { !isGap($0) }),
+                  content[colon] == ":" || content[colon] == "=" else { continue }
+            let afterColon = content.index(after: colon)
+            if let text = content.range(of: value.value, range: afterColon..<content.endIndex),
+               content[afterColon..<text.lowerBound].allSatisfy(isGap) {
+                return name.lowerBound..<text.upperBound
+            }
+            return name.lowerBound..<afterColon
+        }
+        return nil
+    }
+
     /// The lines "name: value" an entry gets from the `values` of its row, as `columns` say.
     static func lines(of values: [Value], columns: [Column]) -> [String] {
+        pairs(of: values, columns: columns).map { "\($0.name): \($0.value)" }
+    }
+
+    /// The values an entry gets from those of its row, under the names `columns` give them; several of one name joined.
+    static func pairs(of values: [Value], columns: [Column]) -> [Value] {
         let columns = Dictionary(columns.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var order: [String] = []
         var joined: [String: [String]] = [:]
@@ -85,7 +169,7 @@ enum CharacterRuleRowValues {
             if joined[name] == nil { order.append(name) }
             joined[name, default: []].append(value.value)
         }
-        return order.map { "\($0): \(joined[$0, default: []].joined(separator: ", "))" }
+        return order.map { Value(name: $0, value: joined[$0, default: []].joined(separator: ", ")) }
     }
 
     private static let longestValue = 60
