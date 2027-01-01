@@ -62,7 +62,6 @@ public final class SheetModel: Identifiable, Sendable, Equatable, Hashable {
     public var editType: SheetModelEditType
     public var isEditing: Bool = false
     public var hasChanged: Bool = false
-    public var note: SheetEntryNote?
 
     // MARK: - AI streaming generation
     public var aiPreviewEntry: SheetModel?

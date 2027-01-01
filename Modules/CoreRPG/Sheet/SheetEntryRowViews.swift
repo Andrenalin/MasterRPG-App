@@ -43,8 +43,6 @@ struct SheetEntryRowContentView: View {
                 )
                 .allowsHitTesting(!entryModel.isGeneratedAnswer)
 
-                SheetEntryNoteRowView(entryModel: entryModel)
-
                 SheetEntryInlineEditorRowView(rootModel: rootModel, parentModel: parentModel, entryModel: entryModel, isEditor: isEditor)
 
                 SheetEntryAfterInlineView(entryModel: entryModel, rootModel: rootModel)

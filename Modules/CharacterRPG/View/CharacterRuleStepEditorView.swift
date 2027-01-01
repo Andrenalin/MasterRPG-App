@@ -8,13 +8,9 @@ import SwiftUI
 /// The steps of a creation or level-up Rule: each with its kind and values, changed in an editor of its own.
 struct CharacterRuleStepEditorView: View {
     let model: CharacterRuleStepEditorModel
-    /// The step to open the editor on.
-    var openStepId: UUID?
 
     @Environment(\.dismiss) private var dismiss
     @State private var openedId: UUID?
-    /// The step is opened once: the list appears again on every way back.
-    @State private var hasOpenedStep = false
 
     var body: some View {
         ManagedNavigationStack(name: "CharacterRuleStepEditor") {
@@ -47,12 +43,8 @@ struct CharacterRuleStepEditorView: View {
                             }
                         }
                     }
-                    .onDelete { offsets in
-                        let rows = model.rows
-                        for offset in offsets where rows.indices.contains(offset) {
-                            model.remove(rows[offset].id)
-                        }
-                    }
+                    .onMove { model.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { model.remove(atOffsets: $0) }
                 } footer: {
                     if !model.isList {
                         Text("Creating a character and raising a level run these steps from top to bottom. A step under another one runs for each entry that one chooses or takes.", bundle: .module)
@@ -83,11 +75,6 @@ struct CharacterRuleStepEditorView: View {
                         Text("Done", bundle: .module)
                     }
                 }
-            }
-            .onAppear {
-                guard !hasOpenedStep else { return }
-                hasOpenedStep = true
-                if let openStepId, model.step(openStepId) != nil { openedId = openStepId }
             }
         }
     }
@@ -120,7 +107,7 @@ struct CharacterRuleStepRowView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else if !row.step.text.isEmpty {
-                    Text(verbatim: LinkBuilder.labels(in: row.step.text))
+                    Text(LinkBuilder.labels(in: row.step.text).markDown())
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)

@@ -5,6 +5,9 @@ import CoreRPG
 import Foundation
 import Testing
 
+#if !os(tvOS)
+@testable import CharacterRPG
+#endif
 @testable import RuleRPG
 
 @Suite("Rule entry tree")
@@ -170,35 +173,59 @@ struct RuleEntryTreeTests {
     }
 
 #if !os(tvOS)
-    @Test("A section that is a step says what it does in the editor, and follows the step")
-    func stepNotes() throws {
+    @Test("The step list of a Rule view writes into the Rule, a hidden one too, and follows changes made elsewhere")
+    func stepList() throws {
         let root = RuleRootModel.testRoot()
-        let rootManager = RootManager(anyRoot: root)
-        let step = RuleEntryModel(
-            id: UUID(), name: "Hit Points", content: "", step: RuleStep(kind: .formula, name: "Hit Points", expression: "Body + 10")
-        )
-        let text = entry(name: "Introduction", content: "Words")
+        _ = RootManager(anyRoot: root)
+        let first = entry(name: "Introduction", content: "Words")
+        let second = entry(name: "Attributes")
         let itemId = UUID()
-        root.itemController.replace(model: RuleModel.fixture(id: itemId, name: "Creation", entries: [step, text]), isInsert: true)
-        let controller = SheetController(itemController: root.itemController)
-        func sheet(isEditor: Bool) -> SheetModel {
-            controller.sheet(
-                root: rootManager, itemId: itemId, destination: nil, level: 0, isShown: true, moduleDepth: 0,
-                isEditor: isEditor
-            )
-        }
+        let rule = RuleModel.fixture(id: itemId, name: "Creation", entries: [first, second])
+        rule.displayState = DisplayStateMask.totalHidden.rawValue
+        root.itemController.replace(model: rule, isInsert: true)
+        let editor = root.stepEditorModel(for: itemId)
+        func entries() -> [RuleEntryModel] { root.itemController.itemOrEmpty(for: itemId).entries }
 
-        let editor = sheet(isEditor: true)
-        #expect(editor.entries.map { $0.note?.text } == ["Hit Points = Body + 10", nil])
-        #expect(sheet(isEditor: false).entries.allSatisfy { $0.note == nil })
+        editor.move(fromOffsets: [1], toOffset: 0)
+        #expect(entries().map(\.id) == [second.id, first.id])
 
         let item = root.itemController.itemOrEmpty(for: itemId)
-        var entries = item.entries
-        entries[0].step = nil
-        item.entries = entries
-        controller.update(root: rootManager, sheetModel: editor, isEditor: true)
+        var changed = item.entries
+        changed[0].name = "Values"
+        item.entries = changed
+        editor.reload()
+        editor.remove(atOffsets: [1])
+        #expect(entries().map(\.name) == ["Values"])
+    }
 
-        #expect(editor.entries.first?.note == nil)
+    @Test("A step dropped on another takes its place, and a link dropped on a step goes into its words")
+    func stepDrop() throws {
+        let root = RuleRootModel.testRoot()
+        _ = RootManager(anyRoot: root)
+        let first = entry(name: "One", content: "Words")
+        let second = entry(name: "Two")
+        let third = entry(name: "Three")
+        let itemId = UUID()
+        root.itemController.replace(model: RuleModel.fixture(id: itemId, name: "Creation", entries: [first, second, third]), isInsert: true)
+        let editor = root.stepEditorModel(for: itemId)
+        func entries() -> [RuleEntryModel] { root.itemController.itemOrEmpty(for: itemId).entries }
+        func step(_ id: UUID, of ruleId: UUID = itemId) -> LinkRuleModuleTransferable {
+            LinkRuleModuleTransferable(module: .rule, itemId: ruleId, entryId: id, name: "", isMove: true)
+        }
+
+        #expect(editor.drop(step(first.id), on: third.id))
+        #expect(entries().map(\.name) == ["Two", "Three", "One"])
+        #expect(editor.drop(step(first.id), on: second.id))
+        #expect(entries().map(\.name) == ["One", "Two", "Three"])
+        #expect(!editor.drop(step(first.id, of: UUID()), on: second.id))
+
+        let linked = UUID()
+        let link = LinkRuleModuleTransferable(module: .rule, itemId: linked, entryId: nil, name: "Talents", isMove: false)
+        #expect(editor.drop(link, on: first.id))
+        #expect(entries()[0].content == "Words\n" + link.linkRepresentation)
+        let list = RuleStep(kind: .choice, tables: [RuleStepTable(link: link.linkRepresentation)])
+        let rows = CharacterCreationRule.Step(id: UUID(), title: "", text: entries()[0].content, step: list)
+        #expect(rows.linkedRuleIds == [linked])
     }
 #endif
 

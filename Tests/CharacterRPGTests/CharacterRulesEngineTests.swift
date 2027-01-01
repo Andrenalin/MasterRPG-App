@@ -225,6 +225,39 @@ struct CharacterRulesEngineTests {
         #expect(saved.map(\.id) == [after])
     }
 
+    @Test("A dragged step takes its sub-steps with it, and stays under its step where it can")
+    func stepDrag() {
+        let group = CharacterCreationRule.Step(id: UUID(), title: "Group", text: "")
+        let one = CharacterCreationRule.Step(id: UUID(), title: "One", text: "", parentId: group.id)
+        let two = CharacterCreationRule.Step(id: UUID(), title: "Two", text: "", parentId: group.id)
+        let last = CharacterCreationRule.Step(id: UUID(), title: "Last", text: "")
+        let rule = CharacterCreationRule(id: UUID(), name: "Creation", steps: [group, one, two, last])
+        var saved: [CharacterCreationRule.Step] = []
+        let model = CharacterRuleStepEditorModel(ruleId: rule.id, rule: { _ in rule }, tables: []) { steps, _ in saved = steps }
+        func titles() -> [String] { model.rows.map { "\($0.depth) \($0.step.title)" } }
+
+        // After the other sub-step, and still before "Last".
+        model.move(fromOffsets: [1], toOffset: 3)
+        #expect(titles() == ["0 Group", "1 Two", "1 One", "0 Last"])
+        #expect(saved.map(\.title) == ["Group", "Two", "One", "Last"])
+
+        // The group with its sub-steps, to the end.
+        model.move(fromOffsets: [0], toOffset: 4)
+        #expect(titles() == ["0 Last", "0 Group", "1 Two", "1 One"])
+
+        // Between sub-steps it goes under their step.
+        model.move(fromOffsets: [0], toOffset: 3)
+        #expect(titles() == ["0 Group", "1 Two", "1 Last", "1 One"])
+
+        // Before a step of the top level it leaves.
+        model.move(fromOffsets: [2], toOffset: 0)
+        #expect(titles() == ["0 Last", "0 Group", "1 Two", "1 One"])
+
+        // Into itself: nothing moves.
+        model.move(fromOffsets: [1], toOffset: 3)
+        #expect(titles() == ["0 Last", "0 Group", "1 Two", "1 One"])
+    }
+
     private func steps(
         rule: CharacterCreationRule, created: @escaping @MainActor (CharacterGeneratorResult) -> Void,
         advise: @escaping @MainActor (CharacterAdvisor.Request) throws -> CharacterAdvice

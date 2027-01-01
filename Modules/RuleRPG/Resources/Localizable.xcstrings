@@ -936,22 +936,6 @@
         }
       }
     },
-    "Edit Steps…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritte bearbeiten …"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แก้ไขขั้นตอน…"
-          }
-        }
-      }
-    },
     "Editing source labels does not alter the retained normalized Foundry payload." : {
       "localizations" : {
         "de" : {

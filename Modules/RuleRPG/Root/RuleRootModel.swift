@@ -248,6 +248,8 @@ public final class RuleRootModel {
     @ObservationIgnored public var itemSelectionModel: ItemSelectionModel
     @ObservationIgnored public var linkSelectionModel: ItemSelectionModel
     public let removeEntryListModel: RemoveEntryListModel
+    /// The step last tapped in the step list of a Rule; the review of an import marks its place on the page.
+    var selectedStep: ItemRowModel?
 
     let searchModel: SearchModel
     let listDisplayModel: ListDisplayModel

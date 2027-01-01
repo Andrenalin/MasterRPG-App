@@ -94,10 +94,11 @@ struct RuleRPGSnapshotTests {
         }
     }
 
+    // snapshot-root: RuleRPG::RuleSectionsView
     // snapshot-root: RuleRPG::RuleStepsSection
     @Test("Rule steps")
     func steps() {
-        // The section is shown only with a root that can save the Characters of a blueprint.
+        // The blueprint button is shown only with a root that can save the Characters of a blueprint.
         let stepsRoot = RuleRootModel(tagController: .preview, characterRoot: CharacterRootModel.preview)
         let model = RuleModel(
             id: UUID(),
@@ -118,9 +119,14 @@ struct RuleRPGSnapshotTests {
                 )
             ]
         )
+        // The list reads the Rule from the library.
+        stepsRoot.itemController.replace(model: model, isInsert: true)
         assertRule("Steps") { _ in
-            Form {
-                RuleStepsSection(root: stepsRoot, model: model, editing: .constant(nil))
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    RuleSectionsView(root: stepsRoot, model: model)
+                }
+                .padding()
             }
         }
     }

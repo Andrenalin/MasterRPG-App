@@ -70,7 +70,11 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         // A Rule of an older package or device still has its steps as lines.
         root?.readStepLines(of: ruleId)
         guard let rule = root?.itemController.itemSync(for: ruleId, noGame: true), !rule.isHidden else { return nil }
-        return CharacterCreationRule(
+        return Self.creationRule(rule)
+    }
+
+    static func creationRule(_ rule: RuleModel) -> CharacterCreationRule {
+        CharacterCreationRule(
             id: rule.id, name: rule.name,
             steps: rule.entries.map {
                 CharacterCreationRule.Step(id: $0.id, title: $0.name, text: $0.content, step: $0.step, parentId: $0.parentId)
@@ -98,7 +102,22 @@ final class RuleCharacterRuleProvider: CharacterCreationRuleProviding {
         root.editController.save(
             updated: rule, message: String(localized: "Change Rule Steps", bundle: .ruleModule), forceSave: true
         )
-        root.editController.editorModel.sheetRootModel?.updateFromRoot()
+    }
+}
+
+extension RuleRootModel {
+    /// The editor behind the step list of a Rule view. Unlike the Rules a Character is made with, a hidden one is
+    /// edited too.
+    func stepEditorModel(for ruleId: UUID) -> CharacterRuleStepEditorModel {
+        let provider = RuleCharacterRuleProvider(root: self)
+        return CharacterRuleStepEditorModel(
+            ruleId: ruleId, characterRoot: characterRoot,
+            rule: { [weak self] ruleId in
+                self?.itemController.itemSync(for: ruleId, noGame: true).map(RuleCharacterRuleProvider.creationRule)
+            },
+            // The provider holds the root weakly; the closure keeps the provider.
+            save: { provider.saveSteps($0, ruleId: $1) }
+        )
     }
 }
 

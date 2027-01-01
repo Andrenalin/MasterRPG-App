@@ -429,6 +429,22 @@
         }
       }
     },
+    "Move Step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt verschieben"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ย้ายขั้นตอน"
+          }
+        }
+      }
+    },
     "Move Up" : {
       "localizations" : {
         "de" : {
@@ -5472,22 +5488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ขั้นตอนของกฎจะทำงานตามที่เป็นอยู่ แก้ไขได้ด้วย \"แก้ไขขั้นตอน…\" การอ่านกฎอีกครั้งจะแทนที่ขั้นตอนเหล่านั้น"
-          }
-        }
-      }
-    },
-    "The steps cannot be edited" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Schritte können nicht bearbeitet werden"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แก้ไขขั้นตอนไม่ได้"
           }
         }
       }

@@ -28,29 +28,7 @@ struct CharacterRuleStepDetailView: View {
                 } header: {
                     Text("Step", bundle: .module)
                 }
-                Section {
-                    Picker(selection: kind(draft)) {
-                        Text("Text only", bundle: .module).tag(RuleStep.Kind?.none)
-                        ForEach(RuleStep.Kind.allCases) { kind in
-                            Label {
-                                Text(kind.displayName)
-                            } icon: {
-                                Image(systemName: kind.systemImage)
-                            }
-                            .tag(Optional(kind))
-                        }
-                    } label: {
-                        Text("Step Type", bundle: .module)
-                    }
-                }
-                if let step = Binding(draft.step) {
-                    CharacterRuleStepFields(step: step, tables: model.tables, lists: model.lists, onAddList: addList)
-                    // A list entry is not run: its requirements say when it counts.
-                    if step.wrappedValue.kind != .blueprint, step.wrappedValue.kind != .listEntry {
-                        CharacterRuleStepConditionsSection(conditions: step.conditions)
-                        CharacterRuleStepLevelsSection(step: step)
-                    }
-                }
+                CharacterRuleStepBodyFields(model: model, stepId: stepId, draft: draft, commit: commit)
                 if draft.wrappedValue.step?.kind != .listEntry, draft.wrappedValue.step?.kind != .write {
                     CharacterRuleStepSubStepsSection(model: model, stepId: stepId, givesEntries: draft.wrappedValue.step?.kind.givesEntries == true) {
                         commit()
@@ -85,31 +63,100 @@ struct CharacterRuleStepDetailView: View {
         guard let draft else { return }
         model.update(draft)
     }
+}
+
+/// The type of a step and the fields that type has: sections of the step's form, and of its card in a Rule view.
+struct CharacterRuleStepBodyFields: View {
+    let model: CharacterRuleStepEditorModel
+    let stepId: UUID
+    @Binding var draft: CharacterCreationRule.Step
+    /// Writes the draft, before something is changed that reads the written step.
+    let commit: () -> Void
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                Picker(selection: kind) {
+                    Text("Text only", bundle: .module).tag(RuleStep.Kind?.none)
+                    ForEach(RuleStep.Kind.allCases) { kind in
+                        Label {
+                            Text(kind.displayName)
+                        } icon: {
+                            Image(systemName: kind.systemImage)
+                        }
+                        .tag(Optional(kind))
+                    }
+                } label: {
+                    Text("Step Type", bundle: .module)
+                }
+                .labelsHidden()
+            } label: {
+                Text("Step Type", bundle: .module)
+            }
+        }
+        if let current = draft.step {
+            let step = step(or: current)
+            CharacterRuleStepFields(step: step, tables: model.tables, lists: model.lists, onAddList: addList)
+            // A list entry is not run: its requirements say when it counts.
+            if step.wrappedValue.kind != .blueprint, step.wrappedValue.kind != .listEntry {
+                CharacterRuleStepConditionsSection(conditions: step.conditions)
+                CharacterRuleStepLevelsSection(step: step)
+            }
+        }
+    }
 
     /// A choice takes from a list Rule from now on; one without sub-steps gets the step that writes what it takes.
     private func addList(_ list: CharacterRuleTableChoice) {
-        guard var step = draft?.step else { return }
+        guard var step = draft.step else { return }
         step.tables.append(RuleStepTable(link: list.link))
         if step.name.isEmpty { step.name = list.name }
-        draft?.step = step
-        if draft?.title.isEmpty == true { draft?.title = list.name }
+        draft.step = step
+        if draft.title.isEmpty { draft.title = list.name }
         commit()
         if model.subSteps(of: stepId).isEmpty { model.addWrite(to: stepId, group: list.name) }
     }
 
-    /// The kind of the step; choosing one for plain text makes it a step, the values stay when the kind changes.
-    private func kind(_ draft: Binding<CharacterCreationRule.Step>) -> Binding<RuleStep.Kind?> {
+    /// The typed part of the step. Not `Binding($draft.step)`: that one force-unwraps, and the fields read it once more
+    /// after the step became plain text.
+    private func step(or fallback: RuleStep) -> Binding<RuleStep> {
         Binding {
-            draft.wrappedValue.step?.kind
+            draft.step ?? fallback
+        } set: { step in
+            if draft.step != nil { draft.step = step }
+        }
+    }
+
+    /// The kind of the step; choosing one for plain text makes it a step, the values stay when the kind changes.
+    private var kind: Binding<RuleStep.Kind?> {
+        Binding {
+            draft.step?.kind
         } set: { kind in
             guard let kind else {
-                draft.wrappedValue.step = nil
+                draft.step = nil
                 return
             }
-            var step = draft.wrappedValue.step ?? RuleStep(kind: kind)
+            var step = draft.step ?? RuleStep(kind: kind)
             step.kind = kind
-            draft.wrappedValue.step = step
+            draft.step = step
         }
+    }
+}
+
+/// Removes one row of a step's list. A button, as a row can only be swiped away in a list.
+private struct CharacterRuleStepRemoveButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: .destructive, action: action) {
+            Label {
+                Text("Remove", bundle: .module)
+            } icon: {
+                Image(systemName: "minus.circle")
+            }
+            .labelStyle(.iconOnly)
+            .minimumHitArea()
+        }
+        .buttonStyle(.borderless)
     }
 }
 
@@ -209,12 +256,12 @@ private struct CharacterRuleStepRequirementsSection: View {
     var body: some View {
         Section {
             ForEach(rowIds.rows(count: requirements.count)) { row in
-                CharacterRuleStepRequirementRow(requirement: requirement(at: row.index))
+                HStack {
+                    CharacterRuleStepRequirementRow(requirement: requirement(at: row.index))
+                    CharacterRuleStepRemoveButton { remove(atOffsets: [row.index]) }
+                }
             }
-            .onDelete { offsets in
-                rowIds.remove(atOffsets: offsets)
-                requirements.remove(atOffsets: offsets)
-            }
+            .onDelete(perform: remove(atOffsets:))
             Button {
                 requirements.append(RuleStepRequirement(name: requirements.last?.name ?? "", value: ""))
             } label: {
@@ -229,6 +276,12 @@ private struct CharacterRuleStepRequirementsSection: View {
         } footer: {
             Text("One requirement that matches is enough; without any, anyone can take it. Other values of the entry are lines of its words, for example ZB: 0.", bundle: .module)
         }
+    }
+
+    private func remove(atOffsets offsets: IndexSet) {
+        guard offsets.allSatisfy(requirements.indices.contains) else { return }
+        rowIds.remove(atOffsets: offsets)
+        requirements.remove(atOffsets: offsets)
     }
 
     private func requirement(at index: Int) -> Binding<RuleStepRequirement> {
@@ -324,14 +377,14 @@ private struct CharacterRuleStepNamesSection: View {
     var body: some View {
         Section {
             ForEach(rowIds.rows(count: names.count)) { row in
-                TextField(text: name(at: row.index)) {
-                    Text("Name", bundle: .module)
+                HStack {
+                    TextField(text: name(at: row.index)) {
+                        Text("Name", bundle: .module)
+                    }
+                    CharacterRuleStepRemoveButton { remove(atOffsets: [row.index]) }
                 }
             }
-            .onDelete { offsets in
-                rowIds.remove(atOffsets: offsets)
-                names.remove(atOffsets: offsets)
-            }
+            .onDelete(perform: remove(atOffsets:))
             Button {
                 names.append("")
             } label: {
@@ -344,6 +397,12 @@ private struct CharacterRuleStepNamesSection: View {
         } header: {
             title
         }
+    }
+
+    private func remove(atOffsets offsets: IndexSet) {
+        guard offsets.allSatisfy(names.indices.contains) else { return }
+        rowIds.remove(atOffsets: offsets)
+        names.remove(atOffsets: offsets)
     }
 
     private func name(at index: Int) -> Binding<String> {
@@ -366,12 +425,12 @@ private struct CharacterRuleStepTablesSection: View {
     var body: some View {
         Section {
             ForEach(rowIds.rows(count: tables.count)) { row in
-                CharacterRuleStepTableRow(table: table(at: row.index))
+                HStack {
+                    CharacterRuleStepTableRow(table: table(at: row.index))
+                    CharacterRuleStepRemoveButton { remove(atOffsets: [row.index]) }
+                }
             }
-            .onDelete { offsets in
-                rowIds.remove(atOffsets: offsets)
-                tables.remove(atOffsets: offsets)
-            }
+            .onDelete(perform: remove(atOffsets:))
             if !choices.isEmpty {
                 Menu {
                     ForEach(choices) { choice in
@@ -403,6 +462,12 @@ private struct CharacterRuleStepTablesSection: View {
         } header: {
             Text("Tables", bundle: .module)
         }
+    }
+
+    private func remove(atOffsets offsets: IndexSet) {
+        guard offsets.allSatisfy(tables.indices.contains) else { return }
+        rowIds.remove(atOffsets: offsets)
+        tables.remove(atOffsets: offsets)
     }
 
     private func table(at index: Int) -> Binding<RuleStepTable> {
@@ -452,12 +517,12 @@ private struct CharacterRuleStepCostsSection: View {
     var body: some View {
         Section {
             ForEach(rowIds.rows(count: costs.count)) { row in
-                CharacterRuleStepCostRow(cost: cost(at: row.index))
+                HStack(alignment: .top) {
+                    CharacterRuleStepCostRow(cost: cost(at: row.index))
+                    CharacterRuleStepRemoveButton { remove(atOffsets: [row.index]) }
+                }
             }
-            .onDelete { offsets in
-                rowIds.remove(atOffsets: offsets)
-                costs.remove(atOffsets: offsets)
-            }
+            .onDelete(perform: remove(atOffsets:))
             Button {
                 costs.append(RuleStepCost(name: "", cost: 1))
             } label: {
@@ -472,6 +537,12 @@ private struct CharacterRuleStepCostsSection: View {
         } footer: {
             Text("Each purchase raises the value by one. A limit of 0 means no limit.", bundle: .module)
         }
+    }
+
+    private func remove(atOffsets offsets: IndexSet) {
+        guard offsets.allSatisfy(costs.indices.contains) else { return }
+        rowIds.remove(atOffsets: offsets)
+        costs.remove(atOffsets: offsets)
     }
 
     private func cost(at index: Int) -> Binding<RuleStepCost> {
@@ -508,12 +579,12 @@ private struct CharacterRuleStepConditionsSection: View {
     var body: some View {
         Section {
             ForEach(rowIds.rows(count: conditions.count)) { row in
-                CharacterRuleStepConditionRow(condition: condition(at: row.index))
+                HStack {
+                    CharacterRuleStepConditionRow(condition: condition(at: row.index))
+                    CharacterRuleStepRemoveButton { remove(atOffsets: [row.index]) }
+                }
             }
-            .onDelete { offsets in
-                rowIds.remove(atOffsets: offsets)
-                conditions.remove(atOffsets: offsets)
-            }
+            .onDelete(perform: remove(atOffsets:))
             Button {
                 conditions.append(RuleStepCondition(name: "", value: ""))
             } label: {
@@ -526,6 +597,12 @@ private struct CharacterRuleStepConditionsSection: View {
         } header: {
             Text("Only if", bundle: .module)
         }
+    }
+
+    private func remove(atOffsets offsets: IndexSet) {
+        guard offsets.allSatisfy(conditions.indices.contains) else { return }
+        rowIds.remove(atOffsets: offsets)
+        conditions.remove(atOffsets: offsets)
     }
 
     private func condition(at index: Int) -> Binding<RuleStepCondition> {

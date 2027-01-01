@@ -246,9 +246,10 @@ private struct RuleReviewDetailView: View {
 
     /// The entry selected in the editor of the shown item; `nil` when nothing is selected or the row is of another item.
     private var editorSelectedEntryId: UUID? {
-        guard let viewedId = model.current?.itemId,
-              let source = editorModel?.sheetRootModel?.selectedSource, source.itemId == viewedId else { return nil }
-        return source.entryId
+        // A Rule is a list of its steps, without a sheet.
+        let selected = model.current?.kind == .rule ? root.selectedStep : editorModel?.sheetRootModel?.selectedSource
+        guard let viewedId = model.current?.itemId, let selected, selected.itemId == viewedId else { return nil }
+        return selected.entryId
     }
 
     /// The editor of the module of the shown item.
