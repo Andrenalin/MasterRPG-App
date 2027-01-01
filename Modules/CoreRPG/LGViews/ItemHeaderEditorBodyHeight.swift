@@ -48,17 +48,19 @@ struct ItemHeaderEditorBodyHeight: View {
                 .fixedSize()
 #else
             LabeledContent {
-                ItemHeaderEditorUnitPicker(unit: unitSelection)
+                HStack {
+                    ItemHeaderEditorHeightModePicker(mode: $draft.mode)
+                        .fixedSize()
+                    ItemHeaderEditorUnitPicker(unit: unitSelection)
+                }
             } label: {
                 Text("Body Height", bundle: .module)
             }
-            ItemHeaderEditorHeightModePicker(mode: $draft.mode)
             switch draft.mode {
             case .fixed:
                 ItemHeaderEditorHeightRow(title: Text("Height", bundle: .module), centimeters: $draft.fixed, unit: unit)
             case .range:
-                ItemHeaderEditorHeightRow(title: Text("From", bundle: .module), centimeters: $draft.lower, unit: unit)
-                ItemHeaderEditorHeightRow(title: Text("To", bundle: .module), centimeters: $draft.upper, unit: unit)
+                ItemHeaderEditorRangeRow(lower: $draft.lower, upper: $draft.upper, unit: unit)
             }
             ItemHeaderEditorSizePicker(draft: $draft)
 #endif
@@ -160,6 +162,29 @@ private struct ItemHeaderEditorHeightRow: View {
         }
     }
 }
+
+/// Both ends of a range in one line, or in two where they do not fit (large text).
+private struct ItemHeaderEditorRangeRow: View {
+    @Binding var lower: Int?
+    @Binding var upper: Int?
+    let unit: BodyHeightUnit
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text("From", bundle: .module)
+                ItemHeaderEditorHeightFields(title: Text("From", bundle: .module), centimeters: $lower, unit: unit)
+                Spacer()
+                Text("To", bundle: .module)
+                ItemHeaderEditorHeightFields(title: Text("To", bundle: .module), centimeters: $upper, unit: unit)
+            }
+            VStack {
+                ItemHeaderEditorHeightRow(title: Text("From", bundle: .module), centimeters: $lower, unit: unit)
+                ItemHeaderEditorHeightRow(title: Text("To", bundle: .module), centimeters: $upper, unit: unit)
+            }
+        }
+    }
+}
 #endif
 
 /// One height, typed as centimeters or as feet and inches.
@@ -179,9 +204,9 @@ private struct ItemHeaderEditorHeightFields: View {
                 ItemHeaderEditorHeightField(text: $main, label: title)
                 Text(verbatim: "cm")
             case .imperial:
-                ItemHeaderEditorHeightField(text: $main, label: Text("Feet", bundle: .module))
+                ItemHeaderEditorHeightField(text: $main, label: Text("Feet", bundle: .module), isShort: true)
                 Text(verbatim: "ft")
-                ItemHeaderEditorHeightField(text: $inches, label: Text("Inches", bundle: .module))
+                ItemHeaderEditorHeightField(text: $inches, label: Text("Inches", bundle: .module), isShort: true)
                 Text(verbatim: "in")
             }
         }
@@ -231,11 +256,15 @@ private struct ItemHeaderEditorHeightFields: View {
 private struct ItemHeaderEditorHeightField: View {
     @Binding var text: String
     let label: Text
+    /// For feet and inches, which have two digits: four of these fields stand in one line.
+    var isShort = false
 
 #if os(macOS)
     @ScaledMetric private var width: CGFloat = 48
+    @ScaledMetric private var shortWidth: CGFloat = 48
 #else
     @ScaledMetric private var width: CGFloat = 72
+    @ScaledMetric private var shortWidth: CGFloat = 44
 #endif
 
     var body: some View {
@@ -251,7 +280,7 @@ private struct ItemHeaderEditorHeightField: View {
             .keyboardType(.numbersAndPunctuation)
 #endif
             .submitLabel(.done)
-            .frame(width: width)
+            .frame(width: isShort ? shortWidth : width)
             .onChange(of: text) {
                 let digits = String(text.filter { $0.isASCII && $0.isNumber }.prefix(5))
                 if digits != text { text = digits }

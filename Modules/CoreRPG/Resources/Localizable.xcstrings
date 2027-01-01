@@ -5994,6 +5994,22 @@
         }
       }
     },
+    "New folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Ordner"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "โฟลเดอร์ใหม่"
+          }
+        }
+      }
+    },
     "New From" : {
       "comment" : "Title of the submenu that lists the other ways to make a new item, such as from a PDF or a generator.",
       "localizations" : {
@@ -6007,22 +6023,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้างใหม่จาก"
-          }
-        }
-      }
-    },
-    "New folders" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Ordner"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "โฟลเดอร์ใหม่"
           }
         }
       }
@@ -6091,6 +6091,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ตาถัดไป"
+          }
+        }
+      }
+    },
+    "Night" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nacht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กลางคืน"
           }
         }
       }
@@ -7921,6 +7937,54 @@
         }
       }
     },
+    "Sees in grey up to 50 m in flashlight mode, even without any light." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieht im Taschenlampenmodus bis 50 m in Grau, auch ganz ohne Licht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ในโหมดไฟฉาย มองเห็นเป็นสีเทาได้ไกลถึง 50 ม. แม้ไม่มีแสงเลย"
+          }
+        }
+      }
+    },
+    "Sees in grey up to 50 m in flashlight mode, while some light is in sight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieht im Taschenlampenmodus bis 50 m in Grau, solange ein Licht in Sicht ist."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ในโหมดไฟฉาย มองเห็นเป็นสีเทาได้ไกลถึง 50 ม. เมื่อมีแสงอยู่ในสายตา"
+          }
+        }
+      }
+    },
+    "Sees only what light shows in flashlight mode." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieht im Taschenlampenmodus nur, was Licht zeigt."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ในโหมดไฟฉาย มองเห็นเฉพาะส่วนที่มีแสงส่องถึง"
+          }
+        }
+      }
+    },
     "Select" : {
       "localizations" : {
         "de" : {
@@ -8377,6 +8441,7 @@
       }
     },
     "Sight" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10059,6 +10124,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "ดู %@"
+          }
+        }
+      }
+    },
+    "Vision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "การมองเห็น"
           }
         }
       }

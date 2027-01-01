@@ -32,15 +32,19 @@ public struct ItemHeaderEditorTraitsSection: View {
                     Text("Level", bundle: .module)
                 }
                 LabeledContent {
+                    VStack(alignment: .leading, spacing: spacing6) {
+                        ItemHeaderEditorVisionPicker(vision: $traits.vision)
+                            .fixedSize()
+                        ItemHeaderEditorVisionExplanation(vision: traits.vision)
+                    }
+                } label: {
+                    Text("Vision", bundle: .module)
+                }
+                Divider()
+                LabeledContent {
                     ItemHeaderEditorBodyHeight(bodyHeight: $traits.bodyHeight)
                 } label: {
                     Text("Body Height", bundle: .module)
-                }
-                LabeledContent {
-                    ItemHeaderEditorSightPicker(vision: $traits.vision)
-                        .fixedSize()
-                } label: {
-                    Text("Sight", bundle: .module)
                 }
             }
             .formStyle(.columns)
@@ -56,27 +60,45 @@ public struct ItemHeaderEditorTraitsSection: View {
 #else
             ItemHeaderEditorLevelStepper(level: $traits.level, onLevelUp: onLevelUp)
 #endif
+            LabeledContent {
+                ItemHeaderEditorVisionPicker(vision: $traits.vision)
+                    .fixedSize()
+            } label: {
+                Text("Vision", bundle: .module)
+            }
+            ItemHeaderEditorVisionExplanation(vision: traits.vision)
+            Divider()
             ItemHeaderEditorBodyHeight(bodyHeight: $traits.bodyHeight)
-            ItemHeaderEditorSightPicker(vision: $traits.vision)
 #endif
             Divider()
         }
     }
 }
 
-private struct ItemHeaderEditorSightPicker: View {
+private struct ItemHeaderEditorVisionPicker: View {
     @Binding var vision: CharacterVision
 
     var body: some View {
         Picker(selection: $vision) {
             ForEach(CharacterVision.allCases) { vision in
-                Text(vision.title).tag(vision)
+                Text(vision.shortTitle).tag(vision)
             }
         } label: {
-            Text("Sight", bundle: .module)
+            Text("Vision", bundle: .module)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+    }
+}
+
+private struct ItemHeaderEditorVisionExplanation: View {
+    let vision: CharacterVision
+
+    var body: some View {
+        Text(vision.explanation)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

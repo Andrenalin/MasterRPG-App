@@ -23,4 +23,22 @@ public enum CharacterVision: Int, CaseIterable, Identifiable, Codable, Sendable 
         case .dark: LocalizedStringResource("Dark Vision", bundle: .module)
         }
     }
+
+    /// The title next to the label "Vision".
+    public var shortTitle: LocalizedStringResource {
+        switch self {
+        case .normal: LocalizedStringResource("Normal", bundle: .module)
+        case .night: LocalizedStringResource("Night", bundle: .module)
+        case .dark: LocalizedStringResource("Dark", bundle: .module)
+        }
+    }
+
+    /// What this sight sees.
+    public var explanation: LocalizedStringResource {
+        switch self {
+        case .normal: LocalizedStringResource("Sees only what light shows in flashlight mode.", bundle: .module)
+        case .night: LocalizedStringResource("Sees in grey up to 50 m in flashlight mode, while some light is in sight.", bundle: .module)
+        case .dark: LocalizedStringResource("Sees in grey up to 50 m in flashlight mode, even without any light.", bundle: .module)
+        }
+    }
 }
